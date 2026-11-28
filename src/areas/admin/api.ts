@@ -574,14 +574,24 @@ export async function sendNewsletterIssueTest(payload: { issueId: string; versio
  * there. A 201 answers the send made and how many it goes to. A 409 that names a reason is answered, not thrown, as a
  * save's is, with who changed, sent or replaced the letter and when; every other refusal throws ApiError with the
  * server's own words, or with none for an answer that brings none.
+ *
+ * Since decision 85 the payload may widen the send (`alsoEnded`, `extraEmails`); with `countOnly` nothing is sent and
+ * the 200 answers how many that choice would reach, counted by the server as the send counts.
  */
-export async function sendNewsletterIssue(payload: { issueId: string; version: number }): Promise<{ sent: ApiNewsletterSent } | { refused: ApiNewsletterIssueRefused }> {
+export async function sendNewsletterIssue(payload: {
+  issueId: string
+  version: number
+  alsoEnded?: boolean
+  extraEmails?: string[]
+  countOnly?: boolean
+}): Promise<{ sent: ApiNewsletterSent } | { refused: ApiNewsletterIssueRefused } | { count: number }> {
   const response = await fetch('/api/admin/mail/newsletter/issue/send', {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
   })
-  const answer = (await response.clone().json().catch(() => null)) as { error?: unknown; reason?: unknown; campaignId?: unknown } | null
+  const answer = (await response.clone().json().catch(() => null)) as { error?: unknown; reason?: unknown; campaignId?: unknown; willGet?: unknown } | null
+  if (payload.countOnly && response.status === 200 && answer && typeof answer.willGet === 'number') return { count: answer.willGet }
   if (response.status === 409 && answer && typeof answer.reason === 'string') return { refused: answer as unknown as ApiNewsletterIssueRefused }
   if (response.status === 201 && answer && typeof answer.campaignId === 'string') return { sent: answer as unknown as ApiNewsletterSent }
   throw new ApiError(!response.ok && typeof answer?.error === 'string' ? answer.error : '', response.status)
