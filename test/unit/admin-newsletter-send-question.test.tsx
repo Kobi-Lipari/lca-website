@@ -97,7 +97,7 @@ describe('the question before a newsletter is sent', () => {
 
     it('for someone who may not add addresses, draws the tick box alone', () => {
       widened({ extras: false })
-      expect(screen.getByRole('checkbox', { name: 'Also send to members whose membership has ended' })).toBeTruthy()
+      expect(screen.getByRole('checkbox', { name: 'Also send to past members' })).toBeTruthy()
       expect(screen.queryByLabelText('Extra addresses')).toBeNull()
       expect(screen.queryByRole('button', { name: 'Add' })).toBeNull()
       expect(screen.getByRole('button', { name: 'Send' }).getAttribute('aria-disabled')).toBeNull()
@@ -105,8 +105,11 @@ describe('the question before a newsletter is sent', () => {
 
     it('has a labelled tick box, off, that reports the choice on each change', () => {
       const { onChange } = widened()
-      const box = screen.getByRole('checkbox', { name: 'Also send to members whose membership has ended' }) as HTMLInputElement
+      const box = screen.getByRole('checkbox', { name: 'Also send to past members' }) as HTMLInputElement
       expect(box.checked).toBe(false)
+      // Decision 86: past members are every account whose membership is not active now, said in a hint tied to the box.
+      const hint = document.getElementById(box.getAttribute('aria-describedby') ?? '')
+      expect(hint?.textContent).toBe('Everyone with an account here whose membership is not active now.')
       fireEvent.click(box)
       expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: true, extraEmails: [] })
     })
@@ -218,7 +221,7 @@ describe('the question before a newsletter is sent', () => {
       expect(screen.getByText(/then press Add\. At most 200\./)).not.toBeNull()
       fireEvent.click(screen.getByRole('checkbox'))
       expect(screen.getByRole('alertdialog').textContent).toContain(
-        '“Sample subject” goes to the LCA newsletter list and also to members whose membership has ended. Each person gets it once. Anyone who chose out or cannot get mail is left out. A sent newsletter cannot be taken back.',
+        '“Sample subject” goes to the LCA newsletter list and also to past members. Each person gets it once. Anyone who chose out or cannot get mail is left out. A sent newsletter cannot be taken back.',
       )
     })
   })

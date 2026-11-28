@@ -25,7 +25,8 @@
 // three fields, and drained in waitUntil; the answer is the tab's 201.
 //
 // Decision 85: the body may also carry alsoEnded and extraEmails, which widen
-// this one send to members whose membership has ended and to addresses typed
+// this one send to past members (since decision 86 a membership that has
+// ended or an account that never had one here) and to addresses typed
 // in (typedAddresses, Group email's own check and words, answered 400 just
 // after the body is read), and countOnly, which answers 200 { willGet } for
 // that choice from newsletterCounts, the same audience and marks the send's
@@ -85,7 +86,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const named = await parseBody(context.request, newsletterSendRequestSchema)
   if (named instanceof Response) return named
 
-  // Decision 85: one send may also reach members whose membership has ended and addresses typed in, checked as
+  // Decision 85: one send may also reach past members (decision 86) and addresses typed in, checked as
   // Group email checks its own. Untouched, the choice is the list alone and the send is as it was.
   const typed = typedAddresses(named.extraEmails)
   if ('error' in typed) return errorResponse(typed.error, 400)

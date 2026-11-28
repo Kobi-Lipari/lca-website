@@ -14,8 +14,9 @@
 // and Q40): every address on an account with an active membership, once.
 // "You need to be active to get the newsletter": the list itself is not
 // widened. Since decision 85 the person sending may widen one send, to
-// members whose membership has ended and to addresses typed in (SendChoice
-// below); every such address meets the same three marks. A member row counts
+// past members (since decision 86 every account whose membership is not
+// active now) and to addresses typed in (SendChoice below); every such
+// address meets the same three marks. A member row counts
 // when its membership_status is 'active', its role is not 'guest' (a
 // walk-in placeholder) and its email is a list address as isListAddress in
 // domain/mail/address.ts reads one, here written as clauses from that
@@ -91,18 +92,20 @@ export function listAddressSql(address: string): string {
   ].join(' AND ')
 }
 
-/** The member rows of one membership status, by their own columns: that status, no walk-in, a list address. */
-const memberOf = (status: 'active' | 'expired') =>
-  `m.membership_status = '${status}' AND m.role <> 'guest' AND m.email IS NOT NULL AND ${listAddressSql(MEMBER_ADDRESS)}`
+/** The member rows of the membership statuses given, by their own columns: one of them, no walk-in, a list address. */
+const memberOf = (...statuses: readonly ('active' | 'expired' | 'none')[]) =>
+  `m.membership_status IN (${statuses.map((s) => `'${s}'`).join(', ')}) AND m.role <> 'guest' AND m.email IS NOT NULL AND ${listAddressSql(MEMBER_ADDRESS)}`
 
 /** The member rows the newsletter goes to, by their own columns: an active membership, no walk-in, a list address. */
 const NEWSLETTER_MEMBER = memberOf('active')
 
 /**
- * The member rows a widened send adds when asked (decision 85): a membership that has ended, which the members table
- * keeps as 'expired' (migration 0057, and Group email's "Expired"), with the same other rules. No cut-off in months.
+ * The member rows a widened send adds when asked, the past members: since decision 86 every account whose membership
+ * is not active now, which the members table keeps as 'expired' (a membership that has ended, Group email's
+ * "Expired") or 'none' (an account with no membership here, often a member on an older system; migration 0057, which
+ * also turns any 'pending' into 'none'). Decision 85 took 'expired' alone. The same other rules; no cut-off in months.
  */
-const ENDED_MEMBER = memberOf('expired')
+const ENDED_MEMBER = memberOf('expired', 'none')
 
 /**
  * The newsletter's audience as a query of one column, address: every address on an account with an active
@@ -133,8 +136,8 @@ const OUT: Choice = 'out'
 const AUDIENCES: Readonly<Record<string, string>> = { [NEWSLETTER_LIST_ID]: NEWSLETTER_AUDIENCE_SQL }
 
 /**
- * Who one send of the newsletter reaches beyond its list (decision 85): the members whose membership has ended, when
- * `alsoEnded`, and `extras`, addresses typed in, already trimmed, lowercased and once each (typedAddresses in
+ * Who one send of the newsletter reaches beyond its list (decision 85): the past members, when `alsoEnded` (the name
+ * kept from decision 85; since decision 86 it takes in 'expired' and 'none', ENDED_MEMBER above), and `extras`, addresses typed in, already trimmed, lowercased and once each (typedAddresses in
  * ../admin/campaigns). The list alone is LIST_ALONE, and every statement and bind is then the send's as it was.
  */
 export interface SendChoice {
@@ -148,7 +151,7 @@ const widened = (choice: SendChoice) => choice.alsoEnded || choice.extras.length
 
 /**
  * A list's audience for a choice, as a query of one column, address. The list alone is the list's own query. Widened,
- * the member rows of the list and, when asked, those whose membership has ended, and the typed addresses, which come in
+ * the member rows of the list and, when asked, the past members' (ENDED_MEMBER), and the typed addresses, which come in
  * as one JSON array bound at `param` so that 200 of them bind one value, each held to the rule of a list address as a
  * member's is; once each.
  */
@@ -355,7 +358,10 @@ function audienceStatements(
   ]
 }
 
-/** How many of a widened send's rows came by each way: the list, a membership that has ended, typed in. */
+/**
+ * How many of a widened send's rows came by each way: the list, a past member ('expired' or, since decision 86,
+ * 'none'; the key `ended` kept so that rows already kept read the same), typed in.
+ */
 export interface SendReach {
   list: number
   ended: number
@@ -364,8 +370,8 @@ export interface SendReach {
 
 /**
  * The statement a widened send runs after its total: its numbers by each way, counted from its own rows, kept in
- * filter_json as `reach`. A row counts for the list when an active membership holds its address, for an ended
- * membership when asked and one holds it, and as typed in otherwise. No address is kept.
+ * filter_json as `reach`. A row counts for the list when an active membership holds its address, for a past
+ * member when asked and one holds it (ENDED_MEMBER), and as typed in otherwise. No address is kept.
  */
 function reachStatement(db: D1Database, campaignId: string, listId: string, choice: SendChoice): D1PreparedStatement {
   const rows = 'SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = ?1'

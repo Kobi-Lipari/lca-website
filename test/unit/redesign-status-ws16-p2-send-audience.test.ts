@@ -94,8 +94,9 @@ const ROLES = 'src/areas/admin/roles.ts'
 const THIS_TEST = 'test/unit/redesign-status-ws16-p2-send-audience.test.ts'
 
 /** The new words the block quotes, each with the file that draws or gives it. */
-const QUOTED: { quote: string; files: string[]; inside?: boolean }[] = [
-  { quote: 'Also send to members whose membership has ended', files: [QUESTION] },
+// `now`: words decision 86 changed. The block keeps the old words, and the source must hold the new ones.
+const QUOTED: { quote: string; files: string[]; inside?: boolean; now?: string }[] = [
+  { quote: 'Also send to members whose membership has ended', files: [QUESTION], now: 'Also send to past members' },
   { quote: 'Extra addresses', files: [QUESTION] },
   { quote: 'Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most 200.', files: [QUESTION] },
   { quote: 'Press Add to add the addresses typed, or clear the box.', files: [QUESTION] },
@@ -171,7 +172,8 @@ describe('REDESIGN_STATUS.md, WS16 part two: the Send widened, true to the code'
   it('is right that the box for addresses is drawn only for an LCA admin or the president', () => {
     const page = read(PAGE)
     expect(page).toMatch(/const mayAddAddresses = role === 'lca_admin' \|\| holdsPresidentSeat\(seats\)/)
-    expect(page).toContain('extras: mayAddAddresses')
+    // Since decision 86 the page hands the choice to "Who gets it", which draws the same controls.
+    expect(page).toContain('extras={mayAddAddresses}')
     expect(read(QUESTION)).toContain('{widen.extras && <div>')
     expect(read(ROLES)).toMatch(/^export function holdsPresidentSeat\(/m)
     expect(read(SEND)).toContain("authed.member.role !== 'lca_admin' && !(await holdsPresidentSeat(")
@@ -180,11 +182,11 @@ describe('REDESIGN_STATUS.md, WS16 part two: the Send widened, true to the code'
   })
 
   it('quotes each new sentence as its source holds it', () => {
-    for (const { quote, files, inside } of QUOTED) {
+    for (const { quote, files, inside, now } of QUOTED) {
       expect(block, quote).toContain(inside ? ` ${quote}` : `"${quote}`)
       // Group email's limit sentence is written with its constant, in the server and in the question.
       const holders = files.length > 0 ? files : [CAMPAIGNS, QUESTION]
-      const source = files.length > 0 ? quote : quote.replace('At most 200', 'At most ${MAX_EXTRA_EMAILS}')
+      const source = now ?? (files.length > 0 ? quote : quote.replace('At most 200', 'At most ${MAX_EXTRA_EMAILS}'))
       for (const file of holders) expect(read(file), `${quote} in ${file}`).toContain(source)
     }
   })
