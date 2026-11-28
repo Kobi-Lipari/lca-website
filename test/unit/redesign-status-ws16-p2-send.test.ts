@@ -186,6 +186,8 @@ describe("REDESIGN_STATUS.md, WS16 part two: the page's own Send, true to the co
   })
 
   it("is right that the list of WS16 switches still off is empty and the browser suite's shipped list names the Send", () => {
+    // It follows the source: mailSendWiden shipped on, so the list stays empty and SHIPPED_ON gains it as well (the
+    // block "WS16 part two: the Send can reach members whose membership has ended, and extra addresses").
     expect(read(FEATURES_TEST)).toMatch(/^const WS16 = \[\] as const$/m)
     expect(block).toContain(`\`${FEATURES_TEST}\`, `)
     expect(block).toContain('its list of switches still off for WS16 empty again')

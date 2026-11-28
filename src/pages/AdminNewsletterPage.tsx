@@ -85,13 +85,14 @@ import { MoreOptions } from '@/areas/admin/newsletter/MoreOptions'
 import { NewsletterHead, SavedLineNotice, type SavedLineProps } from '@/areas/admin/newsletter/NewsletterHead'
 import { EmailSheet, SidePreview, type PreviewView } from '@/areas/admin/newsletter/SidePreview'
 import { TemplateChooser, type ChooserBusy, type Choice } from '@/areas/admin/newsletter/TemplateChooser'
-import { holdsWords, useIssue, type Issue, type LetterDraft, type SavedFirst, type StartOutcome, type TestOutcome } from '@/areas/admin/newsletter/useIssue'
+import { holdsWords, useIssue, type Issue, type LetterDraft, type SavedFirst, type SendNamed, type StartOutcome, type TestOutcome } from '@/areas/admin/newsletter/useIssue'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { HelpWalkthrough } from '@/areas/admin/newsletter/HelpWalkthrough'
 import { sentWords, useNewsletterSend, type NewsletterSend } from '@/areas/admin/newsletter/useSend'
-import { SendQuestion, type SendAsking, type SendQuestionWords } from '@/areas/admin/newsletter/SendQuestion'
-import { ApiError, stopNewsletter } from '@/lib/api'
+import { SendQuestion, type SendAsking, type SendChoice, type SendQuestionWords } from '@/areas/admin/newsletter/SendQuestion'
+import { ApiError, sendNewsletterIssue, stopNewsletter } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
 /** The newsletter tab's own words for a sender asked for a second factor, read only while a constant is set (src/pages/AdminEmailPage.tsx). */
@@ -235,6 +236,8 @@ const SEND_GAP = { subject: SEND_NO_SUBJECT, words: SEND_NO_WORDS, both: SEND_NO
 
 /** The count, read again just before the question, could not be read. */
 const SEND_COUNT_UNREAD = 'The number of people who will get it could not be read, so nothing was sent. Try again in a moment.'
+/** The Send question's own words when a count for its choice could not be read: nothing was pressed yet, and Count again is beside it. */
+const QUESTION_COUNT_UNREAD = 'The number of people who will get it could not be read. Press Count again in a moment.'
 
 /** Stop's question, in the Group email tab's own words for it (AdminEmailPage.tsx), split into a title and a description. */
 const STOP_QUESTION: SendQuestionWords = {
@@ -539,7 +542,15 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   const [barSaid, setBarSaid] = useState<BarSaid | null>(null)
   // Send's question, with the letter it names, and whether a press is being made: one press at a time, however fast
   // the presses come, and the control it came from, which takes the focus back as the question closes.
-  const [sendAsking, setSendAsking] = useState<(SendAsking & { named: { issueId: string; version: number } }) | null>(null)
+  const [sendAsking, setSendAsking] = useState<(SendAsking & { named: SendNamed }) | null>(null)
+  // With mailSendWiden on: who the one send adds to the list, the count for it being read again, and why it could not be.
+  const sendChoice = useRef<SendChoice>({ alsoEnded: false, extraEmails: [] })
+  const countAsk = useRef(0)
+  const [countReading, setCountReading] = useState(false)
+  const [countError, setCountError] = useState<string | null>(null)
+  // The box for extra addresses is drawn only for someone the server lets add them: an LCA admin or the president.
+  const { role, seats } = useAuth()
+  const mayAddAddresses = role === 'lca_admin' || holdsPresidentSeat(seats)
   const pressing = useRef(false)
   const posting = useRef(false)
   const askedFrom = useRef<HTMLElement | null>(null)
@@ -790,7 +801,36 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     if (fresh.summary.willGet === 0) return sendHeld(NOBODY_ON_THE_LIST)
     send.setLocal('asking')
     setBarSaid(null)
+    sendChoice.current = { alsoEnded: false, extraEmails: [] }
+    countAsk.current += 1
+    setCountReading(false)
+    setCountError(null)
     setSendAsking({ named: ready.named, subject: ready.subject, willGet: fresh.summary.willGet })
+  }
+
+  /**
+   * The question's choice changed: the count is read again from the server, by the code the send uses, and Send waits
+   * until it answers. Only the last change's answer is kept; one for a question since closed is set aside.
+   */
+  async function sendChoiceChanged(choice: SendChoice) {
+    sendChoice.current = choice
+    const asked = sendAsking
+    if (asked === null) return
+    countAsk.current += 1
+    const mine = countAsk.current
+    setCountReading(true)
+    setCountError(null)
+    try {
+      const answer = await sendNewsletterIssue({ ...asked.named, ...choice, countOnly: true })
+      if (mine !== countAsk.current || !live.current) return
+      setCountReading(false)
+      if ('count' in answer) setSendAsking((now) => (now ? { ...now, willGet: answer.count } : now))
+      else setCountError(QUESTION_COUNT_UNREAD)
+    } catch (error) {
+      if (mine !== countAsk.current || !live.current) return
+      setCountReading(false)
+      setCountError(error instanceof ApiError && error.message !== '' ? error.message : QUESTION_COUNT_UNREAD)
+    }
   }
 
   /** Send's question answered. "Not now" closes it with nothing sent; "Send" sends the letter it names, once. */
@@ -801,9 +841,13 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
       send.setLocal(null)
       return
     }
-    if (sendAsking === null || posting.current) return
+    if (sendAsking === null || posting.current || countReading || countError !== null) return
     posting.current = true
-    void sendNamed(sendAsking)
+    countAsk.current += 1
+    const { alsoEnded, extraEmails } = sendChoice.current
+    const widened = alsoEnded || extraEmails.length > 0
+    // Untouched, the request is exactly the one before decision 85: the letter's id and version alone.
+    void sendNamed(widened ? { ...sendAsking, named: { ...sendAsking.named, alsoEnded, extraEmails } } : sendAsking)
   }
 
   /**
@@ -822,7 +866,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     })
   }
 
-  async function sendNamed(asked: SendAsking & { named: { issueId: string; version: number } }) {
+  async function sendNamed(asked: SendAsking & { named: SendNamed }) {
     const pressedAt = Date.now()
     send.setLocal('posting')
     const outcome = await issue.sendLetter(asked.named, () => live.current)
@@ -1060,6 +1104,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         posting={send.state === 'posting'}
         onAnswer={sendAnswer}
         returnTo={() => (askedFrom.current?.isConnected ? askedFrom.current : carry.find('send'))}
+        widen={FEATURES.mailSendWiden ? { reading: countReading, error: countError, extras: mayAddAddresses, onChange: (choice) => void sendChoiceChanged(choice) } : undefined}
       />
       {/*
         The chooser, drawn in a layer of its own over the page. It comes after the bar here, so that as the window crosses

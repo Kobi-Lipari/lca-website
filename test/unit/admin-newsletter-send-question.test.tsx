@@ -82,6 +82,147 @@ describe('the question before a newsletter is sent', () => {
     expect(onAnswer).not.toHaveBeenCalled()
   })
 
+  it('draws neither widening control unless asked to', () => {
+    ask()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByLabelText('Extra addresses')).toBeNull()
+  })
+
+  describe('widened (decision 85)', () => {
+    function widened(props: Partial<NonNullable<Parameters<typeof SendQuestion>[0]['widen']>> = {}) {
+      const onChange = vi.fn()
+      const drawn = ask({ widen: { reading: false, extras: true, onChange, ...props } })
+      return { onChange, ...drawn }
+    }
+
+    it('for someone who may not add addresses, draws the tick box alone', () => {
+      widened({ extras: false })
+      expect(screen.getByRole('checkbox', { name: 'Also send to members whose membership has ended' })).toBeTruthy()
+      expect(screen.queryByLabelText('Extra addresses')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Add' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Send' }).getAttribute('aria-disabled')).toBeNull()
+    })
+
+    it('has a labelled tick box, off, that reports the choice on each change', () => {
+      const { onChange } = widened()
+      const box = screen.getByRole('checkbox', { name: 'Also send to members whose membership has ended' }) as HTMLInputElement
+      expect(box.checked).toBe(false)
+      fireEvent.click(box)
+      expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: true, extraEmails: [] })
+    })
+
+    it('takes pasted addresses split by commas, spaces or new lines, once each, lower-cased, each removable', () => {
+      const { onChange } = widened()
+      const field = screen.getByLabelText('Extra addresses')
+      fireEvent.change(field, { target: { value: 'Sam@Example.com, lee@example.com\nsam@example.com  pat@example.com' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: false, extraEmails: ['sam@example.com', 'lee@example.com', 'pat@example.com'] })
+      fireEvent.click(screen.getByRole('button', { name: 'Remove lee@example.com' }))
+      expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: false, extraEmails: ['sam@example.com', 'pat@example.com'] })
+    })
+
+    it('refuses a text that is no address with Group email\'s words, beside the box and said aloud, adding nothing', () => {
+      const { onChange } = widened()
+      const field = screen.getByLabelText('Extra addresses')
+      fireEvent.change(field, { target: { value: 'sam@example.com not-an-address' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(onChange).not.toHaveBeenCalled()
+      const error = screen.getByRole('alert')
+      expect(error.textContent).toBe('Not a valid email address: not-an-address')
+      expect(field.getAttribute('aria-describedby')).toContain(error.id)
+    })
+
+    it('refuses one over 200 with Group email\'s words', () => {
+      const { onChange } = widened()
+      const many = Array.from({ length: 201 }, (_, i) => `person${i}@example.com`).join('\n')
+      fireEvent.change(screen.getByLabelText('Extra addresses'), { target: { value: many } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(onChange).not.toHaveBeenCalled()
+      expect(screen.getByRole('alert').textContent).toBe('At most 200 typed-in addresses per email')
+    })
+
+    it('holds Send while the count is read again, and says so', () => {
+      const { onAnswer } = widened({ reading: true })
+      const send = screen.getByRole('button', { name: 'Counting...' })
+      expect(send.getAttribute('aria-disabled')).toBe('true')
+      fireEvent.click(send)
+      expect(onAnswer).not.toHaveBeenCalled()
+    })
+
+    it('shows the count error the page passes, beside the choice', () => {
+      widened({ error: 'The count could not be read. Try again in a moment.' })
+      expect(screen.getByRole('alert').textContent).toBe('The count could not be read. Try again in a moment.')
+      expect(screen.getByRole('button', { name: 'Send' }).getAttribute('aria-disabled')).toBe('true')
+    })
+
+    it('offers Count again beside a count error, which reads the count for the same choice', () => {
+      const { onChange } = widened({ error: 'The count could not be read.' })
+      fireEvent.click(screen.getByRole('button', { name: 'Count again' }))
+      expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: false, extraEmails: [] })
+    })
+
+    it('holds Send while addresses are typed but not added, and says to press Add', () => {
+      const { onAnswer } = widened()
+      fireEvent.change(screen.getByLabelText('Extra addresses'), { target: { value: 'sam@example.com' } })
+      const send = screen.getByRole('button', { name: 'Send' })
+      expect(send.getAttribute('aria-disabled')).toBe('true')
+      fireEvent.click(send)
+      expect(onAnswer).not.toHaveBeenCalled()
+      expect(screen.getByRole('alert').textContent).toBe('Press Add to add the addresses typed, or clear the box.')
+      fireEvent.change(screen.getByLabelText('Extra addresses'), { target: { value: '' } })
+      expect(screen.queryByRole('alert')).toBeNull()
+      fireEvent.click(send)
+      expect(onAnswer).toHaveBeenCalledWith(true)
+    })
+
+    it('moves the focus to the next address as one is removed, then the previous, then the box', () => {
+      widened()
+      const field = screen.getByLabelText('Extra addresses')
+      fireEvent.change(field, { target: { value: 'sam@example.com lee@example.com pat@example.com' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Remove lee@example.com' }))
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove pat@example.com')
+      fireEvent.click(screen.getByRole('button', { name: 'Remove pat@example.com' }))
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove sam@example.com')
+      fireEvent.click(screen.getByRole('button', { name: 'Remove sam@example.com' }))
+      expect(document.activeElement).toBe(field)
+    })
+
+    it('says the new number aloud, politely, as the count is read', () => {
+      const { rerender } = widened({ reading: true })
+      const live = document.querySelector('[data-slot="send-question"] [aria-live="polite"]') as HTMLElement
+      expect(live.textContent).toBe('Counting...')
+      rerender(
+        <SendQuestion asking={{ willGet: 212, subject: 'Sample subject' }} posting={false} onAnswer={vi.fn()} returnTo={() => opener} widen={{ reading: false, extras: true, onChange: vi.fn() }} />,
+      )
+      expect(live.textContent).toBe('Send to 212 people')
+    })
+
+    it('asked again after Not now, starts with the tick box off, no address added and the box empty', () => {
+      const { rerender } = widened()
+      fireEvent.click(screen.getByRole('checkbox'))
+      fireEvent.change(screen.getByLabelText('Extra addresses'), { target: { value: 'sam@example.com' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      fireEvent.change(screen.getByLabelText('Extra addresses'), { target: { value: 'lee@example.com' } })
+      const props = { posting: false, onAnswer: vi.fn(), returnTo: () => opener, widen: { reading: false, extras: true, onChange: vi.fn() } }
+      rerender(<SendQuestion asking={null} {...props} />)
+      rerender(<SendQuestion asking={{ willGet: 155, subject: 'Sample subject' }} {...props} />)
+      expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
+      expect(screen.queryByRole('button', { name: 'Remove sam@example.com' })).toBeNull()
+      expect((screen.getByLabelText('Extra addresses') as HTMLTextAreaElement).value).toBe('')
+      expect(screen.getByRole('alertdialog', { name: 'Send to 155 people?' }).textContent).toContain('goes to the LCA newsletter list. A sent')
+    })
+
+    it('names what a widened send adds in short sentences, and asks to press Add in the hint', () => {
+      widened()
+      expect(screen.getByText(/then press Add\. At most 200\./)).not.toBeNull()
+      fireEvent.click(screen.getByRole('checkbox'))
+      expect(screen.getByRole('alertdialog').textContent).toContain(
+        '“Sample subject” goes to the LCA newsletter list and also to members whose membership has ended. Each person gets it once. Anyone who chose out or cannot get mail is left out. A sent newsletter cannot be taken back.',
+      )
+    })
+  })
+
   it('gives the focus back to the opener and lets the root go as it closes', async () => {
     const { rerender, onAnswer } = ask()
     act(() => {

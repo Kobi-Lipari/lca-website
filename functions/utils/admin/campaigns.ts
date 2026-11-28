@@ -490,6 +490,23 @@ export const NO_LINK_WORDS = 'Not sent: no unsubscribe link could be made for th
  */
 export const STOPPED_WORDS = 'Not sent: the send was stopped.'
 
+/** The most addresses one email may be sent to by typing them in: Group email's limit, and the newsletter's Send's. */
+export const MAX_EXTRA_EMAILS = 200
+const EXTRA_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/**
+ * Addresses typed in by hand, as Group email takes them (POST /api/admin/campaigns) and the newsletter's Send since
+ * decision 85: each trimmed and lowercased, empties dropped, once each. Answers them, or the words of the 400 for more
+ * than MAX_EXTRA_EMAILS or for text that is no address, naming at most three.
+ */
+export function typedAddresses(raw: readonly string[] | undefined): { extras: string[] } | { error: string } {
+  const extras = [...new Set((raw ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))]
+  if (extras.length > MAX_EXTRA_EMAILS) return { error: `At most ${MAX_EXTRA_EMAILS} typed-in addresses per email` }
+  const invalid = extras.filter((e) => !EXTRA_EMAIL_RE.test(e))
+  if (invalid.length > 0) return { error: `Not a valid email address: ${invalid.slice(0, 3).join(', ')}` }
+  return { extras }
+}
+
 /** A list send made in a look this deployment cannot draw (lookOf answers 'unknown'): nothing is sent until it can. */
 export const LOOK_UNKNOWN_WORDS = "Not sent yet: this deployment cannot draw this email's look."
 

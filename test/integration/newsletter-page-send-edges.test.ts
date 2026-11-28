@@ -96,11 +96,11 @@ const readers = async (count: number) => {
 }
 
 /** A letter saved and sent from the page, as the page does both; the send's campaign id. */
-async function pageSend(as: string): Promise<string> {
+async function pageSend(as: string, widen: { alsoEnded?: boolean; extraEmails?: string[] } = {}): Promise<string> {
   const put = await invoke(issuePut, { method: 'PUT', as, body: { id: null, version: 0, monthLabel: MONTH, subject: SUBJECT, preheader: PREHEADER, bodyHtml: LETTER } })
   expect(put.status).toBe(200)
   const letter = await put.json<{ id: string; version: number }>()
-  const res = await invoke(sendPost, { method: 'POST', as, body: { issueId: letter.id, version: letter.version } })
+  const res = await invoke(sendPost, { method: 'POST', as, body: { issueId: letter.id, version: letter.version, ...widen } })
   expect(res.status, JSON.stringify(await res.json())).toBe(201)
   return (await res.json<{ campaignId: string }>()).campaignId
 }
@@ -207,6 +207,35 @@ describe('the rest of a send from the page', { timeout: 60_000 }, () => {
     expect(emailOutbox).toHaveLength(14)
     await expectInLook(campaignId, emailOutbox.slice(firstBatch))
     expect(new Set(emailOutbox.map((e) => e.to)).size).toBe(14)
+  })
+
+  it('finishes a send widened to members whose membership has ended and to typed addresses, each once, in the same look, with links that open', async () => {
+    // Members an earlier case left as ended stay out of this case: none of them had a membership.
+    await env.DB.prepare(`UPDATE members SET membership_status = 'none'`).run()
+    const writer = await admin()
+    await readers(5)
+    for (let i = 0; i < 4; i += 1) await seedMember({ email: address('ended'), fullName: 'Player Three', membershipStatus: 'expired' })
+    const typed = [1, 2, 3, 4].map((n) => `typed-${n}@page-send-edges.test.lca`)
+    const campaignId = await pageSend(writer.id, { alsoEnded: true, extraEmails: [...typed, writer.email.toUpperCase()] })
+    await flushWaitUntil()
+    expect(emailOutbox).toHaveLength(10)
+    for (let run = 0; run < 5 && (await campaignOf(campaignId))!.status === 'sending'; run += 1) await sweepPendingCampaigns(bindings)
+    expect((await campaignOf(campaignId))!.status).toBe('completed')
+    expect(emailOutbox).toHaveLength(14)
+    expect(new Set(emailOutbox.map((e) => e.to)).size).toBe(14)
+    await expectInLook(campaignId, emailOutbox)
+    const endedTo = (await env.DB.prepare(`SELECT email FROM members WHERE membership_status = 'expired' LIMIT 1`).first<{ email: string }>())!.email
+    for (const to of [...typed, endedTo]) {
+      const message = emailOutbox.find((e) => e.to === to)!
+      const unsubscribe = /\/email\/unsubscribe\/([^"<>\s]+)"/.exec(message.html)?.[1]
+      const preferences = /\/email\/preferences\/([^"<>\s]+)"/.exec(message.html)?.[1]
+      // The email choices page shows the newsletter, on, so it can be turned off there too.
+      const shown = await invoke(preferencesGet, { params: { token: preferences! }, headers: { Accept: 'application/json' } })
+      expect(shown.status).toBe(200)
+      const { lists } = await shown.json<{ lists: { id: string; on: boolean }[] }>()
+      expect(lists.find((l) => l.id === NEWSLETTER_LIST_ID), to).toMatchObject({ on: true })
+      expect((await invoke(unsubscribeGet, { params: { token: unsubscribe! }, headers: { Accept: 'application/json' } })).status).toBe(200)
+    }
   })
 
   it('fails the untried rows with STOPPED_WORDS once the send is stopped', async () => {
