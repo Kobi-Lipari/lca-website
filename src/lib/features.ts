@@ -251,7 +251,7 @@ const SWITCHES = {
   /** The real Send on the newsletter's own page: a writer sends the saved letter to the newsletter list in its look; it needs mailPage on. */
   mailPageSend: true,
 
-  /** On since it was added (decision 85): the Send's question shows a tick box that also sends to members whose membership has ended, and, for an LCA admin or the president, a box for extra addresses, for that one send; it needs mailPageSend on. Set it back to false to hide the two controls; the server's rules for them stay either way. */
+  /** On since it was added (decision 85): the newsletter page shows a tick box that also sends to past members (every account here whose membership is not active now, decision 86), and, for an LCA admin or the president, a box for extra addresses, for that one send; it needs mailPageSend on. Set it back to false to hide the two controls; the server's rules for them stay either way. */
   mailSendWiden: true,
 } as const
 

@@ -312,7 +312,8 @@ const SEND_COUNT_WORDS = 'Say yes or no to counting only.'
  * sent or set aside since that version is the save's (newsletterIssueRefusedSchema); the rest are the shared error
  * bodies, each in words.
  *
- * Since decision 85 one send may be widened: `alsoEnded` adds the members whose membership has ended, and
+ * Since decision 85 one send may be widened: `alsoEnded` adds the past members (decision 85 took a membership that
+ * has ended; since decision 86 also an account that never had a membership here; the field's name is kept), and
  * `extraEmails` adds addresses typed or pasted in, checked as Group email checks its own (at most 200, each an
  * address). With `countOnly` the handler writes nothing and answers newsletterSendCountResponseSchema: how many the
  * send would reach for that choice, counted by the code the send uses. Left out, false or empty, the send is the list's

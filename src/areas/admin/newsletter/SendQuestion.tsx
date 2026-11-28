@@ -7,10 +7,15 @@
 // while it is open. While the send is posted its Send reads "Sending..." and neither answer can be pressed again.
 // "Stop sending" asks "Stop the newsletter?" in the same form, with its own words passed in.
 //
-// Since decision 85 (mailSendWiden) Send's question may also widen the one send: a tick box for members whose
-// membership has ended, and, for an LCA admin or the president's seat only, a box for extra addresses typed or pasted
-// in, checked as Group email checks its own. The
-// question reports each change to the page, which reads the count again from the server; while it reads, Send waits.
+// Since decision 85 (mailSendWiden) the one send may be widened: a tick box for past members (since decision 86 a
+// membership that has ended or an account that never had one here), and, for an LCA admin or the president's seat only,
+// a box for extra addresses typed or pasted in, checked as Group email checks its own (WidenControls below). Each change
+// is reported to the page, which reads the count again from the server; while it reads, Send waits.
+//
+// Since decision 86 the page makes that choice in "Who gets it" (WhoGetsIt.tsx), which draws WidenControls, and passes
+// the question `review` (the summary and "Change") in place of the controls. The question's own `widen` is kept, drawn
+// only when `review` is not given, so its tests in admin-newsletter-send-question.test.tsx keep holding the controls'
+// rules; the page no longer passes it.
 
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
@@ -59,6 +64,25 @@ export interface SendQuestionProps {
   words?: SendQuestionWords
   /** Send's question only, with mailSendWiden on: the tick box and the extra addresses. */
   widen?: SendWiden
+  /**
+   * Send's question only, since decision 86 with mailSendWiden on: who gets it in one line and "Change", which opens
+   * "Who gets it" (WhoGetsIt.tsx), in place of the controls. Given, `widen` is not drawn.
+   */
+  review?: SendReview
+}
+
+/** The review the gold "Review and send" opens: who gets it in words, and the way back to the choice. */
+export interface SendReview {
+  /** "155 on the LCA newsletter list", or the count card's line for a widened choice. */
+  summary: string
+  /** The choice "Who gets it" holds, which the question's sentence says in words. */
+  choice: SendChoice
+  /** The number for the choice is being read again; Send waits. */
+  reading: boolean
+  /** The number could not be read, in words; Send waits. */
+  error?: string | null
+  /** "Change": the page closes the question and opens "Who gets it". */
+  onChange: () => void
 }
 
 /** The words of a question asked in this form, for one other than Send's own (Stop's). */
@@ -70,7 +94,7 @@ export interface SendQuestionWords {
 }
 
 /** Holds the site's root inert while it is drawn; a root made inert by something else is left as it is. */
-function HoldRootInert() {
+export function HoldRootInert() {
   useLayoutEffect(() => {
     const root = document.getElementById(SITE_ROOT_ID)
     if (!root || root.hasAttribute('inert')) return
@@ -86,15 +110,15 @@ const widened = (choice: SendChoice) => choice.alsoEnded || choice.extraEmails.l
 /** Who a widened send goes to, in words: the list, and what the choice adds to it. */
 function goesTo(choice: SendChoice): string {
   const more: string[] = []
-  if (choice.alsoEnded) more.push('members whose membership has ended')
+  if (choice.alsoEnded) more.push('past members')
   if (choice.extraEmails.length > 0) more.push(choice.extraEmails.length === 1 ? 'the extra address' : 'the extra addresses')
   return `the LCA newsletter list and also to ${more.join(' and ')}. Each person gets it once. Anyone who chose out or cannot get mail is left out`
 }
 
-/** Said beside the box when Send is pressed with addresses typed but not added. */
+/** Said beside the box when Send or Done is pressed with addresses typed but not added. */
 const PRESS_ADD = 'Press Add to add the addresses typed, or clear the box.'
 
-interface WidenControlsProps {
+export interface WidenControlsProps {
   choice: SendChoice
   setChoice: (next: SendChoice) => void
   widen: SendWiden
@@ -104,13 +128,14 @@ interface WidenControlsProps {
   leftInBox: boolean
 }
 
-/** The tick box and the extra addresses: each change is reported, and a text that is no address is refused beside the box. */
-function WidenControls({ choice, setChoice, widen, typed, setTyped, leftInBox }: WidenControlsProps) {
+/** The tick box and the extra addresses: each change is reported, and a text that is no address is refused beside the box. Drawn in "Who gets it" too (WhoGetsIt.tsx). */
+export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftInBox }: WidenControlsProps) {
   const [refused, setRefused] = useState<string | null>(null)
   const ids = useId()
   const hintId = `${ids}-hint`
   const refusedId = `${ids}-refused`
   const countId = `${ids}-count`
+  const pastId = `${ids}-past`
   const box = useRef<HTMLTextAreaElement>(null)
   const chips = useRef<HTMLUListElement>(null)
   // The address whose Remove takes the focus once an address is removed, or '' for the box when none are left.
@@ -147,15 +172,22 @@ function WidenControls({ choice, setChoice, widen, typed, setTyped, leftInBox }:
   const field = 'w-full rounded-lg border border-muted-foreground bg-background px-3 py-2 text-[15px] text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus'
   return (
     <div className="mt-4 space-y-3" data-slot="send-widen">
-      <label className="flex min-h-12 md:min-h-11 items-center gap-3 text-[15px] text-ink">
-        <input
-          type="checkbox"
-          checked={choice.alsoEnded}
-          onChange={(event) => change({ ...choice, alsoEnded: event.target.checked })}
-          className="size-5 shrink-0 accent-brand-navy outline-none focus-visible:ring-3 focus-visible:ring-focus"
-        />
-        Also send to members whose membership has ended
-      </label>
+      <div>
+        <label className="flex min-h-12 md:min-h-11 items-center gap-3 text-[15px] text-ink">
+          <input
+            type="checkbox"
+            checked={choice.alsoEnded}
+            aria-describedby={pastId}
+            onChange={(event) => change({ ...choice, alsoEnded: event.target.checked })}
+            className="size-5 shrink-0 accent-brand-navy outline-none focus-visible:ring-3 focus-visible:ring-focus"
+          />
+          Also send to past members
+        </label>
+        {/* Decision 86: past members are an ended membership and an account that never had one here. */}
+        <p id={pastId} className="ml-8 text-[15px] text-ink">
+          Everyone with an account here whose membership is not active now.
+        </p>
+      </div>
       {/* The box for extra addresses, only for someone the server lets add them. */}
       {widen.extras && <div>
         <label htmlFor={`${ids}-extras`} className="block text-[15px] font-semibold text-ink">
@@ -226,7 +258,8 @@ function WidenControls({ choice, setChoice, widen, typed, setTyped, leftInBox }:
   )
 }
 
-export function SendQuestion({ asking, posting, onAnswer, returnTo, words, widen }: SendQuestionProps) {
+export function SendQuestion({ asking, posting, onAnswer, returnTo, words, review, widen: widenGiven }: SendQuestionProps) {
+  const widen = review ? undefined : widenGiven
   const notNow = useRef<HTMLButtonElement>(null)
   const [choice, setChoice] = useState<SendChoice>({ alsoEnded: false, extraEmails: [] })
   // Text in the box that Add has not taken yet: Send waits, so pasted addresses are never left out without a word.
@@ -248,16 +281,19 @@ export function SendQuestion({ asking, posting, onAnswer, returnTo, words, widen
     }
   }
   const people = asking ? `${asking.willGet.toLocaleString('en-US')} ${asking.willGet === 1 ? 'person' : 'people'}` : ''
+  const asked = review?.choice ?? choice
   const said: SendQuestionWords = words ?? {
     title: `Send to ${people}?`,
-    description: widened(choice)
-      ? `“${asking?.subject ?? ''}” goes to ${goesTo(choice)}. A sent newsletter cannot be taken back.`
+    description: widened(asked)
+      ? `“${asking?.subject ?? ''}” goes to ${goesTo(asked)}. A sent newsletter cannot be taken back.`
       : `“${asking?.subject ?? ''}” goes to the LCA newsletter list. A sent newsletter cannot be taken back.`,
     no: 'Not now',
-    yes: 'Send',
+    yes: review ? `Send to ${people}` : 'Send',
   }
   const boxHasText = widen !== undefined && typed.trim() !== ''
-  const held = posting || boxHasText || (widen !== undefined && (widen.reading || Boolean(widen.error)))
+  const reading = Boolean(widen?.reading || review?.reading)
+  const error = widen?.error ?? review?.error ?? null
+  const held = posting || boxHasText || reading || Boolean(error)
   return (
     <DialogPrimitive.Root
       open={asking !== null}
@@ -311,6 +347,28 @@ export function SendQuestion({ asking, posting, onAnswer, returnTo, words, widen
                 </p>
               </>
             )}
+            {review && (
+              <div className="mt-4 space-y-2" data-slot="send-review">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{review.summary}</p>
+                  <button
+                    type="button"
+                    aria-disabled={posting || undefined}
+                    onClick={() => {
+                      if (!posting) review.onChange()
+                    }}
+                    className="inline-flex min-h-12 md:min-h-11 items-center rounded-lg border border-muted-foreground bg-background px-4 text-[15px] font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
+                  >
+                    Change
+                  </button>
+                </div>
+                {review.error && (
+                  <p role="alert" className="text-[15px] font-semibold text-destructive">
+                    {review.error}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 ref={notNow}
@@ -333,7 +391,7 @@ export function SendQuestion({ asking, posting, onAnswer, returnTo, words, widen
                 // A border of no colour, as the site's own buttons have, so forced colours frames it as it frames Not now.
                 className="inline-flex min-h-12 md:min-h-11 items-center rounded-lg border border-transparent bg-brand-navy px-4 text-[15px] font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus"
               >
-                {posting ? 'Sending...' : widen?.reading ? 'Counting...' : said.yes}
+                {posting ? 'Sending...' : reading ? 'Counting...' : said.yes}
               </button>
             </div>
           </DialogPrimitive.Content>

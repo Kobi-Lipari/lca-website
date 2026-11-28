@@ -78,6 +78,8 @@ import { useAuth } from '@/contexts/auth-context'
 import { holdsPresidentSeat, mediaManagerMayCall, presidentMayCall } from '@/areas/admin/roles'
 import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { CountCard } from '@/areas/admin/newsletter/CountCard'
+import { addedLine } from '@/areas/admin/newsletter/countLine'
+import { WhoGetsIt } from '@/areas/admin/newsletter/WhoGetsIt'
 import { FootBar, SheetSendRow, type BarSaid, type FocusCarry, type FocusHold } from '@/areas/admin/newsletter/FootBar'
 import { FromSubjectRow } from '@/areas/admin/newsletter/FromSubjectRow'
 import { LetterEditor } from '@/areas/admin/newsletter/LetterEditor'
@@ -238,6 +240,10 @@ const SEND_GAP = { subject: SEND_NO_SUBJECT, words: SEND_NO_WORDS, both: SEND_NO
 const SEND_COUNT_UNREAD = 'The number of people who will get it could not be read, so nothing was sent. Try again in a moment.'
 /** The Send question's own words when a count for its choice could not be read: nothing was pressed yet, and Count again is beside it. */
 const QUESTION_COUNT_UNREAD = 'The number of people who will get it could not be read. Press Count again in a moment.'
+
+/** The list alone: nobody added for one send. */
+const NO_ONE_ADDED: SendChoice = { alsoEnded: false, extraEmails: [] }
+const widens = (choice: SendChoice) => choice.alsoEnded || choice.extraEmails.length > 0
 
 /** Stop's question, in the Group email tab's own words for it (AdminEmailPage.tsx), split into a title and a description. */
 const STOP_QUESTION: SendQuestionWords = {
@@ -541,13 +547,20 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   const [testing, setTesting] = useState(false)
   const [barSaid, setBarSaid] = useState<BarSaid | null>(null)
   // Send's question, with the letter it names, and whether a press is being made: one press at a time, however fast
-  // the presses come, and the control it came from, which takes the focus back as the question closes.
-  const [sendAsking, setSendAsking] = useState<(SendAsking & { named: SendNamed }) | null>(null)
+  // the presses come, and the control it came from, which takes the focus back as the question closes. The question
+  // keeps the choice it was asked with, so its words, its number and the send name the same people.
+  const [sendAsking, setSendAsking] = useState<(SendAsking & { named: SendNamed; choice: SendChoice }) | null>(null)
   // With mailSendWiden on: who the one send adds to the list, the count for it being read again, and why it could not be.
   const sendChoice = useRef<SendChoice>({ alsoEnded: false, extraEmails: [] })
   const countAsk = useRef(0)
   const [countReading, setCountReading] = useState(false)
   const [countError, setCountError] = useState<string | null>(null)
+  // Decision 86: "Who gets it", opened from "Add people", holds the choice apart from the Send. The page keeps it while
+  // open, with the total the server read for it, and clears it once a send is made or a fresh letter is started; it is
+  // never saved anywhere.
+  const [whoOpen, setWhoOpen] = useState(false)
+  const [whoChoice, setWhoChoice] = useState<SendChoice>(NO_ONE_ADDED)
+  const [whoTotal, setWhoTotal] = useState<number | null>(null)
   // The box for extra addresses is drawn only for someone the server lets add them: an LCA admin or the president.
   const { role, seats } = useAuth()
   const mayAddAddresses = role === 'lca_admin' || holdsPresidentSeat(seats)
@@ -799,38 +812,67 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     if (fresh.sendsThrough === 'resend') return sendHeld(WAITS_FOR_SES, 'note')
     if (fresh.summary.recent.some((row) => row.status === 'sending')) return sendHeld(ALREADY_SENDING)
     if (fresh.summary.willGet === 0) return sendHeld(NOBODY_ON_THE_LIST)
+    // The question asks with the number for the choice "Who gets it" holds, read again now by the code the send uses.
+    let willGet = fresh.summary.willGet
+    const chosen = FEATURES.mailSendWiden ? whoChoice : NO_ONE_ADDED
+    if (widens(chosen)) {
+      try {
+        const answer = await sendNewsletterIssue({ ...ready.named, ...chosen, countOnly: true })
+        if (!live.current) return
+        if (!('count' in answer)) return sendHeld(SEND_COUNT_UNREAD)
+        willGet = answer.count
+        // The card takes the number just read as well, so it matches the question after "Not now".
+        setWhoTotal(willGet)
+      } catch {
+        if (!live.current) return
+        return sendHeld(SEND_COUNT_UNREAD)
+      }
+    }
     send.setLocal('asking')
     setBarSaid(null)
-    sendChoice.current = { alsoEnded: false, extraEmails: [] }
+    sendChoice.current = chosen
     countAsk.current += 1
     setCountReading(false)
     setCountError(null)
-    setSendAsking({ named: ready.named, subject: ready.subject, willGet: fresh.summary.willGet })
+    setSendAsking({ named: ready.named, subject: ready.subject, willGet, choice: chosen })
   }
 
   /**
-   * The question's choice changed: the count is read again from the server, by the code the send uses, and Send waits
-   * until it answers. Only the last change's answer is kept; one for a question since closed is set aside.
+   * "Who gets it" changed its choice: the number for it is read from the server, by the code the send uses, and Done
+   * waits until it answers. Only the last change's answer is kept. The list alone needs no read: the card's own count is it.
    */
-  async function sendChoiceChanged(choice: SendChoice) {
-    sendChoice.current = choice
-    const asked = sendAsking
-    if (asked === null) return
+  async function whoChanged(choice: SendChoice) {
+    setWhoChoice(choice)
     countAsk.current += 1
     const mine = countAsk.current
-    setCountReading(true)
     setCountError(null)
+    setWhoTotal(null)
+    const named = issue.named()
+    if (!widens(choice) || named === null) {
+      setCountReading(false)
+      return
+    }
+    setCountReading(true)
     try {
-      const answer = await sendNewsletterIssue({ ...asked.named, ...choice, countOnly: true })
+      const answer = await sendNewsletterIssue({ ...named, ...choice, countOnly: true })
       if (mine !== countAsk.current || !live.current) return
       setCountReading(false)
-      if ('count' in answer) setSendAsking((now) => (now ? { ...now, willGet: answer.count } : now))
+      if ('count' in answer) setWhoTotal(answer.count)
       else setCountError(QUESTION_COUNT_UNREAD)
     } catch (error) {
       if (mine !== countAsk.current || !live.current) return
       setCountReading(false)
       setCountError(error instanceof ApiError && error.message !== '' ? error.message : QUESTION_COUNT_UNREAD)
     }
+  }
+
+  /**
+   * "Change" in the question (decision 86): the question closes as "Not now" does, nothing sent, and "Who gets it" opens
+   * with the choice as it stands. The choice is changed there and only there.
+   */
+  function sendChange() {
+    sendAnswer(false)
+    setWhoOpen(true)
   }
 
   /** Send's question answered. "Not now" closes it with nothing sent; "Send" sends the letter it names, once. */
@@ -856,6 +898,11 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
    */
   function sendStarted(subject: string, total: number, pressedAt: number) {
     setSendAsking(null)
+    // Once sent, the choice "Who gets it" held is cleared. A fresh letter needs no clear of its own: this part is drawn
+    // again under a new key (letterKey) for it, so its choice starts empty.
+    setWhoOpen(false)
+    setWhoChoice(NO_ONE_ADDED)
+    setWhoTotal(null)
     send.setLocal('started')
     send.say(`“${subject}” is sending to ${total.toLocaleString('en-US')} ${total === 1 ? 'person' : 'people'}. It goes on if you close this page.`, 'note')
     // A short list can end before any read sees it sending: the first read that answers then says how it ended.
@@ -956,6 +1003,27 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     />
   )
   const count = reach === null || reach === 'failed' ? reach : reach.willGet
+  // With people added in "Who gets it", the card and the bar read the total for the choice; while it is read, no number.
+  const chosenCount = FEATURES.mailSendWiden && widens(whoChoice) ? (whoTotal ?? (countReading ? null : 'failed')) : count
+  // The gold step reads "Review and send" whenever the page's own Send works with mailSendWiden on (decision 86).
+  const review = FEATURES.mailSendWiden && send.state !== 'off' && send.state !== 'waits'
+  // "Add people" needs the page's own Send working, the list's own number and a letter the server holds, which the read
+  // for a choice names. While Send gets ready to ask, it opens nothing, so the choice cannot change under the question.
+  const mayAdd = review && typeof count === 'number' && issue.state === 'draft'
+  const addCard = mayAdd
+    ? {
+        onAdd: () => {
+          if (send.state !== 'preparing') setWhoOpen(true)
+        },
+        line: addedLine(count, whoChoice),
+      }
+    : undefined
+  // The question's summary is of the choice it was asked with; for the list alone, with the number read just before it.
+  const askedChoice = sendAsking?.choice ?? whoChoice
+  const askedLine =
+    typeof count === 'number'
+      ? (addedLine(count, askedChoice) ?? `${(sendAsking?.willGet ?? count).toLocaleString('en-US')} on the LCA newsletter list`)
+      : ''
 
   const saved: SavedLineProps = { line: issue.line, onTryAgain: issue.saveNow, onShowTheirs }
   return (
@@ -1030,7 +1098,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         {/* The email at the side, from 1024 pixels up; under it, the email is the sheet's, and while the letter fills the window, put away. */}
         <div ref={side} hidden={bigger} className="mt-8 flex min-h-0 flex-col max-lg:hidden lg:mt-0">
           <SidePreview letter={preview} view={view} onView={onView} hidden={previewHidden} onHidden={onPreviewHidden}>
-            <CountCard count={count} />
+            <CountCard count={chosenCount} add={addCard} />
           </SidePreview>
         </div>
       </div>
@@ -1056,7 +1124,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
           phone && send.state !== 'off' && send.state !== 'waits' ? (
             <SheetSendRow
               send={{ state: send.state, sending: send.sending }}
-              count={count}
+              count={chosenCount}
               testing={testing}
               onTest={() => void sendTest()}
               onSend={() => void sendPress(carry.find('sheet-send'))}
@@ -1064,6 +1132,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
                 if (send.state === 'sending') setStopAsking(true)
               }}
               carry={carry}
+              add={addCard}
+              review={review}
             />
           ) : undefined
         }
@@ -1071,7 +1141,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
       <FootBar
         phone={phone}
         bigger={bigger}
-        count={count}
+        count={chosenCount}
         moreOptions={!phone && moreOptions('bar')}
         onSeeEmail={openSheet}
         sheetOpen={sheetOpen}
@@ -1090,6 +1160,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
           if (send.state === 'sending') setStopAsking(true)
         }}
         said={barSaid}
+        review={review}
       />
       <SendQuestion
         asking={stopAsking ? STOP_ASKING : null}
@@ -1104,8 +1175,40 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         posting={send.state === 'posting'}
         onAnswer={sendAnswer}
         returnTo={() => (askedFrom.current?.isConnected ? askedFrom.current : carry.find('send'))}
-        widen={FEATURES.mailSendWiden ? { reading: countReading, error: countError, extras: mayAddAddresses, onChange: (choice) => void sendChoiceChanged(choice) } : undefined}
+        review={
+          review && typeof count === 'number'
+            ? {
+                summary: askedLine,
+                choice: askedChoice,
+                reading: countReading,
+                error: countError,
+                onChange: sendChange,
+              }
+            : undefined
+        }
       />
+      {mayAdd && (
+        <WhoGetsIt
+          open={whoOpen}
+          choice={whoChoice}
+          listCount={count}
+          total={widens(whoChoice) ? whoTotal : count}
+          reading={countReading}
+          error={countError}
+          extras={mayAddAddresses}
+          onChange={(choice) => void whoChanged(choice)}
+          onDone={() => setWhoOpen(false)}
+          // Back to the "Add people" that opened it: the email sheet's while the sheet is open on a phone, else the side's
+          // where the side is shown (1024 pixels up, the letter not filling the window). Where neither is shown, as on a
+          // tablet after the question's Change, back to the gold step.
+          returnTo={() =>
+            (sheetOpen ? document.querySelector<HTMLElement>('[data-slot="email-sheet-foot"] [data-slot="add-people"]') : null) ??
+            (!bigger && window.matchMedia?.('(min-width: 1024px)').matches ? side.current?.querySelector<HTMLElement>('[data-slot="add-people"]') : null) ??
+            (sheetOpen ? carry.find('sheet-send') : null) ??
+            carry.find('send')
+          }
+        />
+      )}
       {/*
         The chooser, drawn in a layer of its own over the page. It comes after the bar here, so that as the window crosses
         768 pixels while it is open, the first step drawn in the bar's new form is on the page by the time the chooser

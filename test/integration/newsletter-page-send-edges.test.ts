@@ -210,8 +210,9 @@ describe('the rest of a send from the page', { timeout: 60_000 }, () => {
   })
 
   it('finishes a send widened to members whose membership has ended and to typed addresses, each once, in the same look, with links that open', async () => {
-    // Members an earlier case left as ended stay out of this case: none of them had a membership.
-    await env.DB.prepare(`UPDATE members SET membership_status = 'none'`).run()
+    // Members an earlier case left as ended stay out of this case: since decision 86 past members include an account
+    // that never had a membership, so they are made walk-ins, whom no choice reaches.
+    await env.DB.prepare(`UPDATE members SET role = 'guest'`).run()
     const writer = await admin()
     await readers(5)
     for (let i = 0; i < 4; i += 1) await seedMember({ email: address('ended'), fullName: 'Player Three', membershipStatus: 'expired' })
@@ -224,7 +225,7 @@ describe('the rest of a send from the page', { timeout: 60_000 }, () => {
     expect(emailOutbox).toHaveLength(14)
     expect(new Set(emailOutbox.map((e) => e.to)).size).toBe(14)
     await expectInLook(campaignId, emailOutbox)
-    const endedTo = (await env.DB.prepare(`SELECT email FROM members WHERE membership_status = 'expired' LIMIT 1`).first<{ email: string }>())!.email
+    const endedTo = (await env.DB.prepare(`SELECT email FROM members WHERE membership_status = 'expired' AND role <> 'guest' LIMIT 1`).first<{ email: string }>())!.email
     for (const to of [...typed, endedTo]) {
       const message = emailOutbox.find((e) => e.to === to)!
       const unsubscribe = /\/email\/unsubscribe\/([^"<>\s]+)"/.exec(message.html)?.[1]

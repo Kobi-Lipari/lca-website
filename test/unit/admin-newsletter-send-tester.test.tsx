@@ -164,7 +164,8 @@ async function thePage() {
 }
 const focused = () => document.activeElement as HTMLElement
 const theBar = () => screen.getByRole('region', { name: 'Pick, check and send' })
-const sendStep = () => within(theBar()).getByRole('button', { name: '3 Send to 155 people' })
+// The real switches have mailSendWiden on, so with the page's own Send on the gold step reads "Review and send" (decision 86).
+const sendStep = () => within(theBar()).getByRole('button', { name: flags.mailPageSend ? '3 Review and send' : '3 Send to 155 people' })
 const statusLine = () => within(theBar()).getByRole('status')
 
 /** A stand-in for the browser's media query at a window's width, as the bar's test file gives it. */
@@ -301,7 +302,7 @@ describe('switched on, Send pressed while the save of new words is on its way', 
     expect(screen.queryByRole('alertdialog')).toBeNull()
     await act(async () => give({ status: 200, body: { id: 'sample-letter-1', version: 4, savedAt: '2026-11-16 20:20:00', bodyHtml: null } }))
     const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
-    fireEvent.click(within(question).getByRole('button', { name: 'Send' }))
+    fireEvent.click(within(question).getByRole('button', { name: 'Send to 155 people' }))
     await settle()
     expect(puts()).toBe(1)
     expect(sends).toHaveLength(1)

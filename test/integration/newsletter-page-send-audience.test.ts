@@ -7,8 +7,10 @@
 // the migrations build. Switches are read through getters on the mocked
 // functions/utils/mail/switches, as in newsletter-page-send.test.ts.
 //
-// - (a) who receives for each choice: the list alone; with ended members;
-//   with typed addresses; both; each address once, in any letter case.
+// - (a) who receives for each choice: the list alone; with past members
+//   (since decision 86 an ended membership and an account that never had
+//   one here, walk-ins left out); with typed addresses; both; each address
+//   once, in any letter case.
 // - (b) the gate: an 'out' on the newsletter (a spam report on the
 //   newsletter writes one), the do-not-send list and a stop of all optional
 //   mail leave an address out of every choice and out of the count.
@@ -92,6 +94,7 @@ async function chosenOut(email: string) {
 let admin = ''
 let active = ''
 let ended = ''
+let never = ''
 
 beforeEach(async () => {
   resetHarness()
@@ -109,8 +112,10 @@ beforeEach(async () => {
   await seedMember({ fullName: 'Player One', email: active })
   ended = address('ended')
   await seedMember({ fullName: 'Player Two', email: ended, membershipStatus: 'expired' })
-  await seedMember({ fullName: 'Player Three', email: address('none'), membershipStatus: 'none' })
+  never = address('none')
+  await seedMember({ fullName: 'Player Three', email: never, membershipStatus: 'none' })
   await seedMember({ fullName: 'Walk In', email: address('guest'), membershipStatus: 'expired', role: 'guest' })
+  await seedMember({ fullName: 'Walk In Two', email: address('guest-none'), membershipStatus: 'none', role: 'guest' })
 })
 
 const adminId = async () => (await env.DB.prepare('SELECT id FROM members WHERE email = ?1').bind(admin).first<{ id: string }>())!.id
@@ -128,16 +133,16 @@ describe('(a) the contract', () => {
 describe('(a) who receives for each choice', () => {
   it.each([
     ['the list alone', {}, ['sender', 'active']],
-    ['with members whose membership has ended', { alsoEnded: true }, ['sender', 'active', 'ended']],
+    ['with past members, an ended membership or an account that never had one here', { alsoEnded: true }, ['sender', 'active', 'ended', 'never']],
     ['with typed addresses', { extraEmails: ['typed'] }, ['sender', 'active', 'typed']],
-    ['with both', { alsoEnded: true, extraEmails: ['typed'] }, ['sender', 'active', 'ended', 'typed']],
+    ['with both', { alsoEnded: true, extraEmails: ['typed'] }, ['sender', 'active', 'ended', 'never', 'typed']],
   ] as const)('%s', async (_name, choice, expected) => {
     const typed = 'typed-one@audience.test.lca'
     const body = { ...choice, ...('extraEmails' in choice ? { extraEmails: [typed] } : {}) }
     const letter = await saved(await adminId())
     const res = await sendOf(await adminId(), { issueId: letter.id, version: letter.version, ...body })
     expect(res.status).toBe(201)
-    const want = expected.map((k) => ({ sender: admin, active, ended, typed })[k]).sort()
+    const want = expected.map((k) => ({ sender: admin, active, ended, never, typed })[k]).sort()
     expect(await recipients()).toEqual(want)
     expect((await res.json<{ totalRecipients: number }>()).totalRecipients).toBe(want.length)
   })
@@ -149,7 +154,7 @@ describe('(a) who receives for each choice', () => {
       extraEmails: [active.toUpperCase(), ` ${ended} `, 'Twice-One@Audience.Test.Lca', 'twice-one@audience.test.lca'],
     })
     expect(res.status).toBe(201)
-    expect(await recipients()).toEqual([active, admin, ended, 'twice-one@audience.test.lca'].sort())
+    expect(await recipients()).toEqual([active, admin, ended, never, 'twice-one@audience.test.lca'].sort())
   })
 
   it('gives a typed address that is no member a contact, so its links work', async () => {
@@ -171,6 +176,15 @@ describe('(b) the gate on every choice', () => {
     const outEnded = address('out-ended')
     await seedMember({ fullName: 'Player Five', email: outEnded, membershipStatus: 'expired' })
     await chosenOut(outEnded)
+    const outNever = address('out-never')
+    await seedMember({ fullName: 'Player Seven', email: outNever, membershipStatus: 'none' })
+    await chosenOut(outNever)
+    const deadNever = address('dead-never')
+    await seedMember({ fullName: 'Player Eight', email: deadNever, membershipStatus: 'none' })
+    await env.DB.prepare(`INSERT INTO mail_do_not_send (address, reason, detail) VALUES (?1, 'bounce', 'General')`).bind(deadNever).run()
+    const stoppedNever = address('stopped-never')
+    await seedMember({ fullName: 'Player Nine', email: stoppedNever, membershipStatus: 'none' })
+    await env.DB.prepare(`INSERT INTO mail_contacts (id, address, optional_off_at) VALUES (lower(hex(randomblob(16))), ?1, datetime('now'))`).bind(stoppedNever).run()
     const reporter = 'reporter@audience.test.lca'
     await chosenOut(reporter)
     const dead = 'dead@audience.test.lca'
@@ -181,10 +195,10 @@ describe('(b) the gate on every choice', () => {
     const body = { issueId: letter.id, version: letter.version, alsoEnded: true, extraEmails: [reporter, dead, stopped, outMember.toUpperCase()] }
     const count = await sendOf(await adminId(), { ...body, countOnly: true })
     expect(count.status).toBe(200)
-    expect(await count.json()).toEqual({ willGet: 3 })
+    expect(await count.json()).toEqual({ willGet: 4 })
     const res = await sendOf(await adminId(), body)
     expect(res.status).toBe(201)
-    expect(await recipients()).toEqual([active, admin, ended].sort())
+    expect(await recipients()).toEqual([active, admin, ended, never].sort())
   })
 })
 
@@ -198,11 +212,11 @@ describe('(c) the count', () => {
       return (await res.json<{ willGet: number }>()).willGet
     }
     expect(await ask({})).toBe(2)
-    expect(await ask({ alsoEnded: true })).toBe(3)
-    expect(await ask({ alsoEnded: true, extraEmails: ['typed-three@audience.test.lca', active] })).toBe(4)
+    expect(await ask({ alsoEnded: true })).toBe(4)
+    expect(await ask({ alsoEnded: true, extraEmails: ['typed-three@audience.test.lca', active] })).toBe(5)
     expect(await tables()).toEqual(before)
     const res = await sendOf(await adminId(), { issueId: letter.id, version: letter.version, alsoEnded: true, extraEmails: ['typed-three@audience.test.lca', active] })
-    expect((await res.json<{ totalRecipients: number }>()).totalRecipients).toBe(4)
+    expect((await res.json<{ totalRecipients: number }>()).totalRecipients).toBe(5)
   })
 })
 
@@ -255,10 +269,10 @@ describe('(e) what is kept with the send', () => {
     const campaign = await env.DB.prepare('SELECT filter_json FROM email_campaigns WHERE id = ?1').bind(made.campaignId).first<{ filter_json: string }>()
     const filter = JSON.parse(campaign!.filter_json) as Record<string, unknown>
     expect(filter.look).toBe('navy')
-    expect(filter.reach).toEqual({ list: 2, ended: 1, typedIn: 1 })
+    expect(filter.reach).toEqual({ list: 2, ended: 2, typedIn: 1 })
     const audit = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'group_email_sent'`).first<{ detail: string }>()
     expect(JSON.parse(audit!.detail)).toEqual({
-      campaign_id: made.campaignId, recipients: 4, list: NEWSLETTER_LIST_ID, reach: { list: 2, ended: 1, typedIn: 1 },
+      campaign_id: made.campaignId, recipients: 5, list: NEWSLETTER_LIST_ID, reach: { list: 2, ended: 2, typedIn: 1 },
     })
     expect(audit!.detail).not.toContain('@')
   })

@@ -254,6 +254,11 @@ export interface Issue {
   startedFrom: string | null
   /** Once the letter a start put on the page is drawn: the saved line says which choice it was started from, once. */
   sayStarted: () => void
+  /**
+   * The letter the server holds, by its id and the version the page knows, or null before its first save. "Who gets it"
+   * names it to have the number for a choice read (decision 86); that read checks nothing of the letter.
+   */
+  named: () => { issueId: string; version: number } | null
 }
 
 /** The pause after the last change before a save, about two seconds. */
@@ -1035,7 +1040,9 @@ function createKeeper(report: Report) {
     }
   }
 
-  return { read, edit, startSave, showTheirs, reload, watchLeaving, saveFirst, start, sendTest, prepareSend, sendLetter, afterNoAnswer, sayStarted }
+  const named = () => (id === null ? null : { issueId: id, version })
+
+  return { read, edit, startSave, showTheirs, reload, watchLeaving, saveFirst, start, sendTest, prepareSend, sendLetter, afterNoAnswer, sayStarted, named }
 }
 
 /**
@@ -1073,6 +1080,6 @@ export function useIssue(enabled: boolean): Issue {
     status, loadError, letter, letterKey, state, line,
     edit: keeper.edit, saveNow: keeper.startSave, showTheirs: keeper.showTheirs, reload: keeper.reload,
     saveFirst: keeper.saveFirst, start: keeper.start, sendTest: keeper.sendTest, startedFrom, sayStarted: keeper.sayStarted,
-    prepareSend: keeper.prepareSend, sendLetter: keeper.sendLetter, afterNoAnswer: keeper.afterNoAnswer,
+    prepareSend: keeper.prepareSend, sendLetter: keeper.sendLetter, afterNoAnswer: keeper.afterNoAnswer, named: keeper.named,
   }
 }

@@ -81,6 +81,8 @@ import { isTextField, useDock } from '@/components/layout/dockParts'
 import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import type { SendState } from './useSend'
+import { AddPeopleButton, type CountCardAdd } from './CountCard'
+import { countWords } from './countLine'
 
 /** A control's ref that carries the keyboard's focus to the control of the same name drawn in its place. */
 export type FocusHold = (element: HTMLElement | null) => void | (() => void)
@@ -230,9 +232,12 @@ function StepNumber({ children }: { children: ReactNode }) {
 
 /**
  * "Send to 155 people", or "Send" while the count is not known. In the raised-text form the count stands on a line of
- * its own under "Send to", the space between kept outside it so the name still reads the words whole.
+ * its own under "Send to", the space between kept outside it so the name still reads the words whole. Since decision 86,
+ * with mailSendWiden on (`review`), "Review and send" at every count: the press opens the question, which sends nothing
+ * by itself, and the number stands in the count card and in the question.
  */
-function SendWords({ count }: { count: number | null | 'failed' }) {
+function SendWords({ count, review = false }: { count: number | null | 'failed'; review?: boolean }) {
+  if (review) return <>Review and send</>
   if (typeof count !== 'number') return <>Send</>
   return (
     <>
@@ -314,9 +319,11 @@ export interface FootBarProps {
   onStop?: () => void
   /** What the bar's status line says, or null while it says nothing. */
   said: BarSaid | null
+  /** Since decision 86, with mailSendWiden on: step 3 reads "Review and send". */
+  review?: boolean
 }
 
-export function FootBar({ phone, bigger, count, moreOptions, onSeeEmail, sheetOpen, onPick, chooserOpen, cue, carry, onTest, testing, onSendNotYet, send = SEND_OFF, onSend = onSendNotYet, onStop = NO_STOP, said }: FootBarProps) {
+export function FootBar({ phone, bigger, count, moreOptions, onSeeEmail, sheetOpen, onPick, chooserOpen, cue, carry, onTest, testing, onSendNotYet, send = SEND_OFF, onSend = onSendNotYet, onStop = NO_STOP, said, review = false }: FootBarProps) {
   const bar = useRef<HTMLElement>(null)
   useRoomForTheBar(bar, phone, bigger)
   usePickCue(bar, cue)
@@ -356,7 +363,7 @@ export function FootBar({ phone, bigger, count, moreOptions, onSeeEmail, sheetOp
         </>
       ) : (
         <>
-          <WideBar count={count} moreOptions={moreOptions} onPick={onPick} chooserOpen={chooserOpen} carry={carry} onTest={onTest} testing={testing} onSendNotYet={onSendNotYet} send={send} onSend={onSend} onStop={onStop} />
+          <WideBar count={count} moreOptions={moreOptions} onPick={onPick} chooserOpen={chooserOpen} carry={carry} onTest={onTest} testing={testing} onSendNotYet={onSendNotYet} send={send} onSend={onSend} onStop={onStop} review={review} />
           <BarLine said={said} />
         </>
       )}
@@ -407,9 +414,9 @@ function BarLine({ said, phone = false }: { said?: BarSaid | null; phone?: boole
  * a browser that cannot read it would drop whole), so a text size set under 16 pixels takes each form where 16 would.
  */
 function WideBar({
-  count, moreOptions, onPick, chooserOpen, carry, onTest, testing, onSendNotYet, send, onSend, onStop,
+  count, moreOptions, onPick, chooserOpen, carry, onTest, testing, onSendNotYet, send, onSend, onStop, review,
 }: {
-  count: number | null | 'failed'; moreOptions?: ReactNode; onPick: () => void; chooserOpen: boolean; carry: FocusCarry; onTest: () => void; testing: boolean; onSendNotYet: () => void; send: SendView; onSend: () => void; onStop: () => void
+  count: number | null | 'failed'; moreOptions?: ReactNode; onPick: () => void; chooserOpen: boolean; carry: FocusCarry; onTest: () => void; testing: boolean; onSendNotYet: () => void; send: SendView; onSend: () => void; onStop: () => void; review: boolean
 }) {
   const id = useId()
   // Send is ready while the count is read or known and nothing else is under way, and while its question is open. While
@@ -520,7 +527,7 @@ function WideBar({
             <Send className="size-[18px] flex-none" aria-hidden="true" />
             <span id={`${id}-3-words`} className="whitespace-nowrap text-left">
               <StepNumber>3</StepNumber>
-              <SendWords count={count} />
+              <SendWords count={count} review={review} />
             </span>
           </button>
         ) : (
@@ -542,7 +549,7 @@ function WideBar({
               <Send className="size-[18px] flex-none" aria-hidden="true" />
               <span id={`${id}-3-words`} className="whitespace-nowrap text-left">
                 <StepNumber>3</StepNumber>
-                <SendWords count={count} />
+                <SendWords count={count} review={review} />
               </span>
             </span>
             {/*
@@ -648,6 +655,10 @@ export interface SheetSendRowProps {
   onSend: () => void
   onStop: () => void
   carry: FocusCarry
+  /** With mailSendWiden on, the count card's "Add people" and its line, drawn above the row (decision 86). */
+  add?: CountCardAdd
+  /** Since decision 86, with mailSendWiden on: the gold button reads "Review and send". */
+  review?: boolean
 }
 
 /**
@@ -656,12 +667,24 @@ export interface SheetSendRowProps {
  * email can send it from where they are. While a send is on its way, Send is "Stop sending" with how far it has gone
  * above the row. Each is 50 pixels high, and the row stacks under 18rem. The question each one asks opens over the sheet.
  */
-export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, carry }: SheetSendRowProps) {
+export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, carry, add, review = false }: SheetSendRowProps) {
   const id = useId()
   const held = send.state === 'preparing' || send.state === 'posting' || send.state === 'started'
   const going = (send.state === 'sending' || send.state === 'stopping') && send.sending ? send.sending : null
   return (
     <div className="flex flex-col gap-2" data-slot="sheet-send-row">
+      {add && !going && (
+        // Who gets it, as the count card at the side says it: the total, "Add people", and what was added.
+        <div data-slot="sheet-add">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0 text-[15px] font-semibold leading-tight text-ink">
+              {count === null ? 'Counting the people who will get it' : count === 'failed' ? 'The number of people who will get it could not be read.' : countWords(count)}
+            </span>
+            <AddPeopleButton onAdd={add.onAdd} />
+          </div>
+          {add.line && <p className="mt-1 text-[15px] text-ink [overflow-wrap:anywhere]">{add.line}</p>}
+        </div>
+      )}
       {going && (
         // How far the send has gone, drawn and never read out by itself, as on the bar.
         <span data-slot="send-progress" id={`${id}-progress`} className="text-[15px] font-semibold leading-tight text-ink">
@@ -706,7 +729,7 @@ export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, car
             className={cn(GOLD_READY, 'inline-flex min-h-[50px] min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-transparent px-[11px] text-base font-semibold leading-tight', held && 'cursor-default')}
           >
             <Send className="size-[18px] flex-none" aria-hidden="true" />
-            {typeof count === 'number' ? `Send to ${count.toLocaleString('en-US')} ${count === 1 ? 'person' : 'people'}` : 'Send'}
+            {review ? 'Review and send' : typeof count === 'number' ? `Send to ${count.toLocaleString('en-US')} ${count === 1 ? 'person' : 'people'}` : 'Send'}
           </button>
         )}
       </div>

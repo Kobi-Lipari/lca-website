@@ -160,7 +160,8 @@ async function thePage(who: AuthContextValue = ADMIN) {
 }
 const focused = () => document.activeElement as HTMLElement
 const theBar = () => screen.getByRole('region', { name: 'Pick, check and send' })
-const sendStep = () => within(theBar()).getByRole('button', { name: '3 Send to 155 people' })
+// With mailSendWiden on (decision 86), the gold step reads "Review and send" at every count.
+const sendStep = () => within(theBar()).getByRole('button', { name: flags.mailSendWiden ? '3 Review and send' : '3 Send to 155 people' })
 const statusLine = () => within(theBar()).getByRole('status')
 const countReads = () => calls.filter((call) => call === `GET ${COUNT_URL}`).length
 
@@ -1110,7 +1111,14 @@ describe('the question widening one send (decision 85)', () => {
     expect(within(question).queryByLabelText('Extra addresses')).toBeNull()
   })
 
-  it('reads the count again on each change, holds Send while it reads, and sends the choice it counted', async () => {
+  // Since decision 86 the choice is made in "Who gets it", opened from the count card's "Add people"; the question holds
+  // none of the controls, and each guard of decision 85 is held there.
+  const openWho = async () => {
+    fireEvent.click(within(document.querySelector('[data-slot="count-card"]') as HTMLElement).getByRole('button', { name: 'Add people' }))
+    return screen.findByRole('dialog', { name: 'Who gets it' })
+  }
+
+  it('reads the count again on each change, holds Done while it reads, and sends the choice it counted', async () => {
     flags.mailPageSend = true
     flags.mailSendWiden = true
     windowAt(1440)
@@ -1118,42 +1126,48 @@ describe('the question widening one send (decision 85)', () => {
     const pending = new Promise<Answer>((resolve) => {
       answerCount = resolve
     })
-    on('POST', SEND_URL, pending, { status: 200, body: { willGet: 162 } }, { status: 201, body: { campaignId: 'campaign-sample-2', totalRecipients: 162 } })
+    // The window's two reads, the read again as the question opens, then the send.
+    on('POST', SEND_URL, pending, { status: 200, body: { willGet: 162 } }, { status: 200, body: { willGet: 162 } }, { status: 201, body: { campaignId: 'campaign-sample-2', totalRecipients: 162 } })
     await thePage()
-    fireEvent.click(sendStep())
-    const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
-    expect(question.textContent).toContain('goes to the LCA newsletter list.')
-    fireEvent.click(within(question).getByRole('checkbox', { name: 'Also send to members whose membership has ended' }))
+    const window = await openWho()
+    fireEvent.click(within(window).getByRole('checkbox', { name: 'Also send to past members' }))
     await waitFor(() => expect(sends).toEqual([{ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: [], countOnly: true }]))
-    const counting = within(question).getByRole('button', { name: 'Counting...' })
+    const counting = within(window).getByRole('button', { name: 'Counting...' })
     expect(counting.getAttribute('aria-disabled')).toBe('true')
     fireEvent.click(counting)
+    expect(screen.getByRole('dialog', { name: 'Who gets it' })).toBe(window)
     expect(sends).toHaveLength(1)
     await act(async () => answerCount({ status: 200, body: { willGet: 160 } }))
-    await screen.findByRole('alertdialog', { name: 'Send to 160 people?' })
-    fireEvent.change(within(question).getByLabelText('Extra addresses'), { target: { value: 'sam@example.com\nlee@example.com' } })
-    fireEvent.click(within(question).getByRole('button', { name: 'Add' }))
-    await screen.findByRole('alertdialog', { name: 'Send to 162 people?' })
+    await waitFor(() => expect(window.textContent).toContain('160 people will get it'))
+    fireEvent.change(within(window).getByLabelText('Extra addresses'), { target: { value: 'sam@example.com\nlee@example.com' } })
+    fireEvent.click(within(window).getByRole('button', { name: 'Add' }))
+    await waitFor(() => expect(window.textContent).toContain('162 people will get it'))
     expect(sends[1]).toEqual({ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: ['sam@example.com', 'lee@example.com'], countOnly: true })
-    expect(question.textContent).toContain('goes to the LCA newsletter list and also to members whose membership has ended and the extra addresses. Each person gets it once.')
-    fireEvent.click(within(question).getByRole('button', { name: 'Send' }))
-    await waitFor(() => expect(sends).toHaveLength(3))
-    expect(sends[2]).toEqual({ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: ['sam@example.com', 'lee@example.com'] })
+    fireEvent.click(within(window).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who gets it' })).toBeNull())
+    fireEvent.click(sendStep())
+    const question = await screen.findByRole('alertdialog', { name: 'Send to 162 people?' })
+    expect(sends[2]).toEqual({ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: ['sam@example.com', 'lee@example.com'], countOnly: true })
+    expect(question.textContent).toContain('155 on the list, plus past members and 2 extra addresses')
+    expect(question.textContent).toContain('goes to the LCA newsletter list and also to past members and the extra addresses. Each person gets it once.')
+    fireEvent.click(within(question).getByRole('button', { name: 'Send to 162 people' }))
+    await waitFor(() => expect(sends).toHaveLength(4))
+    expect(sends[3]).toEqual({ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: ['sam@example.com', 'lee@example.com'] })
   }, 30_000)
 
-  it('says beside the choice why the count could not be read, in the server\'s words, and holds Send', async () => {
+  it('says beside the choice why the count could not be read, in the server\'s words, and holds Done', async () => {
     flags.mailPageSend = true
     flags.mailSendWiden = true
     windowAt(1440)
     on('POST', SEND_URL, { status: 400, body: { error: 'Not a valid email address: sam@' } })
     await thePage()
-    fireEvent.click(sendStep())
-    const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
-    fireEvent.click(within(question).getByRole('checkbox', { name: 'Also send to members whose membership has ended' }))
-    await waitFor(() => expect(within(question).getByRole('alert').textContent).toBe('Not a valid email address: sam@'))
-    const send = within(question).getByRole('button', { name: 'Send' })
-    expect(send.getAttribute('aria-disabled')).toBe('true')
-    fireEvent.click(send)
+    const window = await openWho()
+    fireEvent.click(within(window).getByRole('checkbox', { name: 'Also send to past members' }))
+    await waitFor(() => expect(within(window).getByRole('alert').textContent).toBe('Not a valid email address: sam@'))
+    const done = within(window).getByRole('button', { name: 'Done' })
+    expect(done.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(done)
+    expect(screen.getByRole('dialog', { name: 'Who gets it' })).toBe(window)
     expect(sends).toHaveLength(1)
   }, 30_000)
 
@@ -1161,18 +1175,23 @@ describe('the question widening one send (decision 85)', () => {
     flags.mailPageSend = true
     flags.mailSendWiden = true
     windowAt(1440)
-    on('POST', SEND_URL, { status: 200, body: { willGet: 160 } }, { status: 200, body: { willGet: 155 } }, { status: 201, body: { campaignId: 'campaign-sample-2', totalRecipients: 155 } })
+    on('POST', SEND_URL, { status: 200, body: { willGet: 160 } }, { status: 201, body: { campaignId: 'campaign-sample-2', totalRecipients: 155 } })
     await thePage()
+    const window = await openWho()
+    const box = within(window).getByRole('checkbox', { name: 'Also send to past members' })
+    fireEvent.click(box)
+    await waitFor(() => expect(window.textContent).toContain('160 people will get it'))
+    fireEvent.click(box)
+    await waitFor(() => expect(window.textContent).toContain('155 people will get it'))
+    fireEvent.click(within(window).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who gets it' })).toBeNull())
     fireEvent.click(sendStep())
     const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
-    const box = within(question).getByRole('checkbox', { name: 'Also send to members whose membership has ended' })
-    fireEvent.click(box)
-    await screen.findByRole('alertdialog', { name: 'Send to 160 people?' })
-    fireEvent.click(box)
-    await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
-    await waitFor(() => expect(within(question).getByRole('button', { name: 'Send' }).getAttribute('aria-disabled')).toBeNull())
-    fireEvent.click(within(question).getByRole('button', { name: 'Send' }))
-    await waitFor(() => expect(sends).toHaveLength(3))
+    expect(question.textContent).toContain('155 on the LCA newsletter list')
+    expect(question.textContent).toContain('goes to the LCA newsletter list.')
+    await waitFor(() => expect(within(question).getByRole('button', { name: 'Send to 155 people' }).getAttribute('aria-disabled')).toBeNull())
+    fireEvent.click(within(question).getByRole('button', { name: 'Send to 155 people' }))
+    await waitFor(() => expect(sends).toHaveLength(2))
     expect(sends.at(-1)).toEqual({ issueId: 'sample-letter-1', version: 3 })
   }, 30_000)
 
@@ -1186,16 +1205,16 @@ describe('the question widening one send (decision 85)', () => {
     })
     on('POST', SEND_URL, first, { status: 200, body: { willGet: 162 } })
     await thePage()
-    fireEvent.click(sendStep())
-    const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
-    fireEvent.click(within(question).getByRole('checkbox', { name: 'Also send to members whose membership has ended' }))
+    const window = await openWho()
+    fireEvent.click(within(window).getByRole('checkbox', { name: 'Also send to past members' }))
     await waitFor(() => expect(sends).toHaveLength(1))
-    fireEvent.change(within(question).getByLabelText('Extra addresses'), { target: { value: 'sam@example.com\nlee@example.com' } })
-    fireEvent.click(within(question).getByRole('button', { name: 'Add' }))
-    await screen.findByRole('alertdialog', { name: 'Send to 162 people?' })
+    fireEvent.change(within(window).getByLabelText('Extra addresses'), { target: { value: 'sam@example.com\nlee@example.com' } })
+    fireEvent.click(within(window).getByRole('button', { name: 'Add' }))
+    await waitFor(() => expect(window.textContent).toContain('162 people will get it'))
     await act(async () => answerFirst({ status: 200, body: { willGet: 160 } }))
-    expect(screen.getByRole('alertdialog', { name: 'Send to 162 people?' })).toBe(question)
-    expect(within(question).getByRole('button', { name: 'Send' }).getAttribute('aria-disabled')).toBeNull()
+    expect(window.textContent).toContain('162 people will get it')
+    expect(window.textContent).not.toContain('160 people will get it')
+    expect(within(window).getByRole('button', { name: 'Done' }).getAttribute('aria-disabled')).toBeNull()
   }, 30_000)
 
   it('offers Count again when no count came back, in the question\'s own words', async () => {
@@ -1204,14 +1223,13 @@ describe('the question widening one send (decision 85)', () => {
     windowAt(1440)
     on('POST', SEND_URL, { status: 200, body: {} }, { status: 200, body: { willGet: 160 } })
     await thePage()
-    fireEvent.click(sendStep())
-    const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
-    fireEvent.click(within(question).getByRole('checkbox', { name: 'Also send to members whose membership has ended' }))
+    const window = await openWho()
+    fireEvent.click(within(window).getByRole('checkbox', { name: 'Also send to past members' }))
     await waitFor(() =>
-      expect(within(question).getByRole('alert').textContent).toBe('The number of people who will get it could not be read. Press Count again in a moment.'),
+      expect(within(window).getByRole('alert').textContent).toBe('The number of people who will get it could not be read. Press Count again in a moment.'),
     )
-    fireEvent.click(within(question).getByRole('button', { name: 'Count again' }))
-    await screen.findByRole('alertdialog', { name: 'Send to 160 people?' })
+    fireEvent.click(within(window).getByRole('button', { name: 'Count again' }))
+    await waitFor(() => expect(window.textContent).toContain('160 people will get it'))
     expect(sends[1]).toEqual({ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: [], countOnly: true })
   }, 30_000)
 
@@ -1235,12 +1253,204 @@ describe('the question widening one send (decision 85)', () => {
     ] as const) {
       if (answer) on('GET', '/api/me/media-manager', { status: 200, body: answer })
       await thePage(who)
-      fireEvent.click(sendStep())
-      const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
-      expect(within(question).getByRole('checkbox', { name: 'Also send to members whose membership has ended' })).toBeTruthy()
-      expect(within(question).queryByLabelText('Extra addresses') !== null, String(who.role)).toBe(box)
-      expect(within(question).queryByRole('button', { name: 'Add' }) !== null, String(who.role)).toBe(box)
+      const window = await openWho()
+      expect(within(window).getByRole('checkbox', { name: 'Also send to past members' })).toBeTruthy()
+      expect(within(window).queryByLabelText('Extra addresses') !== null, String(who.role)).toBe(box)
+      expect(within(window).queryByRole('button', { name: 'Add' }) !== null, String(who.role)).toBe(box)
       cleanup()
     }
+  }, 30_000)
+})
+
+describe('Who gets it, apart from the Send (decision 86)', () => {
+  const card = () => document.querySelector<HTMLElement>('[data-slot="count-card"]') as HTMLElement
+
+  it('with mailSendWiden off draws no Add people on the count card', async () => {
+    flags.mailPageSend = true
+    windowAt(1440)
+    await thePage()
+    expect(card().textContent).toContain('155 people will get it')
+    expect(within(card()).queryByRole('button', { name: 'Add people' })).toBeNull()
+  })
+
+  it('draws no Add people while the page\'s own Send is switched off, since nothing can be sent from it then', async () => {
+    flags.mailSendWiden = true
+    windowAt(1440)
+    await thePage()
+    expect(card().textContent).toContain('155 people will get it')
+    expect(within(card()).queryByRole('button', { name: 'Add people' })).toBeNull()
+  })
+
+  it('opens Who gets it from Add people, keeps the choice on Done, and the card, the question and the send all take the chosen total', async () => {
+    flags.mailPageSend = true
+    flags.mailSendWiden = true
+    windowAt(1440)
+    // The window's read, the read again as Send asks, then the send.
+    on('POST', SEND_URL, { status: 200, body: { willGet: 212 } }, { status: 200, body: { willGet: 212 } }, { status: 201, body: { campaignId: 'campaign-sample-3', totalRecipients: 212 } })
+    await thePage()
+    const add = within(card()).getByRole('button', { name: 'Add people' })
+    fireEvent.click(add)
+    const window = await screen.findByRole('dialog', { name: 'Who gets it' })
+    expect(within(window).queryByRole('button', { name: /send/i })).toBeNull()
+    fireEvent.click(within(window).getByRole('checkbox', { name: 'Also send to past members' }))
+    await waitFor(() => expect(sends).toEqual([{ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: [], countOnly: true }]))
+    await waitFor(() => expect(window.textContent).toContain('212 people will get it'))
+    fireEvent.click(within(window).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who gets it' })).toBeNull())
+    await waitFor(() => expect(focused()).toBe(within(card()).getByRole('button', { name: 'Add people' })))
+    expect(card().textContent).toContain('212 people will get it')
+    expect(card().textContent).toContain('155 on the list, plus past members')
+    fireEvent.click(within(theBar()).getByRole('button', { name: /^3 / }))
+    const question = await screen.findByRole('alertdialog', { name: 'Send to 212 people?' })
+    expect(sends).toHaveLength(2)
+    expect(sends[1]).toEqual({ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: [], countOnly: true })
+    await waitFor(() => expect(within(question).getByRole('button', { name: 'Send to 212 people' }).getAttribute('aria-disabled')).toBeNull())
+    fireEvent.click(within(question).getByRole('button', { name: 'Send to 212 people' }))
+    await waitFor(() => expect(sends).toHaveLength(3))
+    expect(sends[2]).toEqual({ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: [] })
+    // Once sent, the choice is cleared: the card reads the list alone again, with no line.
+    await waitFor(() => expect(card().textContent).toContain('155 people will get it'))
+    expect(card().textContent).not.toContain('on the list, plus')
+  }, 30_000)
+
+  it('holds Add people while Send gets ready, so the question\'s words, its number and the send all name one choice', async () => {
+    flags.mailPageSend = true
+    flags.mailSendWiden = true
+    windowAt(1440)
+    let answerCount: (answer: Answer) => void = () => {}
+    const pending = new Promise<Answer>((resolve) => {
+      answerCount = resolve
+    })
+    // The window's read, the read again as Send asks (held), then the send.
+    on('POST', SEND_URL, { status: 200, body: { willGet: 212 } }, pending, { status: 201, body: { campaignId: 'campaign-sample-4', totalRecipients: 215 } })
+    await thePage()
+    fireEvent.click(within(card()).getByRole('button', { name: 'Add people' }))
+    const window = await screen.findByRole('dialog', { name: 'Who gets it' })
+    fireEvent.click(within(window).getByRole('checkbox', { name: 'Also send to past members' }))
+    await waitFor(() => expect(window.textContent).toContain('212 people will get it'))
+    fireEvent.click(within(window).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who gets it' })).toBeNull())
+    fireEvent.click(within(theBar()).getByRole('button', { name: /^3 / }))
+    await waitFor(() => expect(sends).toHaveLength(2))
+    // While the number is read again, Add people opens nothing.
+    fireEvent.click(within(card()).getByRole('button', { name: 'Add people' }))
+    expect(screen.queryByRole('dialog', { name: 'Who gets it' })).toBeNull()
+    await act(async () => answerCount({ status: 200, body: { willGet: 215 } }))
+    const question = await screen.findByRole('alertdialog', { name: 'Send to 215 people?' })
+    expect(question.textContent).toContain('goes to the LCA newsletter list and also to past members')
+    expect(question.textContent).toContain('155 on the list, plus past members')
+    // The card takes the number just read too.
+    expect(card().textContent).toContain('215 people will get it')
+    await waitFor(() => expect(within(question).getByRole('button', { name: 'Send to 215 people' }).getAttribute('aria-disabled')).toBeNull())
+    fireEvent.click(within(question).getByRole('button', { name: 'Send to 215 people' }))
+    await waitFor(() => expect(sends).toHaveLength(3))
+    expect(sends[2]).toEqual({ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: [] })
+  }, 30_000)
+
+  it('gives the media manager the tick box and no box for extra addresses in Who gets it', async () => {
+    flags.mailPageSend = true
+    flags.mailSendWiden = true
+    windowAt(1440)
+    on('GET', '/api/me/media-manager', { status: 200, body: { mediaManager: true, secondFactor: false } })
+    const manager = {
+      ...ADMIN,
+      user: { id: 'member-sample-media', email: 'media@example.org', user_metadata: { role: 'member' } },
+      session: { access_token: `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: 'member-sample-media', session_id: 'session-sample-media', aal: 'aal1', role: 'authenticated' })}.sample-signature` },
+      member: { id: 'member-sample-media', email: 'media@example.org', full_name: 'Player Three', role: 'member', club_id: null, membership_status: 'active' },
+      role: 'member', seats: [{ id: 'seat-sample-media', slug: 'media-manager', role: 'Media manager', category: 'officer', started_at: '2026-11-02 15:00:00' }],
+      assuranceLevel: 'aal1', mfaRequired: false,
+    } as unknown as AuthContextValue
+    await thePage(manager)
+    fireEvent.click(within(card()).getByRole('button', { name: 'Add people' }))
+    const window = await screen.findByRole('dialog', { name: 'Who gets it' })
+    expect(within(window).getByRole('checkbox', { name: 'Also send to past members' })).toBeTruthy()
+    expect(within(window).queryByLabelText('Extra addresses')).toBeNull()
+  }, 30_000)
+
+  it('on a phone, the email sheet has Add people above its row, and Done gives the focus back to it', async () => {
+    flags.mailPageSend = true
+    flags.mailSendWiden = true
+    windowAt(390)
+    on('POST', SEND_URL, { status: 200, body: { willGet: 212 } })
+    await thePage()
+    fireEvent.click(within(theBar()).getByRole('button', { name: 'See the email' }))
+    await settle()
+    const foot = () => document.querySelector('[data-slot="email-sheet-foot"]') as HTMLElement
+    // The sheet's gold button reads as the bar's step does: it opens the review, it does not send.
+    expect(within(foot()).getByRole('button', { name: 'Review and send' }).getAttribute('aria-haspopup')).toBe('dialog')
+    const add = within(foot()).getByRole('button', { name: 'Add people' })
+    expect(add.className).toContain('min-h-12')
+    expect(add.className).not.toContain('bg-lca-gold')
+    fireEvent.click(add)
+    const window = await screen.findByRole('dialog', { name: 'Who gets it' })
+    fireEvent.click(within(window).getByRole('checkbox', { name: 'Also send to past members' }))
+    await waitFor(() => expect(window.textContent).toContain('212 people will get it'))
+    fireEvent.click(within(window).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who gets it' })).toBeNull())
+    await waitFor(() => expect(focused()).toBe(within(foot()).getByRole('button', { name: 'Add people' })))
+    expect(foot().textContent).toContain('212 people will get it')
+    expect(foot().textContent).toContain('155 on the list, plus past members')
+    expect(sends).toEqual([{ issueId: 'sample-letter-1', version: 3, alsoEnded: true, extraEmails: [], countOnly: true }])
+  }, 30_000)
+
+  it('names the gold step Review and send, and its question holds the summary and Change, with no tick box', async () => {
+    flags.mailPageSend = true
+    flags.mailSendWiden = true
+    windowAt(1440)
+    await thePage()
+    const step = within(theBar()).getByRole('button', { name: '3 Review and send' })
+    expect(step.className).toContain('bg-lca-gold')
+    // The name says it reviews, and the button says it opens a window, not that it sends.
+    expect(step.getAttribute('aria-haspopup')).toBe('dialog')
+    fireEvent.click(step)
+    const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
+    expect(question.textContent).toContain('155 on the LCA newsletter list')
+    expect(within(question).queryByRole('checkbox')).toBeNull()
+    expect(within(question).getByRole('button', { name: 'Send to 155 people' })).toBeTruthy()
+    fireEvent.click(within(question).getByRole('button', { name: 'Change' }))
+    const window = await screen.findByRole('dialog', { name: 'Who gets it' })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    // The focus is in the window that opened, not left on the step behind it.
+    await waitFor(() => expect(window.contains(focused())).toBe(true))
+    expect(sends).toEqual([])
+  }, 30_000)
+
+  it('on a tablet, Change opens Who gets it and Done gives the focus back to the gold step, as no Add people is drawn there', async () => {
+    flags.mailPageSend = true
+    flags.mailSendWiden = true
+    windowAt(900)
+    await thePage()
+    fireEvent.click(within(theBar()).getByRole('button', { name: '3 Review and send' }))
+    const question = await screen.findByRole('alertdialog', { name: 'Send to 155 people?' })
+    fireEvent.click(within(question).getByRole('button', { name: 'Change' }))
+    const window = await screen.findByRole('dialog', { name: 'Who gets it' })
+    await waitFor(() => expect(window.contains(focused())).toBe(true))
+    fireEvent.click(within(window).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who gets it' })).toBeNull())
+    await waitFor(() => expect(focused()).toBe(within(theBar()).getByRole('button', { name: '3 Review and send' })))
+    expect(sends).toEqual([])
+  }, 30_000)
+
+  it('clears the choice when the page moves to a fresh letter', async () => {
+    flags.mailPageSend = true
+    flags.mailSendWiden = true
+    windowAt(1440)
+    const START_URL = '/api/admin/mail/newsletter/issue/start'
+    on('GET', ISSUE_URL, { status: 200, body: letter({ bodyHtml: '' }) })
+    on('POST', SEND_URL, { status: 200, body: { willGet: 212 } })
+    on('POST', START_URL, { status: 201, body: { ...letter({ id: 'sample-letter-2', version: 1, bodyHtml: '<p>Sample words three</p>' }) } })
+    await thePage()
+    fireEvent.click(within(card()).getByRole('button', { name: 'Add people' }))
+    const window = await screen.findByRole('dialog', { name: 'Who gets it' })
+    fireEvent.click(within(window).getByRole('checkbox', { name: 'Also send to past members' }))
+    await waitFor(() => expect(window.textContent).toContain('212 people will get it'))
+    fireEvent.click(within(window).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(card().textContent).toContain('212 people will get it'))
+    fireEvent.click(within(theBar()).getByRole('button', { name: '1 Pick a template to start from' }))
+    const chooser = await screen.findByRole('dialog', { name: 'Pick a template to start from' })
+    fireEvent.click(within(chooser).getByRole('button', { name: 'Use this: Blank letter' }))
+    await waitFor(() => expect(calls).toContain(`POST ${START_URL}`))
+    await waitFor(() => expect(card().textContent).toContain('155 people will get it'))
+    expect(card().textContent).not.toContain('on the list, plus')
   }, 30_000)
 })
