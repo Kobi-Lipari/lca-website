@@ -462,7 +462,8 @@ describe('the manage page shows the wait and the right buttons per person', () =
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(statusOf(panel() as HTMLElement).textContent).toBe('Changes asked. The person who drafted it was emailed your note.'))
     expect((panel() as HTMLElement).textContent).toContain('Draft. Not sent for LCA review yet.')
-    expect(document.activeElement).toBe(statusOf(panel() as HTMLElement))
+    // The panel moves the focus in an effect after the status line is drawn, so the case waits for it as it waited for the words.
+    await waitFor(() => expect(document.activeElement).toBe(statusOf(panel() as HTMLElement)))
   })
 
   it('gives an LCA admin on a draft Approve and publish and no Submit for LCA review, and the drafter Submit alone', async () => {
