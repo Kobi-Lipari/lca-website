@@ -81,8 +81,7 @@ import { isTextField, useDock } from '@/components/layout/dockParts'
 import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import type { SendState } from './useSend'
-import { AddPeopleButton, type CountCardAdd } from './CountCard'
-import { countWords } from './countLine'
+import { AddedLine, AddPeopleButton, CountRow, type CountCardAdd } from './CountCard'
 
 /** A control's ref that carries the keyboard's focus to the control of the same name drawn in its place. */
 export type FocusHold = (element: HTMLElement | null) => void | (() => void)
@@ -674,15 +673,21 @@ export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, car
   return (
     <div className="flex flex-col gap-2" data-slot="sheet-send-row">
       {add && !going && (
-        // Who gets it, as the count card at the side says it: the total, "Add people", and what was added.
+        // Who gets it, as the count card at the side says it: the total, "Add people", and what was added. Since
+        // decision 87 a number stands on one row with "Add people", as on the card; the words while it is read, or
+        // could not be read, stay in full.
         <div data-slot="sheet-add">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="min-w-0 text-[15px] font-semibold leading-tight text-ink">
-              {count === null ? 'Counting the people who will get it' : count === 'failed' ? 'The number of people who will get it could not be read.' : countWords(count)}
-            </span>
-            <AddPeopleButton onAdd={add.onAdd} />
-          </div>
-          {add.line && <p className="mt-1 text-[15px] text-ink [overflow-wrap:anywhere]">{add.line}</p>}
+          {typeof count === 'number' ? (
+            <CountRow count={count} onAdd={add.onAdd} />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 text-[15px] font-semibold leading-tight text-ink">
+                {count === null ? 'Counting the people who will get it' : 'The number of people who will get it could not be read.'}
+              </span>
+              <AddPeopleButton onAdd={add.onAdd} />
+            </div>
+          )}
+          <AddedLine line={add.line} />
         </div>
       )}
       {going && (
