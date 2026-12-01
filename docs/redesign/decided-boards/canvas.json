@@ -1586,7 +1586,7 @@
    "w": 760,
    "x": 640,
    "y": 11760,
-   "text": "What this part shows: Tournaments on phones · decided (Tourn-Phones-Final). The picks: List B, Map A, Table A, with Calendar A as the default. One shared toolbar (Display, count, Filters), rows without tags or bells, and one event preview that opens from a row, a pin, a table row or a calendar day. Updated Oct 8: one entry price. The preview's sections table reads Section · Entry · Registered, with no member price, since an LCA membership is required to enter and is added at checkout. Still open for K: the phone calendar (A drawn as default; say B or C to swap)."
+   "text": "What this part shows: Tournaments on phones · decided (Tourn-Phones-Final). The picks: List B, Map A, Table A, with Calendar A as the default. One shared toolbar (Display, count, Filters), rows without tags or bells, and one event preview that opens from a row, a pin, a table row or a calendar day. Updated Oct 8: one entry price. The preview's sections table reads Section · Entry · Registered, with no member price, since an LCA membership is required to enter and is added at checkout. Still open for decision: the phone calendar (A drawn as default; say B or C to swap)."
   },
   "s_Event-Final-1": {
    "fill": "gray",

@@ -12,8 +12,8 @@
     "second_file": "Newsletter-A-2.dc.html",
     "second_height": 2950,
     "changes": [
-     "FIX 1, main board: removed legend note 5 (\"The mailing address line\"). The report note is now 5, and the B2 report panel's badge changed from 6 to 5. The B4 Settings panel lost its badge 5 and its \"Mailing address\" row (the \"Not set\" text and the \"Add an address\" link), so it now shows only Sender name, From address and Replies go to. The outline footnote \"Added to every issue\" dropped \"No address line until one is set.\" The grey note's the feedback line now ends \"no postal address in any email, as K decided.\" in place of \"no physical address.\" The unused .na-slot CSS rule is gone.",
-     "FIX 1, part 2: removed the dashed address slot and its badge 5 from the computer email's footer, and the slot from the dark Phone 2 footer. Both footers now end with \"You get this newsletter because you are an LCA member.\" and the three links. Removed legend note 5 (\"The address slot\"). The unsubscribe note is now 5, and the frame E heading badge changed from 6 to 5. The grey note's the feedback line now ends \"no postal address in any email, as K decided.\" in place of \"no physical address shown.\" The unused .em-slot and .np-dark .em-slot CSS rules are gone. Phone 1 and frame E had no address text to remove.",
+     "FIX 1, main board: removed legend note 5 (\"The mailing address line\"). The report note is now 5, and the B2 report panel's badge changed from 6 to 5. The B4 Settings panel lost its badge 5 and its \"Mailing address\" row (the \"Not set\" text and the \"Add an address\" link), so it now shows only Sender name, From address and Replies go to. The outline footnote \"Added to every issue\" dropped \"No address line until one is set.\" The grey note's the feedback line now ends \"no postal address in any email, as decided.\" in place of \"no physical address.\" The unused .na-slot CSS rule is gone.",
+     "FIX 1, part 2: removed the dashed address slot and its badge 5 from the computer email's footer, and the slot from the dark Phone 2 footer. Both footers now end with \"You get this newsletter because you are an LCA member.\" and the three links. Removed legend note 5 (\"The address slot\"). The unsubscribe note is now 5, and the frame E heading badge changed from 6 to 5. The grey note's the feedback line now ends \"no postal address in any email, as decided.\" in place of \"no physical address shown.\" The unused .em-slot and .np-dark .em-slot CSS rules are gone. Phone 1 and frame E had no address text to remove.",
      "FIX 2, main board, B2 report on November 2026: the label is now the whole word \"Unsubscribed\" with no soft hyphen and with white-space:nowrap. To give it room, the five figure boxes now size to their contents (grid columns auto, gap 6px, box side padding 8px), so \"Unsubscribed\" sits on one line and \"Delivered\" no longer runs past its box. Part 2 has no report box.",
      "FIX 3, main board, the \"Check before it goes\" checklist: \"6 links work\" now reads \"Every link works\". The full December issue as drawn on part 2 has 14 links, and 13 while Board business is still empty on Mon, Nov 23, so \"6\" was wrong either way.",
      "Both boards were rendered again and checked in crops at full scale. There is no overlap, overflow or clipping. Without a fixed height the main board comes to 3389px and part 2 to 2941px, so the declared heights stay at 3400 and 2950 (root style and $preview). The skeleton is unchanged, opening and closing tags still match, and neither file has an em dash, en dash or soft hyphen."
@@ -22,7 +22,7 @@
      "1 The sheet is the email. One white column, the email's own width and type: what the leaders type is exactly what arrives. The grey margin lines (handles, who edited, History) are never sent.",
      "2 One person in a section at a time. \"President is editing\" locks that section for the others until they leave it. Every section keeps its History, with Restore (B5).",
      "3 An empty section is left out. Nothing to say about the board this month? Leave it empty and its heading does not go out.",
-     "4 The send rule, open for K: someone must mark the issue ready. The editors get a reminder the day before; if no one marks it, it waits and nothing is sent.",
+     "4 The send rule, open for decision: someone must mark the issue ready. The editors get a reminder the day before; if no one marks it, it waits and nothing is sent.",
      "5 A report without tracking. Sent, delivered, bounced, unsubscribed, spam reports. LCA does not track who opens an email or what they click (B2)."
     ],
     "unresolved": [
@@ -39,7 +39,7 @@
      {
       "item": "(1) address, mailing, postal, Not set",
       "verdict": "fixed by me",
-      "detail": "Nothing about a mailing or postal address is left on either board. The only 'postal' hits are the grey note's 'no postal address in any email, as K decided.' on both boards, which FIX 1(e) asks for. 'Mailing' and 'Not set' have no hits. The other 'address' hits are all email addresses and stay: 243 addresses, one email per address, 1 address bounced, Bounced: the address no longer works, Goes only to your own address, From address, Replies go to. One fix by me: part 2's sender line badge 'Sample data · address not decided' could be read as a postal address, so it now reads 'Sample data · from address not decided'."
+      "detail": "Nothing about a mailing or postal address is left on either board. The only 'postal' hits are the grey note's 'no postal address in any email, as decided.' on both boards, which FIX 1(e) asks for. 'Mailing' and 'Not set' have no hits. The other 'address' hits are all email addresses and stay: 243 addresses, one email per address, 1 address bounced, Bounced: the address no longer works, Goes only to your own address, From address, Replies go to. One fix by me: part 2's sender line badge 'Sample data · address not decided' could be read as a postal address, so it now reads 'Sample data · from address not decided'."
      },
      {
       "item": "(2) Email footers end cleanly",
@@ -112,10 +112,10 @@
     "changes": [
      "FIX 1, main board: removed legend note 6 ('The address slot...'). It was the last note, so notes 1 to 5 and their badges on the design keep their numbers with no gap.",
      "FIX 1, main board: removed the badge 6 from the B4 Settings label and the whole 'Mailing address' row (the 'Not set' tag, 'This line is left out of emails until an address is added.' and the 'Add an address' link). Sender name, From address and Replies go to are unchanged.",
-     "FIX 1, main board: in the grey note, 'feedback applied' now ends '...leaving stops this list only; no postal address in any email, as K decided.' (it used to say 'no mailing address printed'). The reduced email preview in frame A fades out before its footer, so it never showed an address slot and needed no change.",
+     "FIX 1, main board: in the grey note, 'feedback applied' now ends '...leaving stops this list only; no postal address in any email, as decided.' (it used to say 'no mailing address printed'). The reduced email preview in frame A fades out before its footer, so it never showed an address slot and needed no change.",
      "FIX 1, part 2: removed the dashed address slot and its badge 6 from both email footers (the computer email in frame C and the dark phone 2 in frame D). Each footer now runs: 'You get this newsletter because you are an LCA member.', then the three links, then the existing line 'Louisiana Chess Association · US Chess state affiliate' with the rook mark, which is kept because it is not about an address. Phone 1 shows only the top of the email, so it had no slot.",
      "FIX 1, part 2: removed legend note 6 ('The address slot under the footer...'). The legend now shows notes 2, 3 and 4 under 'numbers as on part 1', and each still matches its badge on the design.",
-     "FIX 1, part 2: in the grey note, 'feedback applied' now reads 'Every member gets it; one click leaves this list only; no postal address in any email, as K decided.' (it used to say 'no address printed').",
+     "FIX 1, part 2: in the grey note, 'feedback applied' now reads 'Every member gets it; one click leaves this list only; no postal address in any email, as decided.' (it used to say 'no address printed').",
      "FIX 2: no change needed. The only report box is B3 on the main board, and its label 'Unsubscribed' renders whole on one line with no soft hyphen. I checked this in a crop at full scale. Part 2 has no report box.",
      "FIX 3, main board: changed the 'Before it goes' checklist item from '6 links work' to 'Every link works'. The full issue as drawn has at least 15 links: 'Read this issue on the site', 3 cover lines, Register, Club page, 'Registers on the organizer's site', Scholastic, Full results, 2 Club page links, Scholastic, and the 3 footer links. The top of piece 4 (From the clubs) is never drawn, so no exact figure can be proved, and the line uses no figure.",
      "FIX 4, part 2: changed the title strip heading to 'Newsletter · B · The issue, as it arrives'. The small line above it still ends 'PART 2 OF 2'. The <title> in the skeleton is unchanged, as the skeleton rule requires.",
@@ -126,7 +126,7 @@
      "2 The cover, and what the leaders bring each month: one photo with its one-line description and three cover lines, ticked from the pieces' own headlines.",
      "3 No photo this month? The cover falls back to the rook mark on navy, so an issue never waits for a picture (part 2, frame D).",
      "4 An empty piece is left out. Board business says so on its card, and the email closes up around it (part 2, frame C).",
-     "5 The send rule, open for K. Out on the 1st at 8:00 AM Central once someone marks it ready; a reminder the day before; otherwise it waits and nothing is sent."
+     "5 The send rule, open for decision. Out on the 1st at 8:00 AM Central once someone marks it ready; a reminder the day before; otherwise it waits and nothing is sent."
     ],
     "unresolved": [
      "Without the address slot, the dark phone 2 in part 2 ends with a short plain dark area below the footer, inside the phone screen. It reads as the end of the email in the mail app, so I left it as it is rather than restyle the phone.",
@@ -142,7 +142,7 @@
      {
       "item": "(1) No mailing or postal address mentions left",
       "verdict": "holds",
-      "detail": "I searched both files for address, mailing, postal and Not set. On the main board the hits are the grey note's 'no postal address in any email, as K decided', 'the From address' (in two Sample data badges and in Settings), '243 addresses: every LCA member with an email address, one email per address', '1 address bounced (no longer works)', 'Bounced: the address did not take it' and 'Sent ... to 243 addresses' (twice). On part 2 the hits are the grey note's 'no postal address in any email, as K decided', 'the From address' (in two Sample data badges) and 'Undo puts the address back at once' in frame E's caption, which means the reader's email address. None of these is about a mailing address. 'Not set', 'mailing' and 'Add an address' no longer appear anywhere."
+      "detail": "I searched both files for address, mailing, postal and Not set. On the main board the hits are the grey note's 'no postal address in any email, as decided', 'the From address' (in two Sample data badges and in Settings), '243 addresses: every LCA member with an email address, one email per address', '1 address bounced (no longer works)', 'Bounced: the address did not take it' and 'Sent ... to 243 addresses' (twice). On part 2 the hits are the grey note's 'no postal address in any email, as decided', 'the From address' (in two Sample data badges) and 'Undo puts the address back at once' in frame E's caption, which means the reader's email address. None of these is about a mailing address. 'Not set', 'mailing' and 'Add an address' no longer appear anywhere."
      },
      {
       "item": "(2) Every email footer ends cleanly after the three links",
@@ -215,10 +215,10 @@
     "second_file": "Newsletter-C-2.dc.html",
     "second_height": 2950,
     "changes": [
-     "FIX 1, main board: in the grey note's the feedback line, 'no physical address.' now reads 'no postal address in any email, as K decided.'",
+     "FIX 1, main board: in the grey note's the feedback line, 'no physical address.' now reads 'no postal address in any email, as decided.'",
      "FIX 1, main board: removed legend note 6 ('The mailing address line...'). Notes 1 to 5 stay as they were and keep their numbers, so no badge needed renumbering.",
      "FIX 1, main board: removed badge 6 from the B5 Settings panel, and removed the 'Mailing address' row with its 'Not set' tag, its sentence and the 'Add an address' link. The reduced email preview in the right rail is cut before the footer, so it never showed the slot. Also removed the unused .nce-slot CSS rule.",
-     "FIX 1, part 2: in the grey note's the feedback line, 'no physical address shown.' now reads 'no postal address in any email, as K decided.'",
+     "FIX 1, part 2: in the grey note's the feedback line, 'no physical address shown.' now reads 'no postal address in any email, as decided.'",
      "FIX 1, part 2: removed the dashed address slot and its badge 6 from the computer email's footer. Removed the dashed slot from the dark phone's footer too (phone 1 ends before the footer). Both footers now end with 'You get this newsletter because you are an LCA member.' and the three links. Removed the .nce-slot and .np-dark .nce-slot CSS rules and added .nce-foot p:last-child{margin-bottom:0}, so the footer ends cleanly under the links.",
      "FIX 1, part 2: legend note 6 was about two things, the address slot and one click to leave. I removed the address part. It now reads 'One click to leave. Leaving stops this list only (frame E).' and keeps number 6, so frame E's badge 6 still points at it. The numbers 1 to 6 run with no gap.",
      "FIX 2, main board: the November report box showed 'Unsub-scribed' because of a soft hyphen. I removed the &shy; and gave the five boxes uneven widths (64/76/72/102/66 fr) so 'Unsubscribed' fits on one line at the same 12px size. I measured each label against its box and all five fit. Part 2 has no report box.",
@@ -228,7 +228,7 @@
     "legend_notes": [
      "1 Most blocks fill themselves: Coming up from the calendar, Results from finished events, From the clubs from club pages, News you may have missed from News. Each card says where.",
      "2 The note is the only part someone writes, and it is optional: the issue goes out without it. Board business stays left out until someone writes in it.",
-     "3 The send rule, open for K: it goes out by itself, as it stands. \"Hold this issue\" stops this month only; a month with nothing at all is not sent and the editors are told.",
+     "3 The send rule, open for decision: it goes out by itself, as it stands. \"Hold this issue\" stops this month only; a month with nothing at all is not sent and the editors are told.",
      "4 What changed since you last looked: a dated list of what the site added on its own, so nobody is surprised by what goes out (B1).",
      "5 Partner events never get Register. The Ken Ferguson Memorial arrives marked \"Partner event · Registers on the organizer's site ↗\", with no count."
     ],
@@ -244,7 +244,7 @@
      {
       "item": "(1) Mentions of a mailing or postal address",
       "verdict": "holds",
-      "detail": "I searched both files and their rendered text for address, mailing, postal and Not set. The only postal hit on each board is the new grey-note clause \"no postal address in any email, as K decided.\" The other hits are email addresses and stay: From address (Settings, the C and D sample badges, the B frame sample badge), \"Replies go to\", \"243 addresses\", \"one email per address\", \"1 address bounced\", \"Bounced means the address no longer works\" and \"to the address you sign in with\". A diff against the pre-fix render shows these removals: legend note 6, the B5 badge 6 and the Mailing address row with its Not set tag and Add an address link (main board); the two dashed slots, the slot's badge 6 and the address half of note 6 (part 2)."
+      "detail": "I searched both files and their rendered text for address, mailing, postal and Not set. The only postal hit on each board is the new grey-note clause \"no postal address in any email, as decided.\" The other hits are email addresses and stay: From address (Settings, the C and D sample badges, the B frame sample badge), \"Replies go to\", \"243 addresses\", \"one email per address\", \"1 address bounced\", \"Bounced means the address no longer works\" and \"to the address you sign in with\". A diff against the pre-fix render shows these removals: legend note 6, the B5 badge 6 and the Mailing address row with its Not set tag and Add an address link (main board); the two dashed slots, the slot's badge 6 and the address half of note 6 (part 2)."
      },
      {
       "item": "(2) Email footers end cleanly after the three links",
@@ -312,10 +312,10 @@
      "FIX 1, main board: removed legend note 6 (\"The mailing address line...\"). It was the last note, so notes 1 to 5 and their badges keep their numbers with no gap. Also removed badge 6 from the B6 Settings panel.",
      "FIX 1, main board: removed the \"Mailing address\" row from B6 Settings, including the \"Not set...\" slot and the \"Add an address\" link.",
      "FIX 1, main board: the front page's \"Added to every issue\" line now reads \"the footer and its links.\" The sentence \"No address line until one is set.\" is gone.",
-     "FIX 1, main board: the grey note's \"Feedback applied\" now ends \"...opting out stops this list only; no postal address in any email, as K decided.\"",
+     "FIX 1, main board: the grey note's \"Feedback applied\" now ends \"...opting out stops this list only; no postal address in any email, as decided.\"",
      "FIX 1, part 2: removed the dashed address slot from the computer email footer, along with its badge 6. Also removed it from the dark phone's footer. Phone 1 draws no footer, so nothing changed there. Both footers now end with the member sentence and the three links.",
      "FIX 1, part 2: note 6 was \"The address slot, and leaving in one click.\" It now reads \"Leaving in one click. Leaving stops this list only (E).\" Badge 6 moved from the old slot to the computer email's footer links (the Unsubscribe link). Six notes remain, with no gaps.",
-     "FIX 1, part 2: the grey note's \"Feedback applied\" now ends \"...opting out per list; no postal address in any email, as K decided.\"",
+     "FIX 1, part 2: the grey note's \"Feedback applied\" now ends \"...opting out per list; no postal address in any email, as decided.\"",
      "FIX 2: the only Unsubscribed label is the B4 report box on the main board. It already shows \"Unsubscribed\" whole on one line in the render (no soft hyphen in the file), so nothing changed. Part 2 has no report box.",
      "FIX 3, main board: the checklist line \"6 links work\" now reads \"Every link works\". The figure was wrong: the issue drawn in full has 11 links.",
      "FIX 4, both boards: replaced the lettered-disc CSS (.pc/.pw/.pb/.pp) with chess figures. Each piece is now a solid Unicode character plus U+FE0E: king &#x265A;, queen &#x265B;, rook &#x265C;, bishop &#x265D;, knight &#x265E;, pawn &#x265F;. Font stack: \"Noto Sans Symbols 2\", \"Segoe UI Symbol\", \"Apple Symbols\", \"DejaVu Sans\", sans-serif. Each figure is 78% of its square and centred. Black pieces have a navy #1a2744 fill. White pieces have a white fill with a navy -webkit-text-stroke (at least 1.2px, scaling with the square) and paint-order: stroke fill.",
@@ -327,10 +327,10 @@
     ],
     "legend_notes": [
      "1 The front page is the editor. Click a place on it and write it in the panel on the right; the list on the left says how far each place has got.",
-     "2 A masthead with a name. \"Louisiana Chess Bulletin\" is a working name, open for K; \"LCA Newsletter\" is the plain fallback. The volume line counts itself.",
+     "2 A masthead with a name. \"Louisiana Chess Bulletin\" is a working name, open for decision; \"LCA Newsletter\" is the plain fallback. The volume line counts itself.",
      "3 Position of the month. Paste a position or set the pieces. The answer is kept back for next month, and the text for people who cannot see the board is written for you.",
      "4 The queue. Positions and archive items prepared months ahead, so a busy month still has its chess (B2).",
-     "5 The send rule, open for K: someone marks the issue ready. The three editors get a reminder the day before; if no one marks it, it waits and nothing is sent."
+     "5 The send rule, open for decision: someone marks the issue ready. The three editors get a reminder the day before; if no one marks it, it waits and nothing is sent."
     ],
     "unresolved": [
      "Part 2's note 6 covered both the address slot and leaving in one click. I removed only the address part and kept \"Leaving in one click. Leaving stops this list only (E).\" as note 6, with its badge moved to the email's Unsubscribe links. So part 2 still has six notes. If K wants five, delete that note and the badge on the email footer.",
@@ -346,7 +346,7 @@
      {
       "item": "(1) Address words: \"address\", \"mailing\", \"postal\", \"Not set\"",
       "verdict": "holds",
-      "detail": "No mention of a mailing or postal address is left except the grey note's agreed clause \"no postal address in any email, as K decided\", which is on both boards. The remaining hits are all allowed. Main board: \"243 addresses\" (Goes to card, B3 Sent card, B5 November row), \"Every LCA member with an email address, one email per address\", \"1 address bounced and was removed\", \"Bounced: the address no longer works\" (B4), and B6 \"From address\" plus \"Replies go to\". Part 2: the \"from address\" Sample data badges in the title strip and on frame C. \"Mailing\" and \"Not set\" appear nowhere. The only leftovers are the unused CSS rules .nd-slot and .em-slot, which draw nothing and contain no address words."
+      "detail": "No mention of a mailing or postal address is left except the grey note's agreed clause \"no postal address in any email, as decided\", which is on both boards. The remaining hits are all allowed. Main board: \"243 addresses\" (Goes to card, B3 Sent card, B5 November row), \"Every LCA member with an email address, one email per address\", \"1 address bounced and was removed\", \"Bounced: the address no longer works\" (B4), and B6 \"From address\" plus \"Replies go to\". Part 2: the \"from address\" Sample data badges in the title strip and on frame C. \"Mailing\" and \"Not set\" appear nowhere. The only leftovers are the unused CSS rules .nd-slot and .em-slot, which draw nothing and contain no address words."
      },
      {
       "item": "(2) Email footers end cleanly after the three links",

@@ -12,7 +12,7 @@ Why first: decisions 34, 35 and 36 already cover this. It helps clubs advertise 
 * Partner events: if the tournament is hosted elsewhere, the email links to the organiser's site. It shows no Register button and no entry count.
 * Group email: keeps everything and loses nothing.
 * Risks: replies go to LCA's mailbox until club addresses are set up (question 2). One large send could use up the day's emails (question 4).
-* Size: about 5 steps, all switched off until K says yes. (1) LCA tournament email gets its audience and its sender entry (already planned as step 11; its footer words exist). (2) The template, with the club chosen first. (3) The page's real Send and Stop (step 6), after the move to Amazon. (4) The daily room shown before Send, with a refusal in plain words. (5) The record of each send names the club and the sender.
+* Size: about 5 steps, all switched off until it is said yes. (1) LCA tournament email gets its audience and its sender entry (already planned as step 11; its footer words exist). (2) The template, with the club chosen first. (3) The page's real Send and Stop (step 6), after the move to Amazon. (4) The daily room shown before Send, with a refusal in plain words. (5) The record of each send names the club and the sender.
 
 **2. Option 1, then each club's own list, with an Email tab on the club.**
 Only after K answers question 3 and the club addresses (decision 6) are set up.

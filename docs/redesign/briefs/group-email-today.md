@@ -120,7 +120,7 @@ Decisions are numbered in docs/redesign/ws16-decisions.md; D and Q items are in 
 * Decision 36 (2): "for now LCA admins, the president and the media manager may send on behalf of a club"; (1) "a club's tournament send-out goes to LCA's tournament email list, sent on behalf of the club, so a club reaches every member who gets tournament email"; (4) "step 11's list is named \"LCA tournament email\"".
 * Decision 52 (1): "an LCA officer who holds the Media manager seat may send the newsletter: the seat is what counts, whatever the person's role".
 * Decision 56 (3): "one writer at a time, and one letter: everyone who may send the newsletter sees and edits the same open letter, a scheduled one included, and while a letter is scheduled or sending no second one can be started or scheduled, so two copies cannot go out". The words: "make sure that everyone with access to the newsletter can see and edit the actively shceduled one so we dont have multiple copiies going out".
-* Q43 (REDESIGN_STATUS.md, WS16): Specific people is "not theirs [the media manager's], since it reads members' records beyond what sending needs ... (assumed, K to confirm)".
+* Q43 (REDESIGN_STATUS.md, WS16): Specific people is "not theirs [the media manager's], since it reads members' records beyond what sending needs ... (assumed, to confirm)".
 * AC11: "officers, plain members, club reps, an admin or media manager without a second factor and a former seat holder are refused".
 * docs/redesign/ws16-p2-plan.md:107 "D3, clubs' and representatives' own sending: with WS09." and :100 "The club group and the senders page come with clubs' sending in WS09."
 
@@ -130,12 +130,12 @@ Decisions are numbered in docs/redesign/ws16-decisions.md; D and Q items are in 
 * Decision 18: "A spam report stops all of the person's optional mail from other senders (every club's list, representatives' mail) but not LCA's main mailers: the official LCA tournament email, the LCA newsletter and reminders to renew." Built as `COMPLAINT_STOPS_OTHER_SENDERS = true` and `mail_lists.main_mailer`.
 * Decision 36 (3), K: "all recommended, except 3 which is b (because there is no audit for a, if they gave us their email they bought a lca membership at some point anyway)": people added by hand need no tick; "The engine's rules still apply to added people ... anyone who unsubscribed, bounced or reported the mail as spam is left out, and every email carries the one-click unsubscribe".
 * D34 (record): "One preferences page shows every list a person is on, with a choice that stops all optional mail".
-* Q45 (record): Groups of members held back "until it has a list of its own, and Specific people as account mail for a note about a person's own membership, entry or request", settled by K Nov 10.
-* Q46 (record, open, "assumed, K to confirm"): the member groups' list reaches "(a) accounts with an active membership, as for the newsletter".
+* Q45 (record): Groups of members held back "until it has a list of its own, and Specific people as account mail for a note about a person's own membership, entry or request", settled Nov 10.
+* Q46 (record, open, "assumed, to confirm"): the member groups' list reaches "(a) accounts with an active membership, as for the newsletter".
 
 ### "The newsletter is for active members only"
-* D38 (record): "Settled by K: you need to be active to get the newsletter, a rule; the list is not widened to lapsed members or to every address unless K says so (Q40)."
-* Q40: "Settled by K on Tuesday, November 10, 2026: \"you need to be active to get the newsletter\", a rule, not widened unless K says so." The code comment functions/utils/mail/lists.ts:12 to :15 quotes it.
+* D38 (record): "Settled: you need to be active to get the newsletter, a rule; the list is not widened to lapsed members or to every address unless said so (Q40)."
+* Q40: "Settled on Tuesday, November 10, 2026: \"you need to be active to get the newsletter\", a rule, not widened unless said so." The code comment functions/utils/mail/lists.ts:12 to :15 quotes it.
 * Decision 28 is cited for it in docs/redesign/ws16-plan-notes.md:229 ("it goes to accounts with an active membership (decision 28)").
 
 ### Partner events

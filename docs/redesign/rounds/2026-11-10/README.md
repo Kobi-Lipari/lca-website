@@ -33,7 +33,7 @@ The options differ on purpose on the send rule. A, B and D go out on the day onl
 - No postal address in any email, and no setting for one (K, Tue, Nov 10, 2026).
 - The report after a send counts sent, delivered, bounced, unsubscribed and spam reports. Opens and clicks are not tracked.
 
-## Open for K
+## Open for decision
 
 1. The send rule: marked ready by a person (A, B, D), or going out by itself (C).
 2. Writing together: drawn as turn-taking, one person in a part at a time, with history. The other choice is everyone typing at once.
@@ -47,7 +47,7 @@ The options differ on purpose on the send rule. A, B and D go out on the day onl
 
 After the boards were drawn and reviewed, one fix pass ran on all eight, each fix checked by a second designer:
 - The postal address came out everywhere: the dashed slot in every email footer, the "Mailing address" row in every Settings panel, and every note about one. K decided that day that no email carries one. The specs in `newsletter-specs.json` were written before that and still describe the slot.
-- Option D's boards show chess piece figures, not lettered discs, as K asked of the scanner boards on Mon, Oct 19, 2026. They are the solid chess characters, drawn white with a navy outline for White.
+- Option D's boards show chess piece figures, not lettered discs, as asked of the scanner boards on Mon, Oct 19, 2026. They are the solid chess characters, drawn white with a navy outline for White.
 - "Unsubscribed" is one whole word in every report, and a checklist's link count is true or reads "Every link works".
 
 ## How the round was run
@@ -76,7 +76,7 @@ After seeing round 1, K asked for the newsletter to be "much easier to use for n
 - The arrow on the Send button: send later, and send the test to someone else.
 - "More options", a closed row under step 3: the top of the email (dark blue with the month, or plain), who gets it, the words shown in the inbox, and where replies go.
 
-Drawn this way unless K says otherwise: one person writes at a time and the others can read; opens and clicks are not tracked; the weekly Monday "News by email" on the decided News page waits, so the newsletter is the only regular email for now.
+Drawn this way unless a decision says otherwise: one person writes at a time and the others can read; opens and clicks are not tracked; the weekly Monday "News by email" on the decided News page waits, so the newsletter is the only regular email for now.
 
 **How round 2 was checked.** Before the second designer's review, a first-time volunteer walked the page through from the drawing alone: write the issue, add a tournament with its link, send a test, send it, then find each extra. They finished without being shown, and their fourteen stalls were fixed by plainer words and order, among them: the how-to for a link and a tournament line moved right under the writing tools; "Add" became "Add a photo, event or line"; the count reads "243 members will get it"; the page says "Saved automatically"; "Past issues" became "Past newsletters"; the event form gained "Add this line" and "Cancel". Five of their points were not taken. Three keep the rule: More options stays a closed row under step 3, "Send the test to someone else" stays under the arrow, and the "Optional" chips stay on the board. Two were for room: "Who is here" stays in the drawn moment, now saying it shows only while someone else has the page open, and no extra panel shows the untouched page, which frame B5 and a note on frame A cover.
 

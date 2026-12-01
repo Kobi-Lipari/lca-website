@@ -11,7 +11,7 @@ list: members whose membership is active and who have not chosen out. The owner,
 - "I may want to add a excel list onto it and even include people whose memberships are not currently active but were"
 - "stop all work and do this now. do 1 and also allow adding of extra emails to it like the group email page does."
 
-"1" is this offer, put to K just before: "Include lapsed members: a tick box on the Send question, such as 'Also send
+"1" is this offer, put up for decision just before: "Include lapsed members: a tick box on the Send question, such as 'Also send
 to members whose membership ended in the last 12 months'." K did not choose a number of months. So this changes K's
 earlier rule that the newsletter is for active members only: the person sending may now widen one send.
 
@@ -131,7 +131,7 @@ The code is right (the last check says so). Four things are left, and then it is
    switch ships on by the go-ahead "do this now"; who sees which control), mend the last check's nits 4 and 5 (the time
    features.test.ts was seen failing is 6:27 AM UTC; the sample address in the block must not be one the list leaves
    out; keep "Send to 155 people" clear of "pull request 155"), and list the choices: (1) switched on now, as built,
-   or off until K says; (2) no cut-off for how long ago a membership ended, as built, or a cut-off in months; (3)
+   or off until it is said; (2) no cut-off for how long ago a membership ended, as built, or a cut-off in months; (3)
    extra addresses for an LCA admin and the president only, as built, or for the media manager too; (4) an address
    the list's rule leaves out (the site's own domain and documentation names) is left out without a word, as built,
    or refused with a sentence; (5) Not now clears the added addresses, as built, or keeps them; (6) the new words as

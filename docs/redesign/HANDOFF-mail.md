@@ -5,7 +5,7 @@ Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 
 **Read in this order.**
 1. This file, whole.
 2. `ws16-sending-next.md`: the first job.
-3. `HANDOFF-mail-open-items.md`: everything else that is open, waiting on K, owed by K or parked, and the habits and traps learned.
+3. `HANDOFF-mail-open-items.md`: everything else that is open, waiting on a decision, steps done by hand or parked, and the habits and traps learned.
 4. In `ws16-decisions.md`, these decisions: 23, 26, 28, 34 to 38, 46, 51 to 53, 56, 73, 78, 79, and 82 to the end. The file's lines are long; read by decision number.
 5. In `HANDOFF.md`, only "Standing rules", "Security", "How a slice is built" and "Workflow gotchas". Its long paragraph "Where it stands" is history and is not needed.
 
@@ -13,7 +13,7 @@ Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 
 
 - `main` is `f5fb7a5` and live. This stream has no open pull request but number 106, the draft that holds this branch's documents. Read the open pull requests afresh before relying on this line.
 - Live on the site: every email goes through Amazon SES (pull request 152); the Newsletter page with its own Send (155); a send can be widened to past members and typed addresses (163); "Who gets it" in its own window and the button "Review and send" (164); two-factor sign-in on the mail tools asked of LCA admins only (157). Resend stays in the code as the fallback until checkpoint O.
-- As of Saturday, November 28, 2026, K had not sent the first real newsletter. The checks before it are under "Owed by K".
+- As of Saturday, November 28, 2026, K had not sent the first real newsletter. The checks before it are under "Steps done by hand".
 - The clubs stream's pull requests 158 to 162 have the go-ahead on record (`ws09-decisions.md`, decisions 18 to 20) and merge one at a time, each checked again on `main`, when that stream runs again. 158 carries migration 0071. That stream stopped on Saturday, November 28, 2026 with work not yet pushed; ask it what is unpushed before any change of this stream touches a file both streams change. `HANDOFF-ws09.md`'s own "Where it stands" is dated Thursday, November 26, 2026 and is behind: 154 and 151 have merged since.
 - The record on `main` is behind in three places, for the next change of this stream to mend: the WS16 status line names no merge after checkpoint M (`REDESIGN_STATUS.md` 6462 to 6464); the page half's status line still says four of twelve steps are built (6969); and the block for the preview notes says pull request 136 is not merged (7877 to 7879).
 
@@ -33,7 +33,7 @@ Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 
 4. **Five places in mail files** owed to the clubs work "players are not tied to clubs": see "Owed in the mail stream's files, for players not tied to clubs" in `HANDOFF-ws09.md`.
 5. **The rest of WS16**, after the first job:
    - **Checkpoint N** (part one's steps 9 to 11, never built): the list of what was not delivered and the cutover's record; the Media manager seat's News posts and site banners (`functions/api/admin/posts.ts` still asks for an admin); and "Groups of members", which the first job's choice 1 replaces or keeps. Read `ws16-manifest.json` slices 9 to 11 against `main` first; much has moved.
-   - **Checkpoint O** (step 12): Resend removed, about 30 days after Amazon carried all mail cleanly. All mail moved on Saturday, November 28, 2026, so not before about Monday, December 28, 2026, and on the go-ahead that it ran cleanly. Before it: K checks which host sends the sign-in emails (see "Owed by K"). `scripts/send-launch-emails.mjs` still sends through Resend if run; retire it then. Step 12 was planned before the page existed: read it again against `main`.
+   - **Checkpoint O** (step 12): Resend removed, about 30 days after Amazon carried all mail cleanly. All mail moved on Saturday, November 28, 2026, so not before about Monday, December 28, 2026, and on the go-ahead that it ran cleanly. Before it: K checks which host sends the sign-in emails (see "Steps done by hand"). `scripts/send-launch-emails.mjs` still sends through Resend if run; retire it then. Step 12 was planned before the page existed: read it again against `main`.
    - **Checkpoint R** (page steps 10 to 12): adding people (partly met by decisions 85 and 86; left are a spreadsheet import, whether the Media manager seat's holder may add addresses, and whether the people added are kept as a group to reach again), a page on the site for each issue (needs a board K approves; it is also the fallback where a phone mail app ignores the "In this issue" links), and a photo with the plain top (needs boards).
 6. **Older items, none started:**
    - Delete member on `main` removes some of a member's rows and then fails for almost any real member, and writes nothing to the activity log. K was told on Monday, November 16, 2026 not to use it. The briefs are `briefs/member-delete-brief.md`, `member-delete-the-path-and-the-references.md`, `member-delete-what-should-happen.md` and `member-delete-from-the-clubs-stream.txt`; an older all-or-nothing version sits unmerged on `origin/audit/integrity-and-tests`. Check all of it against `main`, and confirm with K what a delete does for a member who created an event or is named in the activity log (recommended: refuse and say why).
@@ -52,7 +52,7 @@ The order, where it differs from the brief's own phases, wins. Brief 1.5, which 
 2. **Now, the clubs stream (WS09):** its pull requests 158 to 162; then the map circle step, the officers rework, club photos (migration 0074 or later, agreed with this stream first; it binds the preview picture bucket, and that stream warns before it does), LCA Observers creating tournaments, and pictures for the people on the governance page. `newClubs` goes on only with the new look.
 3. **The new look and menus go live** after the newsletter is out (decision 69): `newLook`, `themeHeritage` and `newNav` together, by the go-live plan, after its four faults.
 4. **Then, in the order:** WS10 (results archive, champions, news and recaps), WS14 (governance and board), WS08's admin home, which also gives Group email's remains their place, then WS02's steps 10 to 19 (search, the event strip), then WS03 (homepage) and on: WS04 (event discovery), WS05 (event page), WS06 (registration and households), WS07 (live mode), WS08's console after those three, WS11 (scholastic), WS12 (membership and giving), WS13 (My LCA), WS15 (scanner). None of WS03 to WS07 and WS10 to WS15 has a manifest yet: each starts with a plan in the form of `ws09-plan.md`.
-5. **Small pieces with a plan and no date:** the US Chess rating upload fix (`uschess-fix-brief.md`; it needs four answers from K and lands before WS08's rating report); `rosterShortNames` (off until K answers two questions and sees a picture, decision 71); `standingDirectors` (off until the items in `HANDOFF.md`, "What comes next").
+5. **Small pieces with a plan and no date:** the US Chess rating upload fix (`uschess-fix-brief.md`; it needs four answers from K and lands before WS08's rating report); `rosterShortNames` (off until an answer comes two questions and sees a picture, decision 71); `standingDirectors` (off until the items in `HANDOFF.md`, "What comes next").
 6. **Near the end:** The review of which other managed services the site should connect to; and last of all the walkthrough for the board.
 
 Dates K cares about: December 2026's board meeting, where K wants the board and the representatives shown their tools; K has never given its day, so ask early. Every switch still off, with what it waits for, is listed in `src/lib/features.ts` beside the switch.
@@ -100,7 +100,7 @@ The list in `HANDOFF.md` under "Security" holds. Added since:
 - No postal address in any email.
 - Never cherry-pick or rebase from the old pull requests 20 to 55, 88 and 90 to 98: their commits carry a line this repository must not hold.
 
-## Owed by K
+## Steps done by hand
 
 - Before the first real newsletter, on the Newsletter page: "Send a test to me"; read the count; "Add people" and look; "Review and send", then "Not now".
 - Two short tests since pull request 152: a test to a personal address from Group email's newsletter tab, and a note to "Specific people".

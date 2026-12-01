@@ -1,6 +1,6 @@
 # Two streams of work, side by side
 
-Decided by K on Thursday, November 12, 2026 (decision 58 in `ws16-decisions.md`, then the answer "lets do A"): one more stream of work runs beside the mail work, each in its own session, on its own machine, with its own copy of the code and its own branch. A third stream is added only after each of the two has merged a checkpoint cleanly. This file is the one place both streams read for who holds what. Either stream may add to its own part; a change to the shared rules is put to K first.
+Decided on Thursday, November 12, 2026 (decision 58 in `ws16-decisions.md`, then the answer "lets do A"): one more stream of work runs beside the mail work, each in its own session, on its own machine, with its own copy of the code and its own branch. A third stream is added only after each of the two has merged a checkpoint cleanly. This file is the one place both streams read for who holds what. Either stream may add to its own part; a change to the shared rules is put up for decision first.
 
 ## The streams
 

@@ -301,7 +301,7 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <aside class="ce-grey" aria-label="Board note">
 <p><b>What</b>Round-2 option E for the Clubs directory. The first screen is the Louisiana map and the directory is a drawer beside it: whatever the map shows is what the list shows, so you narrow down by looking, panning and pressing Near me.</p>
 <div><p><b>Built from</b>Clubs-C and Clubs-D (see the strip), with the decided header and footer.</p><p><b>Feedback applied</b>No calendar or timetable; map central for "near me"; grows from C and D; representatives and LCA admins keep listings; players are not tied to clubs.</p></div>
-<div><p><b>Open for K</b></p><ol><li>Confirm the proposals in notes 8 and 9.</li><li>Near me by road or straight-line distance? Straight-line puts North Kenner and Metairie inside 75 miles.</li><li>Keep "Copy link to this list"? It came off the tournaments list in round 2.</li></ol></div>
+<div><p><b>Open for decision</b></p><ol><li>Confirm the proposals in notes 8 and 9.</li><li>Near me by road or straight-line distance? Straight-line puts North Kenner and Metairie inside 75 miles.</li><li>Keep "Copy link to this list"? It came off the tournaments list in round 2.</li></ol></div>
 </aside>
 </div>
 <div class="ce-lbox" style="margin-top:14px">
@@ -314,8 +314,8 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <li><span class="k-num-badge">5</span><span><b>Honest gaps:</b> the 7 clubs without a schedule stay as hollow pins with "Schedule not listed", sink to the end under Meets soonest, and hide only if the visitor switches them off. Panned to nothing: "No clubs in this area. Fit all clubs".</span></li>
 <li><span class="k-num-badge">6</span><span><b>Freshness loop:</b> one monthly one-tap email per region to its representative; amber "Not checked since …" after 90 days. Suggest an update and Report outdated info write club_reports and reach the representative and the admin queue; no answer in 14 days → LCA admins.</span></li>
 <li><span class="k-num-badge">7</span><span><b>Maintainers:</b> the region's representative (seat_regions; the "Baton Rouge / East Central" seat maps to South Central Louisiana) and LCA admins. No club-manager role, no "I run this club" claim.</span></li>
-<li><span class="k-num-badge">8</span><span><b>Proposal for K to confirm:</b> a club's tournament on the site is created by its regional representative or an LCA admin, who names the tournament director; the TD runs it from the TD console (Work-A).</span></li>
-<li><span class="k-num-badge">9</span><span><b>Proposal for K to confirm:</b> retire the club_rep role and members.club_id (the admin page's "club members"). Work-B becomes the representative's "My region" workspace.</span></li>
+<li><span class="k-num-badge">8</span><span><b>Proposal to confirm:</b> a club's tournament on the site is created by its regional representative or an LCA admin, who names the tournament director; the TD runs it from the TD console (Work-A).</span></li>
+<li><span class="k-num-badge">9</span><span><b>Proposal to confirm:</b> retire the club_rep role and members.club_id (the admin page's "club members"). Work-B becomes the representative's "My region" workspace.</span></li>
 <li class="ce-datali"><p class="ce-data"><b>Data:</b> <code>club_schedules</code>, <code>club_schedule_exceptions</code>, <code>clubs.last_confirmed_at</code> + <code>confirmed_by</code>, <code>clubs.schedule_status</code>, <code>club_reports</code> (kind, field, proposed_json), <code>region_subscriptions</code>, a parish→region GeoJSON, <code>zip_regions</code>. LCAMap shares selectedId and hoveredId with the drawer.</p></li>
 </ol>
 </div>

@@ -79,7 +79,7 @@
     "unresolved": [
      "The Send button now reads 'Send to 255 people', where the flow had 'Send to 243 members'. The revision changes the total to 255, so the old label would be wrong, but Page-2 and Page-5 still say 'Send to 243 members'. The lead should pick one wording for all three.",
      "The 'After pressing Make bigger' picture is an 800-wide window drawn at 0.44 scale, so its type is not true size (the letter text shows at about 7.5px). The revision asked for a small picture, and a true-size one would not fit the row or the 4000 limit.",
-     "The side phone preview is drawn at 0.59 scale (its 'LCA NEWSLETTER' line shows at about 9px). This keeps it the small part beside the 62.5 percent writing area, as K asked; the phone preview at the bottom of the board shows it at true size.",
+     "The side phone preview is drawn at 0.59 scale (its 'LCA NEWSLETTER' line shows at about 9px). This keeps it the small part beside the 62.5 percent writing area, as asked; the phone preview at the bottom of the board shows it at true size.",
      "Height is 3950, only 50 under the 4000 limit, so any later addition needs a matching cut. The tablet crop and the panel spacing are where the slack is."
     ]
    },

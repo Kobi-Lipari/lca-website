@@ -378,7 +378,7 @@ body{margin:0;background:#ecebe6}
 <aside class="sf-grey" aria-label="Board note">
 <p><b>What</b>Part 2 of the scanner, option F. Reading is a job: the moves appear on the phone as they are read, the unclear cell is flagged the moment it is reached, and the review opens on its own when the job is done.</p>
 <div><p><b>Built from</b>Scan-B screen 2 as drawn; today's working, unreadable and error stages and their copy (ScannerPage.tsx, functions/api/scan); WS15's async job and My games.</p><p><b>Feedback applied</b>Scan-A, B and C are parts of one scanner, not rivals, and nothing from them is turned down. This part is drawn in full, with F and G to pick from.</p></div>
-<div><p><b>Open for K</b></p><ol><li>Photo retention: today's "never stored", or held for the job and 30 days unless saved (WS15, drawn here).</li><li>The count: a scan is held when the job starts and handed back if the read fails; reset at midnight UTC (7:00 PM in summer) or midnight Central.</li><li>A guardian's scan for Priya: counted against the guardian's 20, shown under her first name, family only.</li><li>Pick F (moves stream in) or G (one quiet card, hand-off).</li></ol></div>
+<div><p><b>Open for decision</b></p><ol><li>Photo retention: today's "never stored", or held for the job and 30 days unless saved (WS15, drawn here).</li><li>The count: a scan is held when the job starts and handed back if the read fails; reset at midnight UTC (7:00 PM in summer) or midnight Central.</li><li>A guardian's scan for Priya: counted against the guardian's 20, shown under her first name, family only.</li><li>Pick F (moves stream in) or G (one quiet card, hand-off).</li></ol></div>
 </aside>
 </div>
 <div class="sf-lbox">
@@ -389,7 +389,7 @@ body{margin:0;background:#ecebe6}
 <li><span class="k-num-badge">3</span><span><b>Reading is a job:</b> POST /api/scan/jobs claims a scan, GET /api/scan/jobs/:id reports the stage (WS15). "You can leave this screen. The draft waits in My games."</span></li>
 <li><span class="k-num-badge">4</span><span><b>A failed read hands the scan back</b> (releaseScan, functions/api/scan/index.ts line 47); the count never drops for nothing.</span></li>
 <li><span class="k-num-badge">5</span><span><b>Pages are read together and joined in order</b> (mergePages.ts) before the legality pass; stage names are words, announced with role=status.</span></li>
-<li><span class="k-num-badge">6</span><span><b>Photo retention</b> is drawn as held for the job and 30 days unless saved (WS15); today's page says never stored. <span class="sf-open">Open for K:</span> which one the page says.</span></li>
+<li><span class="k-num-badge">6</span><span><b>Photo retention</b> is drawn as held for the job and 30 days unless saved (WS15); today's page says never stored. <span class="sf-open">Open for decision:</span> which one the page says.</span></li>
 </ol>
 </div>
 </section>

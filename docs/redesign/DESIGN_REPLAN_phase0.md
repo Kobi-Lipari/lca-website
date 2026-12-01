@@ -11,9 +11,9 @@ A note on example events: the boards use the Lafayette Open as their sample. The
 
 ---
 
-## 1. What K decided
+## 1. What was decided
 
-K gave three notes on October 8. Each is restated here as a decision, followed by how each ambiguous phrase was read. Where a reading could go two ways, section 6 asks K to confirm.
+K gave three notes on October 8. Each is restated here as a decision, followed by how each ambiguous phrase was read. Where a reading could go two ways, section 6 asks for confirmation.
 
 ### Note 1: the looks
 
@@ -26,7 +26,7 @@ K gave three notes on October 8. Each is restated here as a decision, followed b
 
 **How the ambiguous phrases were read**
 - "their place for certain things" was read as: Heritage for LCA's permanent record (governance, champions, history, keepsakes), Minimal for everything a person uses or acts on. This gives the engineer a one-sentence rule.
-- K did not mention Bright Scholastic. That was read as "not decided", not "dropped". The scholastic scope stays planned for `/scholastic/*`, with its fonts and rollout moved to WS11 (Phase 3) behind its own flag, so Phase 0 spends nothing on it and nothing is silently removed. Section 6 asks K to confirm.
+- K did not mention Bright Scholastic. That was read as "not decided", not "dropped". The scholastic scope stays planned for `/scholastic/*`, with its fonts and rollout moved to WS11 (Phase 3) behind its own flag, so Phase 0 spends nothing on it and nothing is silently removed. Section 6 asks for confirmation.
 
 ### Note 2: structure, header, mobile, footer
 
@@ -39,7 +39,7 @@ K gave three notes on October 8. Each is restated here as a decision, followed b
 - Footer: F1 as drawn (the board's four columns, minus links to pages that do not exist), with F3's trust line as the brief already adds.
 
 **How the ambiguous phrases were read**
-- "include them both" (H4 and H5). H5 is taken literally: a strip under the header. H4 is taken as "search is visibly present in the header on every page", not as H4's literal two-row layout. H4 drops the six sections to a second 46px row; with the H5 strip that is about 174px of sticky chrome, roughly a fifth of a laptop screen. The header keeps a field-shaped Search button that opens the search panel, and the full search box goes on the homepage (note 3). Section 6 asks K to confirm this reading.
+- "include them both" (H4 and H5). H5 is taken literally: a strip under the header. H4 is taken as "search is visibly present in the header on every page", not as H4's literal two-row layout. H4 drops the six sections to a second 46px row; with the H5 strip that is about 174px of sticky chrome, roughly a fifth of a laptop screen. The header keeps a field-shaped Search button that opens the search panel, and the full search box goes on the homepage (note 3). Section 6 asks for confirmation this reading.
 - H5's own details. H5 draws a 60px brand-gold band, an "in 19 min" countdown chip and a round-alert bell. The band becomes a light gold tint before and after the event and the live tokens during rounds, because brand gold is never a text ground (rule 0.1.6) and the live state should read as different. The countdown is replaced by the absolute time ("starts 7:00 PM"); WCAG 2.2.2 is met by the Hide button either way, so dropping it is a design choice, and section 6 puts both changes to K. The bell is hidden until WS07's email alerts exist (D8).
 - "registered in or is a td in or is an admin". Event mode is for involved people: a registered player (including waitlisted), the guardian of a registered child, the event's TDs, and LCA admins. Everyone involved sees it with details that are correct for them. The general public sees no strip. During a live round the public sees a worded "Live" tag on the Tournaments nav item and the homepage's live hero, which is enough to reach pairings in one tap.
 - "can see it had the correct info". Read two ways, both built: each role gets its own line computed from the data volunteers already enter, and TDs and admins get a "Players see:" echo that quotes the exact line players are reading.
@@ -131,7 +131,7 @@ Heritage loads its own faces, lazily, inside the scope only. This replaces the b
 
 #### Bright Scholastic
 
-Keep it, scoped to `/scholastic/*` only (today a single `/scholastic` route; later the hub and first-tournament guide), never on registration, checkout, shared event pages, pairings or standings. Those show a grade-band chip carrying its words ("K–5"). Colour only ever means a grade band, always next to the band's words, and status tags always use the base status tokens. WS01 ships only the scholastic token block and an axe fixture, so the brief's WS01 acceptance item 1 keeps its scholastic entry. The Baloo 2 and Nunito chunk and the rollout move to WS11 behind `themeScholastic` (default false). Until then `/scholastic` is Minimal. Section 6 asks K to confirm.
+Keep it, scoped to `/scholastic/*` only (today a single `/scholastic` route; later the hub and first-tournament guide), never on registration, checkout, shared event pages, pairings or standings. Those show a grade-band chip carrying its words ("K–5"). Colour only ever means a grade band, always next to the band's words, and status tags always use the base status tokens. WS01 ships only the scholastic token block and an axe fixture, so the brief's WS01 acceptance item 1 keeps its scholastic entry. The Baloo 2 and Nunito chunk and the rollout move to WS11 behind `themeScholastic` (default false). Until then `/scholastic` is Minimal. Section 6 asks for confirmation.
 
 #### Broadcast Night
 
@@ -162,7 +162,7 @@ WS01 grows by: two Fontsource packages (`@fontsource/libre-caslon-display`, `@fo
 - Heritage restyling buttons to the tile's navy small-caps 2px buttons: rejected, controls must look and mean the same everywhere.
 - A second heritage-dark palette: rejected, undrawn, unverified by axe, and nobody owns its upkeep.
 - A new `/history` route: rejected, it adds IA; the timeline lives inside About and Champions.
-- Heritage on `/membership` tier cards: not taken by default, put to K (section 6).
+- Heritage on `/membership` tier cards: not taken by default, put up for decision (section 6).
 - Dropping Bright Scholastic: rejected, K never rejected it; deferring costs nothing.
 
 ---
@@ -838,7 +838,7 @@ No field in `HomeResponse` is personal. Mode selection is `selectHeroMode(now, d
 
 ---
 
-## 6. Questions for K
+## 6. Questions for decision
 
 Only questions that change what gets built. Each has a recommended default in bold. Two are marked optional: the document can decide them if K would rather not.
 

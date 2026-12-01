@@ -269,7 +269,7 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <aside class="ce-grey" aria-label="Board note">
 <p><b>What</b>Round-2 option E, part 2: how the next-meeting page scales down. Gonzales Chess Club has a name and a town, so its h1 is the gap, "Meeting times not listed yet", and its first block is the form that fills it.</p>
 <div><p><b>Built from</b>Club-C's form and "What we know" rows; Club-B and Club-A for the phone. Decided header, app bar and footer.</p><p><b>Feedback applied</b>No claim card; the representative fills the page from what the public sends.</p></div>
-<div><p><b>Open for K</b></p><ol><li>Should a club with no times appear in the directory at all, or only after the representative confirms one meeting?</li><li>Keep "Do you run this club?" as one line to the representative, or drop it?</li></ol></div>
+<div><p><b>Open for decision</b></p><ol><li>Should a club with no times appear in the directory at all, or only after the representative confirms one meeting?</li><li>Keep "Do you run this club?" as one line to the representative, or drop it?</li></ol></div>
 </aside>
 </div>
 <div class="ce-lbox">
@@ -280,8 +280,8 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <li><span class="k-num-badge">3</span><span><b>No tabs:</b> one page and a jump strip of links. A thin club scales by stating the gap in the headline and making the first block the form (part 2, frame B).</span></li>
 <li><span class="k-num-badge">4</span><span><b>No leaderboard, no roster, no member count.</b> Players aren't tied to clubs anywhere on the site.</span></li>
 <li><span class="k-num-badge">5</span><span><b>Maintainers:</b> the region's representative (seat_regions, the seven Appendix C regions) and LCA admins only. Suggest an update and Report outdated info reach both. No club-manager role, no claim path.</span></li>
-<li><span class="k-num-badge">6</span><span><b>Proposal for K to confirm:</b> a club event is created by the regional representative or an admin, who names the tournament director; it registers here, "X of Y registered".</span></li>
-<li><span class="k-num-badge">7</span><span><b>Proposal for K to confirm:</b> the representative posts news for the club; the contact form relays to the club's listed contact, else the representative. Retire club_rep, members.club_id and the admin "club members" designation; Work-B becomes "My region".</span></li>
+<li><span class="k-num-badge">6</span><span><b>Proposal to confirm:</b> a club event is created by the regional representative or an admin, who names the tournament director; it registers here, "X of Y registered".</span></li>
+<li><span class="k-num-badge">7</span><span><b>Proposal to confirm:</b> the representative posts news for the club; the contact form relays to the club's listed contact, else the representative. Retire club_rep, members.club_id and the admin "club members" designation; Work-B becomes "My region".</span></li>
 <li class="ce-data"><b>Data:</b> as Club-D (<code>club_schedules</code>, <code>club_schedule_exceptions</code>, <code>club_reports</code>, <code>tournaments.club_id</code>), plus <code>clubs.tonight_status</code> and reason, <code>club_follows.remind_day_before</code> and <code>seat_regions</code>. Times in America/Chicago.</li>
 </ol>
 

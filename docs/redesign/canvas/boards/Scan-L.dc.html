@@ -256,7 +256,7 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <p><b>Feedback applied</b>One scanner in parts, with options per part.</p>
 </div>
 <div>
-<p><b>Open for K</b></p>
+<p><b>Open for decision</b></p>
 <ol>
 <li>Pick this or Scan-M, Draft first.</li>
 <li>Photo retention: drawn as 30 days unless kept.</li>
@@ -272,7 +272,7 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <ol class="sl-notes">
 <li><span class="k-num-badge">1</span><span><b>Nothing is stored until Save.</b> Pick who can see it, then Save to My games; lichess, PGN and Email work without saving, as today.</span></li>
 <li><span class="k-num-badge">2</span><span><b>Only me · Anyone with the link · Public,</b> in words (scanned_games.visibility, WS15). The link stays greyed until Save.</span></li>
-<li><span class="k-num-badge">3</span><span><b>Keep the scoresheet photo,</b> or it is deleted 30 days after the scan (WS15). Open for K: the wording follows the retention answer.</span></li>
+<li><span class="k-num-badge">3</span><span><b>Keep the scoresheet photo,</b> or it is deleted 30 days after the scan (WS15). Open for decision: the wording follows the retention answer.</span></li>
 <li><span class="k-num-badge">4</span><span><b>A junior's game is Only me by default;</b> sharing waits for a guardian's OK (D13, WS15). A teen asks a parent to publish.</span></li>
 <li><span class="k-num-badge">5</span><span><b>Linking from the crosstable makes the game public;</b> drawn small here, in full on the part 7 boards.</span></li>
 <li><span class="k-num-badge">6</span><span><b>Saving is never limited.</b> Offline, the save waits on the device and PGN still downloads; a failed save keeps the game.</span></li>
@@ -352,11 +352,11 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <label class="sl-opt"><input type="radio" name="sl-v1"><span><b>Only me</b><small>Just you, on any device you log in on</small></span></label>
 <label class="sl-opt sl-opt-on"><input type="radio" name="sl-v1" checked><span><b>Anyone with the link</b><small>Not listed anywhere; whoever has the link can open it</small></span></label>
 <label class="sl-opt"><input type="radio" name="sl-v1"><span><b>Public</b><small>Open to anyone, and listed wherever LCA lists games</small></span></label>
-<p class="sl-anno"><b>Open for K:</b> with no player pages (D9), Public could go.</p>
+<p class="sl-anno"><b>Open for decision:</b> with no player pages (D9), Public could go.</p>
 </fieldset>
 <div class="sl-sub">
 <div style="display:flex;gap:8px;align-items:flex-start"><label class="sl-chk" style="flex:1"><input type="checkbox" checked><span>Keep the scoresheet photo with this game<small>Otherwise the photo is deleted on Tue, Oct 6, 30 days after the scan.</small></span></label><span class="k-num-badge sl-mk-in">3</span></div>
-<p class="sl-anno"><b>Open for K:</b> held only for the job, this reads "gone within the hour".</p>
+<p class="sl-anno"><b>Open for decision:</b> held only for the job, this reads "gone within the hour".</p>
 </div>
 <div style="display:flex;gap:8px;align-items:center">
 <div class="sl-rel" style="flex:1"><button class="k-btn k-btn-gold k-btn-block sl-hov" type="button">Save to My games</button><svg class="sl-cursor" style="left:58%;top:24px" viewBox="0 0 16 22" aria-hidden="true"><path d="M1 1v17l4.6-4.3 3.1 7 2.8-1.2-3-6.9H15z"></path></svg></div>
@@ -413,7 +413,7 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <button class="k-btn k-btn-ghost k-btn-sm" type="button" style="border:1px solid #c4c3bb"><svg class="k-i k-i-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3.5 6.5L12 13l8.5-6.5"></path></svg>Email</button>
 </div>
 <a class="sl-cut" href="#" style="align-self:flex-start">Copy &amp; open chess.com<svg class="k-i k-i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
-<p class="sl-anno" style="margin-top:-6px"><b>Open for K:</b> keep both, or lichess alone (ScannerPage.tsx line 670). lichessAnalysisUrl, gameToPgn and emailGameLink are today's.</p>
+<p class="sl-anno" style="margin-top:-6px"><b>Open for decision:</b> keep both, or lichess alone (ScannerPage.tsx line 670). lichessAnalysisUrl, gameToPgn and emailGameLink are today's.</p>
 </section>
 </div>
 </main>
@@ -470,7 +470,7 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <span class="sl-lockline"><svg class="k-i k-i-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Sharing a junior's game needs a guardian's OK</span>
 </div>
 <label class="sl-chk" style="font-size:14px"><input type="checkbox"><span>Allow sharing for Priya's games (you can change this in Family)</span></label>
-<p class="sl-anno">Ticked, both rows open. <b>Open for K:</b> once per child or per game.</p>
+<p class="sl-anno">Ticked, both rows open. <b>Open for decision:</b> once per child or per game.</p>
 <button class="k-btn k-btn-gold k-btn-block" type="button">Save to Priya's games</button>
 </div>
 </div>
@@ -573,7 +573,7 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <div class="sl-todo"><span class="sl-dot" aria-hidden="true"></span><div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:14px;line-height:1.4"><b>Priya asked to share a game</b> · vs Marcus Landry · Round 4 · Sun, Sep 6</span><div class="k-row-sm"><button class="k-btn k-btn-gold k-btn-sm" type="button">Allow sharing</button><button class="k-btn k-btn-line k-btn-sm" type="button">Keep private</button></div></div></div>
 <span class="k-label">The opponent's side</span>
 <span style="font-size:14px;line-height:1.4">Marcus Landry shared your Round 4 game. It names Priya. <a class="k-link" href="#">Hide it from Priya's crosstable row</a></span>
-<p class="sl-anno"><b>Open for K:</b> agree first or hide after; full name (D3) or Priya S.</p>
+<p class="sl-anno"><b>Open for decision:</b> agree first or hide after; full name (D3) or Priya S.</p>
 </div>
 </div>
 </div>

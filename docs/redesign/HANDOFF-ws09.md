@@ -42,7 +42,7 @@ Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead w
    - Before 160 merges, the Status and PR lines in checkpoint Z's section and its own block still say it waits for its own pull request: it is 160. Mend them in the same commit as the rework.
 2. **The people who run a club stay** (decision 19, the answers 3 b and 5 b on 160). Rework step 37 on checkpoint Z before 160 merges, or straight after it:
    - The roster of members still goes, as built: with `CLUB_PAGES_ON` set the admin club page has no roster, and the roster endpoint answers 410 in words.
-   - The officers stay, renamed in what a person reads as "the people who run the club". They are kept by the club's keepers (an LCA admin, the club's rep, the region's representative), each chosen from members by name instead of from the roster, with a role in words. No migration unless K says otherwise: the officers table stays.
+   - The officers stay, renamed in what a person reads as "the people who run the club". They are kept by the club's keepers (an LCA admin, the club's rep, the region's representative), each chosen from members by name instead of from the roster, with a role in words. No migration unless a decision says otherwise: the officers table stays.
    - The new public club page shows their names and roles when a club has any, and never an email address. K: "b if they have any (none dont right now but it should be a feature we offer for more active clubs to manage it better".
    - The Workspace's club panel shows how many people run the club in place of the roster's and officers' counts. K: "b rework for the club managers to use it for the clubs people who are running the club instead of single members being associated with the club, etc".
    - Files step 37 touched: `src/pages/AdminClubPage.tsx` (the "Roster & officers" tab), `functions/api/admin/clubs/[id]/roster.ts`, `officers.ts` and `officers/[officerId].ts` (410 with the switch set; the officers' two must answer again), `domain/contracts/clubs.ts` (`adminClubWithoutRosterResponseSchema`, `adminClubAnswerSchema`), `functions/api/clubs/[id].ts` (`officers: []`), `src/pages/WorkspacePage.tsx`. The pairing part (`generate-pairings.ts`, "players from the same club" leaves the keep-apart choice) stays as built. The record's step 37 block and the switch-on note change with it, and 160's text with its choices.
@@ -139,7 +139,7 @@ They bind everything written and built. The full list is in `HANDOFF.md`; these 
 
 Decisions about the clubs pages that shape the work: decision 12 (who keeps a club is never shown on a public page; the told line reads "Last checked" with its month), decision 14 (regions are the five regional seats' titles), decision 16 (Help as small question marks on My region and the club editor; the public Contact form and reply page keep one Help button, decision 18).
 
-## Owed by K, for this stream
+## Steps done by hand, for this stream
 
 - The two spam check values, before the first public form goes on (above).
 - A look at the new club pages with a maps key, and on a real phone, before the last switch.

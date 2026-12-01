@@ -169,7 +169,7 @@ functions/db/schema.ts carries the same references, for example 116, 222, 345, 4
 - Its test is test/integration/member-delete.test.ts on that branch, six cases at lines 38-150.
 - It predates 0066, 0068, 0069, 0070 and the mail batch.
 
-**Brief against code:** docs/redesign/REDESIGN_SPEC.md:3435 (Q8) says "Member delete is refused with a plain message for a member with games, as PR 102's change does, and nothing is anonymised (assumed, K to confirm)." Main has no such refusal.
+**Brief against code:** docs/redesign/REDESIGN_SPEC.md:3435 (Q8) says "Member delete is refused with a plain message for a member with games, as PR 102's change does, and nothing is anonymised (assumed, to confirm)." Main has no such refusal.
 
 ## 4. D1 all-or-nothing
 

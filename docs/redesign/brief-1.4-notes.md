@@ -73,11 +73,11 @@
     - "USCF" in WS01's record bullet and in WS14's AC9 and its test is now "the old initials", leaving only the rule;
     - WS02's "the board's Q9" (the board's own question on the logo plate) is now said in words, so it cannot be read as section 5's Q9.
 
-## Open questions for K (deduplicated, as section 5 carries them, each with its default)
+## Open questions (deduplicated, as section 5 carries them, each with its default)
 
 - **Q1** When the regional representatives start creating: from WS09's My region in Phase 3.
 - **Q2** Does a club rep create the club's events: nothing changes; today's `club_rep` path for its own club stands.
-- **Q3** Stripe's fee, refunds and disputes on connected accounts: nothing built or routed until K answers; every payment goes into LCA's account.
+- **Q3** Stripe's fee, refunds and disputes on connected accounts: nothing built or routed until an answer comes; every payment goes into LCA's account.
 - **Q4** How a standing director is named: today's `tournament_director` role, granted by an LCA admin; K decides who holds it.
 - **Q5** What "active member" means (creating, scanner): `hasActiveMembershipOn` for today; Family coverage counts; creating also needs the 18-or-older tick.
 - **Q6** Give-A: as drawn, with no goals or progress bars.
@@ -133,7 +133,7 @@ P2.1 to P2.44 and the S-series are carried with their defaults; P2.11, P2.17, P2
   8. 1.3's walkthrough row cites Q10, the one open question no section cited.
   9. "Changes in 1.4", Decisions: says P2.14, P2.21 and S9.6 now follow the picked club boards and WS14.
 - **Checks on the finished file** (3,359 lines): no en, em, figure or minus dash; no block marker; no assistant, vendor or model name; none of "the lead", "agent", "subagent", "workflow" or "manifest"; "USCF" once, in the rule 0.1.7; every date has its weekday; D1 to D30, Q1 to Q31, P2.1 to P2.44 and the S-series are unique and in order, and every D, Q, P2 and S reference resolves (S7.1, S7.11 and S9.1 are the three section 5 lists as answered, with no row of their own); each of the 40 flag rows is named in a workstream, and every switch a workstream names has a row; every board the 1.2 table names is in Appendix B (some through a range such as `Reg-A` to `Reg-D`, or "each with its -2"); WS01 to WS15 keep the sub-order, with acceptance criteria numbered from 1 without a gap; no id that names a tournament, member, registration, club or game is INTEGER; "Deviations from v1.3" holds its one line.
-- **Open question changed in this pass:** P2.14, now "not built for now; `homeWeek` stays off" (assumed, K to confirm). Q1 to Q31 stand as listed above.
+- **Open question changed in this pass:** P2.14, now "not built for now; `homeWeek` stays off" (assumed, to confirm). Q1 to Q31 stand as listed above.
 
 ## Review round 1 (Thu, Oct 22, 2026)
 
@@ -152,7 +152,7 @@ Three reviews (completeness, consistency, rules) sent 55 items: 1 blocking, 33 s
 
 **Should-fix**
 - **0.1 rule 8:** both preview scripts (`db:migrate:preview` and `db:seed:preview`, each through the guard); and no logo or photo uploaded on a preview until WS09 binds `CLUB_LOGOS` to `lca-club-logos-preview` (WS09's photos bullet, its risk and `test/unit/wrangler-config.test.ts`).
-- **0.1 rule 3:** rewritten in D15's settled words; D15 no longer says K rewrites it later; D3 says its per-event setting is replaced by D15. The task's own statement of the rules says the same (under-18s as first name and last initial on pre-event lists).
+- **0.1 rule 3:** rewritten in D15's settled words; D15 no longer says rewrites it later; D3 says its per-event setting is replaced by D15. The task's own statement of the rules says the same (under-18s as first name and last initial on pre-event lists).
 - **What ships with every switch off (0.2, new Q34):** three kinds only: WS03's slideshow removal, plain words in what the server answers (WS06's messages, WS08's rating report refusal), and state a screen reader hears and nobody sees. Every other visible item the reviews named now waits for a switch: WS08's check-in toggle (the console, `tdConsole`, as WS09 already leaves its two contrast misses for `newClubs`), the neutral category tags (`newLook`, where the clash is), WS10's weekday post dates (`newNews`), `/about`'s and `/meeting`'s words, dates and RSVP link (`newAbout`, and its flag row), the board inbox's and the results entry's chosen look (`newLook`, with `aria-pressed` in every look), and WS09's P2.18 removals (`newClubs`, `CLUB_PAGES_ON`). The email preview's logo is the same picture at the same size, so WS08 now says it needs no switch.
 - **Server constants (0.2, new bullet):** `EVENT_PAGE_ON`, `NEWS_MIRROR_ON` (the Facebook sync runs only while it is set; WS10 criterion 21 and two tests) and `ADMIN_HOME_ON` (every "until Needs attention exists" path: the D22 notice, payout requests, a representative's club event to approve, club reports at 14 days, rep requests; WS08, WS09's jobs and section 4), beside the existing three. `CLUB_PAGES_ON` now covers the representatives' grants, with WS09 criterion 14 and `club-events.test.ts` checking them with the constant unset.
 - **Every branch of `GET /api/tournaments` through `listedWhere`:** the signed-out branch listed events only; a signed-in member's adds their own (created, directed, entered, and a club rep's own club's drafts); the admin and view-only branch keeps every event, and from WS08 shows member-created events to LCA admins only. WS02's and WS04's `listing-rule.test.ts` bullets, WS04 criterion 16 and WS08 criterion 17 follow.
@@ -232,7 +232,7 @@ Three reviews (completeness, consistency, rules) sent 46 items: 2 blocking, 26 s
 **Should-fix**
 - **A standing director's event (new Q37).** The table cell and the Fees step say "(assumed, Q37)"; Q37 asks LCA-run or the director's own, cites the note of Thu, Oct 8, 2026 and D20, names the event page's tag (WS05) and D23's affiliate ID as what the answer also settles, and keeps LCA-run as the default.
 - **WS09 criterion 2:** a typed club name narrows the list ("1 club matches kni · Show all 25"), a place never removes a club, filters narrow list and pins; `club-order.test.ts` gains the name case.
-- **Q31:** names the conflict (`Scan-L` draws the box ticked; the 30-day rule K confirmed on Mon, Oct 19, 2026 reads as unticked), keeps unticked until K says, and WS15's part 5 canvas note and its finish-card line say so.
+- **Q31:** names the conflict (`Scan-L` draws the box ticked; the 30-day rule K confirmed on Mon, Oct 19, 2026 reads as unticked), keeps unticked until it is said, and WS15's part 5 canvas note and its finish-card line say so.
 - **Q14 (both reviews):** the default flips. The Phase 0 trim takes `contact_email` off today's club page and out of `GET /api/clubs/:id` behind a new switch, `clubEmailHidden` (server half `CLUB_EMAIL_HIDDEN`), which K turns on after the trim merges; today's page then offers "Contact this club through LCA" (the contact form). The 2.2 relay row, WS09's API line, section 4's trim note, the flag table and 0.2's constants follow.
 - **The organizer's line on every email (D27).** One helper, `markMemberEventEmail` (`functions/utils/events/memberEventEmail.ts`, WS08, Phase 4), a new 2.2 row; WS04's reminders, WS06, WS07, WS08's announcement email and WS15 call it; section 4's Phase 4 list names WS04's reminder senders and WS08's helper and announcement; WS08 criterion 29 and `member-event-emails.test.ts` walk every email kind through the outbox.
 - **Scheduled publish and Q15:** a `publish_at` date is refused on a representative's club event until approved (PATCH, the Publish step, WS09), and the scheduled publish skips an event with `needs_lca_approval = 1` and no `approved_at`; `club-events.test.ts`, `published-review.test.ts` and WS09 criterion 14 gain the case.

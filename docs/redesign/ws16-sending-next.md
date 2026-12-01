@@ -4,7 +4,7 @@ Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026,
 
 The words on Monday, November 30, 2026: "the first thing I want it to prioritize is the scheduling stuff for the newsletter and the full scope of it replacing the group email or however we intend to handle the club reps sending ads for the clubs   Whether this is merging them or not."
 
-Part 1 is decided and waits only on small choices. Part 2 is a real choice of K's, open since Tuesday, November 24, 2026. Part 3 is the list to put to K. Part 4 is the order of work.
+Part 1 is decided and waits only on small choices. Part 2 is a real choice of K's, open since Tuesday, November 24, 2026. Part 3 is the list to put up for decision. Part 4 is the order of work.
 
 ## Part 1. Sending later
 
@@ -158,7 +158,7 @@ Why stages: a representative's ad can go out within weeks without giving about 2
 
 Each of these needs a new home first: "Stop sending"; "Specific people"; a test to any address and the Amazon test that the setup checklist uses; the history of every send; the count with the numbers left out; the Media manager seat's holder's landing page; and the hidden "Groups of members" door closed. About six steps more than the staged shape, and it crosses the admin home that WS08 plans (`STREAMS.md` 28: neither stream rebuilds Admin's frame before it).
 
-## Part 3. The choices to put to K
+## Part 3. The choices to put up for decision
 
 Number them, the recommended one first with its reason, in few words. K may answer "all recommended".
 
@@ -167,7 +167,7 @@ Number them, the recommended one first with its reason, in few words. K may answ
    2. The page replaces Group email whole, now. About six steps more, and it crosses the admin home.
    3. Keep both as they are.
 2. **Clubs' tournament ads, the first step.**
-   1. Recommended: LCA's senders send it for the club from a "Club tournament announcement" starter, to everyone who gets LCA tournament email, as K decided on Wednesday, November 11, 2026; and a representative gets a button on the event, "Ask LCA to announce this". Representatives sending directly comes next. Reason: ads go out soon, and nobody new can mail every member yet.
+   1. Recommended: LCA's senders send it for the club from a "Club tournament announcement" starter, to everyone who gets LCA tournament email, as decided on Wednesday, November 11, 2026; and a representative gets a button on the event, "Ask LCA to announce this". Representatives sending directly comes next. Reason: ads go out soon, and nobody new can mail every member yet.
    2. Representatives send it directly from the start: one announcement and one reminder for each tournament, with no review by LCA.
    3. No club ads until clubs have their own lists.
 3. **A club's own list, when it comes.** The two answers differ (2.3).

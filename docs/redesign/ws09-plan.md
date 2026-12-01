@@ -141,7 +141,7 @@ Built only once K has answered choice 6. If K defers it, these four steps move a
 
 **Step 29, `ws09-29-the-fourteen-day-step` (small; one held line, by agreement).** A suggestion unanswered at 14 days also reaches the LCA admins. The logic is the clubs stream's; its line in the worker's daily run waits for the mail stream's word, with an admin's button in front of it. A run with nothing due writes no row.
 
-**Step 30, `ws09-30-suggest-a-club-or-start-one` (medium).** `/clubs/suggest`, routed by city or ZIP from a built-in list of Louisiana places, with a short parish list for K to confirm. These rows have no club, so they are answered through an endpoint of their own, open to an LCA admin or a holder of a seat that covers the row's region. They show in My region, for the representative and in the admin's view; the Admin's clubs list is in a held file and is not touched.
+**Step 30, `ws09-30-suggest-a-club-or-start-one` (medium).** `/clubs/suggest`, routed by city or ZIP from a built-in list of Louisiana places, with a short parish list to confirm. These rows have no club, so they are answered through an endpoint of their own, open to an LCA admin or a holder of a seat that covers the row's region. They show in My region, for the representative and in the admin's view; the Admin's clubs list is in a held file and is not touched.
 
 **Step 31, `ws09-31-ask-to-be-its-named-rep` (medium).** The request behind Log in, and Name as rep or Decline for the region's representative or an LCA admin. Naming writes the role and the club together in one batch through a new helper, since no one path writes both today. A representative may name only a plain member; anyone with another role, another club's rep included, goes to the LCA admins unchanged. The question before the press says what the person will be able to do, fees included. Closes X.
 
@@ -298,14 +298,14 @@ Recommended first, each with its reason. K may answer "all recommended" or give 
    - Look at: step 23.
 
 9. **The preview's picture bucket** (added Friday, November 13, 2026, after the mail stream's answer). The brief has WS09 bind pictures on previews to a bucket of their own, `lca-club-logos-preview`, so a picture saved on a preview never reaches the live one. Once bound, every preview, the newsletter's included, shows no logo, post picture or officer photo unless the new bucket is first filled with a copy of today's pictures.
-   - (a) Recommended: bind it when photos are built (step 36, checkpoint Z), with a copy of today's pictures made first, by the hands or on the go. Nothing before step 36 needs it, a preview cannot be signed into so nothing is uploaded there meanwhile, and previews keep looking like the site through the mail work's busy weeks.
+   - (a) Recommended: bind it when photos are built (step 36, checkpoint Z), with a copy of today's pictures made first, by hand or on a go-ahead. Nothing before step 36 needs it, a preview cannot be signed into so nothing is uploaded there meanwhile, and previews keep looking like the site through the mail work's busy weeks.
    - (b) Bind it in step 2, with the copy made first. Previews are safe sooner; K makes the bucket and the copy next week.
    - (c) Bind it in step 2 with no copy. Previews show no pictures until some are uploaded there.
    - Look at: any preview's home page and Board page, which show today's pictures.
 
 Lines in commits and pull requests about how the text was made are not a choice: The standing rule 1 and the handoff's git rule already say none, and every step follows them.
 
-**Taken as the brief assumes unless K says otherwise.** Each is safe to build on, because it sits behind a switch or changes nothing today. The copy points here.
+**Taken as the brief assumes unless a decision says otherwise.** Each is safe to build on, because it sits behind a switch or changes nothing today. The copy points here.
 - P2.13: no Copy link control on the directory. P2.14: the home page's this-week strip stays off. P2.15: Appendix C's regions as they stand. P2.16: an open seat's clubs fall to LCA admins. P2.41: the representative's name is shown on each listing.
 - P2.18: players are not tied to clubs; the removals take effect only with `newClubs`, and the parts in held files wait for the mail stream.
 - Q2: a club's rep keeps today's rule for the club's own events. Q36: Reply through LCA is built, with the visitor's address sealed.
@@ -350,7 +350,7 @@ Lines in commits and pull requests about how the text was made are not a choice:
 6. **The mirror can drift** if the staff switch goes on, off and on again. The editor shows a one-line note on a field that differs.
 7. **Two streams, one set of pinned counts and one snapshot chain.** Switches, pending contracts, handler files, migration files. The second to merge brings `main` in and re-counts; about an hour a checkpoint, inside the ½ day.
 8. **The worker's two lines wait on the mail stream.** The admin's button covers both. If the word never comes, both stay manual, and the record says so.
-9. **The widest change of who may do what** is checkpoint V. It sits behind its own constant, every cell is refused while it is unset, the fee refusal does not lean on any other switch, and Q1 and Q15 are put to K first. Naming a club's rep (step 31) is the second: it hands a plain member the club rep's rights, fees included, on a representative's word with no second factor, and is on the list of defaults.
+9. **The widest change of who may do what** is checkpoint V. It sits behind its own constant, every cell is refused while it is unset, the fee refusal does not lean on any other switch, and Q1 and Q15 are put up for decision first. Naming a club's rep (step 31) is the second: it hands a plain member the club rep's rights, fees included, on a representative's word with no second factor, and is on the list of defaults.
 10. **Shared pieces inherited by three workstreams.** Small shapes, each signature written in the record; each owner may still widen them.
 11. **`members.role` holds one role.** A director, an officer or another club's rep cannot be named a club's rep by a representative; the request goes to the admins with the reason and nothing changes.
 12. **Boards with gaps.** No phone frames for My region, the editor or the forms; no drawn state for a sent, failed or limited form. Each step makes a plain one-column layout, writes the undrawn state in words, and shows it in the checkpoint's pictures. The boards' sample content looks real; tests and pictures use made up content only.

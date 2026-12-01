@@ -237,7 +237,7 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <aside class="cd-grey" aria-label="Board note">
 <p><b>What</b>Round-2 option D for the club page: Club-B's mini-site as K liked it. Identity and Next at the club lead; five anchor tabs (About · Visit · Events · News · Contact) organise one page, and a thin club shows fewer tabs.</p>
 <div><p><b>Built from</b>Club-B, with Club-A's first-visit story and Club-C's What we know rows for the thin case. Decided header and footer.</p><p><b>Feedback applied</b>Mini-site direction; Visit replaces Leaderboard; no roster or member count; representatives and admins maintain; no claim path.</p></div>
-<div><p><b>Open for K</b></p><ol><li>Confirm proposals 6, 7 and 8 (who creates club events, who posts club news, retiring club_rep).</li><li>Show the Visit tab while its answers are still brackets, or hide it until the representative fills two or more?</li><li>Club news also on LCA News: every post, or only the ones the representative ticks?</li></ol></div>
+<div><p><b>Open for decision</b></p><ol><li>Confirm proposals 6, 7 and 8 (who creates club events, who posts club news, retiring club_rep).</li><li>Show the Visit tab while its answers are still brackets, or hide it until the representative fills two or more?</li><li>Club news also on LCA News: every post, or only the ones the representative ticks?</li></ol></div>
 </aside>
 </div>
 <div class="cd-lbox">
@@ -248,9 +248,9 @@ body{margin:0;background:#ecebe6;font-family:Geist,system-ui,sans-serif;color:#1
 <li><span class="k-num-badge">3</span><span><b>Tabs are anchors on one page</b>, so /clubs/baton-rouge#visit can be shared. A tab with nothing behind it isn't rendered; that is how the page scales down (part 2, B).</span></li>
 <li><span class="k-num-badge">4</span><span><b>The Visit tab replaces the leaderboard.</b> No leaderboard, roster or member count; players aren't tied to clubs. Modeled on Downriver's "Your first visit!"; brackets show until filled.</span></li>
 <li><span class="k-num-badge">5</span><span><b>Maintainers:</b> the region's representative (seat_regions) and LCA admins only. Suggest an update and Report outdated info reach both (club_reports, WS08). No club-manager role, no claim path.</span></li>
-<li><span class="k-num-badge">6</span><span><b>Proposal for K to confirm:</b> the representative or an admin creates a club event and names its director (tournaments.club_id, tournament_directors); normal registration, "X of Y".</span></li>
-<li><span class="k-num-badge">7</span><span><b>Proposal for K to confirm:</b> the representative posts club news for the club (the club emails a post). The contact form relays to the club's listed contact, else the representative.</span></li>
-<li><span class="k-num-badge">8</span><span><b>Proposal for K to confirm:</b> retire club_rep, members.club_id and the admin page's "club members" designation. Work-B becomes the representative's "My region" (schedules, Tonight, news, events).</span></li>
+<li><span class="k-num-badge">6</span><span><b>Proposal to confirm:</b> the representative or an admin creates a club event and names its director (tournaments.club_id, tournament_directors); normal registration, "X of Y".</span></li>
+<li><span class="k-num-badge">7</span><span><b>Proposal to confirm:</b> the representative posts club news for the club (the club emails a post). The contact form relays to the club's listed contact, else the representative.</span></li>
+<li><span class="k-num-badge">8</span><span><b>Proposal to confirm:</b> retire club_rep, members.club_id and the admin page's "club members" designation. Work-B becomes the representative's "My region" (schedules, Tonight, news, events).</span></li>
 </ol>
 <p class="cd-data"><b>Data:</b> <code>club_schedules</code>, <code>club_schedule_exceptions</code>, <code>clubs.last_confirmed_at</code> + <code>confirmed_by</code>, <code>clubs.first_visit_text</code> / <code>access_notes</code> / <code>cost_text</code> / <code>good_for_json</code>, <code>club_follows</code> (email, club_id), <code>club_reports</code> (kind, field, proposed_json), <code>tournaments.club_id</code>. Next at the club is computed in America/Chicago.</p>
 </div>

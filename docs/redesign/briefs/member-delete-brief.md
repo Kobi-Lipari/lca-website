@@ -355,7 +355,7 @@ So change existing cases in place, keep every touched file's case count, and put
 
 ## 9. The choices
 
-1. **K1. 1a and 2a.** Q8 (`REDESIGN_SPEC.md:3435`) is still "assumed, K to confirm".
+1. **K1. 1a and 2a.** Q8 (`REDESIGN_SPEC.md:3435`) is still "assumed, to confirm".
 2. **K2. Holds.** Games and the activity log's own lines hold either way. For the rest (all recommended as shown):
    - (a) any entry, withdrawn ones too, or only entries in events that have started;
    - (b) any payment row, or only completed ones;
@@ -371,7 +371,7 @@ So change existing cases in place, keep every touched file's case count, and put
 7. **K7. Your own account:** refused in words (recommended).
 8. **K8. The words** in sections 2 and 3.
 9. **K9. Ship with no switch:** only LCA admins meet this. Brief 0.2 asks for the yes before the merge (Q34), as with pull requests 128 and 129.
-10. **K10. Anonymising (2b)** stays out unless K asks for it later.
+10. **K10. Anonymising (2b)** stays out unless asked for it later.
 - Reminder: until this ships, no member with history should be deleted from Admin (docs `HANDOFF.md:141`).
 
 ## 10. What I could not check

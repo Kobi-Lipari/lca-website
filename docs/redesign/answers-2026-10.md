@@ -23,7 +23,7 @@ Getting in (Agreed, E, but make sure they are logged into their account first, b
 - The first "Kit (I prefer Q ...)" is the part "Into the tournament": Scan-Q is the crosstable-at-the-table option. The second "Kit (I prefer S)" is the printed kit: Scan-S.
 - Decided as drawn, no redraw: Clubs-H and H-2; Club-G and G-2; Account-I, L, N, P, R, S; Work-E, H, J; Scan-G, K.
 - Redrawn to the words: Club-G bare state; Member-E with F's dues section; the hybrid hub; Account-D on mobile with Today collapsed when empty; Today H with its empty state; Work-L without the jump list; Scan-E with D's states; Scan-H with real piece glyphs; Scan-L with M's auto-save and no Public; Scan-O with non-tournament games; Scan-Q with scanning optional; Scan-S with real piece glyphs.
-- Working assumptions until K confirms: the left rail appears only when the person holds a volunteer section (directing, region, board, admin, lookup); You-only and You+Family stay one page. Under the rail each entry opens the full room as its page. Empty Today collapses to one line and the page opens on You with the card. Piece glyphs come from an open-licensed set (cburnett, as lichess draws), never chess.com's own art.
+- Working assumptions until confirmed: the left rail appears only when the person holds a volunteer section (directing, region, board, admin, lookup); You-only and You+Family stay one page. Under the rail each entry opens the full room as its page. Empty Today collapses to one line and the page opens on You with the card. Piece glyphs come from an open-licensed set (cburnett, as lichess draws), never chess.com's own art.
 
 ## the answers to the eight questions (Mon, Oct 19, later the same day, verbatim)
 

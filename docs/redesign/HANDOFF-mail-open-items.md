@@ -4,7 +4,7 @@ Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 
 
 Keep this list alive. The words on Saturday, November 28, 2026, when a thing K had asked for was found never built: "why hasnt the scheduling of it not been implemented?" Nothing K asked for is put off without telling K, and each item put off is raised again by name.
 
-## Waiting on K: put to K and not answered
+## Waiting on a decision: Put up for decision and not answered
 
 1. **The first job's six choices** (`ws16-sending-next.md`, Part 3), among them whether the Newsletter page replaces Group email, open since Tuesday, November 24, 2026.
 2. **The From box on the Newsletter page.** K noticed on Tuesday, November 24, 2026 that it cannot be changed; three forms were offered (recommended: leave it). It settles with the first job's choice 1.

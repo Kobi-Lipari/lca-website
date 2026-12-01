@@ -6,7 +6,7 @@ The record of the picks among the option boards on canvas pages 8, 9 and 13 to 1
 
 The boards named here are in `../../canvas/boards`, and the canvas layout is `../../canvas/canvas.json`.
 
-## What K decided, page by page
+## What was decided, page by page
 
 **Page 8 · Clubs directory.** `Clubs-H` and `Clubs-H-2` (round 3, one list, always whole). This answers the replan's question 11.
 
