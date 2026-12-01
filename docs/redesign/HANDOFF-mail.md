@@ -96,7 +96,7 @@ The list in `HANDOFF.md` under "Security" holds. Added since:
 - On production data: counts and times, never addresses.
 - No test, build or run makes a request to an outside service. Every dry run of the worker takes `WRANGLER_HIDE_BANNER=true WRANGLER_SEND_METRICS=false`.
 - Nobody looks the association up by name on the web, and no research puts its name, the name or any address into a web request. Public DNS lookups of the domain and the providers' own documents are the exceptions.
-- K never pastes a secret, an account number or an access policy into a message. Anything of that kind that does appear is never repeated or recorded. When one must set a key, give K the exact path in the dashboard.
+- one never pastes a secret, an account number or an access policy into a message. Anything of that kind that does appear is never repeated or recorded. When one must set a key, give K the exact path in the dashboard.
 - No postal address in any email.
 - Never cherry-pick or rebase from the old pull requests 20 to 55, 88 and 90 to 98: their commits carry a line this repository must not hold.
 

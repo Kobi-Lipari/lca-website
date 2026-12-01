@@ -10,7 +10,7 @@ the server. The owner, K, then wrote, in the words:
 
 - "maybe we should change the text or design of the "Send to XXX people" button to reflect this functionality and design and not scare people into thinking it just immediately sends."
 - "Maybe the 149 people will get it thing should be interactable to add more, maybe a plus button on the right of insdie of it? what do you think would look good to make our visuals plainly show that they can add more without them risking going into sending?"
-- Offered three designs, and whether accounts that never had a membership should be included, K answered: "Include the account but never a member people too because they were past members on other systems. 1"
+- Offered three designs, and whether accounts that never had a membership should be included, the answer was: "Include the account but never a member people too because they were past members on other systems. 1"
 
 Design 1, as offered to the answer: an "Add people" button beside the count, "149 people will get it  [+ Add people]", in the
 plain outlined style so it clearly is not the gold Send. It opens a small window, "Who gets it", holding the tick box,

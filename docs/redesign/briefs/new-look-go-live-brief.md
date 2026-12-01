@@ -17,7 +17,7 @@ Read only, nothing run or changed. Sources: the clean copy of main at ccf65c3 (<
 **The words so far** (docs branch, docs/redesign/ws16-decisions.md):
 - **Decision 68, line 120.** Monday, November 16, 2026, about 8:50 PM to 9:25 PM UTC: "yes all that looks and works great, good job". With it came the one-ring seal and Donate as the About menu's last row "at every width", leaving the bar but staying in the footer and the phone's sheet.
 - **Decision 69, line 122.** About 9:24 PM UTC: "yes new llook and everything you say there". The lead's message it answers put the look after the newsletter and named "the two fixes of decision 68, a walk through the signed-in and admin screens under the new menus, and a larger switch-on change with the full checks". It also says the look is shown on the preview at Thursday's meeting.
-- **Not written down anywhere.** The eight things K checked on Monday are in neither tree.
+- **Not written down anywhere.** The eight things checked on Monday are in neither tree.
 
 ## 1. Steps in order
 
@@ -413,7 +413,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
 - The time estimates.
 
 **Not found:**
-- The eight things K checked on Monday.
+- The eight things checked on Monday.
 - Whether the preview holds Stripe test keys, and whether one is an admin in the preview database.
 - Whether anyone holds the Media manager seat.
 - The unit run's length.

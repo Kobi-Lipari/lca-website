@@ -292,7 +292,7 @@ The eight choices:
    - (b) Build nothing until N merges. The page and WS09 each come about 1 day later (estimate; range 1 to 4).
    - Look at: section 1.
 2. **How much goes ahead of WS09?** And one fact: the date of December's board meeting, which the documents do not hold.
-   - (a) Recommended: the page and sending later, checkpoints P and Q. It is the page K approved, with the scheduling K asked for by name. WS09 starts about Thursday, November 26, 2026 (estimate; range Wednesday, November 25 to Monday, November 30, 2026), about 2 days later than planned.
+   - (a) Recommended: the page and sending later, checkpoints P and Q. It is the page approved, with the scheduling asked for by name. WS09 starts about Thursday, November 26, 2026 (estimate; range Wednesday, November 25 to Monday, November 30, 2026), about 2 days later than planned.
    - (b) The page only. WS09 starts about Wednesday, November 25, 2026 (estimate; range Tuesday, November 24 to Friday, November 27, 2026). Sending later then comes at WS09's first checkpoint boundary. Pick this if the board meeting needs every day of WS09.
    - (c) All three checkpoints. WS09 starts about Friday, November 27, 2026 (estimate; range Thursday, November 26 to Friday, December 4, 2026), and two boards are needed first. Adding people would still stay off until the clean days end.
    - Look at: sections 1 and 3.
@@ -355,7 +355,7 @@ Open and not blocking: where replies go (the address map's choice 6); what an of
 - **A hand-written cleaner.** Not chosen: the integration suite runs inside the Workers runtime, so the method that already cleans News posts can be tested there, with its blind spot closed.
 - **A claim column on the letter and a ten-minute check for a failed run.** Not chosen: one batch makes the campaign and marks the letter, so there is no half-done state to recover.
 - **A second table for a letter's versions.** Not chosen: a replaced letter is set aside in the same table and shows under "Your last newsletters". One table is less to keep.
-- **The plain tab and the page both writing, side by side.** Not chosen: two places to write the same newsletter confuse, and the own remark was that the tab is not the page K approved. The tab's box becomes a link, and the switch is the rollback.
+- **The plain tab and the page both writing, side by side.** Not chosen: two places to write the same newsletter confuse, and the own remark was that the tab is not the page approved. The tab's box becomes a link, and the switch is the rollback.
 - **A preview fetched from the server.** Not chosen: the layout is one pure function the page can call, so the preview changes as you type and is the same HTML.
 - **The inbox test before the switch.** Not possible: with the switch off, a test cannot carry the navy look. It is the first act after the switch, as in part one.
 - **A "Sending soon" line in the last five minutes.** Not chosen: a change saved before the time always goes out, so the line would be untrue when shown. The page says "Sending now" from the letter's time, when it is true.

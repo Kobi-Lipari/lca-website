@@ -24,7 +24,7 @@ In this order: section 1; then sections 2 and 3; while Amazon checks the DNS rec
 Amazon SES, then Configuration, then Identities, then **Create identity**:
 
 - Identity type: **Domain**. Domain: `louisianachess.org`.
-- **Use a custom MAIL FROM domain**: leave it off for now. The return path's name is one of the address forms K decided (decision 37; the address map), and section 11 sets it on the identity's page. Until then Amazon uses its own return path: SPF passes for an `amazonses.com` domain, and DMARC passes on the DKIM signature. Amazon also emails bounce and complaint notices to the From address unless email feedback forwarding is turned off; the plan takes them through the topic of section 4 instead, and part B step 9 says when to turn forwarding off.
+- **Use a custom MAIL FROM domain**: leave it off for now. The return path's name is one of the address forms decided (decision 37; the address map), and section 11 sets it on the identity's page. Until then Amazon uses its own return path: SPF passes for an `amazonses.com` domain, and DMARC passes on the DKIM signature. Amazon also emails bounce and complaint notices to the From address unless email feedback forwarding is turned off; the plan takes them through the topic of section 4 instead, and part B step 9 says when to turn forwarding off.
 - Verifying your domain: **Easy DKIM**, key length **RSA_2048_BIT**, **Publish DNS records to Route53** off (the DNS is at Cloudflare), DKIM signatures **Enabled**.
 - If the page offers a default configuration set, leave it for now: section 4 sets it to `lca-mail` once that set exists.
 - Create identity.
@@ -115,7 +115,7 @@ Wait until the identity shows **Verified** and DKIM **Successful** (section 3).
 }
 ```
 
-   One action, sending; one identity; one configuration set; and, for now, one sender, `noreply@louisianachess.org`, which sends event and account mail. The two From addresses K decided for LCA's lists, with the identity for `news.louisianachess.org`, join it in section 11, before switch-on day. The key cannot read quotas, lists, settings or other mail. If a send is refused for the identity (Amazon's refusal names the resource it wanted), tell the lead: the fix is to add the one ARN Amazon names, never `"Resource": "*"`.
+   One action, sending; one identity; one configuration set; and, for now, one sender, `noreply@louisianachess.org`, which sends event and account mail. The two From addresses decided for LCA's lists, with the identity for `news.louisianachess.org`, join it in section 11, before switch-on day. The key cannot read quotas, lists, settings or other mail. If a send is refused for the identity (Amazon's refusal names the resource it wanted), tell the lead: the fix is to add the one ARN Amazon names, never `"Resource": "*"`.
 3. Security credentials, **Create access key**; choose **Application running outside AWS** (or **Other**, as Amazon's guide says), tick the confirmation if asked, Next, **Create access key**. On Retrieve access keys, press **Show**; do not download the .csv. The page shows the **access key ID** and the **secret access key** once: keep the page open and go straight to section 8.
 
 ### 8. The secrets in Cloudflare
@@ -160,11 +160,11 @@ Amazon's first answer comes within 96 hours and may ask for more; answer with th
 
 ### 10. Workers Paid
 
-Move the Cloudflare account to **Workers Paid** ($5 a month, as the lead found) in the dashboard's Workers plans, and tell the lead (the lead's token cannot read billing). The cutover to Amazon SES waits for it (question 3, which K settled): on the free plan a request gets 10 ms of processor time, and signing each message for Amazon could cut a director's announcement part way and then send it twice when the director presses Send again. The site keeps the free plan's batch sizes until `WORKERS_PLAN` becomes `'paid'`: in the switch-on change if this section is done by then, otherwise in the cutover change. Resend keeps carrying event and account mail on its free tier until the cutover, as today; no paid month of Resend is needed, since the newsletter goes out only through Amazon SES (question 2).
+Move the Cloudflare account to **Workers Paid** ($5 a month, as the lead found) in the dashboard's Workers plans, and tell the lead (the lead's token cannot read billing). The cutover to Amazon SES waits for it (question 3, which was settled): on the free plan a request gets 10 ms of processor time, and signing each message for Amazon could cut a director's announcement part way and then send it twice when the director presses Send again. The site keeps the free plan's batch sizes until `WORKERS_PLAN` becomes `'paid'`: in the switch-on change if this section is done by then, otherwise in the cutover change. Resend keeps carrying event and account mail on its free tier until the cutover, as today; no paid month of Resend is needed, since the newsletter goes out only through Amazon SES (question 2).
 
 ## The address map is decided: do this before switch-on day
 
-### 11. The addresses K decided
+### 11. The addresses decided
 
 Decided on Wednesday, November 11, 2026 (decision 37, "all recommended"): the newsletter sends as `Louisiana Chess Association <newsletter@news.louisianachess.org>`; LCA tournament email as `LCA Tournaments <tournaments@news.louisianachess.org>`; both lists are signed apart from account and event mail, so `news.louisianachess.org` becomes its own sending domain at Amazon now, and `clubs.louisianachess.org` the same way before the first club email. Do steps 1 to 3 in `us-east-1` as soon as the identity for `louisianachess.org` shows **Verified** (section 3), so that Amazon's checks (up to 72 hours) finish before switch-on day (about Wednesday, November 18, 2026); step 4 once section 7 has made the key, and before switch-on day; step 5 when step 3 shows Verified. Step 8 comes later, as it says. Where Amazon or Cloudflare makes a value (the DKIM tokens), copy it with its copy icon, as in section 3; nothing is typed from this list but the names.
 

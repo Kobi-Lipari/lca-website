@@ -1,8 +1,8 @@
 # The mail stream: everything else that is open
 
-Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 at about 12:00 AM UTC, from a read that day of the outgoing lead's working notes from Friday, November 6, 2026 on, the own messages over the same weeks, the decisions and the code on `main` (`f5fb7a5`). `HANDOFF-mail.md` holds the work in hand and what one owes; this file holds the rest, so that nothing K asked for is lost. Check an item against `main` before acting on it: some may have been mended in passing.
+Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 at about 12:00 AM UTC, from a read that day of the outgoing lead's working notes from Friday, November 6, 2026 on, the own messages over the same weeks, the decisions and the code on `main` (`f5fb7a5`). `HANDOFF-mail.md` holds the work in hand and what one owes; this file holds the rest, so that nothing asked for is lost. Check an item against `main` before acting on it: some may have been mended in passing.
 
-Keep this list alive. The words on Saturday, November 28, 2026, when a thing K had asked for was found never built: "why hasnt the scheduling of it not been implemented?" Nothing K asked for is put off without telling K, and each item put off is raised again by name.
+Keep this list alive. The words on Saturday, November 28, 2026, when a thing K had asked for was found never built: "why hasnt the scheduling of it not been implemented?" Nothing asked for is put off without telling K, and each item put off is raised again by name.
 
 ## Waiting on a decision: Put up for decision and not answered
 
@@ -35,7 +35,7 @@ Keep this list alive. The words on Saturday, November 28, 2026, when a thing K h
 
 **The Newsletter page.** Read the "Follow-ups" lines of the page's blocks in `REDESIGN_STATUS.md` on `main` and the "left" list in pull request 137's text before touching the page; this is the short form.
 - When the bar's status line shows words, or the line about a sign-in that ended, the bar or the head grows about 30 pixels and covers the foot of the letter (the letter's first height is the window less 428, `LetterEditor.tsx` 149). Chose to leave it until after the meeting of Thursday, November 19, 2026. Offered: keep one line's room above the bar. The count card and sending later both touch this foot.
-- Two small mends K agreed would each be a change of their own after that meeting (decision 76): edges in forced colours on the page's older buttons (Help, "See the email", "Add the link"), and the bar's two fixed label sizes.
+- Two small mends agreed would each be a change of their own after that meeting (decision 76): edges in forced colours on the page's older buttons (Help, "See the email", "Add the link"), and the bar's two fixed label sizes.
 - "See the email" runs past its button at 24 pixels of text on a 390 pixel phone.
 - The Heading button looks pressed when the page first rests in a heading; the status line makes buttons jump; step 2 changes width while sending; step 3's words name the mail service.
 - Undo: letters typed just before or after a pasted line join its Undo step. Back and Log out do not ask before words are lost.

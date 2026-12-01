@@ -117,7 +117,7 @@ Nothing here is urgent, and each stays as today with the switches on or off unti
 - Never print, echo or write the value of any environment variable, the Cloudflare token and account values among them.
 - The production database, `lca-db`, is read-only from any session: SELECT only, one statement per command, never a migration and never a write. Planning needs no production read at all. Any production read, migration run by hand, merge or switch needs a go-ahead, each time.
 - The only preview write allowed is the guarded `npm run db:migrate:preview`, only at this stream's own checkpoint, and only after saying so to K.
-- K never pastes a secret into chat; a secret goes into Cloudflare by hand.
+- one never pastes a secret into chat; a secret goes into Cloudflare by hand.
 - Nobody looks LCA, K or any person up by name on the web, and no web request carries the association's name, the name or an email address (public DNS lookups of the site's domain and a provider's own documentation excepted).
 - Helpers you start are told the same.
 

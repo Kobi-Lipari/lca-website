@@ -258,7 +258,7 @@ The note, Fri, Oct 9, 2026:
 - **Never a results page:** News shows three highlight cards with Full results to the event's results page. The standings snippet and key-game slot leave the recap; standings, crosstables and the key game stay on the results page.
 
 ### 3.7 Season at a glance: the yearly LCA schedules
-- K asked for "a space to advertise the LCA scholastic tournament schedule (yearly), and also the same thing for the regular tournamnets". Neither is published yet.
+- there was a request for "a space to advertise the LCA scholastic tournament schedule (yearly), and also the same thing for the regular tournamnets". Neither is published yet.
 - **One admin-entered season list with two kinds:** scholastic, shown on the Scholastic page as "This season's scholastic schedule", and open, shown on the Tournaments page as "Season at a glance" (assumed, question 22).
 - **Before a season is published:** an honest placeholder ("The 2026 to 2027 scholastic schedule is being set.") with one email field, "Email me when it's out" (assumed, question 44). One email goes to each address when the season is published, and the addresses are then deleted: the page promises "we store your email and nothing else".
 - **Once published:** dated rows with weekdays (for example "Sat, Nov 14, 2026 · New Orleans Youth Chess November Meet · New Orleans"), each linking to its event page once the event exists; rows for events not yet created show the date, name and city, with no link.
@@ -359,7 +359,7 @@ Criteria 1, 3, 4, 7 and 8 stand.
 
 ### 4.2 WS09 · Clubs as living listings
 
-Has not picked between the round 2 options. What K settled in words lands now; the layout waits for the pick.
+Has not picked between the round 2 options. What was settled in words lands now; the layout waits for the pick.
 
 **Canvas boards (replaces the list, until a pick is made):**
 - Directory, round 2: `Clubs-E` (map is the page), `Clubs-F` (map beside regions), `Clubs-G` (cards, nearest first).
@@ -685,7 +685,7 @@ The panel reads "Not yet tested with US Chess" until a row with `outcome = 'acce
 ### 4.8 Brief-wide changes
 
 **Header:**
-- The "Version" line reads: "**Version:** 1.4, Fri, Oct 9, 2026. Adds decisions on canvas pages 7 and 10 to 12, and the rules K set for pages 8 and 9, from DESIGN_REPLAN_phase2.md."
+- The "Version" line reads: "**Version:** 1.4, Fri, Oct 9, 2026. Adds decisions on canvas pages 7 and 10 to 12, and the rules set for pages 8 and 9, from DESIGN_REPLAN_phase2.md."
 - The "Design source" line reads: "**Design source:** the canvas "LCA Look & Feel Options". Pages 1 to 5, 7 and 10 to 12 carry the decided boards (copies in `docs/redesign/decided-boards`). Page 6 (Registration) is decided as the Reg-C household checkout with the family model; its decided board is drawn when WS06 starts. Pages 8 and 9 hold round 2 options until a pick is made. The later pages still hold option boards. Board names in this brief, such as `Event-Final-1` or `Clubs-E`, refer to artboards on that canvas. Open the named board before building a screen."
 - After "Changes in 1.3", a new list:
 
@@ -889,9 +889,9 @@ Sample data on every board is badged (on page 7: players, ratings, pairings, res
 
 ## 7. The October 19 picks
 
-Picked among the option boards on canvas pages 8, 9 and 13 on Thu, Oct 15, 2026, and on pages 14, 15 and 16 on Mon, Oct 19, 2026. Later on Mon, Oct 19, 2026, K answered the eight questions that followed: question 4, on who may create a tournament, in full, and the other seven with "everything else is fine as assumed". The words are in `docs/redesign/rounds/2026-10-19/feedback.md`, and the round's summary is `docs/redesign/rounds/2026-10-19/README.md`.
+Picked among the option boards on canvas pages 8, 9 and 13 on Thu, Oct 15, 2026, and on pages 14, 15 and 16 on Mon, Oct 19, 2026. Later on Mon, Oct 19, 2026, answers came to the eight questions that followed: question 4, on who may create a tournament, in full, and the other seven with "everything else is fine as assumed". The words are in `docs/redesign/rounds/2026-10-19/feedback.md`, and the round's summary is `docs/redesign/rounds/2026-10-19/README.md`.
 
-This section records, page by page, the boards K decided and the changes to them, in the meaning; who may create a tournament; the scanner decisions; and the working assumptions K confirmed. For pages 8 and 9 it answers questions 11 and 17, with round 3's boards in place of round 2's options, and for pages 13 to 16 it settles what section 1 left as option boards. Where earlier parts of this document still describe pages 8 and 9 as waiting for the pick (the status line and sections 1, 2.2, 4.2, 4.8 and 6), this section wins.
+This section records, page by page, the boards decided and the changes to them, in the meaning; who may create a tournament; the scanner decisions; and the working assumptions confirmed. For pages 8 and 9 it answers questions 11 and 17, with round 3's boards in place of round 2's options, and for pages 13 to 16 it settles what section 1 left as option boards. Where earlier parts of this document still describe pages 8 and 9 as waiting for the pick (the status line and sections 1, 2.2, 4.2, 4.8 and 6), this section wins.
 
 | Page | Decided | Decided as drawn | Redrawn to the words |
 |---|---|---|---|

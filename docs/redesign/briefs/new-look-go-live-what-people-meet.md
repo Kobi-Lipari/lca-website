@@ -313,7 +313,7 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
 
 11. **Unmeasured on a deploy:** the lab score, the Georgia shift, and the home page's shift of 0.145 to 0.164 (line 3001).
 
-12. **A code change is planned after the approved preview.** From the lead's task list, not the tree: Donate into the About menu at every width, the seal with one ring, and the Champions changes. What goes live would then differ from what K approved, so it needs its own look.
+12. **A code change is planned after the approved preview.** From the lead's task list, not the tree: Donate into the About menu at every width, the seal with one ring, and the Champions changes. What goes live would then differ from what was approved, so it needs its own look.
 
 ## What I could not find
 

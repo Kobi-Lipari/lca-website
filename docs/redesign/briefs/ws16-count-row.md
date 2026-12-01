@@ -9,7 +9,7 @@ draws "149 people will get it" and, beside it in a wrapping row, "Add people"; i
 enough that "Add people" drops to a second line, making the card taller. The owner, K, wrote, in the words: "I dont
 like how  the add people buitton is below the 149 people will get it thing making it taller now and pushing the other
 sections above up. Instead lets just change it to the people symbol and the 149, and then the add people button
-alongside it." Offered three forms, K chose 1:
+alongside it." Offered three forms, the choice was 1:
 
 "The icon and the number on the left, Add people on the right. Screen readers still hear the full "149 people will get
 it", and hovering the number shows the same. The short line of what was added ("plus past members and 2 extra

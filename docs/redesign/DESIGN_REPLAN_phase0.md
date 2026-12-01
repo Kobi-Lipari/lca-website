@@ -110,7 +110,7 @@ The accent level exists so Heritage is visible on the busiest page at zero font 
 
 #### Fonts
 
-Heritage loads its own faces, lazily, inside the scope only. This replaces the brief's "Heritage pages reuse Instrument Serif", which cannot produce the board K approved: Instrument Serif has no true small caps, no text weights, no tabular figures and no ½ glyph.
+Heritage loads its own faces, lazily, inside the scope only. This replaces the brief's "Heritage pages reuse Instrument Serif", which cannot produce the board approved: Instrument Serif has no true small caps, no text weights, no tabular figures and no ½ glyph.
 
 - Libre Caslon Display 400 (latin), for h1 and h2 at 32px and up.
 - Source Serif 4 variable (latin, roman; the italic `@font-face` is declared but fetched only when used), for body, true small-caps labels (`font-variant-caps: all-small-caps`, letter-spacing .08em), lining and tabular figures.
@@ -262,7 +262,7 @@ WS02: rewrite `Navbar.tsx` around `nav.ts`; new `SearchTrigger.tsx`, `AboutMenu.
 - H4 literally (two rows, sections on a white second row): +46px on every page, about 174px of sticky chrome with the strip; the homepage box answers the visible-search evidence instead.
 - The brief's public slim bar, or a 36px public live line: a third live surface for people who are not involved; K scoped event mode to involved people.
 - Ticking "in 19 min" countdown: not taken by default. The Hide button already satisfies WCAG 2.2.2, so this is a design choice: it repeats the absolute time and adds anxiety. Section 6 puts it to K.
-- `MIN(tournament_games.created_at)` as a pre-WS07 "posted at": a re-pair would show wrong boards, exactly the wrong info K asked to avoid.
+- `MIN(tournament_games.created_at)` as a pre-WS07 "posted at": a re-pair would show wrong boards, exactly the wrong info asked to avoid.
 - TDs and admins unable to hide the strip: fails WCAG 2.2.2.
 - A Facebook icon in the bar at 1280px: eats width where AC1 is already tight; the About row and footer keep every link.
 - Dropping the condensed header: contradicts D1's rook-mark swap and gives up a cheap 2.4.11 mitigation.
@@ -409,7 +409,7 @@ Identity and search band → this-week strip (WS09, flagged) → upcoming six (L
 - The usual homepage is rungs 8 and 9, so they are built to be useful (real dated events, a club that meets this week, the next LCA championship) rather than thin.
 - 30 days is the "next month"; the last-call tier and early-deadline override cover the "should I hurry?" moment (Luma's count line) without pinning one event up for six weeks.
 - Results outrank an ordinary registration because results are fresh for about a week and the data already exists; last call outranks results because a deadline is actionable.
-- Where judges split on the quiet state (two said a search hero, one said never), the search panel's own judges were unanimous that search must not become the hero, and K picked A over B; so the quiet hero keeps next-event information and search keeps one fixed band.
+- Where judges split on the quiet state (two said a search hero, one said never), the search panel's own judges were unanimous that search must not become the hero, and the pick was A over B; so the quiet hero keeps next-event information and search keeps one fixed band.
 
 #### What it replaces in the brief
 
@@ -847,7 +847,7 @@ Only questions that change what gets built. Each has a recommended default in bo
 3. The homepage live hero stays public (it is on the brief's board) while the header strip and phone pop-ups stay for involved people only; **default: public hero, with the personal "You're on board 6" line added only for signed-in involved people.**
 4. (Optional) Do `lca_observer`, `lca_officer` and `lca_auditor` (the president, treasurer and other view-only roles) get the admin strip marked "View only"; **default: no, only `lca_admin` and the event's TDs, and the others open the event page.**
 5. Do admins get the phone banner at each new round as well as the docked bar; **default: yes, because K named admins among the people who should see the pop-ups, and Dismiss is one tap.**
-6. Heritage loads its own fonts (about 110 KB on six pages) instead of reusing Instrument Serif; **default: yes, since Instrument Serif cannot produce the small caps, text weights or ½ on the board K approved.**
+6. Heritage loads its own fonts (about 110 KB on six pages) instead of reusing Instrument Serif; **default: yes, since Instrument Serif cannot produce the small caps, text weights or ½ on the board approved.**
 7. Should `/membership`'s tier cards be Heritage, as the tile's "best for membership" suggests; **default: no, the chooser and Stripe checkout stay Minimal and only the member's card (and a card preview on `/membership`) is Heritage.**
 8. Keep Bright Scholastic planned for `/scholastic/*`, built in WS11 and flagged off until it is previewed; **default: keep it.**
 9. The official logo sits on a small cream plate inside the navy header (D1 forbids recolouring and asks for white or cream); **default: cream plate, to be judged by eye on the preview.**

@@ -82,7 +82,7 @@ The words: "on the sample tournamnet registration thing, the registration is ope
 
 The words: "in the the page things, change the bottom buttom to have its text larger and have it jiggle a little bit when first  opening so it draws attemntion so they dont get lost. change the text to be simpler and more understandable: Pick template to Start from (or soemthing or the sort, what is there now is too wordy and ocndusing)."
 
-Asked whether the jiggle runs only while the letter is still empty (recommended) or every time the page opens, K answered at about 6:00 PM UTC: "agreed, 1".
+Asked whether the jiggle runs only while the letter is still empty (recommended) or every time the page opens, the answer came at about 6:00 PM UTC: "agreed, 1".
 
 ## Wednesday, November 11, 2026, about 8:25 PM UTC: the top of the page, three options
 

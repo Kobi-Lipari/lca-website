@@ -156,7 +156,7 @@ INSERT OR IGNORE INTO mail_lists (id, kind, name, main_mailer) VALUES
 | D40 | Build once | **What is built now is the final version** (Settled, Tuesday, November 10, 2026): the engine, the tables and the endpoints are built to stay; the pages are thin and sit on today's pages, and each names the later workstream that moves or restyles it and what that workstream keeps. |
 | D41 | LCA's postal address | **No postal address in any email** (Settled, Tuesday, November 10, 2026). No setting, no empty slot and no reminder. The footer is built in one place (`domain/mail/footer.ts`), so a line can be added later in one small change if LCA ever wants one. |
 
-<!-- Rows for section 5's questions table, after Q39. Each lists the options, and the working assumption is the one the plan recommends; a row K settled on Tuesday, November 10, 2026 says so. The plan notes' questions 1 to 9 are Q40 to Q48 and question 12 is Q49; questions 10 and 11 have no rows, since each is an order of work the record already holds: question 10's answer is the deviation on the two launch scripts (WS16 step 12), and question 11's is checkpoint M's switch-on and cutover changes (WS16 step 8). -->
+<!-- Rows for section 5's questions table, after Q39. Each lists the options, and the working assumption is the one the plan recommends; a row settled on Tuesday, November 10, 2026 says so. The plan notes' questions 1 to 9 are Q40 to Q48 and question 12 is Q49; questions 10 and 11 have no rows, since each is an order of work the record already holds: question 10's answer is the deviation on the two launch scripts (WS16 step 12), and question 11's is checkpoint M's switch-on and cutover changes (WS16 step 8). -->
 
 | Ref | Question | Working assumption |
 |---|---|---|

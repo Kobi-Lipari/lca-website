@@ -59,7 +59,7 @@ Asked what "it matches how news lists" meant: Scan-N grouped games by month, new
 
 Until a redraw is on the canvas, the board it grows from, read with the change as written here, is the reference.
 
-## Working assumptions K confirmed
+## Working assumptions confirmed
 
 K, later on Mon, Oct 19, 2026: "everything else is fine as assumed". These were working assumptions and are now decided:
 - The left rail appears only when a person holds a volunteer section (directing, region, board, admin, lookup). A person who holds only You, or You and Family, keeps one page.
@@ -104,6 +104,6 @@ Reading: a contact email is never shown. The form sends to the club's own email 
 
 "Also, I think I like the idea of opening up the tournament creation to all the normal people too with the idea of not allowing any of our TD IDs on the rating sheet so we are not charged, etc. And the distribution by link instead of having to check for fradulence on the public tournament pages, etc. Anything else to check or talk through in this aspect? But, I would still like to do a bunch of testing, so this public access to tournament creation, etc should be a switch i can turn on and off as an lca admin."
 
-Asked who may create, and ten points to settle, K answered: "Who? Any active LCA member. Make this how the scanner works too, only active LCA memberships. I like the organizer responsibility thing, I think it is also necessary for the people getting those links to participate in their tournaments that they are not officially run and rated LCA events, etc. Agreed on bullet 3, 4 (how ever I want to be able to see it as a LCA admin to see how often our services are being used and by who, etc), 5, 6, 7, 8, 9 (but don't leave them standed here, provide clear and concise info with a way to quickly and easily contact the LCA Admin), 10. All good."
+Asked who may create, and ten points to settle, the answer was: "Who? Any active LCA member. Make this how the scanner works too, only active LCA memberships. I like the organizer responsibility thing, I think it is also necessary for the people getting those links to participate in their tournaments that they are not officially run and rated LCA events, etc. Agreed on bullet 3, 4 (how ever I want to be able to see it as a LCA admin to see how often our services are being used and by who, etc), 5, 6, 7, 8, 9 (but don't leave them standed here, provide clear and concise info with a way to quickly and easily contact the LCA Admin), 10. All good."
 
 Reading: section 7.9 of the phase 2 replan records the decisions.
