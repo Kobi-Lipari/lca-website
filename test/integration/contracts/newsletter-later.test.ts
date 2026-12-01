@@ -97,6 +97,21 @@ describe('POST and DELETE /api/admin/mail/newsletter/issue/schedule', () => {
     await expectContract(nothing, errorBodySchema)
   })
 
+  it('gives where the letter stands in `later`, read from its row: not sent yet from 15 minutes past, a draft from 6 hours past', async () => {
+    const one = await seedMember({ fullName: 'Player One', role: 'lca_admin' })
+    const saved = await (await invoke(issuePut, { as: one, method: 'PUT', body: SAVE })).json<{ id: string; version: number }>()
+    expect((await expectContract(await invoke(issueGet, { as: one }), read.response)).later?.status).toBe('draft')
+    expect((await invoke(schedulePost, { as: one, method: 'POST', body: { issueId: saved.id, version: saved.version, day: DAY, time: '09:00' } })).status).toBe(200)
+    expect((await expectContract(await invoke(issueGet, { as: one }), read.response)).later?.status).toBe('scheduled')
+    for (const [ago, status] of [['-16 minutes', 'not_sent_yet'], ['-361 minutes', 'draft']] as const) {
+      await env.DB.prepare(`UPDATE newsletter_issues SET send_at = strftime('%Y-%m-%d %H:%M:00', 'now', ?1) WHERE id = ?2`).bind(ago, saved.id).run()
+      const later = (await expectContract(await invoke(issueGet, { as: one }), read.response)).later
+      expect(later?.status, ago).toBe(status)
+      expect(typeof later?.heldReason, ago).toBe('string')
+    }
+    expect(read.response.safeParse({ issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }).success).toBe(true)
+  })
+
   it('answers a save once the letter has closed for changes with the 409 body and its own reason', async () => {
     const one = await seedMember({ fullName: 'Player One', role: 'lca_admin' })
     const saved = await (await invoke(issuePut, { as: one, method: 'PUT', body: SAVE })).json<{ id: string; version: number }>()

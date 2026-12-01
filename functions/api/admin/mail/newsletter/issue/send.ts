@@ -45,7 +45,7 @@
 // for the page to offer. The mark empties the letter's time and its choice.
 import type { Env } from '../../../../../types'
 import { NEWSLETTER_LIST_ID } from '../../../../../../domain/mail/lists'
-import { EMAIL_MAX_BYTES, renderNewsletter } from '../../../../../../domain/mail/newsletterLayout'
+import { EMAIL_MAX_BYTES } from '../../../../../../domain/mail/newsletterLayout'
 import type { NewsletterResponse } from '../../../../../../domain/contracts/mail'
 import {
   newsletterSendRequestSchema,
@@ -54,10 +54,9 @@ import {
 } from '../../../../../../domain/contracts/newsletter'
 import { recordAdminAction } from '../../../../../utils/admin/audit'
 import { holdsPresidentSeat } from '../../../../../utils/admin/presidentSeat'
-import { drainCampaign, typedAddresses } from '../../../../../utils/admin/campaigns'
+import { drainCampaign, letterEmailBytes, typedAddresses } from '../../../../../utils/admin/campaigns'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
-import { listMailParts } from '../../../../../utils/mail/footer'
-import { letterToTest, pageNotFound, sendGap, type Refusal } from '../../../../../utils/mail/issues'
+import { letterToTest, sendGap, type Refusal } from '../../../../../utils/mail/issues'
 import { linkKeyCheck } from '../../../../../utils/mail/links'
 import { createLetterCampaign, newsletterCounts, type SendChoice } from '../../../../../utils/mail/lists'
 import { CHOICE_IS_THE_SCHEDULE_S, letterLater, sameAddresses, scheduledChoice } from '../../../../../utils/mail/schedule'
@@ -70,15 +69,12 @@ import {
   SEND_NO_SUBJECT_OR_WORDS,
   SEND_NO_WORDS,
   WAITS_FOR_SES,
+  pageNotFound,
   sendTooLong,
 } from '../../../../../utils/mail/newsletterAnswers'
 import { senderNow } from '../../../../../utils/mail/rules'
 import { MAIL_LATER_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
-import { resolveSiteUrl } from '../../../../../utils/site'
-
-/** A stand-in contact id, as long as every real one (32 hex characters), so the email is measured as anyone's would be. */
-const MEASURE_CONTACT = '0'.repeat(32)
 
 /** The 403 for extra addresses from anyone but an LCA admin or the president, who may type them on Group email too. */
 const EXTRAS_ADMINS_ONLY = 'Only an LCA admin or the president may add extra addresses.'
@@ -138,16 +134,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (gap === 'subject') return errorResponse(SEND_NO_SUBJECT, 400)
   if (gap === 'words') return errorResponse(SEND_NO_WORDS, 400)
 
-  const parts = await listMailParts(context.env, { contactId: MEASURE_CONTACT, listId: NEWSLETTER_LIST_ID })
-  const html = renderNewsletter({
-    siteUrl: resolveSiteUrl(context.env),
-    month: letter.monthLabel,
-    subject: letter.subject,
-    preheader: letter.preheader,
-    bodyHtml: letter.bodyHtml,
-    footerHtml: parts.footerHtml,
-  })
-  const size = new TextEncoder().encode(html).byteLength
+  // Measured as the scheduled-jobs worker measures a scheduled letter (letterEmailBytes), so the two limits are one.
+  const size = await letterEmailBytes(context.env, NEWSLETTER_LIST_ID, letter)
   if (size > EMAIL_MAX_BYTES) return errorResponse(sendTooLong(size - EMAIL_MAX_BYTES), 413)
 
   if ((await newsletterCounts(db, choice)).willGet === 0) return errorResponse(NOBODY_ON_THE_LIST, 400)

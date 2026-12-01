@@ -120,12 +120,15 @@ export const newsletterStoredChoiceSchema = z.strictObject({
 })
 
 /**
- * Sending later, in GET .../issue while MAIL_LATER_ON is set and a letter is open: its time, or null; why a letter given
- * a time was not sent, or null; who it goes to, when that is stored, or null; and the two facts the Send's question warns
+ * Sending later, in GET .../issue while MAIL_LATER_ON is set and a letter is open: where it stands, read from its row at
+ * the request (rule 19): 'scheduled', 'not_sent_yet' from 15 minutes past its time, and 'draft' for a letter with no time
+ * or more than 6 hours past it, whether or not the worker has run; its time, or null for a draft; why a letter given a
+ * time was not sent, or null; who it goes to, when that is stored, or null; and the two facts the Send's question warns
  * with (rule 16): the words are the same as the last newsletter that reached anyone, and another newsletter reached
  * people in the last 12 hours.
  */
 export const newsletterLaterSchema = z.strictObject({
+  status: z.enum(['draft', 'scheduled', 'not_sent_yet']),
   schedule: newsletterScheduleSchema.nullable(),
   heldReason: z.string().nullable(),
   choice: newsletterStoredChoiceSchema.nullable(),

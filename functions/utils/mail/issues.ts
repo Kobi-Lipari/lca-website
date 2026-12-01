@@ -28,7 +28,7 @@
 //   who did it and when, as a save is, and never with an error.
 // - Sending later (ws16-sending-next.md, Part 1), while MAIL_LATER_ON is set:
 //   a save is refused inside its own UPDATE from 10 minutes before a
-//   scheduled letter's time (rule 8); a start is refused inside each of its
+//   scheduled letter's time (rule 8) until 6 hours after it (rule 19); a start is refused inside each of its
 //   statements while a letter holds a time or a newsletter is sending (rule
 //   5); and a start writes the hash of the words it wrote (rule 13). The
 //   schedule's own writes are in ./schedule.ts.
@@ -36,16 +36,9 @@
 // written. A save writes no activity row: the letter's own row says who
 // saved it last and when.
 import { LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, defaultSubject, type StarterId } from '../../../domain/mail/letter'
-import { CLOSE_MODIFIER, dropEditorForm, sendAtWords, wordsHash } from '../../../domain/mail/sendLater'
+import { CLOSE_MODIFIER, GIVE_UP_MODIFIER, dropEditorForm, holdsTimeSql, sendAtWords, wordsHash } from '../../../domain/mail/sendLater'
 import { cleanLetterHtml } from './letterClean'
 import { MAIL_LATER_ON } from './switches'
-
-/**
- * The answer of each of the page's four methods while MAIL_PAGE_ON is unset, given before the request, the session or
- * the database is read, and of a letter or a send that is not the list's, whether or not it is another's: the
- * newsletter tab's own 404, under the page's name.
- */
-export { newsletterNotFound as pageNotFound } from './newsletterAnswers'
 
 /** The most UTF-8 bytes a letter sent to be saved may hold before it is cleaned: three times the cap, to bound the work. */
 export const LETTER_INPUT_MAX_BYTES = 3 * LETTER_MAX_BYTES
@@ -257,7 +250,7 @@ export interface StateRow {
   saved_by: string | null
   sent_at: string | null
   sent_by: string | null
-  /** Read by letterStateStatement alone: the letter's time, when it was given and by whom, and 1 once it has closed for changes. */
+  /** Read by letterStateStatement alone: the letter's time, when it was given and by whom, and 1 while it is closed for changes. */
   send_at?: string | null
   scheduled_at?: string | null
   scheduled_by_name?: string | null
@@ -274,7 +267,7 @@ export const letterStateStatement = (db: D1Database, id: string, listId: string)
     .prepare(
       `SELECT i.version, i.updated_at, i.campaign_id, i.set_aside_at, m.full_name AS saved_by, c.created_at AS sent_at, s.full_name AS sent_by,
               i.send_at, i.scheduled_at, k.full_name AS scheduled_by_name,
-              (i.send_at IS NOT NULL AND i.send_at <= datetime('now', ?3)) AS closed
+              (i.send_at IS NOT NULL AND i.send_at <= datetime('now', ?3) AND i.send_at >= datetime('now', ?4)) AS closed
          FROM newsletter_issues i
          LEFT JOIN members m ON m.id = i.updated_by
          LEFT JOIN email_campaigns c ON c.id = i.campaign_id
@@ -282,7 +275,7 @@ export const letterStateStatement = (db: D1Database, id: string, listId: string)
          LEFT JOIN members k ON k.id = i.scheduled_by
         WHERE i.id = ?1 AND i.list_id = ?2`,
     )
-    .bind(id, listId, CLOSE_MODIFIER)
+    .bind(id, listId, CLOSE_MODIFIER, GIVE_UP_MODIFIER)
 
 /** What keeps a list from a new letter or a time (decision 56, answer 3): its letter that holds a time, or a send that is sending. */
 export interface BusyRow {
@@ -303,7 +296,7 @@ export const busyStatement = (db: D1Database, listId: string) =>
       `SELECT kind, send_at, at, by_name FROM (
          SELECT 'scheduled' AS kind, i.send_at AS send_at, COALESCE(i.scheduled_at, i.updated_at) AS at, k.full_name AS by_name, 0 AS ord
            FROM newsletter_issues i LEFT JOIN members k ON k.id = i.scheduled_by
-          WHERE i.list_id = ?1 AND i.send_at IS NOT NULL AND i.campaign_id IS NULL AND i.set_aside_at IS NULL
+          WHERE i.list_id = ?1 AND ${holdsTimeSql('i.send_at')} AND i.campaign_id IS NULL AND i.set_aside_at IS NULL
          UNION ALL
          SELECT 'sending', NULL, c.created_at, s.full_name, 1
            FROM email_campaigns c LEFT JOIN members s ON s.id = c.created_by
@@ -417,16 +410,17 @@ export async function saveIssue(db: D1Database, args: SaveArgs): Promise<SaveRes
   }
 
   // Rule 8: while MAIL_LATER_ON is set, a scheduled letter closes for changes CLOSE_MINUTES before its time, here in the
-  // UPDATE's own WHERE, so no save can land between a read and the send.
+  // UPDATE's own WHERE, so no save can land between a read and the send. From GIVE_UP_HOURS past its time it is a draft
+  // again (rule 19), which may be saved whether or not the worker has run: the worker never sends it.
   const [update, read] = await db.batch([
     db
       .prepare(
         `UPDATE newsletter_issues
             SET month_label = ?4, subject = ?5, preheader = ?6, body_html = ?7, version = version + 1, updated_by = ?8, updated_at = datetime('now')
           WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
-            AND (?9 = 0 OR send_at IS NULL OR send_at > datetime('now', ?10))`,
+            AND (?9 = 0 OR send_at IS NULL OR send_at > datetime('now', ?10) OR send_at < datetime('now', ?11))`,
       )
-      .bind(args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, MAIL_LATER_ON ? 1 : 0, CLOSE_MODIFIER),
+      .bind(args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, MAIL_LATER_ON ? 1 : 0, CLOSE_MODIFIER, GIVE_UP_MODIFIER),
     letterStateStatement(db, args.id, args.listId),
   ])
   const row = (read.results as StateRow[])[0]
@@ -511,7 +505,7 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   const open = await openIssue(db, args.listId)
   /** Rule 5, written into each statement: no letter of the list (bound at ?list) holds a time and no send on it is sending. */
   const free = (list: string, laterAt: string) =>
-    `(${laterAt} = 0 OR (NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ${list} AND j.send_at IS NOT NULL AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)
+    `(${laterAt} = 0 OR (NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ${list} AND ${holdsTimeSql('j.send_at')} AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)
                         AND NOT EXISTS (SELECT 1 FROM email_campaigns c WHERE c.list_id = ${list} AND c.status = 'sending')))`
   /** The new letter, made only while the list has no open letter and, when it takes the place of `replaces`, only once that one is set aside. */
   const insert = (replaces: string | null) =>

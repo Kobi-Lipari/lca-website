@@ -33,7 +33,8 @@ import {
   type NewsletterIssueStartRequest,
 } from '../../../../../../domain/contracts/newsletter'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
-import { pageNotFound, startIssue, startRefusalWords, type StartFrom } from '../../../../../utils/mail/issues'
+import { startIssue, startRefusalWords, type StartFrom } from '../../../../../utils/mail/issues'
+import { pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
 import { MAIL_PAGE_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
 

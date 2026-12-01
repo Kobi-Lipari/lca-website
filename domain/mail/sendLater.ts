@@ -25,6 +25,11 @@
 //   own Start wrote, a built-in starter untouched, or nothing) is held, not
 //   sent (K's decision 88). Subject, month and inbox line are not read, on
 //   purpose: a Start sets them without anyone writing a word.
+// - HELD_WORDS and WAITING_WORDS say why a scheduled letter did not go, as
+//   the worker writes it and the page shows it (rules 17 to 19), and
+//   timeStanding reads from send_at alone whether a letter is still
+//   scheduled, not sent yet, or past the 6 hours, so a worker that stopped
+//   cannot leave a letter looking scheduled for ever.
 
 import { lcaTimeToMs } from '../format/centralTime'
 import { zonedParts } from '../format/date'
@@ -328,4 +333,69 @@ export async function isUnchanged(bodyHtml: string, knownHashes: Iterable<string
   const hash = await wordsHash(bodyHtml)
   for (const known of knownHashes) if (known === hash) return true
   return false
+}
+
+// ------------------------------------------------------ When it cannot go
+
+/**
+ * How long after its time a scheduled letter is still tried (rule 19, K's decision 56, answer 8): past it, the letter
+ * becomes a draft again and is not sent. As SQL's datetime modifier too, so the worker and the page cannot drift.
+ */
+export const GIVE_UP_HOURS = 6
+export const GIVE_UP_MODIFIER = `-${GIVE_UP_HOURS} hours`
+
+/**
+ * SQL for "this letter holds a time", the one test every check that a letter is scheduled makes: a time is set and it is
+ * not more than GIVE_UP_HOURS past, so a letter the worker never held is a draft everywhere once that has passed (rule
+ * 19). `column` is the send_at column as the statement names it, such as "i.send_at". Holds only constants.
+ */
+export const holdsTimeSql = (column: string): string => `(${column} IS NOT NULL AND ${column} >= datetime('now', '${GIVE_UP_MODIFIER}'))`
+
+/** How long after its time a letter not yet sent reads "Not sent yet" on the page, whatever the worker last wrote (rule 19). */
+export const NOT_SENT_YET_MINUTES = 15
+
+/**
+ * Why a scheduled letter was not sent and became a draft again, as held_reason keeps it and the page and the held
+ * email show it, each one sentence: too late (rule 19), and the causes that waiting cannot mend (rule 17, K's decision
+ * 90, choice 5).
+ */
+export const HELD_WORDS = {
+  tooLate: `Not sent: it could not go out within ${GIVE_UP_HOURS} hours of its time.`,
+  unchanged: 'Not sent: its words are the same as the last newsletter sent, or as when it was started.',
+  noSubject: 'Not sent: it has no subject.',
+  noWords: 'Not sent: it has no words of its own yet.',
+  noSubjectOrWords: 'Not sent: it has no subject and no words of its own yet.',
+  schedulerMayNotSend: 'Not sent: the person who scheduled it may no longer send the newsletter.',
+  schedulerGone: 'Not sent: the account of the person who scheduled it no longer exists.',
+  extrasNotAllowed: 'Not sent: it also goes to extra addresses, which the person who scheduled it may no longer send to.',
+  nobody: 'Not sent: nobody on the list would get it.',
+  tooLarge: 'Not sent: it is too large to send as one email.',
+  recent: 'Not sent: another newsletter reached people in the 12 hours before its time.',
+} as const
+
+export type HeldCause = keyof typeof HELD_WORDS
+
+/**
+ * Why a scheduled letter has not gone yet while waiting may mend it (rule 18): it stays scheduled and is tried again at
+ * each five-minute run until GIVE_UP_HOURS after its time. `notPickedUp` is the page's own words for a letter
+ * NOT_SENT_YET_MINUTES past its time with no reason written.
+ */
+export const WAITING_WORDS = {
+  sending: 'Not sent yet: another newsletter is still sending. It is tried again every 5 minutes.',
+  keyMissing: "Not sent yet: the site's mail link key is missing. It is tried again every 5 minutes.",
+  keyDiffers: "Not sent yet: the site's mail link key has changed since it was scheduled. It is tried again every 5 minutes.",
+  notPickedUp: `Not sent yet. It is tried again every 5 minutes until ${GIVE_UP_HOURS} hours after its time.`,
+} as const
+
+/**
+ * Where a letter's time stands at `nowMs`, read from send_at alone (rule 19): 'scheduled' until NOT_SENT_YET_MINUTES
+ * past it, 'not_sent_yet' from then, and 'too_late' from GIVE_UP_HOURS past it, when the letter counts as a draft
+ * whether or not the worker has run. Null for a text not in send_at's form.
+ */
+export function timeStanding(sendAt: string, nowMs: number): 'scheduled' | 'not_sent_yet' | 'too_late' | null {
+  const ms = fromSendAt(sendAt)
+  if (!Number.isFinite(ms)) return null
+  if (nowMs > ms + GIVE_UP_HOURS * 60 * MINUTE_MS) return 'too_late'
+  if (nowMs >= ms + NOT_SENT_YET_MINUTES * MINUTE_MS) return 'not_sent_yet'
+  return 'scheduled'
 }

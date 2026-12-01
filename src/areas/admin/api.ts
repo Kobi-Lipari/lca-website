@@ -358,6 +358,8 @@ export interface ApiNewsletterSchedule {
  * anyone else, with their count); and the two facts the Send's question warns with.
  */
 export interface ApiNewsletterLater {
+  /** Where it stands, read from the letter's row at each read: a draft (no time, or more than 6 hours past it), scheduled, or not sent yet from 15 minutes past its time. */
+  status: 'draft' | 'scheduled' | 'not_sent_yet'
   schedule: ApiNewsletterSchedule | null
   heldReason: string | null
   choice: { alsoEnded: boolean; extraEmails: string[] | null; extraCount: number } | null

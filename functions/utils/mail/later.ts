@@ -1,0 +1,305 @@
+// functions/utils/mail/later.ts
+//
+// Sending the newsletter later, the scheduled-jobs worker's half
+// (ws16-sending-next.md, Part 1, rules 2, 7, 9, 13, 14, 17 to 20, 22 and
+// 26). The worker's five-minute run (workers/daily-emails/src/index.ts)
+// asks letterDue first, a cheap read that writes nothing, and only when a
+// letter is due runs sendDueLetter inside recordRun, so a run with nothing
+// due writes no automation_runs row. Then the sweep in the same run starts
+// the sending.
+//
+// sendDueLetter reads the one open letter whose time has come, at its
+// version, and checks it in this order:
+// a. Too late, first and in a statement of its own: more than GIVE_UP_HOURS
+//    past its time (rule 19, K's decision 56, answer 8), a draft again.
+// b. What waiting will not mend (rule 17; K's decision 90, choice 5), a
+//    draft again at once with the reason: nobody changed it (rule 13: its
+//    words are the last newsletter's that reached anyone, whichever way it
+//    was sent, or what its own Start wrote, or a built-in starter
+//    untouched, or nothing); no subject or no words a person wrote (rule 14,
+//    sendGap); the person who scheduled it may no longer send, or the
+//    account is gone (rule 20, listMailerStanding on their row read now; a
+//    second factor cannot be checked here and is not); typed addresses are
+//    stored and that person is no longer an LCA admin or the President
+//    seat's holder (rule 22); nobody is on the list; the email is larger
+//    than the page's Send allows (letterEmailBytes, measured only while the
+//    link key is here, as the Send measures it); another newsletter that has
+//    gone reached people on the list, made or finished in the 12 hours
+//    before its time (rule 7).
+// c. What waiting may mend (rule 18): another newsletter on the list still
+//    sending, whatever it has reached (once it has gone, b may hold it), or the link key missing or not the one in link_check, as the
+//    sweep checks a campaign's (linkKeyFault). The letter stays scheduled;
+//    the reason is written to held_reason without moving the version, and
+//    only when it differs (rule 9), so pages open on the letter are not
+//    refused every five minutes. Rule a ends it.
+// d. Otherwise the mark: createLetterCampaign at the version read with
+//    `due`, as the person who scheduled it (rule 23), to the stored choice,
+//    with the send's activity row in the mark's own batch. notDue, a lost
+//    version or another send means nothing this run.
+//
+// Each hold (a and b) is one statement that requires the version and the
+// time read, empties the time and writes the reason, moving the version, and
+// writes its "not sent" activity row (newsletter_held, in the scheduler's
+// name) in the same batch, only when the hold took. Only then is everyone
+// who may send the newsletter told, once, by the account mail the worker
+// already sends (K's decision 90, choice 6); a hold that lost on version
+// tells nobody. When the scheduler's account is gone there is no one to
+// name in the activity log, which needs an account, so that hold writes no
+// row; everyone who may send is still told.
+
+import { STARTER_IDS } from '../../../domain/mail/letter'
+import { NEWSLETTER_LIST_ID } from '../../../domain/mail/lists'
+import { EMAIL_MAX_BYTES } from '../../../domain/mail/newsletterLayout'
+import {
+  EMPTY_WORDS_HASH,
+  GIVE_UP_MODIFIER,
+  HELD_WORDS,
+  WAITING_WORDS,
+  centralDayTime,
+  isUnchanged,
+  sendAtWords,
+  wordsHash,
+  type HeldCause,
+} from '../../../domain/mail/sendLater'
+import type { RunReport } from '../admin/automations'
+import { auditId } from '../admin/auditId'
+import { letterEmailBytes, linkKeyFault, type CampaignEnv } from '../admin/campaigns'
+import { newsletterHeldEmail, trySendEmail } from '../email'
+import { resolveSiteUrl } from '../site'
+import { sendGap, starterLetter } from './issues'
+import { listMailerStanding, maySendNewsletter, newsletterMailers } from './listMailers'
+import { MailLinkKeyMissing } from './links'
+import { LIST_ALONE, createLetterCampaign, newsletterCounts } from './lists'
+import { parseChoice } from './schedule'
+import { MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from './switches'
+
+/** The phase's job in automation_runs: the five-minute run's, by the record's own naming. */
+export const LATER_JOB = 'five_minute:newsletter_later'
+
+/** Whether the phase runs at all: the page, its Send and sending later each switched on, as the schedule endpoint asks. */
+export const laterSwitchedOn = (): boolean => MAIL_PAGE_ON && MAIL_PAGE_SEND_ON && MAIL_LATER_ON
+
+/** The list's open letter, never a template, whose time is set and has come. */
+const DUE = `i.campaign_id IS NULL AND i.set_aside_at IS NULL AND i.pinned_name IS NULL AND i.send_at IS NOT NULL AND i.send_at <= datetime('now')`
+
+/** Whether a letter of the list is due now: one indexed read, nothing written. */
+export async function letterDue(db: D1Database, listId: string = NEWSLETTER_LIST_ID): Promise<boolean> {
+  const row = await db.prepare(`SELECT 1 AS due FROM newsletter_issues i WHERE i.list_id = ?1 AND ${DUE} LIMIT 1`).bind(listId).first()
+  return row !== null
+}
+
+/** The due letter as the phase reads it, with the facts its checks need, in one query. */
+interface DueRow {
+  id: string
+  version: number
+  month_label: string
+  subject: string
+  preheader: string
+  body_html: string
+  send_at: string
+  scheduled_by: string | null
+  link_check: string | null
+  send_choice: string | null
+  started_words_hash: string | null
+  too_late: number
+  member_id: string | null
+  member_email: string | null
+  member_role: string | null
+  saved_by: string | null
+  last_body: string | null
+  recent: number
+  sending: number
+}
+
+const dueStatement = (db: D1Database, listId: string) =>
+  db
+    .prepare(
+      `SELECT i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.send_at, i.scheduled_by, i.link_check, i.send_choice,
+              i.started_words_hash,
+              (i.send_at < datetime('now', ?2)) AS too_late,
+              k.id AS member_id, k.email AS member_email, k.role AS member_role, u.full_name AS saved_by,
+              (SELECT c.body_html FROM email_campaigns c WHERE c.list_id = ?1 AND c.sent_count > 0 ORDER BY c.created_at DESC, c.rowid DESC LIMIT 1) AS last_body,
+              EXISTS (SELECT 1 FROM email_campaigns c
+                       WHERE c.list_id = ?1 AND c.sent_count > 0 AND c.status <> 'sending'
+                         AND (c.created_at >= datetime(i.send_at, '-12 hours') OR c.completed_at >= datetime(i.send_at, '-12 hours'))) AS recent,
+              EXISTS (SELECT 1 FROM email_campaigns c WHERE c.list_id = ?1 AND c.status = 'sending') AS sending
+         FROM newsletter_issues i
+         LEFT JOIN members k ON k.id = i.scheduled_by
+         LEFT JOIN members u ON u.id = i.updated_by
+        WHERE i.list_id = ?1 AND ${DUE}
+        ORDER BY i.send_at, i.rowid
+        LIMIT 1`,
+    )
+    .bind(listId, GIVE_UP_MODIFIER)
+
+/** What the phase did with the due letter. */
+export type DueOutcome =
+  | { kind: 'none' }
+  | { kind: 'started'; campaignId: string; totalRecipients: number }
+  | { kind: 'held'; cause: HeldCause; told: number; notTold: number }
+  | { kind: 'waiting'; words: string }
+  /** A hold or the mark lost to a write made after the read (or met another send): nothing this run. */
+  | { kind: 'lost' }
+
+/** The run's record (recordRun), and what the phase did, for the worker's log and the tests. */
+export interface LaterReport extends RunReport {
+  letter: DueOutcome
+}
+
+/** The hashes of words nobody wrote (rule 13): the empty letter and each built-in starter untouched. */
+async function unwrittenHashes(): Promise<string[]> {
+  return [EMPTY_WORDS_HASH, ...(await Promise.all(STARTER_IDS.map((id) => wordsHash(starterLetter(id)))))]
+}
+
+/** The email's size, or null when it cannot be measured here: without the link key, which then holds the letter at c. */
+async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promise<number | null> {
+  try {
+    return await letterEmailBytes(env, listId, { subject: row.subject, bodyHtml: row.body_html, monthLabel: row.month_label, preheader: row.preheader })
+  } catch (err) {
+    if (err instanceof MailLinkKeyMissing) return null
+    throw err
+  }
+}
+
+/** Why waiting will not mend the letter (rule 17), in the order the design gives, or null when nothing holds it. */
+async function lastingCause(env: CampaignEnv, listId: string, row: DueRow): Promise<HeldCause | null> {
+  const known = await unwrittenHashes()
+  if (row.started_words_hash) known.push(row.started_words_hash)
+  if (typeof row.last_body === 'string') known.push(await wordsHash(row.last_body))
+  if (await isUnchanged(row.body_html, known)) return 'unchanged'
+
+  const gap = sendGap({ subject: row.subject, bodyHtml: row.body_html })
+  if (gap === 'both') return 'noSubjectOrWords'
+  if (gap === 'subject') return 'noSubject'
+  if (gap === 'words') return 'noWords'
+
+  if (row.member_id === null || row.member_role === null) return 'schedulerGone'
+  const standing = await listMailerStanding(env.DB, { id: row.member_id, role: row.member_role }, MAIL_LISTS_ON)
+  if (!maySendNewsletter(standing)) return 'schedulerMayNotSend'
+  const choice = parseChoice(row.send_choice) ?? LIST_ALONE
+  if (choice.extras.length > 0 && standing !== 'lca_admin' && standing !== 'president') return 'extrasNotAllowed'
+
+  if ((await newsletterCounts(env.DB, choice)).willGet === 0) return 'nobody'
+  const bytes = await emailBytes(env, listId, row)
+  if (bytes !== null && bytes > EMAIL_MAX_BYTES) return 'tooLarge'
+  if (row.recent === 1) return 'recent'
+  return null
+}
+
+/** Why the letter waits (rule 18), or null when nothing keeps it. */
+async function waitingWords(env: CampaignEnv, row: DueRow): Promise<string | null> {
+  if (row.sending === 1) return WAITING_WORDS.sending
+  const key = await linkKeyFault(env, row.link_check)
+  if (key === 'missing') return WAITING_WORDS.keyMissing
+  if (key === 'differs') return WAITING_WORDS.keyDiffers
+  return null
+}
+
+/**
+ * A hold that makes the letter a draft again: one statement at the version and time read (and, for `tooLate`, still
+ * more than GIVE_UP_HOURS past it) that empties the time and writes the reason, moving the version; then, in the same
+ * batch and only when that statement changed the row, the activity row in the scheduler's name. Answers whether it took.
+ */
+async function hold(db: D1Database, listId: string, row: DueRow, cause: HeldCause): Promise<boolean> {
+  const reason = HELD_WORDS[cause]
+  const late = cause === 'tooLate' ? ` AND send_at < datetime('now', ?6)` : ''
+  const detail = { month: row.month_label, sendAt: row.send_at, ...(centralDayTime(row.send_at) ?? {}), cause, reason }
+  const [update] = await db.batch([
+    db
+      .prepare(
+        `UPDATE newsletter_issues
+            SET send_at = NULL, scheduled_by = NULL, scheduled_at = NULL, link_check = NULL, held_reason = ?5, version = version + 1
+          WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND send_at = ?4 AND campaign_id IS NULL AND set_aside_at IS NULL AND pinned_name IS NULL${late}`,
+      )
+      .bind(row.id, listId, row.version, row.send_at, reason, ...(late ? [GIVE_UP_MODIFIER] : [])),
+    // changes() is the hold's own count, the statement just before this one in the batch's one transaction.
+    db
+      .prepare(
+        `INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_member_id, target_label, detail)
+         SELECT ?1, m.id, m.email, 'newsletter_held', NULL, ?2, ?3
+           FROM members m
+          WHERE m.id = ?4 AND changes() = 1`,
+      )
+      .bind(auditId(), row.subject, JSON.stringify(detail), row.scheduled_by),
+  ])
+  return update?.meta.changes === 1
+}
+
+/** Tells everyone who may send the newsletter now that a scheduled letter was held: one email each. */
+async function tellMailers(env: CampaignEnv, row: DueRow, reason: string): Promise<{ told: number; notTold: number }> {
+  const mailers = await newsletterMailers(env.DB, MAIL_LISTS_ON)
+  const message = newsletterHeldEmail({ siteUrl: resolveSiteUrl(env), month: row.month_label, due: sendAtWords(row.send_at)?.when ?? row.send_at, reason })
+  let told = 0
+  let notTold = 0
+  for (const mailer of mailers) {
+    if (await trySendEmail(env, { ...message, to: mailer.email })) told++
+    else notTold++
+  }
+  return { told, notTold }
+}
+
+async function held(env: CampaignEnv, listId: string, row: DueRow, cause: HeldCause): Promise<LaterReport> {
+  if (!(await hold(env.DB, listId, row, cause))) return lost()
+  const { told, notTold } = await tellMailers(env, row, HELD_WORDS[cause])
+  return {
+    outcome: notTold === 0 ? 'ok' : 'partial',
+    sentCount: told,
+    failedCount: notTold,
+    detail: `Held as a draft. ${HELD_WORDS[cause]}`,
+    letter: { kind: 'held', cause, told, notTold },
+  }
+}
+
+const lost = (): LaterReport => ({ outcome: 'ok', detail: 'The letter changed after it was read, so nothing was done this run.', letter: { kind: 'lost' } })
+
+/**
+ * The phase: the due letter checked in the order the header gives, and held, left waiting or marked for sending. Call
+ * only once letterDue said yes, inside recordRun. Never sends the newsletter itself: the sweep after it does.
+ */
+export async function sendDueLetter(env: CampaignEnv, listId: string = NEWSLETTER_LIST_ID): Promise<LaterReport> {
+  const db = env.DB
+  const row = await dueStatement(db, listId).first<DueRow>()
+  if (!row) return { outcome: 'ok', detail: 'No newsletter was due.', letter: { kind: 'none' } }
+
+  if (row.too_late === 1) return held(env, listId, row, 'tooLate')
+
+  const cause = await lastingCause(env, listId, row)
+  if (cause) return held(env, listId, row, cause)
+
+  const waiting = await waitingWords(env, row)
+  if (waiting) {
+    // Rule 9: the version is not moved, and the reason is written only when it differs from what is there.
+    await db
+      .prepare(
+        `UPDATE newsletter_issues SET held_reason = ?5
+          WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND send_at = ?4 AND campaign_id IS NULL AND set_aside_at IS NULL AND pinned_name IS NULL
+            AND held_reason IS NOT ?5`,
+      )
+      .bind(row.id, listId, row.version, row.send_at, waiting)
+      .run()
+    return { outcome: 'partial', detail: waiting, letter: { kind: 'waiting', words: waiting } }
+  }
+
+  // Checked at b and c: the scheduler's account is there and the letter holds the key check this deployment's key fits.
+  if (row.member_id === null || row.member_email === null || row.link_check === null) return lost()
+  const result = await createLetterCampaign(db, {
+    listId,
+    issueId: row.id,
+    version: row.version,
+    createdBy: row.member_id,
+    linkCheck: row.link_check,
+    choice: parseChoice(row.send_choice) ?? LIST_ALONE,
+    due: {
+      sendAt: row.send_at,
+      actor: { id: row.member_id, email: row.member_email },
+      detail: { by: 'schedule', month: row.month_label, savedBy: row.saved_by },
+    },
+  })
+  if (!('made' in result)) return lost()
+  const { campaignId, totalRecipients } = result.made
+  return {
+    outcome: 'ok',
+    detail: `The scheduled newsletter was started for ${totalRecipients} people.`,
+    letter: { kind: 'started', campaignId, totalRecipients },
+  }
+}

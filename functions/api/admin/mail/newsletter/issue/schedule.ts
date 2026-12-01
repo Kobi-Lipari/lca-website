@@ -49,10 +49,10 @@ import { recordAdminAction } from '../../../../../utils/admin/audit'
 import { typedAddresses } from '../../../../../utils/admin/campaigns'
 import { holdsPresidentSeat } from '../../../../../utils/admin/presidentSeat'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
-import { letterToTest, pageNotFound, type Refusal } from '../../../../../utils/mail/issues'
+import { letterToTest, type Refusal } from '../../../../../utils/mail/issues'
 import { linkKeyCheck } from '../../../../../utils/mail/links'
 import { LIST_ALONE, type SendChoice } from '../../../../../utils/mail/lists'
-import { LINK_KEY_MISSING } from '../../../../../utils/mail/newsletterAnswers'
+import { LINK_KEY_MISSING, pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
 import {
   NOT_SCHEDULED,
   SENDING_WHILE_SCHEDULING,

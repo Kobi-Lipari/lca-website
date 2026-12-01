@@ -22,7 +22,7 @@
 //   (rule 21); held_reason is emptied by a new time.
 // Nothing here sends anything, and no table but newsletter_issues is written.
 
-import { sendAtWords, wordsHash } from '../../../domain/mail/sendLater'
+import { holdsTimeSql, sendAtWords, timeStanding, wordsHash } from '../../../domain/mail/sendLater'
 import { busyStatement, letterStateStatement, refusalOf, type BusyRow, type Refusal, type StateRow } from './issues'
 import type { SendChoice } from './lists'
 
@@ -66,10 +66,11 @@ export const sameAddresses = (a: readonly string[], b: readonly string[]) => a.l
 
 /**
  * Who a letter goes to when it holds a time (rule 21): the choice stored with that time, or the list alone when none is
- * stored; null for a letter that holds no time or was set aside, a draft, for which the request chooses as a Send does.
+ * stored; null for a letter that holds no time, was set aside, or is more than 6 hours past its time (rule 19), a
+ * draft, for which the request chooses as a Send does.
  */
-export function scheduledChoice(later: LetterLater | null): SendChoice | null {
-  if (!later || later.sendAt === null || later.setAside) return null
+export function scheduledChoice(later: LetterLater | null, nowMs: number = Date.now()): SendChoice | null {
+  if (!later || later.sendAt === null || later.setAside || timeStanding(later.sendAt, nowMs) === 'too_late') return null
   return later.choice ?? { alsoEnded: false, extras: [] }
 }
 
@@ -219,7 +220,7 @@ export async function scheduleIssue(db: D1Database, args: ScheduleArgs): Promise
                 version = version + 1
           WHERE ${OPEN_AT_VERSION}
             AND NOT EXISTS (SELECT 1 FROM email_campaigns c WHERE c.list_id = ?2 AND c.status = 'sending')
-            AND NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ?2 AND j.id <> ?1 AND j.send_at IS NOT NULL AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)`,
+            AND NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ?2 AND j.id <> ?1 AND ${holdsTimeSql('j.send_at')} AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)`,
       )
       .bind(args.id, args.listId, args.version, args.sendAt, args.by, args.linkCheck, choice),
     scheduleStatement(db, args.id, args.listId),

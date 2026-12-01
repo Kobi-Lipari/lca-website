@@ -369,7 +369,7 @@ describe('(c) saving', () => {
       issue: { id: saved.id, version: 1, monthLabel: MONTH, subject: defaultSubject(MONTH), preheader: 'Sample preview line', bodyHtml: LETTER, createdAt: row.created_at, updatedAt: row.updated_at },
       state: 'draft', lastSavedBy: await nameOf(admin), lastSavedAt: row.updated_at,
       // Sending later, with MAIL_LATER_ON set as it ships: no time, nothing stored, and nothing sent before.
-      later: { schedule: null, heldReason: null, choice: null, sameAsLastSent: false, sentInLast12Hours: false },
+      later: { status: 'draft', schedule: null, heldReason: null, choice: null, sameAsLastSent: false, sentInLast12Hours: false },
     })
   })
 

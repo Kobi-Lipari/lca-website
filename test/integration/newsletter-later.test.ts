@@ -588,7 +588,7 @@ describe('(i) the read', () => {
     const admin = await seedMember({ fullName: 'Player One', role: 'lca_admin', email: address('one') })
     const letter = await saved(admin)
     const empty = await (await invoke(issueGet, { as: admin })).json<{ later: unknown }>()
-    expect(empty.later).toEqual({ schedule: null, heldReason: null, choice: null, sameAsLastSent: false, sentInLast12Hours: false })
+    expect(empty.later).toEqual({ status: 'draft', schedule: null, heldReason: null, choice: null, sameAsLastSent: false, sentInLast12Hours: false })
 
     const insert = (id: string, body: string, sent: number, ago: string) =>
       env.DB.prepare(

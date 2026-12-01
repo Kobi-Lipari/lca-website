@@ -608,17 +608,52 @@ function linkCheckOf(filterJson: string | null): string | null {
  */
 async function listFault(env: CampaignEnv, listId: string, filterJson: string | null): Promise<string | null> {
   if (!LIST_SENDERS[listId] || !listFooterWords(listId)) return NO_LIST_SENDER_WORDS
+  const key = await linkKeyFault(env, linkCheckOf(filterJson))
+  if (key === 'missing') return MAIL_KEY_MISSING_WORDS
+  if (key === 'differs') return LINK_KEY_DIFFERS_WORDS
+  return lookOf(filterJson) === 'unknown' ? LOOK_UNKNOWN_WORDS : null
+}
+
+/**
+ * Whether this deployment's link key fits a send made with the key check `made`, as listFault asks it of a campaign
+ * and the scheduled-jobs worker of a scheduled letter's link_check (ws16-sending-next.md, rule 18): 'missing' with no
+ * key here, 'differs' when neither this deployment's key nor, while the key is being changed, the key before it is the
+ * one `made` names (or `made` is null), and null when one is.
+ */
+export async function linkKeyFault(env: CampaignEnv, made: string | null): Promise<'missing' | 'differs' | null> {
   let current: string
   try {
     current = await linkKeyCheck(env.MAIL_LINK_SECRET)
   } catch (err) {
-    if (err instanceof MailLinkKeyMissing) return MAIL_KEY_MISSING_WORDS
+    if (err instanceof MailLinkKeyMissing) return 'missing'
     throw err
   }
-  const made = linkCheckOf(filterJson)
   const keyFits = made !== null && (made === current || (!!env.MAIL_LINK_SECRET_PREVIOUS && made === (await linkKeyCheck(env.MAIL_LINK_SECRET_PREVIOUS))))
-  if (!keyFits) return LINK_KEY_DIFFERS_WORDS
-  return lookOf(filterJson) === 'unknown' ? LOOK_UNKNOWN_WORDS : null
+  return keyFits ? null : 'differs'
+}
+
+/** A stand-in contact id, as long as every real one (32 hex characters), so an email is measured as anyone's would be. */
+const MEASURE_CONTACT = '0'.repeat(32)
+
+/**
+ * The size in UTF-8 bytes of a letter from the newsletter's own page as one person's email, drawn as listMessage draws
+ * it for the send, in the navy look with a footer signed for a stand-in contact; no contact is written. The page's Send
+ * (functions/api/admin/mail/newsletter/issue/send.ts) and the scheduled-jobs worker both hold it to EMAIL_MAX_BYTES, so
+ * the two cannot drift. Throws MailLinkKeyMissing without the link key.
+ */
+export async function letterEmailBytes(
+  env: CampaignEnv,
+  listId: string,
+  letter: { subject: string; bodyHtml: string; monthLabel: string; preheader: string },
+): Promise<number> {
+  const message = await listMessage(env, {
+    listId,
+    contactId: MEASURE_CONTACT,
+    subject: letter.subject,
+    bodyHtml: letter.bodyHtml,
+    look: { month: letter.monthLabel, preheader: letter.preheader },
+  })
+  return new TextEncoder().encode(message.html).byteLength
 }
 
 /**

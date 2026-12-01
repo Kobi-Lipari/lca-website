@@ -14,9 +14,11 @@ compatibility_date = "2026-07-01"
 #               saving time is on (CDT) and 6:00 AM under standard time
 #               (CST), since cron is always UTC. Adjust if the board wants a
 #               different send time.
-#   */5 * * * * campaign sweep. Bounds how long a mass email can sit half-sent
-#               after the request that started it was cut off. Cheap when
-#               there is nothing in flight: one indexed count and out.
+#   */5 * * * * the scheduled newsletter, then the campaign sweep. The first
+#               sends a newsletter whose time has come, or holds it; the
+#               sweep bounds how long a mass email can sit half-sent after
+#               the request that started it was cut off. Cheap when there is
+#               nothing due or in flight: one indexed read each and out.
 [triggers]
 crons = ["0 12 * * *", "*/5 * * * *"]
 

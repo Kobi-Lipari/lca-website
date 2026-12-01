@@ -36,13 +36,13 @@ import { isResponse, requireListMailer } from '../../../../utils/auth'
 import {
   TEMPLATE_CHANGED,
   listTemplates,
-  pageNotFound,
   removeTemplate,
   renameTemplate,
   saveTemplate,
   type TemplateChanged,
   type TemplateFrom,
 } from '../../../../utils/mail/issues'
+import { pageNotFound } from '../../../../utils/mail/newsletterAnswers'
 import { MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 

@@ -205,7 +205,7 @@ describe('package-free, as the worker\'s closure walk reads it', () => {
 
   it('would bring these files, and no more, into the worker\'s bundle at WS09 step 15', () => {
     const worker = closure(WORKER).files
-    expect([...check.files].filter((f) => !worker.has(f)).sort()).toEqual([
+    const gain = [
       'domain/clubs/monthlyCheck.ts',
       'domain/format/clock.ts',
       'functions/utils/admin/automations.ts',
@@ -215,7 +215,13 @@ describe('package-free, as the worker\'s closure walk reads it', () => {
       'functions/utils/clubs/pages.ts',
       'functions/utils/clubs/routing.ts',
       'functions/utils/tokens.ts',
-    ])
+    ]
+    // Two of the nine the worker already holds since sending the newsletter later: its five-minute phase records its runs,
+    // and the rule of who may send reads the observer roles' type, whose file's own imports the walk follows to the
+    // clubs' pages.
+    const heldSinceSendingLater = ['functions/utils/admin/automations.ts', 'functions/utils/clubs/pages.ts']
+    for (const file of heldSinceSendingLater) expect(worker.has(file), file).toBe(true)
+    expect([...check.files].filter((f) => !worker.has(f)).sort()).toEqual(gain.filter((f) => !heldSinceSendingLater.includes(f)))
   })
 
   it('is called by nothing under workers/ yet: the worker\'s one line is WS09 step 15\'s', () => {
