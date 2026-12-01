@@ -239,7 +239,8 @@ const SWITCHES = {
   // Redesign, mail. mailLists is on since the switch-on change, mailPage
   // since the page's own switch-on change, and mailPageSend since the Send's
   // own switch-on change; mailPage is on only while mailLists is, and
-  // mailPageSend only while mailPage is.
+  // mailPageSend only while mailPage is. mailSendWiden is on since it was
+  // added, and only while mailPageSend is.
 
   /** The LCA newsletter list in Group email, with the unsubscribe link, the email preferences page and the footer every optional email carries, and the media manager's way in to it: Admin with Group email alone and a Group email link in the account menu. */
   mailLists: true,
@@ -249,6 +250,9 @@ const SWITCHES = {
 
   /** The real Send on the newsletter's own page: a writer sends the saved letter to the newsletter list in its look; it needs mailPage on. */
   mailPageSend: true,
+
+  /** On since it was added (decision 85): the newsletter page shows a tick box that also sends to past members (every account here whose membership is not active now, decision 86), and, for an LCA admin or the president, a box for extra addresses, for that one send; it needs mailPageSend on. Set it back to false to hide the two controls; the server's rules for them stay either way. */
+  mailSendWiden: true,
 } as const
 
 /** The name of one switch. */
