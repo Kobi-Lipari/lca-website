@@ -217,7 +217,7 @@
     "unresolved": [
      "The scan count reads '16 of 20 scans left today' because this board's spec says 16 (one more scan used since the capture step). The round brief's shared line says '17 of 20', so check it matches the sibling boards.",
      "Photo retention is still open for decision. The board draws the WS15 30-day keep ('kept until Tue, Oct 6'), but today's page and API say photos are never stored. State 7 (Photo not kept) shows what the other answer looks like.",
-     "In state 9, Nisha Shah (Priya's guardian) is invented and carries a Sample data badge. Her sharing choices are drawn disabled with 'Sharing a junior's game needs a guardian's OK', as the spec says. How she gives that OK (once per child or once per game) is left to part 5 and to K.",
+     "In state 9, Nisha Shah (Priya's guardian) is invented and carries a Sample data badge. Her sharing choices are drawn disabled with 'Sharing a junior's game needs a guardian's OK', as the spec says. How she gives that OK (once per child or once per game) is left to part 5.",
      "State 4 (Game cut short) uses invented moves 23 and 24 from another game, marked Sample data, because the Opera Game ends at move 17.",
      "The rendered content is 2883px tall, declared as 2900, which is right at the 2900 limit. Any later addition needs a trim elsewhere."
     ]
@@ -233,7 +233,7 @@
     ],
     "remaining_concerns": [
      "Height is 2897 of 2900, so any later addition to this board will need a split or a trim.",
-     "The phone label reads 'The phone, 390px', which is the kit's viewport. The spec says a 414px phone, which is the outer bezel width. I left the label as it is because it is accurate, but the canvas sticky should say 390px viewport if K compares the two.",
+     "The phone label reads 'The phone, 390px', which is the kit's viewport. The spec says a 414px phone, which is the outer bezel width. I left the label as it is because it is accurate, but the canvas sticky should say 390px viewport if the two are compared.",
      "The opened-from line follows the spec word for word: 'the photo is kept until Tue, Oct 6 unless you save the game'. Under WS15 a saved game keeps the photo only if 'Keep the scoresheet photo with this game' is ticked, so the wording may promise more than part 5 does. Photo retention is already listed as open for decision.",
      "The signed-in header shows 'My LCA' without the to-do count that Nav-Header-Final carries ('My LCA, 2 things to do'). The spec does not call for a count, so I did not add one.",
      "Who may scan is not in this board's Open for decision list. Of that question, only the reset time is there; the gate and the limit live on the capture part.",

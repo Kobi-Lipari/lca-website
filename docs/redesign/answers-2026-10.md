@@ -41,7 +41,7 @@ everything else is fine as assumed
 on 3, which page of it, i dont know where to look. default answer for everything else.
 
 ### Reading notes (not the words)
-- Decided by default: the affiliate stamp (LCA's number only on listed events and on events run by standing directors, the president, admins and representatives); a standing director's fees wait in LCA's account until a connected account exists; the regional representative approves a "named rep" request with admins as the backstop. Question 3 (the bare club page's basics) is open until K finds it on the board.
+- Decided by default: the affiliate stamp (LCA's number only on listed events and on events run by standing directors, the president, admins and representatives); a standing director's fees wait in LCA's account until a connected account exists; the regional representative approves a "named rep" request with admins as the backstop. Question 3 (the bare club page's basics) is open until it is found on the board.
 
 ## On the club page contact flow (Mon, Oct 19, evening, verbatim)
 
@@ -92,7 +92,7 @@ The reload idea sounds good. You can do it.
 
 (Reading: yes to the once-only reload shipping without a switch, as brief 1.4's Q34 requires; checkpoint E (pull request 110) no longer waits on it.)
 
-## Friday, October 23, 2026: tournament test-data personas (K, verbatim)
+## Friday, October 23, 2026: tournament test-data personas (verbatim)
 
 "Also, I forget if I told you to make a note of this already, but when we make the tournaments, I would like a way for people to be able to very quickly and easily enter in testing information, entries, etc for them to test the tournament creation and management featrues without having to manual slog through all of that to test. We should add in a bunch of options with names associated with their quirks for them to be able to test out everything we have to offer and get a broad spectrum of compatibility and functionality assurance. Do not work on this now, just remember for when we do work on that."
 

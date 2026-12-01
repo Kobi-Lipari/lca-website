@@ -1,6 +1,6 @@
 # Brief: make the US Chess rating upload files import (draft, not launched)
 
-Source: `<scratchpad>/uschess-report-audit.md` (the audit, written for K). Every gap id below (USC-nn) refers to a section of that report, which holds the official field tables, the exact fix and the test for each one. Read the gap's section before changing anything. Three claims in the audit did not hold up (USC-13, USC-20, USC-21) and are out of scope.
+Source: `<scratchpad>/uschess-report-audit.md` (the audit, written for review). Every gap id below (USC-nn) refers to a section of that report, which holds the official field tables, the exact fix and the test for each one. Read the gap's section before changing anything. Three claims in the audit did not hold up (USC-13, USC-20, USC-21) and are out of scope.
 
 ## Why
 
@@ -53,10 +53,10 @@ Deleting a member who has played games removes their registrations, then fails b
 
 Rewrite the note at the top of `uschessUpload.ts` and the card's wording once the practice upload has passed.
 
-## Needs K
+## Needs a decision
 
 1. **Grand Prix.** Does LCA run real US Chess Grand Prix events? If not, S_GR_PRIX is always "N" and the card gets no Grand Prix choice. A local series called "Grand Prix" does not count. Default: no.
 2. **Warnings on the card.** The audit proposes a separate, non-blocking warnings list, so a TD can make the trial upload US Chess encourages before the event ends. Default: yes.
-3. **Known-good files.** Files exported by SwissSys or WinTD for a past LCA event would let a test compare bytes with a program MUIR already accepts. Does K, or a TD K knows, have any? The audit's testing section describes the practice event to run if not.
-4. **Practice upload.** After U1 deploys, K follows the 20 steps in the audit's "Your practice upload" section: upload and validate, never submit or pay. That settles the "B" rating code, the participant coding and the round spacing.
+3. **Known-good files.** Files exported by SwissSys or WinTD for a past LCA event would let a test compare bytes with a program MUIR already accepts. Does anyone have any, or a TD who knows one? The audit's testing section describes the practice event to run if not.
+4. **Practice upload.** After U1 deploys, the 20 steps follow in the audit's "Your practice upload" section: upload and validate, never submit or pay. That settles the "B" rating code, the participant coding and the round spacing.
 5. **Member delete (U3).** Refuse the delete of a member with games, or keep the games and anonymise the member?

@@ -80,7 +80,7 @@
    "Nothing outside r13/desktop was changed. No board, nothing in the docs worktree or the repository, and no git command."
   ],
   "unresolved": [
-   "The column width is in conflict. The kit and the option boards use 1200px with 24px gutters (1152px of content). The built SiteHeader and AdminEmailPage use `max-w-6xl px-6`, a 1152px box with 1104px of content, which cannot hold the board's 1150px desk. I used 1200px; K or the lead should decide which frame is true.",
+   "The column width is in conflict. The kit and the option boards use 1200px with 24px gutters (1152px of content). The built SiteHeader and AdminEmailPage use `max-w-6xl px-6`, a 1152px box with 1104px of content, which cannot hold the board's 1150px desk. I used 1200px; the lead should decide which frame is true.",
    "In the 1200px column the 1150px desk sits 1px inside the header's content edge on each side (x 385 to 1535, against 384 to 1536). The board's 1198px view lines up exactly. This cannot be seen in the picture.",
    "In B and C the paragraph being edited, with its caret and Editing tag, lands at the sheet's foot under the fade. B shows only its top, and C shows it ghosted with its Editing tag still clear. A real editor would scroll the caret into view, but the spec keeps the letter starting at the top of the sheet, so one will see a half-hidden Editing box in B and C. In A it is whole.",
    "The phone preview is 258 x 465 here instead of 258 x 618, so its proportions are stubbier than a real phone. The spec asks for this shrink. 'See you over the board,' sits close above the bezel at its foot.",

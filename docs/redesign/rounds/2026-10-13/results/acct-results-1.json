@@ -141,7 +141,7 @@
      "The spec asks for one board of about 3250px. With title, legend and sections A to E it measured over 3900px, so it is split the way Int-A is. Part 1 (3373px rendered, declared 3400) holds the title, legend, A and E. Part 2 (2937px rendered, declared 2950) holds B, C and D.",
      "The spec names gold-ink #705718, but the board rules say #866a1e. No gold text is used on a light ground; #866a1e appears only as underlines and rules.",
      "The visitor's quote in the Houma report reads '8:00 PM' (not '8 PM' as Account-G has it) to keep the time rule; other boards quoting it may still say 8 PM.",
-     "Officer and president rooms (/work/tickets, /work/email) and the club_rep card are drawn as Proposed or greyed, per Q3 and question 20; they await K."
+     "Officer and president rooms (/work/tickets, /work/email) and the club_rep card are drawn as Proposed or greyed, per Q3 and question 20; they await a decision."
     ]
    },
    "review": {

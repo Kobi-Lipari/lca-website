@@ -3,7 +3,7 @@ export const meta = {
   description: 'Draw and review one chunk of option boards for the LCA canvas from written specs (args: {label, fb, from, drawExtra, reviewExtra, boards})',
   phases: [
     { title: 'Draw', detail: 'one designer per board, self-checked with the renderer' },
-    { title: 'Review', detail: 'a second designer checks each board against its spec, K\'s notes and the rules, and fixes it' },
+    { title: 'Review', detail: 'a second designer checks each board against its spec, the notes and the rules, and fixes it' },
   ],
 }
 
@@ -19,7 +19,7 @@ Copy rules (non-negotiable): weekday on every date; times as "7:00 PM"; ½ never
 Renderer: node ${RENDER} <file> ${S}/render/out/<Name> <W> 0.5 ; view the PNG after every change, up to 4 rounds, fix overlaps, overflow, clipping and unreadable contrast, and set the declared height and $preview to the rendered height rounded up to the next 50.
 Work in ${P} (write new files there; never edit an existing board, in ${P} or under ${REPO}/docs/redesign).`
 
-const DRAW = { type: 'object', properties: { file: { type: 'string' }, title: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' }, second_file: { type: 'string', description: 'the X-2 file name if there is a second board, else empty' }, second_title: { type: 'string' }, second_height: { type: 'number' }, note: { type: 'string', description: 'three short paragraphs for the canvas note: What; Built from; K\'s feedback applied and what is open for decision' }, unresolved: { type: 'array', items: { type: 'string' } } }, required: ['file', 'title', 'width', 'height', 'second_file', 'second_title', 'second_height', 'note', 'unresolved'] }
+const DRAW = { type: 'object', properties: { file: { type: 'string' }, title: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' }, second_file: { type: 'string', description: 'the X-2 file name if there is a second board, else empty' }, second_title: { type: 'string' }, second_height: { type: 'number' }, note: { type: 'string', description: 'three short paragraphs for the canvas note: What; Built from; feedback applied and what is open for decision' }, unresolved: { type: 'array', items: { type: 'string' } } }, required: ['file', 'title', 'width', 'height', 'second_file', 'second_title', 'second_height', 'note', 'unresolved'] }
 const REVIEW = { type: 'object', properties: { file: { type: 'string' }, height: { type: 'number' }, second_height: { type: 'number' }, counts: { type: 'string', description: 'what the review counted or listed as asked' }, changes: { type: 'array', items: { type: 'string' } }, remaining_concerns: { type: 'array', items: { type: 'string' } } }, required: ['file', 'height', 'second_height', 'counts', 'changes', 'remaining_concerns'] }
 
 const fb = args.fb || ''

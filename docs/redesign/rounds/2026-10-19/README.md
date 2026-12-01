@@ -10,7 +10,7 @@ The boards named here are in `../../canvas/boards`, and the canvas layout is `..
 
 **Page 8 · Clubs directory.** `Clubs-H` and `Clubs-H-2` (round 3, one list, always whole). This answers the replan's question 11.
 
-**Page 9 · Club page.** `Club-G` and `Club-G-2` (round 3, the club's own one-page site), which answers question 17. Most blocks on a club's page will sit empty until its club rep fills them in, so the page has to look finished with only the basics, and K offered to enter those. Read with Club-G's author line (the club's own rep keeps the page) and with the fee rule below, the words keep the club rep: question 18's plan to retire `club_rep` does not go ahead, and question 20 is answered for the page (a club keeps a named rep who keeps it).
+**Page 9 · Club page.** `Club-G` and `Club-G-2` (round 3, the club's own one-page site), which answers question 17. Most blocks on a club's page will sit empty until its club rep fills them in, so the page has to look finished with only the basics, and the basics were offered to be entered. Read with Club-G's author line (the club's own rep keeps the page) and with the fee rule below, the words keep the club rep: question 18's plan to retire `club_rep` does not go ahead, and question 20 is answered for the page (a club keeps a named rep who keeps it).
 
 **Page 13 · Membership & giving.** `Member-E` and `Member-E-2` (benefits first), with Member-F's "What your dues do" section in place of Member-E's "What your dues fund". Did not name `Give-A`, the plain Give page.
 
@@ -45,7 +45,7 @@ Asked what "it matches how news lists" meant: Scan-N grouped games by month, new
 
 ## Redrawn to the words, and why
 
-- Club-G in its bare state, with only the basics and every optional block left out rather than shown empty: K expects most blocks to go unused for a while and wants the page to look good regardless.
+- Club-G in its bare state, with only the basics and every optional block left out rather than shown empty: most blocks are expected to go unused for a while and wants the page to look good regardless.
 - Member-E with Member-F's "What your dues do" section: Prefers F's section to E's.
 - The My LCA hub, joining Int-A and Int-B: Wants A for a person with no other role and B for a person with more than one.
 - Account-D on phones, with an empty Today folded to one line: the card is shown from a phone, and an empty Today should not take the first screen.
@@ -61,7 +61,7 @@ Until a redraw is on the canvas, the board it grows from, read with the change a
 
 ## Working assumptions confirmed
 
-K, later on Mon, Oct 19, 2026: "everything else is fine as assumed". These were working assumptions and are now decided:
+Later on Mon, Oct 19, 2026: "everything else is fine as assumed". These were working assumptions and are now decided:
 - The left rail appears only when a person holds a volunteer section (directing, region, board, admin, lookup). A person who holds only You, or You and Family, keeps one page.
 - Under the rail, each entry opens its full room as its own page.
 - An empty Today shrinks to one line, and My LCA opens on You with the card.

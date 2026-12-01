@@ -88,7 +88,7 @@
     ],
     "remaining_concerns": [
      "The spec text is out of date in some places, and the board follows the drawn Account-Q instead (I left it that way on purpose, so the two boards stay identical as the spec requires). Today row 3 reads 'Monroe Chess Club Quick Quads · submitted by the North Louisiana representative · waiting 1 day' where the spec says 'Houma Fall Quads · Paul Comeaux · 5 hours'. The queue line reads 'Oldest 9 days' where the spec says 4 days. The group email line reads '3 addresses bounced' where the spec says '1 bounced'. If the spec is the source of truth, Account-Q and Account-R must be changed together.",
-     "The spec's Busy state asks for a red dot with the word 'Overdue'. Both Account-R-2 and Account-Q-2 draw an amber 'More than a week' pill instead. That pill also appears on the normal-day row in frame A, because the oldest item has waited 9 days. As a result the Busy state differs from the normal row only by its numbers and the second failed automation. Account-R-2's Open for decision item 2 raises this with K.",
+     "The spec's Busy state asks for a red dot with the word 'Overdue'. Both Account-R-2 and Account-Q-2 draw an amber 'More than a week' pill instead. That pill also appears on the normal-day row in frame A, because the oldest item has waited 9 days. As a result the Busy state differs from the normal row only by its numbers and the second failed automation. Account-R-2's Open for decision item 2 raises this for decision.",
      "The spec puts frames A to C, the insets and the legend on one board of about 2900 px. They are split across two files instead: frame A is on Account-R, and frames B, C and D are on Account-R-2. Each file has its own legend. This fits the 3000 px cap and matches how Account-Q and Q-2 are split.",
      "The /admin thumbnail in Account-R-2 uses 8.5 to 10 px text, which is readable only up close. That is acceptable for a one-third-scale thumbnail but small on the canvas."
     ]
@@ -221,7 +221,7 @@
     "unresolved": [
      "The board is split in two because everything the spec lists would not fit under 3400px. Work-F (rendered 3336px, declared 3350) holds the title strip, legend, grey note and frame A. Work-F-2 (rendered 2667px, declared 2700) holds insets F1 and F2, frame B, the states and the way in and back. The spec put F1 and F2 'beside' the folded panels; they are drawn on Work-F-2 instead, and the folded panels on Work-F point to them.",
      "In the 1024×768 tablet frames the six header section links are hidden. I assumed the decided header collapses at tablet width, but Nav-Header-Final does not show that width, so please confirm.",
-     "In F2 the buttons 'Mark as submitted to US Chess' and 'Mark as completed' are drawn greyed while TDEXPORT is held. The spec lists these buttons but does not say how they are gated; this is raised for K in the grey note.",
+     "In F2 the buttons 'Mark as submitted to US Chess' and 'Mark as completed' are drawn greyed while TDEXPORT is held. The spec lists these buttons but does not say how they are gated; this is raised for decision in the grey note.",
      "The to-do row in the menu inset reads 'Pay for Ella · November Meet' with no date, because the spec gives Ella's unpaid entry but not its deadline wording.",
      "Work-E's inset A1 (the 'Enter a different result' sheet) is not redrawn here. The Work-F spec does not list it, and note 2 covers the same rule."
     ]
@@ -246,7 +246,7 @@
      "Declared heights: Work-F stays at 3350 (renders at 3336). Work-F-2 changed from 2700, which was smaller than its 2723px render, to 2750."
     ],
     "remaining_concerns": [
-     "The 'Panel 1 to 5' and 'Tool 1 to 4' chips sit inside the drawn product. They help K see that everything is in view, but a reader could take them for real interface labels. The other option is to move them out to the margin as annotations.",
+     "The 'Panel 1 to 5' and 'Tool 1 to 4' chips sit inside the drawn product. They help to see that everything is in view, but a reader could take them for real interface labels. The other option is to move them out to the margin as annotations.",
      "The frame contradicts itself on Chris's count. Its Int-A header text says 'Events you direct (2)', while the director role inventory says the menu row is 'Events you direct (3)' and the rail row 'Events you direct · 3'. I followed the Work-E-2 menu (2). The 'Pay $20' amount also comes from Work-E-2 and is covered only by the board's Sample data badge.",
      "The spec lists 'Starts in 10 min' and 'Round 2 starts in 10 minutes'. I overrode that for the absolute-times rule and to keep the boards consistent with the revised Work-E-2. The spec text for Work-F itself has not been updated.",
      "Part 1 shows the rail's sticky behaviour only in the legend note. It is drawn on part 2 (the scrolled tablet frame), not at 1440.",
