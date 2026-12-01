@@ -4,15 +4,19 @@
 // preferences endpoint (functions/api/mail/preferences/[token].ts) and the
 // newsletter's send read the same rule. The lists' ids are in
 // domain/mail/lists.ts. The newsletter's own reads and writes are here too
-// (WS16 step 4): its counts and recent sends, the one batch that makes a
-// send, and the stop. Every statement uses the audience clause at most
+// (WS16 step 4): its counts and recent sends, the batch that makes a send
+// (and, since page step 6, the batch that makes the send of the page's
+// stored letter, sharing its three audience statements), and the stop. Every statement uses the audience clause at most
 // once, in a subquery of its own, and binds a few values whatever the
 // list's size.
 //
 // The newsletter's audience is K's rule (decision 28 of the WS16 plan, D38
 // and Q40): every address on an account with an active membership, once.
-// "You need to be active to get the newsletter": the list is not widened to
-// lapsed members or to every account unless K says so. A member row counts
+// "You need to be active to get the newsletter": the list itself is not
+// widened. Since decision 85 the person sending may widen one send, to
+// past members (since decision 86 every account whose membership is not
+// active now) and to addresses typed in (SendChoice below); every such
+// address meets the same three marks. A member row counts
 // when its membership_status is 'active', its role is not 'guest' (a
 // walk-in placeholder) and its email is a list address as isListAddress in
 // domain/mail/address.ts reads one, here written as clauses from that
@@ -27,6 +31,7 @@
 import { EXAMPLE_DOMAINS, RESERVED_TOP_LEVEL_NAMES, SITE_DOMAIN } from '../../../domain/mail/address'
 import { NEWSLETTER_LIST_ID, type Choice } from '../../../domain/mail/lists'
 import { STOPPED_WORDS } from '../admin/campaigns'
+import { letterStateStatement, refusalOf, type Refusal, type StateRow } from './issues'
 
 /**
  * The code points JavaScript's trim() takes off each end, which normalizeAddress trims and isSendableAddress's \s
@@ -87,8 +92,20 @@ export function listAddressSql(address: string): string {
   ].join(' AND ')
 }
 
+/** The member rows of the membership statuses given, by their own columns: one of them, no walk-in, a list address. */
+const memberOf = (...statuses: readonly ('active' | 'expired' | 'none')[]) =>
+  `m.membership_status IN (${statuses.map((s) => `'${s}'`).join(', ')}) AND m.role <> 'guest' AND m.email IS NOT NULL AND ${listAddressSql(MEMBER_ADDRESS)}`
+
 /** The member rows the newsletter goes to, by their own columns: an active membership, no walk-in, a list address. */
-const NEWSLETTER_MEMBER = `m.membership_status = 'active' AND m.role <> 'guest' AND m.email IS NOT NULL AND ${listAddressSql(MEMBER_ADDRESS)}`
+const NEWSLETTER_MEMBER = memberOf('active')
+
+/**
+ * The member rows a widened send adds when asked, the past members: since decision 86 every account whose membership
+ * is not active now, which the members table keeps as 'expired' (a membership that has ended, Group email's
+ * "Expired") or 'none' (an account with no membership here, often a member on an older system; migration 0057, which
+ * also turns any 'pending' into 'none'). Decision 85 took 'expired' alone. The same other rules; no cut-off in months.
+ */
+const ENDED_MEMBER = memberOf('expired', 'none')
 
 /**
  * The newsletter's audience as a query of one column, address: every address on an account with an active
@@ -118,11 +135,37 @@ const OUT: Choice = 'out'
 /** Each list's audience, as a query of one column, address. The newsletter's alone in part one. */
 const AUDIENCES: Readonly<Record<string, string>> = { [NEWSLETTER_LIST_ID]: NEWSLETTER_AUDIENCE_SQL }
 
-function audienceOf(listId: string): string {
+/**
+ * Who one send of the newsletter reaches beyond its list (decision 85): the past members, when `alsoEnded` (the name
+ * kept from decision 85; since decision 86 it takes in 'expired' and 'none', ENDED_MEMBER above), and `extras`, addresses typed in, already trimmed, lowercased and once each (typedAddresses in
+ * ../admin/campaigns). The list alone is LIST_ALONE, and every statement and bind is then the send's as it was.
+ */
+export interface SendChoice {
+  alsoEnded: boolean
+  extras: readonly string[]
+}
+
+export const LIST_ALONE: SendChoice = { alsoEnded: false, extras: [] }
+
+const widened = (choice: SendChoice) => choice.alsoEnded || choice.extras.length > 0
+
+/**
+ * A list's audience for a choice, as a query of one column, address. The list alone is the list's own query. Widened,
+ * the member rows of the list and, when asked, the past members' (ENDED_MEMBER), and the typed addresses, which come in
+ * as one JSON array bound at `param` so that 200 of them bind one value, each held to the rule of a list address as a
+ * member's is; once each.
+ */
+function audienceOf(listId: string, choice: SendChoice = LIST_ALONE, param = ''): string {
   const audience = AUDIENCES[listId]
   if (audience === undefined) throw new Error('No audience is written for this list.')
-  return audience
+  if (!widened(choice)) return audience
+  const members = choice.alsoEnded ? `(${NEWSLETTER_MEMBER}) OR (${ENDED_MEMBER})` : NEWSLETTER_MEMBER
+  const typed = choice.extras.length > 0 ? ` UNION SELECT e.value AS address FROM json_each(${param}) e WHERE ${listAddressSql('e.value')}` : ''
+  return `SELECT DISTINCT ${MEMBER_ADDRESS} AS address FROM members m WHERE ${members}${typed}`
 }
+
+/** The typed addresses bound for audienceOf's `param`, when there are any. */
+const extrasBind = (choice: SendChoice): string[] => (choice.extras.length > 0 ? [JSON.stringify(choice.extras)] : [])
 
 /**
  * The words an untried row of a stopped newsletter is failed with, which the history shows. Since WS16 step 7 they are
@@ -145,11 +188,14 @@ export interface NewsletterCounts {
   willGet: number
 }
 
-/** The newsletter's counts now. One query. */
-export async function newsletterCounts(db: D1Database): Promise<NewsletterCounts> {
+/**
+ * The newsletter's counts now, for the list alone or, with `choice`, for one widened send, by the audience the send's
+ * own statements read and the same three marks they leave out, so willGet is the number that send makes. One query.
+ */
+export async function newsletterCounts(db: D1Database, choice: SendChoice = LIST_ALONE): Promise<NewsletterCounts> {
   const row = await db
     .prepare(
-      `WITH audience(address) AS (${NEWSLETTER_AUDIENCE_SQL}),
+      `WITH audience(address) AS (${audienceOf(NEWSLETTER_LIST_ID, choice, '?3')}),
             marks AS (
               SELECT EXISTS (SELECT 1 FROM mail_contacts c JOIN mail_list_choices ch ON ch.contact_id = c.id
                               WHERE c.address = a.address AND ch.list_id = ?1 AND ch.choice = ?2) AS turned_off,
@@ -163,7 +209,7 @@ export async function newsletterCounts(db: D1Database): Promise<NewsletterCounts
               COALESCE(SUM(turned_off = 0 AND stopped_all = 0 AND dead = 0), 0) AS will_get
          FROM marks`,
     )
-    .bind(NEWSLETTER_LIST_ID, OUT)
+    .bind(NEWSLETTER_LIST_ID, OUT, ...extrasBind(choice))
     .first<{ addresses: number; turned_off: number; stopped_all: number; dead: number; will_get: number }>()
   return {
     addresses: row?.addresses ?? 0,
@@ -255,9 +301,7 @@ export async function createListCampaign(
   db: D1Database,
   args: { listId: string; subject: string; bodyHtml: string; createdBy: string; linkCheck: string },
 ): Promise<{ campaignId: string; totalRecipients: number } | null> {
-  const audience = audienceOf(args.listId)
   const campaignId = `campaign-${Date.now().toString(36)}`
-  const made = 'EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1 AND list_id = ?2)'
   const results = await db.batch([
     db
       .prepare(
@@ -266,12 +310,34 @@ export async function createListCampaign(
           WHERE NOT EXISTS (SELECT 1 FROM email_campaigns WHERE list_id = ?2 AND status = 'sending')`,
       )
       .bind(campaignId, args.listId, args.subject, args.bodyHtml, JSON.stringify({ list: args.listId, linkCheck: args.linkCheck }), args.createdBy),
+    ...audienceStatements(db, campaignId, args.listId),
+  ])
+  if (!results[0]?.meta.changes) return null
+  return { campaignId, totalRecipients: results[2]?.meta.changes ?? 0 }
+}
+
+/**
+ * The three statements of a send after its campaign row, shared by the tab's send (createListCampaign) and the page's
+ * (createLetterCampaign): a contact for every address of the audience that has none yet, a recipient row for each
+ * contact the send may reach, and the campaign's total, counted from its rows. Each writes only when the campaign row
+ * `campaignId` exists on the list, so a batch whose first statements made nothing writes nothing here.
+ */
+function audienceStatements(
+  db: D1Database,
+  campaignId: string,
+  listId: string,
+  choice: SendChoice = LIST_ALONE,
+): [D1PreparedStatement, D1PreparedStatement, D1PreparedStatement] {
+  const made = 'EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1 AND list_id = ?2)'
+  const typed = extrasBind(choice)
+  return [
+    // A typed address that is no member gets its contact here, as a test's address does, so its links work.
     db
       .prepare(
         `INSERT OR IGNORE INTO mail_contacts (id, address)
-         SELECT lower(hex(randomblob(16))), a.address FROM (${audience}) a WHERE ${made}`,
+         SELECT lower(hex(randomblob(16))), a.address FROM (${audienceOf(listId, choice, '?3')}) a WHERE ${made}`,
       )
-      .bind(campaignId, args.listId),
+      .bind(campaignId, listId, ...typed),
     // OR IGNORE: a second press in the same millisecond carries the same campaign id and finds the rows already there.
     db
       .prepare(
@@ -279,19 +345,113 @@ export async function createListCampaign(
          SELECT 'rcpt-' || ?1 || '-' || c.id, ?1, NULL, c.address, c.id
            FROM mail_contacts c
           WHERE ${made}
-            AND c.address IN (${audience})
+            AND c.address IN (${audienceOf(listId, choice, '?4')})
             AND NOT EXISTS (SELECT 1 FROM mail_list_choices ch WHERE ch.contact_id = c.id AND ch.list_id = ?2 AND ch.choice = ?3)
             AND c.optional_off_at IS NULL
             AND NOT EXISTS (SELECT 1 FROM mail_do_not_send d WHERE d.address = c.address)
           ORDER BY c.address`,
       )
-      .bind(campaignId, args.listId, OUT),
+      .bind(campaignId, listId, OUT, ...typed),
     db
       .prepare(`UPDATE email_campaigns SET total_recipients = (SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id = ?1) WHERE id = ?1 AND list_id = ?2`)
-      .bind(campaignId, args.listId),
+      .bind(campaignId, listId),
+  ]
+}
+
+/**
+ * How many of a widened send's rows came by each way: the list, a past member ('expired' or, since decision 86,
+ * 'none'; the key `ended` kept so that rows already kept read the same), typed in.
+ */
+export interface SendReach {
+  list: number
+  ended: number
+  typedIn: number
+}
+
+/**
+ * The statement a widened send runs after its total: its numbers by each way, counted from its own rows, kept in
+ * filter_json as `reach`. A row counts for the list when an active membership holds its address, for a past
+ * member when asked and one holds it (ENDED_MEMBER), and as typed in otherwise. No address is kept.
+ */
+function reachStatement(db: D1Database, campaignId: string, listId: string, choice: SendChoice): D1PreparedStatement {
+  const rows = 'SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = ?1'
+  const onList = inNewsletterAudienceSql('r.email')
+  const ended = `(?3 = 1 AND EXISTS (SELECT 1 FROM members m WHERE ${MEMBER_ADDRESS} = r.email AND ${ENDED_MEMBER}))`
+  return db
+    .prepare(
+      `UPDATE email_campaigns
+          SET filter_json = json_set(filter_json, '$.reach', json_object(
+                'list', (${rows} AND ${onList}),
+                'ended', (${rows} AND NOT ${onList} AND ${ended}),
+                'typedIn', (${rows} AND NOT ${onList} AND NOT ${ended})))
+        WHERE id = ?1 AND list_id = ?2`,
+    )
+    .bind(campaignId, listId, choice.alsoEnded ? 1 : 0)
+}
+
+/** What the page's send made, or why it made nothing. */
+export type LetterCampaignResult =
+  | { made: { campaignId: string; totalRecipients: number; reach?: SendReach } }
+  | { refused: Refusal }
+  | { sending: true }
+  | { notFound: true }
+
+/**
+ * Makes the send of a list's stored letter, from the newsletter's own page, in one db.batch, which D1 runs as one
+ * transaction:
+ * - first the mark: the letter's campaign_id is set to this send's id and its version moved by one, only while it is
+ *   the list's open letter at the version given, not a template, no send on the list is sending and no campaign has
+ *   this id. This is the only gate, so two presses, two tabs, a save or a start at the same moment leave one mark;
+ * - the campaign row, copied from the letter that carries this mark, so what goes out is exactly the letter at that
+ *   version: its subject and words, and in filter_json the list, the link key's check, its look, month and preview
+ *   line; status 'sending';
+ * - the three statements of the audience, as the tab's send makes them;
+ * - then two reads, which say why the mark was not made: the letter as it now stands, and a send on the list that is
+ *   sending.
+ * The id is `campaign-`, the time in base 36, `-` and 8 random hex characters, so two sends in one millisecond carry
+ * different ids. updated_by, updated_at and the letter's sending later columns are left as they are.
+ */
+export async function createLetterCampaign(
+  db: D1Database,
+  args: { listId: string; issueId: string; version: number; createdBy: string; linkCheck: string; choice?: SendChoice },
+): Promise<LetterCampaignResult> {
+  const choice = args.choice ?? LIST_ALONE
+  const wide = widened(choice)
+  const random = crypto.getRandomValues(new Uint8Array(4))
+  const campaignId = `campaign-${Date.now().toString(36)}-${Array.from(random, (b) => b.toString(16).padStart(2, '0')).join('')}`
+  const results = await db.batch([
+    db
+      .prepare(
+        `UPDATE newsletter_issues SET campaign_id = ?1, version = version + 1
+          WHERE id = ?3 AND list_id = ?2 AND version = ?4 AND campaign_id IS NULL AND set_aside_at IS NULL AND pinned_name IS NULL
+            AND NOT EXISTS (SELECT 1 FROM email_campaigns WHERE list_id = ?2 AND status = 'sending')
+            AND NOT EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1)`,
+      )
+      .bind(campaignId, args.listId, args.issueId, args.version),
+    db
+      .prepare(
+        `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status, list_id)
+         SELECT ?1, i.subject, i.body_html, json_object('list', ?2, 'linkCheck', ?3, 'look', 'navy', 'month', i.month_label, 'preheader', i.preheader), 0, ?4, 'sending', ?2
+           FROM newsletter_issues i
+          WHERE i.id = ?5 AND i.list_id = ?2 AND i.campaign_id = ?1`,
+      )
+      .bind(campaignId, args.listId, args.linkCheck, args.createdBy, args.issueId),
+    ...audienceStatements(db, campaignId, args.listId, choice),
+    ...(wide ? [reachStatement(db, campaignId, args.listId, choice)] : []),
+    letterStateStatement(db, args.issueId, args.listId),
+    db.prepare(`SELECT id FROM email_campaigns WHERE list_id = ?1 AND status = 'sending' AND id <> ?2 LIMIT 1`).bind(args.listId, campaignId),
   ])
-  if (!results[0]?.meta.changes) return null
-  return { campaignId, totalRecipients: results[2]?.meta.changes ?? 0 }
+  if (results[0]?.meta.changes === 1) {
+    const totalRecipients = results[3]?.meta.changes ?? 0
+    if (!wide) return { made: { campaignId, totalRecipients } }
+    const kept = await db.prepare(`SELECT json_extract(filter_json, '$.reach') AS reach FROM email_campaigns WHERE id = ?1`).bind(campaignId).first<{ reach: string | null }>()
+    const reach = kept?.reach ? (JSON.parse(kept.reach) as SendReach) : { list: 0, ended: 0, typedIn: 0 }
+    return { made: { campaignId, totalRecipients, reach } }
+  }
+  const row = (results[wide ? 6 : 5]?.results as StateRow[] | undefined)?.[0]
+  if (!row) return { notFound: true }
+  if (row.campaign_id !== null || row.set_aside_at !== null || row.version !== args.version) return { refused: refusalOf(row) }
+  return { sending: true }
 }
 
 /** The send on a list that is sending now, if any: its id and its subject. One query. */
