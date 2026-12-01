@@ -1,6 +1,6 @@
 # The mail stream: everything else that is open
 
-Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 at about 12:00 AM UTC, from a read that day of the outgoing lead's working notes from Friday, November 6, 2026 on, the own messages over the same weeks, the decisions and the code on `main` (`f5fb7a5`). `HANDOFF-mail.md` holds the work in hand and what one owes; this file holds the rest, so that nothing asked for is lost. Check an item against `main` before acting on it: some may have been mended in passing.
+Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 at about 12:00 AM UTC, from a read that day of the outgoing lead's working notes from Friday, November 6, 2026 on, its own messages over the same weeks, the decisions and the code on `main` (`f5fb7a5`). `HANDOFF-mail.md` holds the work in hand and what one owes; this file holds the rest, so that nothing asked for is lost. Check an item against `main` before acting on it: some may have been mended in passing.
 
 Keep this list alive. The words on Saturday, November 28, 2026, when a thing asked for was found never built: "why hasnt the scheduling of it not been implemented?" Nothing asked for is put off without saying so, and each item put off is raised again by name.
 
@@ -48,7 +48,7 @@ Keep this list alive. The words on Saturday, November 28, 2026, when a thing ask
 - A rating lookup that finds nothing still shows "Updated" on the dashboard.
 - `test/a11y/scopes-edges.spec.ts` has words to bring up to date since the clubs stream's pull request 141; agree any change with that stream, and keep its check of today's club page in the new look while `newClubs` is off.
 
-## the ways: how one wants things said and done
+## How things are wanted said and done
 
 The numbered rules are in `HANDOFF.md`, "Standing rules". Later ones, not written there:
 

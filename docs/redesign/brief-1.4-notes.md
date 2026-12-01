@@ -128,7 +128,7 @@ P2.1 to P2.44 and the S-series are carried with their defaults; P2.11, P2.17, P2
   3. 0.2: "Don't start a workstream until everything in its Depends on line is merged" now ends "apart from a part that waits for a later workstream or phase, as that line or section 4 says". Read strictly, the old rule held WS05 (Phase 1) until WS08's Phase 4 parts, and WS13's one page (Phase 1) until WS07.
   4. P2.14: the working assumption read "Keep it" while WS03, WS09, the flag table and section 4 build no strip, and the brief says the text follows each default. It now reads "Not built for now, and `homeWeek` stays off", gives the phase 2 replan's old default and the picks as the reason, and leaves a schedule model for later if the strip is kept. Section 7 of the phase 2 replan wins over its section 4.
   5. S9.6: "the brief's WS14 has no RSVP yet" is now "WS14's `/meeting` links to that side event for its RSVP", as WS14 does.
-  6. Q9: names the LCA scoresheet WS15 adds to the kit, which carries the logo as `Scan-S` (The pick) draws it.
+  6. Q9: names the LCA scoresheet WS15 adds to the kit, which carries the logo as `Scan-S` (the pick) draws it.
   7. WS05's Depends on: WS09's spam check for Report this event (WS08's already named it).
   8. 1.3's walkthrough row cites Q10, the one open question no section cited.
   9. "Changes in 1.4", Decisions: says P2.14, P2.21 and S9.6 now follow the picked club boards and WS14.
@@ -279,7 +279,7 @@ Three reviews (completeness, consistency, rules) sent 46 items: 2 blocking, 26 s
 - **Followers during the pilot:** a switch, `followerAlerts`, with its constant, rather than a `site_settings` row, since a setting has no Admin control before Phase 4 and the rule puts a visible change behind a switch.
 - **The representative's "Run the event" cell:** every club event in the region, from WS09's existing grant and the words, rather than only the ones they drafted.
 - **Q37's default:** LCA-run, as 1.4 was written (D22 lists those events and D23 gives them LCA's affiliate ID), marked assumed and asked.
-- **WS15's kit PDFs:** WS15 adds the one line to the Scholastic page, as `Scan-S` (The pick) draws, rather than keeping them only on `/scanner/kit`.
+- **WS15's kit PDFs:** WS15 adds the one line to the Scholastic page, as `Scan-S` (the pick) draws, rather than keeping them only on `/scanner/kit`.
 - **WS04's stored previews:** the PR that stores them binds `CLUB_LOGOS`' preview bucket first, rather than detecting a preview and not running.
 - **Q34:** kept as a question, with "nothing a visitor sees" as its default and an exception needing the yes before its PR merges, rather than removed, so the numbers stay as they have been seen.
 

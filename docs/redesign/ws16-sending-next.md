@@ -187,7 +187,7 @@ Number them, the recommended one first with its reason, in few words. May answer
 
 Two defaults to say in one line each, to overrule: the letter closes for changes 10 minutes before its time (rule 8); and a person sending by hand is warned, not refused, when the words are the same as the last one sent (rule 16).
 
-And three facts to ask for: the date of December's board meeting (Wants the board and representatives shown their tools then; it has never been given); whether LCA holds its own 501(c)(3) letter; and, only if the DNS lookup shows nothing, whether the clubs subdomain was set up at Amazon.
+And three facts to ask for: the date of December's board meeting (wants the board and representatives shown their tools then; it has never been given); whether LCA holds its own 501(c)(3) letter; and, only if the DNS lookup shows nothing, whether the clubs subdomain was set up at Amazon.
 
 ## Part 4. The order of work
 

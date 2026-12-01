@@ -1,4 +1,4 @@
-# Build brief: the admin's member delete, checked first and all or nothing (The 1a with 2a)
+# Build brief: the admin's member delete, checked first and all or nothing (the 1a with 2a)
 
 Written Monday, November 16, 2026. Sources: the two scouts' reports, plus my own reads of `main` at `ccf65c3`, the clubs branch `origin/redesign/ws09-clubs-v` at `5d96486` (checkpoint V, draft pull request 134), and pull request 102's commits `b84ba7d` and `6444da9` (Sunday, October 4, 2026, at 9:03 PM and 9:56 PM UTC). I only read: no file was changed, and nothing was run except reads, searches, and git show, diff and log. I mark anything that goes beyond the scouts with "(mine)".
 

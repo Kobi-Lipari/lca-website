@@ -27,7 +27,7 @@ Read only, nothing run or changed. Sources: the clean copy of main at ccf65c3 (<
 - **How long.** About 40 minutes.
 - **What it adds to Monday's look.** Monday's look was signed out. This list covers the signed-in half, a real phone, Donate's hand-off, dark mode and the two fixes.
 
-On the computer, signed in with the own admin account:
+On the computer, signed in with its own admin account:
 1. Open About, then About LCA. The seal has one thin gold ring.
 2. Open the About menu. Donate is its last row and is gone from the top bar. Narrow the window to half the screen: still no Donate in the bar.
 3. Press My LCA. It lists My LCA, Board inbox, Admin and Log out. Press Admin: the Admin panel opens.

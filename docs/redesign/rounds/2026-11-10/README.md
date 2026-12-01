@@ -198,7 +198,7 @@ The board is 5500 tall (5350 before), so the two rows under it on canvas page 19
 
 ## Round 12: three ways to lay out the top of the page, to pick (Wednesday, November 11, 2026)
 
-The note after round 11 (The words are in `feedback.md`): "1 Write it" takes space where it is and the 1 belongs on the button that picks a template; From and Subject are needlessly wide, and More options or the like could sit at their right; three options to pick from. `newsletter3-specs.json` carries it as `revision12`; `results/newsletter12-results.json` holds the run. Canvas version 33: the three boards sit on page 19 right after `Newsletter-Page-4`, under the title "Three ways to lay out the top of the page · pick one". `Newsletter-Page-4` itself is not changed in this round.
+The note after round 11 (the words are in `feedback.md`): "1 Write it" takes space where it is and the 1 belongs on the button that picks a template; From and Subject are needlessly wide, and More options or the like could sit at their right; three options to pick from. `newsletter3-specs.json` carries it as `revision12`; `results/newsletter12-results.json` holds the run. Canvas version 33: the three boards sit on page 19 right after `Newsletter-Page-4`, under the title "Three ways to lay out the top of the page · pick one". `Newsletter-Page-4` itself is not changed in this round.
 
 In all three the bar at the foot reads 1 Pick a template to start from, 2 Send a test to me, 3 Send to 167 people, with nothing else in it; "Write it" is off the toolbar and Undo has its word back; and More options has moved up beside From and Subject.
 
@@ -210,7 +210,7 @@ The pick is applied to `Newsletter-Page-4` (every picture) and to the president'
 
 ## Round 13: the three options as a true desktop screen (Wednesday, November 11, 2026)
 
-Asked to see round 12's three options as they would really appear on a normal desktop (The words are in `feedback.md`). `newsletter3-specs.json` carries it as `revision13`; `results/newsletter13-results.json` holds the run. No board changed: each option was drawn once more as one whole 1920 by 1080 screen, a plain browser window at 100% zoom (a 41px tab strip, a 46px toolbar, a 1920 by 945 viewport and a 48px system bar), built from one shared page so the three differ only in the writing column. The pictures are not kept in the repository.
+Asked to see round 12's three options as they would really appear on a normal desktop (the words are in `feedback.md`). `newsletter3-specs.json` carries it as `revision13`; `results/newsletter13-results.json` holds the run. No board changed: each option was drawn once more as one whole 1920 by 1080 screen, a plain browser window at 100% zoom (a 41px tab strip, a 46px toolbar, a 1920 by 945 viewport and a 48px system bar), built from one shared page so the three differ only in the writing column. The pictures are not kept in the repository.
 
 What the true size shows: a real window is shorter than a board's frame, so the letter's sheet shows 531px in option A (684px on its board), 485px in B (638px) and 497px in C (650px): twelve, eleven and eleven of the example letter's sixteen lines. The preview phone at the right shrinks to fit. The page sits in a centred column 1200px wide, the kit's page frame, with 360px of margin on each side.
 

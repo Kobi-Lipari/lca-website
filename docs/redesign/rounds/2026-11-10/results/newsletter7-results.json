@@ -230,7 +230,7 @@
   "remaining_concerns": [
    "Newsletter-Email-4's subtitle reads 'like the front of a club bulletin that has been printed for decades.' It describes the look, not the association, but the president could read 'printed for decades' as a claim about LCA's history. If one wants zero risk, a words-only change could end it at 'like the front of a printed club bulletin.' I left it alone because it is not example content and revision7 does not cover it.",
    "On Newsletter-Tournament-4, the line under the title shows 'A TOURNAMENT FROM EXAMPLE CHESS CLUB' and 'SAT, JAN 9, 2027' on two lines, split by a <br>. The spec writes them on one line joined by ' · '. The two-line form was already there in before-r7, and changing it would mean changing an element, so I kept it.",
-   "Page-4's caption 'the media manager part way through the December issue' names a role. It comes from the own earlier spec ('Media manager' as a role), and revision7 says the caption stays, so I did not count it as a made-up claim."
+   "Page-4's caption 'the media manager part way through the December issue' names a role. It comes from its own earlier spec ('Media manager' as a role), and revision7 says the caption stays, so I did not count it as a made-up claim."
   ]
  }
 }

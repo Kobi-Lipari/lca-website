@@ -152,7 +152,7 @@ Everything unbuilt is left out of the page rather than drawn as a control that d
 Marks used below:
 - **[covered]**: Monday's signed-out look on a computer and a phone covers it.
 - **[lead]**: the lead can do it with tools.
-- **[device]** / **[account]**: needs the own device or account.
+- **[device]** / **[account]**: needs its own device or account.
 - **[reads]**: a reading only one can do; no look covers it.
 
 All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
