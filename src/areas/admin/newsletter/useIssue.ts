@@ -180,6 +180,14 @@ export type SendReady =
   | { empty: true }
   | { gap: 'subject' | 'words' | 'both' }
 
+/** The letter a Send names, by id and version, and who the one send adds to the list (decision 85); left out, the list alone. */
+export interface SendNamed {
+  issueId: string
+  version: number
+  alsoEnded?: boolean
+  extraEmails?: string[]
+}
+
 /**
  * What the page's Send came to: sent, with the send's id and the number it goes to; refused with 409, someone else
  * having changed, replaced or sent the letter ('conflict'), or the page's own save having moved it ('moved'); refused
@@ -235,8 +243,8 @@ export interface Issue {
   sendTest: (onPage?: () => boolean) => Promise<TestOutcome>
   /** Before the page's Send asks its question: saves first, then names the stored letter, or says why it cannot go. */
   prepareSend: (onSaving?: () => void, onPage?: () => boolean) => Promise<SendReady>
-  /** The page's Send of the letter `named` names, once the question is answered. */
-  sendLetter: (named: { issueId: string; version: number }, onPage?: () => boolean) => Promise<SendOutcome>
+  /** The page's Send of the letter `named` names, once the question is answered, widened as the question chose. */
+  sendLetter: (named: SendNamed, onPage?: () => boolean) => Promise<SendOutcome>
   /**
    * After a Send that got no answer: puts the open letter on the page when it is no longer the one held, answering true;
    * false while it is still the one held; null when the letter could not be read, so it is not known whether it went.
@@ -246,6 +254,11 @@ export interface Issue {
   startedFrom: string | null
   /** Once the letter a start put on the page is drawn: the saved line says which choice it was started from, once. */
   sayStarted: () => void
+  /**
+   * The letter the server holds, by its id and the version the page knows, or null before its first save. "Who gets it"
+   * names it to have the number for a choice read (decision 86); that read checks nothing of the letter.
+   */
+  named: () => { issueId: string; version: number } | null
 }
 
 /** The pause after the last change before a save, about two seconds. */
@@ -899,7 +912,7 @@ function createKeeper(report: Report) {
    * refusal, or none, changes nothing. An answer for a letter that has left the page meanwhile is set aside ('gone').
    * Words typed since the letter was named and not yet saved send nothing ('moved'), so they are kept for their save.
    */
-  async function sendLetter(named: { issueId: string; version: number }, onPage: () => boolean = () => true): Promise<SendOutcome> {
+  async function sendLetter(named: SendNamed, onPage: () => boolean = () => true): Promise<SendOutcome> {
     if (inFlight || pause !== undefined || !same(trimmed(current), stored)) return { kind: 'moved' }
     const at = era
     try {
@@ -910,6 +923,8 @@ function createKeeper(report: Report) {
         if (!stopped) refuse(answer.refused)
         return { kind: 'conflict' }
       }
+      // A count is answered only to a count-only request, which a send never makes.
+      if (!('sent' in answer)) return { kind: 'refused', words: '', status: undefined }
       try {
         accept(await getNewsletterIssue())
       } catch {
@@ -1025,7 +1040,9 @@ function createKeeper(report: Report) {
     }
   }
 
-  return { read, edit, startSave, showTheirs, reload, watchLeaving, saveFirst, start, sendTest, prepareSend, sendLetter, afterNoAnswer, sayStarted }
+  const named = () => (id === null ? null : { issueId: id, version })
+
+  return { read, edit, startSave, showTheirs, reload, watchLeaving, saveFirst, start, sendTest, prepareSend, sendLetter, afterNoAnswer, sayStarted, named }
 }
 
 /**
@@ -1063,6 +1080,6 @@ export function useIssue(enabled: boolean): Issue {
     status, loadError, letter, letterKey, state, line,
     edit: keeper.edit, saveNow: keeper.startSave, showTheirs: keeper.showTheirs, reload: keeper.reload,
     saveFirst: keeper.saveFirst, start: keeper.start, sendTest: keeper.sendTest, startedFrom, sayStarted: keeper.sayStarted,
-    prepareSend: keeper.prepareSend, sendLetter: keeper.sendLetter, afterNoAnswer: keeper.afterNoAnswer,
+    prepareSend: keeper.prepareSend, sendLetter: keeper.sendLetter, afterNoAnswer: keeper.afterNoAnswer, named: keeper.named,
   }
 }

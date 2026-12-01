@@ -1,7 +1,7 @@
 // functions/api/admin/campaigns.ts
 import type { Env } from '../../types'
 import { isResponse, requireMailer } from '../../utils/auth'
-import { resolveRecipients, drainCampaign, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
+import { resolveRecipients, drainCampaign, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
 import {
   errorResponse,
   handleOptions,
@@ -27,9 +27,6 @@ interface CreateCampaignBody {
   /** Addresses with no account behind them (not members yet). */
   extraEmails?: string[]
 }
-
-const MAX_EXTRA_EMAILS = 200
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type CampaignRecipient = ResolvedRecipient | { id: null; email: string; full_name: string }
 
@@ -85,14 +82,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Addresses typed in by hand. An address that already belongs to someone
   // on the list is skipped rather than emailed twice.
-  const extras = [...new Set((body.extraEmails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))]
-  if (extras.length > MAX_EXTRA_EMAILS) {
-    return errorResponse(`At most ${MAX_EXTRA_EMAILS} typed-in addresses per email`, 400)
-  }
-  const invalid = extras.filter((e) => !EMAIL_RE.test(e))
-  if (invalid.length > 0) {
-    return errorResponse(`Not a valid email address: ${invalid.slice(0, 3).join(', ')}`, 400)
-  }
+  const typed = typedAddresses(body.extraEmails)
+  if ('error' in typed) return errorResponse(typed.error, 400)
+  const extras = typed.extras
   const onList = new Set(recipients.map((r) => r.email.trim().toLowerCase()))
   for (const email of extras) {
     if (onList.has(email)) continue
