@@ -12,7 +12,7 @@ Written on Tuesday, November 3, 2026, the day the first part of WS08 was moved a
 
 ## Before step 1
 
-1. **The trim merges first,** as the reorder orders it (its adjustment 2) and as brief 1.4's section 4 does. If it has not merged when step 1 starts, the owner cuts `redesign/ws08-creation-roles` from `main` as it is, builds step 1 on it, and merges `phase0/public-answer-trim` into the branch before step 2 starts: step 2 adds a key to `MANAGER_ONLY_TOURNAMENT_KEYS`, which the trim creates, and step 1 copies the trim's four switch-pair checks rather than importing its test. Checkpoint J's pull request opens only after the trim's own pull request has merged into `main`, so J carries none of the trim's commits and none of its review.
+1. **The trim merges first,** as the reorder orders it (its adjustment 2) and as brief 1.4's section 4 does. If it has not merged when step 1 starts, `redesign/ws08-creation-roles` is cut from `main` by hand as it is, builds step 1 on it, and merges `phase0/public-answer-trim` into the branch before step 2 starts: step 2 adds a key to `MANAGER_ONLY_TOURNAMENT_KEYS`, which the trim creates, and step 1 copies the trim's four switch-pair checks rather than importing its test. Checkpoint J's pull request opens only after the trim's own pull request has merged into `main`, so J carries none of the trim's commits and none of its review.
 2. **Cut `redesign/ws08-creation-roles` from `main`.** Pushing it gives it a Pages preview bound to `lca-db-preview` (brief 0.1, rule 8), so it may be pushed with step 1's commit.
 3. **The two production reads** (below, "Questions for decision") can run any day; they gate the switch, not the build.
 
@@ -79,7 +79,7 @@ The manifest's `deviations_from_brief` holds the full text of each, with its ste
 
 ## Risks
 
-- **The trim's timing.** Step 2 edits a list the trim creates; if the trim is still unmerged, the owner merges its branch into this one before step 2, and the rebase touches the contracts file, two handlers and the record. Building on main meanwhile keeps step 1 moving.
+- **The trim's timing.** Step 2 edits a list the trim creates; if the trim is still unmerged, its branch is merged into this one by hand before step 2, and the rebase touches the contracts file, two handlers and the record. Building on main meanwhile keeps step 1 moving.
 - **Every tournament_director becomes able to create** the moment `standingDirectors` goes on (brief, risks). The production read of the role's holders comes before the switch, never after, and the role is taken from anyone who should not create.
 - **A wrong fee comparison refuses honest saves.** The manage page sends every section back with its fee; the rule reads the stored prices as the base, a missing tier as the regular price and a sent section with no numeric fee as the writer stores it (the event fee), and the test sends the manage answer back unchanged, adds a discount with its deadline, and sends bare names on a $25 event.
 - **The notice can fail after the mark is set.** An email outage after the conditional UPDATE means the admins are never told about that event; the publish's audit row still names it, and the record says so as a judgement call. Once per event wins over a second try.

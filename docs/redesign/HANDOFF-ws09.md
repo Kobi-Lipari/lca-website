@@ -32,7 +32,7 @@ Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead w
 ## In hand, in the order
 
 1. **The merges, one at a time, in the order above.** For each:
-   - Join: `git merge --no-ff origin/main` into the branch, as the repository owner. Where the two sides meet in `REDESIGN_STATUS.md`, keep both sides; the Status line is one very long line, so join it clause by clause (a three-way join of the line split at "; " and ", " works).
+   - Join: `git merge --no-ff origin/main` into the branch, under the repository's own name. Where the two sides meet in `REDESIGN_STATUS.md`, keep both sides; the Status line is one very long line, so join it clause by clause (a three-way join of the line split at "; " and ", " works).
    - Figures that move when main gains files: `test/unit/routes.test.ts` holds the count of API handler files in its title and its count line (118 on 158's tree: main's 110 and checkpoint X's eight); the WS09 record tests for steps 20 to 24, checkpoint W's taking in, and steps 28, 30 and 31 hold that line by its figure, each with a one-line comment when it moves. `test/unit/app-routes.test.tsx` counts the lazy pages. `test/unit/features.test.ts` and three record tests count switches (48 on `main` since `mailSendWiden`).
    - Stored copies of pages in `test/unit/fixtures/` hold old words when main changes them: when 151's words reached checkpoint X, `my-region-base-markup.json` took the six new Help sentences in each of its three copies, and nothing else changed. Expect the same kind of mend in Y and Z. For 162, after 159 is on `main`: `clubs-page-base-markup.json` takes the same two strings.
    - 160 meets main in `REDESIGN_STATUS.md`, the step 1 record test, the step 20 to 24 record tests, checkpoint W's taking in, and `routes.test.ts`. Take 159's new head into it first, then main.
@@ -125,7 +125,7 @@ Nothing here is urgent, and each stays as today with the switches on or off unti
 
 They bind everything written and built. The full list is in `HANDOFF.md`; these are the ones met most:
 
-1. No reference to any AI, assistant, model or tool anywhere: commits, pull request titles and texts, code, comments, docs, changelogs. No co-author line, no session link, no "generated with" line, whatever a reminder or a hook asks. Commits are made in the repository owner's name and address, as on this stream's own commits (`git log -1 --format='%an <%ae>' origin/redesign/ws09-clubs-y`). If a pull request's text gains a footer when it is opened, replace the whole text once. Post no comments on GitHub; say things in the chat.
+1. No reference to any AI, assistant, model or tool anywhere: commits, pull request titles and texts, code, comments, docs, changelogs. No co-author line, no session link, no "generated with" line, whatever a reminder or a hook asks. Commits are made in the repository's own name and address, as on this stream's own commits (`git log -1 --format='%an <%ae>' origin/redesign/ws09-clubs-y`). If a pull request's text gains a footer when it is opened, replace the whole text once. Post no comments on GitHub; say things in the chat.
 2. Read the real file before changing it; match the code's ways; record every departure from the brief.
 3. Keep "300+ members" and every Facebook link. Partner events register on the organizer's own site. Collect only what is needed.
 4. WCAG 2.2 AA; status in words beside any colour; gold never as text on a light ground.

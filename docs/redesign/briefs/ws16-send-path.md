@@ -85,7 +85,7 @@ Part A, the switch-on (lines 244 to 252): steps 1 to 7 (runs green; secrets pres
 Part B, "Amazon SES's checks, which work in the sandbox (before the cutover)":
 8. (line 256) "Amazon SNS, Topics, `lca-mail-events`, **Create subscription**: protocol **HTTPS**, endpoint `https://www.louisianachess.org/api/mail/ses-events`, **Enable raw message delivery** off. Within a minute it shows **Confirmed**. If it stays "Pending confirmation", stop and tell the lead: the cutover waits."
 9. (line 257) Email feedback forwarding Disabled on `louisianachess.org` and `news.louisianachess.org`.
-10. (line 258) The site's own test through Amazon SES by an LCA admin, box ticked, to the owner's verified address, then to `bounce@simulator.amazonses.com` and `complaint@simulator.amazonses.com`, then two read only SELECTs to see both rows.
+10. (line 258) The site's own test through Amazon SES by an LCA admin, box ticked, to the verified address, then to `bounce@simulator.amazonses.com` and `complaint@simulator.amazonses.com`, then two read only SELECTs to see both rows.
 11. (line 262) Three alarms (bounce rate 0.02, complaint rate 0.0005, NumberOfNotificationsFailed).
 12. (line 266) Cloudflare Security Events check on `/api/mail/ses-events`.
 
@@ -111,7 +111,7 @@ Earlier set up the subscription depends on: section 4 (lines 46 to 75: set `lca-
 7. The confirm the design asks for: ws16-p2-plan.md line 132, ""Send to 155 people?", with "Send" and "Not now"", then ""Sending, 40 of 155", with "Stop sending". "Sent to 155 people". "Stopped. 40 of 155 were sent."" and "Each refusal keeps today's words: Resend still sends, no link key, nobody to send to, one already sending." Line 126: "Board note E8, the confirm has no picture: one plain question". ws16-p2-plan.md line 90 says checkpoint P holds "Send with one confirm".
 8. Sending later and schedule (for scale): ws16-p2-plan.md lines 187 to 209 (checkpoint Q, steps 7 and 8, switch `mailLater` with `MAIL_LATER_ON`), section 6 lines 258 to 275, decision 56 at line 279 ("4, do not force a test everytime"; "7 B").
 9. What can be reused today: POST /api/admin/mail/newsletter as it stands (all refusals in order, the campaign, the drain, the audit row), POST .../newsletter/stop, GET .../newsletter for the count and `sendsThrough` and `waits`, and the test endpoint's letter form. What it cannot do as it stands: take a letter id and version, send the navy look, or mark the letter sent.
-10. Not found: the record on main holds no WS16 part two section at all (grep for "WS16 part two" in REDESIGN_STATUS.md finds 0 lines), so "page step 6" and "Send to members" are not in the record on main; they are in docs/redesign/ws16-p2-plan.md and in the code's comments. The owner's decisions file ends at decision 77 (Thu Nov 19); none of its decisions names the real Send beyond decisions 73, 74 and 75 ("the real Send waits").
+10. Not found: the record on main holds no WS16 part two section at all (grep for "WS16 part two" in REDESIGN_STATUS.md finds 0 lines), so "page step 6" and "Send to members" are not in the record on main; they are in docs/redesign/ws16-p2-plan.md and in the code's comments. The decisions file ends at decision 77 (Thu Nov 19); none of its decisions names the real Send beyond decisions 73, 74 and 75 ("the real Send waits").
 
 ## 5. The tutorial's words: src/areas/admin/newsletter/HelpWalkthrough.tsx
 
@@ -144,4 +144,4 @@ Tests that pin these words:
 1. No "cutover day" heading; the plan's ordered list is "Switch-on day, after checkpoint M merges, in this order" with part C for the cutover.
 2. No record on main of WS16 part two (the page), so no record line for "page step 6".
 3. Whether the owner has done checklist section 11 (the newsletter address in the IAM policy and its DNS) or part B (the subscription, the simulator checks) is not in any file read.
-4. Nothing in the code or notes says whether Amazon's approval has been recorded; the owner's word in this request is the only source.
+4. Nothing in the code or notes says whether Amazon's approval has been recorded; the word in this request is the only source.
