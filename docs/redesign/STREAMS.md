@@ -5,7 +5,7 @@ Decided on Thursday, November 12, 2026 (decision 58 in `ws16-decisions.md`, then
 ## The streams
 
 - **The mail stream** (the redesign's lead since the start; a fresh lead took it over by decision 89 of Monday, November 30, 2026). WS16: the switch-on, the cutover and the newsletter's own page (checkpoint P) are merged; next come sending later (checkpoint Q, on a fresh branch from `main`), then checkpoint N (steps 9 to 11), checkpoint O (step 12) and later R. Its documents: `HANDOFF-mail.md` and the two sheets it names, `HANDOFF.md` for the history, every `ws16-*` file, the roadmap page, the setup checklist, the address map and the design canvas. It is the second to merge: the clubs stream's checkpoints S and T merged on Sunday, November 15, 2026, UTC, ahead of this stream's checkpoint P, so this stream brings `main` in and moves the counts, the snapshot numbers and the meeting lines before it opens its next checkpoint's pull request.
-- **The clubs stream** (opened beside the first on Thursday, November 12, 2026 at 10:41 PM UTC; K names each stream's lead to the other). WS09, clubs as living listings: its plan first, then its build on `redesign/ws09-clubs`, cut from `main` when the build starts. Its documents: `HANDOFF-ws09.md` and every `ws09-*` file.
+- **The clubs stream** (opened beside the first on Thursday, November 12, 2026 at 10:41 PM UTC; one names each stream's lead to the other). WS09, clubs as living listings: its plan first, then its build on `redesign/ws09-clubs`, cut from `main` when the build starts. Its documents: `HANDOFF-ws09.md` and every `ws09-*` file.
 
 ## What cannot be done side by side
 

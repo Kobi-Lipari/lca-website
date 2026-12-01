@@ -49,7 +49,7 @@
      "Today card 4 (the Lafayette Open reminder) uses 'Registers on the organizer's site ↗' instead of the spec's 'See event and enter', because the copy rules require that wording for partner events. Account-D and E do the same, so the boards agree, but the spec text differs.",
      "The amber pill reads 'Ends before your Sat, Jan 16 event'; the spec's wording had no weekday. The weekday was added for the copy rule, and D and E carry the same wording.",
      "The Find a tournament button in the scaled frame E sits right at the bottom edge of the 60% frame. It is intended to overlap the band edge, but the frame crop leaves little room below it.",
-     "The 'Tier 2' and 'Tier 4' dashed labels beside the Today cards are designer annotations carried over from Account-D. They are not numbered notes, and K may read them as page copy.",
+     "The 'Tier 2' and 'Tier 4' dashed labels beside the Today cards are designer annotations carried over from Account-D. They are not numbered notes, and one may read them as page copy.",
      "Canvas sticky note, suggested text: 'F · The card is the page's header band. The page opens on Avery's card: a navy band with the QR, the membership line in words and the US Chess status; the body is only Today, Entries, Receipts and Settings, and the rail adds a Card row. Part 2: new member, phone with full-screen card, Maya's own login, expired band. Drawn inside Int-A, swappable.'"
     ]
    }
@@ -196,10 +196,10 @@
     ],
     "remaining_concerns": [
      "The spec contradicts itself on Leo's US Chess ID for Sat, Nov 14 at 11:04 AM. Frame B (the same moment) has 'first rated game' and a menu with 'To do · nothing today', so Leo must have an ID. But Frame D says 'Leo as in A' (ID still needed). Account-I-2 gives Leo a Sample-badged ID (31208844, added Fri, Oct 9), which fits Frame B. Account-J-2's busy frame still shows 'Leo needs a US Chess ID · Add his ID' that day. So the two siblings disagree on Leo in the busy frame. One of them should be aligned once the intended reading is settled; I left I-2 as drawn because it agrees with its own Frame B.",
-     "The spec names Chris and Avery as the frame's drawn people, but this spec draws the Family section on Danielle's page because Account-B has the real family data. Chris appears only in the one-child inset on I-2 (Ella, Pay $20, which matches Account-G and Int-A). That follows the board spec, but K may notice the change of person.",
+     "The spec names Chris and Avery as the frame's drawn people, but this spec draws the Family section on Danielle's page because Account-B has the real family data. Chris appears only in the one-child inset on I-2 (Ella, Pay $20, which matches Account-G and Int-A). That follows the board spec, but one may notice the change of person.",
      "Account-I-2 is at exactly the 3000px cap (renders at 2976). Any later copy that adds a line will push it over.",
      "Account-I-2 Frame D draws only the Family section box, with no header, band or rail; the way in is drawn in Frame E (rail and menu rows) instead. That is acceptable under the spec but less self-explanatory than Frame A.",
-     "Pairings show opponents' full names ('vs Elise Fontenot'), taken from Account-B. The under-18 rule names only pre-event lists, so I left them, but K may want initials in live pairings too."
+     "Pairings show opponents' full names ('vs Elise Fontenot'), taken from Account-B. The under-18 rule names only pre-event lists, so I left them, but one may want initials in live pairings too."
     ]
    }
   },

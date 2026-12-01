@@ -135,7 +135,7 @@ They bind everything written and built. The full list is in `HANDOFF.md`; these 
 8. Wherever K has a choice: number the choices, list the options, name the recommended one first with its reason, and say where to look. May answer "all recommended". Simple by default, extras off until asked.
 9. Sample content in any design, fixture or test is plainly made up ("Example Chess Club", "Player One", example.org).
 10. Finished and checked work is committed and pushed on its own branch without asking; a merge into `main` waits for a go-ahead; work part way through a build or a check is never committed, and anything unfinished at a handover goes on a `safety/` branch that is never merged.
-11. Fewer words between steps. K counts the week's usage: no needless runs, one full check per commit, and a second read only where decision 89 asks for it.
+11. Fewer words between steps. One counts the week's usage: no needless runs, one full check per commit, and a second read only where decision 89 asks for it.
 
 Decisions about the clubs pages that shape the work: decision 12 (who keeps a club is never shown on a public page; the told line reads "Last checked" with its month), decision 14 (regions are the five regional seats' titles), decision 16 (Help as small question marks on My region and the club editor; the public Contact form and reply page keep one Help button, decision 18).
 

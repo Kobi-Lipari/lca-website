@@ -1,9 +1,9 @@
 # Phase 0 design replan: look scopes, navigation, homepage and search
 
-**For:** K (owner) and the engineer building Phase 0 (WS01 → WS02 → WS03)
+**For:** The engineer building Phase 0 (WS01 → WS02 → WS03)
 **Status:** draft for the approval. Nothing here is built yet.
 **Date:** October 8, 2026
-**Companion:** `REDESIGN_SPEC.md` v1.1. Section 5 of this document holds the exact text that replaces parts of the brief once K approves. Everything else in the brief stands, including section 0.1 (standing rules) and decisions D1–D10.
+**Companion:** `REDESIGN_SPEC.md` v1.1. Section 5 of this document holds the exact text that replaces parts of the brief once one approves. Everything else in the brief stands, including section 0.1 (standing rules) and decisions D1–D10.
 
 This document answers five questions the October 8 notes left open, with a recommended design for each, and turns the answers into brief amendments ready to paste. Where the design review panel disagreed, the choice is made here and the reason is given in one sentence.
 
@@ -59,7 +59,7 @@ Gave three notes on October 8. Each is restated here as a decision, followed by 
 - "in the next month" sets the registration window at 30 days (the brief said 21), with one override: an early-entry deadline within 14 days also brings the event into the hero, so families who plan ahead see the price step before it passes.
 - "a better place elsewhere on the home page" was read as "below the hero", not "as the hero". The next-event information K loves stays the lead. Search is never the hero, even in the quiet state.
 - "on phones, A, but same as previously stated" means the same ladder at 390px.
-- What survives from Home-A. Phase 0 builds the hero card, the identity line, the upcoming six, results, news and Facebook, and the membership band. Deferred: "This week at the clubs" (WS09); "Subscribe (.ics)" and "Add to calendar" on the list, and the "Louisiana / Add Gulf South" toggle (WS04; the upcoming six is Louisiana-only in Phase 0, with the brief's "All tournaments" link for the rest). Dropped: the "Start here" row, because the doors band below carries the same three tasks; K can ask for it back.
+- What survives from Home-A. Phase 0 builds the hero card, the identity line, the upcoming six, results, news and Facebook, and the membership band. Deferred: "This week at the clubs" (WS09); "Subscribe (.ics)" and "Add to calendar" on the list, and the "Louisiana / Add Gulf South" toggle (WS04; the upcoming six is Louisiana-only in Phase 0, with the brief's "All tournaments" link for the rest). Dropped: the "Start here" row, because the doors band below carries the same three tasks; one can ask for it back.
 
 ### Standing constraints honoured throughout
 
@@ -163,7 +163,7 @@ WS01 grows by: two Fontsource packages (`@fontsource/libre-caslon-display`, `@fo
 - A second heritage-dark palette: rejected, undrawn, unverified by axe, and nobody owns its upkeep.
 - A new `/history` route: rejected, it adds IA; the timeline lives inside About and Champions.
 - Heritage on `/membership` tier cards: not taken by default, put up for decision (section 6).
-- Dropping Bright Scholastic: rejected, K never rejected it; deferring costs nothing.
+- Dropping Bright Scholastic: rejected, one never rejected it; deferring costs nothing.
 
 ---
 
@@ -180,7 +180,7 @@ One navy `#1a2744` row, 68px at rest, sticky. After 80px of scroll it condenses 
   - 1024–1279px: a 44px-tall button with a magnifier and the visible word "Search".
   - 1280px and up: a 220px field-styled button reading "Search" with a "⌘K" key hint ("Ctrl K" on Windows and Linux; the hint is `aria-hidden`).
   - Underneath it is an `<a href="/search">`, so it works without JavaScript. Enhanced, it opens the search panel (Q5) anchored under the bar. `aria-keyshortcuts="Meta+K Control+K"`.
-  - The word "Search" is visible at every desktop width because K asked for H4; a bare icon would hide the pick.
+  - The word "Search" is visible at every desktop width because there was a request for H4; a bare icon would hide the pick.
 - **Utilities,** fixed order on every page: **Donate · Log in · Join LCA** (gold fill, navy text). Signed in: **Donate · My LCA ▾**, and Join LCA hides for active members. Within 30 days of expiry, or once lapsed, a gold **Renew** takes the Join slot (`members.membership_expiry` exists today).
 - **My LCA ▾** carries the same to-do count as the phone tab (a navy-on-cream pill from `src/lib/todo.ts`, accessible name "My LCA, 2 things to do"), so a person sees one signal on every device. The menu holds: the to-do items first ("Finish payment · Paul Morphy Open", "Renew membership"), then My LCA (dashboard), the active event line while event mode is on ("Paul Morphy Open · My board"), Family, Membership card (WS12), then Workspace / Admin / Board inbox / My region's clubs by role (from the existing `useAccountLinks()` and `roles.ts`), then Log out.
 - A `--header-h` CSS variable, updated by a `ResizeObserver` over the sticky chrome, feeds `scroll-padding-top`, so a focused control is never hidden under the header (WCAG 2.4.11). It measures every sticky element in the top stack: `AnnouncementBanner` when it is sticky, the header, and the strip in round states. Z-order, top to bottom: the search panel and menus, the header, the strip, `AnnouncementBanner`.
@@ -483,7 +483,7 @@ WS02 search bullet ("/", "Home-B search moved into the header"), WS02 API group 
 
 #### Build impact
 
-WS02: `src/components/search/SearchCombobox.tsx` (hand-rolled ARIA combobox on the existing Radix dialog; `cmdk` is not installed, and it is adopted only if it passes axe plus VoiceOver and TalkBack in all three containers), `SearchPanel.tsx`, `SearchResults.tsx`, `src/pages/SearchPage.tsx` with the `/search` route, `src/lib/searchPages.ts` (pages, synonyms, aliases), `functions/api/search.ts` extended with regions and champions, an `api.ts` wrapper so the route-audit test stays green. WS03 mounts the inline box in `IdentitySearchBand`. Flags: `siteSearch` (WS02) and `homeSearch` (WS03), so K can try the home placement on its own.
+WS02: `src/components/search/SearchCombobox.tsx` (hand-rolled ARIA combobox on the existing Radix dialog; `cmdk` is not installed, and it is adopted only if it passes axe plus VoiceOver and TalkBack in all three containers), `SearchPanel.tsx`, `SearchResults.tsx`, `src/pages/SearchPage.tsx` with the `/search` route, `src/lib/searchPages.ts` (pages, synonyms, aliases), `functions/api/search.ts` extended with regions and champions, an `api.ts` wrapper so the route-audit test stays green. WS03 mounts the inline box in `IdentitySearchBand`. Flags: `siteSearch` (WS02) and `homeSearch` (WS03), so one can try the home placement on its own.
 
 #### Alternatives considered
 
@@ -780,7 +780,7 @@ No field in `HomeResponse` is personal. Mode selection is `selectHeroMode(now, d
 
 **Frontend (replace)**
 - Rewrite: `src/pages/HomePage.tsx`.
-- New: `src/components/home/HomeHero.tsx` (one subcomponent per mode, each with a skeleton at the reserved height), `HeroEventCard.tsx` (lca, partner, compact), `NextLcaCard.tsx`, `EventAction.tsx`, `IdentitySearchBand.tsx`, `ThisWeekStrip.tsx`, `UpcomingList.tsx` (`excludeIds`), `DoorsBand.tsx`, `RecapCard.tsx`, `ChampionsBand.tsx`, `MembershipBand.tsx`, `src/lib/addToCalendar.ts`, `functions/utils/homeHero.ts`, `functions/utils/events.ts` (with `isOpen`, `isFull`, `isClosedOnline`, `isAnnounced` and `eventEnd`), `functions/api/home.ts`. The hero photo is `src/assets/LCA_Slide_1.jpg` through the WS01 pipeline, alt "Players at long tables in a tournament hall", unless K supplies another.
+- New: `src/components/home/HomeHero.tsx` (one subcomponent per mode, each with a skeleton at the reserved height), `HeroEventCard.tsx` (lca, partner, compact), `NextLcaCard.tsx`, `EventAction.tsx`, `IdentitySearchBand.tsx`, `ThisWeekStrip.tsx`, `UpcomingList.tsx` (`excludeIds`), `DoorsBand.tsx`, `RecapCard.tsx`, `ChampionsBand.tsx`, `MembershipBand.tsx`, `src/lib/addToCalendar.ts`, `functions/utils/homeHero.ts`, `functions/utils/events.ts` (with `isOpen`, `isFull`, `isClosedOnline`, `isAnnounced` and `eventEnd`), `functions/api/home.ts`. The hero photo is `src/assets/LCA_Slide_1.jpg` through the WS01 pipeline, alt "Players at long tables in a tournament hall", unless one supplies another.
 - Reuse: `FacebookFeed variant="compact"`, `StatusBadge`, `DateBlock`, `ThickThinRule`, `Seal`, `RegistrationReminderButton`, `SearchCombobox`.
 - Removed: `HeroSlideshow` and the three equal columns.
 
@@ -840,7 +840,7 @@ No field in `HomeResponse` is personal. Mode selection is `selectHeroMode(now, d
 
 ## 6. Questions for decision
 
-Only questions that change what gets built. Each has a recommended default in bold. Two are marked optional: the document can decide them if K would rather not.
+Only questions that change what gets built. Each has a recommended default in bold. Two are marked optional: the document can decide them if one would rather not.
 
 1. The header search becomes a field-shaped "Search" button that opens a panel, with the full box on the homepage, rather than H4's literal two-row header; **default: the button, since H4's second row plus the strip would take about a fifth of a laptop screen.**
 2. During a live LCA round the public sees only a worded "Live" tag on Tournaments and the homepage's live hero, not the brief's public bar; **default: no public bar.**

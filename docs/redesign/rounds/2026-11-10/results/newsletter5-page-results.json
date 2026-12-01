@@ -28,7 +28,7 @@
     "unresolved": [
      "The tablet is 590 tall, not the \"about 620\" the earlier notes asked for. I took 30px off it to keep the whole board under 4800 (it renders at 4741).",
      "The club template picture keeps a Subject field with grey blanks (\"[Tournament name] · [Day and date] · registration is open\"). The spec does not give the template's subject, so these words are mine.",
-     "The rows in the open From list are 40px tall, slightly under the 44px used for the writing tools. A desktop drop-down is not covered by the 44px touch rule, but if K wants 44px there the board needs about 30px more height."
+     "The rows in the open From list are 40px tall, slightly under the 44px used for the writing tools. A desktop drop-down is not covered by the 44px touch rule, but if one wants 44px there the board needs about 30px more height."
     ]
    },
    "review": {

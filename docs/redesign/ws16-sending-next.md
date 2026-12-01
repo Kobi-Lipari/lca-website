@@ -8,13 +8,13 @@ Part 1 is decided and waits only on small choices. Part 2 is a real choice of K'
 
 ## Part 1. Sending later
 
-### 1.1 What K has decided. Do not ask again.
+### 1.1 What one has decided. Do not ask again.
 
 - A person picks a day and a time; the time is Central time; the page says in words that the letter is scheduled and when; writing and testing go on until it sends; the time can be changed, the letter sent now, or "Do not send it", which makes it a draft again; on a phone too (decisions 26 point 2 and 51).
 - One letter for everyone. Everyone who may send sees and may change the scheduled letter. While one is scheduled or sending, no second letter can be started or scheduled (decision 56, answer 3). The answer: "make sure that everyone with access to the newsletter can see and edit the actively  shceduled one so we dont have multiple copiies going out".
 - No test is forced. Send, Send now and Schedule it never wait for a test (decision 56, answer 4). The answer: "do not force a test everytime". The manifest's older rule ("Send a test of this letter first", a `tested_at` column) is void; migration 0061 has no such column.
 - A letter that cannot go keeps trying for 6 hours, then becomes a draft again and says so (decision 56, answer 8). The design below asks K for one exception (Part 3, choice 5).
-- It goes live as soon as its checkpoint has merged (decision 56, answer 7: "no need to restrict this feature"). As with every checkpoint, K sees pictures of the real page before giving the word for the merge.
+- It goes live as soon as its checkpoint has merged (decision 56, answer 7: "no need to restrict this feature"). As with every checkpoint, one sees pictures of the real page before giving the word for the merge.
 - Group email's plain newsletter tab gets no scheduling (decision 52, point 5).
 - Nothing repeats by itself. One letter at a time. When scheduling, the page offers the same place in the month and the same time as the last one sent, for example the first Monday at 9:00 AM (decision 88).
 - A scheduled letter that nobody has changed since the last one sent is never sent. It is held and the page tells those who may send (decision 88). The answer: "be sure to not allow it to send when there were no edits of the previous send".
@@ -121,7 +121,7 @@ Three ways to send to many people:
 
 No club representative and no regional representative can send to members. No club list exists: the table allows a list of kind "club" and nothing uses it. Only the newsletter has a sender in code (`domain/mail/addresses.ts` 37 to 47). The list `lca-tournaments`, "LCA tournament email", exists in production with no sender and no way to send on it.
 
-### 2.2 What K has decided
+### 2.2 What one has decided
 
 - Clubs advertise tournaments with a send-out template (decision 34). The look is the navy one, with "Registration is open" heading the registration box and the fallback link line small (decisions 38, 46 and 53; boards `Newsletter-Tournament-6` and `-4` in `canvas/boards`).
 - The page has a From choice: LCA's senders, or a club the mail is sent for. Members see the club's name. A club template cannot be sent until a club is chosen (decision 35). Wherever a sender is shown, chosen or missing, the page links to where it is managed and says in words what is missing (decision 37).
@@ -192,7 +192,7 @@ And three facts to ask for: the date of December's board meeting (Wants the boar
 ## Part 4. The order of work
 
 1. Read, check the facts above against the code, and put Part 3 to K.
-2. While K answers, begin sending later with what no choice touches: the pure functions and their tests (the instant and its read-back, the suggested date, the normaliser and "nobody changed it"). The stored fields, the schedule endpoint and the worker's phase wait for choices 4 to 6. This is the full lane.
+2. While one answers, begin sending later with what no choice touches: the pure functions and their tests (the instant and its read-back, the suggested date, the normaliser and "nobody changed it"). The stored fields, the schedule endpoint and the worker's phase wait for choices 4 to 6. This is the full lane.
 3. The count card on one row (decision 87) is a short job on the same page files the scheduling page part will touch (`CountCard.tsx`, `FootBar.tsx`). Do it in the small lane before the page part, and say plainly that it goes in between and why.
 4. The engine side, the page part, pictures of the real page for K, the full check, the draft pull request, the go-ahead, the merge, the three probes, and a watch on the first timed send.
-5. Part 2's planning with the clubs stream starts as soon as K answers choices 1 to 3, alongside step 4; the first timed send does not hold it. Tell that stream the handler count and any migration number before either moves; its two held lines for the monthly check, in the worker's file, come as its own small pull request, on a clear day, never while a letter is due.
+5. Part 2's planning with the clubs stream starts as soon as one answers choices 1 to 3, alongside step 4; the first timed send does not hold it. Tell that stream the handler count and any migration number before either moves; its two held lines for the monthly check, in the worker's file, come as its own small pull request, on a clear day, never while a letter is due.

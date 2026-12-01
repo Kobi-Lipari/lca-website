@@ -2,7 +2,7 @@
 
 Written on Tuesday, November 10, 2026, beside `ws16-plan-notes.md`, revised the same evening after three reviews, and checked that night against Amazon's and Cloudflare's own pages, read on Tuesday, November 10, 2026, and decisions 1 to 30. It was brought up to date on Wednesday, November 11, 2026, with decisions 36 to 38: the address map is decided, so section 11 is a ready list, and section 12 (the old web host's leftovers in DNS) is new. Everything here is the to do, in order. Names and values that Amazon or Cloudflare makes (DKIM tokens, the account number, a topic's ARN, the keys) are read from their pages as each step says, and none of them is written here. **A secret is typed or pasted straight into the console field that holds it: never into chat, a file or the repository.** Every read of production below is a read-only query K runs alone, with personal credentials, in the Cloudflare dashboard (Storage & Databases, D1, `lca-db`, Console) or from the repository folder with `npx wrangler d1 execute lca-db --remote --command "..."`; nothing here writes to production by hand.
 
-## What K can do now, before any code exists
+## What one can do now, before any code exists
 
 None of this changes the live site: no code reads these settings until checkpoint M merges, and the Amazon keys carry mail only after the cutover's own change.
 
@@ -140,7 +140,7 @@ File this as soon as the identity shows **Verified** (usually within an hour of 
 
 - The form has five parts: **Mail type** (**Transactional**: most of what the site sends is registration, payment and account mail; the text below says plainly that a monthly newsletter goes to members too), **Website URL** (`https://www.louisianachess.org`), **Additional contacts** (up to four addresses; an LCA address K chooses), **Preferred contact language** (English) and **Acknowledgement**.
 - There is no box for a description or a quota, so keep the text below and send it as the reply when AWS Support writes.
-- In Amazon's words, the acknowledgement says you "agree to only send email to individuals who've explicitly requested it and confirm that you have a process in place for handling bounce and complaint notifications". The process is Amazon's suppression list now and the site's receiver from switch-on day (the text says so). Tick it only if K is satisfied that this is true of members under decision 10, which the marked gap below asks K to put in the words given.
+- In Amazon's words, the acknowledgement says you "agree to only send email to individuals who've explicitly requested it and confirm that you have a process in place for handling bounce and complaint notifications". The process is Amazon's suppression list now and the site's receiver from switch-on day (the text says so). Tick it only if one is satisfied that this is true of members under decision 10, which the marked gap below asks K to put in the words given.
 - Write the marked gap before pressing **Submit request**: it is what lets K tick the acknowledgement honestly, and the form's details cannot be changed until the review ends.
 
 > The Louisiana Chess Association (LCA) is a volunteer, nonprofit chess association. Our website, www.louisianachess.org, lets people join LCA, register for chess tournaments and reach our volunteers. It sends two kinds of email from our own domain, louisianachess.org.
@@ -222,7 +222,7 @@ Not needed for the site's mail, and independent of sections 1 to 11, but do it b
 
 If choice 6 picks Google, turn on Google's DKIM in its admin console before DMARC is ever tightened.
 
-## What K decides before the switch can go on
+## What one decides before the switch can go on
 
 **Decided on Tuesday, November 10, 2026** (decision 28, "all recommended"): (1) the newsletter goes to accounts with an active membership, as a rule, not widened unless said so; the two counts are a check on switch-on day, not a condition; (2) the newsletter goes only through Amazon SES, with no paid month of Resend; (3) the cutover waits for Workers Paid; (4) the media manager is a board seat, Media manager; (6) Groups of members stays hidden until it has its own unsubscribe.
 
@@ -286,9 +286,9 @@ If Amazon has not approved by switch-on day, parts A and B still go ahead, Resen
 
 ## About 30 days after the cutover: Resend removed
 
-1. Tell the lead SES has carried the mail cleanly (no notice from Amazon, low bounce and complaint rates); the lead builds step 12 and K merges checkpoint O.
+1. Tell the lead SES has carried the mail cleanly (no notice from Amazon, low bounce and complaint rates); the lead builds step 12 and one merges checkpoint O.
 2. **A week after that merge, not before** (the rollback needs them until then), and only once the sign-in emails no longer use Resend (section 11, step 8): delete Resend's API key in Resend's dashboard; remove `RESEND_API_KEY` from the Pages project and the worker (`npx wrangler secret delete RESEND_API_KEY --config workers/daily-emails/wrangler.toml`); then delete Resend's DNS records at Cloudflare: the `send` MX and TXT records and the `resend._domainkey` TXT record, and any other record Resend's Domains page lists for `louisianachess.org` (read the names there).
-3. Keep or close the free Resend account, as K likes.
+3. Keep or close the free Resend account, as one likes.
 
 ## Never
 

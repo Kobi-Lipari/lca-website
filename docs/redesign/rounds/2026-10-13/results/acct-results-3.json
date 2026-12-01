@@ -43,7 +43,7 @@
      "Frame A is about 3x as tall as the spec says, and the live band in Frame B is about 165px tall rather than 120, because the spec's region sizes don't hold the copy at the given type sizes. Board K is 2950 against the 3000 limit, so any later copy added to K will need a cut somewhere else.",
      "Frame E on K-2 is laid out as a column of insets beside the phone, not the single 260px row of three insets (rail 260x120, menu 320x230, crumbs 760x120) that the spec draws. The crumbs and console band sit under Frame C instead. All the content is there, but the arrangement differs from the spec.",
      "The title strip carries a plain 'Sample data' badge and a 'Sample data' row listing the invented items, rather than the spec's single long badge text. The spec also puts 'the lookup result' on part 1's badge, but the lookup is drawn on K-2 and is badged there.",
-     "Frame B still shows a Setup button on the 2027 Paul Morphy Open, whose registration is open. I kept it because the setup room is still reachable once registration opens, but K may want Event day or nothing there instead.",
+     "Frame B still shows a Setup button on the 2027 Paul Morphy Open, whose registration is open. I kept it because the setup room is still reachable once registration opens, but one may want Event day or nothing there instead.",
      "The note text for the canvas sticky is on board the legend (six notes) and K-2's legend (four notes). The parent should copy the sticky text from those legends; nothing here has a separate sticky."
     ]
    }
@@ -142,7 +142,7 @@
      "Account-N-2 and Account-K-2 still draw the old made-up phone bar ('My LCA' plus the section name) and non-decided tabs. I fixed only Account-M-2, so the phone frames across the sibling boards now differ until those are fixed the same way.",
      "Frame B's menu inset shows only My LCA, Family, Membership card, 'My region · 3 to check', Board inbox (no count) and Log out, with the caption 'The other room rows as on Mon, Oct 5'. Events you direct and Support tickets are left out because the spec gives no Nov 2 counts for them. A reader may find the shortened menu a little unclear.",
      "The phone in Frame D shows Gonzales first, but Frame A lists Bunkie first (Bunkie has the disabled Still accurate). The order differs on purpose so the phone can show the two half-width buttons, but it is not explained on the board.",
-     "The spec has the rail at 'Your region · 5' on Nov 2, counting the monthly confirm as its own item. The Today rules say 'clubs not checked in 90 days ... or the monthly confirm due', which reads as one item. I kept the spec's 5; K may want this settled across Account-G, M and N."
+     "The spec has the rail at 'Your region · 5' on Nov 2, counting the monthly confirm as its own item. The Today rules say 'clubs not checked in 90 days ... or the monthly confirm due', which reads as one item. I kept the spec's 5; one may want this settled across Account-G, M and N."
     ]
    }
   },
@@ -170,7 +170,7 @@
      "Frame E is not one row. Its rail rows (Oct 5 '· 4', Nov 2 '· 5', Oct 28 no count), its My LCA menu and its breadcrumbs with the room's band are stacked in Frame B's left column, labelled E. That was the only way to keep part 2 under 3000px.",
      "Frame D is drawn as two 360x640 phone screens: the top of the section, then scrolled to Still accurate and the to-do rows. One 640px screen cannot show the summary bar, the tiles and the to-do rows together.",
      "Club colours come from Work-G's bands. src/areas/clubs/clubColors.ts only tints a colour stored per club and holds no values. They are listed under Sample data.",
-     "The 'Your region · 5' count on Mon, Nov 2 is explained as: monthly check due, 3 clubs to check as one item, 2 reports, 1 event. The Today rules say the club check 'or' the monthly confirm counts as an item, so K may want it to be 4.",
+     "The 'Your region · 5' count on Mon, Nov 2 is explained as: monthly check due, 3 clubs to check as one item, 2 reports, 1 event. The Today rules say the club check 'or' the monthly confirm counts as an item, so one may want it to be 4.",
      "Wed, Oct 28, 2026 is my own pick for the empty frame's date, and is marked as sample data. I dropped any 'next check Mon, Dec 7' line rather than make up a schedule."
     ]
    },
@@ -287,7 +287,7 @@
     ],
     "remaining_concerns": [
      "Spec region 1 asks for the frame sentence in a cream #fbf7e9 box under the title. The board uses the decided title-strip pattern instead: a 'Frame: Int-A, swappable' tag, the enriched Frame line, and legend note 6 with the full sentence word for word. I left it that way to match the decided boards rather than add a fourth header block.",
-     "This option keeps 'Admin (view only)' for officers, which deliberately departs from Int-A's 'Admin only for lca_admin' and from the menu rule 'No row ever reads ... Admin panel'. It is the open question 3 alternative and the legend says so, but K should read P as the alternative, not the baseline.",
+     "This option keeps 'Admin (view only)' for officers, which deliberately departs from Int-A's 'Admin only for lca_admin' and from the menu rule 'No row ever reads ... Admin panel'. It is the open question 3 alternative and the legend says so, but one should read P as the alternative, not the baseline.",
      "The Admin room is drawn with the crumb 'My LCA › Admin' and 'Back to My LCA'. Today's AdminPage has no such crumb (its hero is titled 'Admin panel'), so the crumb and the regrouped WS08 sidebar are proposals, not today's screen.",
      "The Secretary variant's Today row wraps to five lines in its 400px panel. It is readable and does not overlap, but it is dense.",
      "The account-specs.json entry for Account-P has no 'flow' field to check against, so I checked consistency against Account-O, O-2 and Work-I instead."

@@ -55,7 +55,7 @@ The order, where it differs from the brief's own phases, wins. Brief 1.5, which 
 5. **Small pieces with a plan and no date:** the US Chess rating upload fix (`uschess-fix-brief.md`; it needs four answers from K and lands before WS08's rating report); `rosterShortNames` (off until an answer comes two questions and sees a picture, decision 71); `standingDirectors` (off until the items in `HANDOFF.md`, "What comes next").
 6. **Near the end:** The review of which other managed services the site should connect to; and last of all the walkthrough for the board.
 
-Dates K cares about: December 2026's board meeting, where K wants the board and the representatives shown their tools; K has never given its day, so ask early. Every switch still off, with what it waits for, is listed in `src/lib/features.ts` beside the switch.
+Dates K cares about: December 2026's board meeting, where one wants the board and the representatives shown their tools; one has never given its day, so ask early. Every switch still off, with what it waits for, is listed in `src/lib/features.ts` beside the switch.
 
 ## How a change is made
 
@@ -96,7 +96,7 @@ The list in `HANDOFF.md` under "Security" holds. Added since:
 - On production data: counts and times, never addresses.
 - No test, build or run makes a request to an outside service. Every dry run of the worker takes `WRANGLER_HIDE_BANNER=true WRANGLER_SEND_METRICS=false`.
 - Nobody looks the association up by name on the web, and no research puts its name, the name or any address into a web request. Public DNS lookups of the domain and the providers' own documents are the exceptions.
-- K never pastes a secret, an account number or an access policy into a message. Anything of that kind that does appear is never repeated or recorded. When K must set a key, give K the exact path in the dashboard.
+- K never pastes a secret, an account number or an access policy into a message. Anything of that kind that does appear is never repeated or recorded. When one must set a key, give K the exact path in the dashboard.
 - No postal address in any email.
 - Never cherry-pick or rebase from the old pull requests 20 to 55, 88 and 90 to 98: their commits carry a line this repository must not hold.
 
@@ -107,7 +107,7 @@ The list in `HANDOFF.md` under "Security" holds. Added since:
 - A newsletter test opened in the Gmail phone app, in light and in dark, with pictures back; on an Android phone if one is at hand, whether the "In this issue" entries are underlined and still jump.
 - One look at the Newsletter page on a real iPad held upright (Send must stay on the screen); the board uses iPads, and only one browser engine is on the machine that builds. Ask again after sending later changes the bar or the Send's window.
 - One pass with a real screen reader over the Newsletter page and the event form, by K or a member K names; and a two-digit year tried in the event form's date box on a phone.
-- In Amazon: delete the old root access key and any spare key of the sending user, and say where the first keys came from; make the three alarms; look at Security Events; see that the custom MAIL FROM domain has gone from pending to success. K could not find some of these screens on Saturday, November 28, 2026: give the exact steps for today's console.
+- In Amazon: delete the old root access key and any spare key of the sending user, and say where the first keys came from; make the three alarms; look at Security Events; see that the custom MAIL FROM domain has gone from pending to success. One could not find some of these screens on Saturday, November 28, 2026: give the exact steps for today's console.
 - In Cloudflare: enter the Facebook page token and the scanner's key again (empty since Friday, November 27, 2026; nothing is blocked by them).
 - In the sign-in service's mail settings: which host sends the sign-in emails. If it is Resend's, only the host moves, before checkpoint O. And whether that project is on a plan that pauses after a week of little use.
 - In DNS: delete the old web host's leftovers (an old DKIM key, an SPF record naming the old host, a broken root MX, an autodiscover record); they were still there on Friday, November 13, 2026. A public DNS lookup shows whether they are gone.

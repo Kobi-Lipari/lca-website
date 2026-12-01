@@ -36,7 +36,7 @@ K, verbatim: "for 13, do not lean in too hard to the donation page, we are servi
 Reading:
 - Giving is secondary everywhere: no donation hero, no giving tiers above the fold, no guilt or urgency copy. One quiet "Give" option on the membership page (a card or a line near the end) and a plain /give page is enough. The association is service-first: dues and entry fees are how most people support it, and the page should say so in plain words.
 - Member-B is the base. Every new option grows from Member-B; A and C are not revisited.
-- "Iterate many more times": draw several variants (not two or three), each a distinct reading of B, so K can point at exact pieces. Keep what B does, change one axis per option, and label the axis on the board.
+- "Iterate many more times": draw several variants (not two or three), each a distinct reading of B, so one can point at exact pieces. Keep what B does, change one axis per option, and label the axis on the board.
 - Standing rules still apply: keep the "300+ members" stat; no financial-need questions; no grade or birthdate; dues in plain language; "US Chess" never USCF.
 
 ## Round 2 request (page 14, My LCA account), Tue, Oct 13, 2026
@@ -48,14 +48,14 @@ Reading:
 - "Today across your roles" stays as the idea, and every section it can hold must be drawn out in full, one by one, with care: You (membership, family, entries, card), Guardian (the family), Tournament director, Club rep (If that author role is kept from page 9), Regional representative, Board officer, LCA admin, and whatever else a member can hold. Wants to see what each looks like, not a sketch of the frame.
 - My LCA hosts a member's additional roles and their work, in place of sending them to the admin panel. How that happens is open ("im not sure how you were planning on doing that yet"), so the boards must show the mechanism: what a role section holds, what still lives in a separate admin or workspace area, and how a person moves between them.
 - The "On this page" section (the jump list that lets a person manage the family and so on) is kept.
-- "I expect options for each": the default page gets options, and each role section gets options too. Draw them as separate boards so K can pick per section.
+- "I expect options for each": the default page gets options, and each role section gets options too. Draw them as separate boards so one can pick per section.
 
 ## Round 2 request (page 15, Workspace & admin), Tue, Oct 13, 2026
 
 K, verbatim: "for 15, it seems all the pages here are all their separate ideas and are good on their own right, i think its proper to think about how we plan to integrate each of them into the whole and also get mockup options for each to pin down a good vision."
 
 Reading:
-- The four Work boards (TD console, club rep workspace, admin home and queues, setup checklist) are accepted as ideas. What is missing is the whole: how each screen is reached, how they relate to My LCA (page 14, where K wants a member's roles hosted) and to each other, who sees which, and how a person moves between them without a mode switch.
+- The four Work boards (TD console, club rep workspace, admin home and queues, setup checklist) are accepted as ideas. What is missing is the whole: how each screen is reached, how they relate to My LCA (page 14, where one wants a member's roles hosted) and to each other, who sees which, and how a person moves between them without a mode switch.
 - So pages 14 and 15 are one design problem: the account hub (My LCA), the working screens (console, setup, the representative's My region, the board inbox) and the admin area. The round must first draw the integration itself as options (the map of areas, routes and the header), then mockup options for each screen inside that frame.
 - "Mockup options for each": each of the four Work screens gets options too, redrawn where the replan changed them (Work-B is the regional representative's My region now, not a club rep workspace; the setup checklist has no member discount and carries the membership switch; the console carries player reports and the Recap tab).
 

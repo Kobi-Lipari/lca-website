@@ -10,9 +10,9 @@ Three rounds on one day for LCA's monthly newsletter. Rounds 1 and 2 are on canv
 
 The boards are in `../../canvas/boards` as `Newsletter-A` to `Newsletter-D`, each with a part 2, and the canvas layout is `../../canvas/canvas.json`.
 
-## What K asked for
+## What there was a request for
 
-A monthly newsletter that LCA's leaders write together on the site and that goes out by email on the same date and time each month to LCA's members (Fri, Oct 23, 2026). On Tue, Nov 10, 2026 K asked for designs "for the page that hosts their creation and management (what ever that needs to be), and how they look when received by the receipient". So each option is two boards: the page in the admin area where the newsletter is made and managed, and the email as a member receives it.
+A monthly newsletter that LCA's leaders write together on the site and that goes out by email on the same date and time each month to LCA's members (Fri, Oct 23, 2026). On Tue, Nov 10, 2026 there was a request for designs "for the page that hosts their creation and management (what ever that needs to be), and how they look when received by the receipient". So each option is two boards: the page in the admin area where the newsletter is made and managed, and the email as a member receives it.
 
 ## The four options
 
@@ -56,7 +56,7 @@ The specs were written by hand from the words. `docs/redesign/tools/draw-boards.
 
 ## Round 2: the simple version, and the picks
 
-After seeing round 1, K asked for the newsletter to be "much easier to use for now", since the site does not yet hold tournaments or results and LCA's tournaments are linked by hand to King Registration for a couple more months, and asked to be shown where to make picks, with a recommendation for each.
+After seeing round 1, there was a request for the newsletter to be "much easier to use for now", since the site does not yet hold tournaments or results and LCA's tournaments are linked by hand to King Registration for a couple more months, and asked to be shown where to make picks, with a recommendation for each.
 
 **Newsletter-E, "The simple one, for now"** (with part 2, as it arrives). One page, three numbered steps: write it, check it, send it. It is today's Group email page grown a little: a subject, the site's text box, "Send a test to me", one confirm step. Nothing on it reads from the site's calendar, results, club pages or News; a tournament is a typed line with a pasted King Registration link.
 
@@ -84,7 +84,7 @@ Drawn this way unless a decision says otherwise: one person writes at a time and
 
 ## Round 3: ten options for the president
 
-Asked for the message preview to be easy to see on the page ("a mini thing on the side on desktop", and something to press on a phone), and for "refined images of options for how the page and sending templates (what the receipients see) for the president to pick", about five of each, which K cuts to three before sending them on Wednesday, November 11, 2026.
+Asked for the message preview to be easy to see on the page ("a mini thing on the side on desktop", and something to press on a phone), and for "refined images of options for how the page and sending templates (what the receipients see) for the president to pick", about five of each, which one cuts to three before sending them on Wednesday, November 11, 2026.
 
 The ten are presentation boards: one option each, a label strip with the option's name and one plain sentence, and no working notes. `newsletter3-specs.json` holds what the designers were given, and `results/newsletter3-page-results.json` and `results/newsletter3-email-results.json` hold the draw, the review and the side-by-side check of each set.
 
@@ -129,7 +129,7 @@ Two more asks from K the same evening: "template trouanment registration send ou
 
 **Choosing the sender**, on page options 2, 4 and 5. A "From" row under the Start from bar and above Subject, closed, reading "Louisiana Chess Association · LCA Newsletter". Opened, it lists LCA's own senders (LCA Newsletter, LCA Tournaments) and, under "On behalf of a club", a search and the clubs. Members see the club's name as the sender and their replies go to the club; LCA's footer and unsubscribe stay. The pinned templates are now five, two of them for tournaments: "Club tournament announcement", which asks which club, and "LCA tournament announcement". Choosing the club template outlines the From row with "Choose the club this is sent for", fills the letter with bracketed prompts, and keeps Send inactive ("Choose a club first") until a club is chosen.
 
-No address is shown for any sender: the address forms are the address map's choices, which K has not decided.
+No address is shown for any sender: the address forms are the address map's choices, which one has not decided.
 
 To decide, with the lead's recommendation first: a club's tournament send-out goes to every member who gets LCA tournament email, on behalf of the club (or only to that club's own list); and for now LCA admins, the president and the media manager send on behalf of any club (a club's own representative later, for their club only).
 

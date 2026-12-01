@@ -56,7 +56,7 @@
      "The frame contradicts itself on Chris's menu count: its role inventory says 'Events you direct (3)' and its Int-A header says '(2)'. The board follows the siblings: (2) on Sun, Oct 25 and (3) on Mon, Oct 5.",
      "The frame's Int-A header gives Avery's to-do as the Paul Morphy Open, but the board spec and the Account-D correction use The Baton Rouge Classic. The board keeps the Classic, as the spec says.",
      "The sibling Account-Int-C-2 has the same '23 of 24 results confirmed' strip that I fixed here. That file was out of scope, so it still disagrees with the 13-board figure.",
-     "Int-A has no picture of a full My LCA page beyond the new small diagram. The spec says the full sections are drawn on Account-D to S, so K needs those boards to see the hub in full.",
+     "Int-A has no picture of a full My LCA page beyond the new small diagram. The spec says the full sections are drawn on Account-D to S, so one needs those boards to see the hub in full.",
      "Canvas sticky note text: 'Int-A, the hub and its rooms (round 2, two parts). My LCA at /dashboard is the one home: a plain member sees You only; each role adds a section with one-tap decisions and one button into its room (Setup, Event day, My region, Board inbox, Support tickets, Member lookup). The rooms keep the /workspace and /board paths, but the word Workspace leaves the header, the menu and every crumb. Only lca_admin opens /admin. No mode switch. Pick the frame here: Int-A, B or C.'"
     ]
    }
@@ -108,10 +108,10 @@
      "Part 2: set the declared min-height and $preview height to 2600 to match the render (2552). Part 1 stays at 3350 (render 3338)."
     ],
     "remaining_concerns": [
-     "Under Int-B the left rail replaces Account-C's On this page rail for anyone with a grant. That is what the spec's 'removes' field says, but it pulls against the 'I really like the on this page section' and the brief's 'The On this page rail stays'. The board now says the rail does that job, but K should see it as a real cost of this option.",
+     "Under Int-B the left rail replaces Account-C's On this page rail for anyone with a grant. That is what the spec's 'removes' field says, but it pulls against the 'I really like the on this page section' and the brief's 'The On this page rail stays'. The board now says the rail does that job, but one should see it as a real cost of this option.",
      "Danielle (A2) on event day: by the Today rules her children's event-day line is a Today item, so her Overview could carry '1 thing'. The spec draws no count there. I left it as the spec has it.",
      "Camille's 'Overview · 6 things' (from the spec) only adds up if her Today list holds the Secretary inbox as one item, 4 assigned tickets and a minutes-not-posted item. The board does not show that breakdown.",
-     "There is no full-size Int-B page and no drawn Overview Today list on this board, only rail slices, a phone sheet, and the D mini frames. The idea reads from section A, but K may want one 1280 Overview drawn to compare with Int-A's long page.",
+     "There is no full-size Int-B page and no drawn Overview Today list on this board, only rail slices, a phone sheet, and the D mini frames. The idea reads from section A, but one may want one 1280 Overview drawn to compare with Int-A's long page.",
      "Sibling Account-Int-A.dc.html renders at 4533px against a declared 3350, and its cells appear to run past the root. That is outside this review, but it should be checked before the frame boards go on the canvas side by side."
     ]
    }
@@ -259,10 +259,10 @@
     ],
     "remaining_concerns": [
      "Frame A runs about 2814px tall against the spec's 1440 x 2160. The 660px main column makes Today and the stacked tables taller, so Frames B, C and D, the insets and the states panel are in Account-E-2, not below Frame A. The spec's canvas map (Frame B at y 2200, legend at y 3220) therefore does not apply to the drawn layout.",
-     "The tier marks ('Tier 2', 'Tier 4') sit inside each Today card at the bottom right, not outside the frame's right edge as Account-D's spec puts them. The buttons moved under the text, so there is no room outside. They are dashed annotations, but K could read them as part of the page.",
+     "The tier marks ('Tier 2', 'Tier 4') sit inside each Today card at the bottom right, not outside the frame's right edge as Account-D's spec puts them. The buttons moved under the text, so there is no room outside. They are dashed annotations, but one could read them as part of the page.",
      "The fourth Today item (the Lafayette Open reminder) uses the button 'Registers on the organizer's site ↗' instead of the spec's 'See event and enter'. That follows the partner-event rule and matches Account-D and F. The same goes for the Casa Chess Tournament row in Entries. If either event is in fact an LCA event, all three sibling boards need the same change.",
      "The My LCA count is the decided cream disc with a navy numeral (Nav-Header-Final, and the same on D and F), not the 'gold disc' the spec text describes. I kept the decided chrome.",
-     "On the phone, the sheet opens above the tab bar and the dark overlay covers only the page area, so the decided tabs stay visible. If K would rather have the sheet cover the tab bar, as native sheets do, Account-D-2's phone needs to change the same way.",
+     "On the phone, the sheet opens above the tab bar and the dark overlay covers only the page area, so the decided tabs stay visible. If one would rather have the sheet cover the tab bar, as native sheets do, Account-D-2's phone needs to change the same way.",
      "Note text for the canvas sticky: 'My LCA · E: the card, US Chess, a receipts shortcut and the followed club keep watch from a sticky right column while Today, Entries, Receipts and Settings scroll. The rail drops its Membership row; on phones Show my card opens the card as a sheet. Part 2 holds the empty state, the phone, Maya's own login, the rail and menu insets and the narrower screens. Drawn inside Int-A; the frame is swappable.'"
     ]
    }

@@ -12,7 +12,7 @@ Read only, nothing run or changed. Sources: the clean copy of main at ccf65c3 (<
   - the record, which gains a block and its own record test.
 - **Build one thing first.** The media manager's Group email row in the new menus (record line 5634). The newsletter list will be on by then.
 - **Recommended day.** Monday, November 23, 2026 at 2:00 PM Central (8:00 PM UTC), after the newsletter. Never Wednesday, November 25 to Sunday, November 29: Thanksgiving is Thursday, November 26.
-- **Size.** 13 steps. The lead needs about 3.5 days of work over the week. K needs about 2 hours, in five short sittings.
+- **Size.** 13 steps. The lead needs about 3.5 days of work over the week. One needs about 2 hours, in five short sittings.
 
 **The words so far** (docs branch, docs/redesign/ws16-decisions.md):
 - **Decision 68, line 120.** Monday, November 16, 2026, about 8:50 PM to 9:25 PM UTC: "yes all that looks and works great, good job". With it came the one-ring seal and Donate as the About menu's last row "at every width", leaving the bar but staying in the footer and the phone's sheet.
@@ -228,7 +228,7 @@ I re-read features, feature-overrides, prepaint-gate, dock-build-edges, status-b
   - Pins moved.
   - The browser suite and the baseline's two sha256 values.
   - The build and the lint.
-  - The pull request's text: What this is, What the merge does to production, What K does before and after, Checks, What comes after.
+  - The pull request's text: What this is, What the merge does to production, What one does before and after, Checks, What comes after.
   - The Checks line.
   - The follow-ups it closes: lines 1920, 1921, 1922, 2951, 2956 and 5634.
 - **One line at the end of the WS02 follow-ups, plus the WS02 Status line's tail**, as 26f0520 did for WS16.
@@ -368,14 +368,14 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
    - (b) Wait for checkpoint I (weeks).
 6. **The judgement calls of steps 23 to 32, the lab run and the Georgia run.**
    - (a) Recommended: Reads the lead's one-page summary with both figures (about 20 minutes) and says yes.
-   - (b) K reads all ten lists first (several hours).
+   - (b) one reads all ten lists first (several hours).
    - (c) K waives them on the strength of Monday's look and the checklist.
 7. **Support's place.**
    - (a) Recommended: Website help in the footer and the Menu is enough (record line 2953).
    - (b) A Support row in the menus too, as a small change first.
 8. **The site's description in index.html, line 9, with its dash.**
    - (a) Recommended: leave it for now.
-   - (b) K gives the words, and the switch-on carries them.
+   - (b) one gives the words, and the switch-on carries them.
 9. **Dark mode's hard-to-see picked tabs and filters** on /tournaments, /clubs, /champions and the event page's byes.
    - (a) Recommended: go live after they are seen in the checklist. WS04, WS05, WS06, WS09 and WS10 mend them as they rebuild (record line 1842).
    - (b) A small rule first that marks a picked control in dark mode (about half a day).
@@ -414,7 +414,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
 
 **Not found:**
 - The eight things K checked on Monday.
-- Whether the preview holds Stripe test keys, and whether K is an admin in the preview database.
+- Whether the preview holds Stripe test keys, and whether one is an admin in the preview database.
 - Whether anyone holds the Media manager seat.
 - The unit run's length.
 - WS02 step 19's contents.

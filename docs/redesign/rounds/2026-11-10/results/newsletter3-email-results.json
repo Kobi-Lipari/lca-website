@@ -20,7 +20,7 @@
     "second_height": 0,
     "note": "Option 1 of 5 for the email: a navy band holds the rook, \"LCA NEWSLETTER\" in gold capitals and \"December 2026\" in large white type, with a thin gold line under it. Below it the letter sits on white in one column. It is the option that looks most like the site, so members know it is from LCA before they read a word.",
     "unresolved": [
-     "The from address is left out of the mail window on purpose (only \"Louisiana Chess Association\" and \"to me\" show) because the sending domain is still being mapped before K decides it.",
+     "The from address is left out of the mail window on purpose (only \"Louisiana Chess Association\" and \"to me\" show) because the sending domain is still being mapped before one decides it.",
      "The president's note keeps its heading \"A note from the president\" so the words match Newsletter-E-2 frame C1 word for word. The spec could be read to mean the note has no heading.",
      "The right column puts the light phone level with the top of the mail window and the dark phone level with its bottom. That leaves a gap of about 360px between the two phones, because the email drawn in full is taller than both phones together."
     ]
@@ -83,7 +83,7 @@
      "Height checked: natural content height is 2210, so the declared 2250 (root and $preview) is unchanged."
     ],
     "remaining_concerns": [
-     "The 1px gold rule under the masthead follows the spec but is very faint when the picture is scaled down. The sentence names this line as the option's only colour, so K may want it at 2px if the president views the board small.",
+     "The 1px gold rule under the masthead follows the spec but is very faint when the picture is scaled down. The sentence names this line as the option's only colour, so one may want it at 2px if the president views the board small.",
      "The right column (two phones) ends about 160px above the computer view. The columns are top-aligned and this looks intentional, but the bottom edges do not match.",
      "On the dark phone the scrolled view now starts at the Baton Rouge line instead of the Bunkie line that Newsletter-E-2 phone 2 shows. The email's words are unchanged; only the scroll position differs.",
      "On the computer, the Ken Ferguson line ends its second line with 'Downriver Chess ·' and puts the partner link alone on the third line. This is readable and intended, but it gives the line a slightly uneven edge.",

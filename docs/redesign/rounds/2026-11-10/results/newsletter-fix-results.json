@@ -291,7 +291,7 @@
      "None. All 9 checks passed, so I left both files as the other designer saved them."
     ],
     "remaining_concerns": [
-     "Part 2 still has six legend notes. Note 6 now reads \"One click to leave. Leaving stops this list only (frame E).\" and frame E's badge 6 points at it. I kept it because it is about leaving, not about an address, and removing it would change a note the fix list says to leave alone. If K wants exactly five notes there, delete that note and frame E's badge 6.",
+     "Part 2 still has six legend notes. Note 6 now reads \"One click to leave. Leaving stops this list only (frame E).\" and frame E's badge 6 points at it. I kept it because it is about leaving, not about an address, and removing it would change a note the fix list says to leave alone. If one wants exactly five notes there, delete that note and frame E's badge 6.",
      "The phones' status bars show the clock as \"8:04\" and \"8:06\" with no AM. This is the phone's own clock, not text in the email, so I left it. If the times rule is meant to cover it, it should read \"8:04 AM\".",
      "The main board ends about 13px above its declared 3350 and part 2 about 3px above 2950. Both are inside the rounding to the next 50."
     ]
@@ -333,7 +333,7 @@
      "5 The send rule, open for decision: someone marks the issue ready. The three editors get a reminder the day before; if no one marks it, it waits and nothing is sent."
     ],
     "unresolved": [
-     "Part 2's note 6 covered both the address slot and leaving in one click. I removed only the address part and kept \"Leaving in one click. Leaving stops this list only (E).\" as note 6, with its badge moved to the email's Unsubscribe links. So part 2 still has six notes. If K wants five, delete that note and the badge on the email footer.",
+     "Part 2's note 6 covered both the address slot and leaving in one click. I removed only the address part and kept \"Leaving in one click. Leaving stops this list only (E).\" as note 6, with its badge moved to the email's Unsubscribe links. So part 2 still has six notes. If one wants five, delete that note and the badge on the email footer.",
      "The figures were checked with DejaVu Sans, the only chess-capable font in the renderer. On the canvas the glyph shapes may come from Segoe UI Symbol or Apple Symbols instead. The text presentation selector should prevent emoji, but this could not be seen on those platforms.",
      "The unused CSS rules .nd-slot (main) and .em-slot (part 2) are still in the style block. They affect nothing visible; I left them so the file has no extra rewording."
     ]

@@ -15,7 +15,7 @@ Why first: decisions 34, 35 and 36 already cover this. It helps clubs advertise 
 * Size: about 5 steps, all switched off until it is said yes. (1) LCA tournament email gets its audience and its sender entry (already planned as step 11; its footer words exist). (2) The template, with the club chosen first. (3) The page's real Send and Stop (step 6), after the move to Amazon. (4) The daily room shown before Send, with a refusal in plain words. (5) The record of each send names the club and the sender.
 
 **2. Option 1, then each club's own list, with an Email tab on the club.**
-Only after K answers question 3 and the club addresses (decision 6) are set up.
+Only after one answers question 3 and the club addresses (decision 6) are set up.
 * What people can do: a club's representative sends to their own club's list only. A regional representative sends to the lists of their region's clubs, as one send per club, from that club's address and naming the representative inside; each person gets one copy per list, and the count shows for each club and in total. An LCA admin may send on any list. The server decides who may send to whom from the signed in person, never from what the page sends it.
 * The tab opens the same editor on a separate page. The LCA newsletter, its open letter, its history and its templates stay with the people who may send it today. A club's letters, history and saved templates belong to that club's list, and a club cannot put its template on the LCA newsletter list.
 * Each club list needs: a row on the email choices page; an unsubscribe that leaves that list only; the spam report rule (it stops other senders but not LCA's main mailers); footer words such as "You're getting email from <club> because you chose to follow it."; a sender entry; and plain words when any of these is missing. There is no box for typed addresses (decision 10). The do not send list is always checked and never shown to clubs.
@@ -31,7 +31,7 @@ Only after K answers question 3 and the club addresses (decision 6) are set up.
 **4. Not recommended: let club and regional representatives onto the newsletter's page as it is.**
 They would see and edit the LCA newsletter's open letter, its last sends and every saved template. A club's advertisement could go out on the newsletter list, under "Unsubscribe from the LCA newsletter".
 
-## What K decides first
+## What one decides first
 
 1. Which option? (a) Option 1 now, option 2 later (recommended). (b) Option 1 only. (c) Option 3.
 2. Until club addresses are set up, where do replies to a club's send out go? (a) LCA's mailbox, and the page says so before Send (recommended). (b) No club send out until the club addresses are set up.

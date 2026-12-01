@@ -73,7 +73,7 @@
      "The spec puts frames A to D on one board of about 2900px, but the full page alone (You section in full) plus the states, the way in and the insets rendered at 3929px. I split it: Account-R holds the title strip, legend and frame A (2900px); Account-R-2 holds frames B, C and D with its own title strip, legend and grey note (1700px). The canvas needs both files placed side by side.",
      "The legend sits at the top under the title strip, as the file rules and the decided boards have it, not at the bottom where the spec's region 6 put it. Notes are reworded to fit six short entries per board.",
      "Legend note 5 in the spec says 'No other person's data appears on this page', but the spec's own Today rows name Danielle Robichaux and Paul Comeaux on items assigned to the admin. I reworded the note to 'no other person's data beyond the two items assigned to her by name; not even a count by source'.",
-     "The failed-email line keeps the spec's and Work-C's masked address 'n***@[domain]'. It reads as a placeholder; K may want a real masked example.",
+     "The failed-email line keeps the spec's and Work-C's masked address 'n***@[domain]'. It reads as a placeholder; one may want a real masked example.",
      "Rachel Boudreaux, her IDs (LCA-25-0931, US Chess 30244190, rating 1688) and all queue counts and times are invented and carry Sample data badges, since no existing board names an admin."
     ]
    },
@@ -101,7 +101,7 @@
     "width": 1440,
     "page": "account",
     "name": "The small roles together",
-    "idea": "Four short My LCA pages for the roles that add one small section each, so K can see that the auditor's lookup, a one-event director's single row, the president's two extra lines and a club rep's card (only if the role is kept) all fit the same page without a Workspace or an Admin.",
+    "idea": "Four short My LCA pages for the roles that add one small section each, so one can see that the auditor's lookup, a one-event director's single row, the president's two extra lines and a club rep's card (only if the role is kept) all fit the same page without a Workspace or an Admin.",
     "differs": "The only board of its kind in this set; it differs from Account-O to R by drawing four different people at once, each with one small section, instead of one heavy volunteer."
    },
    "drawn": {
@@ -140,7 +140,7 @@
     "remaining_concerns": [
      "The spec asks for one board of about 2560px. The designer split it into two parts (A+B, then C+D). I kept the split: 2600 and 2800 are both under their limits. Part 1 now sits right at its limit (natural 2590), so any added line will push it past 2600.",
      "On excerpt A, the room inset is now a strip in the main column; on B, C and D it is in the right column. The page shape is the same, but the inset position differs on A.",
-     "The auditor lookup shows 'Theo Guidry' in full, as the spec draws it. Theo is the K–8 champion on Tourn-List-States, so he is a minor. A desk lookup is not a pre-event list, so I left it, but K may want minors shortened there too.",
+     "The auditor lookup shows 'Theo Guidry' in full, as the spec draws it. Theo is the K–8 champion on Tourn-List-States, so he is a minor. A desk lookup is not a pre-event list, so I left it, but one may want minors shortened there too.",
      "The event strip on B runs to two lines (94px, not the spec's 52px) because it carries the 'Players see' line and the fix-it. The fix-it reads 'Rounds 2 to 5 have no times', not the spec's 'Round times missing', because round 1's 10:00 AM time is shown in the same strip. I left the designer's change.",
      "Sample data: the badge covers invented counts, tickets and times. The drawn names (Rosa, Devin Batiste, Elise Fontenot, Theo Guidry, Marcus Landry, Tommy LeBlanc, Paul Comeaux) all appear on existing boards. Lila Guidry and Gerald Prejean are named as invented."
     ]
@@ -193,7 +193,7 @@
     "remaining_concerns": [
      "Sibling mismatch: Work-F-2 shows the menu row 'Events you direct (3)' while Work-E-2 shows (2). The spec gives both numbers (the role inventory says (3), Int-A's header text says (2)). I dated Work-E's W1 Sun, Oct 25 to match Account-K-2, but Work-F-2 should be checked so the two siblings agree.",
      "Frames B, C and D are drawn at 75% to 76% scale, so their smallest text is roughly 9 to 10px on the canvas. It is readable in the render but small. The tablet frame at 47% is meant as a thumbnail.",
-     "Part 2 repeats part 1's six-note legend, with notes 1 to 3 pointing back to part 1. It stays within six notes, but K reads the same legend twice.",
+     "Part 2 repeats part 1's six-note legend, with notes 1 to 3 pointing back to part 1. It stays within six notes, but the same legend twice is read.",
      "The Announcements line 'No texts until SMS exists (D8)' cites a decision code inside interface copy. I kept it because it states the D8 rule, but the copy could drop the code.",
      "W1 omits a Member lookup row for Chris, as Account-K-2 does. Account-Int-A's menu shows the row as Proposed for the officer role. This is left for the frame decision."
     ]

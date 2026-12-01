@@ -60,7 +60,7 @@ Each thing a person can do at /admin/email that the newsletter page does not:
 7. Groups of members (hidden, but the server still accepts it, campaigns.ts:64; empty filter means every member). Replacing the page without retiring this endpoint leaves an unreachable "mail everyone" door open; retiring it is a server change with tests (campaigns.test.ts and others).
 8. The president and LCA admin reach Group email without the Newsletter menu item's conditions; the media manager's own Admin landing is /admin/email (AdminPage.tsx:145). Replacing it moves the media manager's landing.
 Not lost: tournament entrants mail lives on the tournament page (announce.ts), not Group email.
-Also: the notes already place Group email's future with WS08's admin home ("Group email & history", ws16-plan-notes.md:156; ws16-brief-section.md:85 keeps requireMailer and its five endpoints until then). Replacing it from WS16 crosses WS08's line; K should be told.
+Also: the notes already place Group email's future with WS08's admin home ("Group email & history", ws16-plan-notes.md:156; ws16-brief-section.md:85 keeps requireMailer and its five endpoints until then). Replacing it from WS16 crosses WS08's line; one should be told.
 
 ## 5. A smaller first step
 

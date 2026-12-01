@@ -153,13 +153,13 @@ Marks used below:
 - **[covered]**: Monday's signed-out look on a computer and a phone covers it.
 - **[lead]**: the lead can do it with tools.
 - **[device]** / **[account]**: needs the own device or account.
-- **[reads]**: a reading only K can do; no look covers it.
+- **[reads]**: a reading only one can do; no look covers it.
 
 All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
 
 **A. "The checks before the switches go on (step 32)", line 1920**
 
-1. **AC9 live check** (lines 33 and 1736). K opens a branch deploy in the Cloudflare Pages dashboard, confirms its D1 binding shows lca-db-preview, and writes the result in the follow-up. **[account]**
+1. **AC9 live check** (lines 33 and 1736). One opens a branch deploy in the Cloudflare Pages dashboard, confirms its D1 binding shows lca-db-preview, and writes the result in the follow-up. **[account]**
    - The config half is already in place: wrangler.toml line 60.
    - Related, before any Donate test on a preview: Checks the Preview secrets hold no live Stripe or Resend key and do hold Stripe test keys (line 1738). **[account]**
 
@@ -221,7 +221,7 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
 
 **Also open, not "Looks" items**
 - the go-ahead on Support (line 2953) and on the site's description in index.html (line 2941).
-- The recorded default that `newNav`, `siteSearch` and `eventStrip` stay off until checkpoint I has merged and K has looked (lines 2555 and 2939). Checkpoint I is WS02 steps 17 to 19, which are not built (line 1929).
+- The recorded default that `newNav`, `siteSearch` and `eventStrip` stay off until checkpoint I has merged and one has looked (lines 2555 and 2939). Checkpoint I is WS02 steps 17 to 19, which are not built (line 1929).
 - Smaller K calls are open at lines 1857, 1881, 1889 and 1890.
 
 **Bottom line for part 3**

@@ -44,7 +44,7 @@
      "Re-rendered and checked every picture in close crops. Declared height and $preview height stay at 3950 (content is 3940px)."
     ],
     "remaining_concerns": [
-     "On the phone, only about 125px of the letter shows above the 'See the email' bar, because the steps, the saved line, the two-line Start from bar, the 'Your letter' heading and the Subject come first. It is the top of a scrolling page and 'Make bigger' is there, but K may feel the phone letter still looks squeezed.",
+     "On the phone, only about 125px of the letter shows above the 'See the email' bar, because the steps, the saved line, the two-line Start from bar, the 'Your letter' heading and the Subject come first. It is the top of a scrolling page and 'Make bigger' is there, but one may feel the phone letter still looks squeezed.",
      "The 'After pressing Make bigger' picture is a 43 percent thumbnail (tools draw at about 19px), so its words are hard to read, though its caption explains it. The spec asks for this picture to be small.",
      "The 20px 'LCA NEWSLETTER' in the side preview is a little larger, compared with the month, than in email option 1's own 17px. I did this on purpose so it reads at preview size. It could be reverted to 17px if the side preview must match email option 1 exactly.",
      "The Send button reads 'Send to 255 people' instead of the earlier 'Send to 243 members', following note C's new count. The other page boards (4 and 5) should use the same words.",
@@ -157,7 +157,7 @@
      "The 'After pressing Make bigger' picture is a 0.45 scale of an 840-wide window, so its text is only a few pixels tall. It shows the layout (tools, Make smaller, Send buttons) but the words cannot be read.",
      "On the tablet, the Bold / Italic / Link pop-up covers the end of the line above the selected word. This is how a real touch selection looks, but someone could read it as an overlap.",
      "On the phone, Make bigger is an icon-only button (with a spoken label for screen readers) because the words do not fit beside 'Add a photo, event or line'.",
-     "The Send button and the Make bigger picture say 'Send to 255 people', not the original 'Send to 243 members'. This follows the new count, but K should confirm it."
+     "The Send button and the Make bigger picture say 'Send to 255 people', not the original 'Send to 243 members'. This follows the new count, but one should confirm it."
     ]
    }
   }

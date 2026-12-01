@@ -48,7 +48,7 @@
     "remaining_concerns": [
      "The checklist line '6 links work' is the flow's fixed wording. The December letter actually has more links than six (renew, Register, the organizer's site, Season dates, Full results, three Club pages, Scholastic, and Minutes once Board business is written). This is the same on every option, so I left it alone.",
      "The main board is at 3389 of 3400, so any later addition needs something trimmed first.",
-     "Work-J's admin sidebar is folded behind an 'Admin sections' button while writing, not drawn open. That is a reasonable reading of 'the admin chrome of Work-J', but K sees the sidebar only as that button.",
+     "Work-J's admin sidebar is folded behind an 'Admin sections' button while writing, not drawn open. That is a reasonable reading of 'the admin chrome of Work-J', but the sidebar only as that button is seen.",
      "Phone 1 cuts off just under the 'Coming up' heading, which is the normal scroll edge. Phone 2 starts mid-letter with '… free to join.', using an ellipsis character (not a dash).",
      "Canvas sticky note text (unchanged): A letter from LCA to its members, and the page where it is made is that letter, open on the screen: the president's note, then five short sections, mostly words and one photo at most. The least design and the most voice of the four; it gives up pictures, layout and anything that fills itself in, so an issue is only as good as what someone writes that month. Open for decision: the send rule (someone marks it ready, with a reminder the day before, otherwise it waits); turn-taking or everyone typing at once; the 1st at 8:00 AM Central; each issue readable on the site; the weekly News by email replaced or both; opens and clicks not tracked."
     ]
@@ -103,7 +103,7 @@
     ],
     "remaining_concerns": [
      "Frame C cuts after Results and hands 4 From the clubs and 5 Scholastic to phone 2. That is allowed by the flow's 'continues' break, but the spec lists them in frame C. Also, phone 2 starts on the Bunkie item, so the 'From the clubs' heading and the Picayune club item do not appear on any email frame; Picayune shows only as a Coming up date row. Part 2 has 2px of room under 3000, so adding them would mean cutting elsewhere.",
-     "Frame E draws a brand bar only, not the full decided header and footer. The caption now says so, but K may want it drawn with the real chrome.",
+     "Frame E draws a brand bar only, not the full decided header and footer. The caption now says so, but one may want it drawn with the real chrome.",
      "The signed-in header shows My LCA without a to-do count. This is consistent with the decided rule that the count shows only when there are to-dos, but it is not shown.",
      "The board has no Held state drawn. The spec asks only for Draft, Ready and Sent, and 'Hold this issue' is present as a button.",
      "Part 2's grey note uses run-in labels (WHAT, BUILT FROM ... on the same line as the text) to fit the height limit. It is a small departure from the stacked labels on the decided boards.",

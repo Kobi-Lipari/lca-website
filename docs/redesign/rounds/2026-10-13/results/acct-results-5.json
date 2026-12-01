@@ -90,7 +90,7 @@
     ],
     "remaining_concerns": [
      "Frame B shows the club header's 'Still accurate' button disabled as 'Answer the report first', because Houma has an open report. The spec's header list names 'Still accurate'. I kept it disabled because it matches the card rule ('a report or suggestion blocks it until answered').",
-     "Work-H-2's monthly email (Mon, Nov 2) still shows Houma's report open, 37 days after it came in and past the 14-day point where it also goes to the admins. This matches Work-G-2 deliberately, so I did not change it, but K may find it odd.",
+     "Work-H-2's monthly email (Mon, Nov 2) still shows Houma's report open, 37 days after it came in and past the 14-day point where it also goes to the admins. This matches Work-G-2 deliberately, so I did not change it, but one may find it odd.",
      "The shared data's Lafayette Open (published, 31 registered, TD named) is not drawn on Lafayette's card. Other boards treat it as a partner event, and partner events never carry a count. The board's grey note says so. The spec only asks for stamps on Houma, Bunkie and Baton Rouge, so this agrees with it.",
      "Bunkie's suggestion text ('The club moved to the Bunkie Public Library') does not appear on Work-H. Only its stamp does, because the opened club drawn is Houma. That is correct for this layout but differs from Work-G, which quotes the suggestion."
     ]
@@ -249,7 +249,7 @@
     "remaining_concerns": [
      "Inset K1's date now differs from the Work-K spec text (Mon, Oct 5, 8:50 AM). It follows Account-M and Work-L-2 (submitted Sat, Oct 3) so the boards agree; the spec line should be corrected to match.",
      "8 of 10 done counts step 10 Publish as done while its status word is 'Last step'. Both the spec and Work-L use this arithmetic, so I left it, but a reader may count only 7 Done tags plus Off.",
-     "The band still says 'Chris Arceneaux, tournament director' as the spec writes it. The frame's corrections warn against giving Chris the tournament_director role, and the lowercase phrase could be read as that role. 'the named director' would be safer if K is sensitive to it.",
+     "The band still says 'Chris Arceneaux, tournament director' as the spec writes it. The frame's corrections warn against giving Chris the tournament_director role, and the lowercase phrase could be read as that role. 'the named director' would be safer if one is sensitive to it.",
      "The sticky right column ends about a third of the way down the 900px form, which leaves empty space beside steps 4 to 10. This is correct for a column pinned at the top of the scroll, and the pin chip says it stays in view, but the pinning is described in words more than shown.",
      "Insets K1 to K3 sit on the part 2 file, not under frame A, because of the 3400 limit. The legend and the kicker both say so.",
      "Canvas sticky note text: 'Work-K · Setup checklist, every step on one page. All ten steps on one form that scrolls in its own container, with the steps rail and live previews pinned beside it. Drawn inside Int-A (My LCA › Events you direct › 2027 Paul Morphy Open › Setup, Back to My LCA). No member price; LCA membership locked for directors, live only on a club event for the region's representative or an admin. Part 2 (Work-K-2): club event submit for review, new event, live event stop, the way in and back. Compare with Work-L (one step at a time).'"

@@ -16,7 +16,7 @@ Written on Friday, October 23, 2026, the day after checkpoint D merged, and revi
    - `test/unit/test-setup.test.ts` takes every row of the brief's switch table whose last cell starts "Phase 0" or "WS" and two digits (lines 29 to 43 and 192 to 196). Run over 1.4, that finds 34 names against the 20 it pins: `homeWeek` drops out and 15 rows join, 14 of them not in `src/lib/features.ts`, and the test also wants WS01's step 2 record to name each. So three of its tests fail in either order of the trim and PR 106; the trim adds two of the 14 and step 2 five more, which still leaves seven. It is changed to hold the 20 names the 1.2 and 1.3 rows gave as a list of its own, the way `test/unit/scopes-edges.test.ts` holds `SWITCHES_AT_THE_MERGE`: each still a row of the brief's table and a switch, with its subset check and its step 2 record check on those 20.
    - 1.4 writes the WS01 deviations bullet as `- WS01:` alone on its line with sub-bullets under it, while twelve WS01 record tests (`test/unit/redesign-status-k3c.test.ts`, step 21 and steps 23 to 32) read the one line that starts `- WS01:` and look for each step's sentence in it. Either the bullet stays on one line or those tests learn to read it with its indented lines.
    - Tailwind reads every file in the repository for class names until step 3's `@source not` lines land, so PR 106's boards and records add rules to the site's stylesheet. No page builds a class name from parts (WS01 step 32 checked), so nothing a visitor sees changes, but the stylesheet grows; measure it on PR 106's preview build.
-3. **Cut `redesign/ws02-navigation` from `main`** after both. If K would rather start now, cut it from `redesign/docs-phase2`, as WS01 started from the docs branch, and rebase when PR 106 merges.
+3. **Cut `redesign/ws02-navigation` from `main`** after both. If one would rather start now, cut it from `redesign/docs-phase2`, as WS01 started from the docs branch, and rebase when PR 106 merges.
 
 The handoff sheet's refresh after checkpoint D is separate work on the docs branch, not a WS02 step.
 
@@ -48,17 +48,17 @@ Twelve decisions go into the record's list beside AC1 to AC23. Seven are section
 
 ### Checkpoints
 
-Each checkpoint is a draft pull request that K merges after a merge-safety review by someone who has not followed the work, as WS01's were. No step migrates anything (WS02's Data model is none), so there is no preview migration to run before a review; if a step finds it needs a table or a column after all, it takes the next free number on its branch (0055 today) and this plan is looked at again. A revert of the merge commit undoes any of them.
+Each checkpoint is a draft pull request that one merges after a merge-safety review by someone who has not followed the work, as WS01's were. No step migrates anything (WS02's Data model is none), so there is no preview migration to run before a review; if a step finds it needs a table or a column after all, it takes the next free number on its branch (0055 today) and this plan is looked at again. A revert of the merge commit undoes any of them.
 
 Turns `newLook` on before any WS02 switch, so each row also says what a visitor gets from the merge once `newLook` is on, and each checkpoint's record section has the same line.
 
-| Checkpoint | Steps | What reaches production while every switch is off | With `newLook` on as well | What K looks at on a throwaway preview |
+| Checkpoint | Steps | What reaches production while every switch is off | With `newLook` on as well | What one looks at on a throwaway preview |
 |---|---|---|---|---|
 | E | 1 to 5 | A smaller stylesheet (the `@source not` lines take out rules no page uses) and `aria-current` on today's header links, which a screen reader hears and nobody sees; no server or worker change | The page's theme-color follows an Appearance pick of Light or Dark, and the banners' focus ring on a gold ground turns navy (step 3); nothing of the new chrome, which waits for `newNav` | With `newNav` and `newLook` on: the header at 1024, 1280 and 1440 pixels, squeezed and not; the About menu; Join and Renew; Donate's dialog on a phone, which must reach Stripe in the same tab; today's header below 1024 pixels; dark mode |
 | F | 6 to 8 | Nothing | Nothing: the sized logo is drawn only by the new footer, so today's footer and `/about` keep their file | With `newNav` and `newLook` on: the tablet header and drawer, the phone's app bar, tabs and sheet, the footer and its fold, on a phone and a wide screen |
 | G | 9 to 11 | `GET /api/search`, public, answering only listed, public rows; `deploy-worker.yml` redeploys the daily-emails worker | Nothing | With `siteSearch` and the chrome on: the trigger, ⌘K or Ctrl+K, the panel, `/search` |
 | H | 12 to 16 | `GET /api/me/event-mode` (a person's own events only), `GET /api/live/now` (204 until WS07), six new fields in `GET /api/me` no page reads yet; the worker redeploys | Nothing | With `eventStrip` and the chrome on and a real registration: the strip on desktop and tablet, the event bar and banner on a phone, the support form that "Something wrong? Tell the TD" opens |
-| I | 17 to 19 | Nothing | Nothing | The My LCA menu for several roles; then K decides when `newNav`, `siteSearch` and `eventStrip` go on |
+| I | 17 to 19 | Nothing | Nothing | The My LCA menu for several roles; then one decides when `newNav`, `siteSearch` and `eventStrip` go on |
 
 Step 1 rides in E. If the record of checkpoint D's merge is wanted on `main` sooner, step 1 can go as a pull request of its own first; it changes only the record and its tests.
 
@@ -116,7 +116,7 @@ The manifest's `deviations_from_brief` holds the full text of each, with its ste
 - **Today's chrome under `newLook` loses its browser build.** Once the new chrome draws at every width on a11y-on (step 6), no browser build draws today's header and footer under `newLook`, the state K turns on first. Step 4 keeps a jsdom form of each WS01 check of them that can have one, and lists the rest, which only a browser reads, for the preview of `newLook`.
 - **The signed-in harness leans on how the installed sign-in library keeps a session.** Its own spec fails loudly if a version change breaks it, and it never touches a real sign-in service.
 - **The widest desktop row may not fit.** The phase 0 replan's width budget for 1024 pixels was about 985 pixels for 976 before the squeeze. If Renew with the Live tag does not fit after both squeeze steps, the figures go to K; no section or utility leaves the bar on the plan's own authority.
-- **Phone heuristics.** Telling an open keyboard from a short screen, and high zoom from a small phone, differs by browser; each rule chosen is recorded and tested with a narrowed viewport, and K looks on a real phone.
+- **Phone heuristics.** Telling an open keyboard from a short screen, and high zoom from a small phone, differs by browser; each rule chosen is recorded and tested with a narrowed viewport, and one looks on a real phone.
 - **New endpoints go live before their switches.** Search answers only listed, public rows, cached at the edge for 60 seconds, with no rate limit until WS07's helper; event-mode answers only a person's own events; live-now answers 204. Each checkpoint's section says so.
 - **Polling cost.** The strip polls every 20 seconds through an event day for each involved person with the page open; the window, the ETag and the hidden-tab rule bound it, and step 13 records what a poll costs.
 - **Words the table does not hold.** Event mode's lines for later playing days, earlier check-ins and off days are written in the phase 0 table's patterns, not by K; the record lists each to read on the preview.

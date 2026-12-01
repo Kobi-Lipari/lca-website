@@ -1,6 +1,6 @@
 # Phase 1 design replan: the Tournaments list (canvas page 4) and the Tournament page (canvas page 5)
 
-**For:** K (owner) and the engineer building WS04
+**For:** The engineer building WS04
 **Status:** part 1 (the Tournaments list) decided on October 8, 2026, in two rounds; part 2 (the Tournament page) decided the same day in two rounds, with the family accounts model accepted and Registration (page 6) decided on the same basis (sections 11 and 12). The build starts with WS01.
 **Date:** October 8, 2026
 **Companion:** `REDESIGN_SPEC.md` v1.2. Section 5 of this document holds the WS04 text that replaces parts of the brief. Sections 2 and 8 hold the text that replaces parts of the brief; it is applied as version 1.3 together with the Registration (page 6) decisions, so the Phase 1 brief changes land once. Until then this document wins over WS04, WS05, WS06, WS08, WS12 and WS13 where they disagree.
@@ -43,7 +43,7 @@ The decided boards are on canvas page 4 ("4 · Tournaments list") and copied int
 - **List B** (rows with a sticky month band and the live count) with a full preview sheet.
 - **Map A** (map on top, list sheet below that drags up) with the pin preview rising over the lower half and "‹ Back to map" as the first thing under the thumb. No copy link.
 - **Table A** (Date and Event frozen, swipe for the rest) without the bell column and tag text; partner rows say "Organizer's site ↗".
-- **Calendar A** (month grid over the selected day's agenda) is drawn as the default because it matches the desktop pick; K can swap it for B or C with one word.
+- **Calendar A** (month grid over the selected day's agenda) is drawn as the default because it matches the desktop pick; one can swap it for B or C with one word.
 - **One toolbar on every view, two rows:** Upcoming · Results on the first row; a **Display** dropdown (List · Calendar · Map · Table, a tick on the current one) at the left of the second row, the live count beside it, and a **Filters** button with the applied count ("Filters · 2") at the right, which opens the filter sheet (When, Type, Region with counts, Clear all, "Show 16 events"). No chip row on phones. Search stays in the app bar.
 - **Rows carry no LCA or Partner tag text and no bell.** The navy date block and the status words mark LCA events; partner rows read "Registers on the organizer's site ↗". The bell lives only in the preview's Remind me, which opens the reminders sheet with one week and one day before ticked.
 - **One preview sheet** for all four views: "‹ Back to list" (or map, table, calendar) as a 44px pill at the top left, Close at the top right, the same facts, sections and fees as desktop, See who's registered with minors abbreviated, and the full button row pinned at the bottom.

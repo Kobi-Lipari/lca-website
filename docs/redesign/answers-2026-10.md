@@ -34,7 +34,7 @@ everything else is fine as assumed
 ### Reading notes (not the words)
 
 - Questions 1, 2, 3, 5, 6, 7 and 8 are confirmed as assumed: the rail appears only with a volunteer section; under the rail each entry opens the full room as its page; empty Today is one line and the page opens on You; open-licensed piece glyphs; auto-save under L's finish card with the photo kept 30 days beside the game; the director's table scan lands in both players' My games as private; unlinked games get their own group on My games.
-- Question 4: standing directors' events are listed the moment they are published, with a notification to the LCA admins to review afterwards and never a hold. The president, the admins and the regional representatives may draft tournaments and assign a one-event director. Entry fees above $0 may be set only by LCA admins, club reps, the president and standing directors; a standing director is told how funds are held and reached. Anyone else who tries to set a price above $0 is told, in plain words, that a connected account inside LCA's own Stripe account (Stripe Connect) must be set up first so their money stays separate and reaches them. Rating reports are available for every event; K asks to be convinced if not.
+- Question 4: standing directors' events are listed the moment they are published, with a notification to the LCA admins to review afterwards and never a hold. The president, the admins and the regional representatives may draft tournaments and assign a one-event director. Entry fees above $0 may be set only by LCA admins, club reps, the president and standing directors; a standing director is told how funds are held and reached. Anyone else who tries to set a price above $0 is told, in plain words, that a connected account inside LCA's own Stripe account (Stripe Connect) must be set up first so their money stays separate and reaches them. Rating reports are available for every event; one asks to be convinced if not.
 
 ## K on the two decided boards (Mon, Oct 19, evening, verbatim)
 
@@ -68,7 +68,7 @@ I am heading to bed, it seems there is good progress here and since you said we 
 
 merge overnight, no one will check it before I can review at 7am I am sure.
 
-(Reading: build slices 25 to 32 overnight; after 32, run the merge-safety review and merge checkpoint D, PR 108; K reviews the live site at 7:00 AM.)
+(Reading: build slices 25 to 32 overnight; after 32, run the merge-safety review and merge checkpoint D, PR 108; the live site at 7 is reviewed:00 AM.)
 
 ## K, for the very end of the project (Wed, Oct 21, verbatim)
 
