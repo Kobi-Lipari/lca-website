@@ -29,6 +29,7 @@
     "/api/workspace/region"
   ],
   "exports": {
+    "ApiClubDirectoryItem": "clubs",
     "ApiClubListing": "clubs",
     "ApiClubPlace": "clubs",
     "ApiEmailChoices": "membership",
@@ -56,6 +57,7 @@
     "getClubLink": "clubs",
     "getClubPage": "clubs",
     "getClubReply": "clubs",
+    "getClubsFromOrigin": "clubs",
     "getEmailChoices": "membership",
     "getLastNewsletters": "admin",
     "getMediaManager": "admin",

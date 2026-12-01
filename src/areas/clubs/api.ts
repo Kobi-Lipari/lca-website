@@ -17,6 +17,7 @@ import type {
   ClubReportActionRequest, ClubReportActionResponse, ClubSuggestionRequest, ClubSuggestionResponse, OpenSuggestion,
   ClubRequest, ClubRequestHandledResponse, ClubRequestResponse,
   RepDecisionRequest, RepDecisionResponse, RepRequest, RepRequestResponse, RepRequestRow,
+  ClubDirectoryItem,
 } from '@domain/contracts'
 
 export interface ApiClubDetail {
@@ -74,8 +75,29 @@ export interface ApiClubListItem {
   longitude?: number | null
 }
 
+/**
+ * One club of GET /api/clubs while CLUB_PAGES_ON is set on the server (WS09
+ * step 32): today's fields and the directory's after them. No call reads it
+ * yet: getClubs() keeps today's type, ApiClubListItem, so every caller of
+ * the list reads today's fields alone and the directory's keys pass them by.
+ */
+export type ApiClubDirectoryItem = ClubDirectoryItem
+
 export async function getClubs(): Promise<ApiClubListItem[]> {
   const response = await fetch('/api/clubs')
+  const data = await handleResponse<{ clubs: ApiClubListItem[] }>(response)
+  return data.clubs
+}
+
+/**
+ * The same list as getClubs(), asked by the Clubs page that chooses between
+ * the directory and today's page, with this site's origin alone as the
+ * referrer: the page's address can hold a ZIP code (near=), which the call
+ * then never carries on. Every other caller asks through getClubs(), as it
+ * always has.
+ */
+export async function getClubsFromOrigin(): Promise<ApiClubListItem[]> {
+  const response = await fetch('/api/clubs', { referrerPolicy: 'strict-origin' })
   const data = await handleResponse<{ clubs: ApiClubListItem[] }>(response)
   return data.clubs
 }
