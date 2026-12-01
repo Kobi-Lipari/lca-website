@@ -95,7 +95,8 @@ describe('REDESIGN_STATUS.md, step 25: the AC2 row', () => {
     expect(row).toContain('every `text-lca-gold` (135 in 43 TSX files) and rewrote the 82 on a light ground, 2 of them in commented-out code')
     expect(row).toContain('moved the 34 gold hex text classes in 20 files')
     expect(gold.length - since.length + 82).toBe(135)
-  })
+    // It reads every page file of the tree, which takes more than the default 5 seconds on a loaded runner.
+  }, 30000)
 })
 
 describe('REDESIGN_STATUS.md, step 25: the step block', () => {
