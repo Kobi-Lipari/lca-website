@@ -1,0 +1,96 @@
+[WebServer] ▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+[WebServer] 
+[WebServer] 
+
+[WebServer] ▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.
+[WebServer] 
+[WebServer] 
+
+
+Running 6 tests using 2 workers
+
+[1/6] [a11y-on] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, signed-out
+[2/6] [a11y-off] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, signed-out
+[a11y-off] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, signed-out
+a11y-off signed-out
+{"window":1024,"rootFont":"24px","scrollWidth":1024,"clientWidth":1024,"headerScroll":1024,"past":[],"widest":{"words":"Open menu","right":988}}
+{"window":1040,"rootFont":"24px","scrollWidth":1040,"clientWidth":1040,"headerScroll":1040,"past":[],"widest":{"words":"Open menu","right":1004}}
+{"window":1060,"rootFont":"24px","scrollWidth":1060,"clientWidth":1060,"headerScroll":1060,"past":[],"widest":{"words":"Open menu","right":1024}}
+{"window":1080,"rootFont":"24px","scrollWidth":1080,"clientWidth":1080,"headerScroll":1080,"past":[],"widest":{"words":"Open menu","right":1044}}
+{"window":1098,"rootFont":"24px","scrollWidth":1098,"clientWidth":1098,"headerScroll":1098,"past":[],"widest":{"words":"Open menu","right":1062}}
+{"window":1100,"rootFont":"24px","scrollWidth":1100,"clientWidth":1100,"headerScroll":1100,"past":[],"widest":{"words":"Open menu","right":1064}}
+{"window":1113,"rootFont":"24px","scrollWidth":1113,"clientWidth":1113,"headerScroll":1113,"past":[],"widest":{"words":"Open menu","right":1077}}
+{"window":1140,"rootFont":"24px","scrollWidth":1140,"clientWidth":1140,"headerScroll":1140,"past":[],"widest":{"words":"Open menu","right":1104}}
+{"window":1160,"rootFont":"24px","scrollWidth":1160,"clientWidth":1160,"headerScroll":1160,"past":[],"widest":{"words":"Open menu","right":1124}}
+{"window":1200,"rootFont":"24px","scrollWidth":1200,"clientWidth":1200,"headerScroll":1200,"past":[],"widest":{"words":"Open menu","right":1164}}
+
+[3/6] [a11y-off] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, active-member
+[a11y-on] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, signed-out
+a11y-on signed-out
+{"window":1024,"rootFont":"24px","scrollWidth":1024,"clientWidth":1024,"headerScroll":1024,"past":[],"widest":{"words":"Join LCA","right":988}}
+{"window":1040,"rootFont":"24px","scrollWidth":1040,"clientWidth":1040,"headerScroll":1040,"past":[],"widest":{"words":"Join LCA","right":1004}}
+{"window":1060,"rootFont":"24px","scrollWidth":1060,"clientWidth":1060,"headerScroll":1060,"past":[],"widest":{"words":"Join LCA","right":1024}}
+{"window":1080,"rootFont":"24px","scrollWidth":1080,"clientWidth":1080,"headerScroll":1080,"past":[],"widest":{"words":"Join LCA","right":1044}}
+{"window":1098,"rootFont":"24px","scrollWidth":1098,"clientWidth":1098,"headerScroll":1098,"past":[],"widest":{"words":"Join LCA","right":1062}}
+{"window":1100,"rootFont":"24px","scrollWidth":1100,"clientWidth":1100,"headerScroll":1100,"past":[],"widest":{"words":"Join LCA","right":1064}}
+{"window":1113,"rootFont":"24px","scrollWidth":1113,"clientWidth":1113,"headerScroll":1113,"past":[],"widest":{"words":"Join LCA","right":1077}}
+{"window":1140,"rootFont":"24px","scrollWidth":1140,"clientWidth":1140,"headerScroll":1140,"past":[],"widest":{"words":"Join LCA","right":1104}}
+{"window":1160,"rootFont":"24px","scrollWidth":1160,"clientWidth":1160,"headerScroll":1160,"past":[],"widest":{"words":"Join LCA","right":1124}}
+{"window":1200,"rootFont":"24px","scrollWidth":1200,"clientWidth":1200,"headerScroll":1200,"past":[],"widest":{"words":"Join LCA","right":1164}}
+
+[4/6] [a11y-on] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, active-member
+[a11y-off] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, active-member
+a11y-off active-member
+{"window":1024,"rootFont":"24px","scrollWidth":1024,"clientWidth":1024,"headerScroll":1024,"past":[],"widest":{"words":"Open menu","right":988}}
+{"window":1040,"rootFont":"24px","scrollWidth":1040,"clientWidth":1040,"headerScroll":1040,"past":[],"widest":{"words":"Open menu","right":1004}}
+{"window":1060,"rootFont":"24px","scrollWidth":1060,"clientWidth":1060,"headerScroll":1060,"past":[],"widest":{"words":"Open menu","right":1024}}
+{"window":1080,"rootFont":"24px","scrollWidth":1080,"clientWidth":1080,"headerScroll":1080,"past":[],"widest":{"words":"Open menu","right":1044}}
+{"window":1098,"rootFont":"24px","scrollWidth":1098,"clientWidth":1098,"headerScroll":1098,"past":[],"widest":{"words":"Open menu","right":1062}}
+{"window":1100,"rootFont":"24px","scrollWidth":1100,"clientWidth":1100,"headerScroll":1100,"past":[],"widest":{"words":"Open menu","right":1064}}
+{"window":1113,"rootFont":"24px","scrollWidth":1113,"clientWidth":1113,"headerScroll":1113,"past":[],"widest":{"words":"Open menu","right":1077}}
+{"window":1140,"rootFont":"24px","scrollWidth":1140,"clientWidth":1140,"headerScroll":1140,"past":[],"widest":{"words":"Open menu","right":1104}}
+{"window":1160,"rootFont":"24px","scrollWidth":1160,"clientWidth":1160,"headerScroll":1160,"past":[],"widest":{"words":"Open menu","right":1124}}
+{"window":1200,"rootFont":"24px","scrollWidth":1200,"clientWidth":1200,"headerScroll":1200,"past":[],"widest":{"words":"Open menu","right":1164}}
+
+[5/6] [a11y-off] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, admin
+[a11y-on] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, active-member
+a11y-on active-member
+{"window":1024,"rootFont":"24px","scrollWidth":1024,"clientWidth":1024,"headerScroll":1024,"past":[],"widest":{"words":"My LCA","right":988}}
+{"window":1040,"rootFont":"24px","scrollWidth":1040,"clientWidth":1040,"headerScroll":1040,"past":[],"widest":{"words":"My LCA","right":1004}}
+{"window":1060,"rootFont":"24px","scrollWidth":1060,"clientWidth":1060,"headerScroll":1060,"past":[],"widest":{"words":"My LCA","right":1024}}
+{"window":1080,"rootFont":"24px","scrollWidth":1080,"clientWidth":1080,"headerScroll":1080,"past":[],"widest":{"words":"My LCA","right":1044}}
+{"window":1098,"rootFont":"24px","scrollWidth":1098,"clientWidth":1098,"headerScroll":1098,"past":[],"widest":{"words":"My LCA","right":1062}}
+{"window":1100,"rootFont":"24px","scrollWidth":1100,"clientWidth":1100,"headerScroll":1100,"past":[],"widest":{"words":"My LCA","right":1064}}
+{"window":1113,"rootFont":"24px","scrollWidth":1113,"clientWidth":1113,"headerScroll":1113,"past":[],"widest":{"words":"My LCA","right":1077}}
+{"window":1140,"rootFont":"24px","scrollWidth":1140,"clientWidth":1140,"headerScroll":1140,"past":[],"widest":{"words":"My LCA","right":1104}}
+{"window":1160,"rootFont":"24px","scrollWidth":1160,"clientWidth":1160,"headerScroll":1160,"past":[],"widest":{"words":"My LCA","right":1124}}
+{"window":1200,"rootFont":"24px","scrollWidth":1200,"clientWidth":1200,"headerScroll":1200,"past":[],"widest":{"words":"My LCA","right":1164}}
+
+[6/6] [a11y-on] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, admin
+[a11y-off] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, admin
+a11y-off admin
+{"window":1024,"rootFont":"24px","scrollWidth":1024,"clientWidth":1024,"headerScroll":1024,"past":[],"widest":{"words":"Open menu","right":988}}
+{"window":1040,"rootFont":"24px","scrollWidth":1040,"clientWidth":1040,"headerScroll":1040,"past":[],"widest":{"words":"Open menu","right":1004}}
+{"window":1060,"rootFont":"24px","scrollWidth":1060,"clientWidth":1060,"headerScroll":1060,"past":[],"widest":{"words":"Open menu","right":1024}}
+{"window":1080,"rootFont":"24px","scrollWidth":1080,"clientWidth":1080,"headerScroll":1080,"past":[],"widest":{"words":"Open menu","right":1044}}
+{"window":1098,"rootFont":"24px","scrollWidth":1098,"clientWidth":1098,"headerScroll":1098,"past":[],"widest":{"words":"Open menu","right":1062}}
+{"window":1100,"rootFont":"24px","scrollWidth":1100,"clientWidth":1100,"headerScroll":1100,"past":[],"widest":{"words":"Open menu","right":1064}}
+{"window":1113,"rootFont":"24px","scrollWidth":1113,"clientWidth":1113,"headerScroll":1113,"past":[],"widest":{"words":"Open menu","right":1077}}
+{"window":1140,"rootFont":"24px","scrollWidth":1140,"clientWidth":1140,"headerScroll":1140,"past":[],"widest":{"words":"Open menu","right":1104}}
+{"window":1160,"rootFont":"24px","scrollWidth":1160,"clientWidth":1160,"headerScroll":1160,"past":[],"widest":{"words":"Open menu","right":1124}}
+{"window":1200,"rootFont":"24px","scrollWidth":1200,"clientWidth":1200,"headerScroll":1200,"past":[],"widest":{"words":"Open menu","right":1164}}
+
+[a11y-on] › test/a11y/zz-probe-header.spec.ts:10:3 › probe: header at 24 pixels, admin
+a11y-on admin
+{"window":1024,"rootFont":"24px","scrollWidth":1024,"clientWidth":1024,"headerScroll":1024,"past":[],"widest":{"words":"My LCA","right":988}}
+{"window":1040,"rootFont":"24px","scrollWidth":1040,"clientWidth":1040,"headerScroll":1040,"past":[],"widest":{"words":"My LCA","right":1004}}
+{"window":1060,"rootFont":"24px","scrollWidth":1060,"clientWidth":1060,"headerScroll":1060,"past":[],"widest":{"words":"My LCA","right":1024}}
+{"window":1080,"rootFont":"24px","scrollWidth":1080,"clientWidth":1080,"headerScroll":1080,"past":[],"widest":{"words":"My LCA","right":1044}}
+{"window":1098,"rootFont":"24px","scrollWidth":1098,"clientWidth":1098,"headerScroll":1098,"past":[],"widest":{"words":"My LCA","right":1062}}
+{"window":1100,"rootFont":"24px","scrollWidth":1100,"clientWidth":1100,"headerScroll":1100,"past":[],"widest":{"words":"My LCA","right":1064}}
+{"window":1113,"rootFont":"24px","scrollWidth":1113,"clientWidth":1113,"headerScroll":1113,"past":[],"widest":{"words":"My LCA","right":1077}}
+{"window":1140,"rootFont":"24px","scrollWidth":1140,"clientWidth":1140,"headerScroll":1140,"past":[],"widest":{"words":"My LCA","right":1104}}
+{"window":1160,"rootFont":"24px","scrollWidth":1160,"clientWidth":1160,"headerScroll":1160,"past":[],"widest":{"words":"My LCA","right":1124}}
+{"window":1200,"rootFont":"24px","scrollWidth":1200,"clientWidth":1200,"headerScroll":1200,"past":[],"widest":{"words":"My LCA","right":1164}}
+
+  6 passed (29.6s)
