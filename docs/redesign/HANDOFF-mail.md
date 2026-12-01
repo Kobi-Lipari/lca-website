@@ -31,6 +31,7 @@ As of Tuesday, December 1, 2026, about 3:45 PM CST.
 1. **Merge 168, then 165 (and close 167).** Each on its own merge word, each checked again on `main`. Then the three probes after the deployment, and a watch on the first timed send. No merge near a scheduled send.
 2. **Part 2, stage 2** of `ws16-sending-next.md`: the "Club tournament announcement" kind and "Ask LCA to announce this", planned with the clubs stream.
 3. **The small mail change:**
+   - a longer wait for the page test that reads again every three seconds (check first whether it was done);
    - a fixed clock for the two signing cases in `test/integration/ses-path-edges.test.ts`;
    - answers that keep their words on the live domain where the site now answers 502, with a log line for Amazon's refusal (first learn whether a 503 is replaced too, and tell the clubs stream); the brackets round an address hidden in Amazon's refusal words are lost, mend that with it;
    - beside `classify` in `functions/utils/mail/outcome.ts`, a function that says whether a failed send is a verdict on the address (tell the clubs stream its name and shape before building; a refusal in the 400s is not always about the address); settle with it whether a 503 after Amazon accepted a message could send a reminder twice;
