@@ -108,6 +108,7 @@ Nothing here is urgent, and each stays as today with the switches on or off unti
 - The browser part of a full check can die whole with the local server's "Network connection lost": run that part once more on the unchanged tree, and say so.
 - Some cases fail only under a full run's load and pass alone (listed in `HANDOFF-mail.md`). Run the file alone three times before calling it a fault.
 - `wrangler pages deployment list`, Cloudflare's bot comments on pull requests and a local server's start-up table print an account value inside a dashboard address: never copy it anywhere.
+- On Tuesday, December 1, 2026, writing pull request 158's text through `gh api` from a cloud machine added a tool's footer line at its end, and a second write without it put it back. It breaks K's first rule. Until a way is found to write a text without it, write each pull request's text as few times as possible, read it back after each write, and ask K to delete the footer's two last lines in GitHub's own editor. 158's text has one now.
 
 ## Security, for this stream
 
