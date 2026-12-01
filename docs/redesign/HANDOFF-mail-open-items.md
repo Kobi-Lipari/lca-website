@@ -15,10 +15,10 @@ Keep this list alive. The words on Saturday, November 28, 2026, when a thing K h
 7. **The capacity list's order** (`HANDOFF-mail.md`, "Older items").
 8. **The scope of the "USCF" wording change:** only the event tools, or every label.
 9. **The day of December 2026's board meeting.**
-10. **The domain's registration:** K asked on Friday, November 13, 2026 how to move it from the old registrar. Whether that was done or is still wanted is not known. The name servers are already Cloudflare's.
+10. **The domain's registration:** Asked on Friday, November 13, 2026 how to move it from the old registrar. Whether that was done or is still wanted is not known. The name servers are already Cloudflare's.
 11. **Pull request 155's six choices** were built as recommended and are not written down as standing. Read them in that pull request's text; treat them as standing unless K objects, and record that when K confirms.
 12. **Old branches.** About 22 `safety/` branches and three preview branches (`preview-switches`, `preview-newsletter-page`, `preview-new-look`) remain; none is ever merged. Only K can delete them, on GitHub's branches page.
-13. **To tell K once:** a person who holds the Media manager seat and opens Group email while the seat is being read sees a loading line, where before the page sent that person back to Admin. And K was asked to see, on the live site as an LCA admin, that loading an Admin address directly opens that page.
+13. **To say once:** a person who holds the Media manager seat and opens Group email while the seat is being read sees a loading line, where before the page sent that person back to Admin. And K was asked to see, on the live site as an LCA admin, that loading an Admin address directly opens that page.
 14. **The test that pins the record's own wording:** The choice was never given (decisions 73 and 75). Every change now writes a record test, which in practice restored it. Raise it only if K asks.
 
 ## Offered to K, neither taken nor refused: raise only if K asks
@@ -34,7 +34,7 @@ Keep this list alive. The words on Saturday, November 28, 2026, when a thing K h
 ## Faults known and not mended
 
 **The Newsletter page.** Read the "Follow-ups" lines of the page's blocks in `REDESIGN_STATUS.md` on `main` and the "left" list in pull request 137's text before touching the page; this is the short form.
-- When the bar's status line shows words, or the line about a sign-in that ended, the bar or the head grows about 30 pixels and covers the foot of the letter (the letter's first height is the window less 428, `LetterEditor.tsx` 149). K chose to leave it until after the meeting of Thursday, November 19, 2026. Offered: keep one line's room above the bar. The count card and sending later both touch this foot.
+- When the bar's status line shows words, or the line about a sign-in that ended, the bar or the head grows about 30 pixels and covers the foot of the letter (the letter's first height is the window less 428, `LetterEditor.tsx` 149). Chose to leave it until after the meeting of Thursday, November 19, 2026. Offered: keep one line's room above the bar. The count card and sending later both touch this foot.
 - Two small mends K agreed would each be a change of their own after that meeting (decision 76): edges in forced colours on the page's older buttons (Help, "See the email", "Add the link"), and the bar's two fixed label sizes.
 - "See the email" runs past its button at 24 pixels of text on a 390 pixel phone.
 - The Heading button looks pressed when the page first rests in a heading; the status line makes buttons jump; step 2 changes width while sending; step 3's words name the mail service.
@@ -52,16 +52,16 @@ Keep this list alive. The words on Saturday, November 28, 2026, when a thing K h
 
 The numbered rules are in `HANDOFF.md`, "Standing rules". Later ones, not written there:
 
-- **Standing rule 11 has moved.** A send nobody widens goes to active members only; the person sending may widen one send to past members and typed addresses (decisions 85 and 86). K: "Include the account but never a member people too because they were past members on other systems."
-- **Words in Help and in a tutorial** (decision 78). K: "change all this text in the tutorial things to be straight forward and helpful for practical first time use. there should be no "we" reffered to." A card does not say where a thing is when it already points at it. And: "never make references to how the pages are built or may change in the back end. only keep their practical experience in mind with no fluff or distracting info that is not pertinant to their use." Put this in every brief that adds words, and have the last read check it.
-- **Words on a button** are short and plain and never make a person think something happens that does not. K asked that "Send to N people" be changed so as to "not scare people into thinking it just immediately sends".
+- **Standing rule 11 has moved.** A send nobody widens goes to active members only; the person sending may widen one send to past members and typed addresses (decisions 85 and 86). The answer: "Include the account but never a member people too because they were past members on other systems."
+- **Words in Help and in a tutorial** (decision 78). The answer: "change all this text in the tutorial things to be straight forward and helpful for practical first time use. there should be no "we" reffered to." A card does not say where a thing is when it already points at it. And: "never make references to how the pages are built or may change in the back end. only keep their practical experience in mind with no fluff or distracting info that is not pertinant to their use." Put this in every brief that adds words, and have the last read check it.
+- **Words on a button** are short and plain and never make a person think something happens that does not. Asked that "Send to N people" be changed so as to "not scare people into thinking it just immediately sends".
 - **The shape of Help differs by page.** The Newsletter page has small question marks by each part because its Help was large; simple forms have one Help button; some pages open Help once. Ask K which shape a new page gets.
-- **After a bad deployment K mends forward.** K: "i would rather just not roll back and continue development and allow the issue to be fixed with those iterations". Offer a rollback only with its reason, as a numbered choice.
+- **After a bad deployment K mends forward.** The answer: "i would rather just not roll back and continue development and allow the issue to be fixed with those iterations". Offer a rollback only with its reason, as a numbered choice.
 - **For any key or setting K must change,** give the exact path in that dashboard, step by step. Never ask K to paste a secret.
-- **Honest dates, not promises.** K: "i want something to show them this week big instead of always giving weak promises".
-- **While blocked on something only K can do, stop work that leads nowhere.** K: "Pause unproductive work if you need it. I'll prompt you when I do it."
-- **Build once.** What goes live now is also the final version, one codebase behind switches. K: "i hope we dont need to redo much work." Say, for any choice, what a later workstream keeps.
-- **A fix for one mail app changes only what is broken there.** K: "as long as it only changes stuff that is broken, i love the links as where they work".
+- **Honest dates, not promises.** The answer: "i want something to show them this week big instead of always giving weak promises".
+- **While blocked on something only K can do, stop work that leads nowhere.** The answer: "Pause unproductive work if you need it. I'll prompt you when I do it."
+- **Build once.** What goes live now is also the final version, one codebase behind switches. The answer: "i hope we dont need to redo much work." Say, for any choice, what a later workstream keeps.
+- **A fix for one mail app changes only what is broken there.** The answer: "as long as it only changes stuff that is broken, i love the links as where they work".
 - **The newsletter's guardrails:** its subject names the newsletter and is no sales line; member news comes first; it never sells membership to people whose membership ended. A renewal pitch to past members is its own email.
 - **If K merges by hand** while the lead is away, blocks of the record on `main` can be lost in a conflict (about 620 lines were on Thursday, November 19, 2026). Run the record tests on `main` afterwards and restore any lost block from the branch's tree. Before the lead may be away, leave K the merges in order, with what to do on a conflict.
 

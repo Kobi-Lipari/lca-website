@@ -1,6 +1,6 @@
 # Letting clubs use the newsletter's page
 
-Tuesday, November 24, 2026. K asked whether clubs could use the newsletter's page (/admin/newsletter) for their advertisements, with templates for that, and whether the page could replace Group email.
+Tuesday, November 24, 2026. Asked whether clubs could use the newsletter's page (/admin/newsletter) for their advertisements, with templates for that, and whether the page could replace Group email.
 
 One fact first. Today no club representative or regional representative can send member mail from Group email, which lets in only LCA admins, the president and the media manager. The one thing they can send is "Email all entrants" on an event they manage, which is about that event's players and stays where it is. Club lists, sending by region and a daily cap for clubs are not built yet. Decision 13 left them for later because who is on a club's list has to be decided first. So every option below builds clubs' sending for the first time. Nothing existing gets moved.
 

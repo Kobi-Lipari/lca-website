@@ -1,6 +1,6 @@
 # The newsletter, rounds 1 to 7 (Tuesday, November 10 and Wednesday, November 11, 2026)
 
-Three rounds on one day for LCA's monthly newsletter. Rounds 1 and 2 are on canvas page "18 · Newsletter"; round 3, ten options for the president, is on page "19 · Newsletter options for the president" (canvas version 25). Round 1 drew four fuller directions (canvas version 23). Round 2 drew the simple version K then asked for, with a board of the picks (canvas version 24). K picked on Tue, Nov 10, 2026: the simple version first; the page reads left to right as Your picks, Newsletter-E and its part 2, then round 1's A to D as ideas for later.
+Three rounds on one day for LCA's monthly newsletter. Rounds 1 and 2 are on canvas page "18 · Newsletter"; round 3, ten options for the president, is on page "19 · Newsletter options for the president" (canvas version 25). Round 1 drew four fuller directions (canvas version 23). Round 2 drew the simple version K then asked for, with a board of the picks (canvas version 24). Picked on Tue, Nov 10, 2026: the simple version first; the page reads left to right as Your picks, Newsletter-E and its part 2, then round 1's A to D as ideas for later.
 
 - `feedback.md`: The words, verbatim.
 - `newsletter-specs.json`: what every designer was given. `fb` is the words and how they were read, `flow` is what the four options share (the moment drawn, the five frames, the managing facts, the email's footer, the sample issue, the checked weekdays, the open questions), and `boards` holds each option's spec.
@@ -46,7 +46,7 @@ The options differ on purpose on the send rule. A, B and D go out on the day onl
 ## Fixed before publishing
 
 After the boards were drawn and reviewed, one fix pass ran on all eight, each fix checked by a second designer:
-- The postal address came out everywhere: the dashed slot in every email footer, the "Mailing address" row in every Settings panel, and every note about one. K decided that day that no email carries one. The specs in `newsletter-specs.json` were written before that and still describe the slot.
+- The postal address came out everywhere: the dashed slot in every email footer, the "Mailing address" row in every Settings panel, and every note about one. Decided that day that no email carries one. The specs in `newsletter-specs.json` were written before that and still describe the slot.
 - Option D's boards show chess piece figures, not lettered discs, as asked of the scanner boards on Mon, Oct 19, 2026. They are the solid chess characters, drawn white with a navy outline for White.
 - "Unsubscribed" is one whole word in every report, and a checklist's link count is true or reads "Every link works".
 
@@ -84,7 +84,7 @@ Drawn this way unless a decision says otherwise: one person writes at a time and
 
 ## Round 3: ten options for the president
 
-K asked for the message preview to be easy to see on the page ("a mini thing on the side on desktop", and something to press on a phone), and for "refined images of options for how the page and sending templates (what the receipients see) for the president to pick", about five of each, which K cuts to three before sending them on Wednesday, November 11, 2026.
+Asked for the message preview to be easy to see on the page ("a mini thing on the side on desktop", and something to press on a phone), and for "refined images of options for how the page and sending templates (what the receipients see) for the president to pick", about five of each, which K cuts to three before sending them on Wednesday, November 11, 2026.
 
 The ten are presentation boards: one option each, a label strip with the option's name and one plain sentence, and no working notes. `newsletter3-specs.json` holds what the designers were given, and `results/newsletter3-page-results.json` and `results/newsletter3-email-results.json` hold the draw, the review and the side-by-side check of each set.
 
@@ -102,7 +102,7 @@ The ten are presentation boards: one option each, a label strip with the option'
 4. The bulletin: a classic masthead between rules.
 5. The big month: the month in huge letters on dark blue, with a list of what is inside.
 
-No option shows a sender address: K decides the addresses together, from the address map, before any is fixed.
+No option shows a sender address: Decides the addresses together, from the address map, before any is fixed.
 
 **The lead's suggestion for the three of each.** Pages 1, 2 and 4: 1 is the safest for a first-time sender, 2 answers "easy to see" best, and 4 is the most striking; 3 competes with 1 and adds clicks, and 5 has the smallest preview. Emails 1, 3 and 4: one that looks like the site, one modern, one traditional; 5 is close to 1, and the plain look of 2 stays available anyway as the "Plain" top under More options.
 
@@ -110,7 +110,7 @@ No option shows a sender address: K decides the addresses together, from the add
 
 ## Round 4: The six, revised to the notes
 
-K kept page options 2, 4 and 5 and email options 1, 4 and 5 (the lead had suggested pages 1, 2 and 4 and emails 1, 3 and 4), and gave four notes. The six boards were revised in place; `newsletter3-specs.json` now carries the `revision`, and `results/newsletter4-page-results.json` and `results/newsletter4-email-results.json` the revision, review and side-by-side check. Canvas version 26: on page 19 the kept six come first in each row, and the four not kept sit further right.
+Kept page options 2, 4 and 5 and email options 1, 4 and 5 (the lead had suggested pages 1, 2 and 4 and emails 1, 3 and 4), and gave four notes. The six boards were revised in place; `newsletter3-specs.json` now carries the `revision`, and `results/newsletter4-page-results.json` and `results/newsletter4-email-results.json` the revision, review and side-by-side check. Canvas version 26: on page 19 the kept six come first in each row, and the four not kept sit further right.
 
 1. **The header's small text.** "LCA NEWSLETTER" above the month is 17 px on a computer and 15 px on a phone, bold, in a light gold, on email options 1 and 5; option 4's masthead line is 13.5 px in full navy. The page options' previews follow.
 2. **Starting from something, very apparent.** A wide bar at the top of the writing area, "Start from a template or a past newsletter", opens a chooser: four pinned templates (Monthly newsletter, Tournament announcement, Results and thanks, Short notice) and the last newsletters, each with "Use this". A newsletter can be pinned as a template. If something is already written, the page asks before replacing it and keeps the words in History.
@@ -119,7 +119,7 @@ K kept page options 2, 4 and 5 and email options 1, 4 and 5 (the lead had sugges
 
 The counts are examples. The newsletter goes to accounts with an active membership (Decision 28), about 155; the boards first said 243, the number of addresses on all accounts, and the lead corrected the three kept page boards.
 
-For K to decide, raised by note 4: people added by hand only when they asked to get email from LCA (recommended, as drawn), or anyone.
+To decide, raised by note 4: people added by hand only when they asked to get email from LCA (recommended, as drawn), or anyone.
 
 ## Round 5: tournament send-outs, and choosing the sender
 
@@ -131,13 +131,13 @@ Two more asks from K the same evening: "template trouanment registration send ou
 
 No address is shown for any sender: the address forms are the address map's choices, which K has not decided.
 
-For K to decide, with the lead's recommendation first: a club's tournament send-out goes to every member who gets LCA tournament email, on behalf of the club (or only to that club's own list); and for now LCA admins, the president and the media manager send on behalf of any club (a club's own representative later, for their club only).
+To decide, with the lead's recommendation first: a club's tournament send-out goes to every member who gets LCA tournament email, on behalf of the club (or only to that club's own list); and for now LCA admins, the president and the media manager send on behalf of any club (a club's own representative later, for their club only).
 
 Page option 5's one sentence was changed by the lead: it no longer says the page fits one screen with no scrolling, since the writing area is now at least 520 px tall.
 
 ## Round 6: The choices (Wednesday, November 11, 2026)
 
-K chose (Decisions 36 to 38 in `docs/redesign/ws16-decisions.md`; the words are in `feedback.md`). `newsletter3-specs.json` carries the round as `revision6`, and the page's second pass as `revision6b`; `results/newsletter6-results.json` and `results/newsletter6b-page-results.json` hold the runs. Canvas version 28: on page 19 each row now starts with what is kept, and the rest is marked "not kept".
+Chose (Decisions 36 to 38 in `docs/redesign/ws16-decisions.md`; the words are in `feedback.md`). `newsletter3-specs.json` carries the round as `revision6`, and the page's second pass as `revision6b`; `results/newsletter6-results.json` and `results/newsletter6b-page-results.json` hold the runs. Canvas version 28: on page 19 each row now starts with what is kept, and the rest is marked "not kept".
 
 **The page is option 4, The letter on the desk** (`Newsletter-Page-4`, revised in place), with the four notes:
 
@@ -192,11 +192,11 @@ One more note from K on the page picture (Decision 47; the words are in `feedbac
 
 On `Newsletter-Page-4` the button at the left of the bar at the foot reads "Pick a template to start from", where round 9 had "Start from a template, a past newsletter or blank", which K found wordy and confusing. Its words are 17.5px at weight 600 and the button is 52px tall with a navy border, so it reads as the place to start and stays quieter than the gold Send. The narrower bars and the phone read "Pick a template". A blank letter is still the chooser's first row. The Help picture's first step, the chooser's heading and caption, and the tablet's and phones' words follow.
 
-K asked that the button jiggle a little when the page first opens, so nobody is lost. A board is a still picture, so one small picture, "When the page opens on an empty letter", shows the button mid-wiggle with motion marks. K chose that it wiggles only while the letter is still empty. For the build: once, about a second, a few pixels, never repeated while the page stays open, and for a device that asks for reduced motion no wiggle but a gold ring for a moment.
+Asked that the button jiggle a little when the page first opens, so nobody is lost. A board is a still picture, so one small picture, "When the page opens on an empty letter", shows the button mid-wiggle with motion marks. Chose that it wiggles only while the letter is still empty. For the build: once, about a second, a few pixels, never repeated while the page stays open, and for a device that asks for reduced motion no wiggle but a gold ring for a moment.
 
 The board is 5500 tall (5350 before), so the two rows under it on canvas page 19 moved down by 150. The president's two page pictures were made again.
 
-## Round 12: three ways to lay out the top of the page, for K to pick (Wednesday, November 11, 2026)
+## Round 12: three ways to lay out the top of the page, to pick (Wednesday, November 11, 2026)
 
 The note after round 11 (The words are in `feedback.md`): "1 Write it" takes space where it is and the 1 belongs on the button that picks a template; From and Subject are needlessly wide, and More options or the like could sit at their right; three options to pick from. `newsletter3-specs.json` carries it as `revision12`; `results/newsletter12-results.json` holds the run. Canvas version 33: the three boards sit on page 19 right after `Newsletter-Page-4`, under the title "Three ways to lay out the top of the page · K picks one". `Newsletter-Page-4` itself is not changed in this round.
 
@@ -210,13 +210,13 @@ The pick is applied to `Newsletter-Page-4` (every picture) and to the president'
 
 ## Round 13: the three options as a true desktop screen (Wednesday, November 11, 2026)
 
-K asked to see round 12's three options as they would really appear on a normal desktop (The words are in `feedback.md`). `newsletter3-specs.json` carries it as `revision13`; `results/newsletter13-results.json` holds the run. No board changed: each option was drawn once more as one whole 1920 by 1080 screen, a plain browser window at 100% zoom (a 41px tab strip, a 46px toolbar, a 1920 by 945 viewport and a 48px system bar), built from one shared page so the three differ only in the writing column. The pictures are not kept in the repository.
+Asked to see round 12's three options as they would really appear on a normal desktop (The words are in `feedback.md`). `newsletter3-specs.json` carries it as `revision13`; `results/newsletter13-results.json` holds the run. No board changed: each option was drawn once more as one whole 1920 by 1080 screen, a plain browser window at 100% zoom (a 41px tab strip, a 46px toolbar, a 1920 by 945 viewport and a 48px system bar), built from one shared page so the three differ only in the writing column. The pictures are not kept in the repository.
 
 What the true size shows: a real window is shorter than a board's frame, so the letter's sheet shows 531px in option A (684px on its board), 485px in B (638px) and 497px in C (650px): twelve, eleven and eleven of the example letter's sixteen lines. The preview phone at the right shrinks to fit. The page sits in a centred column 1200px wide, the kit's page frame, with 360px of margin on each side.
 
 A point for the build of this page: the kit's frame is 1200px with 24px gutters, and the site's built header and Group email use a 1152px box with 1104px of content, which cannot hold the board's 1150px desk. The page's build takes the kit's frame or the desk is redrawn narrower.
 
-## Round 14: K picked option A, with More options at the foot (Wednesday, November 11, 2026)
+## Round 14: Picked option A, with More options at the foot (Wednesday, November 11, 2026)
 
 The pick among round 12's three options (Decision 48; the words are in `feedback.md`): option A, From and Subject on one row, with More options moved to a quiet place at the bottom and the bar at the foot respaced, since K saw a wide gap between steps 1 and 2. `newsletter3-specs.json` carries it as `revision14`; `results/newsletter14-results.json` holds the run. Canvas version 34.
 
@@ -238,9 +238,9 @@ For the page's build: the four controls fit on one line with their full words an
 
 The president's page picture for a computer and the true-size desktop picture were made again.
 
-## Round 16: K approved the page; sending later drawn (Thursday, November 12, 2026)
+## Round 16: Approved the page; sending later drawn (Thursday, November 12, 2026)
 
-K approved the newsletter page as `Newsletter-Page-4` stands after round 15, and asked to be sure a send can be scheduled for a certain day and changed later (Decision 51; the words are in `feedback.md`). The page board did not change in this round. Sending later was decided on Tuesday, November 10, 2026 (decision 26) and lived behind the small arrow on Send, but no picture showed it. `newsletter3-specs.json` carries the round as `revision16`; `results/newsletter16-results.json` holds the run. Canvas version 36.
+Approved the newsletter page as `Newsletter-Page-4` stands after round 15, and asked to be sure a send can be scheduled for a certain day and changed later (Decision 51; the words are in `feedback.md`). The page board did not change in this round. Sending later was decided on Tuesday, November 10, 2026 (decision 26) and lived behind the small arrow on Send, but no picture showed it. `newsletter3-specs.json` carries the round as `revision16`; `results/newsletter16-results.json` holds the run. Canvas version 36.
 
 A companion board, `Newsletter-Page-4-Schedule` ("Sending later", 4200 tall), sits beside the page on canvas page 19, built from the page's own pieces. Its pictures: (1) the small arrow on Send opens "Send now" and "Send later"; (2) Send later is a panel with Day, a calendar, Time and the words "Central time", then "Schedule it" and "Not now"; (3) the page once scheduled: the head line reads "Scheduled for Tue, Dec 1, 2026 at 9:00 AM" with a clock mark, a quiet band says "Scheduled. It sends Tue, Dec 1, 2026 at 9:00 AM Central time.", and step 3 in the bar is a navy-bordered button, "Sends" over "Tue, Dec 1 at 9:00 AM", in Send's own box, so the bar's other controls stay where they were, and the letter can still be written on and tested; (4) that button's arrow opens "Change the day or time", "Send now" and "Do not send it", with who scheduled it and when, and the change panel shows the new day and time with "Save the new time"; (5) on a phone, Send and Send later sit at the foot of the "See the email" sheet, and a scheduled letter shows its time under the month and in a full-width button at the foot.
 

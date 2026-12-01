@@ -19,7 +19,7 @@ Brief 1.4 was cut on Thu, Oct 22 from the decisions K made after 1.3 and sits at
 
 ## Models and the gate
 
-Heavy stages (build, test, review, fix) run on the strongest model at the highest effort; scouts and recorders on the lighter model at high effort (K approved on Tue, Oct 21). The gate before every commit is unchanged: lint with the error count never above 13 and none in a touched file, build, typecheck:functions, check:bundle, test:all, and test:a11y with test/a11y/baseline.json unchanged; every visible change behind newNav, siteSearch, eventStrip or eventStripLive (or the switch 1.4's table names for it), all false.
+Heavy stages (build, test, review, fix) run on the strongest model at the highest effort; scouts and recorders on the lighter model at high effort (Approved on Tue, Oct 21). The gate before every commit is unchanged: lint with the error count never above 13 and none in a touched file, build, typecheck:functions, check:bundle, test:all, and test:a11y with test/a11y/baseline.json unchanged; every visible change behind newNav, siteSearch, eventStrip or eventStripLive (or the switch 1.4's table names for it), all false.
 
 ## Stale tabs after a deploy (Fri, Oct 23; add to WS02 slice 1)
 
@@ -27,7 +27,7 @@ On Thu, Oct 22 the admin tab of /governance/minutes, open since before the check
 
 ## Support in the More menu (Fri, Oct 23, the request)
 
-K asked for the Support entry back in the header's More menu on the live site. It lands as a one-line change on branch fix/more-menu-support from main (src/components/layout/Navbar.tsx, moreLinks: Governance, Membership, Support), with the gate, a pull request and a merge once CI is green. WS02's nav model and its header, menu sheet and drawer must carry Support under More (or wherever brief 1.4's WS02 section places support), and the WS02 branch merges main after the fix lands so its header tests start from the live menu.
+Asked for the Support entry back in the header's More menu on the live site. It lands as a one-line change on branch fix/more-menu-support from main (src/components/layout/Navbar.tsx, moreLinks: Governance, Membership, Support), with the gate, a pull request and a merge once CI is green. WS02's nav model and its header, menu sheet and drawer must carry Support under More (or wherever brief 1.4's WS02 section places support), and the WS02 branch merges main after the fix lands so its header tests start from the live menu.
 
 ## Small correction to carry (Fri, Oct 23)
 
@@ -35,4 +35,4 @@ The comment above the Support entry in src/components/layout/Navbar.tsx (from ma
 
 ## the yes on the stale-tab reload (Fri, Oct 23)
 
-K said yes on Friday, October 23, 2026 to the once-only reload shipping without a switch ("The reload idea sounds good. You can do it."). The next slice's recorder closes the WS02 follow-up and the Q34 item that said the reload waits for the yes (one sentence each, with the date and weekday), and the pull request 110 text drops its "Before the merge: The yes" section in favour of one line saying K agreed on that date. Checkpoint E merges after slice 5 with the merge-safety review only.
+Said yes on Friday, October 23, 2026 to the once-only reload shipping without a switch ("The reload idea sounds good. You can do it."). The next slice's recorder closes the WS02 follow-up and the Q34 item that said the reload waits for the yes (one sentence each, with the date and weekday), and the pull request 110 text drops its "Before the merge: The yes" section in favour of one line saying K agreed on that date. Checkpoint E merges after slice 5 with the merge-safety review only.

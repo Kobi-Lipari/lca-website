@@ -12,7 +12,7 @@ list: members whose membership is active and who have not chosen out. The owner,
 - "stop all work and do this now. do 1 and also allow adding of extra emails to it like the group email page does."
 
 "1" is this offer, put up for decision just before: "Include lapsed members: a tick box on the Send question, such as 'Also send
-to members whose membership ended in the last 12 months'." K did not choose a number of months. So this changes K's
+to members whose membership ended in the last 12 months'." Did not choose a number of months. So this changes K's
 earlier rule that the newsletter is for active members only: the person sending may now widen one send.
 
 ## What to build
@@ -112,7 +112,7 @@ how long ago a membership ended, as built, or a cut-off in months; (2) the new w
 
 The code is right (the last check says so). Four things are left, and then it is done:
 
-1. THE SWITCH SHIPS ON. K asked for this "now", so `mailSendWiden` is `true` in `src/lib/features.ts`, with its
+1. THE SWITCH SHIPS ON. Asked for this "now", so `mailSendWiden` is `true` in `src/lib/features.ts`, with its
    comment made true (on; set it back to hide the two controls; the server's rules stay either way). Every test and
    list that holds it as held off moves to hold it as shipped on, the way `mailPageSend` was moved when the page's
    Send shipped on: `test/unit/features.test.ts`, `test/a11y/builds.spec.ts` (SHIPPED_ON keeps every name it holds

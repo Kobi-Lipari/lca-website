@@ -1,6 +1,6 @@
 # the picks of Monday, October 19, 2026
 
-The record of the picks among the option boards on canvas pages 8, 9 and 13 to 16, and of the answers to the eight questions that followed them. K picked on pages 8, 9 and 13 on Thu, Oct 15, 2026, and on pages 14, 15 and 16 on Mon, Oct 19, 2026. The answers came later on Mon, Oct 19, 2026. Section 7 of `../../DESIGN_REPLAN_phase2.md` holds the full record, with the words beside each decision.
+The record of the picks among the option boards on canvas pages 8, 9 and 13 to 16, and of the answers to the eight questions that followed them. Picked on pages 8, 9 and 13 on Thu, Oct 15, 2026, and on pages 14, 15 and 16 on Mon, Oct 19, 2026. The answers came later on Mon, Oct 19, 2026. Section 7 of `../../DESIGN_REPLAN_phase2.md` holds the full record, with the words beside each decision.
 
 - `feedback.md`: The picks and answers, verbatim.
 
@@ -12,7 +12,7 @@ The boards named here are in `../../canvas/boards`, and the canvas layout is `..
 
 **Page 9 · Club page.** `Club-G` and `Club-G-2` (round 3, the club's own one-page site), which answers question 17. Most blocks on a club's page will sit empty until its club rep fills them in, so the page has to look finished with only the basics, and K offered to enter those. Read with Club-G's author line (the club's own rep keeps the page) and with the fee rule below, the words keep the club rep: question 18's plan to retire `club_rep` does not go ahead, and question 20 is answered for the page (a club keeps a named rep who keeps it).
 
-**Page 13 · Membership & giving.** `Member-E` and `Member-E-2` (benefits first), with Member-F's "What your dues do" section in place of Member-E's "What your dues fund". K did not name `Give-A`, the plain Give page.
+**Page 13 · Membership & giving.** `Member-E` and `Member-E-2` (benefits first), with Member-F's "What your dues do" section in place of Member-E's "What your dues fund". Did not name `Give-A`, the plain Give page.
 
 **Page 14 · My LCA.**
 - Frame: Int-A's single page for a person with no other role, and Int-B's left rail for a person with more than one. Int-C is not used.
@@ -37,7 +37,7 @@ The boards named here are in `../../canvas/boards`, and the canvas layout is `..
 7. Into the tournament: `Scan-Q` and `Scan-Q-2`, with scanning optional and several ways to verify a game.
 8. The printed notation kit: `Scan-S`, with piece images in place of letters.
 
-K asked what "it matches how news lists" meant: Scan-N grouped games by month, newest first, the way the News page's Latest list does. With Scan-O picked, nothing depends on it.
+Asked what "it matches how news lists" meant: Scan-N grouped games by month, newest first, the way the News page's Latest list does. With Scan-O picked, nothing depends on it.
 
 ## Decided as drawn
 
@@ -46,14 +46,14 @@ K asked what "it matches how news lists" meant: Scan-N grouped games by month, n
 ## Redrawn to the words, and why
 
 - Club-G in its bare state, with only the basics and every optional block left out rather than shown empty: K expects most blocks to go unused for a while and wants the page to look good regardless.
-- Member-E with Member-F's "What your dues do" section: K prefers F's section to E's.
-- The My LCA hub, joining Int-A and Int-B: K wants A for a person with no other role and B for a person with more than one.
+- Member-E with Member-F's "What your dues do" section: Prefers F's section to E's.
+- The My LCA hub, joining Int-A and Int-B: Wants A for a person with no other role and B for a person with more than one.
 - Account-D on phones, with an empty Today folded to one line: the card is shown from a phone, and an empty Today should not take the first screen.
 - Account-H with its empty state: most people's Today is empty, so the layout has to work for them too.
 - Work-L without the jump list: it repeats the setup steps sidebar. A long step scrolls inside the middle section instead, so the sidebar stays in view.
-- Scan-E with Scan-D's states: K prefers the look of D's states, and the person signs in first.
-- Scan-H and Scan-S with piece images: K does not want lettered pieces, but flat pieces like the default board on the big chess sites.
-- Scan-L with Scan-M's immediate private save and no Public option: K likes the immediate save, and nobody should be able to open a person's profile and see their games.
+- Scan-E with Scan-D's states: Prefers the look of D's states, and the person signs in first.
+- Scan-H and Scan-S with piece images: Does not want lettered pieces, but flat pieces like the default board on the big chess sites.
+- Scan-L with Scan-M's immediate private save and no Public option: Likes the immediate save, and nobody should be able to open a person's profile and see their games.
 - Scan-O with games outside tournaments: those games must show well too.
 - Scan-Q with scanning optional: scanning a scoresheet is never required, and a game can be verified several ways.
 
@@ -81,7 +81,7 @@ The answers to question 4, each in place of the default the question offered:
 - A standing director's event is listed as soon as it is published. A notification goes to the LCA admins to review it after the fact, and nothing is ever held.
 - The president, the admins and the regional representatives draft tournaments and assign one-event directors. No other officer does.
 - For now only LCA admins, club reps, the president and standing directors may set an entry fee above $0. Anyone else who tries is told in plain words that LCA must first set up an account for them inside LCA's own Stripe account (a connected account, through Stripe Connect), so their money is kept apart from LCA's and reaches them. Standing directors may set fees, and are told the same thing about reaching their money.
-- US Chess rating reports are available for every event. K asks to be told if there is a reason to restrict this.
+- US Chess rating reports are available for every event. Asks to be told if there is a reason to restrict this.
 
 ## Still open, with their defaults
 
@@ -94,7 +94,7 @@ Silence keeps the default.
 
 ## Later on Mon, Oct 19: the two boards, in the words
 
-K looked at Account-Final-Hub and Club-Final-Bare and took the defaults on the affiliate stamp (LCA's number only on listed events and on events run by standing directors, the president, admins and representatives), on a standing director's fees waiting in LCA's account until a connected account exists, and on the regional representative approving a named-rep request with admins as the backstop.
+Looked at Account-Final-Hub and Club-Final-Bare and took the defaults on the affiliate stamp (LCA's number only on listed events and on events run by standing directors, the president, admins and representatives), on a standing director's fees waiting in LCA's account until a connected account exists, and on the regional representative approving a named-rep request with admins as the backstop.
 
 On the club page's contact: "contact emails are to never be shared, this is how we maintain trust with the volunteers. we always use our go between method. in that i mean the regional rep email that manages them. the club itself is free and encouraged to provide their own email for people to contact outside of the lca platform perview, which lessens our reps burden. so, the contact section should go to that email, and then a fall back of the regional rep. then in that email to the regional rep, notify them that they are being contacted because the club has no connected email as of yet. we just direct the emails to the clubs instead of recording them in house like we usually do, its their business, we just make sure that connection exists. everything else looks good."
 

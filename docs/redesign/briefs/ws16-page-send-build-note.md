@@ -682,7 +682,7 @@ Everything else is decided above, each with its reason (A1 to A25).
    - (a) Recommended: not in this change. The tab's plain send keeps working as the way back.
    - (b) In this change.
 
-K also reads THE WORDS list above, every NEW sentence.
+Also reads THE WORDS list above, every NEW sentence.
 
 ================================================================
 WHAT THE MERGE DOES TO PRODUCTION (built switched off), AND THE SWITCH-ON

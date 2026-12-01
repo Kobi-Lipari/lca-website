@@ -181,7 +181,7 @@ The decided boards are on canvas page 5 ("5 · Tournament page") and copied into
 
 ## 7. Family accounts: one player, one profile
 
-K asked whether LCA should force an email per family member at membership payment, or create each child as a profile linked to the family that a parent can act for and the child can claim later. Three approaches were worked through from different angles (the parent who pays, the child who grows up, the volunteers and TDs), weighed against each other, and merged into the model below. The data facts it builds on: children are already `members` rows with `guardian_id`, no login and the parent's email; the Family tier is held by the guardian and copied onto the first three children.
+Asked whether LCA should force an email per family member at membership payment, or create each child as a profile linked to the family that a parent can act for and the child can claim later. Three approaches were worked through from different angles (the parent who pays, the child who grows up, the volunteers and TDs), weighed against each other, and merged into the model below. The data facts it builds on: children are already `members` rows with `guardian_id`, no login and the parent's email; the Family tier is held by the guardian and copied onto the first three children.
 
 ### 7.1 The recommendation, in the terms
 
@@ -465,7 +465,7 @@ Each has a default in bold; silence keeps the default.
 
 ## 12. Registration (canvas page 6), decided
 
-K: "I really like what you did with this, also great thinking on the receipts, make sure that is in there in any payment thing because we have gotten gripes about that in the past. We setup something for this previously … marry the systems as you see fit or make this one overwrite it completely (don't want duplicate receipt emails)."
+The answer: "I really like what you did with this, also great thinking on the receipts, make sure that is in there in any payment thing because we have gotten gripes about that in the past. We setup something for this previously … marry the systems as you see fit or make this one overwrite it completely (don't want duplicate receipt emails)."
 
 **Decisions**
 - **The household checkout is Reg-C with the family model of section 7:** step 1 "Who's playing?" is the picker (section 7.5 as amended in section 11), then Byes and US Chess IDs, then LCA membership (required when the event requires it and anyone lacks one; the optimizer picks the cheapest valid combination), then Check your answers (one line per player at the price paid, one total, no card-fee line, D2), then Stripe Checkout in the same tab, then one confirmation card per player with its own Withdraw link. The guest path (Reg-D) and the waitlist, holds and refunds stand as the brief has them. The Reg-A in-card flow on desktop and the Reg-B one-question sheet on phones are the same engine's other two presentations.

@@ -6,13 +6,13 @@ Written on Thursday, November 12, 2026, for the lead and the builders, and revis
 
 1. Building starts now, on the page's own branch, in the days that opened when checkpoint M merged five days early.
 2. Nothing of it merges into `main` until the switch-on, the cutover, the first newsletter and checkpoint N are done, so none of them moves.
-3. Steps 1 to 5 are built by about Sunday, November 15, 2026 (estimate; range Saturday, November 14 to Tuesday, November 17, 2026). K can have pictures of the real page then.
+3. Steps 1 to 5 are built by about Sunday, November 15, 2026 (estimate; range Saturday, November 14 to Tuesday, November 17, 2026). Can have pictures of the real page then.
 4. Checkpoint P, the page, is ready for the look about Tuesday, November 24, 2026, the day after checkpoint N merges (estimate; range Tuesday, November 24 to Friday, November 27, 2026).
-5. K can switch the page on about Wednesday, November 25, 2026 (estimate; range Tuesday, November 24 to Wednesday, December 2, 2026), in time for December's newsletter.
+5. Can switch the page on about Wednesday, November 25, 2026 (estimate; range Tuesday, November 24 to Wednesday, December 2, 2026), in time for December's newsletter.
 6. Sending later follows as checkpoint Q about Monday, November 30, 2026 (estimate; range Friday, November 27 to Friday, December 4, 2026).
 7. The email takes the navy look, board Newsletter-Email-6 (decision 53), as a second layout beside today's, so no other email changes.
 8. WS09 starts about Thursday, November 26, 2026 (estimate; range Wednesday, November 25 to Monday, November 30, 2026) in place of Tuesday, November 24, 2026: about 2 days later. Checkpoint O keeps its day.
-9. K answered the eight choices of section 7 on Thursday, November 12, 2026 (decision 56): the answers are at the head of that section, and this plan is amended to them. Adding people, each issue's page on the site, and the photo wait as checkpoint R until after checkpoint O.
+9. Answered the eight choices of section 7 on Thursday, November 12, 2026 (decision 56): the answers are at the head of that section, and this plan is amended to them. Adding people, each issue's page on the site, and the photo wait as checkpoint R until after checkpoint O.
 
 ## 1. The slot
 
@@ -52,12 +52,12 @@ The dates below take the switch-on day as Wednesday, November 18, 2026 and check
 
 1. **Thursday, November 12, 2026.** This plan goes to K. Documents only.
 2. **Friday, November 13, 2026.** The small fix of the five rough spots. First and unchanged.
-3. **Friday, November 13 to about Sunday, November 15, 2026.** Page steps 1 to 5, about 23 hours of building (estimate; range 16 to 40). They are done by about Sunday, November 15, 2026 (estimate; range Saturday, November 14 to Tuesday, November 17, 2026; at the late end step 5 is finished after N). K can have a picture of the real navy email about Saturday, November 14, 2026 (estimate; range Friday, November 13 to Monday, November 16, 2026) and pictures of the real page about Sunday, November 15, 2026 (estimate; range Saturday, November 14 to Tuesday, November 17, 2026). K does not need to look that week. What K notes is built before checkpoint P opens.
+3. **Friday, November 13 to about Sunday, November 15, 2026.** Page steps 1 to 5, about 23 hours of building (estimate; range 16 to 40). They are done by about Sunday, November 15, 2026 (estimate; range Saturday, November 14 to Tuesday, November 17, 2026; at the late end step 5 is finished after N). Can have a picture of the real navy email about Saturday, November 14, 2026 (estimate; range Friday, November 13 to Monday, November 16, 2026) and pictures of the real page about Sunday, November 15, 2026 (estimate; range Saturday, November 14 to Tuesday, November 17, 2026). Does not need to look that week. What K notes is built before checkpoint P opens.
 4. **The spare free days are not filled with more page work.** Steps 6, 7 and 8 change one of the four waiting files or rest on a step that does. Step 9 touches none of them, but it ships under checkpoint Q's switch, which step 7 adds, so it keeps its place. The spare days go to the pictures and to the rough spots they show.
 5. **The switch-on day, the cutover, the first newsletter from the plain tab.** Unchanged. Page work is parked.
 6. **Checkpoint N**, on part one's planned days, Thursday, November 19 to Monday, November 23, 2026, with its review, its fix round and the go-ahead. Page work gives way to all of it.
 7. **After checkpoint N has merged.** The page branch is rebased once onto `main`, about 2 hours with its gate (estimate; range 1 to 4). Then step 6, about 4 hours (estimate; range 3 to 7). Then checkpoint P's close, about 7 hours (estimate; range 5 to 14).
-8. **Checkpoint P is ready for the look** about Tuesday, November 24, 2026 (estimate; range Tuesday, November 24 to Friday, November 27, 2026). K looks at pictures of the real page, taken from the checkpoint's code with the switches on and a stand-in sign-in, as for checkpoint M. A preview cannot be signed into, so P's preview shows only that the site is unchanged with every switch off.
+8. **Checkpoint P is ready for the look** about Tuesday, November 24, 2026 (estimate; range Tuesday, November 24 to Friday, November 27, 2026). Looks at pictures of the real page, taken from the checkpoint's code with the switches on and a stand-in sign-in, as for checkpoint M. A preview cannot be signed into, so P's preview shows only that the site is unchanged with every switch off.
 9. **Checkpoint P merges on the go-ahead** about Wednesday, November 25, 2026 (estimate; range Tuesday, November 24 to Tuesday, December 1, 2026). **K switches the page on** that day or on the next day at the desk: about Wednesday, November 25, 2026 (estimate; range Tuesday, November 24 to Wednesday, December 2, 2026). Thanksgiving is Thursday, November 26, 2026. If K would rather switch nothing on that week, Monday, November 30, 2026 loses nothing: December's newsletter is still written on the page. If the page is not on when December's newsletter is due, that newsletter goes from the plain tab, as November's did. Nothing waits for the page.
 10. **Checkpoint Q**, steps 7 to 9, is built on P's head while P waits for the go-ahead: about 11 hours of steps (estimate; range 8 to 19) and about 6 hours to close (estimate; range 4 to 12). It is ready for the look about Wednesday, November 25, 2026 (estimate; range Wednesday, November 25 to Monday, November 30, 2026). It opens once P has merged and merges on the go-ahead about Monday, November 30, 2026 (estimate; range Friday, November 27 to Friday, December 4, 2026).
 11. **WS09 starts** once Q is ready for the look: about Thursday, November 26, 2026 (estimate; range Wednesday, November 25 to Monday, November 30, 2026).
@@ -113,7 +113,7 @@ Decision 27 says an extra is an option that is off until a sender asks for it. I
 - D2, where replies go: open with K, blocks nothing. The page shows today's reply address.
 - D5, how the newsletter grows later: not decided now, and nothing is built for it.
 - D6, the DMARC setting: open with K, not part of the page.
-- D7, the states no board draws: built in words, listed below. Decision 44 settles it: no design round for a state only senders meet. K sees them in checkpoint P's pictures.
+- D7, the states no board draws: built in words, listed below. Decision 44 settles it: no design round for a state only senders meet. Sees them in checkpoint P's pictures.
 - D8, the president's look: answered as navy. Decision 53 settles the board: Newsletter-Email-6.
 - D9, the five rough spots: the small fix before the switch-on, not this half.
 - Board note E1, explaining sentences still on the board: behind Help. Decision 40 settles it as a standing rule. K is told in one line that the approved board still showed them.
@@ -238,11 +238,11 @@ Q lets K see scheduling by pictures of the real page, up to the scheduled state.
 - **What K does first:** nothing new at Amazon or Cloudflare, and no new secret. The cutover is done, the first newsletter has gone, N has merged, and K has looked at P's pictures.
 - **The checks before the page's switch-on,** as before part one's: (1) checkpoint P's two runs are green, "Apply database migrations" and "Deploy scheduled-jobs worker"; (2) the worker's deployment is checkpoint P's or later; (3) no newsletter is sending. If the worker's run had failed, a page send's first rows would go in the navy look from the site and the rest in today's look from the old worker. Then K merges the small switch-on change, run green beforehand. Neither that change nor its rollback is merged while a newsletter is sending.
 - **The first act with it on:** a test to a personal address, tapped on a real iPhone in the Gmail app and in Apple Mail, opened in Gmail on a computer, and in Outlook's reading pane and full screen, as part one's build notes ask. Both footer links are pressed and each line of "In this issue" is tried. With the switch off the test cannot carry the navy look, so this comes after the switch, as the first test did in part one. If the look is wrong, the switch goes off again the same day and no member has seen it.
-- **If the Gmail app on an iPhone does nothing on a tap:** the list still reads as a contents list. The build notes' fallback, each line pointing at the issue's page on the site, needs step 11. K can then ask for step 11 sooner, after its board.
+- **If the Gmail app on an iPhone does nothing on a tap:** the list still reads as a contents list. The build notes' fallback, each line pointing at the issue's page on the site, needs step 11. Can then ask for step 11 sooner, after its board.
 - **The plain tab while the page is on:** with `mailPage` on, Group email's newsletter tab keeps its count, its recent sends and Stop sending, and its writing box becomes one link. Turning `mailPage` off brings the plain box back. That is the rollback. A send's look is read from its own row, never from the switch, so everyone on one send gets one look.
 - **When the plain box goes for good:** with WS08's admin home, which already rebuilds that page.
 - **`mailLater` with `MAIL_LATER_ON` shows:** the arrow on Send and all of section 6, and pinning. It goes on as soon as checkpoint Q has merged (The answer 7), by its own small switch-on change on the go-ahead. Before it: checkpoint Q's worker run is green and no newsletter is sending. The first scheduled send is a real one and may be the first send from the page, and the lead watches that run.
-- **The clean days and checkpoint O.** The page's and Q's switch-ons fall inside the 30 clean days. What K checks before O does not change: Amazon's bounce and complaint figures and the alarms. One thing is added: K reads them once more after the first newsletter in the navy look, since a new look can change how many people report an email. The cutover's fallback still works with the page on: Send says it waits for Amazon SES, and a scheduled letter stays scheduled with that reason.
+- **The clean days and checkpoint O.** The page's and Q's switch-ons fall inside the 30 clean days. What K checks before O does not change: Amazon's bounce and complaint figures and the alarms. One thing is added: Reads them once more after the first newsletter in the navy look, since a new look can change how many people report an email. The cutover's fallback still works with the page on: Send says it waits for Amazon SES, and a scheduled letter stays scheduled with that reason.
 
 ## 5. The email's look
 
@@ -282,7 +282,7 @@ Decided already, so not asked. K is told each in one line.
 
 - The navy look is board Newsletter-Email-6 (decision 53, which says the plan names the board).
 - Explaining sentences go behind Help (decision 40, a standing rule). The approved board still showed some beside their controls: "Made from your headings. Updates by itself.", the two lines under the chooser, the two club sentences in the From list, and the people panel's sentences.
-- The states no board draws are built in plain words, with no design round (decision 44). K sees them in checkpoint P's pictures.
+- The states no board draws are built in plain words, with no design round (decision 44). Sees them in checkpoint P's pictures.
 - The opened From list and "Manage senders" wait for a second sender and a senders page, with WS09.
 
 The eight choices:
@@ -333,7 +333,7 @@ Open and not blocking: where replies go (the address map's choice 6); what an of
 2. **The free days are fewer than planned.** If K switches on sooner, less is built before N. Only the page slips, by up to 1 day (estimate; range 0 to 3).
 3. **The rebase onto `main` after N.** Nine shared files, a few lines each, at the page's cost. If it takes more than ½ day, the steps built before N are replayed one at a time on `main`.
 4. **The live send path changes in step 6.** One optional argument on each of two functions, and the letter's statements join the batch only when a letter is given. A plain message's bytes are held by a test of their own. It ships off. It lands after the first newsletter and after N has merged.
-5. **The site and the worker deploy apart.** A failed worker run could send one newsletter in two looks. K checks both runs and the worker's deployment before the page's switch-on, and no switch-on or rollback is merged while a newsletter is sending.
+5. **The site and the worker deploy apart.** A failed worker run could send one newsletter in two looks. Checks both runs and the worker's deployment before the page's switch-on, and no switch-on or rollback is merged while a newsletter is sending.
 6. **The email in real inboxes.** Jump links ignored, a long email cut by Gmail, dark mode. The letter's cap, the size test, and the inbox checks on the named mail apps as the first act after the switch.
 7. **A newsletter sent twice, sent after a stop, or not at all.** One batch makes the campaign and marks the letter. Every schedule write moves the version, and the phase's insert requires the version it read and a time that is set and has come. A held letter says why. The first scheduled send is watched.
 8. **A newsletter sent in the name of someone who may no longer send.** The phase asks at the letter's time and holds the letter if not.
@@ -350,7 +350,7 @@ Open and not blocking: where replies go (the address map's choice 6); what an of
 - **Lifting the four files' wait at step 11's commit.** Not chosen: N's review and fix round come after step 11, and checkpoint M's fix round changed two of those four files. Step 6 would be built on a moving base, and the lead would be split between N's fix round and page work.
 - **Building only files that nothing imports until N merges.** Not chosen: it leaves steps 3 to 5 for after N and moves WS09 about ½ day more (estimate; range ½ to 1½). The shared files are nine, with a few added lines each, and the rebase is the page's own cost. The four files N changes most are still left alone (F3).
 - **Filling the spare free days with steps 7 to 9.** Not chosen: steps 7 and 8 rest on step 6, which waits for N. Step 9 could go, but it ships under a switch step 7 adds.
-- **K seeing the page on a preview.** Not possible: a preview cannot be signed into. K sees pictures of the real page, as for checkpoint M.
+- **K seeing the page on a preview.** Not possible: a preview cannot be signed into. Sees pictures of the real page, as for checkpoint M.
 - **The News posts' cleaner as it is.** Not chosen: it unwraps tags whose inside is raw text. The letter's cleaner removes them whole.
 - **A hand-written cleaner.** Not chosen: the integration suite runs inside the Workers runtime, so the method that already cleans News posts can be tested there, with its blind spot closed.
 - **A claim column on the letter and a ten-minute check for a failed run.** Not chosen: one batch makes the campaign and marks the letter, so there is no half-done state to recover.

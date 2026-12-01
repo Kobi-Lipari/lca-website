@@ -25,7 +25,7 @@
     ],
     "note": "Option 2, Write beside the email: the letter takes the larger left part of the page and a smaller live preview of the email sits on the right, with a slim steps bar across the top. For the notes it adds a large Start from bar, a 528px writing box with Make bigger and Pull to make taller, 44px touch tools, and \\\"255 people will get it\\\" with Add or review people, plus a clearer \\\"LCA NEWSLETTER\\\" header line and new pictures of the chooser, the bigger window, the people panel and a tablet.",
     "unresolved": [
-     "The gold Send button now reads \"Send to 255 people\" instead of \"Send to 243 members\". With 12 added people, 243 would contradict the 255 total. K should confirm this wording, and the sibling boards (Page-4, Page-5) should say the same.",
+     "The gold Send button now reads \"Send to 255 people\" instead of \"Send to 243 members\". With 12 added people, 243 would contradict the 255 total. Should confirm this wording, and the sibling boards (Page-4, Page-5) should say the same.",
      "The Make bigger picture is a scaled-down window (about 43%), so its text is small. A true-size window would not fit in a third of the row. The space under it in the middle column is filled by centring it vertically.",
      "The Add or review people panel adds an \"Add these people\" button under the consent tick box. The revision implies an add action but does not name it.",
      "The board is at 3950 against the under-4000 limit, so any later addition will need something else trimmed."
@@ -131,7 +131,7 @@
     ],
     "note": "Option 5 keeps everything in one compact view: a single strip for Subject, Test and Send, the letter on the left and a small tabbed panel (Preview, Who gets it) on the right. For the notes it gains a wide 'Start from a template or a past newsletter' bar, a letter box at two thirds of the width with Make bigger and Pull to make taller, a clearer 'LCA NEWSLETTER' in the email header, and '255 people will get it' with Add or review people, which opens in the Who gets it tab.",
     "unresolved": [
-     "The label sentence kept word for word still says 'Everything fits on one screen with no scrolling', but the revision lets the page grow past one laptop screen because the letter box is now at least 520px tall. The page is about 1,040px tall on a computer. K may want to reword that sentence.",
+     "The label sentence kept word for word still says 'Everything fits on one screen with no scrolling', but the revision lets the page grow past one laptop screen because the letter box is now at least 520px tall. The page is about 1,040px tall on a computer. May want to reword that sentence.",
      "On the page phone, Check and Send now sit under the letter, below the visible part of the screen, so the letter box gets more room. Only step 1 and See the email show in that picture.",
      "The tablet picture shows only the top part, as the spec asks, so steps 2 and 3 are not drawn there. Its strip shows '1 Write', the subject and Add or review people.",
      "The Make bigger thumbnail is drawn at 45 percent scale to fit the middle of the three-picture row, so its text is small. Its caption explains what it shows."
@@ -152,7 +152,7 @@
      "Checked and left alone: the skeleton, kit link, support.js, one style block, $preview 1440 x 3950, and the root height 3950, which matches the 3928 render rounded up."
     ],
     "remaining_concerns": [
-     "The label strip sentence is kept word for word ('Everything fits on one screen with no scrolling...'), but the revision lets the page grow past one screen to make room for the 540px writing box. K may want to change the sentence to match.",
+     "The label strip sentence is kept word for word ('Everything fits on one screen with no scrolling...'), but the revision lets the page grow past one screen to make room for the 540px writing box. May want to change the sentence to match.",
      "In the computer side preview, 'LCA NEWSLETTER' is 17px in the email itself, but the preview is scaled to 0.568, so it shows at about 9.7px. It is in proportion and clearly readable in light gold on navy, but it is still small in absolute terms.",
      "The 'After pressing Make bigger' picture is a 0.45 scale of an 840-wide window, so its text is only a few pixels tall. It shows the layout (tools, Make smaller, Send buttons) but the words cannot be read.",
      "On the tablet, the Bold / Italic / Link pop-up covers the end of the line above the selected word. This is how a real touch selection looks, but someone could read it as an overlap.",

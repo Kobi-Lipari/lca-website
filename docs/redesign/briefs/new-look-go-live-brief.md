@@ -218,7 +218,7 @@ I re-read features, feature-overrides, prepaint-gate, dock-build-edges, status-b
   - What it carries.
   - the checks:
     - each of WS01's five in record line 1920, with its result or the waiver;
-    - the WS02 "K looks at" items at lines 2961, 2965, 2975, 2985, 3002 and 3011;
+    - the WS02 "Looks at" items at lines 2961, 2965, 2975, 2985, 3002 and 3011;
     - the go-ahead on the checkpoint I default (lines 2555 and 2939).
   - What the merge does to production, by person: signed out on a computer, a tablet and a phone; dark mode; the six heritage pages; the home page; each role; the media manager; a donor; a tab left open.
   - What stays off, and what a visitor may notice half-done.
@@ -367,7 +367,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
    - (a) Recommended: waive it for newNav. Search and the event strip stay off.
    - (b) Wait for checkpoint I (weeks).
 6. **The judgement calls of steps 23 to 32, the lab run and the Georgia run.**
-   - (a) Recommended: K reads the lead's one-page summary with both figures (about 20 minutes) and says yes.
+   - (a) Recommended: Reads the lead's one-page summary with both figures (about 20 minutes) and says yes.
    - (b) K reads all ten lists first (several hours).
    - (c) K waives them on the strength of Monday's look and the checklist.
 7. **Support's place.**
@@ -381,7 +381,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
    - (b) A small rule first that marks a picked control in dark mode (about half a day).
    - (c) Everyone starts in Light, with dark only when picked.
 10. **A test donation.**
-    - (a) Recommended: K gives $1 with their own card on the live site after the merge and refunds it in Stripe. The lead checks the payment row reads completed.
+    - (a) Recommended: Gives $1 with their own card on the live site after the merge and refunds it in Stripe. The lead checks the payment row reads completed.
     - (b) No test.
 11. **After the merge.**
     - (a) Recommended:

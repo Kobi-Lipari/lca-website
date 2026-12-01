@@ -242,7 +242,7 @@ Already on record:
   - board_seat_assignments.appointed_by.
   - support_messages.logged_by and sender_id.
   - The four club clears, and automation_runs.seen_by.
-  - support_tickets.member_id: keep the ticket, or delete it as today (K decides).
+  - support_tickets.member_id: keep the ticket, or delete it as today (Decides).
 - **Goes with the member:**
   - uscf_rating_history, scan_usage, tournament_reminders, attendee reminder marks, club_check_marks, their rep requests, club_officers.
   - Campaign rows not yet sent. Sent rows are the call.
@@ -321,7 +321,7 @@ Design A, built as its own small change after V merges. Reasons:
 
 B is the only way to honor a removal request from someone with history. It contradicts Q8's "nothing is anonymised", so it waits for K.
 
-## 7. For K to decide
+## 7. To decide
 
 1. Q8: refuse (A) or anonymise (B). If A, whether B should follow for a person's own request.
 2. What holds under A: games, payments, entries (any, or only in events that have started), activity-log rows as actor, board seat terms, director rows, being a guardian.

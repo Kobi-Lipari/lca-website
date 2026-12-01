@@ -152,74 +152,74 @@ Everything unbuilt is left out of the page rather than drawn as a control that d
 Marks used below:
 - **[covered]**: Monday's signed-out look on a computer and a phone covers it.
 - **[lead]**: the lead can do it with tools.
-- **[K device]** / **[K account]**: needs the own device or account.
-- **[K reads]**: a reading only K can do; no look covers it.
+- **[device]** / **[account]**: needs the own device or account.
+- **[reads]**: a reading only K can do; no look covers it.
 
 All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
 
 **A. "The checks before the switches go on (step 32)", line 1920**
 
-1. **AC9 live check** (lines 33 and 1736). K opens a branch deploy in the Cloudflare Pages dashboard, confirms its D1 binding shows lca-db-preview, and writes the result in the follow-up. **[K account]**
+1. **AC9 live check** (lines 33 and 1736). K opens a branch deploy in the Cloudflare Pages dashboard, confirms its D1 binding shows lca-db-preview, and writes the result in the follow-up. **[account]**
    - The config half is already in place: wrangler.toml line 60.
-   - Related, before any Donate test on a preview: K checks the Preview secrets hold no live Stripe or Resend key and do hold Stripe test keys (line 1738). **[K account]**
+   - Related, before any Donate test on a preview: Checks the Preview secrets hold no live Stripe or Resend key and do hold Stripe test keys (line 1738). **[account]**
 
 2. **Lab run on a preview** (AC7, lines 31 and 1898). Lighthouse's mobile check on / of a deployed preview with `newLook` on.
    - Record the score, the runs and the largest element beside the local medians of 79 and 78.
    - Record whether the Facebook band showed posts or "Couldn't load posts right now."
    - **[lead]**, against the preview-switches deploy with the pinned Lighthouse 13.5.0. The look does not cover it.
 
-3. **The Georgia run** (lines 1905, 1907 and 1913). Run test/a11y/heritage.spec.ts where Georgia is installed, or with Gelasio (a face built to Georgia's measurements), and record the layout-shift figures. **[lead]** with Gelasio once the machine is free, or **[K device]** on a Mac or Windows computer.
+3. **The Georgia run** (lines 1905, 1907 and 1913). Run test/a11y/heritage.spec.ts where Georgia is installed, or with Gelasio (a face built to Georgia's measurements), and record the layout-shift figures. **[lead]** with Gelasio once the machine is free, or **[device]** on a Mac or Windows computer.
 
-4. **Judgement calls of steps 23 to 32.** Every step has a reading half, **[K reads]** all ten, and a look half:
-   - **Step 23** (line 1838). Public pages **[covered]**. The member strip on /membership, the manage page's finished-event panel, the workspace logos, the admin support buttons and the two-step sign-in code **[K account]**.
-   - **Step 24** (line 1854). Navy heroes and dots **[covered]**. Audit log and support badges, banner colours and their editor swatches, the check-in toggle, and the scanner's marks **[K account]**.
-   - **Step 25** (line 1863). Public gold uses **[covered]**. Every one of the 116 changed lines in 42 files plus the four hand-edited pages **[K reads]**. The lead can remake the review tables with the commands at line 1863.
+4. **Judgement calls of steps 23 to 32.** Every step has a reading half, **[reads]** all ten, and a look half:
+   - **Step 23** (line 1838). Public pages **[covered]**. The member strip on /membership, the manage page's finished-event panel, the workspace logos, the admin support buttons and the two-step sign-in code **[account]**.
+   - **Step 24** (line 1854). Navy heroes and dots **[covered]**. Audit log and support badges, banner colours and their editor swatches, the check-in toggle, and the scanner's marks **[account]**.
+   - **Step 25** (line 1863). Public gold uses **[covered]**. Every one of the 116 changed lines in 42 files plus the four hand-edited pages **[reads]**. The lead can remake the review tables with the commands at line 1863.
    - **Step 26** (line 1871). The fixture page `/__fixtures/base` exists only in the test build (App.tsx lines 262 to 264). **[lead]** pictures.
-   - **Step 27** (line 1879). A pairings page on the preview **[covered]** if K opened one. The print page **[K device]** or **[lead]** pictures. The live-look crosstable **[lead]**.
-   - **Step 28** (line 1888). Header, footer and /about in light, dark and on a phone **[covered]**, now with the new chrome. Forced colours **[K device]** (a Windows contrast theme) or **[lead]** emulation. The LCA tag **[lead]**. The footer logo without a plate, judged by eye: The call.
+   - **Step 27** (line 1879). A pairings page on the preview **[covered]** if K opened one. The print page **[device]** or **[lead]** pictures. The live-look crosstable **[lead]**.
+   - **Step 28** (line 1888). Header, footer and /about in light, dark and on a phone **[covered]**, now with the new chrome. Forced colours **[device]** (a Windows contrast theme) or **[lead]** emulation. The LCA tag **[lead]**. The footer logo without a plate, judged by eye: The call.
    - **Step 29** (line 1897): the home page, phone and wide screen, light and dark **[covered]**.
    - **Step 30** (line 1904): a heritage page **[covered]**.
-   - **Step 31** (line 1911): the six heritage pages **[covered]**. An admin's forms on them in the base look **[K account]**.
+   - **Step 31** (line 1911): the six heritage pages **[covered]**. An admin's forms on them in the base look **[account]**.
    - **Step 32** (line 1919): /tournaments, an event page with pairings, /clubs and a club page **[covered]**.
 
 5. **A look at each switch on a preview** (line 1000).
    - `newLook`: **[covered]**, except the focus ring (only if K used the keyboard) and printing.
-   - `themeHeritage`: **[covered]**, except an admin's forms **[K account]**.
+   - `themeHeritage`: **[covered]**, except an admin's forms **[account]**.
    - `themeScholastic` and `membershipRequirementSwitch`: nothing to see, and both stay off.
 
 **B. WS02 follow-ups addressed to K**
 
-6. **K reads search's words once** (line 2946): `SEARCH_SYNONYMS` and `REGION_ALIASES` (nav.ts lines 625 to 650). **[K reads]**. Not needed for this go-live, since search stays off.
+6. **Reads search's words once** (line 2946): `SEARCH_SYNONYMS` and `REGION_ALIASES` (nav.ts lines 625 to 650). **[reads]**. Not needed for this go-live, since search stays off.
 
-7. **K looks at what newLook alone brings** (lines 2961 and 2957).
-   - The browser bar colour after picking Light or Dark, on a phone: **[K device]**. Covered only if K picked a look on the phone on Monday.
-   - The navy ring on the gold banners: needs a gold announcement on the preview, or viewing as another person. **[K account]**
+7. **Looks at what newLook alone brings** (lines 2961 and 2957).
+   - The browser bar colour after picking Light or Dark, on a phone: **[device]**. Covered only if K picked a look on the phone on Monday.
+   - The navy ring on the gold banners: needs a gold announcement on the preview, or viewing as another person. **[account]**
 
-8. **K looks at today's chrome under newLook** (line 2965). This applies only if `newLook` goes on before `newNav`. If all three switches go on together, today's header and footer are never drawn under the new look, so the item falls away. Monday's preview did not cover it. The older branch `preview-new-look` (676b987, Thursday, October 22, 2026) had that state, but it predates WS02.
+8. **Looks at today's chrome under newLook** (line 2965). This applies only if `newLook` goes on before `newNav`. If all three switches go on together, today's header and footer are never drawn under the new look, so the item falls away. Monday's preview did not cover it. The older branch `preview-new-look` (676b987, Thursday, October 22, 2026) had that state, but it predates WS02.
 
-9. **K looks at the new header** (lines 2975 and 2264).
+9. **Looks at the new header** (lines 2975 and 2264).
    - Widths 1024, 1280 and 1440, squeezed and not; the About menu by mouse and keyboard; dark mode: **[covered]** signed out, if done.
-   - Signed in, and with an expired membership: **[K account]**. On a preview, a first sign-in makes a plain member in the preview database (functions/utils/admin/members.ts lines 41 to 47) and copies that role into the account's sign-in metadata (lines 54 to 61). So role menus need those roles set in the preview database.
-   - Donate's hand-off to Stripe: **[K account]**, with test keys on the preview.
+   - Signed in, and with an expired membership: **[account]**. On a preview, a first sign-in makes a plain member in the preview database (functions/utils/admin/members.ts lines 41 to 47) and copies that role into the account's sign-in metadata (lines 54 to 61). So role menus need those roles set in the preview database.
+   - Donate's hand-off to Stripe: **[account]**, with test keys on the preview.
    - "Today's header below 1024" no longer applies.
 
-10. **K looks at the tablet header, the app bar and the sheet** (line 2985).
+10. **Looks at the tablet header, the app bar and the sheet** (line 2985).
     - Signed out on the phone: **[covered]**.
     - Tablet widths: a computer window between 768 and 1023 pixels can stand in.
-    - Touch and keyboard on a real tablet and phone: **[K device]**.
-    - Signed in, and Log out below 768 pixels: **[K account]**.
+    - Touch and keyboard on a real tablet and phone: **[device]**.
+    - Signed in, and Log out below 768 pixels: **[account]**.
 
-11. **K looks at the tab bar on a phone** (line 3002): the safe areas on a phone with a notch, the dock hiding while typing, the phone on its side and at high zoom, the Stripe hand-off, Log in from the tab, and a tap on another tab beside the open sheet. **[K device]**. Monday covered only the plain signed-out tabs and sheet.
+11. **Looks at the tab bar on a phone** (line 3002): the safe areas on a phone with a notch, the dock hiding while typing, the phone on its side and at high zoom, the Stripe hand-off, Log in from the tab, and a tap on another tab beside the open sheet. **[device]**. Monday covered only the plain signed-out tabs and sheet.
 
-12. **K looks at the new footer** (lines 3011 and 2492).
+12. **Looks at the new footer** (lines 3011 and 2492).
     - Its widths, folds, the logo without a plate, the brand block's words, the build date, the theme switch, Donate's dialog, the contact links, Club map, and dark mode: **[covered]** signed out, if done.
     - Larger and smaller default fonts: **[lead]**; the spec already reads three font sizes.
     - The failure notice coming into view: **[lead]**, by failing a file in the test browser.
-    - Donate's row while a member loads: **[K account]**.
-    - The dock against the admin's members export panel and seats menu on a phone: **[K account]** on **[K device]**.
-    - The judgement calls of WS02 steps 6 to 8: **[K reads]**.
+    - Donate's row while a member loads: **[account]**.
+    - The dock against the admin's members export panel and seats menu on a phone: **[account]** on **[device]**.
+    - The judgement calls of WS02 steps 6 to 8: **[reads]**.
 
-**Also open, not "K looks" items**
+**Also open, not "Looks" items**
 - the go-ahead on Support (line 2953) and on the site's description in index.html (line 2941).
 - The recorded default that `newNav`, `siteSearch` and `eventStrip` stay off until checkpoint I has merged and K has looked (lines 2555 and 2939). Checkpoint I is WS02 steps 17 to 19, which are not built (line 1929).
 - Smaller K calls are open at lines 1857, 1881, 1889 and 1890.

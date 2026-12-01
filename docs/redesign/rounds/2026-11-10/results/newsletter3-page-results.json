@@ -195,7 +195,7 @@
     "note": "The compact option: the whole page fits one laptop screen, with the subject, Send a test to me and Send to 243 members in one strip at the top (numbered 1 Write, 2 Check, 3 Send). The letter fills the left, and a panel on the right holds Preview, Who gets it and Past newsletters, so the email is always in view without any scrolling.",
     "unresolved": [
      "The Phone and Computer switch and the tab underline are drawn in navy, not gold, so they stay readable on white. Gold appears only on the Send button and in the email band.",
-     "In this option, \"Who gets it\" appears twice: once as a panel tab (from the spec) and once in the More options line (from the flow's must-keep list). I kept both. K may want to remove one.",
+     "In this option, \"Who gets it\" appears twice: once as a panel tab (from the spec) and once in the More options line (from the flow's must-keep list). I kept both. May want to remove one.",
      "The board shows the computer preview set to Computer (an email 600 wide, shown at about two thirds size, so its body text is small). The phone view under the switch is not drawn here; the second phone shows it."
     ]
    },

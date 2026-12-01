@@ -11,13 +11,13 @@ Part 1 is decided and waits only on small choices. Part 2 is a real choice of K'
 ### 1.1 What K has decided. Do not ask again.
 
 - A person picks a day and a time; the time is Central time; the page says in words that the letter is scheduled and when; writing and testing go on until it sends; the time can be changed, the letter sent now, or "Do not send it", which makes it a draft again; on a phone too (decisions 26 point 2 and 51).
-- One letter for everyone. Everyone who may send sees and may change the scheduled letter. While one is scheduled or sending, no second letter can be started or scheduled (decision 56, answer 3). K: "make sure that everyone with access to the newsletter can see and edit the actively  shceduled one so we dont have multiple copiies going out".
-- No test is forced. Send, Send now and Schedule it never wait for a test (decision 56, answer 4). K: "do not force a test everytime". The manifest's older rule ("Send a test of this letter first", a `tested_at` column) is void; migration 0061 has no such column.
+- One letter for everyone. Everyone who may send sees and may change the scheduled letter. While one is scheduled or sending, no second letter can be started or scheduled (decision 56, answer 3). The answer: "make sure that everyone with access to the newsletter can see and edit the actively  shceduled one so we dont have multiple copiies going out".
+- No test is forced. Send, Send now and Schedule it never wait for a test (decision 56, answer 4). The answer: "do not force a test everytime". The manifest's older rule ("Send a test of this letter first", a `tested_at` column) is void; migration 0061 has no such column.
 - A letter that cannot go keeps trying for 6 hours, then becomes a draft again and says so (decision 56, answer 8). The design below asks K for one exception (Part 3, choice 5).
 - It goes live as soon as its checkpoint has merged (decision 56, answer 7: "no need to restrict this feature"). As with every checkpoint, K sees pictures of the real page before giving the word for the merge.
 - Group email's plain newsletter tab gets no scheduling (decision 52, point 5).
 - Nothing repeats by itself. One letter at a time. When scheduling, the page offers the same place in the month and the same time as the last one sent, for example the first Monday at 9:00 AM (decision 88).
-- A scheduled letter that nobody has changed since the last one sent is never sent. It is held and the page tells those who may send (decision 88). K: "be sure to not allow it to send when there were no edits of the previous send".
+- A scheduled letter that nobody has changed since the last one sent is never sent. It is held and the page tells those who may send (decision 88). The answer: "be sure to not allow it to send when there were no edits of the previous send".
 - The site sends it on its own within five minutes of its time (decision 88).
 
 ### 1.2 What exists
@@ -53,7 +53,7 @@ The rules are numbered so a brief can name them. Rules marked (T) came from the 
 
 **Saving near the time.**
 
-8. The page saves by itself two seconds after typing stops (`src/areas/admin/newsletter/useIssue.ts`), so a rule of "whatever was saved last goes" sends half a sentence whenever someone is writing at the time. Recommended: the letter closes for changes 10 minutes before its time. From then until it is sent or held, a save is refused; the time can still be changed and "Do not send it" still works. The refusal lives in `saveIssue`'s own UPDATE (lines 348 to 350), not in a read before it, and is answered 409 with its own reason; the page keeps the words not saved and says so. The page says from the start when the letter closes, for example "It can be changed until 8:50 AM", and in the last 10 minutes "Going at 9:00 AM as it stands. To change it, change the time." Tell K this default in one line. (T)
+8. The page saves by itself two seconds after typing stops (`src/areas/admin/newsletter/useIssue.ts`), so a rule of "whatever was saved last goes" sends half a sentence whenever someone is writing at the time. Recommended: the letter closes for changes 10 minutes before its time. From then until it is sent or held, a save is refused; the time can still be changed and "Do not send it" still works. The refusal lives in `saveIssue`'s own UPDATE (lines 348 to 350), not in a read before it, and is answered 409 with its own reason; the page keeps the words not saved and says so. The page says from the start when the letter closes, for example "It can be changed until 8:50 AM", and in the last 10 minutes "Going at 9:00 AM as it stands. To change it, change the time." Say this default in one line. (T)
 9. The waiting reason of rule 15 is written without moving `version`, and only when it differs, so open pages do not fail every five minutes while a letter waits. Only a hold that makes a draft moves `version`. (T)
 
 **The time.**
@@ -67,7 +67,7 @@ The rules are numbered so a brief can name them. Rules marked (T) came from the 
 13. A letter counts as unchanged when its words are the same as any of these: the last one sent (1.3, point 5); what its own Start wrote into it, whether that came from an older letter, a past send or a saved template; a built-in starter untouched; or nothing. "The same" uses one normaliser everywhere: the one `untouchedStarter` already uses (`issues.ts` 162 to 166), plus a non-breaking space made a space and runs of white space made one, so pressing Enter at the end is not a change. Subject, month and inbox line are left out on purpose: a Start sets them without anyone writing a word. What a Start wrote is kept as a hash in a new column. Every save moves `version` even with the same words, so `version` and `updated_at` cannot answer this. (T)
 14. A letter with no subject, or with no words a person wrote (`sendGap`, which only the hand Send checks today), is held too. (T)
 15. Before the time the page says so beside the scheduled line, for example "This letter has the same words as the last one sent. If it is not changed by 8:50 AM, it will not be sent and becomes a draft." After a hold it shows the reason and the way to schedule again.
-16. A person sending by hand is looking at the letter, so the Send's question shows the same warnings (the same words as the last one; another newsletter went out today) and does not refuse. Tell K this default in one line.
+16. A person sending by hand is looking at the letter, so the Send's question shows the same warnings (the same words as the last one; another newsletter went out today) and does not refuse. Say this default in one line.
 
 **Two kinds of "cannot go".**
 
@@ -134,7 +134,7 @@ No club representative and no regional representative can send to members. No cl
 
 ### 2.3 What is open
 
-- **Does the page replace Group email?** K on Tuesday, November 24, 2026 (decision 78): "it may be a good idea to introduce other capabilities to the page to offer the other clubs its use for their advertisements and have tmeplates for that. it could maybe entirely replace the group email page." Five questions were put (`briefs/clubs-on-the-newsletter-page-options.md`). K answered three and asked the difference between two forms of the first; it was explained and never answered (decision 79, choice 4.1).
+- **Does the page replace Group email?** K on Tuesday, November 24, 2026 (decision 78): "it may be a good idea to introduce other capabilities to the page to offer the other clubs its use for their advertisements and have tmeplates for that. it could maybe entirely replace the group email page." Five questions were put (`briefs/clubs-on-the-newsletter-page-options.md`). Answered three and asked the difference between two forms of the first; it was explained and never answered (decision 79, choice 4.1).
 - **Two of the answers on a club's own list pull apart.** Decision 79, 4.3 a: a club's list is the people who choose to follow the club. WS09 decision 19, four days later: "we should rework this to simply make sure the clubs wanting to send out sign ups to be able to use a list (copy and past, using excel, etc. some of this may be already covered, but you know, covering bases) they have of possible people interested since we are no longer associating members with single clubs, etc".
 - **The From box.** K noticed it cannot be changed; three forms were offered and K did not choose. It settles itself with the first choice below: a From choice appears when a second sender exists.
 - **Who approves a club's or a representative's send,** and whether a club may send anything that is not a tournament. Not asked yet.
@@ -160,7 +160,7 @@ Each of these needs a new home first: "Stop sending"; "Specific people"; a test 
 
 ## Part 3. The choices to put up for decision
 
-Number them, the recommended one first with its reason, in few words. K may answer "all recommended".
+Number them, the recommended one first with its reason, in few words. May answer "all recommended".
 
 1. **Group email and the page.**
    1. Recommended: by stages, as in 2.4. The page becomes the one place for a mailing to a list; Group email keeps only "Specific people" and its tests until the admin home; its newsletter tab goes when the page has "Stop sending" and the history. Reason: one way to send a newsletter, and nothing lost.
@@ -185,14 +185,14 @@ Number them, the recommended one first with its reason, in few words. K may answ
    1. Recommended: the page says why, and everyone who may send the newsletter gets one email. Reason: a held newsletter nobody notices is the thing K wants to avoid, and the person who scheduled it may be the very account that is gone.
    2. The page only.
 
-Two defaults to tell K in one line each, for K to overrule: the letter closes for changes 10 minutes before its time (rule 8); and a person sending by hand is warned, not refused, when the words are the same as the last one sent (rule 16).
+Two defaults to say in one line each, to overrule: the letter closes for changes 10 minutes before its time (rule 8); and a person sending by hand is warned, not refused, when the words are the same as the last one sent (rule 16).
 
-And three facts to ask for: the date of December's board meeting (K wants the board and representatives shown their tools then; it has never been given); whether LCA holds its own 501(c)(3) letter; and, only if the DNS lookup shows nothing, whether the clubs subdomain was set up at Amazon.
+And three facts to ask for: the date of December's board meeting (Wants the board and representatives shown their tools then; it has never been given); whether LCA holds its own 501(c)(3) letter; and, only if the DNS lookup shows nothing, whether the clubs subdomain was set up at Amazon.
 
 ## Part 4. The order of work
 
 1. Read, check the facts above against the code, and put Part 3 to K.
 2. While K answers, begin sending later with what no choice touches: the pure functions and their tests (the instant and its read-back, the suggested date, the normaliser and "nobody changed it"). The stored fields, the schedule endpoint and the worker's phase wait for choices 4 to 6. This is the full lane.
-3. The count card on one row (decision 87) is a short job on the same page files the scheduling page part will touch (`CountCard.tsx`, `FootBar.tsx`). Do it in the small lane before the page part, and tell K plainly that it goes in between and why.
+3. The count card on one row (decision 87) is a short job on the same page files the scheduling page part will touch (`CountCard.tsx`, `FootBar.tsx`). Do it in the small lane before the page part, and say plainly that it goes in between and why.
 4. The engine side, the page part, pictures of the real page for K, the full check, the draft pull request, the go-ahead, the merge, the three probes, and a watch on the first timed send.
 5. Part 2's planning with the clubs stream starts as soon as K answers choices 1 to 3, alongside step 4; the first timed send does not hold it. Tell that stream the handler count and any migration number before either moves; its two held lines for the monthly check, in the worker's file, come as its own small pull request, on a clear day, never while a letter is due.

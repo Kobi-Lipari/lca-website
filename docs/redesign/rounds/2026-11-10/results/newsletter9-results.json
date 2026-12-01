@@ -23,7 +23,7 @@
    "The Make bigger window and the club tournament bar are too narrow for the full words. They read 'Start from a template or blank' and 'Start from' instead of the computer's 'Start from a template, a past newsletter or blank'.",
    "The Make bigger picture's toolbar has no '1 Write it'. It never had one, and its 760px toolbar has no room. The tablet's toolbar also stays as it was.",
    "Two bare patches are slightly over the 120px guide: 153px under the people panel (169px before this pass) and 133px under the Subject picture (115px before; the Help picture grew 19px because its first step now runs to three lines). Closing them would mean changing content or type, which this pass does not allow.",
-   "K asked for each email example in both looks to be split into its own picture for the president's phone. Revision9 assigns that to the lead, so this board does not do it."
+   "Asked for each email example in both looks to be split into its own picture for the president's phone. Revision9 assigns that to the lead, so this board does not do it."
   ]
  },
  {
@@ -42,7 +42,7 @@
    "The people picture is 40px narrower (404 to 364) because the chooser was widened to hold the Blank letter row. Its words are unchanged, but two card descriptions re-wrap and 'Left out · 3' ends 13px from the panel's right edge. Putting the old widths back would bring back lone words in the chooser and push the board past 5350, so I kept the designer's widths. The lead should decide whether this counts as 'the people picture as it was'.",
    "The Make bigger picture's foot bar now matches the computer's (buttons only). Its old '167 people will get it / 155 members and 12 you added' block is gone, though the count still shows on 'Send to 167 people'. Its Start from button reads 'Start from a template or blank', and the club bar's reads only 'Start from', because those bars are too narrow for the full words.",
    "The grey words under 'The letter before anything is written' end with 'type.' alone on the second line, at the given type size and 320px width.",
-   "K asked for each email example, in both looks, to be split into its own picture for the president's phone. Revision9 gives that job to the lead, not to this board, so it is not done here."
+   "Asked for each email example, in both looks, to be split into its own picture for the president's phone. Revision9 gives that job to the lead, not to this board, so it is not done here."
   ]
  }
 ]

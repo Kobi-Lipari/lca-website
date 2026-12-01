@@ -222,7 +222,7 @@
     "remaining_concerns": [
      "Member-I-2 inset (ii), 'Signed in, expired', shows 'Expired Wed, Feb 10, 2027', which is in the future relative to today (Tue, Oct 13, 2026). The spec dictates that date, so I left it. A past date such as the lookup's 'Expired July 2026' would read more honestly.",
      "The spec puts the design notes (R7) at the bottom of the page. The designer put them in the top legend instead, as the board pattern requires, so the page has no bottom notes band. The six notes cover the spec's five points plus the inline lookup, and the 'Removed from Member-B for height' line is in the legend box.",
-     "The fold guide is drawn behind the two cream-band cards on purpose, so it does not cross the text in the right card. It shows in the gutters and the gap between the cards, and its label sits in the empty space of the left card. K may read the label as part of the card.",
+     "The fold guide is drawn behind the two cream-band cards on purpose, so it does not cross the text in the right card. It shows in the gutters and the gap between the cards, and its label sits in the empty space of the left card. May read the label as part of the card.",
      "Member-I-2's compact phone rows drop 'Covers 1 player' and the per-tier Renew links (Renew is in the hero). The board raises this as an open question for decision rather than treating it as a defect."
     ]
    }

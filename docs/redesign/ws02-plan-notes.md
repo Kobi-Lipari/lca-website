@@ -50,7 +50,7 @@ Twelve decisions go into the record's list beside AC1 to AC23. Seven are section
 
 Each checkpoint is a draft pull request that K merges after a merge-safety review by someone who has not followed the work, as WS01's were. No step migrates anything (WS02's Data model is none), so there is no preview migration to run before a review; if a step finds it needs a table or a column after all, it takes the next free number on its branch (0055 today) and this plan is looked at again. A revert of the merge commit undoes any of them.
 
-K turns `newLook` on before any WS02 switch, so each row also says what a visitor gets from the merge once `newLook` is on, and each checkpoint's record section has the same line.
+Turns `newLook` on before any WS02 switch, so each row also says what a visitor gets from the merge once `newLook` is on, and each checkpoint's record section has the same line.
 
 | Checkpoint | Steps | What reaches production while every switch is off | With `newLook` on as well | What K looks at on a throwaway preview |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@ The manifest's `deviations_from_brief` holds the full text of each, with its ste
 - **Phone heuristics.** Telling an open keyboard from a short screen, and high zoom from a small phone, differs by browser; each rule chosen is recorded and tested with a narrowed viewport, and K looks on a real phone.
 - **New endpoints go live before their switches.** Search answers only listed, public rows, cached at the edge for 60 seconds, with no rate limit until WS07's helper; event-mode answers only a person's own events; live-now answers 204. Each checkpoint's section says so.
 - **Polling cost.** The strip polls every 20 seconds through an event day for each involved person with the page open; the window, the ETag and the hidden-tab rule bound it, and step 13 records what a poll costs.
-- **Words the table does not hold.** Event mode's lines for later playing days, earlier check-ins and off days are written in the phase 0 table's patterns, not by K; the record lists each for K to read on the preview.
+- **Words the table does not hold.** Event mode's lines for later playing days, earlier check-ins and off days are written in the phase 0 table's patterns, not by K; the record lists each to read on the preview.
 - **The five early switches.** Turning one on before its workstream re-points rows at pages that do not exist, and `myLcaRail` takes the role rows out of the menu with no rail behind them; a unit test fails any pull request that does either (for `myLcaRail`, while `/workspace/lookup` is not a route), but a throwaway preview branch runs no tests, so each comment says to leave it off.
 - **PR 106 and the stylesheet.** Until step 3's `@source not` lines land, the docs branch's boards add class rules to the site's stylesheet when PR 106 merges; bytes only, measured on that PR.
 

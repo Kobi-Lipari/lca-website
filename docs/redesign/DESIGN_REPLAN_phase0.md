@@ -13,7 +13,7 @@ A note on example events: the boards use the Lafayette Open as their sample. The
 
 ## 1. What was decided
 
-K gave three notes on October 8. Each is restated here as a decision, followed by how each ambiguous phrase was read. Where a reading could go two ways, section 6 asks for confirmation.
+Gave three notes on October 8. Each is restated here as a decision, followed by how each ambiguous phrase was read. Where a reading could go two ways, section 6 asks for confirmation.
 
 ### Note 1: the looks
 
@@ -193,7 +193,7 @@ One navy `#1a2744` row, 68px at rest, sticky. After 80px of scroll it condenses 
 - a registered player (not withdrawn; waitlisted players see their position),
 - the guardian of a registered dependent (`members.guardian_id`),
 - the event's TDs (`tournament_directors`),
-- `lca_admin`, for every LCA event, in every phase. K named admins explicitly; with a handful of events a year this is no noise.
+- `lca_admin`, for every LCA event, in every phase. Named admins explicitly; with a handful of events a year this is no noise.
 
 Not shown: the public, signed-in members with no part in the event, `lca_observer`, `lca_officer` and `lca_auditor` (they open the event page; section 6 offers a "View only" variant), partner events ever, and checkout pages. On `/tournaments/:id/pairings` the strip drops the Pairings link and keeps My board; on `/tournaments/:id/standings` it drops the Standings link.
 
@@ -327,7 +327,7 @@ DOM order on every width: the app bar (or header) first, then a "Skip to content
 - Player: "Round 3 pairings are posted · 6:41 PM" / "You're on board 6 with White against Priya Shah. Round 3 starts at 7:00 PM." [Open my board] [Dismiss]. Opening pairings also dismisses it.
 - Guardian: one sentence per child, plus a first-time link "New to tournament days? What to expect".
 - TD: "Round 3 pairings are posted · 30 boards · 0 of 30 results in" [Enter results]; later "All Round 3 results are in" / "Pair Round 4 when you're ready. It's set for Sun 9:30 AM." [Open TD console].
-- Admin: the TD banner with [Open TD console] and "Check what players see". K named admins among the people who should see the pop-ups, so admins get them; two judges would have given admins the bar only, but with three to six events a year and a Dismiss button the cost is small and the words are explicit.
+- Admin: the TD banner with [Open TD console] and "Check what players see". Named admins among the people who should see the pop-ups, so admins get them; two judges would have given admins the bar only, but with three to six events a year and a Dismiss button the cost is small and the words are explicit.
 - Dismiss ("Dismiss: Round 3 pairings") stores the state key. Nothing runs on a timer. The banner is a live region itself, so the dock's status node stays silent when a banner is inserted and speaks only when the banner is held back (the "New" tag case).
 
 Partner events never get the bar or the banner. Both read the same `/api/me/event-mode` hook and `eventModeCopy.ts` as the desktop strip, under the same flags (`eventStrip`, `eventStripLive`). No phone-only event flags.
@@ -445,7 +445,7 @@ Both places, one component (`SearchCombobox`) in three containers, one endpoint.
 
 1. **Tournaments:** upcoming LCA events (status in words, count), then partner listings: Louisiana first, then the rest of the Gulf South with the state shown ("Houston, TX"). Partner rows carry "Partner event · Registers on the organizer's site" with ↗ and a new-tab note; never Register, never a count. Finished LCA events are not here; they are group 5, so no event appears twice.
 2. **Clubs:** name, city (Picayune shows "MS"; never a hard-coded ", LA"), region and the free-text meeting line until WS09. Region names and aliases ("NOLA", "Northshore", "Acadiana") match and link to `/clubs?region=`.
-3. **Pages:** about 40 static entries from `nav.ts` plus a plain-language synonym table written in parents' words (kids, youth, school, first tournament → Your child's first tournament; rating, USCF, ID → US Chess ID help; bylaws, minutes, board, donate, join, renew, scanner, scoresheet). Pages are matched on the client, so they appear instantly with no request. K reviews the synonym list once. The UI always says "US Chess".
+3. **Pages:** about 40 static entries from `nav.ts` plus a plain-language synonym table written in parents' words (kids, youth, school, first tournament → Your child's first tournament; rating, USCF, ID → US Chess ID help; bylaws, minutes, board, donate, join, renew, scanner, scoresheet). Pages are matched on the client, so they appear instantly with no request. Reviews the synonym list once. The UI always says "US Chess".
 4. **News:** published `lca_posts` titles from the last 24 months, dated with weekday.
 5. **Results:** finished LCA events matched by event name, year or city ("Morphy 2026" → "2026 Paul Morphy Open · Final standings · Sat–Sun, Jun 12–13"), linking to that event's standings. Built from `tournaments` and the end date, never from person names, so it works before WS10.
 6. **Champions:** `state_champions` rows matched on **title and year only**, and displayed as title and year only: "2026 Louisiana State Champion · Open › `/champions#2026`". The response carries no name field, and the champion column is never matched. The table holds State Scholastic K–12 titles, so name matching would make children's names searchable site-wide; the name lookup already exists on `/champions` itself.
@@ -894,7 +894,7 @@ Combined screens that do not exist on the canvas and would help K sign off. One 
 
 ## 8. Second-round decisions (October 8)
 
-K reviewed the decided boards on canvas pages 1 to 3 and approved them with the notes below: "We are good to get rocking and rolling on those first three." The brief is now `REDESIGN_SPEC.md` version 1.2: section 5 of this document is applied, with the readings below on top of it. Where this section and sections 1 to 7 disagree, this section wins.
+Reviewed the decided boards on canvas pages 1 to 3 and approved them with the notes below: "We are good to get rocking and rolling on those first three." The brief is now `REDESIGN_SPEC.md` version 1.2: section 5 of this document is applied, with the readings below on top of it. Where this section and sections 1 to 7 disagree, this section wins.
 
 ### Header (page 2)
 
@@ -915,7 +915,7 @@ K reviewed the decided boards on canvas pages 1 to 3 and approved them with the 
 **How it was read**
 - **The clubs section is kept for later.** Home-C's this-week strip and the Week rung stay planned in WS09 behind `homeWeek`. When the strip ships it sits directly under the identity and search band.
 - **New block order, desktop and phones:** hero (the ladder) → identity and search band (stays directly under the hero) → News (three dated items plus the compact Facebook rail) → doors band ("Where do you want to start?") → upcoming six → results and champions → membership band. This replaces "Page order below the hero (the brief's order, kept)" in Q4, and WS03 AC5's phone order changes to match.
-- **The ladder stands.** K likes the hero modes and the fallbacks as drawn, so the ten rungs, their windows and their content stay as in section 4, apart from rungs 9 and 10 below.
+- **The ladder stands.** Likes the hero modes and the fallbacks as drawn, so the ten rungs, their windows and their content stay as in section 4, apart from rungs 9 and 10 below.
 - **Quiet (rung 9) carries the doors.** The hero band itself carries the three doors on the usual navy hero ground with the a–h / 8–1 grid motif, headed "Find your next game in Louisiana", with the Next LCA event line beneath and the region select. The primary stays Find a club near you; the doors' links are plain links. The three soonest Louisiana events leave the quiet hero, since the upcoming six further down already lists them, and `QuietHero` now carries the regions instead of events. The doors band lower on the page is omitted in this mode, so the doors never appear twice.
 - **Clubs (rung 10) does the same,** with the seven region chips in place of the select and Find a club as the primary, including when `/api/home` fails. Every other rung keeps the doors band in its lower position. WS03 gains AC15: the doors render exactly once in every rung.
 - **Phones** follow the same order and the same quiet and clubs heroes ("same kind of notes for the mobile").

@@ -2783,7 +2783,7 @@
    "w": 760,
    "x": 2160,
    "y": 3060,
-   "text": "What this part shows: frame C, the Results tab signed out, with the State champions card on top and past LCA events by month with Standings and Crosstable, now on the same one-line toolbar and info note as the list. Frame D crops one row three ways for the bell: signed out (asks for a log in), a partner event signed in (only the two date reminders) and after saving (filled bell, \"Reminders on · 2\", saved toast).\n\nContinued from \"Tournaments list · decided (list and preview)\"; together the two parts replace Tourn-A and Tourn-B.\n\nNothing to pick: K confirms champions sit at the top of Results and that the three bell states read right."
+   "text": "What this part shows: frame C, the Results tab signed out, with the State champions card on top and past LCA events by month with Standings and Crosstable, now on the same one-line toolbar and info note as the list. Frame D crops one row three ways for the bell: signed out (asks for a log in), a partner event signed in (only the two date reminders) and after saving (filled bell, \"Reminders on · 2\", saved toast).\n\nContinued from \"Tournaments list · decided (list and preview)\"; together the two parts replace Tourn-A and Tourn-B.\n\nNothing to pick: Confirms champions sit at the top of Results and that the three bell states read right."
   },
   "s_Tourn-Calendar-Final": {
    "fill": "gray",
@@ -3596,7 +3596,7 @@
   "r4_account": {
    "fill": "teal",
    "page": "account",
-   "text": "Round 4, Mon, Oct 19: K picked the frame A for one role and B for more, the member page D with the card button up top, Today H collapsing to one line when empty, Family I, Events you direct L, Your region N, Board P, LCA admin R, and S with the club rep and the standing director kept. Work-E console, Work-H region, Work-J admin and Work-L setup without the jump list. Account-Final-Hub and Hub-2 draw the decided frame and the event rules: who may create a tournament, listing on publish with a note to the admins, fees above $0 only for admins, club reps, the president and standing directors, a connected Stripe account for everyone else, and rating reports on every event with the affiliate ID open for decision.",
+   "text": "Round 4, Mon, Oct 19: Picked the frame A for one role and B for more, the member page D with the card button up top, Today H collapsing to one line when empty, Family I, Events you direct L, Your region N, Board P, LCA admin R, and S with the club rep and the standing director kept. Work-E console, Work-H region, Work-J admin and Work-L setup without the jump list. Account-Final-Hub and Hub-2 draw the decided frame and the event rules: who may create a tournament, listing on publish with a note to the admins, fees above $0 only for admins, club reps, the president and standing directors, a connected Stripe account for everyone else, and rating reports on every event with the affiliate ID open for decision.",
    "w": 760,
    "x": 59920,
    "y": -300
@@ -3604,7 +3604,7 @@
   "r4_club": {
    "fill": "teal",
    "page": "club",
-   "text": "Round 4, Mon, Oct 19: K picked Club-G and G-2. Club-Final-Bare and Bare-2 draw the page for a club whose rep has filled in nothing, with only the basics an admin enters, so it reads complete while the reps catch up.",
+   "text": "Round 4, Mon, Oct 19: Picked Club-G and G-2. Club-Final-Bare and Bare-2 draw the page for a club whose rep has filled in nothing, with only the basics an admin enters, so it reads complete while the reps catch up.",
    "w": 760,
    "x": 23440,
    "y": -300
@@ -3656,7 +3656,7 @@
    "w": 560,
    "x": 0,
    "y": 0,
-   "text": "Start with \"Your picks\", the first board. K picked the recommended answer on picks 1 to 7 on Tue, Nov 10, 2026; to change one, reply with its number and letter.\n\nRound 2 (Tue, Nov 10, 2026): Newsletter-E is the simple version, from the words \"much easier to use for now\". Write it like an email, paste your links (a tournament's King Registration link included), send yourself a test, then send it. Nothing on it reads from the rest of the site.\n\nK's rule for it: simple by default, with choice kept. The extras (a photo, an event form, sending later, the plain top) are options that wait in menus and are off until someone wants them.\n\nRound 1's four fuller directions, A to D, are further right. They are ideas for later, once the site holds tournaments and results.\n\nDecided already: LCA admins, the president and the media manager write and send it; every member gets it unless they unsubscribe; unsubscribing stops this list only; no postal address in any email."
+   "text": "Start with \"Your picks\", the first board. Picked the recommended answer on picks 1 to 7 on Tue, Nov 10, 2026; to change one, reply with its number and letter.\n\nRound 2 (Tue, Nov 10, 2026): Newsletter-E is the simple version, from the words \"much easier to use for now\". Write it like an email, paste your links (a tournament's King Registration link included), send yourself a test, then send it. Nothing on it reads from the rest of the site.\n\nK's rule for it: simple by default, with choice kept. The extras (a photo, an event form, sending later, the plain top) are options that wait in menus and are off until someone wants them.\n\nRound 1's four fuller directions, A to D, are further right. They are ideas for later, once the site holds tournaments and results.\n\nDecided already: LCA admins, the president and the media manager write and send it; every member gets it unless they unsubscribe; unsubscribing stops this list only; no postal address in any email."
   },
   "s_Newsletter-Picks": {
    "fill": "gray",
@@ -3669,7 +3669,7 @@
   "s_Newsletter-E": {
    "fill": "gray",
    "page": "newsletter",
-   "text": "What: The easiest page for the monthly newsletter, revised after the picks. You write it like an email, paste your links, send yourself a test, then send it to the members. The page opens with three steps. The extras wait behind three closed controls: Add (a photo, an event line, a dividing line), the arrow on Send (send later, send the test to someone else) and More options (top of the email, who gets it, inbox preview line, replies go to). Frame B opens each one in turn. Part 2 shows the December 2026 issue as a member receives it.\n\nBuilt from: today's Group email page, Nav-Header-Final, Work-J, Newsletter-A and A-2, Tourn-List-Final, Home-Final-Phones.\n\nK's feedback applied: K asked for it \"much easier to use for now\", with leaders \"mannually linking kingregistration tournaments\". So tournaments are typed in with a pasted link, and nothing is filled in from the site. K then asked for \"allowing for choice\", for a photo as \"an option but not default\", and said \"it doesnt necessarily all need to be shown all at teh same time\". So a photo, an event form, a plain top and send later are now options that stay off until someone chooses them. Open for decision: Picks 1 to 7 are decided (see Your picks). Pick 8, how it grows later, waits.",
+   "text": "What: The easiest page for the monthly newsletter, revised after the picks. You write it like an email, paste your links, send yourself a test, then send it to the members. The page opens with three steps. The extras wait behind three closed controls: Add (a photo, an event line, a dividing line), the arrow on Send (send later, send the test to someone else) and More options (top of the email, who gets it, inbox preview line, replies go to). Frame B opens each one in turn. Part 2 shows the December 2026 issue as a member receives it.\n\nBuilt from: today's Group email page, Nav-Header-Final, Work-J, Newsletter-A and A-2, Tourn-List-Final, Home-Final-Phones.\n\nK's feedback applied: Asked for it \"much easier to use for now\", with leaders \"mannually linking kingregistration tournaments\". So tournaments are typed in with a pasted link, and nothing is filled in from the site. K then asked for \"allowing for choice\", for a photo as \"an option but not default\", and said \"it doesnt necessarily all need to be shown all at teh same time\". So a photo, an event form, a plain top and send later are now options that stay off until someone chooses them. Open for decision: Picks 1 to 7 are decided (see Your picks). Pick 8, how it grows later, waits.",
    "w": 760,
    "x": 2160,
    "y": 3960
@@ -3698,7 +3698,7 @@
    "w": 560,
    "x": 0,
    "y": 0,
-   "text": "For the LCA president (Wed, Nov 11, 2026).\n\nTop row, the page where the newsletter is written and sent: K chose \"The letter on the desk\". From and Subject sit at the top like a mail program, the letter is typed on directly, and the side shows what members will get and who gets it.\n\nMiddle row, the email members receive. The president picks one of two looks: the navy band with a short \"In this issue\" list whose lines jump to each part, or The bulletin.\n\nBottom row, a club's tournament send-out in each of those two looks, so clubs can announce their tournaments to LCA's members.\n\nThe counts and the tournament are examples. No sender address is shown.\n\nThe options not kept are further right in each row."
+   "text": "For the LCA president (Wed, Nov 11, 2026).\n\nTop row, the page where the newsletter is written and sent: Chose \"The letter on the desk\". From and Subject sit at the top like a mail program, the letter is typed on directly, and the side shows what members will get and who gets it.\n\nMiddle row, the email members receive. The president picks one of two looks: the navy band with a short \"In this issue\" list whose lines jump to each part, or The bulletin.\n\nBottom row, a club's tournament send-out in each of those two looks, so clubs can announce their tournaments to LCA's members.\n\nThe counts and the tournament are examples. No sender address is shown.\n\nThe options not kept are further right in each row."
   },
   "t_newsletter_options_page_no": {
    "kind": "title1",

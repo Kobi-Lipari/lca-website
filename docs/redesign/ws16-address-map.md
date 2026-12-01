@@ -1,6 +1,6 @@
 # LCA's email addresses and domains, in one place
 
-Written on Tuesday, November 10, 2026, and brought up to date on Wednesday, November 11, 2026. K decided choices 1 to 5 and 7 on Wednesday, November 11, 2026 (decision 37 in `ws16-decisions.md`), all as recommended. Choice 6, where replies go and whether LCA moves to a more official address, is open at the question; section 4 answers it from the lead's research. The DNS work the decided choices need is in the setup checklist, section 11, ready to do now, so Amazon's checks finish before switch-on day (about Wednesday, November 18, 2026).
+Written on Tuesday, November 10, 2026, and brought up to date on Wednesday, November 11, 2026. Decided choices 1 to 5 and 7 on Wednesday, November 11, 2026 (decision 37 in `ws16-decisions.md`), all as recommended. Choice 6, where replies go and whether LCA moves to a more official address, is open at the question; section 4 answers it from the lead's research. The DNS work the decided choices need is in the setup checklist, section 11, ready to do now, so Amazon's checks finish before switch-on day (about Wednesday, November 18, 2026).
 
 **In short.** What members know stays as it is, apart from two changes already planned: receipts, and a club's address on its page. K's "all recommended" decided choices 1 to 5 and 7. The plan changes in four places: signing keys of their own for news.louisianachess.org and clubs.louisianachess.org (choice 3), no club ever on a subdomain of its own (choice 4), the sign-in emails moved off Resend before it goes (choice 7), and no list mail to an address at louisianachess.org (rule 3). Decision 28 asks for every address in one place: today they sit in five files, and the plan now keeps every sender, display name and reply-to in domain/mail/addresses.ts, where the build writes what K decided (step 4 the newsletter's, step 11 the tournament list's). Not in it yet: LCA's contact address, which changes only if choice 6 does, and two server settings that can override the account sender and reply-to.
 
@@ -43,7 +43,7 @@ These DNS records (the domain's public settings, kept at Cloudflare) show only i
 
 ## 4. Your choices
 
-K answered on Wednesday, November 11, 2026 (decision 37): "all recommended" for choices 1 to 5 and 7, with one requirement on choice 5, and asked a question on choice 6, which stays open. Each decided choice keeps its reason in a few lines.
+Answered on Wednesday, November 11, 2026 (decision 37): "all recommended" for choices 1 to 5 and 7, with one requirement on choice 5, and asked a question on choice 6, which stays open. Each decided choice keeps its reason in a few lines.
 
 **1. What should the newsletter show as its sender?** Decided on Wednesday, November 11, 2026: (a) `Louisiana Chess Association <newsletter@news.louisianachess.org>`. Why: it is the name every LCA email already carries, and the name on the option boards sent to the president. The subject names the newsletter, as decision 23 asks, so an inbox reads Louisiana Chess Association, then LCA Newsletter · December 2026. Gmail asks for a consistent name that says who sends, with no subject words in it. Not chosen: (b) "LCA Newsletter", which repeats the subject's first words; (c) "Louisiana Chess Association Newsletter", cut short on a phone. Cost: none; it is the plan's own form.
 
