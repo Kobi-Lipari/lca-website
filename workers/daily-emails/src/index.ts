@@ -3,7 +3,7 @@
 // The site scheduled-jobs Worker. Two crons, dispatched below:
 //
 //   0 12 * * *   daily tournament emails
-//   */5 * * * *  campaign sweep
+//   */5 * * * *  the scheduled newsletter, then the campaign sweep
 //
 // The name is historical — it predates the sweep, and see the note in
 // wrangler.toml for why renaming it would be worse than living with it.
@@ -62,8 +62,10 @@ import {
   attendeeReminderEmail,
   type EmailMessage,
 } from '../../../functions/utils/email'
+import { recordRun } from '../../../functions/utils/admin/automations'
 import { sweepPendingCampaigns } from '../../../functions/utils/admin/campaigns'
 import { openLoopGate } from '../../../functions/utils/mail/gate'
+import { LATER_JOB, laterSwitchedOn, letterDue, sendDueLetter } from '../../../functions/utils/mail/later'
 import { dailyBudget } from '../../../functions/utils/mail/plan'
 import { engineRulesOn } from '../../../functions/utils/mail/rules'
 import { resolveSiteUrl } from '../../../functions/utils/site'
@@ -120,6 +122,19 @@ async function sweepCampaigns(env: Env): Promise<void> {
       `campaign sweep: ${result.sent} sent, ${result.failed} failed across ${result.campaignsTouched} campaign(s)`,
     )
   }
+}
+
+/**
+ * Sending the newsletter later (ws16-sending-next.md, rule 26): the newsletter whose time has come, held or marked for
+ * sending by functions/utils/mail/later.ts, before the sweep, so the sweep in the same run starts the sending. A cheap
+ * read first: with nothing due the phase returns at once and writes nothing, not even its run record, so only a run
+ * that found a letter due is recorded (agreed with the clubs stream on Sunday, November 15, 2026).
+ */
+async function scheduledNewsletter(env: Env): Promise<void> {
+  if (!laterSwitchedOn() || !(await letterDue(env.DB))) return
+  const report = await recordRun(env.DB, LATER_JOB, () => sendDueLetter(env))
+  // One plain line, naming no person and no address.
+  console.log(`scheduled newsletter: ${report.detail ?? report.outcome}`)
 }
 
 /**
@@ -379,6 +394,7 @@ async function ratingSnapshots(env: Env, opts: { limit?: number; stampUnanswered
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     if (controller.cron === SWEEP_CRON) {
+      await phase('scheduled newsletter', () => scheduledNewsletter(env))
       await phase('campaign sweep', () => sweepCampaigns(env))
       return
     }

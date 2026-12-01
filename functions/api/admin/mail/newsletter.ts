@@ -21,7 +21,10 @@
 //   when createListCampaign makes none. A send is logged as Group email's
 //   are, 'group_email_sent', with the campaign's id, its count and the
 //   list's id, and drained in waitUntil as Group email's are, by the plan's
-//   sizes; it answers 201 in the shape Group email's POST answers.
+//   sizes; it answers 201 in the shape Group email's POST answers. While
+//   MAIL_LATER_ON is set it is also refused, 409 in words naming the time,
+//   while a letter on the newsletter page holds one (ws16-sending-next.md,
+//   rule 7), in createListCampaign's own insert.
 import type { Env } from '../../../types'
 import { LIST_SENDERS } from '../../../../domain/mail/addresses'
 import { NEWSLETTER_LIST_ID } from '../../../../domain/mail/lists'
@@ -31,9 +34,11 @@ import { drainCampaign } from '../../../utils/admin/campaigns'
 import { isResponse, requireListMailer } from '../../../utils/auth'
 import { linkKeyCheck } from '../../../utils/mail/links'
 import { createListCampaign, newsletterCounts, newsletterSummary } from '../../../utils/mail/lists'
+import { busyStatement, type BusyRow } from '../../../utils/mail/issues'
 import { ALREADY_SENDING, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, WAITS_FOR_SES, newsletterNotFound } from '../../../utils/mail/newsletterAnswers'
 import { senderNow } from '../../../utils/mail/rules'
-import { MAIL_LISTS_ON } from '../../../utils/mail/switches'
+import { tabWhileScheduled } from '../../../utils/mail/schedule'
+import { MAIL_LATER_ON, MAIL_LISTS_ON } from '../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
 
 /** The newsletter's From line, its display name and its address, as LIST_SENDERS holds them. */
@@ -77,14 +82,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const db = context.env.DB
   if ((await newsletterCounts(db)).willGet === 0) return errorResponse(NOBODY_ON_THE_LIST, 400)
 
+  const notWhileScheduled = MAIL_LATER_ON
   const made = await createListCampaign(db, {
     listId: NEWSLETTER_LIST_ID,
     subject: newsletter.subject,
     bodyHtml: newsletter.bodyHtml,
     createdBy: authed.member.id,
     linkCheck: await linkKeyCheck(secret),
+    notWhileScheduled,
   })
-  if (!made) return errorResponse(ALREADY_SENDING, 409)
+  if (!made) {
+    const busy = notWhileScheduled ? await busyStatement(db, NEWSLETTER_LIST_ID).first<BusyRow>() : null
+    if (busy?.kind === 'scheduled') return errorResponse(tabWhileScheduled(busy.send_at), 409)
+    return errorResponse(ALREADY_SENDING, 409)
+  }
 
   await recordAdminAction(db, authed.member, {
     action: 'group_email_sent',

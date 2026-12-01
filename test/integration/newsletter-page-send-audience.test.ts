@@ -263,8 +263,9 @@ describe('(d) the refusals', () => {
 
 describe('(e) what is kept with the send', () => {
   it('keeps the numbers by each way in filter_json and the audit row, with no address in the audit row', async () => {
-    const letter = await saved(await adminId())
-    const res = await sendOf(await adminId(), { issueId: letter.id, version: letter.version, alsoEnded: true, extraEmails: ['typed-five@audience.test.lca', active] })
+    const sender = await adminId()
+    const letter = await saved(sender)
+    const res = await sendOf(sender, { issueId: letter.id, version: letter.version, alsoEnded: true, extraEmails: ['typed-five@audience.test.lca', active] })
     const made = await res.json<{ campaignId: string; totalRecipients: number }>()
     const campaign = await env.DB.prepare('SELECT filter_json FROM email_campaigns WHERE id = ?1').bind(made.campaignId).first<{ filter_json: string }>()
     const filter = JSON.parse(campaign!.filter_json) as Record<string, unknown>
@@ -273,6 +274,8 @@ describe('(e) what is kept with the send', () => {
     const audit = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'group_email_sent'`).first<{ detail: string }>()
     expect(JSON.parse(audit!.detail)).toEqual({
       campaign_id: made.campaignId, recipients: 5, list: NEWSLETTER_LIST_ID, reach: { list: 2, ended: 2, typedIn: 1 },
+      // K's decision 91: who added the typed addresses, here the LCA admin who typed them.
+      extrasBy: sender,
     })
     expect(audit!.detail).not.toContain('@')
   })

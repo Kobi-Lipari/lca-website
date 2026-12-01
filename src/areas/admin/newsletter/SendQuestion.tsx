@@ -16,10 +16,19 @@
 // the question `review` (the summary and "Change") in place of the controls. The question's own `widen` is kept, drawn
 // only when `review` is not given, so its tests in admin-newsletter-send-question.test.tsx keep holding the controls'
 // rules; the page no longer passes it.
+//
+// Since decision 88, with mailLater on (`later`): beside the last button, "Schedule it", which opens Day and Time in
+// the same window (SendLater.tsx), filled with the next date in the same place in the month as the last newsletter
+// sent, and the last button then says exactly what it does ("Schedule for Monday, December 7 at 9:00 AM"). The
+// question warns, and never refuses, when the words are the same as the last newsletter sent, or another went out in
+// the last 12 hours (rule 16). On a letter given a time, "Send now" asks this same question about who the time was
+// given for (rule 21): "Send to 155 people now?", with no "Schedule it" and no "Change".
 
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { MarkedLine, ScheduleFields } from './ScheduleFields'
+import { SAME_AS_LAST, SAME_AS_LAST_LATER, SAME_AS_STARTED, SAME_AS_STARTED_LATER, SENT_RECENTLY, boxesRefusal, scheduleButtonWords } from './laterWords'
 
 /** The site's root, made inert while the question is open, as the chooser, Help and the email's sheet make it. */
 const SITE_ROOT_ID = 'root'
@@ -69,6 +78,36 @@ export interface SendQuestionProps {
    * "Who gets it" (WhoGetsIt.tsx), in place of the controls. Given, `widen` is not drawn.
    */
   review?: SendReview
+  /** With mailLater on: "Schedule it" beside the last button, the warnings, and "Send now" on a letter given a time. */
+  later?: SendLaterAsk
+}
+
+/**
+ * The Send's question with sending later (decision 88). 'send' is the Send's own, with "Schedule it" beside its last
+ * button; 'schedule' opens with Day and Time already shown, as "Schedule it again" asks; 'now' is "Send now" on a
+ * letter given a time, with neither "Schedule it" nor "Change".
+ */
+export interface SendLaterAsk {
+  mode: 'send' | 'schedule' | 'now'
+  /**
+   * What the question warns of, and never refuses (rule 16): the same words as the last one sent, the same words the
+   * letter started with (rule 13; said only when the first is not), and one sent in the last 12 hours.
+   */
+  warnings: { sameWords: boolean; sameStart: boolean; recent: boolean }
+  /** What the boxes are filled with as the part opens, or null for empty. */
+  suggestion: { day: string; time: string; skipped: boolean } | null
+  /** Today's Central day: no day before it can be picked. */
+  minDay: string
+  /** For 'now': the letter's time, in words ("9:00 AM on Monday, December 7"), which "Send now" goes instead of. */
+  insteadOf?: string
+  /** For 'now': why words on the page do not go, when there are any (CLOSED_SEND_NOW), said beside a mark. */
+  note?: string
+  /** The time is being sent: the button says so and neither answer can be pressed again. */
+  scheduling: boolean
+  /** The server's refusal of the time, in its words, or null. */
+  error: string | null
+  /** The day and time picked, once the boxes are filled. */
+  onSchedule: (day: string, time: string) => void
 }
 
 /** The review the gold "Review and send" opens: who gets it in words, and the way back to the choice. */
@@ -81,8 +120,8 @@ export interface SendReview {
   reading: boolean
   /** The number could not be read, in words; Send waits. */
   error?: string | null
-  /** "Change": the page closes the question and opens "Who gets it". */
-  onChange: () => void
+  /** "Change": the page closes the question and opens "Who gets it". Left out, as for "Send now", no "Change" is drawn. */
+  onChange?: () => void
 }
 
 /** The words of a question asked in this form, for one other than Send's own (Stop's). */
@@ -258,9 +297,17 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
   )
 }
 
-export function SendQuestion({ asking, posting, onAnswer, returnTo, words, review, widen: widenGiven }: SendQuestionProps) {
+export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, words, review, widen: widenGiven, later }: SendQuestionProps) {
   const widen = review ? undefined : widenGiven
   const notNow = useRef<HTMLButtonElement>(null)
+  const dayBox = useRef<HTMLInputElement>(null)
+  const scheduleError = useId()
+  // Sending later: whether Day and Time are shown, what they hold, and why they cannot be sent as they are.
+  const [scheduling, setScheduling] = useState(later?.mode === 'schedule')
+  const [day, setDay] = useState(later?.suggestion?.day ?? '')
+  const [time, setTime] = useState(later?.suggestion?.time ?? '')
+  const [boxesWrong, setBoxesWrong] = useState<string | null>(null)
+  const posting = sending || Boolean(later?.scheduling)
   const [choice, setChoice] = useState<SendChoice>({ alsoEnded: false, extraEmails: [] })
   // Text in the box that Add has not taken yet: Send waits, so pasted addresses are never left out without a word.
   const [typed, setTypedText] = useState('')
@@ -278,22 +325,58 @@ export function SendQuestion({ asking, posting, onAnswer, returnTo, words, revie
       setChoice({ alsoEnded: false, extraEmails: [] })
       setTypedText('')
       setLeftInBox(false)
+    } else {
+      // Each time it is asked afresh the boxes hold the date offered, and Day and Time are shown only when asked for.
+      setScheduling(later?.mode === 'schedule')
+      setDay(later?.suggestion?.day ?? '')
+      setTime(later?.suggestion?.time ?? '')
+      setBoxesWrong(null)
     }
   }
+  const schedulePart = later !== undefined && later.mode !== 'now' && scheduling
   const people = asking ? `${asking.willGet.toLocaleString('en-US')} ${asking.willGet === 1 ? 'person' : 'people'}` : ''
   const asked = review?.choice ?? choice
-  const said: SendQuestionWords = words ?? {
-    title: `Send to ${people}?`,
-    description: widened(asked)
-      ? `“${asking?.subject ?? ''}” goes to ${goesTo(asked)}. A sent newsletter cannot be taken back.`
-      : `“${asking?.subject ?? ''}” goes to the LCA newsletter list. A sent newsletter cannot be taken back.`,
-    no: 'Not now',
-    yes: review ? `Send to ${people}` : 'Send',
-  }
+  const goesWhere = widened(asked) ? goesTo(asked) : 'the LCA newsletter list'
+  const said: SendQuestionWords = words ?? (schedulePart
+    ? {
+        title: 'Pick a day and a time',
+        description: `“${asking?.subject ?? ''}” goes to ${goesWhere} at the day and time picked. It can be changed and tested until 10 minutes before.`,
+        no: 'Not now',
+        yes: scheduleButtonWords(day, time),
+      }
+    : later?.mode === 'now'
+      ? {
+          title: `Send to ${people} now?`,
+          description: `“${asking?.subject ?? ''}” goes now${later.insteadOf ? `, not at ${later.insteadOf}` : ''}. A sent newsletter cannot be taken back.`,
+          no: 'Not now',
+          yes: `Send to ${people} now`,
+        }
+      : {
+          title: `Send to ${people}?`,
+          description: widened(asked)
+            ? `“${asking?.subject ?? ''}” goes to ${goesTo(asked)}. A sent newsletter cannot be taken back.`
+            : `“${asking?.subject ?? ''}” goes to the LCA newsletter list. A sent newsletter cannot be taken back.`,
+          no: 'Not now',
+          yes: review ? `Send to ${people}` : 'Send',
+        })
   const boxHasText = widen !== undefined && typed.trim() !== ''
   const reading = Boolean(widen?.reading || review?.reading)
   const error = widen?.error ?? review?.error ?? null
   const held = posting || boxHasText || reading || Boolean(error)
+  const timeSaid = schedulePart ? (boxesWrong ?? later?.error ?? null) : null
+  const sameWords = later?.warnings.sameWords
+    ? (schedulePart ? SAME_AS_LAST_LATER : SAME_AS_LAST)
+    : later?.warnings.sameStart
+      ? (schedulePart ? SAME_AS_STARTED_LATER : SAME_AS_STARTED)
+      : null
+  const warnings = later ? [later.note ?? null, sameWords, later.warnings.recent ? SENT_RECENTLY : null].filter((w): w is string => w !== null) : []
+  /** "Schedule it" pressed, or its last button: the boxes shown, the focus in the day; then the day and time sent. */
+  const schedule = () => {
+    if (!later || held) return
+    const wrong = boxesRefusal(day, time, later.minDay)
+    if (wrong) return setBoxesWrong(wrong)
+    later.onSchedule(day, time)
+  }
   return (
     <DialogPrimitive.Root
       open={asking !== null}
@@ -316,7 +399,8 @@ export function SendQuestion({ asking, posting, onAnswer, returnTo, words, revie
             data-slot="send-question"
             onOpenAutoFocus={(event) => {
               event.preventDefault()
-              notNow.current?.focus()
+              if (later?.mode === 'schedule' && dayBox.current) dayBox.current.focus()
+              else notNow.current?.focus()
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault()
@@ -351,22 +435,54 @@ export function SendQuestion({ asking, posting, onAnswer, returnTo, words, revie
               <div className="mt-4 space-y-2" data-slot="send-review">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="min-w-0 text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{review.summary}</p>
-                  <button
-                    type="button"
-                    aria-disabled={posting || undefined}
-                    onClick={() => {
-                      if (!posting) review.onChange()
-                    }}
-                    className="inline-flex min-h-12 md:min-h-11 items-center rounded-lg border border-muted-foreground bg-background px-4 text-[15px] font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
-                  >
-                    Change
-                  </button>
+                  {review.onChange && (
+                    <button
+                      type="button"
+                      aria-disabled={posting || undefined}
+                      onClick={() => {
+                        if (!posting) review.onChange?.()
+                      }}
+                      className="inline-flex min-h-12 md:min-h-11 items-center rounded-lg border border-muted-foreground bg-background px-4 text-[15px] font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
+                    >
+                      Change
+                    </button>
+                  )}
                 </div>
                 {review.error && (
                   <p role="alert" className="text-[15px] font-semibold text-destructive">
                     {review.error}
                   </p>
                 )}
+              </div>
+            )}
+            {warnings.length > 0 && (
+              <div className="mt-4 space-y-1" data-slot="send-warnings">
+                {warnings.map((warning) => (
+                  <MarkedLine key={warning} words={warning} />
+                ))}
+              </div>
+            )}
+            {schedulePart && later && (
+              <ScheduleFields
+                day={day}
+                time={time}
+                onDay={(next) => {
+                  setDay(next)
+                  setBoxesWrong(null)
+                }}
+                onTime={(next) => {
+                  setTime(next)
+                  setBoxesWrong(null)
+                }}
+                minDay={later.minDay}
+                skipped={Boolean(later.suggestion?.skipped && day === later.suggestion.day && time === later.suggestion.time)}
+                errorId={timeSaid ? scheduleError : undefined}
+                dayRef={dayBox}
+              />
+            )}
+            {timeSaid && (
+              <div id={scheduleError} className="mt-3">
+                <MarkedLine words={timeSaid} alert />
               </div>
             )}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
@@ -381,17 +497,36 @@ export function SendQuestion({ asking, posting, onAnswer, returnTo, words, revie
               >
                 {said.no}
               </button>
+              {/* Sending later (decision 88): beside the last button, the way to pick a day and a time instead. */}
+              {later && later.mode === 'send' && !schedulePart && (
+                <button
+                  type="button"
+                  data-slot="schedule-it"
+                  aria-disabled={posting || undefined}
+                  onClick={() => {
+                    if (posting) return
+                    setScheduling(true)
+                    // The boxes are drawn with this press; the day takes the focus once they are.
+                    requestAnimationFrame(() => dayBox.current?.focus())
+                  }}
+                  className="inline-flex min-h-12 md:min-h-11 items-center rounded-lg border border-muted-foreground bg-background px-4 text-[15px] font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
+                >
+                  Schedule it
+                </button>
+              )}
               <button
                 type="button"
+                data-slot={schedulePart ? 'schedule-for' : undefined}
                 aria-disabled={held || undefined}
                 onClick={() => {
-                  if (!held) onAnswer(true)
+                  if (schedulePart) schedule()
+                  else if (!held) onAnswer(true)
                   else if (boxHasText && !posting) setLeftInBox(true)
                 }}
                 // A border of no colour, as the site's own buttons have, so forced colours frames it as it frames Not now.
                 className="inline-flex min-h-12 md:min-h-11 items-center rounded-lg border border-transparent bg-brand-navy px-4 text-[15px] font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus"
               >
-                {posting ? 'Sending...' : reading ? 'Counting...' : said.yes}
+                {later?.scheduling ? 'Scheduling...' : sending ? 'Sending...' : reading ? 'Counting...' : said.yes}
               </button>
             </div>
           </DialogPrimitive.Content>

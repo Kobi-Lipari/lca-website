@@ -220,6 +220,12 @@ const RUNS = 'functions/utils/admin/automations.ts'
 // functions/utils/clubs/reply.ts, the Reply through LCA link, joins since WS09 step 27.
 const IMPORTERS: string[] = ['functions/api/clubs/confirm/[token].ts', 'functions/utils/clubs/monthlyCheck.ts', 'functions/utils/clubs/reply.ts', 'functions/utils/clubs/reportClock.ts']
 
+/**
+ * The mail stream's, since sending the newsletter later: the five-minute run records a run that found a letter due, and
+ * the phase's report is a RunReport.
+ */
+const LATER_IMPORTERS: string[] = ['functions/utils/mail/later.ts', 'workers/daily-emails/src/index.ts']
+
 /** Every code file under the folders the site, the functions and the workers are built from. */
 function codeFiles(): string[] {
   const out: string[] = []
@@ -252,8 +258,8 @@ describe('package-free, as the worker\'s closure walk reads it', () => {
     expect(code).not.toMatch(/\bconsole\.|\bprocess\.|\benv\b|Date\.now\(|node:|Buffer/)
   })
 
-  it('is imported by no file outside the tests yet', () => {
+  it('is imported, outside the tests, only by the files named in IMPORTERS and LATER_IMPORTERS', () => {
     const importers = codeFiles().filter((file) => specifiersOf(file).some((s) => s.startsWith('.') && [TOKENS, RUNS].includes(resolveImport(file, s) ?? '')))
-    expect(importers.sort()).toEqual(IMPORTERS)
+    expect(importers.sort()).toEqual([...IMPORTERS, ...LATER_IMPORTERS].sort())
   })
 })

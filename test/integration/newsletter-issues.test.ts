@@ -368,6 +368,8 @@ describe('(c) saving', () => {
     expect(read).toEqual({
       issue: { id: saved.id, version: 1, monthLabel: MONTH, subject: defaultSubject(MONTH), preheader: 'Sample preview line', bodyHtml: LETTER, createdAt: row.created_at, updatedAt: row.updated_at },
       state: 'draft', lastSavedBy: await nameOf(admin), lastSavedAt: row.updated_at,
+      // Sending later, with MAIL_LATER_ON set as it ships: no time, nothing stored, and nothing sent before.
+      later: { status: 'draft', schedule: null, heldReason: null, choice: null, sameAsLastSent: false, sameAsStarted: false, sentInLast12Hours: false, lastSentAt: null },
     })
   })
 
@@ -578,12 +580,14 @@ describe('(c) saving', () => {
     expect(row.body_html).toBe(a.status === 200 ? `${LETTER}<p>Sample words one.</p>` : `${LETTER}<p>Sample words two.</p>`)
   })
 
-  it('holds no mark of a test: the table\'s columns are the twenty named, none of them a test\'s, and a save writes no other table', async () => {
+  it('holds no mark of a test: the table\'s columns are the twenty-two named, none of them a test\'s, and a save writes no other table', async () => {
     const admin = await seedAdmin()
     const columns = (await env.DB.prepare(`SELECT name FROM pragma_table_info('newsletter_issues')`).all<{ name: string }>()).results.map((c) => c.name)
     expect(columns).toEqual([
       'id', 'list_id', 'month_label', 'subject', 'preheader', 'body_html', 'version', 'created_by', 'created_at', 'updated_by', 'updated_at',
       'campaign_id', 'set_aside_at', 'send_at', 'scheduled_by', 'scheduled_at', 'link_check', 'held_reason', 'pinned_at', 'pinned_name',
+      // Migration 0074, sending later: the hash of what a start wrote, and who a scheduled letter goes to.
+      'started_words_hash', 'send_choice',
     ])
     expect(columns.filter((c) => /test/i.test(c))).toEqual([])
     const before = await traces()
@@ -591,7 +595,9 @@ describe('(c) saving', () => {
     await save(admin, { id: made.id, version: 1, bodyHtml: `${LETTER}<p>More sample words.</p>` })
     expect(await traces()).toEqual(before)
     const row = await rowOf(made.id)
-    for (const column of ['campaign_id', 'set_aside_at', 'send_at', 'scheduled_by', 'scheduled_at', 'link_check', 'held_reason', 'pinned_at', 'pinned_name']) expect(row[column], column).toBeNull()
+    for (const column of ['campaign_id', 'set_aside_at', 'send_at', 'scheduled_by', 'scheduled_at', 'link_check', 'held_reason', 'pinned_at', 'pinned_name', 'started_words_hash', 'send_choice']) {
+      expect(row[column], column).toBeNull()
+    }
   })
 
   it('refuses a body its contract does not take with the field errors, before cleaning anything', async () => {

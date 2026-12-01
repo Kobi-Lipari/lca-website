@@ -215,7 +215,9 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the Status line', () => {
     expect(latestStep).toBeGreaterThanOrEqual(8)
     // Once checkpoint M merged, the tail says so as well, while this step is still the latest, and once the switch-on change
     // is made, that it switches them on.
-    if (latestStep === 8) expect([TAIL, 'steps 1 to 8 are built and merged, switched off.', 'steps 1 to 8 are built and merged, switched on by the switch-on change.']).toContain(tail)
+    if (latestStep === 8) expect([TAIL, 'steps 1 to 8 are built and merged, switched off.', 'steps 1 to 8 are built and merged, switched on by the switch-on change.',
+      // Since checkpoint M, the line also says what merged after it and that checkpoint Q waits in a draft pull request.
+      'steps 1 to 8 are built and merged, switched on by the switch-on change. Since then the page half has merged to pull request 164 and checkpoint Q, sending later, is built and waits in draft pull request 165; checkpoints N and O are not built.']).toContain(tail)
     expect(tail).toMatch(/\bbuilt\b/)
     expect(tail.endsWith('.')).toBe(true)
   })

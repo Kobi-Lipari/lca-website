@@ -67,7 +67,9 @@ export interface AutomationRun {
  * Each job's expected interval, the longest gap in days between two of its runs before an admin should look, for the
  * admin home that reads the run record (WS08). A job joins the list when it first records its runs:
  * club_monthly_check (WS09 step 14) lands on the first Monday of each month, and two first Mondays are at most five
- * weeks apart.
+ * weeks apart. five_minute:newsletter_later (the scheduled newsletter) has no line yet: it records only a run that found
+ * a letter due, so a quiet month cannot be told from a stopped worker, and whether it gets one is to be settled with the
+ * clubs stream.
  */
 export const EXPECTED_INTERVAL_DAYS: Readonly<Record<string, number>> = {
   club_monthly_check: 35,

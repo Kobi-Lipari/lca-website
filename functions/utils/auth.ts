@@ -6,7 +6,9 @@ import { LIST_MAILERS_ONLY, MEDIA_MANAGER_NEEDS_SECOND_FACTOR, PRESIDENT_NEEDS_S
 import type { Env, MemberRow } from '../types'
 import { holdsMediaManagerSeat } from './admin/mediaManager'
 import { getMemberById, upsertMemberFromAuth } from './admin/members'
+import { OBSERVER_ROLES } from './admin/observerRoles'
 import { holdsPresidentSeat } from './admin/presidentSeat'
+import { listMailerStanding } from './mail/listMailers'
 import { MAIL_LISTS_ON } from './mail/switches'
 import { errorResponse, jsonResponse } from './response'
 import { isMemberRole, type MemberRole } from './admin/permissions'
@@ -205,8 +207,8 @@ export function hasSecondFactor(request: Request): boolean {
 // above: they cannot change roles, delete accounts or send to the member
 // lists.
 
-/** Roles with the admin panel in view-only mode. */
-export const OBSERVER_ROLES: MemberRole[] = ['lca_observer', 'lca_officer']
+/** Roles with the admin panel in view-only mode, written once in ./admin/observerRoles. */
+export { OBSERVER_ROLES }
 
 export function isObserver(member: { role: string }): boolean {
   return OBSERVER_ROLES.includes(member.role as MemberRole)
@@ -264,6 +266,10 @@ export async function requireMailer(
  * the media manager reaches only WS16's own endpoints and never today's
  * typed-in addresses or hand-picked members; the newsletter's test goes to
  * their own account's address alone.
+ *
+ * Who may send is one function, listMailerStanding in ./mail/listMailers,
+ * which the scheduled-jobs worker asks too (ws16-sending-next.md, rule 20);
+ * this guard adds the session and the second factor.
  */
 export async function requireListMailer(
   request: Request,
@@ -271,17 +277,21 @@ export async function requireListMailer(
 ): Promise<AuthedMember | Response> {
   const authed = await requireAuthedMember(request, env)
   if (isResponse(authed)) return authed
-  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
-  if (await holdsPresidentSeat(env.DB, authed.member.id)) return presidentAdmitted(request, authed)
-  if (!MAIL_LISTS_ON) {
-    if (isObserver(authed.member)) return errorResponse(LIST_MAILERS_ONLY, 403)
-    return errorResponse('Forbidden', 403)
+  // The rule itself is listMailerStanding's (./mail/listMailers), which the scheduled-jobs worker asks too; the second
+  // factor is the guard's own, since only a session carries one.
+  switch (await listMailerStanding(env.DB, authed.member, MAIL_LISTS_ON)) {
+    case 'lca_admin':
+      return secondFactorMissing(request) ?? authed
+    case 'president':
+      return presidentAdmitted(request, authed)
+    case 'media_manager':
+      if (!MEDIA_MANAGER_NEEDS_SECOND_FACTOR || hasSecondFactor(request)) return authed
+      return jsonResponse({ error: MEDIA_MANAGER_SECOND_FACTOR, mfaRequired: true }, 403)
+    case 'list_mailers_only':
+      return errorResponse(LIST_MAILERS_ONLY, 403)
+    case 'forbidden':
+      return errorResponse('Forbidden', 403)
   }
-  if (await sendsAsMediaManager(env.DB, authed.member)) {
-    if (!MEDIA_MANAGER_NEEDS_SECOND_FACTOR || hasSecondFactor(request)) return authed
-    return jsonResponse({ error: MEDIA_MANAGER_SECOND_FACTOR, mfaRequired: true }, 403)
-  }
-  return errorResponse(LIST_MAILERS_ONLY, 403)
 }
 
 /** The 403 for anyone the two mail guards refuse but the second factor's, set in domain/mail/senders.ts. */

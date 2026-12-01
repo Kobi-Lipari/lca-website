@@ -684,7 +684,9 @@ describe('the footer', () => {
   // stored letter, which draws the email it sends with it. The same step's Send gives it two more: the page's own Send,
   // which draws the first emails with it, and the campaign sender, which draws a list send's email in the look it was
   // made in, so the daily-emails worker, which finishes a send through the campaign sender, bundles it from then on.
-  it('is read by the navy layout, the page\'s side preview, the test of the stored letter, the page\'s own Send and the campaign sender alone: nothing else under src/, functions/ or workers/ imports the layout or reads the follow line', () => {
+  // Sending later adds the worker's own phase, which holds a scheduled letter larger than the Send's limit, measured by
+  // the campaign sender as the Send measures it.
+  it('is read by the navy layout, the page\'s side preview, the test of the stored letter, the page\'s own Send, the campaign sender and the scheduled newsletter alone: nothing else under src/, functions/ or workers/ imports the layout or reads the follow line', () => {
     const files = (dir: string): string[] =>
       readdirSync(join(ROOT, dir))
         .filter((name) => !name.startsWith('.') && name !== 'node_modules')
@@ -694,7 +696,8 @@ describe('the footer', () => {
       .filter((file) => /\.(?:ts|tsx)$/.test(file) && /newsletterLayout|NEWSLETTER_FOLLOW_LINE/.test(read(file)))
     expect(readers.sort()).toEqual([
       'domain/mail/footer.ts', 'domain/mail/newsletterLayout.ts', 'functions/api/admin/mail/newsletter/issue/send.ts',
-      'functions/api/admin/mail/newsletter/test.ts', 'functions/utils/admin/campaigns.ts', 'src/areas/admin/newsletter/SidePreview.tsx',
+      'functions/api/admin/mail/newsletter/test.ts', 'functions/utils/admin/campaigns.ts', 'functions/utils/mail/later.ts',
+      'src/areas/admin/newsletter/SidePreview.tsx',
     ])
   })
 })

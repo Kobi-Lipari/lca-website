@@ -31,13 +31,19 @@
 // draws none. On a phone the month and the saved line each have a line of
 // their own under the title, as board P20 draws them.
 //
+// Sending later (with mailLater on): a letter given a time reads "Scheduled"
+// beside its month, and a line of its own under the title says for when and
+// by whom, and what happens next (LaterLine, SendLater.tsx). The saved line
+// says in words when the letter is closed for changes and the words on the
+// page are not saved.
+//
 // While the letter fills the window, this same head is its top: the month
 // with its state, the saved line and "Show the email", the rest put away. The
 // saved line is one element in both, so its two regions stay in place as the
 // letter is made bigger and smaller, and a refusal on it is never read out
 // again by a change of size.
 
-import { useState, type Ref } from 'react'
+import { useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router-dom'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Check, CircleAlert, CircleHelp, Eye, Menu } from 'lucide-react'
@@ -75,7 +81,16 @@ function savedWords(stored: string): string {
 /** Who changed the letter and when, by the reason of the 409, in plain words. */
 function conflictWords(line: Extract<SaveLine, { kind: 'conflict' }>): string {
   const who = line.by ?? 'Someone'
-  const what = line.reason === 'sent' ? 'sent this letter' : line.reason === 'set_aside' ? 'started a new letter' : 'changed this letter'
+  const what =
+    line.reason === 'sent'
+      ? 'sent this letter'
+      : line.reason === 'set_aside'
+        ? 'started a new letter'
+        : line.reason === 'scheduled'
+          ? 'scheduled this letter'
+          : line.reason === 'sending'
+            ? 'sent a newsletter'
+            : 'changed this letter'
   return `${who} ${what} ${whenWords(line.at)}`
 }
 
@@ -103,6 +118,9 @@ function wordsOf(line: SaveLine): { quiet: string; urgent: string; after: string
     case 'signed-out':
       return { quiet: '', urgent: 'Your sign-in has ended, so this is not saved.', after: 'Copy your words, then sign in again.' }
     case 'refused':
+      return { quiet: '', urgent: line.words, after: '' }
+    case 'closed':
+      // Sending later (rule 8): the words stay on the page, not saved, said in words.
       return { quiet: '', urgent: line.words, after: '' }
     case 'conflict':
       return { quiet: '', urgent: `${conflictWords(line)}.`, after: afterConflict(line) }
@@ -245,11 +263,18 @@ export interface NewsletterHeadProps {
   helpOpen?: boolean
   /** The ref of Help, which takes the focus back as the walkthrough closes, however it was opened. */
   helpRef?: Ref<HTMLButtonElement>
+  /** Sending later, with mailLater on: the letter holds a time, so its state reads "Scheduled". */
+  scheduled?: boolean
+  /** Sending later's own line under the month and the saved line (LaterLine), or nothing. */
+  later?: ReactNode
 }
 
-/** The month with the letter's state in a word: "Draft" for an open letter, "Not saved yet" for a letter with no row yet. */
-export function MonthState({ month, state, className }: { month: string; state: 'none' | 'draft'; className?: string }) {
-  const word = state === 'draft' ? 'Draft' : 'Not saved yet'
+/**
+ * The month with the letter's state in a word: "Draft" for an open letter, "Not saved yet" for a letter with no row yet,
+ * and "Scheduled" for one given a time.
+ */
+export function MonthState({ month, state, scheduled = false, className }: { month: string; state: 'none' | 'draft'; scheduled?: boolean; className?: string }) {
+  const word = scheduled ? 'Scheduled' : state === 'draft' ? 'Draft' : 'Not saved yet'
   return (
     <span className={cn('text-[15px] text-muted-foreground', className)}>
       {month !== '' && <b className="font-semibold text-ink">{month}</b>}
@@ -287,7 +312,7 @@ export function SavedLineNotice({ line }: { line: SaveLine }) {
 const CRUMB_LINK =
   'rounded-sm font-medium text-ink underline decoration-ink/40 underline-offset-3 outline-none hover:decoration-ink focus-visible:ring-3 focus-visible:ring-focus max-lg:-my-2.5 max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center'
 
-export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail, sheetOpen = false, phone = false, seeRef, onHelp, helpOpen = false, helpRef }: NewsletterHeadProps) {
+export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail, sheetOpen = false, phone = false, seeRef, onHelp, helpOpen = false, helpRef, scheduled = false, later }: NewsletterHeadProps) {
   return (
     <div className={cn('border-b border-border bg-background', bigger && 'flex-none px-5 py-2')}>
       {/*
@@ -315,8 +340,9 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
           )}
           <div className={bigger ? 'flex flex-wrap items-center gap-x-4 gap-y-1' : 'mt-1.5 flex flex-wrap items-baseline gap-x-[18px] gap-y-1'}>
             {!bigger && <h1 className="text-[30px] font-bold leading-tight tracking-[-0.015em] text-ink max-md:text-[26px]">Newsletter</h1>}
-            {month !== undefined && state !== undefined && <MonthState month={month} state={state} className={bigger ? undefined : 'max-md:basis-full'} />}
+            {month !== undefined && state !== undefined && <MonthState month={month} state={state} scheduled={scheduled} className={bigger ? undefined : 'max-md:basis-full'} />}
             {saved && <SavedLine {...saved} className={bigger ? undefined : '-ml-1 max-md:ml-0 max-md:basis-full'} />}
+            {later}
           </div>
         </div>
         {bigger ? (

@@ -48,7 +48,7 @@
 // stay under the letter at every width, with a press for a person who cannot
 // drag; the boards draw only the top of those pages.
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -57,6 +57,7 @@ import { Focus, Placeholder, Selection as KeptSelection } from '@tiptap/extensio
 import { Bold, ChevronDown, Expand, Heading, Italic, Link2, List, Pencil, Plus, Shrink, Undo2 } from 'lucide-react'
 import { letterParts, PART_PROMPTS } from '@domain/mail/letter'
 import { LcaMark } from '@/components/LcaMark'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { AddEventForm } from './AddEventForm'
 import { blockPlace } from './blockPlace'
@@ -148,6 +149,25 @@ const PRESS_SLOP = 10
 function firstSheetHeight(): number {
   const room = typeof window === 'undefined' ? 760 : window.innerHeight - 428
   return Math.min(SHEET_MAX, Math.max(SHEET_MIN, Math.round(room)))
+}
+
+/**
+ * What stands under the letter's box at first, as the 428 above holds it under the usual head: the grip's row, the bar
+ * at the foot and the room kept between them, 136 pixels. Sending later (mailLater) makes the head taller by a line or
+ * two for a letter given a time or held, so with that switch on the first height is read from where the box's top really
+ * stands (firstHeightFrom), and the letter's foot shows above the bar at first view whatever the head holds.
+ */
+const BELOW_THE_SHEET = 136
+
+/**
+ * The least that first height may be, under SHEET_MIN where the head and a narrow window leave less room, as at 1024
+ * pixels with a letter given a time; the box can then be pulled no smaller than it began.
+ */
+const FIRST_MIN = 240
+
+/** The letter's first height from where its box's top stands on the page, in pixels from the page's top. */
+function firstHeightFrom(top: number, windowHeight: number): number {
+  return Math.min(SHEET_MAX, Math.max(FIRST_MIN, Math.round(windowHeight - top - BELOW_THE_SHEET)))
 }
 
 /** What scrolls the grip: the nearest box round it that scrolls, as the letter made bigger does, or else the window. */
@@ -532,6 +552,22 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   const [eventOpened, setEventOpened] = useState(0)
   const [said, setSaid] = useState('')
   const [height, setHeight] = useState(firstSheetHeight)
+  // The least the box is pulled to: SHEET_MIN, or a first height under it (FIRST_MIN), so a key or a pull never makes it
+  // taller than asked at the bottom of its range.
+  const [sheetMin, setSheetMin] = useState(SHEET_MIN)
+  // Once, as the letter is first drawn on the page: the first height from where the box really stands (BELOW_THE_SHEET).
+  // A box not laid out, as in a test's page, keeps the height above.
+  useLayoutEffect(() => {
+    // From 768 pixels up, where the bar at the foot and the letter share the window; a phone's page is as it was.
+    if (!FEATURES.mailLater || bigger || !window.matchMedia?.('(min-width: 768px)').matches) return
+    const box = sheetBox.current?.getBoundingClientRect()
+    if (!box || box.height === 0) return
+    const first = firstHeightFrom(box.top + window.scrollY, window.innerHeight)
+    setHeight(first)
+    setSheetMin(Math.min(SHEET_MIN, first))
+    // Only as the letter is first drawn; a later change of the head leaves the height the person has.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [editingMonth, setEditingMonth] = useState(false)
   const [monthDraft, setMonthDraft] = useState(month)
   const linkTool = useRef<HTMLButtonElement | null>(null)
@@ -713,13 +749,13 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   }
 
   function resize(next: number) {
-    setHeight(Math.min(SHEET_MAX, Math.max(SHEET_MIN, Math.round(next))))
+    setHeight(Math.min(SHEET_MAX, Math.max(sheetMin, Math.round(next))))
   }
 
   function onPullKey(event: KeyboardEvent<HTMLDivElement>) {
     const by: Record<string, number> = { ArrowDown: SHEET_STEP, ArrowUp: -SHEET_STEP, PageDown: SHEET_PAGE, PageUp: -SHEET_PAGE }
     if (event.key in by) resize(height + by[event.key])
-    else if (event.key === 'Home') resize(SHEET_MIN)
+    else if (event.key === 'Home') resize(sheetMin)
     else if (event.key === 'End') resize(SHEET_MAX)
     else return
     event.preventDefault()
@@ -765,7 +801,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
     const grip = event.currentTarget
     grip.focus()
     const top = grip.getBoundingClientRect().top
-    flushSync(() => resize(from >= SHEET_MAX ? SHEET_MIN : from + SHEET_PAGE))
+    flushSync(() => resize(from >= SHEET_MAX ? sheetMin : from + SHEET_PAGE))
     const moved = grip.getBoundingClientRect().top - top
     if (moved !== 0) scrollerOf(grip).scrollBy({ top: moved, behavior: 'instant' })
   }
@@ -930,7 +966,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
           aria-orientation="horizontal"
           aria-label="Pull to make taller"
           aria-controls={sheetId}
-          aria-valuemin={SHEET_MIN}
+          aria-valuemin={sheetMin}
           aria-valuemax={SHEET_MAX}
           aria-valuenow={height}
           aria-valuetext={`${height} pixels tall`}

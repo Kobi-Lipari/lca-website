@@ -498,8 +498,8 @@ describe('plain language over every word a person could read from the page\'s me
 
   it('finds the refusals\' words to read: the constants and the contracts\' messages', () => {
     expect(stringConstants.map(([name]) => name).sort()).toEqual([
-      'CHANGED_SINCE_READ', 'CHANGED_WHILE_STARTING', 'LETTER_NOT_CLEAN', 'LETTER_STARTS_SMALL', 'LETTER_TOO_LONG', 'SENT_SINCE_READ',
-      'SENT_WHILE_STARTING', 'SET_ASIDE_SINCE_READ', 'SOURCE_NOT_CLEAN', 'SOURCE_STARTS_SMALL', 'SOURCE_TOO_LONG', 'TEMPLATES_FULL',
+      'CHANGED_SINCE_READ', 'CHANGED_WHILE_STARTING', 'LETTER_NOT_CLEAN', 'LETTER_STARTS_SMALL', 'LETTER_TOO_LONG', 'SENDING_WHILE_STARTING',
+      'SENT_SINCE_READ', 'SENT_WHILE_STARTING', 'SET_ASIDE_SINCE_READ', 'SOURCE_NOT_CLEAN', 'SOURCE_STARTS_SMALL', 'SOURCE_TOO_LONG', 'TEMPLATES_FULL',
       'TEMPLATE_CHANGED', 'TEMPLATE_EMPTY',
     ])
     expect(contractWords.length).toBeGreaterThan(8)

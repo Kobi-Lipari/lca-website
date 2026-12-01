@@ -153,6 +153,7 @@ const TEMPLATES: Record<string, () => { html: string }> = {
   boardSeatNotificationEmail: () => email.boardSeatNotificationEmail({ siteUrl: SITE, holderName: 'Player Two', seatLabel: 'Sample seat', ticketId: 'ticket-1', ticketNumber: 1001, subject: 'A question', body: 'Hello there.', fromName: 'Player One', fromEmail: 'player.one@example.org' }),
   supportReplyNotificationEmail: () => email.supportReplyNotificationEmail({ siteUrl: SITE, name: 'Player One', ticketId: 'ticket-1', subject: 'A question', replyBody: 'Thanks for writing.', hasAccount: false }),
   memberFollowUpStaffEmail: () => email.memberFollowUpStaffEmail({ siteUrl: SITE, ticketId: 'ticket-1', ticketNumber: 1001, name: 'Player One', email: 'player.one@example.org', subject: 'A question', body: 'One more thing.' }),
+  newsletterHeldEmail: () => email.newsletterHeldEmail({ siteUrl: SITE, month: 'January 2027', due: 'Monday, January 4, 2027 at 9:00 AM', reason: 'Not sent: it has no subject.' }),
 }
 
 beforeEach(() => {
@@ -296,9 +297,9 @@ describe('renderEmail and the list footer', () => {
     expect(html).toBe(renderEmailBefore(layout))
   })
 
-  it('covers each of the ten templates functions/utils/email.ts exports, and nothing else', () => {
+  it('covers each of the eleven templates functions/utils/email.ts exports, and nothing else', () => {
     const templates = Object.keys(email).filter((name) => /Email$/.test(name) && !/^(?:send|trySend)Email$/.test(name)).sort()
     expect(templates).toEqual(Object.keys(TEMPLATES).sort())
-    expect(templates).toHaveLength(10)
+    expect(templates).toHaveLength(11)
   })
 })

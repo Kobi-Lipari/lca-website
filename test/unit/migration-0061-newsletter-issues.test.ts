@@ -220,7 +220,10 @@ describe('0061\'s table and its rules', () => {
 
 describe('0061 run last, after the clubs work\'s 0065 to 0070, as production takes it, and between 0069 and 0070', () => {
   it('adds the same table, index and keys on a database built from every other migration, and changes nothing else', () => {
-    const others = migrationFiles().filter((f) => f !== FILE)
+    // 0074, sending later, adds two columns to this table, so it can only run after 0061 and is left out here, as it is
+    // from the order compared below.
+    const LATER = '0074_send_later.sql'
+    const others = migrationFiles().filter((f) => f !== FILE && f !== LATER)
     expect(others.filter((f) => f > FILE)).toEqual(expect.arrayContaining(['0065_club_regions.sql', '0069_club_check_marks.sql', '0070_club_event_approval.sql']))
     const db = openMigratedDb({ files: others })
     insertRows(db)
@@ -237,7 +240,7 @@ describe('0061 run last, after the clubs work\'s 0065 to 0070, as production tak
     for (const table of Object.keys(rowsBefore)) expect(rowsAfter[table], table).toEqual(rowsBefore[table])
     expect(rowsAfter[TABLE]).toEqual([])
     // The same table, index and keys as the files give in the order of their names, which a new database takes.
-    const inOrder = schemaRows(openMigratedDb())
+    const inOrder = schemaRows(openMigratedDb({ files: migrationFiles().filter((f) => f !== LATER) }))
     for (const key of added) expect(schemaAfter[key], key).toEqual(inOrder[key])
     expect(columnsOf(db, TABLE).map((c) => c.name)).toEqual(COLUMNS)
   })

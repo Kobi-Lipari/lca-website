@@ -189,7 +189,7 @@ describe('POST /api/admin/mail/newsletter/issue/start', () => {
     const made = await (await invoke(startPost, { as: one, method: 'POST', body: { from: 'blank', monthLabel: 'January 2027' } })).json<{ issue: { id: string } }>()
     await env.DB.prepare(
       `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, status, created_by, list_id, created_at)
-       VALUES ('campaign-one', 'Sample newsletter one', '', '{}', 3, 'sending', ?1, ?2, '2026-11-13 16:05:00')`,
+       VALUES ('campaign-one', 'Sample newsletter one', '', '{}', 3, 'completed', ?1, ?2, '2026-11-13 16:05:00')`,
     ).bind(two, NEWSLETTER_LIST_ID).run()
     const landings = [
       ['changed', env.DB.prepare(`UPDATE newsletter_issues SET version = version + 1, updated_by = ?2, updated_at = '2026-11-13 16:00:00' WHERE id = ?1`).bind(made.issue.id, two), '2026-11-13 16:00:00'],

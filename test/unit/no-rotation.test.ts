@@ -88,6 +88,12 @@ const ALLOWED: Allowed[] = [
     reason: 'The Newsletter page\'s own Send reads the send\'s progress again every 3 seconds, only while one is still sending or its start is not yet read, to show how far it has gone. Nothing on show moves on by itself.',
   },
   {
+    file: 'src/pages/AdminNewsletterPage.tsx',
+    count: 2,
+    reason:
+      'Sending later: while a letter holds a time, the page reads the clock every 15 seconds so the words for the close and the time stay true, and once the time has come it reads the letter and the send again every minute until it has gone or is held. Nothing on show moves on by itself.',
+  },
+  {
     file: 'src/hooks/useNow.ts',
     count: 1,
     reason:
@@ -446,9 +452,9 @@ describe('the timers in src', () => {
     expect(tree.loops).toEqual([])
   })
 
-  it('finds the six repeating calls the tree holds: the slideshow\'s two, the email poll, the newsletter Send\'s poll, the minute clock and the price clock in a .ts hook', () => {
+  it('finds the eight repeating calls the tree holds: the slideshow\'s two, the email poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock and the price clock in a .ts hook', () => {
     const where = tree.intervals.map((f) => f.file)
-    expect(where).toEqual(['src/areas/admin/newsletter/useSend.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/HomePage.tsx'])
+    expect(where).toEqual(['src/areas/admin/newsletter/useSend.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/HomePage.tsx'])
   })
 
   it('reads the one-shot timers as one-shot: the debounce, the reload, the give-up, the scroll, the copied message and the rest', () => {

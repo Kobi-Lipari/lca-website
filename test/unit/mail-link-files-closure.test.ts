@@ -8,10 +8,12 @@
 // builds their footer, so the worker's bundle takes the link signer, the
 // footer and the footer's words, and names the link key where it is read.
 // It still takes no package and nothing under functions/api or
-// domain/contracts, and it still never reaches the newsletter's audience
-// and its writes (functions/utils/mail/lists.ts), what the two link
-// endpoints share, what the newsletter's three admin endpoints share, or
-// any of those endpoints. test/unit/mail-worker-closure.test.ts holds the
+// domain/contracts, and it still never reaches what the two link endpoints
+// share, what the newsletter's three admin endpoints share, or any of those
+// endpoints. Since sending later, the five-minute run sends the newsletter
+// whose time has come (functions/utils/mail/later.ts), so it takes the
+// newsletter's audience and its writes (functions/utils/mail/lists.ts),
+// which it marks the letter with; it builds no link of its own there. test/unit/mail-worker-closure.test.ts holds the
 // seam's own files and the six files the earlier closure tests keep out;
 // this holds the rest, by the same walk from the worker's entry.
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -58,9 +60,8 @@ const codeOf = (file: string) => readFileSync(join(ROOT, file), 'utf8').replace(
 /** The list path's files, which the worker reaches since WS16 step 4: the link signer, the footer and the footer's words. */
 const LIST_PATH = ['functions/utils/mail/links.ts', 'functions/utils/mail/footer.ts', 'domain/mail/footer.ts']
 
-/** The files the worker still never reaches: the newsletter's audience and writes, the endpoints and what they share. */
+/** The files the worker still never reaches: the endpoints and what they share. */
 const KEPT_OUT = [
-  'functions/utils/mail/lists.ts',
   'functions/utils/mail/linkAnswers.ts',
   'functions/utils/mail/newsletterAnswers.ts',
   'functions/api/mail/unsubscribe/[token].ts',
@@ -86,7 +87,7 @@ describe('the daily-emails worker and the files of the signed links', () => {
     expect([...files].filter((file) => file.startsWith('functions/api/') || file.startsWith('domain/contracts/'))).toEqual([])
   })
 
-  it('never reaches the newsletter\'s audience and writes, what the endpoints share, or the endpoints', () => {
+  it('never reaches what the endpoints share, or the endpoints', () => {
     for (const file of KEPT_OUT) {
       expect(existsSync(join(ROOT, file)), file).toBe(true)
       expect([...files], file).not.toContain(file)
@@ -95,7 +96,12 @@ describe('the daily-emails worker and the files of the signed links', () => {
 
   it('names the links\' key only where the list path reads it and in the worker\'s own Env, and builds links only in the list path\'s files', () => {
     const naming = [...files].filter((file) => /MAIL_LINK_SECRET/.test(codeOf(file))).sort()
-    expect(naming).toEqual(['functions/utils/admin/campaigns.ts', 'functions/utils/mail/footer.ts', 'workers/daily-emails/src/index.ts'])
+    // functions/types.ts is the site's Env type, which names the key as a binding and holds no code. Since sending later
+    // the walk reaches it through a type alone (the rule of who may send, functions/utils/mail/listMailers.ts, reads the
+    // observer roles' type), which the bundler drops.
+    expect(naming).toEqual(['functions/types.ts', 'functions/utils/admin/campaigns.ts', 'functions/utils/mail/footer.ts', 'workers/daily-emails/src/index.ts'])
+    expect(specifiersOf('functions/utils/admin/observerRoles.ts')).toEqual(['./permissions'])
+    expect(readFileSync(join(ROOT, 'functions/utils/admin/observerRoles.ts'), 'utf8')).toMatch(/^import type \{ MemberRole \} from '\.\/permissions'$/m)
     const building = [...files].filter((file) => /\bsignLink\b|\blistMailParts\b|\blinkKeyCheck\b/.test(codeOf(file))).sort()
     expect(building).toEqual(['functions/utils/admin/campaigns.ts', 'functions/utils/mail/footer.ts', 'functions/utils/mail/links.ts'])
     // The seam and the gate only check the headers a message carries.
