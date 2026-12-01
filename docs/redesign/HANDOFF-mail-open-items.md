@@ -18,7 +18,7 @@ Keep this list alive. K's words on Saturday, November 28, 2026, when a thing K h
 10. **The domain's registration:** K asked on Friday, November 13, 2026 how to move it from the old registrar. Whether that was done or is still wanted is not known. The name servers are already Cloudflare's.
 11. **Pull request 155's six choices** were built as recommended and are not written down as standing. Read them in that pull request's text; treat them as standing unless K objects, and record that when K confirms.
 12. **Old branches.** About 22 `safety/` branches and three preview branches (`preview-switches`, `preview-newsletter-page`, `preview-new-look`) remain; none is ever merged. Only K can delete them, on GitHub's branches page.
-13. **To tell K once:** a person who holds the Media manager seat and opens Group email while the seat is being read sees a loading line, where before the page sent them back to Admin. And K was asked to see, on the live site as an LCA admin, that loading an Admin address directly opens that page.
+13. **To tell K once:** a person who holds the Media manager seat and opens Group email while the seat is being read sees a loading line, where before the page sent that person back to Admin. And K was asked to see, on the live site as an LCA admin, that loading an Admin address directly opens that page.
 14. **The test that pins the record's own wording:** K's choice was never given (decisions 73 and 75). Every change now writes a record test, which in practice restored it. Raise it only if K asks.
 
 ## Offered to K, neither taken nor refused: raise only if K asks
@@ -71,13 +71,13 @@ The numbered rules are in `HANDOFF.md`, "Standing rules". Later ones, not writte
 - **Cloudflare replaces any 502 the site answers** with its own page on the live domain, so the page shows only "Request failed (502)".
 - **Amazon's reports:** the topic's subscription to the site must have raw message delivery off, or the receiver answers 400 to every report. The site names the configuration set `lca-mail` on every message, so that set must exist in the sending region.
 - **A slow case needs its own time limit.** Two long cases in `test/integration/newsletter-page-send-tester.test.ts` pass alone in about 5 seconds and timed out on GitHub's runner until given 30.
-- **The record stage's helper will not write tests.** Give the record test to a builder.
+- **The record and its test are written by the same hand.** A record written without its test has slipped through before.
 - **A change shipped with its switch off by mistake** once (the wider Send). The brief says in so many words whether the switch ships on, and the last read checks it.
 - **The database's limits:** a GLOB pattern holds 50 bytes at most; one statement binds 100 values at most.
 - **`npx vitest list --json <file>`** takes the path as its output file and has overwritten a test file twice. No output flag may point into the repository.
-- **Files that hold unicode escapes** (the letter cleaner): an editing tool has turned some into the raw characters. Check the bytes after every edit of such a file.
+- **Files that hold unicode escapes** (the letter cleaner): an edit has turned some into the raw characters. Check the bytes after every edit of such a file.
 - **Safari:** never a math function such as `max()` inside a container query's condition; Safari may drop the whole rule. Only Chromium runs on the machine that builds, so such a fault is never seen there.
-- **The cloud machine restarts,** some nights every half hour, and a restart cuts a long run. Keep at most four helpers at once, in runs of two. Write work in short passes that can go on from where they stopped. Save a patch of the working tree somewhere lasting at each pause. After a restart, check that every run is still writing.
+- **The cloud machine restarts,** some nights every half hour, and a restart cuts a long run. Keep at most four runs at once, in pairs. Write work in short passes that can go on from where they stopped. Save a patch of the working tree somewhere lasting at each pause. After a restart, check that every run is still writing.
 - **One step to a command** where a later step depends on an earlier one, or join them with `&&`. A slip here once pushed the wrong commit over a safety branch.
 - **A safety branch** (decision 65) may hold unfinished work under a plain name, never merged; point it at the real commit once that lands.
 - **Fixtures in the old launch script:** `scripts/send-launch-emails.mjs` still sends through Resend if run. Nobody runs it.
