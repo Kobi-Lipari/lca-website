@@ -189,7 +189,7 @@ Questions 1 to 9 are Q40 to Q48 in the brief's section, and question 12 is Q49. 
 
 Answered the plan's six picks "all recommended", with three notes (decision 28).
 
-- **1. Who is on the newsletter list** (Q40). Accounts with an active membership, as a rule: "you need to be active to get the newsletter". The list is not widened to lapsed members or to every address unless said so. It also keeps the newsletter on the footing decision 23 rests on: messages to members are relationship messages, while a lapsed member being offered renewal is commercial. The two read-only counts stay as a check on switch-on day, not a condition, run by K alone with personal credentials, never a write:
+- **1. Who is on the newsletter list** (Q40). Accounts with an active membership, as a rule: "you need to be active to get the newsletter". The list is not widened to lapsed members or to every address unless said so. It also keeps the newsletter on the footing decision 23 rests on: messages to members are relationship messages, while a lapsed member being offered renewal is commercial. The two read-only counts stay as a check on switch-on day, not a condition, run by hand alone with personal credentials, never a write:
 
    `SELECT membership_status, COUNT(DISTINCT lower(trim(email))) AS addresses FROM members WHERE role != 'guest' AND email IS NOT NULL AND trim(email) != '' AND lower(trim(email)) NOT LIKE '%.invalid' GROUP BY membership_status;`
 
