@@ -83,7 +83,7 @@ Each checkpoint is a draft pull request that one merges after a merge-safety rev
 | N | 9 to 11 | about Sat, Nov 21, 2026 | about Mon, Nov 23, 2026 | Four endpoint methods answering 404 while `MAIL_TOOLS_ON` is unset; eleven Admin endpoints answering as today, now with contracts; nothing anyone meets | With `mailTools` on: the Not delivered panel and its Clear; the media manager's News posts and Site banners; Groups of members on its own list |
 | O | 12 | about 30 days after the cutover | a few days later | Code that no longer runs, removed; SES already sends everything | Nothing new |
 
-## The point K can switch on next week
+## The point that can be switched on next week
 
 **What is switched on, in two changes merged after checkpoint M.** The switch-on change: `mailLists` and `MAIL_LISTS_ON` on together (with `mailLists` taken out of `features.test.ts`'s WS16 list), `WORKERS_PLAN` set to `'paid'` if one has confirmed Workers Paid, the senders decided from the address map written in `domain/mail/addresses.ts`, and one line in checkpoint M's section of the record. The cutover change, its own pull request after the switch-on, once Amazon has approved real sending, the receiver's two checks and the site's own test through Amazon SES have passed and the account is on Workers Paid: `MAIL_SENDER` set to `'ses'` (with `WORKERS_PLAN` `'paid'` if not set already) and one line in the record. Both changes' gates run green on throwaway branches before checkpoint M merges, so neither turns the test suite red when it comes. On switch-on day the Media manager seat is also added and assigns it, and subscribes the site to the SNS topic.
 
@@ -147,7 +147,7 @@ What the free plan still cuts short, said plainly. (1) The processor limit, 10 m
 | The switch-on change | Revert it at any time (the switch and the constant off together) | The same: a newsletter already going out finishes on the list path, since the row decides, and the links and both pages keep working, since the API answers while a list email is on record and the pages are always routed. If a newsletter must not finish, press Stop sending before the revert; with `mailLists` off the button is not drawn |
 | The cutover to SES | `MAIL_SENDER` back to `'resend'` in its own change, at any time in the clean period: event mail goes back to Resend's free tier, and a newsletter still going out waits, untried, until SES sends again | the same |
 | Checkpoint N | Revert the merge commit, or leave `mailTools` off | Turn `mailTools` off: member groups hide again and the Not delivered panel goes; links in tournament email already sent keep working |
-| Checkpoint O | Revert the merge commit and put `RESEND_API_KEY` back in the Pages project and the worker, within the week K keeps Resend's key and records | After that week Resend is gone for good; a new service would come in as a transport of its own |
+| Checkpoint O | Revert the merge commit and put `RESEND_API_KEY` back in the Pages project and the worker, within the week Resend's key and records are kept | After that week Resend is gone for good; a new service would come in as a transport of its own |
 
 ## Pages and controls, and the workstream that later moves each (decision 12)
 

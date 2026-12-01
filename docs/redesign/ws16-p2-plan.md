@@ -72,7 +72,7 @@ Parts A and B of the switch-on list still go, and N still goes, as part one plan
 
 ### What it moves
 
-- **Nothing K has dated.** The fix, the switch-on, the cutover, the first newsletter, checkpoint N and checkpoint O keep their days.
+- **No dated item moves.** The fix, the switch-on, the cutover, the first newsletter, checkpoint N and checkpoint O keep their days.
 - **Nothing is given up by using the free days.** N waits for the day, so nothing could have pulled it forward.
 - **WS09 and all after it, by about 2 days** (estimate; range 1 to 6). That is the lead's time on the page after N merges: about 30 hours (estimate; range 21 to 56) for the rebase, step 6, checkpoint P's close, steps 7 to 9 and checkpoint Q's close, plus the rounds the looks bring. WS09 starts about Thursday, November 26, 2026 in place of Tuesday, November 24, 2026, and ends about Thursday, December 24, 2026 (estimate; range Wednesday, December 23 to Monday, December 28, 2026) in place of Tuesday, December 22, 2026. WS10 moves from Monday, January 11, 2027 to about Wednesday, January 13, 2027, WS14 from Sunday, January 24, 2027 to about Tuesday, January 26, 2027, and the admin home from Tuesday, February 2, 2027 to about Thursday, February 4, 2027 (each an estimate; range 1 to 6 days later).
 - **The December board meeting.** The reorder was made for it, and the documents hold no date for it. Choice 2 asks for the date.
@@ -307,7 +307,7 @@ The eight choices:
    - Look at: the bar on Newsletter-Page-4 on the canvas, and section 6.
 5. **The "Add a photo, event or line" menu, and the plain top of the email.**
    - (a) Recommended: a line and "Add an event" now, in checkpoint P, with the button reading "Add an event or line". The photo and the plain top come in step 12, after a board for each. The event line is already drawn on the approved email and costs about 2 hours in the free days. A member would see a photo or a plain top, and no board draws either.
-   - (b) All of it in checkpoint P. The photo and the plain top are built from words, and K first sees them in the pictures. About 6 more hours in the free days, and no date moves.
+   - (b) All of it in checkpoint P. The photo and the plain top are built from words, and they are first seen in the pictures. About 6 more hours in the free days, and no date moves.
    - (c) A line only now, with the button reading "Add a line". The rest in step 12.
    - Look at: the tools row on Newsletter-Page-4, and "Coming up" on Newsletter-Email-6, on the canvas.
 6. **The footer's words.**

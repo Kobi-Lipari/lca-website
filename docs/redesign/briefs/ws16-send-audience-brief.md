@@ -12,8 +12,7 @@ list: members whose membership is active and who have not chosen out. The words 
 - "stop all work and do this now. do 1 and also allow adding of extra emails to it like the group email page does."
 
 "1" is this offer, put up for decision just before: "Include lapsed members: a tick box on the Send question, such as 'Also send
-to members whose membership ended in the last 12 months'." Did not choose a number of months. So this changes K's
-earlier rule that the newsletter is for active members only: the person sending may now widen one send.
+to members whose membership ended in the last 12 months'." Did not choose a number of months. So this changes the earlier rule that the newsletter is for active members only: the person sending may now widen one send.
 
 ## What to build
 
