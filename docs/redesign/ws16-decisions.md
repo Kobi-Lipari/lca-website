@@ -207,3 +207,10 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
 
 91. The count card's record line, and the media manager on a scheduled letter (Tue, Dec 1, 2026, about 3:40 PM UTC). Two choices were put up for decision with the recommended one first: whether the lead writes the count card's dated line in `REDESIGN_STATUS.md` itself, after a helper's edit of that file was refused by the permission check; and whether a media manager is refused when changing the time of a scheduled letter that holds typed addresses (recommended: refuse, since by rules 17 and 23 the media manager would become the scheduler and the letter would be held). The answer: "1. yes 2. no, let them do what they need to. the media manager answers directly to the president".
     - So, decided: (1) the lead writes the line; (2) the media manager may change the time of, send now, and stop a scheduled letter that holds typed addresses, and the letter goes to those addresses. Typed addresses are still added or changed only by an LCA admin or the President seat's holder (decision 85), and the media manager still sees how many, not which. The check at the time of sending is on the person who added the addresses, not on whoever scheduled it last, so the media manager's change of time does not hold the letter. This changes rules 17, 22 and 23 of `ws16-sending-next.md` where they meet typed addresses.
+
+92. How the work is run and written (Tue, Dec 1, 2026). Five standing rules, taken together.
+    - (a) One lead for new work, with short-lived worker sessions on their own machines for self-contained jobs.
+    - (b) Phone reminders whenever a stream waits on a decision, at most one more after about 4 hours.
+    - (c) Times in Central (CST) everywhere, in chat and in the records.
+    - (d) Nothing in the repository names the owner or speaks of the owner from outside. Old text is reworded in one sweep. The docs part is done (`236481c`). The part on `main` (`REDESIGN_STATUS.md`, the record tests that pin its words, and the three tests that read `docs/redesign/REDESIGN_SPEC.md` on `main`) is a pull request after the open ones merge.
+    - (e) The sweep runs on the lighter model.

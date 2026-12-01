@@ -1,5 +1,7 @@
 # The first job: sending later, and how the sending tools fit together
 
+As of Tuesday, December 1, 2026, about 3:45 PM CST: Part 1 is built as pull request 165 (rules as numbered, with the departures in its record block). Part 3's choices were answered "all recommended" (decision 90). Decision 91 changed the media manager's part. Part 2 (clubs' tournament ads by stages) is next.
+
 Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026, for the mail stream's new lead, by the outgoing lead, from a read of the decisions, the plans and the code on `main` (`f5fb7a5`). A second reader then checked its facts against the code and a third tried to break the design; what they found is folded in. Check each fact against the code all the same: plans written before the page was built name files that have since moved.
 
 The words on Monday, November 30, 2026: "the first thing I want it to prioritize is the scheduling stuff for the newsletter and the full scope of it replacing the group email or however we intend to handle the club reps sending ads for the clubs   Whether this is merging them or not."
