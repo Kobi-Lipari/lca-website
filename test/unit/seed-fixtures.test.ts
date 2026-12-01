@@ -221,7 +221,7 @@ describe('db:seed:preview', () => {
   afterAll(() => {
     for (const made of TEMP_FOLDERS.splice(0)) rmSync(made, { recursive: true, force: true })
   }, 60_000)
-  const run =(script: string) => spawnSync('/bin/sh', ['-c', script], { cwd: ROOT, encoding: 'utf8', env: { PATH: bin } })
+  const run = (script: string) => spawnSync('/bin/sh', ['-c', script], { cwd: ROOT, encoding: 'utf8', env: { PATH: bin } })
 
   /** The script with wrangler swapped for an echo, so nothing can reach a database. */
   const dryRun = (config?: string) => {
