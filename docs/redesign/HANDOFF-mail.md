@@ -18,7 +18,7 @@ As of Tuesday, December 1, 2026, about 4:50 PM CST.
 - Sending later is live. The switch `mailLater` is on. Migration 0074 is applied and the worker deploy is green.
 - Open, mail stream: none.
 - Open, clubs stream: 160 (the rework of step 37 comes first) and 161 (temporary folders). 161 merges next.
-- Every pull request's text gets a tool footer added on GitHub. Only the GitHub editor removes it, by hand. 158, 159, 162, 165, 166, 167 and 168 carry it. Pull requests 161 and 160 may too.
+- Every pull request's text gets a tool footer added on GitHub. Only the GitHub editor removes it, by hand. 165, 166, 167 and 168 still carry it; it was removed by hand from 158, 159 and 162.
 - Live on the site: every email goes through Amazon SES (152); the Newsletter page with its own Send (155); a send can be widened to past members and typed addresses (163); "Who gets it" in its own window and the button "Review and send" (164); two-factor sign-in on the mail tools asked of LCA admins only (157); the clubs work of 158, 159 and 162. Resend stays in the code as the fallback until checkpoint O.
 - As of Saturday, November 28, 2026, the first real newsletter had not been sent. The checks before it are under "Steps done by hand".
 - The record on `main` was behind in three places on Monday, November 30, 2026, for the next change of this stream to mend if still so: the WS16 status line names no merge after checkpoint M; the page half's status line says four of twelve steps are built; and the block for the preview notes says pull request 136 is not merged. Check each against `main`.
