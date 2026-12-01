@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CountCard } from '@/areas/admin/newsletter/CountCard'
 import { addedLine } from '@/areas/admin/newsletter/countLine'
+import { SheetSendRow, type FocusCarry } from '@/areas/admin/newsletter/FootBar'
 import { WhoGetsIt } from '@/areas/admin/newsletter/WhoGetsIt'
 
 let root: HTMLElement
@@ -47,8 +48,18 @@ describe('the count card with people to add', () => {
   it('reads the chosen total and, under it, what was added', () => {
     render(<CountCard count={212} add={{ onAdd: vi.fn(), line: '149 on the list, plus past members and 2 extra addresses' }} />)
     const card = document.querySelector('[data-slot="count-card"]')!
-    expect(within(card as HTMLElement).getByText('212 people will get it')).toBeTruthy()
+    // Since decision 87 the total is drawn as the number alone, its whole sentence kept for a screen reader.
+    expect(card.querySelector('[data-slot="count-number"]')?.textContent).toBe('212')
+    expect(heard(screen.getByRole('status'))).toBe('212 people will get it')
     expect(card.textContent).toContain('149 on the list, plus past members and 2 extra addresses')
+  })
+
+  it('draws no line of what was added, and no room for one, when nothing was', () => {
+    render(<CountCard count={149} add={{ onAdd: vi.fn(), line: null }} />)
+    const card = document.querySelector<HTMLElement>('[data-slot="count-card"]')!
+    expect(card.querySelector('[data-slot="count-added"]')).toBeNull()
+    expect(card.children).toHaveLength(1)
+    expect(card.textContent).not.toContain('on the list, plus')
   })
 
   it('says what was added in a short line, or nothing when nothing was', () => {
@@ -56,6 +67,139 @@ describe('the count card with people to add', () => {
     expect(addedLine(149, { alsoEnded: true, extraEmails: [] })).toBe('149 on the list, plus past members')
     expect(addedLine(149, { alsoEnded: false, extraEmails: ['sam@example.com'] })).toBe('149 on the list, plus 1 extra address')
     expect(addedLine(1250, { alsoEnded: true, extraEmails: ['sam@example.com', 'lee@example.com'] })).toBe('1,250 on the list, plus past members and 2 extra addresses')
+  })
+})
+
+/** What is drawn for the eye: the text with the visually hidden parts left out. */
+function seen(element: Element): string {
+  const copy = element.cloneNode(true) as Element
+  for (const hidden of copy.querySelectorAll('.sr-only')) hidden.remove()
+  return copy.textContent ?? ''
+}
+
+/** What a screen reader is given: the text with the parts hidden from it left out. */
+function heard(element: Element): string {
+  const copy = element.cloneNode(true) as Element
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove()
+  return copy.textContent ?? ''
+}
+
+const NO_CARRY: FocusCarry = { hold: () => () => {}, find: () => null }
+
+// Decision 87: with "Add people" drawn and a number to show, the card's first row is the people sign and the number on
+// the left and "Add people" on the right, on one line; the whole sentence stays what a screen reader hears.
+describe('the count card on one row', () => {
+  it('shows the number alone, in bold, beside "Add people" on a row that does not wrap', () => {
+    const { container } = render(<CountCard count={149} add={{ onAdd: vi.fn(), line: null }} />)
+    expect(within(container).getAllByRole('button', { name: 'Add people' })).toHaveLength(1)
+    const row = container.querySelector<HTMLElement>('[data-slot="count-row"]')!
+    expect(seen(row)).toBe('149Add people')
+    expect(row.className.split(' ')).toEqual(expect.arrayContaining(['flex', 'items-center', 'justify-between']))
+    expect(row.className).not.toContain('flex-wrap')
+    expect(row.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+    const number = row.querySelector<HTMLElement>('[data-slot="count-number"]')!
+    expect(number.textContent).toBe('149')
+    expect(number.className.split(' ')).toEqual(expect.arrayContaining(['font-bold', 'min-w-0', 'truncate']))
+    // The number gives way before the button does.
+    expect(within(row).getByRole('button', { name: 'Add people' }).className.split(' ')).toEqual(expect.arrayContaining(['flex-none', 'whitespace-nowrap']))
+  })
+
+  it('keeps the whole sentence for a screen reader and on hover, the number hidden from it', () => {
+    render(<CountCard count={149} add={{ onAdd: vi.fn(), line: null }} />)
+    const status = screen.getByRole('status')
+    expect(heard(status)).toBe('149 people will get it')
+    expect(seen(status)).toBe('149')
+    expect(status.querySelector('.sr-only')?.textContent).toBe('149 people will get it')
+    const number = status.querySelector<HTMLElement>('[data-slot="count-number"]')!
+    expect(number.getAttribute('aria-hidden')).toBe('true')
+    expect(number.getAttribute('title')).toBe('149 people will get it')
+  })
+
+  it('says one person and a large number in the same way', () => {
+    render(<CountCard count={1} add={{ onAdd: vi.fn(), line: null }} />)
+    expect(screen.getByRole('status').querySelector('[data-slot="count-number"]')?.getAttribute('title')).toBe('1 person will get it')
+    expect(heard(screen.getByRole('status'))).toBe('1 person will get it')
+    cleanup()
+    render(<CountCard count={1250} add={{ onAdd: vi.fn(), line: null }} />)
+    expect(screen.getByRole('status').querySelector('[data-slot="count-number"]')?.textContent).toBe('1,250')
+    expect(heard(screen.getByRole('status'))).toBe('1,250 people will get it')
+  })
+
+  it('shows the short line of what was added under the row only once something was', () => {
+    render(<CountCard count={212} add={{ onAdd: vi.fn(), line: '149 on the list, plus past members and 2 extra addresses' }} />)
+    const card = document.querySelector<HTMLElement>('[data-slot="count-card"]')!
+    expect(seen(card.querySelector('[data-slot="count-row"]')!)).toBe('212Add people')
+    expect(card.querySelector('[data-slot="count-added"]')?.textContent).toBe('149 on the list, plus past members and 2 extra addresses')
+  })
+
+  it('keeps the words in full while the number is read and when it could not be read, "Add people" beside them', () => {
+    const reading = render(<CountCard count={null} add={{ onAdd: vi.fn(), line: null }} />)
+    expect(screen.getByRole('status').textContent).toBe('Counting the people who will get it')
+    expect(document.querySelector('[data-slot="count-number"]')).toBeNull()
+    expect(within(reading.container).getByRole('button', { name: 'Add people' })).toBeTruthy()
+    cleanup()
+    const failed = render(<CountCard count="failed" add={{ onAdd: vi.fn(), line: null }} />)
+    expect(screen.getByRole('status').textContent).toBe('The number of people who will get it could not be read.')
+    expect(document.querySelector('[data-slot="count-number"]')).toBeNull()
+    expect(within(failed.container).getByRole('button', { name: 'Add people' })).toBeTruthy()
+  })
+
+  it('keeps one status in every state, so a screen reader hears each new count', () => {
+    const add = { onAdd: vi.fn(), line: null }
+    const { rerender } = render(<CountCard count={null} add={add} />)
+    const status = screen.getByRole('status')
+    expect(heard(status)).toBe('Counting the people who will get it')
+    rerender(<CountCard count={149} add={add} />)
+    expect(screen.getByRole('status')).toBe(status)
+    expect(heard(status)).toBe('149 people will get it')
+    expect(seen(status)).toBe('149')
+    rerender(<CountCard count={212} add={{ onAdd: add.onAdd, line: '149 on the list, plus past members' }} />)
+    expect(screen.getByRole('status')).toBe(status)
+    expect(heard(status)).toBe('212 people will get it')
+    rerender(<CountCard count="failed" add={add} />)
+    expect(screen.getByRole('status')).toBe(status)
+    expect(heard(status)).toBe('The number of people who will get it could not be read.')
+  })
+
+  it('with the switch off draws the sentence as before, with no number of its own and no button', () => {
+    render(<CountCard count={149} />)
+    const card = document.querySelector<HTMLElement>('[data-slot="count-card"]')!
+    expect(card.textContent).toBe('149 people will get it')
+    expect(seen(card)).toBe('149 people will get it')
+    expect(screen.getByRole('status').textContent).toBe('149 people will get it')
+    expect(card.querySelector('[data-slot="count-number"]')).toBeNull()
+    expect(card.querySelector('button')).toBeNull()
+  })
+
+  it("on the phone's email sheet follows the same rule", () => {
+    const sheet = (count: number | null | 'failed', line: string | null = null) =>
+      render(<SheetSendRow send={{ state: 'ready' }} count={count} testing={false} onTest={vi.fn()} onSend={vi.fn()} onStop={vi.fn()} carry={NO_CARRY} add={{ onAdd: vi.fn(), line }} review />)
+    sheet(212)
+    let part = document.querySelector<HTMLElement>('[data-slot="sheet-add"]')!
+    const row = part.querySelector<HTMLElement>('[data-slot="count-row"]')!
+    expect(seen(row)).toBe('212Add people')
+    expect(row.className).not.toContain('flex-wrap')
+    expect(heard(row)).toBe('212 people will get itAdd people')
+    expect(row.querySelector('[data-slot="count-number"]')?.getAttribute('title')).toBe('212 people will get it')
+    expect(part.querySelector('[data-slot="count-added"]')).toBeNull()
+    cleanup()
+    sheet(212, '149 on the list, plus past members')
+    part = document.querySelector<HTMLElement>('[data-slot="sheet-add"]')!
+    expect(part.querySelector('[data-slot="count-added"]')?.textContent).toBe('149 on the list, plus past members')
+    cleanup()
+    sheet(null)
+    part = document.querySelector<HTMLElement>('[data-slot="sheet-add"]')!
+    expect(seen(part)).toBe('Counting the people who will get itAdd people')
+    expect(part.querySelector('[data-slot="count-number"]')).toBeNull()
+    cleanup()
+    sheet('failed')
+    part = document.querySelector<HTMLElement>('[data-slot="sheet-add"]')!
+    expect(seen(part)).toBe('The number of people who will get it could not be read.Add people')
+  })
+
+  it("on the phone's email sheet with the switch off draws no count line", () => {
+    render(<SheetSendRow send={{ state: 'ready' }} count={149} testing={false} onTest={vi.fn()} onSend={vi.fn()} onStop={vi.fn()} carry={NO_CARRY} />)
+    expect(document.querySelector('[data-slot="sheet-add"]')).toBeNull()
   })
 })
 

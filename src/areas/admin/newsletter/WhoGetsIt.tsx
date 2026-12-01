@@ -26,6 +26,11 @@ export interface WhoGetsItProps {
   error?: string | null
   /** This person may add extra addresses; false draws the tick box alone. */
   extras: boolean
+  /**
+   * Sending later (decision 91): typed addresses kept with the letter that this person is not shown, by count, said in a
+   * line of their own; they go with the letter, and only an LCA admin or the president may change them.
+   */
+  kept?: number
   /** Each change of the choice, and Count again: the page reads the number again. */
   onChange: (choice: SendChoice) => void
   /** Done or Escape: the window closes and the choice is kept. */
@@ -34,7 +39,7 @@ export interface WhoGetsItProps {
   returnTo: () => HTMLElement | null
 }
 
-export function WhoGetsIt({ open, choice, listCount, total, reading, error, extras, onChange, onDone, returnTo }: WhoGetsItProps) {
+export function WhoGetsIt({ open, choice, listCount, total, reading, error, extras, kept = 0, onChange, onDone, returnTo }: WhoGetsItProps) {
   // Text in the box that Add has not taken yet: Done waits, so pasted addresses are never left out without a word.
   const [typed, setTypedText] = useState('')
   const [leftInBox, setLeftInBox] = useState(false)
@@ -98,6 +103,11 @@ export function WhoGetsIt({ open, choice, listCount, total, reading, error, extr
               setTyped={setTyped}
               leftInBox={leftInBox}
             />
+            {kept > 0 && (
+              <p className="mt-3 text-[15px] text-ink" data-slot="who-kept">
+                Also {kept === 1 ? '1 typed address' : `${kept.toLocaleString('en-US')} typed addresses`}, kept with this letter. Only an LCA admin or the president can change them.
+              </p>
+            )}
             {/* The number for the choice, said once as it changes. */}
             <p className="mt-4 text-[17px] font-bold leading-snug text-ink" aria-live="polite">
               {reading ? 'Counting...' : total !== null && !error ? countWords(total) : ''}

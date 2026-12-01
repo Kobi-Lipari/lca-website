@@ -31,3 +31,11 @@ export const TEST_TO_OWN_ADDRESS = "A test goes to your own account's email addr
 export function newsletterNotFound(): Response {
   return errorResponse('Not found', 404)
 }
+
+/**
+ * The answer of each of the newsletter page's methods while MAIL_PAGE_ON is unset, given before the request, the
+ * session or the database is read, and of a letter or a send that is not the list's, whether or not it is another's:
+ * the newsletter tab's own 404, under the page's name. Kept here, beside the tab's, so that functions/utils/mail/issues.ts
+ * holds no answer and the scheduled-jobs worker, which reads letters through it, takes in none of the answer helpers.
+ */
+export const pageNotFound = newsletterNotFound

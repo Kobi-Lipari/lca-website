@@ -29,6 +29,7 @@ import { onRequestPost as previewPost } from '../../functions/api/admin/campaign
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
+import { onRequestDelete as issueScheduleDelete, onRequestPost as issueSchedulePost } from '../../functions/api/admin/mail/newsletter/issue/schedule'
 import { onRequestPost as issueSendPost } from '../../functions/api/admin/mail/newsletter/issue/send'
 import { onRequestPost as issueStartPost } from '../../functions/api/admin/mail/newsletter/issue/start'
 import { onRequestGet as issuesGet } from '../../functions/api/admin/mail/newsletter/issues'
@@ -115,6 +116,8 @@ const NEWSLETTER: readonly Call[] = [
   ['PUT /api/admin/mail/newsletter/issue', () => ({ handler: issuePut, options: { method: 'PUT', body: { id: 'issue-sample', version: 1, bodyHtml: SAMPLE.bodyHtml } } })],
   ['POST /api/admin/mail/newsletter/issue/start', () => ({ handler: issueStartPost, options: { method: 'POST', body: {} } })],
   ['POST /api/admin/mail/newsletter/issue/send', () => ({ handler: issueSendPost, options: { method: 'POST', body: { issueId: 'issue-sample', version: 1 } } })],
+  ['POST /api/admin/mail/newsletter/issue/schedule', () => ({ handler: issueSchedulePost, options: { method: 'POST', body: { issueId: 'issue-sample', version: 1, day: '2027-01-04', time: '09:00' } } })],
+  ['DELETE /api/admin/mail/newsletter/issue/schedule', () => ({ handler: issueScheduleDelete, options: { method: 'DELETE', body: { issueId: 'issue-sample', version: 1 } } })],
   ['GET /api/admin/mail/newsletter/issues', () => ({ handler: issuesGet, options: {} })],
   ['GET /api/admin/mail/newsletter/templates', () => ({ handler: templatesGet, options: {} })],
   ['POST /api/admin/mail/newsletter/templates', () => ({ handler: templatesPost, options: { method: 'POST', body: { name: 'Sample template', bodyHtml: SAMPLE.bodyHtml } } })],
@@ -201,9 +204,9 @@ beforeEach(async () => {
 })
 
 describe('who may send, on Group email\'s five campaign methods and every newsletter method', () => {
-  it('lists the five campaign methods and thirteen newsletter methods, which are every caller of the two guards', () => {
+  it('lists the five campaign methods and fifteen newsletter methods, which are every caller of the two guards', () => {
     expect(CAMPAIGNS).toHaveLength(5)
-    expect(NEWSLETTER).toHaveLength(13)
+    expect(NEWSLETTER).toHaveLength(15)
   })
 
   it('answers 401 signed out on both', async () => {

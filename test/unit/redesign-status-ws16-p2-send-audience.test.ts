@@ -176,7 +176,9 @@ describe('REDESIGN_STATUS.md, WS16 part two: the Send widened, true to the code'
     expect(page).toContain('extras={mayAddAddresses}')
     expect(read(QUESTION)).toContain('{widen.extras && <div>')
     expect(read(ROLES)).toMatch(/^export function holdsPresidentSeat\(/m)
-    expect(read(SEND)).toContain("authed.member.role !== 'lca_admin' && !(await holdsPresidentSeat(")
+    // Since sending later the Send asks this once, in mayType, for typed addresses in the request or stored with a time.
+    expect(read(SEND)).toContain("const mayType = async () => authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id))")
+    expect(read(SEND)).toContain('if (typed.extras.length > 0 && !(await mayType())) return errorResponse(EXTRAS_ADMINS_ONLY, 403)')
     expect(bullet('What a person can do.')).toContain('the media manager sees the tick box alone')
     expect(bullet('The page.')).toContain('`holdsPresidentSeat(seats)`')
   })

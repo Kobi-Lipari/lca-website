@@ -871,6 +871,17 @@ export const newsletterIssues = sqliteTable('newsletter_issues', {
   linkCheck: text('link_check'),
   /** Why a letter given a time was not sent then, in words. */
   heldReason: text('held_reason'),
+  /**
+   * Sending later (migration 0074): the hash of the words the letter's own Start wrote into it (wordsHash in
+   * domain/mail/sendLater.ts), so a scheduled letter nobody changed since is held, not sent. Empty for a letter made by
+   * its first save.
+   */
+  startedWordsHash: text('started_words_hash'),
+  /**
+   * Sending later (migration 0074): who a scheduled letter goes to, as JSON { alsoEnded, extras }, stored when its time
+   * is given, kept by "Do not send it" and emptied by the send. Read on the server only, never taken from the page.
+   */
+  sendChoice: text('send_choice'),
   /** Pinned templates (WS16 part two step 9): when a sent letter was pinned as a template. */
   pinnedAt: text('pinned_at'),
   /** The name it was pinned under. */

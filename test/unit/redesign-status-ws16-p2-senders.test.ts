@@ -87,7 +87,8 @@ const EMAIL = 'src/pages/AdminEmailPage.tsx'
 const NEWSLETTER = 'src/pages/AdminNewsletterPage.tsx'
 
 /** The latest migration: `0072` on main at `992b145`, which this change was built on and adds none to; the seat listing's `0073` came after. */
-const LATEST_MIGRATION = '0073'
+// The block added none; the latest is a later change's own, sending later's 0074.
+const LATEST_MIGRATION = '0074'
 
 /** A string a source file exports by name, read from its `export const NAME = '...'`. */
 const exportedWords = (file: string, name: string) => new RegExp(`export const ${name} = '((?:[^'\\\\\\n]|\\\\.)*)'`).exec(read(file))?.[1] ?? ''
@@ -196,7 +197,14 @@ describe('REDESIGN_STATUS.md, WS16 part two: who may send, true to the code', ()
     for (const name of ['requireMailer', 'requireListMailer']) {
       const body = guard(name)
       expect(body, name).not.toBe('')
-      expect(body, name).toContain('holdsPresidentSeat(env.DB, authed.member.id)')
+      // Since sending later, requireListMailer asks the one rule of functions/utils/mail/listMailers.ts, which makes the
+      // president's read, so the worker asks the same (ws16-sending-next.md, rule 20).
+      if (name === 'requireListMailer') {
+        expect(body, name).toContain('listMailerStanding(env.DB, authed.member, MAIL_LISTS_ON)')
+        expect(read('functions/utils/mail/listMailers.ts')).toContain('holdsPresidentSeat(db, member.id)')
+      } else {
+        expect(body, name).toContain('holdsPresidentSeat(env.DB, authed.member.id)')
+      }
       expect(body, name).toContain('LIST_MAILERS_ONLY')
       expect(block).toContain(`\`${name}\``)
     }

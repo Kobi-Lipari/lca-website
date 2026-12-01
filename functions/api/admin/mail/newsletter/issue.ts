@@ -31,20 +31,67 @@
 //   first. What is stored is the cleaner's own output, never what was sent.
 //   A save writes no activity row, by decision: the letter's row says who
 //   saved it last and when.
+//
+// Sending later (ws16-sending-next.md, Part 1), while MAIL_LATER_ON is set:
+// GET adds `later` for an open letter: its time, who gave it and when, for
+// everyone who may send (decision 56); why a letter given a time was not
+// sent; where it stands, read from the row at the request, so a letter 15
+// minutes past its time reads "not sent yet" with the reason and one 6
+// hours past reads as a draft, whether or not the worker has run (rule 19);
+// who it goes to, the typed addresses only to an LCA admin or the
+// President seat's holder and their count to anyone else (rule 22); and the
+// two facts the Send's question warns with (rule 16). PUT is refused 409
+// with reason 'closed', in words naming the time, from 10 minutes before a
+// scheduled letter's time until 6 hours after it, inside saveIssue's own
+// UPDATE (rules 8 and 19).
 import type { Env } from '../../../../types'
 import { NEWSLETTER_LIST_ID } from '../../../../../domain/mail/lists'
+import { HELD_WORDS, WAITING_WORDS, timeStanding } from '../../../../../domain/mail/sendLater'
 import {
   newsletterIssueSaveRequestSchema,
   type NewsletterIssueRefused,
   type NewsletterIssueResponse,
   type NewsletterIssueSavedResponse,
 } from '../../../../../domain/contracts/newsletter'
-import { isResponse, requireListMailer } from '../../../../utils/auth'
-import { cleanedLetter, openIssue, pageNotFound, refusalWords, saveIssue } from '../../../../utils/mail/issues'
-import { MAIL_PAGE_ON } from '../../../../utils/mail/switches'
+import type { NewsletterLater } from '../../../../../domain/contracts/newsletter'
+import { holdsPresidentSeat } from '../../../../utils/admin/presidentSeat'
+import { isResponse, requireListMailer, type AuthedMember } from '../../../../utils/auth'
+import { cleanedLetter, openIssue, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
+import { pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { letterLater, sendFacts, type LetterLater } from '../../../../utils/mail/schedule'
+import { MAIL_LATER_ON, MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+/**
+ * Where a letter's time stands, from its row alone (rule 19), so a worker that stopped cannot leave a letter looking
+ * scheduled for ever: from NOT_SENT_YET_MINUTES past its time "not sent yet", with the reason the worker wrote or the
+ * page's own words; from GIVE_UP_HOURS past it a draft, with the reason the worker would write, which may be saved again.
+ */
+function standingOf(later: LetterLater | null, nowMs: number): Pick<NewsletterLater, 'status' | 'schedule' | 'heldReason'> {
+  const heldReason = later?.heldReason ?? null
+  if (!later?.sendAt || !later.scheduledAt) return { status: 'draft', schedule: null, heldReason }
+  const standing = timeStanding(later.sendAt, nowMs)
+  if (standing === 'too_late') return { status: 'draft', schedule: null, heldReason: HELD_WORDS.tooLate }
+  const schedule = { sendAt: later.sendAt, scheduledBy: later.scheduledByName, scheduledAt: later.scheduledAt }
+  if (standing === 'not_sent_yet') return { status: 'not_sent_yet', schedule, heldReason: heldReason ?? WAITING_WORDS.notPickedUp }
+  return { status: 'scheduled', schedule, heldReason }
+}
+
+/** What GET adds about sending the open letter later, read at the request. */
+async function laterOf(db: D1Database, authed: AuthedMember, open: OpenIssue): Promise<NewsletterLater> {
+  const later = await letterLater(db, NEWSLETTER_LIST_ID, open.letter.id)
+  const facts = await sendFacts(db, NEWSLETTER_LIST_ID, open.letter.bodyHtml, later?.startedWordsHash ?? null)
+  const choice = later?.choice ?? null
+  // Rule 22: even how many typed addresses there are is told to everyone who may send, but which only to these two.
+  const seesExtras = choice !== null && choice.extras.length > 0 && (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id)))
+  return {
+    ...standingOf(later, Date.now()),
+    choice: choice ? { alsoEnded: choice.alsoEnded, extraEmails: seesExtras || choice.extras.length === 0 ? [...choice.extras] : null, extraCount: choice.extras.length } : null,
+    ...facts,
+  }
+}
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
@@ -55,6 +102,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const body: NewsletterIssueResponse = open
     ? { issue: open.letter, state: 'draft', lastSavedBy: open.lastSavedBy, lastSavedAt: open.lastSavedAt }
     : { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }
+  if (open && MAIL_LATER_ON) body.later = await laterOf(context.env.DB, authed, open)
   return jsonResponse(body)
 }
 
@@ -82,6 +130,11 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) {
     const refused: NewsletterIssueRefused = { error: refusalWords(result.refused.reason), ...result.refused }
+    return jsonResponse(refused, 409)
+  }
+  if ('closed' in result) {
+    const { words, ...closed } = result.closed
+    const refused: NewsletterIssueRefused = { error: words, ...closed }
     return jsonResponse(refused, 409)
   }
   const body: NewsletterIssueSavedResponse = {

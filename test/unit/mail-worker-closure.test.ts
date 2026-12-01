@@ -21,7 +21,13 @@
 // functions/api/mail/ses-events.ts, the check of SNS's signature
 // functions/utils/mail/sns.ts and the code that applies a report
 // functions/utils/mail/sesEvents.ts, stays out of its closure, so its
-// upload does not grow by them.
+// upload does not grow by them. Since sending later, the five-minute run
+// holds or marks the newsletter whose time has come
+// (functions/utils/mail/later.ts), so the worker takes in the letters, the
+// list's writes, the schedule's reads, the rule of who may send and the run
+// record, and only those: the audit log's helpers and the answers the
+// newsletter's endpoints share stay out, with the id of an activity row in
+// a file of its own (functions/utils/admin/auditId.ts).
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import ts from 'typescript'
@@ -102,6 +108,17 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
       expect(existsSync(join(ROOT, file)), file).toBe(true)
       expect([...files], file).not.toContain(file)
     }
+  })
+
+  it('reach the scheduled newsletter\'s files, and through them no answer helper and none of the audit log\'s', () => {
+    const later = [
+      'functions/utils/mail/later.ts', 'functions/utils/mail/lists.ts', 'functions/utils/mail/issues.ts', 'functions/utils/mail/schedule.ts',
+      'functions/utils/mail/listMailers.ts', 'functions/utils/mail/letterClean.ts', 'functions/utils/admin/automations.ts',
+      'functions/utils/admin/auditId.ts', 'domain/mail/sendLater.ts',
+    ]
+    for (const file of later) expect([...files], file).toContain(file)
+    for (const file of ['functions/utils/mail/newsletterAnswers.ts', 'functions/utils/admin/audit.ts', 'functions/utils/response.ts']) expect([...files], file).not.toContain(file)
+    expect(specifiersOf('functions/utils/admin/auditId.ts')).toEqual([])
   })
 
   it('reach none of the receiver of Amazon\'s reports, which the worker never runs: its endpoint, the check of SNS\'s signature and the code that applies a report', () => {

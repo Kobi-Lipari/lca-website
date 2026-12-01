@@ -4,7 +4,8 @@
 // comments, and nothing else. MAIL_LISTS_ON is the server half of
 // mailLists in src/lib/features.ts, which the functions and the workers
 // cannot read, MAIL_PAGE_ON that of mailPage, the newsletter's own page,
-// and MAIL_PAGE_SEND_ON that of mailPageSend, the real Send on that page;
+// MAIL_PAGE_SEND_ON that of mailPageSend, the real Send on that page, and
+// MAIL_LATER_ON that of mailLater, sending a letter later;
 // MAIL_SENDER names the one service that sends every email.
 //
 // Two settings follow no switch: WORKERS_PLAN, the hosting plan the mail
@@ -55,6 +56,18 @@ export const MAIL_PAGE_ON = true
  * that set it: a revert would leave that send to finish in Group email's plain look.
  */
 export const MAIL_PAGE_SEND_ON = true
+
+/**
+ * Set: sending the newsletter later on the server (ws16-sending-next.md, Part 1): POST and DELETE
+ * /api/admin/mail/newsletter/issue/schedule, which answer 404 while it is unset, before reading anything; the
+ * schedule in GET /api/admin/mail/newsletter/issue; a save refused 10 minutes before a scheduled letter's time; a
+ * start refused while a letter is scheduled or a newsletter is sending; and Group email's plain newsletter refused
+ * while a letter is scheduled. Turned on with mailLater in src/lib/features.ts, in the same change, and only while
+ * MAIL_PAGE_SEND_ON is set; test/unit/mail-switches.test.ts holds the two equal and holds it to MAIL_PAGE_SEND_ON. Set
+ * since it was added (decision 56, answer 7). Turned off with mailLater, in one change: a letter given a time then
+ * stays scheduled and is not sent by itself, and a person sends it by hand.
+ */
+export const MAIL_LATER_ON = true
 
 /**
  * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes

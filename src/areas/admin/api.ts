@@ -345,6 +345,32 @@ export interface ApiNewsletterLetter {
   updatedAt: string
 }
 
+/** A letter's time (sending later): send_at in UTC, as the table keeps its times, to read in Central; who gave it, by name; and when. */
+export interface ApiNewsletterSchedule {
+  sendAt: string
+  scheduledBy: string | null
+  scheduledAt: string
+}
+
+/**
+ * What GET .../issue adds about sending the open letter later, while the server's switch for it is on: its time; why a
+ * letter given a time was not sent; who it goes to, the extra addresses only to an LCA admin or the president (null to
+ * anyone else, with their count); and the facts the Send's question warns with.
+ */
+export interface ApiNewsletterLater {
+  /** Where it stands, read from the letter's row at each read: a draft (no time, or more than 6 hours past it), scheduled, or not sent yet from 15 minutes past its time. */
+  status: 'draft' | 'scheduled' | 'not_sent_yet'
+  schedule: ApiNewsletterSchedule | null
+  heldReason: string | null
+  choice: { alsoEnded: boolean; extraEmails: string[] | null; extraCount: number } | null
+  sameAsLastSent: boolean
+  /** The words are still the ones the letter was given (its Start's, a starter untouched, or none): the worker would hold it as unchanged. */
+  sameAsStarted: boolean
+  sentInLast12Hours: boolean
+  /** The last newsletter's time, as the table keeps its times (the time asked for when the schedule sent it), or null when none has gone. */
+  lastSentAt: string | null
+}
+
 /** What GET /api/admin/mail/newsletter/issue answers, and POST .../issue/start once it has started a letter. */
 export interface ApiNewsletterIssue {
   issue: ApiNewsletterLetter | null
@@ -352,6 +378,8 @@ export interface ApiNewsletterIssue {
   /** Who wrote to the letter last, by name; null once their account is gone. */
   lastSavedBy: string | null
   lastSavedAt: string | null
+  /** Sending later, from GET alone, while the server's switch for it is on and a letter is open. */
+  later?: ApiNewsletterLater
 }
 
 /** What a save answers once it has saved: the new version, when, and the stored letter when the cleaner changed it, else null. */
@@ -365,10 +393,13 @@ export interface ApiNewsletterIssueSaved {
 /**
  * What a save or a start refused with 409 answers, nothing written: why, who did it, by name, and when. 'changed' when
  * someone wrote to the letter after it was read, 'sent' or 'set_aside' when it was sent or a new letter took its place.
+ * Since sending later (newsletterIssueRefusedSchema): 'scheduled' for a start while the letter holds a time (who gave it,
+ * and when), 'sending' for a start or a time while a newsletter is sending (who sent it, and when), and 'closed' for a
+ * save once a scheduled letter has closed for changes (who scheduled it, and when), each with the server's own words.
  */
 export interface ApiNewsletterIssueRefused {
   error: string
-  reason: 'changed' | 'sent' | 'set_aside'
+  reason: 'changed' | 'sent' | 'set_aside' | 'scheduled' | 'sending' | 'closed'
   changedBy: string | null
   changedAt: string
 }
@@ -576,7 +607,9 @@ export async function sendNewsletterIssueTest(payload: { issueId: string; versio
  * server's own words, or with none for an answer that brings none.
  *
  * Since decision 85 the payload may widen the send (`alsoEnded`, `extraEmails`); with `countOnly` nothing is sent and
- * the 200 answers how many that choice would reach, counted by the server as the send counts.
+ * the 200 answers how many that choice would reach, counted by the server as the send counts. Since sending later
+ * (decision 91), `keepStoredExtras` sends a draft to the typed addresses kept with its stored choice, which the server
+ * reads from the letter, so the media manager, who sees how many and not which, sends to them.
  */
 export async function sendNewsletterIssue(payload: {
   issueId: string
@@ -584,6 +617,7 @@ export async function sendNewsletterIssue(payload: {
   alsoEnded?: boolean
   extraEmails?: string[]
   countOnly?: boolean
+  keepStoredExtras?: boolean
 }): Promise<{ sent: ApiNewsletterSent } | { refused: ApiNewsletterIssueRefused } | { count: number }> {
   const response = await fetch('/api/admin/mail/newsletter/issue/send', {
     method: 'POST',
@@ -594,6 +628,29 @@ export async function sendNewsletterIssue(payload: {
   if (payload.countOnly && response.status === 200 && answer && typeof answer.willGet === 'number') return { count: answer.willGet }
   if (response.status === 409 && answer && typeof answer.reason === 'string') return { refused: answer as unknown as ApiNewsletterIssueRefused }
   if (response.status === 201 && answer && typeof answer.campaignId === 'string') return { sent: answer as unknown as ApiNewsletterSent }
+  throw new ApiError(!response.ok && typeof answer?.error === 'string' ? answer.error : '', response.status)
+}
+
+/**
+ * Sending later: gives the open letter a Central day ("2026-12-07") and time ("09:00"), or changes it, through POST
+ * /api/admin/mail/newsletter/issue/schedule, with who it goes to (each left out keeps what is stored); or, with
+ * `stop`, "Do not send it", through DELETE. A 200 answers the letter's new version and its time. A 409 that names a
+ * reason is answered, not thrown, as a save's is; every other refusal throws ApiError with the server's own words.
+ */
+export async function scheduleNewsletterIssue(
+  payload: { issueId: string; version: number } & ({ day: string; time: string; alsoEnded?: boolean; extraEmails?: string[] } | { stop: true }),
+): Promise<{ scheduled: { version: number; schedule: ApiNewsletterSchedule | null } } | { refused: ApiNewsletterIssueRefused }> {
+  const stop = 'stop' in payload
+  const response = await fetch('/api/admin/mail/newsletter/issue/schedule', {
+    method: stop ? 'DELETE' : 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(stop ? { issueId: payload.issueId, version: payload.version } : payload),
+  })
+  const answer = (await response.clone().json().catch(() => null)) as { error?: unknown; reason?: unknown; version?: unknown; schedule?: unknown } | null
+  if (response.status === 409 && answer && typeof answer.reason === 'string') return { refused: answer as unknown as ApiNewsletterIssueRefused }
+  if (response.status === 200 && answer && typeof answer.version === 'number') {
+    return { scheduled: { version: answer.version, schedule: (answer.schedule ?? null) as ApiNewsletterSchedule | null } }
+  }
   throw new ApiError(!response.ok && typeof answer?.error === 'string' ? answer.error : '', response.status)
 }
 

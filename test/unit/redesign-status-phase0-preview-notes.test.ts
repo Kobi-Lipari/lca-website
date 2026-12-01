@@ -137,12 +137,14 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: where the section sta
 
   it('opens with its status, branch and pull request: built on Tuesday, November 17, 2026 from ccf65c3, the pull request not opened yet or a draft, and not merged yet', () => {
     expect(lines[1]).toBe('')
-    expect(lines[2]).toBe('**Status:** built on branch `redesign/preview-notes` on Tuesday, November 17, 2026, from `ccf65c3`, the merge of pull request 132; not merged yet.')
+    expect(lines[2]).toBe('**Status:** built on branch `redesign/preview-notes` on Tuesday, November 17, 2026, from `ccf65c3`, the merge of pull request 132; merged on Wednesday, November 18, 2026 as `34d0732`.')
     expect(lines[3]).toBe('**Branch:** `redesign/preview-notes`, cut from `main` at `ccf65c3` on Tuesday, November 17, 2026.')
     // Until the draft is opened its number is not known; once it is, the line gives it in the form the News posts' sections use.
     const NOT_OPENED = '**PR:** not opened yet: a draft pull request is opened from this branch once the gate has passed; not merged yet.'
     const OPENED = new RegExp(`^\\*\\*PR:\\*\\* draft pull request \\d+, opened from this branch on (?:${WEEKDAYS.join('|')}), (?:${MONTHS.join('|')}) \\d{1,2}, \\d{4}; not merged yet\\.$`)
-    expect(lines[4] === NOT_OPENED || OPENED.test(lines[4] ?? ''), lines[4]).toBe(true)
+    // Once the pull request merged, the line says so, with the merge's commit and its time.
+    const MERGED = '**PR:** pull request 136, opened as a draft from this branch on Tuesday, November 17, 2026 and merged into `main` as `34d0732` on Wednesday, November 18, 2026 at 5:16 PM CST.'
+    expect(lines[4] === NOT_OPENED || lines[4] === MERGED || OPENED.test(lines[4] ?? ''), lines[4]).toBe(true)
   })
 
   it('gives the date line the build day or a later one, its pinned start and end and the trim\'s piece kept', () => {

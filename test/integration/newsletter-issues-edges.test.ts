@@ -415,7 +415,10 @@ describe('(b) replays, stale reads and races', () => {
     expect(await expectContract(res, newsletterIssueRefusedSchema)).toEqual({ error: SENT_WHILE_STARTING, reason: 'sent', changedBy: 'Player Two', changedAt: '2026-11-13 16:05:00' })
     // Nothing was written: the letter is as the send left it, not reused, and no other letter was made.
     expect(await rows()).toEqual([expect.objectContaining({ id: empty.issue.id, version: 1, body_html: '', month_label: MONTH, campaign_id: 'campaign-sample-one', set_aside_at: null })])
-    // The words say to try again, and trying again starts the next letter.
+    // While that newsletter is still sending a start is refused (ws16-sending-next.md, rule 5); once it has gone, trying
+    // again starts the next letter, as the words say.
+    expect((await start(one, 'monthly', 'January 2027')).status).toBe(409)
+    await env.DB.prepare(`UPDATE email_campaigns SET status = 'completed' WHERE id = 'campaign-sample-one'`).run()
     expect((await start(one, 'monthly', 'January 2027')).status).toBe(201)
     expect(await openRows()).toHaveLength(1)
     expect(await rows()).toHaveLength(2)

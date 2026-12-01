@@ -20,7 +20,9 @@
 // writes them: a change that turns the page on alone turns this file red.
 // mailPageSend, the real Send on that page, has its server half there too,
 // MAIL_PAGE_SEND_ON, held to mailPageSend the same four ways, and on only
-// while MAIL_PAGE_ON is.
+// while MAIL_PAGE_ON is. mailLater, sending a letter later, has its server
+// half there too, MAIL_LATER_ON, held to mailLater the same four ways, and on
+// only while MAIL_PAGE_SEND_ON is.
 //
 // MAIL_SENDER, the service that sends every email, follows no switch: it
 // changes only in a pull request of its own. It is held here as written
@@ -41,7 +43,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
-import { COMPLAINT_STOPS_OTHER_SENDERS, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON, MAIL_SENDER, WORKERS_PLAN } from '../../functions/utils/mail/switches'
+import { COMPLAINT_STOPS_OTHER_SENDERS, MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON, MAIL_SENDER, WORKERS_PLAN } from '../../functions/utils/mail/switches'
 
 const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -77,6 +79,7 @@ const PAIRS = [
   { feature: 'mailLists', constant: 'MAIL_LISTS_ON', file: FILE, value: MAIL_LISTS_ON },
   { feature: 'mailPage', constant: 'MAIL_PAGE_ON', file: FILE, value: MAIL_PAGE_ON },
   { feature: 'mailPageSend', constant: 'MAIL_PAGE_SEND_ON', file: FILE, value: MAIL_PAGE_SEND_ON },
+  { feature: 'mailLater', constant: 'MAIL_LATER_ON', file: FILE, value: MAIL_LATER_ON },
 ] as const
 
 describe.each(PAIRS)('$constant follows $feature', (pair) => {
@@ -151,6 +154,31 @@ describe('MAIL_PAGE_SEND_ON rests on MAIL_PAGE_ON', () => {
     expect(sendFault(at(true, true))).toBeNull()
     expect(sendFault(at(true, false))).toBeNull()
     expect(sendFault(at(false, false))).toBeNull()
+  })
+})
+
+describe('MAIL_LATER_ON rests on MAIL_PAGE_SEND_ON', () => {
+  /** What is wrong with the two constants as a file writes them: sending later on while the page's Send is off. */
+  const laterFault = (text: string): string | null => {
+    const send = /^export const MAIL_PAGE_SEND_ON = (true|false)$/m.exec(text)?.[1]
+    const later = /^export const MAIL_LATER_ON = (true|false)$/m.exec(text)?.[1]
+    if (send === undefined || later === undefined) return 'each constant is written once'
+    return later === 'true' && send !== 'true' ? 'MAIL_LATER_ON is on while MAIL_PAGE_SEND_ON is off' : null
+  }
+
+  it('is on only while MAIL_PAGE_SEND_ON is, as the module exports them and as the file writes them, and so are the two switches', () => {
+    if (MAIL_LATER_ON) expect(MAIL_PAGE_SEND_ON).toBe(true)
+    if (FEATURES.mailLater) expect(FEATURES.mailPageSend).toBe(true)
+    expect(laterFault(read(FILE))).toBeNull()
+    // The same file with sending later turned on alone is refused; with the Send on as well it passes.
+    const at = (send: boolean, later: boolean) =>
+      read(FILE)
+        .replace(/^export const MAIL_PAGE_SEND_ON = (?:true|false)$/m, `export const MAIL_PAGE_SEND_ON = ${send}`)
+        .replace(/^export const MAIL_LATER_ON = (?:true|false)$/m, `export const MAIL_LATER_ON = ${later}`)
+    expect(laterFault(at(false, true))).toBe('MAIL_LATER_ON is on while MAIL_PAGE_SEND_ON is off')
+    expect(laterFault(at(true, true))).toBeNull()
+    expect(laterFault(at(true, false))).toBeNull()
+    expect(laterFault(at(false, false))).toBeNull()
   })
 })
 
