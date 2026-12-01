@@ -30,7 +30,7 @@ The options differ on purpose on the send rule. A, B and D go out on the day onl
 - LCA admins, the president and the media manager write and send it.
 - Every LCA member with an email address gets it, one email per address, and new members are added when they join. The count drawn, 243 addresses, was the real count on Tue, Nov 10, 2026.
 - Each email ends with why the person got it and three links: "Unsubscribe from the newsletter" (one click, this list only), "Choose which LCA emails you get" and "LCA on Facebook".
-- No postal address in any email, and no setting for one (K, Tue, Nov 10, 2026).
+- No postal address in any email, and no setting for one (Tue, Nov 10, 2026).
 - The report after a send counts sent, delivered, bounced, unsubscribed and spam reports. Opens and clicks are not tracked.
 
 ## Open for decision

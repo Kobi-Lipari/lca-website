@@ -64,8 +64,8 @@ Send the lead anything that looked wrong, with the page and the device. The othe
 
 ### The steps
 
-1. **K: checklist items 17 to 19.** 10 minutes, any day before step 6.
-2. **K: answers decisions 1 to 12 (part 6).** 20 minutes, by Wednesday, November 18, 2026.
+1. **By hand: checklist items 17 to 19.** 10 minutes, any day before step 6.
+2. **By hand: answers decisions 1 to 12 (part 6).** 20 minutes, by Wednesday, November 18, 2026.
 3. **Lead: the Group email row (decision 3).** Half a day, one gate.
    - A small change of its own, cut from main after the fixes change merges, since both edit src/lib/nav.ts.
    - Then a draft pull request, the go-ahead and the merge.
@@ -77,19 +77,19 @@ Send the lead anything that looked wrong, with the page and the device. The othe
    - The Georgia run with Gelasio, through test/a11y/heritage.spec.ts (record line 1913).
    - Pictures of the My LCA menu and the Menu sheet for each made-up person of the test build (test/a11y/signedIn.ts with test/unit/fixtures/navPersonas.ts), at 1280 and 390 pixels.
    - A one-page plain summary of the judgement calls of steps 23 to 32 (decision 6).
-6. **K: checklist items 1 to 16.** 40 minutes, Friday, November 20, 2026 or that weekend.
+6. **By hand: checklist items 1 to 16.** 40 minutes, Friday, November 20, 2026 or that weekend.
 7. **Lead: a scratch run.** About 1 hour of machine time. In a throwaway copy with the three switches written on, run the unit suite and the browser suite to get the full list of failures. This is the record's own method (line 1000).
 8. **Lead: the switch-on change (part 2).** About 1.5 days, Friday, November 20 to Sunday, November 22, 2026.
    - Cut it from main after the merges above.
    - Then the gates, a review round, and a draft pull request with its text and pictures.
-9. **K: reads the summary and the pull request's text.** Says go and names the time. 30 minutes.
+9. **By hand: reads the summary and the pull request's text.** Says go and names the time. 30 minutes.
 10. **Lead: the merge.** 1 hour.
     - First tell the open branches (the newsletter page, the clubs work) that the switches arrive with main's next merge.
     - Merge with a merge commit, then watch Pages go live and CI run on main.
     - Do the live check with tools (part 3).
-11. **K: a short look on the live site.** 20 minutes, right after step 10. Signed in as admin, repeat checklist items 3, 4 and 8, then make the test donation (decision 10).
+11. **By hand: a short look on the live site.** 20 minutes, right after step 10. Signed in as admin, repeat checklist items 3, 4 and 8, then make the test donation (decision 10).
 12. **Lead: record it.** 30 minutes. Record the merge and the live check, and delete preview-switches on the yes.
-13. **Lead and K: watch for two days.** Hold other merges, and revert if needed (decision 11).
+13. **Lead and by hand: watch for two days.** Hold other merges, and revert if needed (decision 11).
 
 ## 2. The switch-on change
 

@@ -158,7 +158,7 @@ The note, Fri, Oct 9, 2026:
 > "I like A best, but take into mind that we do have results pages for tournaments so i dont want to turn this into that, just highlights of recent ones maybe, and maybe tournaments can have some sort of admin tab, etc to allow to ease the use of this after its complete, it would allow to add the headline and etc. Do take into account on this that the bulk of posting will likely be done from the facebook since that is our predominant community outreach, it would be smart to make this work well with that. With that primary consideration in mind, Also, I like the latest section of A. And I like the from the clubs section that C has, maybe we integrate that in, becuase I would like for each club in theri page management thing, to be able to post their own news onto the site, and that section is a great way to push and feature for that."
 
 **How the ambiguous phrases were read**
-- "I like A best" was read as News-A being the base. A's big featured story goes, with Recent tournaments and the one pin doing its job (assumed, question 39). K's "just highlights of recent ones" was about tournament results, so dropping the featured story is the replan's call, not K's.
+- "I like A best" was read as News-A being the base. A's big featured story goes, with Recent tournaments and the one pin doing its job (assumed, question 39). The "just highlights of recent ones" was about tournament results, so dropping the featured story is the replan's call, not K's.
 - "We do have results pages for tournaments so i dont want to turn this into that" was read as: no standings, crosstables or key games on News. Each highlight links to the event's existing results page, and News-D's full recap page is dropped.
 - "Some sort of admin tab ... after its complete ... add the headline and etc." was read as a Recap tab on the tournament in Workspace that opens once the director finalizes standings, pre-filled from them, used by the event's TDs and LCA admins (the people who run the event), and usable on a phone at the venue (section 3.6).
 - "The bulk of posting will likely be done from the facebook ... make this work well with that" was read as Facebook first: the site mirrors the LCA Facebook page's posts into Latest with a link back, an admin can promote one to a story, and every site story gets a share-ready card for posting back to Facebook (section 3.5).
@@ -217,7 +217,7 @@ The note, Fri, Oct 9, 2026:
 - **Who reports:** the signed-in White or Black player of a game, from the "Your game" card, once the round has started and until a TD result exists; not a guardian (assumed, question 3). The sheet offers I won (1–0 or 0–1) · Draw (½–½) · I lost, names the opponent and says "Your TD confirms every result".
 - **One report is enough.** It reaches the TD's Reported results queue at once. The opponent's card shows the report with "That's right" and "Report something else"; agreeing tells the TD both players say the same thing, and a different answer flags the board "Reports disagree". Either player can change their report until the TD confirms.
 - **Who sees a report:** the two players and the people who manage the event, which is everyone `requireTournamentManager` admits: its TDs and LCA admins, and for a club's event the club's `club_rep` until WS09 gives that grant to the region's representative (section 4.2). Nobody else sees any sign of it (assumed, question 4).
-- **What a report never touches:** `tournament_games.result`, the results archive (`event_results`), round alerts and the rating report (K: a report "should not determine the match result"), and public pairings, standings, the crosstable and the hall TV (assumed, question 4). All of those read TD-entered results only.
+- **What a report never touches:** `tournament_games.result`, the results archive (`event_results`), round alerts and the rating report (The answer: a report "should not determine the match result"), and public pairings, standings, the crosstable and the hall TV (assumed, question 4). All of those read TD-entered results only.
 - **What the TD does:** "Confirm 1–0" in one tap, or "Enter a different result". The TD's entry is final and overrides any report; both players' reports stay on the record with names and times, under the TD's entry. Disagreements sit at the top of the queue, then the oldest. One tap is still needed when both players agree; nothing posts by itself (assumed, question 5). When the TD confirms, both cards read "Confirmed by TD" and the public pages update within a minute.
 - **Knock-on rules:** standings during a round say "after Round 3 · 8 of 13 results confirmed"; pairing the next round waits until every result of the round is confirmed; the rating report will not build while any report waits.
 - **D6 changes:** player reporting was "piloted later". The note likes the feature and has the TD see one-sided reports; the boards put it in the first build, as a steer, with no opponent confirmation (assumed, question 2; section 4.8).
@@ -906,7 +906,7 @@ Until a redraw is on the canvas, the board it grows from, read with the change a
 
 ### 7.1 Page 8: Clubs directory
 
-K, Thu, Oct 15, 2026:
+Thu, Oct 15, 2026:
 
 > "For 8, I like H and H-2."
 
@@ -914,7 +914,7 @@ K, Thu, Oct 15, 2026:
 
 ### 7.2 Page 9: Club page
 
-K, Thu, Oct 15, 2026:
+Thu, Oct 15, 2026:
 
 > "For 9, I like G and G-2 (just keep in mind that we need to plan for most of these blocks to go unused for a while until the club reps start inputting stuff and properly managing it, so make sure it looks good regardless ~ I can input the basics of what is necessary if you see fit)"
 
@@ -930,18 +930,18 @@ K, Thu, Oct 15, 2026:
 
 ### 7.3 Page 13: Membership & giving
 
-K, Thu, Oct 15, 2026:
+Thu, Oct 15, 2026:
 
 > "For 13, I like E and E-2 best, but I prefer the "What you dues fund" section from F (the What your dues do). Take that from it."
 
 **Decisions**
 - **`Member-E` and `Member-E-2`** (benefits first).
-- **Member-F's "What your dues do" takes the place of Member-E's "What your dues fund".** K's "What you dues fund" names the money section, and "(the What your dues do)" names F's version of it: the dues told as the work LCA does, not as categories and amounts.
+- **Member-F's "What your dues do" takes the place of Member-E's "What your dues fund".** The "What you dues fund" names the money section, and "(the What your dues do)" names F's version of it: the dues told as the work LCA does, not as categories and amounts.
 - **`Give-A`**, the plain Give page, was not named. **Default: `Give-A` as drawn, the plain Give page drawn after the note of Tue, Oct 13, 2026 that giving should be there as an option.**
 
 ### 7.4 Page 14: My LCA
 
-K, Mon, Oct 19, 2026 (the section picks; the rest of the note, on who may create a tournament, is in 7.7):
+Mon, Oct 19, 2026 (the section picks; the rest of the note, on who may create a tournament, is in 7.7):
 
 > "Frame (I like A for general or no other role, but I prefer B when they have more than one role). Default page (so, how the card is displayed should be optimized for use on mobile, since that is when they will be showing it to a td to scan, etc. With this in mind, I think D caters to this best, by having the show card button up top and apparent for mobile, but not over emphasizing it in the overall displays etc.). Today (I like H best because of the efficient layout for those with multiple roles, but ensure this still works well for the average person, for example most people will have this page just say "Nothing needs you today" so we should not have this section as the default if that is the case, as in not open it first if its empty when they come to the My LCA, ~ use their attention wisely.). Family (agreed, I). Events you direct (L, I like it). Your Region (I like N best, you can still see the to do list elements of what is checked and the marking buttons, etc, but it doesnt resrict visibility of seeing all the clubs at once and what up, etc). Board: (I like P better just in case they need to see that stuff, it helps stuff run smoother if we dont have to wait for one person, especially in volunteer work, and there is no sensitive info to hide anyway). LCA Admin (Agreed, R). Account (yes, yes)."
 
@@ -967,7 +967,7 @@ K, Mon, Oct 19, 2026 (the section picks; the rest of the note, on who may create
 
 ### 7.5 Page 15: Workspace & admin
 
-K, Mon, Oct 19, 2026:
+Mon, Oct 19, 2026:
 
 > "TD console (Agreed, E). My region (I prefer H, and H's clubs own page screen, if this conflicts with the design for this from 14, know that I prefer this ones diagrams). Admin (I prefer J and I love the way I can quickly see the health of my automations). Setup checklist (I like L best but thing the jump to section is redundant with the setup steps side bar as long as none of the steps are overly long for the setup steps sidebar to be completely passed up, but this should be fixable by having the middle section as a scroll if its overly long)."
 
@@ -979,7 +979,7 @@ K, Mon, Oct 19, 2026:
 
 ### 7.6 Page 16: Scoresheet scanner
 
-K, Mon, Oct 19, 2026:
+Mon, Oct 19, 2026:
 
 > "Getting in (Agreed, E, but make sure they are logged into their account first, but I prefer the look of D's states). Reading job (Agreed, G, we should save api cost where it is smart to do so, and a live feed of the read is unneccary). Review (I Iike H best, but is there a way we can use flat chess piece symbols that resemble the default board settings of something like chess.com for the board image on the rigth instead of just being letters). Fixing (Agreed, K). Save (I really like all the screens on this and I don't see much of a difference besides the technical idea of how its saved piravately immediately. So, yes I like the idea of it saving immediately, also, I really love the visuals in L showing the ability to link you game to the tournament game you are playing! that is an awesome idea, we should make sure this works well, seeing if they are or were in a game recently, but ensure they are able to select any tournament they have been in or are in and any one of those games to connect it to (not just if there is a live one). this will give a even greater functionality to the site and the results page with even more cool stuff like viewing these actual games. I also, love the sahare and eexport section and overall everything on L, besides the public save option, i am not sure what that would do, i dont think we should allow anyone to click on someones proofile and see their games, or a joined game list. i think the link it to the tournament thing is good enough for that public aspect and i like how we encourage but dont force that., and i dont see much conflict with this and the screens on M, it seems like a bunch of conditional screens that we would need anyway, but if there is conflict, prefer L, and let me know if I need to decide on any conflicts if importtatn). My games (I prefer, O, its easier to read and understand for the user, but we should make sure their games not connected to tournaments are displayed well too. And i dont know what you mean by it matches how news lists.) Kit (I prefer Q since scanning game notation should be optional, I like how Q allows for multiple ways of game verification, etc. the games should be saved in their My games section by default, with the check mark available to uncheck it if they want. ). Kit (I prefer S, but like previously noted, I do not like the lettered pieces on the images for the chess piece visuals, but rather the traditional stuff like from chess.com and the like, etc.)."
 

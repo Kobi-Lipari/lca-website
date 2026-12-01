@@ -5,7 +5,7 @@
 **Date:** October 8, 2026
 **Companion:** `REDESIGN_SPEC.md` v1.1. Section 5 of this document holds the exact text that replaces parts of the brief once K approves. Everything else in the brief stands, including section 0.1 (standing rules) and decisions D1–D10.
 
-This document answers five questions K's October 8 notes left open, with a recommended design for each, and turns the answers into brief amendments ready to paste. Where the design review panel disagreed, the choice is made here and the reason is given in one sentence.
+This document answers five questions the October 8 notes left open, with a recommended design for each, and turns the answers into brief amendments ready to paste. Where the design review panel disagreed, the choice is made here and the reason is given in one sentence.
 
 A note on example events: the boards use the Lafayette Open as their sample. The Lafayette Open is a partner event that registers on the organizer's site, so it can never carry event mode, a Register button or a count. Every example below uses an LCA-run event instead: the Paul Morphy Open (Sat–Sun, Jun 12–13, 2027, New Orleans), the Louisiana State Championship (Sat–Mon, Sep 5–7, 2026, Sulphur) or the State Scholastic Championship (Sat, Apr 10, 2027).
 
@@ -142,7 +142,7 @@ Exactly as the brief has it: `data-theme="live"` on pairings, standings, My boar
 - "Record versus tool" is a rule an engineer can apply without asking. It keeps every working surface (TD console, club rep workspace, admin queues, every form) in one look, which the Heritage tile itself says is where serif small caps get fussy.
 - Heritage where trust is asked (who runs LCA, its rules, its titles), Minimal where money is asked. Baymard puts card-form distrust at 19% of checkout abandonment, so `/membership` and `/donate` do not change look mid-flow.
 - Loading real heritage fonts only on six low-traffic pages is cheap. Keeping them off `/` protects the LCP ≤ 2.5 s and Lighthouse ≥ 90 budgets.
-- Where judges disagreed on whether Heritage should appear on the homepage at all (Build cost said never; the others said yes), the accent-only level wins because it gives K's "both main ones" a visible place on the busiest page without a byte of font.
+- Where judges disagreed on whether Heritage should appear on the homepage at all (Build cost said never; the others said yes), the accent-only level wins because it gives the "both main ones" a visible place on the busiest page without a byte of font.
 
 #### What it replaces in the brief
 
@@ -209,7 +209,7 @@ Unit tests cover midnight, DST, multi-day events, `end_date` NULL, a last round 
 
 **Look.**
 - Before the event, during check-in, through a Phase 0 event day and after the final: a light gold tint `#fbf7e9` with navy text and a 1px `#866a1e` bottom rule, 52px tall. It scrolls away with the page.
-- While a round is live (pairings posted, in progress, between rounds): `data-theme="live"` tokens (`#0e1526` ground, `#f3f5f9` ink) with a 2px gold top rule to separate it from the navy bar, and a "Live · Round 3" tag in `#ff4757` with dark `#070b14` text. Type stays Geist; Barlow never loads here. In these states only, the strip is sticky with the bar (44px when the bar condenses). This is K's "distinct theme to show that stuff is live", and it reconciles two judging panels: the look panel kept Broadcast off the strip, the header panel put it on; tokens-only, round-states-only honours both the scope rule (no new fonts, no new surfaces) and the note 1.
+- While a round is live (pairings posted, in progress, between rounds): `data-theme="live"` tokens (`#0e1526` ground, `#f3f5f9` ink) with a 2px gold top rule to separate it from the navy bar, and a "Live · Round 3" tag in `#ff4757` with dark `#070b14` text. Type stays Geist; Barlow never loads here. In these states only, the strip is sticky with the bar (44px when the bar condenses). This is the "distinct theme to show that stuff is live", and it reconciles two judging panels: the look panel kept Broadcast off the strip, the header panel put it on; tokens-only, round-states-only honours both the scope rule (no new fonts, no new surfaces) and the note 1.
 
 **One line, left to right:** status tag in words · event name (a link) · the viewer's sentence · primary button · secondary links · a 44×44 Hide button. Times are absolute ("starts 7:00 PM"). There is no ticking countdown; nothing auto-updates visibly. Round-state lines carry "Updated 6:41 PM" from `round_publications.published_at`.
 
@@ -245,7 +245,7 @@ Unit tests cover midnight, DST, multi-day events, `end_date` NULL, a last round 
 #### Why
 
 - Visible nav and a fixed utility order follow NN/g and WCAG 3.2.3 and 3.2.6. One row keeps the bar inside the 1024px width budget.
-- Personalised lines from one source, plus the "Players see" echo, deliver K's "everyone involved can see it and can see it had the correct info".
+- Personalised lines from one source, plus the "Players see" echo, deliver the "everyone involved can see it and can see it had the correct info".
 - Keeping the strip from the public avoids banner blindness for the majority, while the Live tag and home hero keep check 9 (pairings one tap from the homepage).
 - Absolute times, no countdown and a hide control keep the strip clear of WCAG 2.2.2.
 
@@ -375,7 +375,7 @@ WS02: `MobileAppBar.tsx`, `BottomTabs.tsx`, `BottomDock.tsx` (slots, context, `-
 - Exactly one gold primary action per mode. Every date carries its weekday. Status is in words.
 - The single static photo is `src/assets/LCA_Slide_1.jpg` through the WS01 image pipeline (`<picture>`, AVIF/WebP, ≤ 200 KB at 390px, a 96px strip on phones), alt text "Players at long tables in a tournament hall", unless one photo is supplied and its alt text. It appears only on LCA-run modes. Partner and quiet modes use the a–h / 8–1 grid motif at 0 KB; a partner event should not wear LCA's hall.
 - Every non-LCA mode ends with a **Next LCA event** line when one is announced within 180 days: "Next LCA event: State Scholastic Championship · Sat, Apr 10 · Registration opens Fri, Jan 15 ›", with status in words: `isOpen` → "Registration open ›"; `registration_opens_at` set → "Registration opens Fri, Jan 15 ›"; otherwise "Details ›", with no date invented. If none is announced the line is omitted.
-- Personalisation is applied on the client after the cached shared response, so personal data never enters the edge cache. "You're entered · Open" with primary "Your entry" in the register modes, and "You finished 4th" in results, come from `/api/me` registrations; board, colour, opponent and a guardian's children's boards come from the shared `useEventMode()` hook (`/api/me/event-mode`), so the hero and the strip never disagree. This is how the homepage honours K's "everyone involved sees correct info".
+- Personalisation is applied on the client after the cached shared response, so personal data never enters the edge cache. "You're entered · Open" with primary "Your entry" in the register modes, and "You finished 4th" in results, come from `/api/me` registrations; board, colour, opponent and a guardian's children's boards come from the shared `useEventMode()` hook (`/api/me/event-mode`), so the hero and the strip never disagree. This is how the homepage honours the "everyone involved sees correct info".
 - Loading and failure: while `/api/home` loads, the hero reserves a fixed min-height per breakpoint (360px at 390px, 440px at 1280px) with a neutral skeleton, so CLS stays under 0.1. If the fetch fails or times out, the hero renders the CLUBS floor from the static `regions.ts` with no error chrome; the lower blocks keep the current page's honest error states.
 - The clubs' free-text `meeting_schedule` is never parsed into a "Tonight" panel before WS09. A wrong meeting time sends a parent to a locked door.
 
@@ -407,7 +407,7 @@ Identity and search band → this-week strip (WS09, flagged) → upcoming six (L
 #### Why
 
 - The usual homepage is rungs 8 and 9, so they are built to be useful (real dated events, a club that meets this week, the next LCA championship) rather than thin.
-- 30 days is K's "next month"; the last-call tier and early-deadline override cover the "should I hurry?" moment (Luma's count line) without pinning one event up for six weeks.
+- 30 days is the "next month"; the last-call tier and early-deadline override cover the "should I hurry?" moment (Luma's count line) without pinning one event up for six weeks.
 - Results outrank an ordinary registration because results are fresh for about a week and the data already exists; last call outranks results because a deadline is actionable.
 - Where judges split on the quiet state (two said a search hero, one said never), the search panel's own judges were unanimous that search must not become the hero, and K picked A over B; so the quiet hero keeps next-event information and search keeps one fixed band.
 
@@ -854,14 +854,14 @@ Only questions that change what gets built. Each has a recommended default in bo
 10. On phones, Donate is the first of the three buttons after the section list in the Menu sheet (two taps) rather than a link in the app bar; on tablets and desktop it stays one click; **default: accept two taps on phones and change WS02 AC6 and WS12 AC6 accordingly.**
 11. The registration-open hero window is 30 days, with a last-call tier at 14 days and early-deadline overrides (14 and 7 days), instead of the brief's 21 days; **default: yes.**
 12. (Optional) State champions are searchable by title and year only, never by name, and search shows the title and year without the name; **default: title and year only, since the name lookup already exists on `/champions`.**
-13. The event strip takes the live colour tokens (not the live fonts) while a round is live; **default: yes, as K's "distinct theme to show stuff is live" on the one surface every page shares.**
+13. The event strip takes the live colour tokens (not the live fonts) while a round is live; **default: yes, as the "distinct theme to show stuff is live" on the one surface every page shares.**
 14. The Results hero and the Champions band ship in Phase 0 from today's standings and `state_champions`, ahead of WS10's archive (the Results hero switches to WS10's snapshot when it lands); **default: yes, behind `homeResults` and `homeChampions`.**
 15. H5's brand-gold band becomes a light gold tint before and after the event and the live tokens during rounds, so brand gold is never a text ground and the live state reads as different; **default: yes.**
 16. H5's "in 19 min" countdown is dropped in favour of the absolute time; it could be kept as a once-a-minute update behind the same Hide button; **default: drop.**
 17. M4's floating pill becomes a full-width bar docked directly above the tab bar, so it never covers content or the Register bar; **default: docked.**
 18. On phones the event bar appears from check-in on day 1, not during event week (desktop shows the strip from 6 days out); the week is a card at the top of My LCA and on Home instead; **default: yes.**
 
-**Decided here (no action needed from K)**
+**Decided here (no action needed)**
 - The Broadcast tile's pulsing live dot is static, with the word "Live" carrying the meaning: The no-auto-motion rule and WCAG 2.2.2 settle it.
 - The first phone tab reads "Tournaments", not M2's "Events": WCAG 3.2.4 and the single `nav.ts` settle it.
 - Children's full names appear in the results hero and the Champions band: D3 already allows names in results.

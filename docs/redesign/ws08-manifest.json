@@ -637,7 +637,7 @@
     "test/unit/redesign-status-ws08-step10.test.ts (new)"
    ],
    "risks": [
-    "The words are the brief's and K's (Mon, Oct 19, 2026); a change of one word is a change for K, not for the step",
+    "The words are the brief's and the (Mon, Oct 19, 2026); a change of one word is a change for K, not for the step",
     "The close-out writes the hand-ons for three later parts; each names the record line it comes from, so nothing is lost when those parts are planned",
     "Eight files; the step works from this entry with the lead's corrections"
    ],

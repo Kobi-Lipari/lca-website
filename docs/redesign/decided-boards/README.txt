@@ -1,9 +1,9 @@
-Decided boards (the canvas after K's October 8 choices)
+Decided boards (the canvas after the October 8 choices)
 
 These artboards replaced the option boards on pages 1 to 4 of the
 "LCA Look & Feel Options" canvas. Pages 1 to 5 are decided. Pages 1 to 3
 are drawn from DESIGN_REPLAN_phase0.md; pages 4 and 5 from
-DESIGN_REPLAN_phase1.md (K's Tournaments and Tournament page notes,
+DESIGN_REPLAN_phase1.md (The Tournaments and Tournament page notes,
 October 8). They carry the same numbered notes and open questions as the
 canvas copies. canvas.json is
 the canvas index as published with them. Frames are capped at 8000px on

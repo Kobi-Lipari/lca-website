@@ -305,7 +305,7 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
 
 7. **Stale tabs.** The once-only reload lasts a tab's life (line 3024). A long-open tab that already reloaded once will show the error screen after the deploy until the visitor presses Refresh.
 
-8. **Scanner and Support leave the desktop header**, and K's Support answer is open (line 2953).
+8. **Scanner and Support leave the desktop header**, and the Support answer is open (line 2953).
 
 9. **Half-done look items in dark mode and on About** (section 5).
 

@@ -110,9 +110,9 @@ Decision 27 says an extra is an option that is off until a sender asks for it. I
 ### The open points and the board notes, and where each goes
 
 - D1, one writer or live co-writing: one writer at a time (The answer 3), on one letter that everyone who may send sees and edits.
-- D2, where replies go: open with K, blocks nothing. The page shows today's reply address.
+- D2, where replies go: Open, blocks nothing. The page shows today's reply address.
 - D5, how the newsletter grows later: not decided now, and nothing is built for it.
-- D6, the DMARC setting: open with K, not part of the page.
+- D6, the DMARC setting: Open, not part of the page.
 - D7, the states no board draws: built in words, listed below. Decision 44 settles it: no design round for a state only senders meet. Sees them in checkpoint P's pictures.
 - D8, the president's look: answered as navy. Decision 53 settles the board: Newsletter-Email-6.
 - D9, the five rough spots: the small fix before the switch-on, not this half.
