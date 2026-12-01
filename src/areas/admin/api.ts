@@ -355,7 +355,7 @@ export interface ApiNewsletterSchedule {
 /**
  * What GET .../issue adds about sending the open letter later, while the server's switch for it is on: its time; why a
  * letter given a time was not sent; who it goes to, the extra addresses only to an LCA admin or the president (null to
- * anyone else, with their count); and the two facts the Send's question warns with.
+ * anyone else, with their count); and the facts the Send's question warns with.
  */
 export interface ApiNewsletterLater {
   /** Where it stands, read from the letter's row at each read: a draft (no time, or more than 6 hours past it), scheduled, or not sent yet from 15 minutes past its time. */
@@ -364,7 +364,11 @@ export interface ApiNewsletterLater {
   heldReason: string | null
   choice: { alsoEnded: boolean; extraEmails: string[] | null; extraCount: number } | null
   sameAsLastSent: boolean
+  /** The words are still the ones the letter was given (its Start's, a starter untouched, or none): the worker would hold it as unchanged. */
+  sameAsStarted: boolean
   sentInLast12Hours: boolean
+  /** The last newsletter's time, as the table keeps its times (the time asked for when the schedule sent it), or null when none has gone. */
+  lastSentAt: string | null
 }
 
 /** What GET /api/admin/mail/newsletter/issue answers, and POST .../issue/start once it has started a letter. */
@@ -389,12 +393,13 @@ export interface ApiNewsletterIssueSaved {
 /**
  * What a save or a start refused with 409 answers, nothing written: why, who did it, by name, and when. 'changed' when
  * someone wrote to the letter after it was read, 'sent' or 'set_aside' when it was sent or a new letter took its place.
- * The server also answers 'scheduled', 'sending' and 'closed' since sending later (newsletterIssueRefusedSchema); the
- * page's types learn them with its scheduling part.
+ * Since sending later (newsletterIssueRefusedSchema): 'scheduled' for a start while the letter holds a time (who gave it,
+ * and when), 'sending' for a start or a time while a newsletter is sending (who sent it, and when), and 'closed' for a
+ * save once a scheduled letter has closed for changes (who scheduled it, and when), each with the server's own words.
  */
 export interface ApiNewsletterIssueRefused {
   error: string
-  reason: 'changed' | 'sent' | 'set_aside'
+  reason: 'changed' | 'sent' | 'set_aside' | 'scheduled' | 'sending' | 'closed'
   changedBy: string | null
   changedAt: string
 }
@@ -602,7 +607,9 @@ export async function sendNewsletterIssueTest(payload: { issueId: string; versio
  * server's own words, or with none for an answer that brings none.
  *
  * Since decision 85 the payload may widen the send (`alsoEnded`, `extraEmails`); with `countOnly` nothing is sent and
- * the 200 answers how many that choice would reach, counted by the server as the send counts.
+ * the 200 answers how many that choice would reach, counted by the server as the send counts. Since sending later
+ * (decision 91), `keepStoredExtras` sends a draft to the typed addresses kept with its stored choice, which the server
+ * reads from the letter, so the media manager, who sees how many and not which, sends to them.
  */
 export async function sendNewsletterIssue(payload: {
   issueId: string
@@ -610,6 +617,7 @@ export async function sendNewsletterIssue(payload: {
   alsoEnded?: boolean
   extraEmails?: string[]
   countOnly?: boolean
+  keepStoredExtras?: boolean
 }): Promise<{ sent: ApiNewsletterSent } | { refused: ApiNewsletterIssueRefused } | { count: number }> {
   const response = await fetch('/api/admin/mail/newsletter/issue/send', {
     method: 'POST',

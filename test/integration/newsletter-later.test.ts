@@ -32,6 +32,7 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
+import { wordsHash } from '../../domain/mail/sendLater'
 import { onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
 import {
@@ -45,7 +46,7 @@ import { onRequestPost as startPost } from '../../functions/api/admin/mail/newsl
 import type { Env } from '../../functions/types'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import { LIST_MAILERS_ONLY } from '../../functions/utils/auth'
-import { SENDING_WHILE_STARTING } from '../../functions/utils/mail/issues'
+import { SENDING_WHILE_STARTING, starterLetter } from '../../functions/utils/mail/issues'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createLetterCampaign, type DueMark, type SendChoice } from '../../functions/utils/mail/lists'
 import { CHOICE_IS_THE_SCHEDULE_S, EXTRAS_ADDER_MAY_NOT, NOT_SCHEDULED, SENDING_WHILE_SCHEDULING } from '../../functions/utils/mail/schedule'
@@ -732,7 +733,7 @@ describe('(i) the read', () => {
     const admin = await seedMember({ fullName: 'Player One', role: 'lca_admin', email: address('one') })
     const letter = await saved(admin)
     const empty = await (await invoke(issueGet, { as: admin })).json<{ later: unknown }>()
-    expect(empty.later).toEqual({ status: 'draft', schedule: null, heldReason: null, choice: null, sameAsLastSent: false, sentInLast12Hours: false })
+    expect(empty.later).toEqual({ status: 'draft', schedule: null, heldReason: null, choice: null, sameAsLastSent: false, sameAsStarted: false, sentInLast12Hours: false, lastSentAt: null })
 
     const insert = (id: string, body: string, sent: number, ago: string) =>
       env.DB.prepare(
@@ -747,11 +748,49 @@ describe('(i) the read', () => {
     await insert('campaign-new', '<p>Other sample words.</p>', 2, '-2 hours')
     read = await (await invoke(issueGet, { as: admin })).json<{ later: Row }>()
     expect(read.later).toMatchObject({ sameAsLastSent: false, sentInLast12Hours: true })
+    // The last one's time, from which the page offers the next date: when it was made, for a send made by hand.
+    const made = await env.DB.prepare(`SELECT created_at FROM email_campaigns WHERE id = 'campaign-new'`).first<{ created_at: string }>()
+    expect(read.later.lastSentAt).toBe(made?.created_at)
+    // A send the schedule made gives the time it was scheduled for (rule 24), not the time it went.
+    await env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, sent_count, status, created_by, list_id, created_at, completed_at)
+       VALUES ('campaign-timed', 'Sample newsletter', '<p>Other sample words.</p>', ?1, 3, 3, 'completed', ?2, ?3, datetime('now', '-1 hours'), datetime('now', '-1 hours'))`,
+    ).bind(JSON.stringify({ list: NEWSLETTER_LIST_ID, sendAt: '2026-11-02 15:00:00' }), admin, NEWSLETTER_LIST_ID).run()
+    read = await (await invoke(issueGet, { as: admin })).json<{ later: Row }>()
+    expect(read.later.lastSentAt).toBe('2026-11-02 15:00:00')
 
     expect((await schedule(admin, at(letter))).status).toBe(200)
     const row = await rowOf(letter.id)
     read = await (await invoke(issueGet, { as: admin })).json<{ later: Row }>()
     expect(read.later.schedule).toEqual({ sendAt: DAY_SEND_AT, scheduledBy: 'Player One', scheduledAt: row.scheduled_at })
+  })
+})
+
+describe('(i) the read: the words a letter started with', () => {
+  const sameAsStarted = async (as: string) => (await (await invoke(issueGet, { as })).json<{ later: Row }>()).later.sameAsStarted
+
+  it('says the words are the ones its Start wrote, as the worker counts them unchanged, until they are changed', async () => {
+    const admin = await seedAdmin()
+    const made = await invoke(startPost, { method: 'POST', as: admin, body: { from: 'monthly', monthLabel: MONTH } })
+    expect(made.status).toBe(201)
+    const issue = (await made.json<{ issue: { id: string; version: number } }>()).issue
+    expect(await sameAsStarted(admin)).toBe(true)
+    // Its words changed: no longer the same.
+    const put = await invoke(issuePut, { method: 'PUT', as: admin, body: { id: issue.id, version: issue.version, monthLabel: MONTH, subject: 'Sample subject one', preheader: '', bodyHtml: LETTER } })
+    expect(put.status).toBe(200)
+    expect(await sameAsStarted(admin)).toBe(false)
+    // A Start that copied these words wrote their hash: the same again, however the spaces fall.
+    await env.DB.prepare('UPDATE newsletter_issues SET started_words_hash = ?1 WHERE id = ?2').bind(await wordsHash(LETTER.replace('Example words', 'Example&nbsp;words')), issue.id).run()
+    expect(await sameAsStarted(admin)).toBe(true)
+  })
+
+  it('counts a built-in starter left untouched and the empty letter, with no hash of its own Start, as the worker does', async () => {
+    const admin = await seedAdmin()
+    const letter = await saved(admin)
+    await env.DB.prepare(`UPDATE newsletter_issues SET body_html = ?1, started_words_hash = NULL WHERE id = ?2`).bind(starterLetter('results-and-thanks'), letter.id).run()
+    expect(await sameAsStarted(admin)).toBe(true)
+    await env.DB.prepare(`UPDATE newsletter_issues SET body_html = '<p></p>' WHERE id = ?1`).bind(letter.id).run()
+    expect(await sameAsStarted(admin)).toBe(true)
   })
 })
 

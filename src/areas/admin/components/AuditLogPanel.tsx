@@ -1,12 +1,15 @@
 // src/areas/admin/components/AuditLogPanel.tsx
 import { useEffect, useMemo, useState } from 'react'
-import { ShieldAlert, UserCog, CreditCard, Building2, Eye, EyeOff, Trophy, Globe, Trash2, Mail, UserPlus, UserMinus, DollarSign, Pencil, Download, FileText, RotateCcw } from 'lucide-react'
+import { ShieldAlert, UserCog, CreditCard, Building2, Eye, EyeOff, Trophy, Globe, Trash2, Mail, UserPlus, UserMinus, DollarSign, Pencil, Download, FileText, RotateCcw, Clock } from 'lucide-react'
+import { sendAtWords } from '@domain/mail/sendLater'
 
 import { Button } from '@/components/ui/button'
 import { adminGetAuditLog, type ApiAuditEntry } from '@/lib/api'
 import { ROLE_LABELS } from '@/areas/admin/roles'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL } from '@/lib/brand'
+import { FEATURES } from '@/lib/features'
+import { clockWords, dayWords } from '@/areas/admin/newsletter/laterWords'
 
 const FILTERS: { value: string; label: string }[] = [
   { value: '', label: 'All actions' },
@@ -21,8 +24,17 @@ const FILTERS: { value: string; label: string }[] = [
   { value: 'members_export', label: 'Member exports' },
   { value: 'document_add,document_edit,document_remove', label: 'Bylaws & minutes' },
   { value: 'group_email_sent,group_email_stopped', label: 'Group email' },
+  // Sending the newsletter later (mailLater): a time given, changed or taken away, and a letter not sent at its time.
+  ...(FEATURES.mailLater ? [{ value: 'newsletter_scheduled,newsletter_time_changed,newsletter_unscheduled,newsletter_held', label: 'Scheduled newsletters' }] : []),
   { value: 'ticket_delete', label: 'Deleted tickets' },
 ]
+
+/** A scheduled newsletter's time in a row's detail, in words: "Monday, December 7, 2026 at 9:00 AM", or null. */
+function laterWhen(parsed: Record<string, unknown>): string | null {
+  const on = typeof parsed.day === 'string' ? dayWords(parsed.day) : null
+  const at = typeof parsed.time === 'string' ? clockWords(parsed.time) : null
+  return on && at ? `${on} at ${at}` : null
+}
 
 const ACTION_META: Record<
   string,
@@ -88,6 +100,10 @@ const ACTION_META: Record<
   document_add: { label: 'Added document', icon: FileText, className: 'bg-ok-100 text-ok' },
   document_edit: { label: 'Edited document', icon: Pencil, className: 'bg-info-100 text-info-800' },
   document_remove: { label: 'Removed document', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
+  newsletter_scheduled: { label: 'Scheduled the newsletter', icon: Clock, className: 'bg-info-100 text-info-800' },
+  newsletter_time_changed: { label: "Changed the newsletter's time", icon: Clock, className: 'bg-info-100 text-info-800' },
+  newsletter_unscheduled: { label: 'Chose not to send the newsletter', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  newsletter_held: { label: 'Newsletter not sent', icon: Clock, className: 'bg-bad-100 text-bad-800' },
 }
 
 function roleLabel(role: unknown): string {
@@ -152,6 +168,22 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'document_edit':
     case 'document_remove':
       return typeof parsed.category === 'string' ? parsed.category : null
+    case 'newsletter_scheduled': {
+      const when = laterWhen(parsed)
+      return when ? `For ${when}` : null
+    }
+    case 'newsletter_time_changed': {
+      const when = laterWhen(parsed)
+      const was = typeof parsed.from === 'string' ? sendAtWords(parsed.from)?.when : undefined
+      if (!when) return null
+      return was ? `From ${was} to ${when}` : `To ${when}`
+    }
+    case 'newsletter_unscheduled': {
+      const when = laterWhen(parsed)
+      return when ? `Was set for ${when}` : null
+    }
+    case 'newsletter_held':
+      return typeof parsed.reason === 'string' ? parsed.reason : null
     default:
       return null
   }

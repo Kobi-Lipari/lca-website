@@ -82,7 +82,7 @@ function standingOf(later: LetterLater | null, nowMs: number): Pick<NewsletterLa
 /** What GET adds about sending the open letter later, read at the request. */
 async function laterOf(db: D1Database, authed: AuthedMember, open: OpenIssue): Promise<NewsletterLater> {
   const later = await letterLater(db, NEWSLETTER_LIST_ID, open.letter.id)
-  const facts = await sendFacts(db, NEWSLETTER_LIST_ID, open.letter.bodyHtml)
+  const facts = await sendFacts(db, NEWSLETTER_LIST_ID, open.letter.bodyHtml, later?.startedWordsHash ?? null)
   const choice = later?.choice ?? null
   // Rule 22: even how many typed addresses there are is told to everyone who may send, but which only to these two.
   const seesExtras = choice !== null && choice.extras.length > 0 && (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id)))

@@ -49,11 +49,9 @@
 // name in the activity log, which needs an account, so that hold writes no
 // row; everyone who may send is still told.
 
-import { STARTER_IDS } from '../../../domain/mail/letter'
 import { NEWSLETTER_LIST_ID } from '../../../domain/mail/lists'
 import { EMAIL_MAX_BYTES } from '../../../domain/mail/newsletterLayout'
 import {
-  EMPTY_WORDS_HASH,
   GIVE_UP_MODIFIER,
   HELD_WORDS,
   WAITING_WORDS,
@@ -68,11 +66,11 @@ import { auditId } from '../admin/auditId'
 import { letterEmailBytes, linkKeyFault, type CampaignEnv } from '../admin/campaigns'
 import { newsletterHeldEmail, trySendEmail } from '../email'
 import { resolveSiteUrl } from '../site'
-import { sendGap, starterLetter } from './issues'
+import { sendGap } from './issues'
 import { listMailerStanding, maySendNewsletter, newsletterMailers } from './listMailers'
 import { MailLinkKeyMissing } from './links'
 import { LIST_ALONE, createLetterCampaign, newsletterCounts } from './lists'
-import { parseChoice, storedExtrasAllowed } from './schedule'
+import { parseChoice, startedHashes, storedExtrasAllowed } from './schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from './switches'
 
 /** The phase's job in automation_runs: the five-minute run's, by the record's own naming. */
@@ -107,6 +105,7 @@ interface DueRow {
   member_id: string | null
   member_email: string | null
   member_role: string | null
+  /** Who saved the letter last, by member id: the activity row keeps ids, never a name. */
   saved_by: string | null
   last_body: string | null
   recent: number
@@ -119,7 +118,7 @@ const dueStatement = (db: D1Database, listId: string) =>
       `SELECT i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.send_at, i.scheduled_by, i.link_check, i.send_choice,
               i.started_words_hash,
               (i.send_at < datetime('now', ?2)) AS too_late,
-              k.id AS member_id, k.email AS member_email, k.role AS member_role, u.full_name AS saved_by,
+              k.id AS member_id, k.email AS member_email, k.role AS member_role, i.updated_by AS saved_by,
               (SELECT c.body_html FROM email_campaigns c WHERE c.list_id = ?1 AND c.sent_count > 0 ORDER BY c.created_at DESC, c.rowid DESC LIMIT 1) AS last_body,
               EXISTS (SELECT 1 FROM email_campaigns c
                        WHERE c.list_id = ?1 AND c.sent_count > 0 AND c.status <> 'sending'
@@ -127,7 +126,6 @@ const dueStatement = (db: D1Database, listId: string) =>
               EXISTS (SELECT 1 FROM email_campaigns c WHERE c.list_id = ?1 AND c.status = 'sending') AS sending
          FROM newsletter_issues i
          LEFT JOIN members k ON k.id = i.scheduled_by
-         LEFT JOIN members u ON u.id = i.updated_by
         WHERE i.list_id = ?1 AND ${DUE}
         ORDER BY i.send_at, i.rowid
         LIMIT 1`,
@@ -148,11 +146,6 @@ export interface LaterReport extends RunReport {
   letter: DueOutcome
 }
 
-/** The hashes of words nobody wrote (rule 13): the empty letter and each built-in starter untouched. */
-async function unwrittenHashes(): Promise<string[]> {
-  return [EMPTY_WORDS_HASH, ...(await Promise.all(STARTER_IDS.map((id) => wordsHash(starterLetter(id)))))]
-}
-
 /** The email's size, or null when it cannot be measured here: without the link key, which then holds the letter at c. */
 async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promise<number | null> {
   try {
@@ -165,8 +158,8 @@ async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promis
 
 /** Why waiting will not mend the letter (rule 17), in the order the design gives, or null when nothing holds it. */
 async function lastingCause(env: CampaignEnv, listId: string, row: DueRow): Promise<HeldCause | null> {
-  const known = await unwrittenHashes()
-  if (row.started_words_hash) known.push(row.started_words_hash)
+  // The words it was given (the set the page warns from) and the last newsletter sent (rule 13).
+  const known = await startedHashes(row.started_words_hash)
   if (typeof row.last_body === 'string') known.push(await wordsHash(row.last_body))
   if (await isUnchanged(row.body_html, known)) return 'unchanged'
 

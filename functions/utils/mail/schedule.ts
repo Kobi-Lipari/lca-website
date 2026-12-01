@@ -26,8 +26,9 @@
 //   an LCA admin or the President seat's holder.
 // Nothing here sends anything, and no table but newsletter_issues is written.
 
-import { holdsTimeSql, sendAtWords, timeStanding, wordsHash } from '../../../domain/mail/sendLater'
-import { busyStatement, letterStateStatement, refusalOf, type BusyRow, type Refusal, type StateRow } from './issues'
+import { STARTER_IDS } from '../../../domain/mail/letter'
+import { EMPTY_WORDS_HASH, holdsTimeSql, isUnchanged, sendAtWords, timeStanding, wordsHash } from '../../../domain/mail/sendLater'
+import { busyStatement, letterStateStatement, refusalOf, starterLetter, type BusyRow, type Refusal, type StateRow } from './issues'
 import { listMailerStanding } from './listMailers'
 import type { SendChoice } from './lists'
 
@@ -290,21 +291,43 @@ export async function unscheduleIssue(db: D1Database, args: { listId: string; id
   return { notScheduled: true }
 }
 
+/**
+ * The hashes of the words a letter was given rather than written (rule 13): the empty letter, each built-in starter
+ * untouched, and what the letter's own Start wrote, when it holds that. The worker holds a letter whose words match one
+ * of these, or the last newsletter sent, as unchanged; the page's read warns from the same set, so the two cannot drift.
+ */
+export async function startedHashes(startedWordsHash: string | null): Promise<string[]> {
+  const starters = await Promise.all(STARTER_IDS.map((id) => wordsHash(starterLetter(id))))
+  return [EMPTY_WORDS_HASH, ...starters, ...(startedWordsHash ? [startedWordsHash] : [])]
+}
+
 /** The last newsletter on the list that reached anyone (section 1.3, point 5), by the campaign's own time, and the 12 hours' fact. */
 interface SendFactsRow {
   last_body: string | null
+  last_at: string | null
   recent: number
 }
 
 /**
- * The two facts the Send's question warns with (rule 16), for a letter's words: whether they are the same as the last
+ * The facts the Send's question warns with (rule 16), for a letter's words: whether they are the same as the last
  * newsletter on the list that reached at least one person, whichever way it was sent (the words compared as wordsHash
- * reads them), and whether a newsletter on the list reached people in the last 12 hours. One query.
+ * reads them); whether they are still the words the letter was given (startedHashes, from `startedWordsHash`, the
+ * letter's own), which the worker would hold as unchanged too (rules 13 to 15); and whether a newsletter on the list
+ * reached people in the last 12 hours. Also that last newsletter's
+ * time, from which the page offers the next date (rule 24): the time it was scheduled for when the schedule sent it, as
+ * its filter_json keeps it, else when it was made. One query.
  */
-export async function sendFacts(db: D1Database, listId: string, bodyHtml: string): Promise<{ sameAsLastSent: boolean; sentInLast12Hours: boolean }> {
+export async function sendFacts(
+  db: D1Database,
+  listId: string,
+  bodyHtml: string,
+  startedWordsHash: string | null,
+): Promise<{ sameAsLastSent: boolean; sameAsStarted: boolean; sentInLast12Hours: boolean; lastSentAt: string | null }> {
   const row = await db
     .prepare(
       `SELECT (SELECT c.body_html FROM email_campaigns c WHERE c.list_id = ?1 AND c.sent_count > 0 ORDER BY c.created_at DESC, c.rowid DESC LIMIT 1) AS last_body,
+              (SELECT COALESCE(CASE WHEN json_valid(c.filter_json) THEN json_extract(c.filter_json, '$.sendAt') END, c.created_at)
+                 FROM email_campaigns c WHERE c.list_id = ?1 AND c.sent_count > 0 ORDER BY c.created_at DESC, c.rowid DESC LIMIT 1) AS last_at,
               EXISTS (SELECT 1 FROM email_campaigns c
                        WHERE c.list_id = ?1 AND c.sent_count > 0
                          AND (c.status = 'sending' OR c.created_at >= datetime('now', '-12 hours') OR c.completed_at >= datetime('now', '-12 hours'))) AS recent`,
@@ -313,5 +336,7 @@ export async function sendFacts(db: D1Database, listId: string, bodyHtml: string
     .first<SendFactsRow>()
   const last = row?.last_body
   const sameAsLastSent = typeof last === 'string' && (await wordsHash(last)) === (await wordsHash(bodyHtml))
-  return { sameAsLastSent, sentInLast12Hours: row?.recent === 1 }
+  const sameAsStarted = await isUnchanged(bodyHtml, await startedHashes(startedWordsHash))
+  const lastAt = row?.last_at
+  return { sameAsLastSent, sameAsStarted, sentInLast12Hours: row?.recent === 1, lastSentAt: typeof lastAt === 'string' ? lastAt : null }
 }

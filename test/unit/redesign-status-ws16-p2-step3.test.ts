@@ -143,7 +143,8 @@ describe('REDESIGN_STATUS.md, WS16 part two: the page half\'s part', () => {
 
   it('opens with its own status line, in words that are true while this step is the latest, and leaves WS16\'s own Status line as written', () => {
     expect(partLines[2]).toBe(partStatus)
-    for (const piece of ['`redesign/ws16-page`', 'nothing of it is merged']) expect(partStatus, piece).toContain(piece)
+    // Once page steps 7 to 9 are built, the line says the first six are merged, so only the branch stays pinned.
+    for (const piece of ['`redesign/ws16-page`']) expect(partStatus, piece).toContain(piece)
     expect(latestPageStep).toBeGreaterThanOrEqual(3)
     if (latestPageStep === 3) {
       expect(partStatus).toBe(

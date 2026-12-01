@@ -123,9 +123,11 @@ export const newsletterStoredChoiceSchema = z.strictObject({
  * Sending later, in GET .../issue while MAIL_LATER_ON is set and a letter is open: where it stands, read from its row at
  * the request (rule 19): 'scheduled', 'not_sent_yet' from 15 minutes past its time, and 'draft' for a letter with no time
  * or more than 6 hours past it, whether or not the worker has run; its time, or null for a draft; why a letter given a
- * time was not sent, or null; who it goes to, when that is stored, or null; and the two facts the Send's question warns
- * with (rule 16): the words are the same as the last newsletter that reached anyone, and another newsletter reached
- * people in the last 12 hours.
+ * time was not sent, or null; who it goes to, when that is stored, or null; and the facts the Send's question warns with
+ * (rule 16): the words are the same as the last newsletter that reached anyone, the words are still the ones the letter
+ * was given (its own Start's, a built-in starter untouched, or none), which the worker would hold as unchanged (rules 13
+ * to 15), and another newsletter reached people in the last 12 hours; and the time of that last newsletter, as the table keeps its times (the time asked for when
+ * the schedule sent it, else when it was made), from which the page offers the next date, or null when none has gone.
  */
 export const newsletterLaterSchema = z.strictObject({
   status: z.enum(['draft', 'scheduled', 'not_sent_yet']),
@@ -133,7 +135,9 @@ export const newsletterLaterSchema = z.strictObject({
   heldReason: z.string().nullable(),
   choice: newsletterStoredChoiceSchema.nullable(),
   sameAsLastSent: z.boolean(),
+  sameAsStarted: z.boolean(),
   sentInLast12Hours: z.boolean(),
+  lastSentAt: storedTimestampSchema.nullable(),
 })
 
 /**

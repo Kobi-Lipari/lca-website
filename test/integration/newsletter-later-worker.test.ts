@@ -188,7 +188,10 @@ describe('(a) one letter, sent once', () => {
     const sent = await auditOf('group_email_sent')
     expect(sent).toHaveLength(1)
     expect(sent[0].actor_id).toBe(admin)
-    expect(JSON.parse(sent[0].detail)).toMatchObject({ by: 'schedule', month: MONTH, savedBy: 'Player One', sendAt: letter.sendAt })
+    const detail = JSON.parse(sent[0].detail)
+    // Who saved it last, by member id alone, as a row sent by hand carries ids and counts and no name.
+    expect(detail).toMatchObject({ by: 'schedule', month: MONTH, savedBy: admin, sendAt: letter.sendAt })
+    expect(sent[0].detail).not.toContain('Player One')
   })
 
   it('a person\'s Send racing the phase makes one campaign', async () => {

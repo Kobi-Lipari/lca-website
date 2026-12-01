@@ -74,14 +74,24 @@
 // Amazon it is the ready gold Send, which opens the page's question; while a
 // send is on its way the step reads how far it has gone, "Sending, 40 of 155",
 // with "Stop sending" beside it, described by those words (useSend.ts).
+//
+// Sending later (decision 51, with mailLater on): a letter given a time has,
+// in Send's own box, a navy-bordered button, "Sends" over "Mon, Dec 7 at
+// 9:00 AM" ("Not sent yet" once 15 minutes past it), which opens three
+// choices above it: "Change the day or time", "Send now" and "Do not send
+// it", with who scheduled it and when in a quiet line. The choices take the
+// focus as they open; Escape, a second press or a press outside closes them
+// and gives the focus back to the button. On a phone the button stands where
+// Send was at the foot of the email's sheet, and its choices open under it.
 
-import { useEffect, useId, useLayoutEffect, useRef, type RefObject } from 'react'
-import { Bookmark, Check, ChevronDown, ChevronUp, CircleAlert, Eye, Mail, Send } from 'lucide-react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { Bookmark, Check, ChevronDown, ChevronUp, CircleAlert, Clock, Eye, Mail, Send } from 'lucide-react'
 import { isTextField, useDock } from '@/components/layout/dockParts'
 import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import type { SendState } from './useSend'
 import { AddedLine, AddPeopleButton, CountRow, type CountCardAdd } from './CountCard'
+import { scheduledByWords, shortWhen } from './laterWords'
 
 /** A control's ref that carries the keyboard's focus to the control of the same name drawn in its place. */
 export type FocusHold = (element: HTMLElement | null) => void | (() => void)
@@ -130,6 +140,156 @@ export interface SendView {
 
 const SEND_OFF: SendView = { state: 'off' }
 const NO_STOP = () => {}
+
+/**
+ * Step 3 for a letter given a time (sending later, with mailLater on): its time, who gave it and when, and the three
+ * choices, each called with the button that opened them, which takes the focus back as what it opens closes.
+ */
+export interface ScheduledView {
+  /** The letter's time, as the table keeps it, in UTC. */
+  sendAt: string
+  /** 'not_sent_yet' from 15 minutes past its time, when a run has not sent it. */
+  status: 'scheduled' | 'not_sent_yet'
+  scheduledBy: string | null
+  scheduledAt: string
+  /** A choice is at work: the button keeps its words and takes no press. */
+  busy: boolean
+  onChangeTime: (from: HTMLElement) => void
+  onSendNow: (from: HTMLElement) => void
+  onStop: (from: HTMLElement) => void
+}
+
+/** A choice in the scheduled button's list, at least 44 pixels tall, and 48 on a phone's sheet. */
+const CHOICE = 'flex min-h-12 md:min-h-11 w-full items-center rounded-md px-3 text-left text-[15px] font-semibold text-ink outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus'
+
+/**
+ * The scheduled letter's button and its three choices. In the bar the choices open above the button, over the page's
+ * foot, as More options does; in the phone's sheet they open under it, in the sheet's own flow.
+ */
+function ScheduledStep({ view, place, holdRef, labelId }: { view: ScheduledView; place: 'bar' | 'sheet'; holdRef: FocusHold; labelId?: string }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement | null>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const id = useId()
+  // The choices take the focus as they open, on the first one.
+  useEffect(() => {
+    if (open) list.current?.querySelector<HTMLButtonElement>('button')?.focus()
+  }, [open])
+  // A press outside the button and its choices closes them, where the person went.
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => {
+      const at = event.target as Node
+      if (!list.current?.contains(at) && !button.current?.contains(at)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [open])
+  const close = () => {
+    setOpen(false)
+    button.current?.focus()
+  }
+  // One ref for the life of the button, so React never takes it off and puts it back, which the carry would read as a move.
+  const holdButton = useCallback(
+    (element: HTMLButtonElement | null) => {
+      button.current = element
+      return holdRef(element)
+    },
+    [holdRef],
+  )
+  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Escape is the choices' own: it closes them alone, never the letter made bigger behind them.
+    if (event.key !== 'Escape' || !open) return
+    event.preventDefault()
+    event.stopPropagation()
+    close()
+  }
+  // The button takes the focus back first, so what the choice opens gives it back there, and a button drawn in its place
+  // (the gold Send, once "Do not send it" has made the letter a draft) takes it from there.
+  const choose = (act: (from: HTMLElement) => void) => {
+    const from = button.current
+    setOpen(false)
+    if (!from) return
+    from.focus()
+    act(from)
+  }
+  const late = view.status === 'not_sent_yet'
+  const sheet = place === 'sheet'
+  return (
+    <div
+      className={cn('relative', sheet ? 'w-full' : 'flex-none')}
+      onKeyDown={onKey}
+      // The focus leaving the button and its choices closes them, so they never stand over a control with the focus.
+      onBlur={(event) => {
+        // A window that loses the focus leaves them open, as More options does.
+        if (open && document.hasFocus() && !event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false)
+      }}
+      data-slot="scheduled-step"
+    >
+      <button
+        ref={holdButton}
+        type="button"
+        aria-expanded={open}
+        aria-controls={`${id}-choices`}
+        aria-labelledby={labelId}
+        aria-disabled={view.busy || undefined}
+        onClick={() => {
+          if (view.busy) return
+          if (open) close()
+          else setOpen(true)
+        }}
+        className={cn(
+          'inline-flex items-center gap-2 rounded-lg border-[1.5px] border-ink bg-background text-left text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus',
+          sheet ? 'min-h-[50px] w-full justify-center px-[11px]' : 'min-h-[46px] px-3',
+          view.busy && 'cursor-default',
+        )}
+      >
+        <Clock className="size-[18px] flex-none" aria-hidden="true" />
+        {/*
+          The step's number is read with its name in the bar, as Send's is; the words say where it stands. The spaces stand
+          between the parts, outside them, so the name reads "3 Sends Mon, Dec 7 at 9:00 AM" and the column draws none.
+        */}
+        <span id={labelId} className="flex flex-col leading-tight">
+          {!sheet && <span className="sr-only">3</span>}{' '}
+          <span className="text-[13px] font-semibold">{late ? 'Not sent yet' : 'Sends'}</span>{' '}
+          <span className="whitespace-nowrap text-[15px] font-semibold">{shortWhen(view.sendAt)}</span>
+        </span>
+        {sheet ? <ChevronDown className={cn('size-4 flex-none', open && 'rotate-180')} aria-hidden="true" /> : <ChevronUp className={cn('size-4 flex-none', open && 'rotate-180')} aria-hidden="true" />}
+      </button>
+      <div
+        ref={list}
+        id={`${id}-choices`}
+        hidden={!open}
+        data-slot="scheduled-choices"
+        className={cn(
+          'rounded-xl border border-border bg-background p-1.5 text-ink',
+          sheet ? 'mt-2' : 'absolute bottom-full right-0 z-10 mb-2 w-[min(20rem,calc(100vw-2rem))] shadow-xl',
+        )}
+      >
+        <ul className="space-y-0.5">
+          <li>
+            <button type="button" className={CHOICE} onClick={() => choose(view.onChangeTime)}>
+              Change the day or time
+            </button>
+          </li>
+          <li>
+            <button type="button" className={CHOICE} onClick={() => choose(view.onSendNow)}>
+              Send now
+            </button>
+          </li>
+          <li>
+            <button type="button" className={CHOICE} onClick={() => choose(view.onStop)}>
+              Do not send it
+            </button>
+          </li>
+        </ul>
+        <p className="mt-1 border-t border-border px-3 pb-1 pt-2 text-[14px] text-muted-foreground" data-slot="scheduled-by">
+          {scheduledByWords(view.scheduledBy, view.scheduledAt)}
+        </p>
+      </div>
+    </div>
+  )
+}
 
 /**
  * The ring shown for a moment in place of the wiggle with reduced motion asked for: a gold band 3 pixels wide with a
@@ -320,9 +480,11 @@ export interface FootBarProps {
   said: BarSaid | null
   /** Since decision 86, with mailSendWiden on: step 3 reads "Review and send". */
   review?: boolean
+  /** Sending later, with mailLater on: a letter given a time, whose button stands in Send's own box. */
+  scheduled?: ScheduledView | null
 }
 
-export function FootBar({ phone, bigger, count, moreOptions, onSeeEmail, sheetOpen, onPick, chooserOpen, cue, carry, onTest, testing, onSendNotYet, send = SEND_OFF, onSend = onSendNotYet, onStop = NO_STOP, said, review = false }: FootBarProps) {
+export function FootBar({ phone, bigger, count, moreOptions, onSeeEmail, sheetOpen, onPick, chooserOpen, cue, carry, onTest, testing, onSendNotYet, send = SEND_OFF, onSend = onSendNotYet, onStop = NO_STOP, said, review = false, scheduled = null }: FootBarProps) {
   const bar = useRef<HTMLElement>(null)
   useRoomForTheBar(bar, phone, bigger)
   usePickCue(bar, cue)
@@ -362,7 +524,7 @@ export function FootBar({ phone, bigger, count, moreOptions, onSeeEmail, sheetOp
         </>
       ) : (
         <>
-          <WideBar count={count} moreOptions={moreOptions} onPick={onPick} chooserOpen={chooserOpen} carry={carry} onTest={onTest} testing={testing} onSendNotYet={onSendNotYet} send={send} onSend={onSend} onStop={onStop} review={review} />
+          <WideBar count={count} moreOptions={moreOptions} onPick={onPick} chooserOpen={chooserOpen} carry={carry} onTest={onTest} testing={testing} onSendNotYet={onSendNotYet} send={send} onSend={onSend} onStop={onStop} review={review} scheduled={scheduled} />
           <BarLine said={said} />
         </>
       )}
@@ -413,9 +575,9 @@ function BarLine({ said, phone = false }: { said?: BarSaid | null; phone?: boole
  * a browser that cannot read it would drop whole), so a text size set under 16 pixels takes each form where 16 would.
  */
 function WideBar({
-  count, moreOptions, onPick, chooserOpen, carry, onTest, testing, onSendNotYet, send, onSend, onStop, review,
+  count, moreOptions, onPick, chooserOpen, carry, onTest, testing, onSendNotYet, send, onSend, onStop, review, scheduled,
 }: {
-  count: number | null | 'failed'; moreOptions?: ReactNode; onPick: () => void; chooserOpen: boolean; carry: FocusCarry; onTest: () => void; testing: boolean; onSendNotYet: () => void; send: SendView; onSend: () => void; onStop: () => void; review: boolean
+  count: number | null | 'failed'; moreOptions?: ReactNode; onPick: () => void; chooserOpen: boolean; carry: FocusCarry; onTest: () => void; testing: boolean; onSendNotYet: () => void; send: SendView; onSend: () => void; onStop: () => void; review: boolean; scheduled: ScheduledView | null
 }) {
   const id = useId()
   // Send is ready while the count is read or known and nothing else is under way, and while its question is open. While
@@ -510,6 +672,8 @@ function WideBar({
               <span id={`${id}-3-words`}>Stop sending</span>
             </button>
           </>
+        ) : scheduled ? (
+          <ScheduledStep view={scheduled} place="bar" holdRef={carry.hold('send')} labelId={`${id}-3-words`} />
         ) : ready ? (
           <button
             ref={carry.hold('send')}
@@ -658,6 +822,8 @@ export interface SheetSendRowProps {
   add?: CountCardAdd
   /** Since decision 86, with mailSendWiden on: the gold button reads "Review and send". */
   review?: boolean
+  /** Sending later, with mailLater on: a letter given a time, whose button stands where Send was. */
+  scheduled?: ScheduledView | null
 }
 
 /**
@@ -666,7 +832,7 @@ export interface SheetSendRowProps {
  * email can send it from where they are. While a send is on its way, Send is "Stop sending" with how far it has gone
  * above the row. Each is 50 pixels high, and the row stacks under 18rem. The question each one asks opens over the sheet.
  */
-export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, carry, add, review = false }: SheetSendRowProps) {
+export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, carry, add, review = false, scheduled = null }: SheetSendRowProps) {
   const id = useId()
   const held = send.state === 'preparing' || send.state === 'posting' || send.state === 'started'
   const going = (send.state === 'sending' || send.state === 'stopping') && send.sending ? send.sending : null
@@ -721,7 +887,7 @@ export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, car
           >
             Stop sending
           </button>
-        ) : (
+        ) : scheduled ? null : (
           <button
             ref={carry.hold('sheet-send')}
             type="button"
@@ -738,6 +904,8 @@ export function SheetSendRow({ send, count, testing, onTest, onSend, onStop, car
           </button>
         )}
       </div>
+      {/* A letter given a time: its button the sheet's width, under the test, its choices opening under it. */}
+      {scheduled && !going && <ScheduledStep view={scheduled} place="sheet" holdRef={carry.hold('sheet-send')} />}
     </div>
   )
 }
