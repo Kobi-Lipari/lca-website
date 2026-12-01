@@ -214,3 +214,12 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - (c) Times in Central (CST) everywhere, in chat and in the records.
     - (d) Nothing in the repository names the owner or speaks of the owner from outside. Old text is reworded in one sweep. The docs part is done (`236481c`). The part on `main` (`REDESIGN_STATUS.md`, the record tests that pin its words, and the three tests that read `docs/redesign/REDESIGN_SPEC.md` on `main`) is a pull request after the open ones merge.
     - (e) The sweep runs on the lighter model.
+
+93. Sending later merged (Tue, Dec 1, 2026, about 4:39 PM CST). The merge word, given in chat at about 3:50 PM CST: "merge 168 and 165".
+    - Pull request 168 (step 25's record test gets 30 seconds) merged at 3:51 PM CST as `236c06d`.
+    - Pull request 165 (sending later on the Newsletter page, with the one-row count card) merged at 4:39 PM CST as `f937aca`. Pull request 167 (the count card) closed as merged with it, its commit being in 165.
+    - Earlier that day, pull request 166 (the newsletter's send test month) merged at 11:22 AM CST as `e99d0f2`. It had not been recorded here.
+    - Before the merge, the last read of 165 found and closed three faults: the page now warns on words unchanged since the Start; the scheduled send's log row stores an id, not a name; and the record's way back says to press "Do not send it" before turning the switch off. The full check passed at 4:17 PM CST on `main` at `236c06d`.
+    - After the merge: Apply database migrations green (0074), Deploy scheduled-jobs worker green, pages deploy green. The live site's main script changed by 4:43 PM CST. The three probes answered 401, 400 and 204.
+    - No newsletter was sending at the merge. That was asked and answered in chat. The read-only production check was refused by the session's permission check.
+    - The switch `mailLater` ships on. The first timed send is watched: see `HANDOFF-mail.md`.

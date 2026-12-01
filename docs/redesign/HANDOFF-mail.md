@@ -1,6 +1,6 @@
 # Handoff: the mail stream, and the redesign's lead
 
-Written on Monday, November 30, 2026, finished on Monday, November 30, 2026 at about 6:00 PM CST, and brought up to date on Tuesday, December 1, 2026 at about 3:45 PM CST, for whoever takes this stream over. The mail stream's lead is also the lead of the whole redesign, with the clubs stream working beside it. The rules where the two streams meet are `STREAMS.md`; the clubs stream's own sheet is `HANDOFF-ws09.md`.
+Written on Monday, November 30, 2026, finished on Monday, November 30, 2026 at about 6:00 PM CST, and brought up to date on Tuesday, December 1, 2026 at about 4:50 PM CST, for whoever takes this stream over. The mail stream's lead is also the lead of the whole redesign, with the clubs stream working beside it. The rules where the two streams meet are `STREAMS.md`; the clubs stream's own sheet is `HANDOFF-ws09.md`.
 
 **Read in this order.**
 1. This file, whole.
@@ -12,15 +12,13 @@ Written on Monday, November 30, 2026, finished on Monday, November 30, 2026 at a
 
 ## Where it stands
 
-As of Tuesday, December 1, 2026, about 3:45 PM CST.
+As of Tuesday, December 1, 2026, about 4:50 PM CST.
 
-- `main` is `d1e5795` and live. Merged today: 158 (clubs, migration 0071), 166 (the newsletter's send test month), 159 (clubs) and 162 (clubs words).
-- Open, mail stream. All three wait for the merge word.
-  - 165, "Sending later on the Newsletter page". Branch `redesign/ws16-send-later`. Ready; the full check passed at 3:40 PM CST on Tuesday, December 1, 2026. It holds the count card too. Migration 0074. The switch `mailLater` ships on. Record block "WS16 part two: sending later (checkpoint Q)", test `redesign-status-ws16-later`.
-  - 167, the count card on one row. Branch `redesign/ws16-count-row`. It is contained in 165 and may close once 165 merges.
-  - 168, step 25's record test gets a 30-second time limit. `main`'s CI was red without it. Ready.
-- Open, clubs stream: 160 (the rework of step 37 comes first) and 161 (temporary folders). The clubs stream asked whether 161 may merge ahead of 160. That waits on a decision.
-- Every pull request's text gets a tool footer added on GitHub. Only the GitHub editor removes it, by hand. 158, 159, 162, 165, 166, 167 and 168 carry it.
+- `main` is `f937aca` and live. Merged today: 158 (clubs, migration 0071), 166 (the newsletter's send test month), 159 (clubs), 162 (clubs words), 168 (step 25's record test gets 30 seconds, `236c06d`) and 165 (sending later, `f937aca`; 167 closed with it). Decision 93.
+- Sending later is live. The switch `mailLater` is on. Migration 0074 is applied and the worker deploy is green.
+- Open, mail stream: none.
+- Open, clubs stream: 160 (the rework of step 37 comes first) and 161 (temporary folders). 161 merges next.
+- Every pull request's text gets a tool footer added on GitHub. Only the GitHub editor removes it, by hand. 158, 159, 162, 165, 166, 167 and 168 carry it. Pull requests 161 and 160 may too.
 - Live on the site: every email goes through Amazon SES (152); the Newsletter page with its own Send (155); a send can be widened to past members and typed addresses (163); "Who gets it" in its own window and the button "Review and send" (164); two-factor sign-in on the mail tools asked of LCA admins only (157); the clubs work of 158, 159 and 162. Resend stays in the code as the fallback until checkpoint O.
 - As of Saturday, November 28, 2026, the first real newsletter had not been sent. The checks before it are under "Steps done by hand".
 - The record on `main` was behind in three places on Monday, November 30, 2026, for the next change of this stream to mend if still so: the WS16 status line names no merge after checkpoint M; the page half's status line says four of twelve steps are built; and the block for the preview notes says pull request 136 is not merged. Check each against `main`.
@@ -28,7 +26,7 @@ As of Tuesday, December 1, 2026, about 3:45 PM CST.
 
 ## In hand, in order
 
-1. **Merge 168, then 165 (and close 167).** Each on its own merge word, each checked again on `main`. Then the three probes after the deployment, and a watch on the first timed send. No merge near a scheduled send.
+1. **Watch the first timed send.** No merge and no worker deploy from 30 minutes before a scheduled time until it is sent. After it is sent, the lead checks the activity log and the worker's run.
 2. **Part 2, stage 2** of `ws16-sending-next.md`: the "Club tournament announcement" kind and "Ask LCA to announce this", planned with the clubs stream.
 3. **The small mail change:**
    - a longer wait for the page test that reads again every three seconds (check first whether it was done);
