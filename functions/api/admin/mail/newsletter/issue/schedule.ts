@@ -1,0 +1,187 @@
+// functions/api/admin/mail/newsletter/issue/schedule.ts
+//
+// POST and DELETE /api/admin/mail/newsletter/issue/schedule: sending the
+// newsletter's open letter later (ws16-sending-next.md, Part 1), for the
+// people requireListMailer admits, the same guard as the page's Send
+// (.../issue/send.ts), so a second factor is checked when a time is given.
+// Its contracts are in domain/contracts/newsletter.ts. While MAIL_LATER_ON,
+// MAIL_PAGE_SEND_ON or MAIL_PAGE_ON is unset each method answers 404
+// { error: 'Not found' } first, before it reads the request, the session or
+// the database; then the guard.
+//
+// - POST { issueId, version, day, time, alsoEnded?, extraEmails? } gives
+//   the letter a time or changes it. The day and time are Central, through
+//   centralInstant (domain/mail/sendLater.ts), refused in words (400) when
+//   not in form, naming no such day or hour, or past; send_at is written
+//   only through toSendAt. Then, with nothing written before each refusal:
+//   400 for typed addresses that are not addresses; 503 with no link key,
+//   since link_check is written as a send writes it; 404 for a letter that is
+//   not the newsletter's; 409 { error, reason, changedBy, changedAt } for one
+//   sent, set aside or written to since it was read; 403 when anyone but an
+//   LCA admin or the President seat's holder would store or change typed
+//   addresses, or give a time to a letter that holds them (rule 22); then
+//   scheduleIssue's one statement (functions/utils/mail/schedule.ts), which
+//   also refuses, in its WHERE, while a newsletter on the list is sending
+//   (409, reason 'sending', rule 6). Who it goes to is stored on the letter:
+//   each of alsoEnded and extraEmails, left out, keeps what is stored. The
+//   person becomes the one who scheduled it (rule 23). One activity row,
+//   newsletter_scheduled or newsletter_time_changed, with the month, the
+//   day and time, and how many typed addresses, never which. 200
+//   { version, schedule }.
+// - DELETE { issueId, version } is "Do not send it": the time taken away,
+//   the letter a draft again, its choice kept (rule 21); 409 in words for a
+//   letter that holds no time; one activity row, newsletter_unscheduled,
+//   with the time taken away as the Central day and time.
+// A write that lost on version names whoever gave the time, when that came
+// after the last save, else the last saver.
+//   200 { version, schedule: null }.
+// No test is asked for first (decision 56, answer 4), and nothing is sent.
+import type { Env } from '../../../../../types'
+import { NEWSLETTER_LIST_ID } from '../../../../../../domain/mail/lists'
+import { centralDayTime, centralInstant, timeRefusalWords } from '../../../../../../domain/mail/sendLater'
+import {
+  newsletterScheduleRequestSchema,
+  newsletterUnscheduleRequestSchema,
+  type NewsletterIssueRefused,
+  type NewsletterScheduleResponse,
+} from '../../../../../../domain/contracts/newsletter'
+import { recordAdminAction } from '../../../../../utils/admin/audit'
+import { typedAddresses } from '../../../../../utils/admin/campaigns'
+import { holdsPresidentSeat } from '../../../../../utils/admin/presidentSeat'
+import { isResponse, requireListMailer } from '../../../../../utils/auth'
+import { letterToTest, pageNotFound, type Refusal } from '../../../../../utils/mail/issues'
+import { linkKeyCheck } from '../../../../../utils/mail/links'
+import { LIST_ALONE, type SendChoice } from '../../../../../utils/mail/lists'
+import { LINK_KEY_MISSING } from '../../../../../utils/mail/newsletterAnswers'
+import {
+  NOT_SCHEDULED,
+  SENDING_WHILE_SCHEDULING,
+  STORED_EXTRAS_ADMINS_ONLY,
+  letterLater,
+  sameAddresses,
+  scheduleIssue,
+  scheduleRefusal,
+  unscheduleIssue,
+} from '../../../../../utils/mail/schedule'
+import { MAIL_LATER_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
+import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
+
+/** The 403 for typed addresses stored or changed by anyone but an LCA admin or the president, as the Send's own. */
+const EXTRAS_ADMINS_ONLY = 'Only an LCA admin or the president may add extra addresses.'
+
+/** The 409's words for a time given or taken away that lost to another write: what happened, and that the time is as it was. */
+export const SCHEDULE_CHANGED = 'Someone changed this letter after you opened it, so its time was not changed. Look at the letter, then try again.'
+export const SCHEDULE_SENT = 'This letter was sent after you opened it, so its time was not changed.'
+export const SCHEDULE_SET_ASIDE = 'A new letter took this one\'s place after you opened it, so its time was not changed.'
+
+const switchedOff = () => !MAIL_PAGE_ON || !MAIL_PAGE_SEND_ON || !MAIL_LATER_ON
+
+function refusedResponse(refused: Refusal): Response {
+  const error = refused.reason === 'sent' ? SCHEDULE_SENT : refused.reason === 'set_aside' ? SCHEDULE_SET_ASIDE : refused.reason === 'sending' ? SENDING_WHILE_SCHEDULING : SCHEDULE_CHANGED
+  const body: NewsletterIssueRefused = { error, ...refused }
+  return jsonResponse(body, 409)
+}
+
+export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+export const onRequestPost: PagesFunction<Env> = async (context) => {
+  if (switchedOff()) return pageNotFound()
+  const authed = await requireListMailer(context.request, context.env)
+  if (isResponse(authed)) return authed
+
+  const asked = await parseBody(context.request, newsletterScheduleRequestSchema)
+  if (asked instanceof Response) return asked
+
+  let typed: string[] | null = null
+  if (asked.extraEmails !== undefined) {
+    const checked = typedAddresses(asked.extraEmails)
+    if ('error' in checked) return errorResponse(checked.error, 400)
+    typed = checked.extras
+  }
+
+  const at = centralInstant(asked.day, asked.time, Date.now())
+  if (!at.ok) return errorResponse(timeRefusalWords(at.refusal), 400)
+
+  const secret = context.env.MAIL_LINK_SECRET
+  if (!secret) return errorResponse(LINK_KEY_MISSING, 503)
+
+  const db = context.env.DB
+  const read = await letterToTest(db, NEWSLETTER_LIST_ID, asked.issueId, asked.version)
+  if ('notFound' in read) return pageNotFound()
+  const later = await letterLater(db, NEWSLETTER_LIST_ID, asked.issueId)
+  if ('refused' in read) return refusedResponse(scheduleRefusal(read.refused, later?.scheduledAt, later?.scheduledByName))
+  if (!later) return pageNotFound()
+
+  // Rule 22: typed addresses are stored or changed only by an LCA admin or the President seat's holder, and only they
+  // give a time to a letter that holds them, since whoever gives the time is the sender on record (rule 23).
+  const stored = later.choice ?? LIST_ALONE
+  const extras = typed ?? [...stored.extras]
+  const changing = typed !== null && !sameAddresses(typed, stored.extras)
+  if (changing || extras.length > 0) {
+    const mayType = authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id))
+    if (!mayType) return errorResponse(changing ? EXTRAS_ADMINS_ONLY : STORED_EXTRAS_ADMINS_ONLY, 403)
+  }
+  const choice: SendChoice = { alsoEnded: asked.alsoEnded ?? stored.alsoEnded, extras }
+
+  const result = await scheduleIssue(db, {
+    listId: NEWSLETTER_LIST_ID,
+    id: asked.issueId,
+    version: asked.version,
+    sendAt: at.sendAt,
+    by: authed.member.id,
+    linkCheck: await linkKeyCheck(secret),
+    choice,
+  })
+  if ('notFound' in result) return pageNotFound()
+  if ('refused' in result) return refusedResponse(result.refused)
+  if ('busy' in result) return refusedResponse(result.busy)
+  if (!('scheduled' in result)) return refusedResponse({ reason: 'changed', changedBy: null, changedAt: read.letter.updatedAt })
+
+  await recordAdminAction(db, authed.member, {
+    action: later.sendAt === null ? 'newsletter_scheduled' : 'newsletter_time_changed',
+    targetLabel: read.letter.subject,
+    detail: {
+      month: read.letter.monthLabel,
+      day: asked.day,
+      time: asked.time,
+      sendAt: at.sendAt,
+      ...(later.sendAt === null ? {} : { from: later.sendAt }),
+      alsoEnded: choice.alsoEnded,
+      extraCount: choice.extras.length,
+    },
+  })
+
+  const body: NewsletterScheduleResponse = result.scheduled
+  return jsonResponse(body)
+}
+
+export const onRequestDelete: PagesFunction<Env> = async (context) => {
+  if (switchedOff()) return pageNotFound()
+  const authed = await requireListMailer(context.request, context.env)
+  if (isResponse(authed)) return authed
+
+  const asked = await parseBody(context.request, newsletterUnscheduleRequestSchema)
+  if (asked instanceof Response) return asked
+
+  const db = context.env.DB
+  const read = await letterToTest(db, NEWSLETTER_LIST_ID, asked.issueId, asked.version)
+  if ('notFound' in read) return pageNotFound()
+  const later = await letterLater(db, NEWSLETTER_LIST_ID, asked.issueId)
+  if ('refused' in read) return refusedResponse(scheduleRefusal(read.refused, later?.scheduledAt, later?.scheduledByName))
+
+  const result = await unscheduleIssue(db, { listId: NEWSLETTER_LIST_ID, id: asked.issueId, version: asked.version })
+  if ('notFound' in result) return pageNotFound()
+  if ('refused' in result) return refusedResponse(result.refused)
+  if ('notScheduled' in result) return errorResponse(NOT_SCHEDULED, 409)
+  if (!('scheduled' in result)) return refusedResponse({ reason: 'changed', changedBy: null, changedAt: read.letter.updatedAt })
+
+  await recordAdminAction(db, authed.member, {
+    action: 'newsletter_unscheduled',
+    targetLabel: read.letter.subject,
+    // The time taken away, as the set and change rows carry theirs: in UTC, and as the Central day and time.
+    detail: { month: read.letter.monthLabel, sendAt: later?.sendAt ?? null, ...(later?.sendAt ? centralDayTime(later.sendAt) : {}) },
+  })
+
+  const body: NewsletterScheduleResponse = result.scheduled
+  return jsonResponse(body)
+}

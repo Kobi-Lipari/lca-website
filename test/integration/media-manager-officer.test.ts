@@ -254,10 +254,12 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
   // Part one's three files, then the page's three and its saved templates, which answer with MAIL_PAGE_ON set as it ships,
   // and the page's real Send, mail/newsletter/issue/send.ts, which answers with MAIL_PAGE_SEND_ON set as it ships since
   // the Send's own switch-on change. Were MAIL_PAGE_SEND_ON unset again, the Send would answer 404 to every caller
-  // before the guard, and would leave this list and the methods that answer the seat's holder below.
+  // before the guard, and would leave this list and the methods that answer the seat's holder below. The schedule,
+  // mail/newsletter/issue/schedule.ts, answers the same way with MAIL_LATER_ON set as it ships.
   const NEWSLETTER_FILES = [
     'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
-    'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issues.ts', 'mail/newsletter/templates.ts',
+    'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issue/schedule.ts', 'mail/newsletter/issues.ts',
+    'mail/newsletter/templates.ts',
   ]
   const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
   const ID = 'sample-id'
@@ -304,9 +306,9 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
 
   /** The newsletter's files that answer the officer who holds the seat rather than refuse them. */
   const ANSWERING = [
-    'DELETE mail/newsletter/templates.ts',
+    'DELETE mail/newsletter/issue/schedule.ts', 'DELETE mail/newsletter/templates.ts',
     'GET mail/newsletter.ts', 'GET mail/newsletter/issue.ts', 'GET mail/newsletter/issues.ts', 'GET mail/newsletter/templates.ts', 'POST mail/newsletter.ts',
-    'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
+    'POST mail/newsletter/issue/schedule.ts', 'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
     'PUT mail/newsletter/issue.ts',
     'PUT mail/newsletter/templates.ts',
   ]

@@ -32,6 +32,17 @@
 // that choice from newsletterCounts, the same audience and marks the send's
 // statements use, and writes nothing. A widened send keeps its numbers by
 // each way in filter_json and in the audit row's detail as reach.
+//
+// Sending later (ws16-sending-next.md, rule 21): while MAIL_LATER_ON is set,
+// a letter that holds a time goes to the choice stored with that time, read
+// here on the server, for the count and the send alike. This is "Send now".
+// A body whose alsoEnded or extraEmails differs from the stored choice is
+// refused, 409 in CHOICE_IS_THE_SCHEDULE_S's words, nothing written; one
+// that leaves them out, or names the same, sends; typed addresses in the
+// stored choice are refused, 403, to anyone but an LCA admin or the
+// president. A draft (no time, after "Do not send it" among them) is sent
+// to the body's choice exactly as before; its kept choice stays on the row
+// for the page to offer. The mark empties the letter's time and its choice.
 import type { Env } from '../../../../../types'
 import { NEWSLETTER_LIST_ID } from '../../../../../../domain/mail/lists'
 import { EMAIL_MAX_BYTES, renderNewsletter } from '../../../../../../domain/mail/newsletterLayout'
@@ -49,6 +60,7 @@ import { listMailParts } from '../../../../../utils/mail/footer'
 import { letterToTest, pageNotFound, sendGap, type Refusal } from '../../../../../utils/mail/issues'
 import { linkKeyCheck } from '../../../../../utils/mail/links'
 import { createLetterCampaign, newsletterCounts, type SendChoice } from '../../../../../utils/mail/lists'
+import { CHOICE_IS_THE_SCHEDULE_S, letterLater, sameAddresses, scheduledChoice } from '../../../../../utils/mail/schedule'
 import {
   ALREADY_SENDING,
   LINK_KEY_MISSING,
@@ -61,7 +73,7 @@ import {
   sendTooLong,
 } from '../../../../../utils/mail/newsletterAnswers'
 import { senderNow } from '../../../../../utils/mail/rules'
-import { MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
+import { MAIL_LATER_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
 import { resolveSiteUrl } from '../../../../../utils/site'
 
@@ -90,13 +102,23 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Group email checks its own. Untouched, the choice is the list alone and the send is as it was.
   const typed = typedAddresses(named.extraEmails)
   if ('error' in typed) return errorResponse(typed.error, 400)
-  // Typed addresses are Group email's, so only its senders may add them: a count over typed addresses would otherwise
-  // tell anyone else whether an address is a member's, or has chosen out.
-  if (typed.extras.length > 0 && authed.member.role !== 'lca_admin' && !(await holdsPresidentSeat(context.env.DB, authed.member.id))) {
-    return errorResponse(EXTRAS_ADMINS_ONLY, 403)
-  }
-  const choice: SendChoice = { alsoEnded: named.alsoEnded === true, extras: typed.extras }
   const db = context.env.DB
+  const mayType = async () => authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id))
+  // Rule 21: a letter that holds a time goes to the choice stored with it, for the count and the send alike.
+  const kept = MAIL_LATER_ON ? scheduledChoice(await letterLater(db, NEWSLETTER_LIST_ID, named.issueId)) : null
+  let choice: SendChoice
+  if (kept) {
+    const otherEnded = named.alsoEnded !== undefined && named.alsoEnded !== kept.alsoEnded
+    const otherExtras = named.extraEmails !== undefined && !sameAddresses(typed.extras, kept.extras)
+    if (otherEnded || otherExtras) return errorResponse(CHOICE_IS_THE_SCHEDULE_S, 409)
+    if (kept.extras.length > 0 && !(await mayType())) return errorResponse(EXTRAS_ADMINS_ONLY, 403)
+    choice = kept
+  } else {
+    // Typed addresses are Group email's, so only its senders may add them: a count over typed addresses would otherwise
+    // tell anyone else whether an address is a member's, or has chosen out.
+    if (typed.extras.length > 0 && !(await mayType())) return errorResponse(EXTRAS_ADMINS_ONLY, 403)
+    choice = { alsoEnded: named.alsoEnded === true, extras: typed.extras }
+  }
   if (named.countOnly === true) {
     const count: NewsletterSendCountResponse = { willGet: (await newsletterCounts(db, choice)).willGet }
     return jsonResponse(count)

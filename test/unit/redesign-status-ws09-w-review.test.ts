@@ -199,7 +199,7 @@ describe('REDESIGN_STATUS.md, checkpoint W\'s review: the fixes against the file
     expect(seed).toContain('the fixture clubs\' places (club_places) are deleted and written again')
     expect(seed).toContain('needs migrations 0001 to 0066 applied first')
     expect(seed).toContain('https://example.org/fixturenorthchessclubmeetingchangesandclosures.')
-    expect(read('test/unit/routes.test.ts')).toContain('it(\'finds the 109 handler files under api plus the page routes\'')
+    expect(read('test/unit/routes.test.ts')).toContain('it(\'finds the 111 handler files under api plus the page routes\'')
     const ws02 = read('test/unit/redesign-status-ws02-step2.test.ts')
     expect(ws02).toContain('it(\'holds none of the five early switches off by name in the switch test or the builds spec, as the record says\'')
     expect(ws02).toContain('not\\.toContain')

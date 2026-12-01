@@ -31,6 +31,15 @@
 //   first. What is stored is the cleaner's own output, never what was sent.
 //   A save writes no activity row, by decision: the letter's row says who
 //   saved it last and when.
+//
+// Sending later (ws16-sending-next.md, Part 1), while MAIL_LATER_ON is set:
+// GET adds `later` for an open letter: its time, who gave it and when, for
+// everyone who may send (decision 56); why a letter given a time was not
+// sent; who it goes to, the typed addresses only to an LCA admin or the
+// President seat's holder and their count to anyone else (rule 22); and the
+// two facts the Send's question warns with (rule 16). PUT is refused 409
+// with reason 'closed', in words naming the time, from 10 minutes before a
+// scheduled letter's time, inside saveIssue's own UPDATE (rule 8).
 import type { Env } from '../../../../types'
 import { NEWSLETTER_LIST_ID } from '../../../../../domain/mail/lists'
 import {
@@ -39,12 +48,30 @@ import {
   type NewsletterIssueResponse,
   type NewsletterIssueSavedResponse,
 } from '../../../../../domain/contracts/newsletter'
-import { isResponse, requireListMailer } from '../../../../utils/auth'
-import { cleanedLetter, openIssue, pageNotFound, refusalWords, saveIssue } from '../../../../utils/mail/issues'
-import { MAIL_PAGE_ON } from '../../../../utils/mail/switches'
+import type { NewsletterLater } from '../../../../../domain/contracts/newsletter'
+import { holdsPresidentSeat } from '../../../../utils/admin/presidentSeat'
+import { isResponse, requireListMailer, type AuthedMember } from '../../../../utils/auth'
+import { cleanedLetter, openIssue, pageNotFound, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
+import { letterLater, sendFacts } from '../../../../utils/mail/schedule'
+import { MAIL_LATER_ON, MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+/** What GET adds about sending the open letter later, read at the request. */
+async function laterOf(db: D1Database, authed: AuthedMember, open: OpenIssue): Promise<NewsletterLater> {
+  const later = await letterLater(db, NEWSLETTER_LIST_ID, open.letter.id)
+  const facts = await sendFacts(db, NEWSLETTER_LIST_ID, open.letter.bodyHtml)
+  const choice = later?.choice ?? null
+  // Rule 22: even how many typed addresses there are is told to everyone who may send, but which only to these two.
+  const seesExtras = choice !== null && choice.extras.length > 0 && (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id)))
+  return {
+    schedule: later?.sendAt && later.scheduledAt ? { sendAt: later.sendAt, scheduledBy: later.scheduledByName, scheduledAt: later.scheduledAt } : null,
+    heldReason: later?.heldReason ?? null,
+    choice: choice ? { alsoEnded: choice.alsoEnded, extraEmails: seesExtras || choice.extras.length === 0 ? [...choice.extras] : null, extraCount: choice.extras.length } : null,
+    ...facts,
+  }
+}
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
@@ -55,6 +82,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const body: NewsletterIssueResponse = open
     ? { issue: open.letter, state: 'draft', lastSavedBy: open.lastSavedBy, lastSavedAt: open.lastSavedAt }
     : { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }
+  if (open && MAIL_LATER_ON) body.later = await laterOf(context.env.DB, authed, open)
   return jsonResponse(body)
 }
 
@@ -82,6 +110,11 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) {
     const refused: NewsletterIssueRefused = { error: refusalWords(result.refused.reason), ...result.refused }
+    return jsonResponse(refused, 409)
+  }
+  if ('closed' in result) {
+    const { words, ...closed } = result.closed
+    const refused: NewsletterIssueRefused = { error: words, ...closed }
     return jsonResponse(refused, 409)
   }
   const body: NewsletterIssueSavedResponse = {

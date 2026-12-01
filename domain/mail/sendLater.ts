@@ -166,6 +166,43 @@ export function fromSendAt(text: string): number {
   return Date.UTC(year, month - 1, day, hour, minute)
 }
 
+/**
+ * How long before its time a scheduled letter closes for changes (rule 8): from then a save is refused, while the time
+ * can still be changed and "Do not send it" still works. As SQL's datetime modifier too, so the two cannot drift.
+ */
+export const CLOSE_MINUTES = 10
+export const CLOSE_MODIFIER = `+${CLOSE_MINUTES} minutes`
+
+/** "Monday, December 7, 2026" and "9:00 AM", read in Central, for an instant; null for one that cannot be read. */
+function centralWords(ms: number): { day: string; time: string } | null {
+  const parts = Number.isFinite(ms) ? zonedParts(ms) : null
+  if (!parts || parts.hour === undefined || parts.minute === undefined) return null
+  return {
+    day: dayWords(`${parts.year}-${pad(parts.month)}-${pad(parts.day)}`),
+    time: clockWords(`${pad(parts.hour)}:${pad(parts.minute)}`),
+  }
+}
+
+/**
+ * A send_at text in words, read in Central, as a refusal or the page names it: "Monday, December 7, 2026 at 9:00 AM",
+ * and `closes`, the time it closes for changes, "8:50 AM". Null for a text not in send_at's form.
+ */
+export function sendAtWords(sendAt: string): { when: string; time: string; closes: string } | null {
+  const ms = fromSendAt(sendAt)
+  const at = centralWords(ms)
+  const closes = centralWords(ms - CLOSE_MINUTES * MINUTE_MS)
+  if (!at || !closes) return null
+  return { when: `${at.day} at ${at.time}`, time: at.time, closes: closes.time }
+}
+
+/** A send_at text as the Central day "YYYY-MM-DD" and time "HH:MM" the page's boxes and the activity log use; null for one not in form. */
+export function centralDayTime(sendAt: string): { day: string; time: string } | null {
+  const ms = fromSendAt(sendAt)
+  const parts = Number.isFinite(ms) ? zonedParts(ms) : null
+  if (!parts || parts.hour === undefined || parts.minute === undefined) return null
+  return { day: `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`, time: `${pad(parts.hour)}:${pad(parts.minute)}` }
+}
+
 // ------------------------------------------------------ The suggested date
 
 /** Which one of the month a weekday is: the first to the fourth, or the last (a fifth is read as the last). */

@@ -10,8 +10,10 @@ main = "src/index.ts"
 compatibility_date = "2026-07-01"
 
 # Two schedules, dispatched on controller.cron in src/index.ts:
-#   0 12 * * *  daily emails. 12:00 UTC = 7:00 AM Central (CDT). Adjust if
-#               the board wants a different send time; cron is always UTC.
+#   0 12 * * *  daily emails. 12:00 UTC is 7:00 AM Central while daylight
+#               saving time is on (CDT) and 6:00 AM under standard time
+#               (CST), since cron is always UTC. Adjust if the board wants a
+#               different send time.
 #   */5 * * * * campaign sweep. Bounds how long a mass email can sit half-sent
 #               after the request that started it was cut off. Cheap when
 #               there is nothing in flight: one indexed count and out.

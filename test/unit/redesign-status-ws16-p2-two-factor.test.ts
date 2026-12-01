@@ -181,19 +181,24 @@ describe('REDESIGN_STATUS.md, WS16 part two: two-factor sign-in for LCA admins o
     expect(auth).toMatch(/import \{[^}]*\bPRESIDENT_NEEDS_SECOND_FACTOR\b[^}]*\} from '[^']*\/domain\/mail\/senders'/)
     const guard = body(AUTH, 'export async function requireListMailer(')
     expect(guard).not.toBe('')
-    const branch = between(guard, 'if (await sendsAsMediaManager(env.DB, authed.member)) {', '\n  }')
+    // Since sending later, the rule is listMailerAnswer's (functions/utils/mail/listMailers.ts) and the guard answers each
+    // standing; the media manager's branch is its case.
+    const branch = between(guard, "case 'media_manager':", "case 'list_mailers_only':")
     expect(branch).toContain('if (!MEDIA_MANAGER_NEEDS_SECOND_FACTOR || hasSecondFactor(request)) return authed')
     expect(branch).toContain('return jsonResponse({ error: MEDIA_MANAGER_SECOND_FACTOR, mfaRequired: true }, 403)')
     expect(block).toContain(
       "the media manager's branch of `requireListMailer`, which now admits the seat's holder when `MEDIA_MANAGER_NEEDS_SECOND_FACTOR` is unset or the session has a second factor",
     )
-    // The order: an LCA admin first, then the President seat, then the switch, then the Media manager seat.
+    // The order: an LCA admin first, then the President seat, then the switch, then the Media manager seat, in the one rule.
+    const rule = body('functions/utils/mail/listMailers.ts', 'export function listMailerAnswer(')
+    expect(guard).toContain("case 'lca_admin':\n      return secondFactorMissing(request) ?? authed")
+    expect(guard).toContain("case 'president':\n      return presidentAdmitted(request, authed)")
     const order = [
-      "if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed",
-      'if (await holdsPresidentSeat(env.DB, authed.member.id)) return presidentAdmitted(request, authed)',
-      'if (!MAIL_LISTS_ON) {',
-      'if (await sendsAsMediaManager(env.DB, authed.member)) {',
-    ].map((line) => guard.indexOf(line))
+      "if (facts.role === 'lca_admin') return 'lca_admin'",
+      "if (facts.president) return 'president'",
+      'if (!facts.listsOn)',
+      "if (facts.mediaManager) return 'media_manager'",
+    ].map((line) => rule.indexOf(line))
     for (const at of order) expect(at).toBeGreaterThan(-1)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(block).toContain('an LCA admin first, then the President seat, then the switch, then the Media manager seat')

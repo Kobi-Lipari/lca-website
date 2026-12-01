@@ -66,6 +66,8 @@ import {
   newsletterIssueSaveRequestSchema,
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
+  newsletterScheduleRequestSchema,
+  newsletterScheduleResponseSchema,
   newsletterSendRequestSchema,
   newsletterTemplateRemovedResponseSchema,
   newsletterTemplateRemoveRequestSchema,
@@ -75,6 +77,7 @@ import {
   newsletterTemplatesResponseSchema,
   newsletterTestLetterRequestSchema,
   newsletterTestLetterResponseSchema,
+  newsletterUnscheduleRequestSchema,
 } from './newsletter'
 import {
   batchRegistrationRequestSchema,
@@ -134,6 +137,10 @@ export const contracts = {
   },
   'admin/mail/newsletter/issue/send': {
     POST: { request: newsletterSendRequestSchema, response: newsletterResponseSchema },
+  },
+  'admin/mail/newsletter/issue/schedule': {
+    POST: { request: newsletterScheduleRequestSchema, response: newsletterScheduleResponseSchema },
+    DELETE: { request: newsletterUnscheduleRequestSchema, response: newsletterScheduleResponseSchema },
   },
   'admin/mail/newsletter/issues': {
     GET: { response: newsletterIssuesResponseSchema },

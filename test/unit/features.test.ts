@@ -52,8 +52,13 @@ const WS08 = ['standingDirectors'] as const
 /** WS16, the mail engine and the LCA newsletter, and the newsletter's own page: each switch held off until it is switched on; mailLists left the list at the switch-on change, mailPage at the page's own switch-on change, and mailPageSend at the Send's own switch-on change. */
 const WS16 = [] as const
 
-/** Switches that shipped on in the change that added them. mailSendWiden, the Send's question widening one send (decision 85), shipped on at once on the owner's word "do this now"; the record block "WS16 part two: the Send can reach members whose membership has ended, and extra addresses" says so. */
-const SHIPPED_ON = ['mailSendWiden'] as const
+/**
+ * Switches that shipped on in the change that added them. mailSendWiden, the Send's question widening one send (decision
+ * 85), shipped on at once on the owner's word "do this now"; the record block "WS16 part two: the Send can reach members
+ * whose membership has ended, and extra addresses" says so. mailLater, sending a letter later, shipped on at once on the
+ * owner's word "no need to restrict this feature" (decision 56, answer 7).
+ */
+const SHIPPED_ON = ['mailSendWiden', 'mailLater'] as const
 
 /** WS09, clubs as living listings: its switch still off, held off until it is turned on in its order. */
 const WS09 = ['newClubs'] as const

@@ -20,7 +20,10 @@
 // nothing written, when someone wrote to the open letter, or made one, as
 // this one was started ('changed'), or the letter it read was sent before it
 // could write ('sent', in words of its own). No row is ever deleted, and no
-// activity row written.
+// activity row written. While MAIL_LATER_ON is set a start is also refused,
+// 409 with reason 'scheduled' or 'sending' and nothing written, while the
+// newsletter's letter holds a time or a newsletter is sending, in words
+// naming who scheduled it and for when (ws16-sending-next.md, rule 5).
 import type { Env } from '../../../../../types'
 import { NEWSLETTER_LIST_ID } from '../../../../../../domain/mail/lists'
 import {
@@ -62,6 +65,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if ('letterRefused' in result) return errorResponse(result.letterRefused.error, result.letterRefused.status)
   if ('refused' in result) {
     const refused: NewsletterIssueRefused = { error: startRefusalWords(result.refused.reason), ...result.refused }
+    return jsonResponse(refused, 409)
+  }
+  if ('busy' in result) {
+    const refused: NewsletterIssueRefused = { error: result.busy.words, ...result.busy.refused }
     return jsonResponse(refused, 409)
   }
   const open = result.started

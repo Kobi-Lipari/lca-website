@@ -240,7 +240,8 @@ const SWITCHES = {
   // since the page's own switch-on change, and mailPageSend since the Send's
   // own switch-on change; mailPage is on only while mailLists is, and
   // mailPageSend only while mailPage is. mailSendWiden is on since it was
-  // added, and only while mailPageSend is.
+  // added, and only while mailPageSend is. mailLater is on since it was added
+  // (decision 56, answer 7), and only while mailPageSend is.
 
   /** The LCA newsletter list in Group email, with the unsubscribe link, the email preferences page and the footer every optional email carries, and the media manager's way in to it: Admin with Group email alone and a Group email link in the account menu. */
   mailLists: true,
@@ -253,6 +254,9 @@ const SWITCHES = {
 
   /** On since it was added (decision 85): the newsletter page shows a tick box that also sends to past members (every account here whose membership is not active now, decision 86), and, for an LCA admin or the president, a box for extra addresses, for that one send; it needs mailPageSend on. Set it back to false to hide the two controls; the server's rules for them stay either way. */
   mailSendWiden: true,
+
+  /** On since it was added (decision 56, answer 7): a newsletter letter can be given a Central day and time to go by itself, the time changed, or "Do not send it"; it needs mailPageSend on. Turned off with MAIL_LATER_ON in functions/utils/mail/switches.ts, in the same change. */
+  mailLater: true,
 } as const
 
 /** The name of one switch. */

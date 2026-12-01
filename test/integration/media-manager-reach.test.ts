@@ -48,12 +48,14 @@ const modules = import.meta.glob('../../functions/api/admin/**/*.ts', { eager: t
 
 /**
  * The handler files the media manager may pass, by path under functions/api/admin: part one's three, then the
- * newsletter page's three, its saved templates and its real Send. The Send passes the same guard while
- * MAIL_PAGE_SEND_ON is set, as it ships, and answers 404 to everyone were it unset.
+ * newsletter page's three, its saved templates, its real Send and its schedule. The Send passes the same guard while
+ * MAIL_PAGE_SEND_ON is set, as it ships, and answers 404 to everyone were it unset; the schedule likewise with
+ * MAIL_LATER_ON.
  */
 const ALLOWED = [
   'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
-  'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issues.ts', 'mail/newsletter/templates.ts',
+  'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issue/schedule.ts', 'mail/newsletter/issues.ts',
+  'mail/newsletter/templates.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }

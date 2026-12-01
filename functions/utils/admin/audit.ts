@@ -67,6 +67,13 @@ export type AdminAction =
   // lists them under All actions by these names.
   | 'email_change'
   | 'guardian_link'
+  // Sending the newsletter later (ws16-sending-next.md): a time given, a time
+  // changed, and "Do not send it", each with the month and the day and time.
+  // A send made by the schedule is group_email_sent in the scheduler's name.
+  // The worker's hold, newsletter_held, comes with its phase.
+  | 'newsletter_scheduled'
+  | 'newsletter_time_changed'
+  | 'newsletter_unscheduled'
 
 export interface AuditEntry {
   action: AdminAction
@@ -75,6 +82,11 @@ export interface AuditEntry {
   targetLabel?: string | null
   /** Anything needed to make sense of the entry later, e.g. { from, to }. */
   detail?: Record<string, unknown> | null
+}
+
+/** A new row's id, as recordAdminAction makes one, for a row written inside another statement's batch. */
+export function auditId(): string {
+  return `aud-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 /**
@@ -99,7 +111,7 @@ export async function recordAdminAction(
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
-        `aud-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        auditId(),
         actor.id,
         actor.email,
         entry.action,
