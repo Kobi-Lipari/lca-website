@@ -63,7 +63,7 @@ interface ListRow {
   back_in: number
 }
 
-/** The lists the GET shows for a contact: the newsletter while the address is in its audience, and every list the person holds a choice on. */
+/** The lists the GET shows for a contact: the newsletter while the address is in its audience or was sent one (a widened send's ended member or typed address), and every list the person holds a choice on. */
 async function listsShown(db: D1Database, contactId: string): Promise<ListRow[]> {
   const { results } = await db
     .prepare(
@@ -73,7 +73,11 @@ async function listsShown(db: D1Database, contactId: string): Promise<ListRow[]>
          CROSS JOIN mail_lists l
          LEFT JOIN mail_list_choices ch ON ch.contact_id = c.id AND ch.list_id = l.id
         WHERE c.id = ?1
-          AND CASE WHEN l.id = ?2 THEN ${inNewsletterAudienceSql('c.address')} ELSE ch.contact_id IS NOT NULL END
+          AND CASE WHEN l.id = ?2
+                   THEN ${inNewsletterAudienceSql('c.address')}
+                        OR EXISTS (SELECT 1 FROM email_campaign_recipients r JOIN email_campaigns e ON e.id = r.campaign_id
+                                    WHERE r.contact_id = c.id AND e.list_id = ?2)
+                   ELSE ch.contact_id IS NOT NULL END
         ORDER BY l.id = ?2 DESC, l.name, l.id`,
     )
     .bind(contactId, NEWSLETTER_LIST_ID)

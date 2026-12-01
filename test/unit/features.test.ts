@@ -13,7 +13,9 @@
 // same change that takes its name out of WS16 below
 // (test/unit/mail-switches.test.ts holds each pair equal): mailLists is out
 // since the switch-on change, and mailPage since the page's own switch-on
-// change.
+// change. mailPageSend, the real Send on the newsletter's own page, has been
+// turned on the same way, with MAIL_PAGE_SEND_ON, and is out since the Send's
+// own switch-on change.
 // WS09's switch still off, newClubs, is held off in WS09 below; it is turned
 // on with its constant in functions/utils/clubs/pages.ts, in the same change
 // that takes its name out of WS09, and in the order
@@ -47,8 +49,11 @@ const EARLIER = ['clubTournaments', 'tournamentQuickFilters', 'externalTags'] as
 /** The first part of WS08, tournament creation: its switch, held off until that part is done. */
 const WS08 = ['standingDirectors'] as const
 
-/** WS16, the mail engine and the LCA newsletter, and the newsletter's own page: each switch held off until it is switched on; mailLists left the list at the switch-on change, and mailPage at the page's own switch-on change. */
+/** WS16, the mail engine and the LCA newsletter, and the newsletter's own page: each switch held off until it is switched on; mailLists left the list at the switch-on change, mailPage at the page's own switch-on change, and mailPageSend at the Send's own switch-on change. */
 const WS16 = [] as const
+
+/** Switches that shipped on in the change that added them. mailSendWiden, the Send's question widening one send (decision 85), shipped on at once on the owner's word "do this now"; the record block "WS16 part two: the Send can reach members whose membership has ended, and extra addresses" says so. */
+const SHIPPED_ON = ['mailSendWiden'] as const
 
 /** WS09, clubs as living listings: its switch still off, held off until it is turned on in its order. */
 const WS09 = ['newClubs'] as const
@@ -78,6 +83,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(SHIPPED_ON)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
   // Only that they exist: these switches are turned on outside the redesign.
   it.each(EARLIER)('%s is still there and is a boolean', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
@@ -86,7 +97,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...SHIPPED_ON]))
   })
 
   it('runs in node, the default test environment', () => {

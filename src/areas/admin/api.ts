@@ -568,6 +568,35 @@ export async function sendNewsletterIssueTest(payload: { issueId: string; versio
   throw new ApiError(!response.ok && typeof answer?.error === 'string' ? answer.error : '', response.status)
 }
 
+/**
+ * The page's real Send: the stored letter, by the id and version the page holds, to the newsletter list in its look,
+ * through POST /api/admin/mail/newsletter/issue/send, which the server takes only while the page's Send is switched on
+ * there. A 201 answers the send made and how many it goes to. A 409 that names a reason is answered, not thrown, as a
+ * save's is, with who changed, sent or replaced the letter and when; every other refusal throws ApiError with the
+ * server's own words, or with none for an answer that brings none.
+ *
+ * Since decision 85 the payload may widen the send (`alsoEnded`, `extraEmails`); with `countOnly` nothing is sent and
+ * the 200 answers how many that choice would reach, counted by the server as the send counts.
+ */
+export async function sendNewsletterIssue(payload: {
+  issueId: string
+  version: number
+  alsoEnded?: boolean
+  extraEmails?: string[]
+  countOnly?: boolean
+}): Promise<{ sent: ApiNewsletterSent } | { refused: ApiNewsletterIssueRefused } | { count: number }> {
+  const response = await fetch('/api/admin/mail/newsletter/issue/send', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(payload),
+  })
+  const answer = (await response.clone().json().catch(() => null)) as { error?: unknown; reason?: unknown; campaignId?: unknown; willGet?: unknown } | null
+  if (payload.countOnly && response.status === 200 && answer && typeof answer.willGet === 'number') return { count: answer.willGet }
+  if (response.status === 409 && answer && typeof answer.reason === 'string') return { refused: answer as unknown as ApiNewsletterIssueRefused }
+  if (response.status === 201 && answer && typeof answer.campaignId === 'string') return { sent: answer as unknown as ApiNewsletterSent }
+  throw new ApiError(!response.ok && typeof answer?.error === 'string' ? answer.error : '', response.status)
+}
+
 // The media manager (WS16 step 6): whether the signed-in member sends the newsletter as the media manager, which only
 // Admin's pages and the account menu ask, through src/areas/admin/useMediaManager.ts, once a session.
 
@@ -575,7 +604,7 @@ export async function sendNewsletterIssueTest(payload: { issueId: string; versio
 export interface ApiMediaManager {
   /** True for anyone but an LCA admin who holds the Media manager seat now, an officer or LCA Observer among them; false while the newsletter is off. */
   mediaManager: boolean
-  /** Whether the session carries a second factor, which sending asks of the media manager. */
+  /** Whether the session carries a second factor, which sending asks of the media manager only while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set. */
   secondFactor: boolean
 }
 

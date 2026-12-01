@@ -33,7 +33,9 @@ export const PREHEADER_MAX = 150
 
 /**
  * The most characters an id a request names may hold. A letter's id is 32 hex characters, and a send's is "campaign-"
- * and the time in base 36, 17 characters, as every send has been made; so an id of megabytes never reaches the database.
+ * and the time in base 36, 17 characters, as every send from Group email's tab is made; a send made from the
+ * newsletter's own page has "campaign-", the time in base 36, "-" and 8 hex characters, 26 in all. So an id of
+ * megabytes never reaches the database.
  */
 export const REQUEST_ID_MAX = 64
 
@@ -294,6 +296,42 @@ export const newsletterTestLetterResponseSchema = z.strictObject({
   to: z.string(),
 })
 
+/** The words for a letter to send that is not one the server can name. */
+const SEND_LETTER_WORDS = 'Name the letter to send.'
+
+/** The words for each of the widened send's fields when it is of the wrong kind. */
+const SEND_ENDED_WORDS = 'Say yes or no to members whose membership has ended.'
+const SEND_EXTRAS_WORDS = 'Give the extra addresses as a list.'
+const SEND_COUNT_WORDS = 'Say yes or no to counting only.'
+
+/**
+ * POST /api/admin/mail/newsletter/issue/send, the real Send from the newsletter's own page, taken only while
+ * MAIL_PAGE_SEND_ON is set: the stored letter by its id and the version the page holds, and nothing typed. The words
+ * sent are the stored letter's at that version; a `subject`, `bodyHtml` or `to` beside the two passes through and is
+ * never read. Its 201 is the newsletter send's own (newsletterResponseSchema in ./mail); its 409 for a letter changed,
+ * sent or set aside since that version is the save's (newsletterIssueRefusedSchema); the rest are the shared error
+ * bodies, each in words.
+ *
+ * Since decision 85 one send may be widened: `alsoEnded` adds the past members (decision 85 took a membership that
+ * has ended; since decision 86 also an account that never had a membership here; the field's name is kept), and
+ * `extraEmails` adds addresses typed or pasted in, checked as Group email checks its own (at most 200, each an
+ * address). With `countOnly` the handler writes nothing and answers newsletterSendCountResponseSchema: how many the
+ * send would reach for that choice, counted by the code the send uses. Left out, false or empty, the send is the list's
+ * alone, as before.
+ */
+export const newsletterSendRequestSchema = z.looseObject({
+  issueId: z.string({ error: SEND_LETTER_WORDS }).min(1, SEND_LETTER_WORDS).max(REQUEST_ID_MAX, SEND_LETTER_WORDS),
+  version: z.number({ error: VERSION_WORDS }).int(VERSION_WORDS).min(1, VERSION_WORDS),
+  alsoEnded: z.boolean({ error: SEND_ENDED_WORDS }).optional(),
+  extraEmails: z.array(z.string({ error: SEND_EXTRAS_WORDS }), { error: SEND_EXTRAS_WORDS }).optional(),
+  countOnly: z.boolean({ error: SEND_COUNT_WORDS }).optional(),
+})
+
+/** The count-only answer of the Send: how many would get the newsletter for the choice asked about. */
+export const newsletterSendCountResponseSchema = z.strictObject({
+  willGet: z.number().int().min(0),
+})
+
 export type NewsletterLetter = z.infer<typeof newsletterLetterSchema>
 export type NewsletterIssueResponse = z.infer<typeof newsletterIssueResponseSchema>
 export type NewsletterIssueSaveRequest = z.infer<typeof newsletterIssueSaveRequestSchema>
@@ -312,3 +350,5 @@ export type NewsletterTemplateSavedResponse = z.infer<typeof newsletterTemplateS
 export type NewsletterTemplateRemovedResponse = z.infer<typeof newsletterTemplateRemovedResponseSchema>
 export type NewsletterTemplateChanged = z.infer<typeof newsletterTemplateChangedSchema>
 export type NewsletterTestLetterResponse = z.infer<typeof newsletterTestLetterResponseSchema>
+export type NewsletterSendRequest = z.infer<typeof newsletterSendRequestSchema>
+export type NewsletterSendCountResponse = z.infer<typeof newsletterSendCountResponseSchema>

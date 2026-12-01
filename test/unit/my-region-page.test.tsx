@@ -361,7 +361,8 @@ describe('My region with clubKeepers on: the page', () => {
 
   it('Confirm all asks once and skips a card with an open item', async () => {
     // A made-up answer of a later step: the Rooks' card has an open item, so Confirm all leaves it for its answer.
-    const withItem = { ...ROOKS, openItems: [{ kind: 'report' }] as unknown as never[] }
+    // Moved at WS09 step 28, which gives the list its rows: the open item is a suggestion of the contract's shape.
+    const withItem = { ...ROOKS, openItems: [{ kind: 'suggestion' as const, id: 1, field: 'venue' as const, message: 'Made up.', hasAddress: false, ageDays: 3 }] }
     answers['GET /api/workspace/region'] = () => json(answerOf([KNIGHTS, withItem, card('c-pawns', 'Example Pawns Club', true, 'Not checked since Jul 2026', null), CHESS]))
     answers['POST /api/admin/clubs/c-pawns/confirm'] = () => json(confirmed('c-pawns'))
     open('representative')
@@ -386,7 +387,8 @@ describe('My region with clubKeepers on: the page', () => {
     expect(stampOf('Example Pawns Club')).toBe('Checked Nov 2026')
     expect(stampOf('Example Rooks Club')).toBe('Not checked yet')
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(cardNames()).toEqual(['Example Knights Club', 'Example Rooks Club', 'Example Pawns Club', 'Example Chess Club'])
+    // Moved at WS09 step 28: the to-do list under the cards gives the suggestion a heading of the same level, after the cards.
+    expect(cardNames().slice(0, 4)).toEqual(['Example Knights Club', 'Example Rooks Club', 'Example Pawns Club', 'Example Chess Club'])
     // Only the card with its open item still needs a check, and Confirm all has none left to mark.
     expect(screen.queryByRole('button', { name: 'Confirm all still accurate' })).toBeNull()
     expect(bar().textContent).toContain('3 of 4 checked in the last 90 days')
@@ -482,10 +484,11 @@ describe('My region with clubKeepers on: the page', () => {
     expect(window.localStorage.length).toBe(0)
     // Nothing runs the monthly check until a later step, so Help names the day it is due and no hour.
     const words = bubbles.map((b) => b.textContent).join('\n')
-    expect(words).toContain('The bar names the day the next monthly check is due.')
+    expect(words).toContain('The day the next monthly check is due.')
     expect(words).not.toMatch(/\b\d{1,2}:\d{2} [AP]M\b/)
     // The sentences on the 90 days and on Confirm all sit behind the marks alone, never beside a control.
-    for (const piece of ['in the last 90 days.', 'one club after another']) {
+    // Help no longer says Confirm all marks one club after another (K's note); the page's own cases hold that it does.
+    for (const piece of ['in the last 90 days.', 'after asking you once']) {
       const found = [...document.querySelectorAll('p, dd, span, div')].filter((el) => el.textContent?.includes(piece) && el.children.length === 0)
       expect(found.length, piece).toBeGreaterThan(0)
       for (const el of found) expect(bubbles.some((b) => b.contains(el)), piece).toBe(true)
