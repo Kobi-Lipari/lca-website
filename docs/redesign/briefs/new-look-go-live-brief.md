@@ -21,7 +21,7 @@ Read only, nothing run or changed. Sources: the clean copy of main at ccf65c3 (<
 
 ## 1. Steps in order
 
-### What K still has to look at (a checklist for a phone and a computer)
+### What still has to be looked at (a checklist for a phone and a computer)
 
 - **When.** Once the lead says the fixes are on the preview (step 4).
 - **How long.** About 40 minutes.
@@ -71,7 +71,7 @@ Send the lead anything that looked wrong, with the page and the device. The othe
    - Then a draft pull request, the go-ahead and the merge.
 4. **Lead: bring the preview up to date.** 20 minutes, before Thursday, November 19, 2026, since the meeting shows the preview.
    - Once pull request 133, the fixes change and step 3 are on main, merge main into preview-switches. The preview is live 1 to 3 minutes later (record, the 0059 notes).
-   - Read the role in the preview database. Set K to LCA admin there only on the yes by name (decision 12).
+   - Read the role in the preview database. Set the account to LCA admin there only on the yes by name (decision 12).
 5. **Lead: figures, pictures and a summary.** Half a day, on the machine once it is free.
    - The lab run on the preview: Lighthouse 13.5.0, mobile, on /, as record line 1898 asks.
    - The Georgia run with Gelasio, through test/a11y/heritage.spec.ts (record line 1913).
@@ -214,7 +214,7 @@ I re-read features, feature-overrides, prepaint-gate, dock-build-edges, status-b
 ### The record
 - **A new section at the end** of REDESIGN_STATUS.md, "## Phase 0: the new look and the new menus turned on", with Status, Branch and PR lines. The end is quiet: 14 WS02 record tests read the WS02 section up to "## WS03".
 - **Its block**, "### The switch-on: newLook, themeHeritage and newNav turned on", in the form of 26f0520's block:
-  - The opening: what the change is, the words with decision numbers and days, the base, and that the merge is K's.
+  - The opening: what the change is, the words with decision numbers and days, the base, and that the merge waits for a go-ahead.
   - What it carries.
   - the checks:
     - each of WS01's five in record line 1920, with its result or the waiver;
@@ -322,7 +322,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
 
 ## 5. Estimate
 
-- **Steps.** 13: 8 for the lead and 5 for K.
+- **Steps.** 13: 8 for the lead and 5 by hand.
 - **The lead, about 3.5 days of work:**
   - the Group email row: half a day;
   - the preview and its database check: 20 minutes;
@@ -331,7 +331,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
   - the switch-on change: 1.5 days, of which unit mends about 3 hours, browser mends about 4 to 5 hours, the baseline 1 hour, the record and its test 2 to 3 hours, and gates and review 3 to 4 hours;
   - go-live and the record: 1.5 hours;
   - watching: about an hour a day for two days.
-- **K, about 2 hours in all:**
+- **By hand, about 2 hours in all:**
   - decisions: 20 minutes;
   - Cloudflare: 10 minutes;
   - the checklist: 40 minutes;
@@ -369,7 +369,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
 6. **The judgement calls of steps 23 to 32, the lab run and the Georgia run.**
    - (a) Recommended: Reads the lead's one-page summary with both figures (about 20 minutes) and says yes.
    - (b) one reads all ten lists first (several hours).
-   - (c) K waives them on the strength of Monday's look and the checklist.
+   - (c) They are waived on the strength of Monday's look and the checklist.
 7. **Support's place.**
    - (a) Recommended: Website help in the footer and the Menu is enough (record line 2953).
    - (b) A Support row in the menus too, as a small change first.
@@ -386,11 +386,11 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
 11. **After the merge.**
     - (a) Recommended:
       - Hold every other merge for two days unless it mends the switch-on, so a revert stays clean. Checkpoint N then waits for Wednesday, November 25 at the earliest, or Monday, November 30.
-      - The lead may revert at once if signing in, registering or paying breaks, and tells K after.
+      - The lead may revert at once if signing in, registering or paying breaks, and says so after.
     - (b) Merges go on as usual, and every revert waits for a decision.
 12. **The role on the preview database.**
-    - (a) Recommended: the lead reads it and, on the yes by name, sets K to LCA admin there. Previews share the live sign-in project (wrangler.toml lines 22 and 65; README lines 153 to 154). A preview sign-in copies the preview's role into the account's sign-in metadata (members.ts lines 54 to 61). The server reads the role from the database (auth.ts line 126), so the copy only affects a page's first draw (roles.ts lines 48 to 55).
-    - (b) K skips the admin half and reads the lead's pictures.
+    - (a) Recommended: the lead reads it and, on the yes by name, sets the account to LCA admin there. Previews share the live sign-in project (wrangler.toml lines 22 and 65; README lines 153 to 154). A preview sign-in copies the preview's role into the account's sign-in metadata (members.ts lines 54 to 61). The server reads the role from the database (auth.ts line 126), so the copy only affects a page's first draw (roles.ts lines 48 to 55).
+    - (b) The admin half is skipped and the lead's pictures are read.
 
 ## Beyond the scouts, and what I could not find
 

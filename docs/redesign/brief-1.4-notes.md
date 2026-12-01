@@ -113,7 +113,7 @@ P2.1 to P2.44 and the S-series are carried with their defaults; P2.11, P2.17, P2
 
 - **Deviations from v1.3 entries.** WS02 to WS04 (G), WS05/06/08 (F), WS07/10/11/14 (G), WS09/12/13 and WS15 each offered entries. They are not in the spec: the task keeps that list at its one line, and each workstream records its own when its PR lands. The entries stay in each part's NOTES block for those PRs.
 - **Copying the decided boards.** The phase 2 replan's preamble copies the decided boards for pages 7 and 10 to 12 into `docs/redesign/decided-boards` when 1.4 is cut. Not done (outside the spec). The design-source line and Appendix B say pages 7 to 16 are in `docs/redesign/canvas/boards`, which is true today (checked); if the boards are copied, both lines change.
-- **0.1 rule 3.** D15 asks K to rewrite the third bullet of 0.1 rule 3 "when 0.1 is next revised". Left word for word, since it is the rule.
+- **0.1 rule 3.** D15 asks for the third bullet to be rewritten of 0.1 rule 3 "when 0.1 is next revised". Left word for word, since it is the rule.
 - **One label for one fact.** WS09 labels the club tick "Scholastic friendly"; WS11's Find a club near you shows "Kids welcome" for the same column. WS11 now names the column, but the two labels stay; unifying them is a design call.
 - **WS15's alternative.** WS15 judgement 1 lists what to delete if "Anyone with the link" should also go. Not applied: The words keep L's share section and drop only Public.
 - **Records outside the spec.** The inventory notes that `REDESIGN_STATUS.md` lines 15 and 17 and `HANDOFF.md` are stale after the checkpoint D merge. Not touched.
@@ -177,7 +177,7 @@ Three reviews (completeness, consistency, rules) sent 55 items: 1 blocking, 33 s
 - **"Expired Wed, Sep 30, 2026"** (Sep 30, 2026 is a Wednesday).
 
 **Nits**
-- 0.2's migrations line: `npm run db:migrate:remote` is not used, and the preview is the only other remote database; a production read the brief asks for is K's.
+- 0.2's migrations line: `npm run db:migrate:remote` is not used, and the preview is the only other remote database; a production read the brief asks for is done by hand.
 - WS12's risk ("Which was picked, with Member-F's dues section, draws them in its fourth panel"); WS12's placeholders read `{weekday date}`.
 - D30 keeps the words, and the phase 2 replan's reading is marked as a reading (also in the 1.3 and section 4 walkthrough rows).
 - WS15 criterion 28 (Keep this game in My games starts ticked), with `games.test.ts` and `finish-card.test.tsx`.
@@ -284,7 +284,7 @@ Three reviews (completeness, consistency, rules) sent 46 items: 2 blocking, 26 s
 - **Q34:** kept as a question, with "nothing a visitor sees" as its default and an exception needing the yes before its PR merges, rather than removed, so the numbers stay as they have been seen.
 
 ### Left outside the spec (for whoever updates those files)
-- `HANDOFF.md` line 211 still records Q1 as answered; Q1 now names that reading for K.
+- `HANDOFF.md` line 211 still records Q1 as answered; Q1 now names that reading.
 - The earlier round's notes stand: `club_regions.sql`'s header, and `HANDOFF.md`'s Security and On the home PC sections.
 
 ### Checks on the finished file (3,575 lines)

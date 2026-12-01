@@ -6,7 +6,7 @@ Root for every path below: `<scratchpad>/main-wt` (main). Files from V are marke
 
 ## 0. What is built, and on what
 
-- **The choices.** The brief assumes K picks 1a and 2a (K1). Under 1a, the delete checks first, refuses in plain words before it removes anything, and removes everything in one all-or-nothing batch. Under 2a, it refuses and says why, instead of deleting anyway and blanking the name.
+- **The choices.** The brief assumes 1a and 2a are picked (K1). Under 1a, the delete checks first, refuses in plain words before it removes anything, and removes everything in one all-or-nothing batch. Under 2a, it refuses and says why, instead of deleting anyway and blanking the name.
 - **The fault on main.** In `functions/api/admin/members/[id].ts`, `onRequestDelete` (line 20) makes 12 writes one at a time (lines 35-47 and 55). Then it runs one batch (67-75), which ends with the member's delete.
   - Eleven references are never cleared, and the nightly US Chess rating reading alone is one of them.
   - So for most members with history, a foreign key refuses the batch. The handler throws a 500, and the page shows "Request failed (500)".
@@ -124,7 +124,7 @@ If K2 relaxes a hold, add its statement before statement 19, and narrow the read
 - Rewrite comment line 32 on main ("Every table that references this member") so it is true, and drop lines 45-46 on main ("an admin can reattach them": no such tool exists).
 - New words in code, comments and the record must use no dash characters, no tool names and not the old initials (`redesign-status-ws09-step13.test.ts:26-34`).
 
-## 2. The refusal's words (all K's, K8)
+## 2. The refusal's words (all given, K8)
 
 Every 409 is built from three parts: the lead sentence, then "It has to stay because" with the reasons joined by commas and a final "and", then the next steps that apply.
 
@@ -348,7 +348,7 @@ So change existing cases in place, keep every touched file's case count, and put
 6. **L6. A log line for the "another record" refusal,** naming no one (recommended).
 7. **L7. The activity page:** a "Deleted members" filter as well as the label? The server reads up to 20 actions per filter (`admin/audit.ts:33`).
 8. **L8. The child profile delete's two clears:** a follow-up (recommended) or folded into this change.
-9. **L9. The record:** the section's heading; closing V's follow-up; whether to note that `REDESIGN_STATUS.md:4473` ("has lost only the mark of who saw a run") was not so; and telling K that pull request 102's member delete part is replaced.
+9. **L9. The record:** the section's heading; closing V's follow-up; whether to note that `REDESIGN_STATUS.md:4473` ("has lost only the mark of who saw a run") was not so; and saying that pull request 102's member delete part is replaced.
 10. **L10. Branch name,** for example `fix/member-delete`.
 11. **L11. P's three references** are added by whichever of P and this change merges second.
 12. **L12. V's review lines 420-424:** tighten them to the new shape, or leave them.

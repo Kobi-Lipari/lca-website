@@ -183,11 +183,11 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
    - **Step 32** (line 1919): /tournaments, an event page with pairings, /clubs and a club page **[covered]**.
 
 5. **A look at each switch on a preview** (line 1000).
-   - `newLook`: **[covered]**, except the focus ring (only if K used the keyboard) and printing.
+   - `newLook`: **[covered]**, except the focus ring (only if the keyboard was used) and printing.
    - `themeHeritage`: **[covered]**, except an admin's forms **[account]**.
    - `themeScholastic` and `membershipRequirementSwitch`: nothing to see, and both stay off.
 
-**B. WS02 follow-ups addressed to K**
+**B. WS02 follow-ups for decision**
 
 6. **Reads search's words once** (line 2946): `SEARCH_SYNONYMS` and `REGION_ALIASES` (nav.ts lines 625 to 650). **[reads]**. Not needed for this go-live, since search stays off.
 
@@ -222,12 +222,12 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
 **Also open, not "Looks" items**
 - the go-ahead on Support (line 2953) and on the site's description in index.html (line 2941).
 - The recorded default that `newNav`, `siteSearch` and `eventStrip` stay off until checkpoint I has merged and one has looked (lines 2555 and 2939). Checkpoint I is WS02 steps 17 to 19, which are not built (line 1929).
-- Smaller K calls are open at lines 1857, 1881, 1889 and 1890.
+- Smaller calls are open at lines 1857, 1881, 1889 and 1890.
 
 **Bottom line for part 3**
 - The Monday look covers most "look" halves for signed-out pages.
 - The lead can do the lab run, the Georgia run with Gelasio, pictures of the fixture pages, forced colours, the font sizes, the step 25 tables, and pictures of every role's menus. The test build already draws twelve made-up people (test/a11y/signedIn.ts with test/unit/fixtures/navPersonas.ts).
-- K alone can do AC9 and the preview secrets, the real-phone and tablet checks, real-account checks for each role and an expired member, the Stripe hand-off, and every reading.
+- Only checks by hand can do AC9 and the preview secrets, the real-phone and tablet checks, real-account checks for each role and an expired member, the Stripe hand-off, and every reading.
 
 ## 4. Admin and workspace pages under the new look
 

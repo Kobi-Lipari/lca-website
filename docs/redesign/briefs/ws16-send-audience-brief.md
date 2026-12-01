@@ -6,7 +6,7 @@ right, with its tests, and stop.
 ## The owner's decision (decision 85)
 
 The Newsletter page's own Send is live since 4:05 AM UTC today (pull request 155). It goes to the LCA newsletter
-list: members whose membership is active and who have not chosen out. The owner, K, wrote today, in the words:
+list: members whose membership is active and who have not chosen out. The words today:
 
 - "I may want to add a excel list onto it and even include people whose memberships are not currently active but were"
 - "stop all work and do this now. do 1 and also allow adding of extra emails to it like the group email page does."
@@ -52,7 +52,7 @@ B. The server, `functions/api/admin/mail/newsletter/issue/send.ts` and what it c
 C. Unchanged, each held by a test that exists or one you add: who may send; one newsletter at a time; a letter is
    sent once; a letter needs a subject and words a person wrote; the refusals' words; Group email's own tab and its
    audience; the newsletter tests ("Send a test to me"); everything with both controls untouched.
-D. Words. Every new word a person reads goes in notes.md under "New words, for K", with where it shows. Plain
+D. Words. Every new word a person reads goes in notes.md under "New words", with where it shows. Plain
    language: no "we", no dash, nothing about how the page is built, no word that says where on the page a control is.
    "US Chess" never its initials. Help's cards: if a card speaks of who gets the newsletter, make it true.
 E. Access: every control has a visible label tied to it; errors are text beside the control, said to a screen

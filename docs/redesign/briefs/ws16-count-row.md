@@ -6,7 +6,7 @@ Saturday, November 28, 2026. A small change; build the least that is right, with
 
 Pull request 164 merged today at 7:39 PM UTC (`f5fb7a5`). Its count card (src/areas/admin/newsletter/CountCard.tsx)
 draws "149 people will get it" and, beside it in a wrapping row, "Add people"; in the side card the sentence is long
-enough that "Add people" drops to a second line, making the card taller. The owner, K, wrote, in the words: "I dont
+enough that "Add people" drops to a second line, making the card taller. The words: "I dont
 like how  the add people buitton is below the 149 people will get it thing making it taller now and pushing the other
 sections above up. Instead lets just change it to the people symbol and the 149, and then the add people button
 alongside it." Offered three forms, the choice was 1:

@@ -36,21 +36,21 @@ everything else is fine as assumed
 - Questions 1, 2, 3, 5, 6, 7 and 8 are confirmed as assumed: the rail appears only with a volunteer section; under the rail each entry opens the full room as its page; empty Today is one line and the page opens on You; open-licensed piece glyphs; auto-save under L's finish card with the photo kept 30 days beside the game; the director's table scan lands in both players' My games as private; unlinked games get their own group on My games.
 - Question 4: standing directors' events are listed the moment they are published, with a notification to the LCA admins to review afterwards and never a hold. The president, the admins and the regional representatives may draft tournaments and assign a one-event director. Entry fees above $0 may be set only by LCA admins, club reps, the president and standing directors; a standing director is told how funds are held and reached. Anyone else who tries to set a price above $0 is told, in plain words, that a connected account inside LCA's own Stripe account (Stripe Connect) must be set up first so their money stays separate and reaches them. Rating reports are available for every event; one asks to be convinced if not.
 
-## K on the two decided boards (Mon, Oct 19, evening, verbatim)
+## On the two decided boards (Mon, Oct 19, evening, verbatim)
 
 on 3, which page of it, i dont know where to look. default answer for everything else.
 
 ### Reading notes (not the words)
 - Decided by default: the affiliate stamp (LCA's number only on listed events and on events run by standing directors, the president, admins and representatives); a standing director's fees wait in LCA's account until a connected account exists; the regional representative approves a "named rep" request with admins as the backstop. Question 3 (the bare club page's basics) is open until K finds it on the board.
 
-## K on the club page contact flow (Mon, Oct 19, evening, verbatim)
+## On the club page contact flow (Mon, Oct 19, evening, verbatim)
 
 you have it right, contact emails are to never be shared, this is how we maintain trust with the volunteers. we always use our go between method. in that i mean the regional rep email that manages them. the club itself is free and encouraged to provide their own email for people to contact outside of the lca platform perview, which lessens our reps burden. so, the contact section should go to that email, and then a fall back of the regional rep. then in that email to the regional rep, notify them that they are being contacted because the club has no connected email as of yet. we just direct the emails to the clubs instead of recording them in house like we usually do, its their business, we just make sure that connection exists. everything else looks good.
 
 ### Reading notes (not the words)
 - Question 3 is decided and the bare club boards are approved as drawn. A contact email is never shown. The club page's contact form sends to the club's own email when the club has given one, and otherwise to the regional representative, whose copy says the club has no connected email yet. These messages are relayed, not stored in LCA's database the way support tickets are. The club is encouraged to give an email of its own, which lightens the representative's load.
 
-## K on member-created tournaments (Tue, Oct 20, verbatim)
+## On member-created tournaments (Tue, Oct 20, verbatim)
 
 Also, I think I like the idea of opening up the tournament creation to all the normal people too with the idea of not allowing any of our TD IDs on the rating sheet so we are not charged, etc. And the distribution by link instead of having to check for fradulence on the public tournament pages, etc. Anything else to check or talk through in this aspect? But, I would still like to do a bunch of testing, so this public access to tournament creation, etc should be a switch i can turn on and off as an lca admin.
 
@@ -70,23 +70,23 @@ merge overnight, no one will check it before I can review at 7am I am sure.
 
 (Reading: build slices 25 to 32 overnight; after 32, run the merge-safety review and merge checkpoint D, PR 108; the live site at 7 is reviewed:00 AM.)
 
-## K, for the very end of the project (Wed, Oct 21, verbatim)
+## for the very end of the project (Wed, Oct 21, verbatim)
 
 Also, a note for the very last steps of this project: I would like a way to view all build aspects of the site like a demo or a LCA board walkthrough. Since a regular person wont hit every category etc, it would be nice to build something that can show off all of the hard work we have done. This does not need to be planned upon or built out yet. just remember for last.
 
-## K, a peer to remember (Thu, Oct 22, verbatim)
+## a peer to remember (Thu, Oct 22, verbatim)
 
 I believe we previously noted ass chess67 as a competitor, please add https://zextaos.com/ to that train of thought. This does not need action. Just help me remember when im trying to optimize the website. Also, we dont even do scholastic programs like that right now, but it will be nice to review in the future regardless.
 
 (Reading: no action now; Zextaos joins Chess67 in the spec's peer list, Appendix A, for the optimisation pass later in the project.)
 
-## K, a monthly newsletter (Fri, Oct 23, verbatim)
+## a monthly newsletter (Fri, Oct 23, verbatim)
 
 can i make a monthly newletter be hosted on the site for our leaders to collaborativly edit and it goes out automatically on the same date and time (unless edited) to a list of our members (email list given at first and then all new members get added with an opt-out feature)?
 
 (Reading: a new feature request, not in brief 1.4. Candidate for a WS16 "Newsletter" section in brief 1.5 once the questions put is answered to them on Fri, Oct 23: turn-taking edits with history or live co-editing; fully automatic send or a confirm step; the sending day and time; who may edit and who may send; the sender address and the legal footer; consent for the first list.)
 
-## K, the stale-tab reload (Fri, Oct 23, verbatim)
+## the stale-tab reload (Fri, Oct 23, verbatim)
 
 The reload idea sounds good. You can do it.
 

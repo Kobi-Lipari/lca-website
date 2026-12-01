@@ -709,7 +709,7 @@ The later switch-on change, of its own, on the go-ahead, after the cutover is pr
 - test/unit/features.test.ts: 'mailPageSend' out of WS16, and its header comment.
 - test/a11y/builds.spec.ts:29: SHIPPED_ON gains 'mailPageSend'.
 - REDESIGN_STATUS.md: one line for the switch-on, and its record test.
-- Live check after: the page shows a ready gold Send with no arrow; a send by K to the real list goes in the navy look with working links; Sending, then Sent, on the page; the tab's "Recent newsletters" lists it.
+- Live check after: the page shows a ready gold Send with no arrow; a send to the real list goes in the navy look with working links; Sending, then Sent, on the page; the tab's "Recent newsletters" lists it.
 
 ### Critical Files for Implementation
 - <scratchpad>/bar-wt/functions/utils/mail/lists.ts

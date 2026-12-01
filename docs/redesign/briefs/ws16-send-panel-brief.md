@@ -6,7 +6,7 @@ Saturday, November 28, 2026. This note is the brief. Build the least that is rig
 
 Pull request 163 merged today at 3:09 PM UTC (`54c96cb`): the Send's question has a tick box, "Also send to members
 whose membership has ended", and an "Extra addresses" box for an LCA admin and the president, with the number read from
-the server. The owner, K, then wrote, in the words:
+the server. The words then:
 
 - "maybe we should change the text or design of the "Send to XXX people" button to reflect this functionality and design and not scare people into thinking it just immediately sends."
 - "Maybe the 149 people will get it thing should be interactable to add more, maybe a plus button on the right of insdie of it? what do you think would look good to make our visuals plainly show that they can add more without them risking going into sending?"
@@ -45,7 +45,7 @@ C. The gold button reads "Review and send" (the bar, the phone sheet, and any ot
    the summary line of B and a "Change" button that closes it and opens "Who gets it". Its final button stays "Send to
    212 people". The rule that Send waits while the number is read stays, now on the question's button and on "Done"
    showing the new number.
-D. Words. Every new or changed sentence goes in notes.md under "New words, for K", with where it shows: plain, no
+D. Words. Every new or changed sentence goes in notes.md under "New words", with where it shows: plain, no
    "we", no dash, nothing about how the page is built or where a control sits. Help's last card and any card that says
    who gets the newsletter or names the button by its words is made true.
 E. Access: the dialog's title, focus moves into it and back to "Add people" on close; the count's change is said to

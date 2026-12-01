@@ -1691,7 +1691,7 @@
     "AC1: zero serious or critical axe violations on all nine routes in light, dark, live and heritage, plus the scholastic fixture page",
     "Gate green, and npm run test:a11y green",
     "The a11y-off baseline from slice 20 is unchanged after the fixes; every ungated fix is listed in REDESIGN_STATUS.md with why nothing visible changed",
-    "REDESIGN_STATUS.md maps every acceptance criterion and K decision to a passing test or, for AC7's preview score and AC9's live check, a recorded measurement or a pending K action",
+    "REDESIGN_STATUS.md maps every acceptance criterion and decision to a passing test or, for AC7's preview score and AC9's live check, a recorded measurement or a pending actions by hand",
     "A grep check finds no AI references and no em dashes in any file, commit or PR text WS01 changed"
    ],
    "verify_items": [

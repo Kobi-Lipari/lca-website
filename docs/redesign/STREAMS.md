@@ -9,7 +9,7 @@ Decided on Thursday, November 12, 2026 (decision 58 in `ws16-decisions.md`, then
 
 ## What cannot be done side by side
 
-- **The looks and words.** Every checkpoint is a draft pull request with pictures, and merges on a go-ahead. Each stream asks K in its own session and keeps its asks short.
+- **The looks and words.** Every checkpoint is a draft pull request with pictures, and merges on a go-ahead. Each stream asks in its own session and keeps its asks short.
 - **Merges into `main`.** One at a time. Before a stream opens a checkpoint's pull request it brings `main` into its branch and runs its full gate again. No merge on the switch-on day, on the cutover day, on the first newsletter's day, or while a newsletter is sending (the mail plan's fence F1); the mail stream's `HANDOFF-mail.md` says where those days stand, and once sending later is live the same holds near any scheduled send.
 - **The preview's database.** There is one. A stream runs the guarded `npm run db:migrate:preview` only at its own checkpoint and says so first.
 
@@ -19,7 +19,7 @@ Decided on Thursday, November 12, 2026 (decision 58 in `ws16-decisions.md`, then
 - **`src/lib/features.ts` and the tests that count its switches.** Each stream adds its own switches at the end of its own group. The second to merge moves the counts.
 - **Migration numbers.** The mail stream holds 0061 to 0064. The clubs stream starts at 0065, if the repository's own rules allow a gap in the numbers; its plan checks that first and says what it found.
 - **`domain/contracts/registry.ts`, `test/unit/contracts-pending.ts`, `test/unit/fixtures/api-added-since-split.json`, `src/App.tsx`, `src/areas/admin/api.ts`.** Each stream adds its own lines; the second to merge resolves the meeting of the two and runs its gate again.
-- **Files one stream holds for now.** The mail stream holds `src/pages/AdminEmailPage.tsx`, `src/pages/AdminPage.tsx`, `src/components/layout/Navbar.tsx`, everything under `functions/utils/mail/` and `domain/mail/`, `functions/utils/admin/campaigns.ts`, `workers/daily-emails/`, `test/a11y/builds.spec.ts` and `test/a11y/signedIn.ts`. If the clubs stream needs a change in one of them, it says which and why in `HANDOFF-ws09.md` and to K, and the two agree on who makes it and when.
+- **Files one stream holds for now.** The mail stream holds `src/pages/AdminEmailPage.tsx`, `src/pages/AdminPage.tsx`, `src/components/layout/Navbar.tsx`, everything under `functions/utils/mail/` and `domain/mail/`, `functions/utils/admin/campaigns.ts`, `workers/daily-emails/`, `test/a11y/builds.spec.ts` and `test/a11y/signedIn.ts`. If the clubs stream needs a change in one of them, it says which and why in `HANDOFF-ws09.md`, and the two agree on who makes it and when.
 - **The docs branch, `redesign/docs-phase2`.** Each stream edits only its own files (above) and brings the branch up to date before each push.
 
 ## Where the two meet in the work itself
