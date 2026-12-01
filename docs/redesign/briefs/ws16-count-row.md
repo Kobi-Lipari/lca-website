@@ -6,7 +6,7 @@ Saturday, November 28, 2026. A small change; build the least that is right, with
 
 Pull request 164 merged today at 7:39 PM UTC (`f5fb7a5`). Its count card (src/areas/admin/newsletter/CountCard.tsx)
 draws "149 people will get it" and, beside it in a wrapping row, "Add people"; in the side card the sentence is long
-enough that "Add people" drops to a second line, making the card taller. The owner, K, wrote, in K's words: "I dont
+enough that "Add people" drops to a second line, making the card taller. The owner, K, wrote, in the words: "I dont
 like how  the add people buitton is below the 149 people will get it thing making it taller now and pushing the other
 sections above up. Instead lets just change it to the people symbol and the 149, and then the add people button
 alongside it." Offered three forms, K chose 1:
@@ -44,8 +44,8 @@ words; the switch off draws the old sentence. Move any test that read the visibl
 
 No new block. In REDESIGN_STATUS.md, in the block "#### WS16 part two: who gets it, apart from the Send, and past
 members", append one dated sentence at the end of its bullet about the page (or the nearest bullet that describes the
-count card), in that block's dated-sentence form: "Changed on Saturday, November 28, 2026, by K's decision 87: ..."
-quoting nothing of K's beyond what fits, saying what the card now shows. Keep that block's record test
+count card), in that block's dated-sentence form: "Changed on Saturday, November 28, 2026, by decision 87: ..."
+quoting nothing of the beyond what fits, saying what the card now shows. Keep that block's record test
 (test/unit/redesign-status-ws16-p2-send-panel.test.ts) green; if it pins the old visible sentence, make it follow the
 source with a comment naming decision 87.
 

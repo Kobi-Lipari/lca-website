@@ -1,6 +1,6 @@
 # WS09, Clubs as living listings: the plan
 
-Written on Thursday, November 12, 2026, for the clubs stream and its builders. K's own copy, in plain words, is kept beside this file as `ws09-summary.md`; the steps a builder works from are in `ws09-manifest.json`, one entry per step, and every step below is in it. One plan made from two outlines (staff first, and risk first) and five reports on the code, the brief, the decisions, the boards and the dependencies. Facts were checked on `main` at `af4a21c` and in the brief's WS09 section (lines 2062 to 2300). Nothing was built. Every date and every count of days is an estimate. Revised once after two reviews that tried to break it; what changed is in section 14.
+Written on Thursday, November 12, 2026, for the clubs stream and its builders. The own copy, in plain words, is kept beside this file as `ws09-summary.md`; the steps a builder works from are in `ws09-manifest.json`, one entry per step, and every step below is in it. One plan made from two outlines (staff first, and risk first) and five reports on the code, the brief, the decisions, the boards and the dependencies. Facts were checked on `main` at `af4a21c` and in the brief's WS09 section (lines 2062 to 2300). Nothing was built. Every date and every count of days is an estimate. Revised once after two reviews that tried to break it; what changed is in section 14.
 
 ## 1. In short
 
@@ -8,8 +8,8 @@ Written on Thursday, November 12, 2026, for the clubs stream and its builders. K
 2. **The ground comes first.** Checkpoint S changes no page. It closes a leak (today's public club answer sends every column of the table, so every new column would be public at once), then adds the tables and fills them for today's 25 clubs, safely.
 3. **Then the people who keep listings.** Checkpoint T is the one editor. Checkpoint U is My region and the monthly check. Checkpoint V is representatives' club events, which wait for an LCA admin's approval. K can turn the staff pages on in production while every public page stays today's.
 4. **Then the public.** Checkpoint W is the club page. X is the contact form that never shows an address, and the other forms. Y is the directory. Z is photos, the last removals and the full browser check.
-5. **Dates.** Building starts about Tuesday, November 17, 2026, if K has answered choices 1 to 4 by Monday, November 16, 2026. The editor, My region and the monthly check are ready for K's look about Tuesday, December 1, 2026 (estimate; range Monday, November 30 to Tuesday, December 8, 2026); the whole staff half about Thursday, December 3, 2026 (estimate; range Wednesday, December 2 to Friday, December 11, 2026); everything about Wednesday, December 23, 2026 (estimate; range Friday, December 18, 2026 to Friday, January 15, 2027).
-6. **Two more switches** are asked of K, `clubKeepers` and `regionEvents`, beside the brief's `newClubs`, because one switch cannot turn the staff pages on ahead of the public ones (choice 2). The switches go on in an order a test holds: K's own `clubEmailHidden` first, then `clubKeepers`, then `regionEvents`, then `newClubs` with `newLook`.
+5. **Dates.** Building starts about Tuesday, November 17, 2026, if K has answered choices 1 to 4 by Monday, November 16, 2026. The editor, My region and the monthly check are ready for the look about Tuesday, December 1, 2026 (estimate; range Monday, November 30 to Tuesday, December 8, 2026); the whole staff half about Thursday, December 3, 2026 (estimate; range Wednesday, December 2 to Friday, December 11, 2026); everything about Wednesday, December 23, 2026 (estimate; range Friday, December 18, 2026 to Friday, January 15, 2027).
+6. **Two more switches** are asked of K, `clubKeepers` and `regionEvents`, beside the brief's `newClubs`, because one switch cannot turn the staff pages on ahead of the public ones (choice 2). The switches go on in an order a test holds: The own `clubEmailHidden` first, then `clubKeepers`, then `regionEvents`, then `newClubs` with `newLook`.
 7. **Migrations run from 0065 to 0071**, seven files, all additive. The repository allows the gap after 0060. The generator gains a number option so neither stream is handed the other's numbers. Two files write to live rows; section 5 says how each is proved safe.
 8. **Three shared pieces** the brief gives to other workstreams do not exist and are built here under the brief's own names: signed links, the record of timed runs, and the rate limit. Follow, follower emails, Add to calendar, road miles and address lookup are left out, each because its base does not exist.
 9. **The mail stream's held files** are avoided. Three single lines are asked of it (two in the worker, one in a browser test), each with a way to go on if the answer is late. It is also told three things before checkpoint S: how numbers are given out, that S merges after its checkpoint P, and what the preview bucket does to its previews (section 7).
@@ -17,26 +17,26 @@ Written on Thursday, November 12, 2026, for the clubs stream and its builders. K
 
 ## 2. The order and the checkpoints
 
-Each checkpoint is one draft pull request with pictures, mergeable alone. With every switch off, production behaves exactly as today after each merge, except for the few things section 5 and the checkpoint notes name, each needing K's yes. Before each pull request `main` is brought into the branch and the full gate is run again. A merge waits for K's word, goes one at a time with the mail stream's, and never lands on K's switch-on day, the cutover day, the first newsletter's day, or while a newsletter is sending. Checkpoint S merges after the mail stream's checkpoint P, so the clubs stream is the second to merge and does the regenerating and the re-pinning (section 5). A merge that carries a migration is finished only when the Apply database migrations run is seen green, before the live check; a failed run is run again until it passes.
+Each checkpoint is one draft pull request with pictures, mergeable alone. With every switch off, production behaves exactly as today after each merge, except for the few things section 5 and the checkpoint notes name, each needing the yes. Before each pull request `main` is brought into the branch and the full gate is run again. A merge waits for the go-ahead, goes one at a time with the mail stream's, and never lands on the switch-on day, the cutover day, the first newsletter's day, or while a newsletter is sending. Checkpoint S merges after the mail stream's checkpoint P, so the clubs stream is the second to merge and does the regenerating and the re-pinning (section 5). A merge that carries a migration is finished only when the Apply database migrations run is seen green, before the live check; a failed run is run again until it passes.
 
 ### What each checkpoint holds
 
 | Letter | Steps | Holds | Switch | Migrations | What K can look at | What a keeper or a visitor could do once its switch is on |
 |---|---|---|---|---|---|---|
-| S | 1 to 5 | The ground: a named public answer, the switches, the regions, the club tables, the seed | none needed | 0065, 0066, 0067 | A check sheet of all 25 clubs as they will be filled in; no page | Nothing new. With K's yes to choice 1, the filled regions show on today's public clubs page and its region buttons filter, and a region's seat holder can edit that region's clubs on today's admin page, without the roster or officers' emails |
+| S | 1 to 5 | The ground: a named public answer, the switches, the regions, the club tables, the seed | none needed | 0065, 0066, 0067 | A check sheet of all 25 clubs as they will be filled in; no page | Nothing new. With the yes to choice 1, the filled regions show on today's public clubs page and its region buttons filter, and a region's seat holder can edit that region's clubs on today's admin page, without the roster or officers' emails |
 | T | 6 to 9 | The one editor, basics first, with its previews; Your club's page | `clubKeepers` | none | Pictures of the editor on a computer and a phone | An LCA admin, a club's rep or a region's representative keeps a club's listing. K enters the 25 clubs' basics. Visitors see today's pages, showing what keepers save; `clubEmailHidden` is on first, so the club's email is not printed |
 | U | 10 to 15 | My region, each club's page in it, the monthly check and its no-login link | `clubKeepers` | 0068 | Pictures of My region and of the email | A representative sees a card per club, taps Still accurate, opens a club, edits its listing or posts its news, and gets the monthly email |
 | V | 16 to 19 | Representatives' club events with approval | `regionEvents` | 0069 | Pictures of the Events tab, the fee notice and the approval | A representative drafts a club's event, names its director and submits it; an LCA admin approves and publishes |
 | W | 20 to 24 | The club page, its server side, the sitemap | `newClubs` | none | Pictures and a preview of the new club page, bare and full | Nothing until the last checkpoint; a club's keepers, signed in, see the page beside the editor, and no one else can read it |
 | X | 25 to 31 | The rate limit and spam check, the contact relay, Reply through LCA, Suggest an update, Suggest a club, Ask to be its named rep | `newClubs` | 0070 | Pictures of each form and of My region's to-do rows | Nothing public yet; keepers' rows fill once the public switch is on |
 | Y | 32 to 35 | The directory | `newClubs` | none | A preview of the directory on a computer and a phone | Nothing until the last checkpoint |
-| Z | 36 to 38 | Photos, players not tied to clubs, the browser matrix, the switch-on notes | `newClubs` | 0071 | The whole public side on a preview | After K's switch-on: a visitor finds a club, reads its page, writes to it without seeing an address, suggests an update or a club |
+| Z | 36 to 38 | Photos, players not tied to clubs, the browser matrix, the switch-on notes | `newClubs` | 0071 | The whole public side on a preview | After the switch-on: a visitor finds a club, reads its page, writes to it without seeing an address, suggests an update or a club |
 
 ### The days
 
-The pace: a small step about 3 hours, a medium step about 4, a large step about 8; about 8 hours of building a working day; a checkpoint about ½ day of review and fixes, then K's look. Thanksgiving is Thursday, November 26, 2026, and K's looks around it may be slow. The mail stream's days as its plan gives them: K's switch-on about Wednesday, November 18, 2026, then the cutover and the first newsletter; checkpoint N about Monday, November 23; checkpoint P about Wednesday, November 25; checkpoint Q about Monday, November 30; checkpoint O about Friday, December 18, 2026. No clubs merge is planned on any of them, and none in the week of Monday, November 16, 2026.
+The pace: a small step about 3 hours, a medium step about 4, a large step about 8; about 8 hours of building a working day; a checkpoint about ½ day of review and fixes, then the look. Thanksgiving is Thursday, November 26, 2026, and the looks around it may be slow. The mail stream's days as its plan gives them: The switch-on about Wednesday, November 18, 2026, then the cutover and the first newsletter; checkpoint N about Monday, November 23; checkpoint P about Wednesday, November 25; checkpoint Q about Monday, November 30; checkpoint O about Friday, December 18, 2026. No clubs merge is planned on any of them, and none in the week of Monday, November 16, 2026.
 
-| Checkpoint | Hours of steps | Ready for K's look (estimate) | Merged on K's word (estimate; range) |
+| Checkpoint | Hours of steps | Ready for the look (estimate) | Merged on the go-ahead (estimate; range) |
 |---|---|---|---|
 | S | 19 | Thursday, November 19, 2026 | Friday, November 27, 2026, after the mail stream's checkpoint P (Friday, November 27 to Wednesday, December 2) |
 | T | 19 | Tuesday, November 24, 2026 | Tuesday, December 1, 2026 (Tuesday, December 1 to Monday, December 7) |
@@ -75,7 +75,7 @@ One paragraph each. The manifest holds the files, the tests by name, the criteri
 
 **Step 2, `ws09-02-the-switches-and-the-preview-bucket` (medium).** Adds `clubKeepers` and `regionEvents` after `newClubs`, and the three server constants in the brief's file, `functions/utils/clubs/pages.ts`, with one test holding each pair equal. The same test holds the order the switches may go on in, so a switch-on out of order fails the gate: `clubKeepers` and `newClubs` only with `clubEmailHidden` on, `newClubs` only with `newLook` on, `regionEvents` only with `clubKeepers` on. The migration generator gains a `--number` option with its own test cases, and the migrations README says who holds which numbers. All switches are added in one step so the count moves once. If K has made the bucket `lca-club-logos-preview`, the preview is bound to it here; if not, the binding rides with the first later step after K has, and step 36 does not start without it.
 
-**Step 3, `ws09-03-the-regions-fill` (medium).** Migration 0065: Appendix C's regions, by club id, only where a region is blank. It needs K's yes by itself (choice 1), because with every switch off a filled region does three things at once: today's public clubs page prints the region on each card and its region buttons start to filter; a regional seat holder can open and save that region's clubs on today's admin club page (`canManageClub` already admits them); and that page would show them the club's roster with members' emails, US Chess IDs, ratings and membership status, and the officers' emails. By choice 1 (a) the third is held back in this step: a person admitted by the region alone gets no roster and no officer's email, and everyone else's answer is today's. If K picks 1 (c), the step is dropped and nothing else moves.
+**Step 3, `ws09-03-the-regions-fill` (medium).** Migration 0065: Appendix C's regions, by club id, only where a region is blank. It needs the yes by itself (choice 1), because with every switch off a filled region does three things at once: today's public clubs page prints the region on each card and its region buttons start to filter; a regional seat holder can open and save that region's clubs on today's admin club page (`canManageClub` already admits them); and that page would show them the club's roster with members' emails, US Chess IDs, ratings and membership status, and the officers' emails. By choice 1 (a) the third is held back in this step: a person admitted by the region alone gets no roster and no officer's email, and everyone else's answer is today's. If K picks 1 (c), the step is dropped and nothing else moves.
 
 **Step 4, `ws09-04-the-club-tables-and-the-slug-rule` (medium).** Migration 0066: the brief's fifteen new columns on `clubs`, and the tables for old addresses, places, suggestions and rep requests. The slug rule. The member delete and the club delete are changed in the same step to clear the new references, or deleting a member who once saved a club would fail in production; both go on, with one log line, if the migration run lags the site's build. Today's club create checks a new club's slug against every club's id, slug and old slug and the reserved words, so a new club named like an existing one gets a suffix and never a failed save.
 
@@ -89,7 +89,7 @@ One paragraph each. The manifest holds the files, the tests by name, the criteri
 
 **Step 8, `ws09-08-the-rest-of-the-editor-and-its-previews` (medium).** The remaining fields in site order, with the two ticks the filters read, and a preview column: the search result, the share card, the directory card and a page checklist. Photos wait for step 36.
 
-**Step 9, `ws09-09-your-clubs-page-and-the-ways-in` (small).** `/my/club/:slug` for a club's rep, with `/manage/club` and the Workspace's club panel leading there. Closes T. After the merge K turns `clubEmailHidden` on (K's own switch, Q14; today's club page then offers "Contact this club through LCA" in place of the club's address), then, or in the same change, `clubKeepers`, and enters the 25 clubs' basics.
+**Step 9, `ws09-09-your-clubs-page-and-the-ways-in` (small).** `/my/club/:slug` for a club's rep, with `/manage/club` and the Workspace's club panel leading there. Closes T. After the merge K turns `clubEmailHidden` on (The own switch, Q14; today's club page then offers "Contact this club through LCA" in place of the club's address), then, or in the same change, `clubKeepers`, and enters the 25 clubs' basics.
 
 ### Checkpoint U: My region and the monthly check. Switch `clubKeepers`
 
@@ -161,7 +161,7 @@ Built only once K has answered choice 6. If K defers it, these four steps move a
 
 **Step 37, `ws09-37-players-are-not-tied-to-clubs` (medium).** The parts of P2.18 outside held files: the roster and officers tools leave the admin club page and an event set to keep clubmates apart keeps families apart, all only once `newClubs` is on. Each reader of a member's club is listed with its fate.
 
-**Step 38, `ws09-38-the-browser-matrix-and-the-switch-on-notes` (medium).** Three browser runs across every look and width, the record closed over all 16 criteria, and K's notes for turning the switches on, in the held order, with everything `newClubs` turns on at once listed and each order proved green on a throwaway branch.
+**Step 38, `ws09-38-the-browser-matrix-and-the-switch-on-notes` (medium).** Three browser runs across every look and width, the record closed over all 16 criteria, and the notes for turning the switches on, in the held order, with everything `newClubs` turns on at once listed and each order proved green on a throwaway branch.
 
 ## 4. The switches and the server constants
 
@@ -174,7 +174,7 @@ Built only once K has answered choice 6. If K defers it, these four steps move a
 - Each constant is one line, `export const NAME = false`, under a comment that starts ` * Set: `, in a file that holds constants only and no word `env`, `process.` or `import.meta`, as the two existing switch tests demand. `test/unit/club-pages-switch.test.ts` holds each pair equal. The server reads a constant inside the function at each call.
 - The switch count is 43 on `main` and 45 on this branch. The mail stream moves it too; the second to merge moves the figure.
 - The new public pages are drawn only when `newClubs` and `newLook` are both on (choice 7). The staff pages work in today's look.
-- Switch-on order, held by `test/unit/club-pages-switch.test.ts` so a change out of order cannot merge: `clubEmailHidden` with `CLUB_EMAIL_HIDDEN` (K's own Phase 0 switch, Q14), then `clubKeepers`, then `regionEvents`, then `newClubs` with `newLook` already on. Each is one small change K merges, setting the switch and its constant together.
+- Switch-on order, held by `test/unit/club-pages-switch.test.ts` so a change out of order cannot merge: `clubEmailHidden` with `CLUB_EMAIL_HIDDEN` (The own Phase 0 switch, Q14), then `clubKeepers`, then `regionEvents`, then `newClubs` with `newLook` already on. Each is one small change K merges, setting the switch and its constant together.
 - Why `clubEmailHidden` is first: the editor tells keepers the email for messages is never shown, and today's club page and today's club answer print it until that switch is on. `newClubs` needs it too, since today's club answer stays live (criterion 8).
 - Why `newClubs` needs `newLook`: `CLUB_PAGES_ON` follows `newClubs` alone, so without the new look the server would redirect, write the new page into today's HTML, serve the sitemap, open the forms and empty today's officers list while the browser drew today's pages. The case is dropped only if K picks choice 7 (b).
 - `regionEvents` does not need `standingDirectors` or `CREATION_ROLES_ON`: the representative's fee refusal holds in both states (step 16).
@@ -190,9 +190,9 @@ Built only once K has answered choice 6. If K defers it, these four steps move a
 
 | Number | Name | Holds | Kind | Step |
 |---|---|---|---|---|
-| 0065 | `club_regions` | Appendix C's regions, by club id, only where blank | Data on live rows; K's yes | 3 |
+| 0065 | `club_regions` | Appendix C's regions, by club id, only where blank | Data on live rows; the yes | 3 |
 | 0066 | `club_pages` | Fifteen nullable or defaulted columns on `clubs` with the slug index; `club_slug_history`, `club_places`, `club_reports` (with one added column, `escalated_at`), `club_rep_requests` | Additive | 4 |
-| 0067 | `club_pages_seed` | Slugs, six old-address rows, 18 statements, seven About texts, first places, the told month; with K's yes, two clubs' doubled apostrophes in today's text | Data on live rows, empty fields only | 5 |
+| 0067 | `club_pages_seed` | Slugs, six old-address rows, 18 statements, seven About texts, first places, the told month; with the yes, two clubs' doubled apostrophes in today's text | Data on live rows, empty fields only | 5 |
 | 0068 | `automation_runs` | The timed runs' record, as the brief's WS08 section writes it | Additive | 13 |
 | 0069 | `club_event_approval` | Four columns on `tournaments` | Additive | 16 |
 | 0070 | `rate_limits` | The table as the brief's WS07 section writes it | Additive | 25 |
@@ -208,7 +208,7 @@ Not made: `zip_regions` and `club_distances` (choice 5). No table is rebuilt and
 5. Before the merge, one read-only count per question is asked of production by the hand that holds that right: how many clubs have a region, a stored pin, a description that differs from the seed, an id beyond the 25.
 6. K gets a check sheet of all 25 clubs as seeded, with the checkpoint.
 
-Two things in S can be met with every switch off, and each needs K's yes: the regions (choice 1) and the two apostrophes (choice 4). One more comes in W and is K's choice 8: a club's slug typed after `/clubs/` finds today's page instead of "Club not found". Nothing else a person can meet ships with the switches off: the stand-in suggest route exists only with `newClubs` on, and 0069's columns reach no public answer.
+Two things in S can be met with every switch off, and each needs the yes: the regions (choice 1) and the two apostrophes (choice 4). One more comes in W and is the choice 8: a club's slug typed after `/clubs/` finds today's page instead of "Club not found". Nothing else a person can meet ships with the switches off: the stand-in suggest route exists only with `newClubs` on, and 0069's columns reach no public answer.
 
 ## 6. What WS09 builds early under other workstreams' names, and what it leaves out until they land
 
@@ -266,7 +266,7 @@ Recommended first, each with its reason. K may answer "all recommended" or give 
    - (c) K sets each club's region by hand and the file is dropped, with the same three effects for each club K sets.
    - Look at: the brief's Appendix C; today's clubs page and admin club page. Heart of Worship is in South Central Louisiana in Appendix C while its pin sits near Bunkie.
 2. **Two more switches for the staff side.**
-   - (a) Recommended: `clubKeepers` and `regionEvents`, so the editor and My region can be on in production while the public pages are being built, and showing a page never widens who may create an event. With it, K's own switch that hides a club's email on today's club page (`clubEmailHidden`, Q14) goes on first: the editor tells keepers the email is never shown, and today's page prints it until that switch is on, so a test refuses the staff switch without it.
+   - (a) Recommended: `clubKeepers` and `regionEvents`, so the editor and My region can be on in production while the public pages are being built, and showing a page never widens who may create an event. With it, the own switch that hides a club's email on today's club page (`clubEmailHidden`, Q14) goes on first: the editor tells keepers the email is never shown, and today's page prints it until that switch is on, so a test refuses the staff switch without it.
    - (b) The brief's one switch. No keeper can do real work, and the board sees pictures only, until the whole workstream is done.
    - Look at: section 4; today's club page with its email line.
 3. **What today's club pages show while only the staff switch is on.**
@@ -298,18 +298,18 @@ Recommended first, each with its reason. K may answer "all recommended" or give 
    - Look at: step 23.
 
 9. **The preview's picture bucket** (added Friday, November 13, 2026, after the mail stream's answer). The brief has WS09 bind pictures on previews to a bucket of their own, `lca-club-logos-preview`, so a picture saved on a preview never reaches the live one. Once bound, every preview, the newsletter's included, shows no logo, post picture or officer photo unless the new bucket is first filled with a copy of today's pictures.
-   - (a) Recommended: bind it when photos are built (step 36, checkpoint Z), with a copy of today's pictures made first, by K's hands or on K's go. Nothing before step 36 needs it, a preview cannot be signed into so nothing is uploaded there meanwhile, and previews keep looking like the site through the mail work's busy weeks.
+   - (a) Recommended: bind it when photos are built (step 36, checkpoint Z), with a copy of today's pictures made first, by the hands or on the go. Nothing before step 36 needs it, a preview cannot be signed into so nothing is uploaded there meanwhile, and previews keep looking like the site through the mail work's busy weeks.
    - (b) Bind it in step 2, with the copy made first. Previews are safe sooner; K makes the bucket and the copy next week.
    - (c) Bind it in step 2 with no copy. Previews show no pictures until some are uploaded there.
    - Look at: any preview's home page and Board page, which show today's pictures.
 
-Lines in commits and pull requests about how the text was made are not a choice: K's standing rule 1 and the handoff's git rule already say none, and every step follows them.
+Lines in commits and pull requests about how the text was made are not a choice: The standing rule 1 and the handoff's git rule already say none, and every step follows them.
 
-**Taken as the brief assumes unless K says otherwise.** Each is safe to build on, because it sits behind a switch or changes nothing today. K's copy points here.
+**Taken as the brief assumes unless K says otherwise.** Each is safe to build on, because it sits behind a switch or changes nothing today. The copy points here.
 - P2.13: no Copy link control on the directory. P2.14: the home page's this-week strip stays off. P2.15: Appendix C's regions as they stand. P2.16: an open seat's clubs fall to LCA admins. P2.41: the representative's name is shown on each listing.
 - P2.18: players are not tied to clubs; the removals take effect only with `newClubs`, and the parts in held files wait for the mail stream.
 - Q2: a club's rep keeps today's rule for the club's own events. Q36: Reply through LCA is built, with the visitor's address sealed.
-- Q14: `clubEmailHidden` is K's own switch, and it must be on before `clubKeepers` and before `newClubs` (choice 2). It is the one default that changes a page visitors see today, on the day K turns it on.
+- Q14: `clubEmailHidden` is the own switch, and it must be on before `clubKeepers` and before `newClubs` (choice 2). It is the one default that changes a page visitors see today, on the day K turns it on.
 - The three shared pieces are built early, as the handoff says.
 - The region's representative, or an LCA admin, may name a plain member as a club's rep. That hands the member the club rep's rights: the club's page, its events and their fees. The representative is asked no second factor (many have none). Anyone who already holds another role goes to the LCA admins.
 - The thin directory card is one link, with "Suggest an update" as plain words on it; the form opens from the club's page.
@@ -319,11 +319,11 @@ Lines in commits and pull requests about how the text was made are not a choice:
 - A club's own words are shown as typed; only the seed and the site's own words follow the writing rules.
 - An admin's club edit asks no second factor, as today; Approve and publish does.
 - No Follow button and no Add to calendar until their bases exist. Work-H-2's extra fields, Change history and Set the crop are not built.
-- The new clubs page's strip reads "{N} clubs · 7 regions", as the board draws it, without "300+ members"; the figure stays on the home page, where K's standing rule 4 keeps it.
+- The new clubs page's strip reads "{N} clubs · 7 regions", as the board draws it, without "300+ members"; the figure stays on the home page, where the standing rule 4 keeps it.
 - Today's club pages' two contrast follow-ups (the map's loading note and the Upcoming badge) are not mended in today's look; they end when the new pages replace those pages.
 - The public pages go on after checkpoint Z.
 
-## 10. What K must do with K's own hands, and when
+## 10. What K must do with hand, and when
 
 | What | When |
 |---|---|
@@ -342,7 +342,7 @@ Lines in commits and pull requests about how the text was made are not a choice:
 
 ## 11. The risks
 
-1. **The seed meets rows nobody has read.** Empty fields only, typed values, a rehearsal, the counts and K's sheet. The worst case is a club left bare for K to fill.
+1. **The seed meets rows nobody has read.** Empty fields only, typed values, a rehearsal, the counts and the sheet. The worst case is a club left bare for K to fill.
 2. **Regions open three things at once**: labels and filtering on today's public clubs page, editing for seat holders, and, unless held back, the roster with members' emails. Named in choice 1, whose recommended option holds the roster back. The unmatched seat leaves the Baton Rouge clubs to the admins until K maps it.
 3. **A column leaks.** Step 1's allow-list and its test come before any column; the new page's answer has a strict contract of its own.
 4. **The 301s are hard to take back.** By choice 8 (a) today's page finds a slug in both switch states; the lookup order keeps a club whose id is its slug from being sent to itself; the switch-on is K's.
@@ -350,7 +350,7 @@ Lines in commits and pull requests about how the text was made are not a choice:
 6. **The mirror can drift** if the staff switch goes on, off and on again. The editor shows a one-line note on a field that differs.
 7. **Two streams, one set of pinned counts and one snapshot chain.** Switches, pending contracts, handler files, migration files. The second to merge brings `main` in and re-counts; about an hour a checkpoint, inside the ½ day.
 8. **The worker's two lines wait on the mail stream.** The admin's button covers both. If the word never comes, both stay manual, and the record says so.
-9. **The widest change of who may do what** is checkpoint V. It sits behind its own constant, every cell is refused while it is unset, the fee refusal does not lean on any other switch, and Q1 and Q15 are put to K first. Naming a club's rep (step 31) is the second: it hands a plain member the club rep's rights, fees included, on a representative's word with no second factor, and is on K's list of defaults.
+9. **The widest change of who may do what** is checkpoint V. It sits behind its own constant, every cell is refused while it is unset, the fee refusal does not lean on any other switch, and Q1 and Q15 are put to K first. Naming a club's rep (step 31) is the second: it hands a plain member the club rep's rights, fees included, on a representative's word with no second factor, and is on the list of defaults.
 10. **Shared pieces inherited by three workstreams.** Small shapes, each signature written in the record; each owner may still widen them.
 11. **`members.role` holds one role.** A director, an officer or another club's rep cannot be named a club's rep by a representative; the request goes to the admins with the reason and nothing changes.
 12. **Boards with gaps.** No phone frames for My region, the editor or the forms; no drawn state for a sent, failed or limited form. Each step makes a plain one-column layout, writes the undrawn state in words, and shows it in the checkpoint's pictures. The boards' sample content looks real; tests and pictures use made up content only.
@@ -384,7 +384,7 @@ Lines in commits and pull requests about how the text was made are not a choice:
 17. The switches go on in an order a test holds, and Q14's switch comes before the staff switch.
 18. The first place's pin is seeded from today's map list, where the brief names the stored columns, which no migration fills (choice 4).
 19. By choice 1 (a), a region's representative gets no roster or officer's email on today's admin club page.
-20. The numbers start at 0065 where the brief's rule 0.2 says to continue after the highest file; the gap is K's decision 58 in `STREAMS.md`. The generator gains a number option.
+20. The numbers start at 0065 where the brief's rule 0.2 says to continue after the highest file; the gap is decision 58 in `STREAMS.md`. The generator gains a number option.
 21. The limit's bucket is a keyed hash that refuses without the secret. The relay falls to the next keeper when the club's address is refused.
 22. The timed check is due on the first Monday only, runs after the mail phases, and writes no row when idle; the no-login link checks the seat when used. WS09 does not wrap the mail stream's send-later phase.
 23. A representative's fee refusal is decided by the event's club and holds whether `CREATION_ROLES_ON` is set or not; the brief leans on D24's list, which the code reads only with that switch on. The four approval columns are manager-only in the public tournament answers.
@@ -397,28 +397,28 @@ On the fee list the plan does not differ from the brief: the brief's line 2126 l
 
 **From the handoff:**
 1. 38 steps, not about 33: the three shared pieces, the guard work and the two held single-line steps add more than the left-out items remove.
-2. The staff half is ready about Thursday, December 3, 2026, not Friday, November 27, 2026. It starts with five ground steps, and the build waits for K's first answers.
+2. The staff half is ready about Thursday, December 3, 2026, not Friday, November 27, 2026. It starts with five ground steps, and the build waits for the first answers.
 3. Suggestions and rep requests, and so My region's to-do rows, arrive with the public forms in checkpoint X. A to-do list nothing can fill would be an empty block on the pages K shows the board.
 4. Photos sit in the last checkpoint. The five basics need none.
-5. The whole workstream merges about Monday, January 4, 2027 (range to Friday, January 15, 2027), where the handoff's roadmap gives Tuesday, November 24 to Tuesday, December 22, 2026, with Thursday, December 10, 2026 at the centre. The reasons are item 1's five more steps, the wait for K's first answers, the mail stream's fence days, and the holidays around K's last looks.
+5. The whole workstream merges about Monday, January 4, 2027 (range to Friday, January 15, 2027), where the handoff's roadmap gives Tuesday, November 24 to Tuesday, December 22, 2026, with Thursday, December 10, 2026 at the centre. The reasons are item 1's five more steps, the wait for the first answers, the mail stream's fence days, and the holidays around the last looks.
 
 ## 13. What was not chosen, and why
 
-- **Starting with the editor in the first checkpoint** (the staff-first outline). Its first migration would have gone out with the editor around it. The ground is read alone first: K's look at checkpoint S is a sheet of data, not a page, and the two risky files merge with nothing else to look at. Cost: the editor is about two days later.
+- **Starting with the editor in the first checkpoint** (the staff-first outline). Its first migration would have gone out with the editor around it. The ground is read alone first: The look at checkpoint S is a sheet of data, not a page, and the two risky files merge with nothing else to look at. Cost: the editor is about two days later.
 - **Building the page's read and bare page before the editor** (the risk-first outline), so the editor's page preview is drawn once. Not chosen: the search result, the share card and the card preview carry the editor until the page exists, and the page preview is added in step 21 as an addition, not a redo. The editor is what K needs first.
 - **Representatives' club events as an optional checkpoint after the public release** (risk first). Not chosen as the default, because it is the one representative's workflow that can be shown live in December with no public page on, and its own switch keeps it dark. It stays movable: choice 6 (b) puts it after Y with no rework.
-- **Photos, Reply through LCA and the P2.18 removals as optional extras** (risk first). Not chosen: each is a criterion of the brief, so each is a planned step, placed late. Reply through LCA sits beside the relay, because without it a representative who answers shows their own address, against K's words on trust with volunteers.
+- **Photos, Reply through LCA and the P2.18 removals as optional extras** (risk first). Not chosen: each is a criterion of the brief, so each is a planned step, placed late. Reply through LCA sits beside the relay, because without it a representative who answers shows their own address, against the words on trust with volunteers.
 - **A fourth switch for the directory alone** (risk first), so club pages could go public about a week before the new directory. Not chosen: one more pair to keep, and one more state of the public site to test (new pages reached from today's directory), for a few days' gain.
-- **All three shared pieces in the first checkpoint** (risk first). Not chosen: each is built at its first user, so its shape is proved by a real caller and K's keys are asked for when they are needed.
+- **All three shared pieces in the first checkpoint** (risk first). Not chosen: each is built at its first user, so its shape is proved by a real caller and the keys are asked for when they are needed.
 - **The directory before the club page** (staff first). Not chosen: the club page is what the editor edits, what a search engine reads and where the 301s land; every directory card links to it.
 - **A `zip_regions` table filled by a migration** (risk first, and the brief). Not chosen: about 500 rows of public data pushed into production by a migration, then copied again for the browser. One built-in list read by both does the same work.
 - **Filling About from today's description for all 25 clubs** (staff first). Not chosen: for 18 clubs the description is the meeting line itself, so the page would say it twice. The brief's rule stands: About is seeded for the seven with no line.
 - **Slugs worked out from names in SQL** (staff first). Not chosen: typed values per club id cannot surprise on rows nobody has read.
 - **Regions numbered after the schema file** (staff first). Not chosen: the brief ships regions first, and either file can be dropped without moving the other.
 - **Waiting for WS06, WS07 and WS08** to build the shared pieces. Not chosen: the monthly check and every form would move months out.
-- **Road miles now.** Not chosen: a provider key, a cost, a phase in the held worker and unread terms, for a figure that straight-line miles give well enough in most of the state. It stays K's to add (choice 5).
+- **Road miles now.** Not chosen: a provider key, a cost, a phase in the held worker and unread terms, for a figure that straight-line miles give well enough in most of the state. It stays the to add (choice 5).
 - **Renaming the page route to `[slug]`** (the brief). Not chosen: two names for one address part cannot sit side by side, logo addresses need the id, and two tests pin today's names.
-- **Making `regionEvents` wait for `standingDirectors`**, so the fee list alone would refuse a representative's fee. Not chosen: K's own items hold that switch off for an unknown time, and a refusal that depends on another switch is a refusal waiting to be forgotten. The rule is written to hold in both states.
+- **Making `regionEvents` wait for `standingDirectors`**, so the fee list alone would refuse a representative's fee. Not chosen: The own items hold that switch off for an unknown time, and a refusal that depends on another switch is a refusal waiting to be forgotten. The rule is written to hold in both states.
 - **Leaving the club page's read open to everyone under the staff switch**, so a keeper's preview needs no sign-in check. Not chosen: it would publish unreleased pages, with volunteers' names on them, the day K turns the staff switch on.
 - **Checkpoint S merging before the mail stream's checkpoint P.** Not chosen: the second to merge regenerates a snapshot and re-pins five sets of counts, and that work belongs with the newer stream, not on the mail stream's fence days.
 
@@ -439,6 +439,6 @@ Two reviews tried to break the first version of this plan. Every finding was che
 11. **Slugs.** A new club's slug cannot clash; a changed slug cannot take another club's address; a club whose id is its slug is never redirected to itself (steps 4, 6, 20, 23).
 12. **A lagging migration run** breaks nothing, and no merge is finished until the run is green (section 2).
 13. **The page's read under the staff switch** goes to that club's keepers only (step 20).
-14. **Smaller points:** the rate limit's keyed hash and its refusal with no secret; the relay's fallback; the no-login link's seat check; the due rule's Monday; rows with no club; the privacy words; the stand-in route gated; the preview bucket a hard precondition; choice 4's look; choice 6's fourth option; the dropped commit-lines choice, replaced by the slug choice; the defaults pointed to from K's copy; the whole workstream's date against the roadmap; six more deviations and one phantom deviation removed.
+14. **Smaller points:** the rate limit's keyed hash and its refusal with no secret; the relay's fallback; the no-login link's seat check; the due rule's Monday; rows with no club; the privacy words; the stand-in route gated; the preview bucket a hard precondition; choice 4's look; choice 6's fourth option; the dropped commit-lines choice, replaced by the slug choice; the defaults pointed to from the copy; the whole workstream's date against the roadmap; six more deviations and one phantom deviation removed.
 
 Not taken as the reviewer wrote it, each with the reason: Contact was not added to step 23's server-written words, because no Contact section exists until step 26, which writes its heading and line with the form and tests them, still before any switch-on. The fee refusal was not tied to `CREATION_ROLES_ON` being on (one reviewer's second option), for the reason in section 13.

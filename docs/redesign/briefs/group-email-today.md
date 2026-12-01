@@ -42,7 +42,7 @@ In one line: Group email today sends only two things, the LCA newsletter (to act
   * LCA admin: newsletter, Specific people, entrants (any event).
   * President (`lca_observer`): the same.
   * Media manager: newsletter only. Comment auth.ts:241 to :244: "the media manager ... reaches only WS16's own endpoints and never today's typed-in addresses or hand-picked members; the newsletter's test goes to their own account's address alone."
-  * LCA officer: none, unless they hold the Media manager seat (K's decision 52).
+  * LCA officer: none, unless they hold the Media manager seat (Decision 52).
   * Club representative (`club_rep`): only the entrants of their club's events (`canManageTournament`, functions/utils/admin/permissions.ts:64 to :73). Refused by both Group email guards.
   * Regional representative: only entrants of club events in their region, while `REGION_EVENTS_ON` (permissions.ts:88 to :89); refused by both Group email guards.
   * A club keeper (any of the above who keeps a listing): no member mail of their own.
@@ -110,16 +110,16 @@ In one line: Group email today sends only two things, the LCA newsletter (to act
 Both: the same audience count (CountCard reads `getNewsletter`), the same list footer, the same guard (`requireListMailer`) for the newsletter parts.
 The plan said the plain tab's writing box would become a link with mailPage on (docs/redesign/ws16-p2-plan.md:242: "its writing box becomes one link"). **The code does not do this**: AdminEmailPage.tsx never reads `mailPage` and has no link to `/admin/newsletter`; the only links to it are in Navbar.tsx:112.
 
-## 4. What the notes and K's decisions say
+## 4. What the notes and decisions say
 
-Decisions are numbered in docs/redesign/ws16-k-decisions.md; D and Q items are in the record's WS16 section.
+Decisions are numbered in docs/redesign/ws16-decisions.md; D and Q items are in the record's WS16 section.
 
 ### Who may email whom
 * Decision 13: "representatives' and clubs' own sending comes in part two, because who is on a club's list has to be decided first (the brief's D17 has players not associated with clubs)."
 * Decision 14 and 17: the media manager may do "the newsletter and Group email, the site's News posts and the announcement banner, and nothing else" (17).
 * Decision 36 (2): "for now LCA admins, the president and the media manager may send on behalf of a club"; (1) "a club's tournament send-out goes to LCA's tournament email list, sent on behalf of the club, so a club reaches every member who gets tournament email"; (4) "step 11's list is named \"LCA tournament email\"".
 * Decision 52 (1): "an LCA officer who holds the Media manager seat may send the newsletter: the seat is what counts, whatever the person's role".
-* Decision 56 (3): "one writer at a time, and one letter: everyone who may send the newsletter sees and edits the same open letter, a scheduled one included, and while a letter is scheduled or sending no second one can be started or scheduled, so two copies cannot go out". K's words: "make sure that everyone with access to the newsletter can see and edit the actively shceduled one so we dont have multiple copiies going out".
+* Decision 56 (3): "one writer at a time, and one letter: everyone who may send the newsletter sees and edits the same open letter, a scheduled one included, and while a letter is scheduled or sending no second one can be started or scheduled, so two copies cannot go out". The words: "make sure that everyone with access to the newsletter can see and edit the actively shceduled one so we dont have multiple copiies going out".
 * Q43 (REDESIGN_STATUS.md, WS16): Specific people is "not theirs [the media manager's], since it reads members' records beyond what sending needs ... (assumed, K to confirm)".
 * AC11: "officers, plain members, club reps, an admin or media manager without a second factor and a former seat holder are refused".
 * docs/redesign/ws16-p2-plan.md:107 "D3, clubs' and representatives' own sending: with WS09." and :100 "The club group and the senders page come with clubs' sending in WS09."
@@ -139,7 +139,7 @@ Decisions are numbered in docs/redesign/ws16-k-decisions.md; D and Q items are i
 * Decision 28 is cited for it in docs/redesign/ws16-plan-notes.md:229 ("it goes to accounts with an active membership (decision 28)").
 
 ### Partner events
-* I found no decision, note or code that uses the words "partner event" or "partner events" in the files I searched (ws16-k-decisions.md, ws16-plan-notes.md, ws16-p2-plan.md, ws16-brief-section.md, ws09-plan.md, REDESIGN_STATUS.md WS09 and WS16 sections, src, functions). See "open".
+* I found no decision, note or code that uses the words "partner event" or "partner events" in the files I searched (ws16-decisions.md, ws16-plan-notes.md, ws16-p2-plan.md, ws16-brief-section.md, ws09-plan.md, REDESIGN_STATUS.md WS09 and WS16 sections, src, functions). See "open".
 * The nearest: decision 34, K: "we should also create template trouanment registration send outs that my president can see to solve the problem of helping clubs advertise their tournamnets." Decision 35, K: "we should also look at how we can select which email handle to use for the send (like selecting which club it is being sent on behalf of) making sure this is selected when using a club oriented template etc." Decision 24: "we wont have tournaments hosted in site yet so will be mannually linking kingregistration tournaments".
 
 ### Senders

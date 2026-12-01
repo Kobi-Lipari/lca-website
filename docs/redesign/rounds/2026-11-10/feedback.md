@@ -1,4 +1,4 @@
-# K's words on the newsletter
+# the words on the newsletter
 
 Verbatim, with the day each was written.
 
@@ -52,7 +52,7 @@ On tournament send-outs and the sender:
 
 we should also create template trouanment registration send outs that my president can see to solve the problem of helping clubs advertise their tournamnets. we should also look at how we can select which email handle to use for the send (like selecting which club it is being sent on behalf of) making sure this is selected when using a club oriented template etc.
 
-On Wednesday, November 11, 2026 (UTC), K's choices:
+On Wednesday, November 11, 2026 (UTC), the choices:
 
 all recommended, except 3 which is b (because there is no audit for a, if they gave us their email they bought a  lca membership at some point anyway)
 
@@ -62,7 +62,7 @@ for the emailer choices, lets go with option 4 for the page, but make sure the s
 
 On the example words:
 
-change the top of the example newsletter to not address the running of the championship as to presume to know these things, it may freak him out as it is not correct. just make a very generic end of year celebration and outlook thing. please replace all info with clearly faux info (because alot of these results did happen but this uses the wrong names etc). [K's last sentence, on how the examples must not look to the president, is left out of this copy.]
+change the top of the example newsletter to not address the running of the championship as to presume to know these things, it may freak him out as it is not correct. just make a very generic end of year celebration and outlook thing. please replace all info with clearly faux info (because alot of these results did happen but this uses the wrong names etc). [the last sentence, on how the examples must not look to the president, is left out of this copy.]
 
 On the explaining words on the page:
 
@@ -72,31 +72,31 @@ i like your recommended for 1
 
 ## Wednesday, November 11, 2026, about 4:50 PM UTC: the page picture, and pictures for a phone
 
-K's words: "looking at the LCA newslett picture you made to show the pres, I thing we can be more efficient with space if we put the \"Start with template or past...\" thing at the bottom with those other buttons (be sure they can start from blank too), and then put the make bigger button that was next to it somewhere else too. Also, I believe he will be reviewing this on phone so lets split each of the news email things examples (both styles) into their own images to opmiize for his visibility."
+The words: "looking at the LCA newslett picture you made to show the pres, I thing we can be more efficient with space if we put the \"Start with template or past...\" thing at the bottom with those other buttons (be sure they can start from blank too), and then put the make bigger button that was next to it somewhere else too. Also, I believe he will be reviewing this on phone so lets split each of the news email things examples (both styles) into their own images to opmiize for his visibility."
 
 ## Wednesday, November 11, 2026, about 5:20 PM UTC: the send-out's registration box
 
-K's words: "on the sample tournamnet registration thing, the registration is open text is a little too small and the if button doesnt work text is too big (flip their visual demand to be seen) and be sure to have the registration is open thing on the navy band one too"
+The words: "on the sample tournamnet registration thing, the registration is open text is a little too small and the if button doesnt work text is too big (flip their visual demand to be seen) and be sure to have the registration is open thing on the navy band one too"
 
 ## Wednesday, November 11, 2026, about 5:45 PM UTC: the page's bottom button
 
-K's words: "in the the page things, change the bottom buttom to have its text larger and have it jiggle a little bit when first  opening so it draws attemntion so they dont get lost. change the text to be simpler and more understandable: Pick template to Start from (or soemthing or the sort, what is there now is too wordy and ocndusing)."
+The words: "in the the page things, change the bottom buttom to have its text larger and have it jiggle a little bit when first  opening so it draws attemntion so they dont get lost. change the text to be simpler and more understandable: Pick template to Start from (or soemthing or the sort, what is there now is too wordy and ocndusing)."
 
 Asked whether the jiggle runs only while the letter is still empty (recommended) or every time the page opens, K answered at about 6:00 PM UTC: "agreed, 1".
 
 ## Wednesday, November 11, 2026, about 8:25 PM UTC: the top of the page, three options
 
-K's words: "on the page thing, the \"1 write it\" thing takes up space unneccsaraily where it is and maybe the 1 should be placed where they pick a tempklate to make the flow consistnet. also, the from and subject boxes seem to take up unneessarily wide horizontal space. maybe the more options or something of the sort can be put there on the right. lets get 3 options with these kinds of things taken into mind for me to pick from so we try out more so we make this the best experience it can be for our admins and reps etc."
+The words: "on the page thing, the \"1 write it\" thing takes up space unneccsaraily where it is and maybe the 1 should be placed where they pick a tempklate to make the flow consistnet. also, the from and subject boxes seem to take up unneessarily wide horizontal space. maybe the more options or something of the sort can be put there on the right. lets get 3 options with these kinds of things taken into mind for me to pick from so we try out more so we make this the best experience it can be for our admins and reps etc."
 
 ## Wednesday, November 11, 2026, about 9:20 PM UTC: the three options at a real desktop size
 
-K's words: "show me those three page options but with a picture that precisly mimicks how each would appear in a normal desktop view (resolution, zoom, etc)"
+The words: "show me those three page options but with a picture that precisly mimicks how each would appear in a normal desktop view (resolution, zoom, etc)"
 
-## Wednesday, November 11, 2026, about 10:05 PM UTC: K's pick for the top of the page
+## Wednesday, November 11, 2026, about 10:05 PM UTC: The pick for the top of the page
 
 K first asked "what does the more options button do?" and then picked: "lets do option A but move the more options button else where , like maybe a non prominent spot on the bottom and respace the boittom (i see there is a big gap between 1 and 2)."
 
-## Thursday, November 12, 2026, about 1:00 AM UTC: K's notes on the bar at the foot of the page
+## Thursday, November 12, 2026, about 1:00 AM UTC: The notes on the bar at the foot of the page
 
 "on the newsletter page, the more options thing is too small and might not even be seeen how you have it lets hedge. also, the 1, 2, 3 number things seem a little too small and the buttons at the bottom seem a little too close with too much unsured space on the left"
 

@@ -6,7 +6,7 @@ Root for every path below: `<scratchpad>/main-wt` (main). Files from V are marke
 
 ## 0. What is built, and on what
 
-- **K's choices.** The brief assumes K picks 1a and 2a (K1). Under 1a, the delete checks first, refuses in plain words before it removes anything, and removes everything in one all-or-nothing batch. Under 2a, it refuses and says why, instead of deleting anyway and blanking the name.
+- **The choices.** The brief assumes K picks 1a and 2a (K1). Under 1a, the delete checks first, refuses in plain words before it removes anything, and removes everything in one all-or-nothing batch. Under 2a, it refuses and says why, instead of deleting anyway and blanking the name.
 - **The fault on main.** In `functions/api/admin/members/[id].ts`, `onRequestDelete` (line 20) makes 12 writes one at a time (lines 35-47 and 55). Then it runs one batch (67-75), which ends with the member's delete.
   - Eleven references are never cleared, and the nightly US Chess rating reading alone is one of them.
   - So for most members with history, a foreign key refuses the batch. The handler throws a 500, and the page shows "Request failed (500)".
@@ -353,7 +353,7 @@ So change existing cases in place, keep every touched file's case count, and put
 11. **L11. P's three references** are added by whichever of P and this change merges second.
 12. **L12. V's review lines 420-424:** tighten them to the new shape, or leave them.
 
-## 9. K's choices
+## 9. The choices
 
 1. **K1. 1a and 2a.** Q8 (`REDESIGN_SPEC.md:3435`) is still "assumed, K to confirm".
 2. **K2. Holds.** Games and the activity log's own lines hold either way. For the rest (all recommended as shown):
@@ -370,7 +370,7 @@ So change existing cases in place, keep every touched file's case count, and put
 6. **K6. Group email rows already sent to them:** they go, as today (recommended), or they are kept with the link cleared.
 7. **K7. Your own account:** refused in words (recommended).
 8. **K8. The words** in sections 2 and 3.
-9. **K9. Ship with no switch:** only LCA admins meet this. Brief 0.2 asks for K's yes before the merge (Q34), as with pull requests 128 and 129.
+9. **K9. Ship with no switch:** only LCA admins meet this. Brief 0.2 asks for the yes before the merge (Q34), as with pull requests 128 and 129.
 10. **K10. Anonymising (2b)** stays out unless K asks for it later.
 - Reminder: until this ships, no member with history should be deleted from Admin (docs `HANDOFF.md:141`).
 

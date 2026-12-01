@@ -2,7 +2,7 @@
 
 Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026, for the mail stream's new lead, by the outgoing lead, from a read of the decisions, the plans and the code on `main` (`f5fb7a5`). A second reader then checked its facts against the code and a third tried to break the design; what they found is folded in. Check each fact against the code all the same: plans written before the page was built name files that have since moved.
 
-K's words on Monday, November 30, 2026: "the first thing I want it to prioritize is the scheduling stuff for the newsletter and the full scope of it replacing the group email or however we intend to handle the club reps sending ads for the clubs   Whether this is merging them or not."
+The words on Monday, November 30, 2026: "the first thing I want it to prioritize is the scheduling stuff for the newsletter and the full scope of it replacing the group email or however we intend to handle the club reps sending ads for the clubs   Whether this is merging them or not."
 
 Part 1 is decided and waits only on small choices. Part 2 is a real choice of K's, open since Tuesday, November 24, 2026. Part 3 is the list to put to K. Part 4 is the order of work.
 
@@ -92,7 +92,7 @@ The rules are numbered so a brief can name them. Rules marked (T) came from the 
 26. A phase in the five-minute run, before the sweep, so the sweep in the same run starts the sending: up to 300 in the first run, the rest five minutes later. A cheap read first; `recordRun` is called only when a letter is due, so a run with nothing due writes no row (agreed with the clubs stream on Sunday, November 15, 2026). Because of that, a line in `EXPECTED_INTERVAL_DAYS` cannot tell a worker that died from a quiet month; settle with the clubs stream whether the job gets a line at all. `STREAMS.md` gives the worker's folder to this stream.
 27. Tests to keep by name: two phases at one version make one campaign; a person's Send racing the phase makes one campaign; cleaning a sent body again returns it unchanged (the cleaner already refuses a letter a second pass would change, `letterClean.ts` 57).
 
-**The words on the page.** K's rule for buttons: short, plain, and never making a person think something happens that does not. Say exactly what will happen on the button that does it, for example "Schedule for Monday, December 7 at 9:00 AM". No "we", nothing about how the page is built. The Help for it follows K's Help rule.
+**The words on the page.** The rule for buttons: short, plain, and never making a person think something happens that does not. Say exactly what will happen on the button that does it, for example "Schedule for Monday, December 7 at 9:00 AM". No "we", nothing about how the page is built. The Help for it follows K's Help rule.
 
 **After it is live.** No merge and no worker deploy from 30 minutes before a scheduled time until that send is complete. Before any merge, one read-only look at production for a scheduled time and for a campaign still sending (times and counts only). Tell the clubs stream the same rule. The lead watches the first timed send.
 
@@ -135,11 +135,11 @@ No club representative and no regional representative can send to members. No cl
 ### 2.3 What is open
 
 - **Does the page replace Group email?** K on Tuesday, November 24, 2026 (decision 78): "it may be a good idea to introduce other capabilities to the page to offer the other clubs its use for their advertisements and have tmeplates for that. it could maybe entirely replace the group email page." Five questions were put (`briefs/clubs-on-the-newsletter-page-options.md`). K answered three and asked the difference between two forms of the first; it was explained and never answered (decision 79, choice 4.1).
-- **Two of K's answers on a club's own list pull apart.** Decision 79, 4.3 a: a club's list is the people who choose to follow the club. WS09 decision 19, four days later: "we should rework this to simply make sure the clubs wanting to send out sign ups to be able to use a list (copy and past, using excel, etc. some of this may be already covered, but you know, covering bases) they have of possible people interested since we are no longer associating members with single clubs, etc".
+- **Two of the answers on a club's own list pull apart.** Decision 79, 4.3 a: a club's list is the people who choose to follow the club. WS09 decision 19, four days later: "we should rework this to simply make sure the clubs wanting to send out sign ups to be able to use a list (copy and past, using excel, etc. some of this may be already covered, but you know, covering bases) they have of possible people interested since we are no longer associating members with single clubs, etc".
 - **The From box.** K noticed it cannot be changed; three forms were offered and K did not choose. It settles itself with the first choice below: a From choice appears when a second sender exists.
 - **Who approves a club's or a representative's send,** and whether a club may send anything that is not a tournament. Not asked yet.
 - **Paid or sponsor ads in any email.** No rule exists, and decision 23 leans against them. Ask K before one is ever sent.
-- **Facts not on record:** whether the clubs subdomain was ever set up at Amazon (`ws16-k-checklist.md`, section 11, item 7; a public DNS lookup of its DKIM records answers this without asking); Amazon's real daily ceiling; whether LCA holds its own 501(c)(3) letter, which decides the reply mailbox (`ws16-address-map.md` 63 to 78).
+- **Facts not on record:** whether the clubs subdomain was ever set up at Amazon (`ws16-setup-checklist.md`, section 11, item 7; a public DNS lookup of its DKIM records answers this without asking); Amazon's real daily ceiling; whether LCA holds its own 501(c)(3) letter, which decides the reply mailbox (`ws16-address-map.md` 63 to 78).
 
 ### 2.4 The shape recommended: one page for every mailing to a list, reached in stages
 
@@ -148,7 +148,7 @@ The trap today is two ways to send the same newsletter. The thing worth keeping 
 - **Stage 1, now:** sending later on the Newsletter page (Part 1).
 - **Stage 2, clubs' tournament ads:** the page learns a second kind of mailing. At the start the person picks what is being sent: the LCA newsletter, or a tournament announcement for a club. The second goes on LCA tournament email from "LCA Tournaments", names the club, and cannot be sent until a club is chosen. It has its own open letter, history, starters ("Club tournament announcement", in the navy look of decision 46) and schedule, apart from the newsletter's. Replies go to LCA's mailbox and the page says so. LCA's senders send it (decision 36). A partner event links to the organizer's site and shows no Register button. This takes the place of the old plan's step 11, which would have brought "Groups of members" back inside Group email.
 - **Stage 3, Group email slims:** its plain newsletter tab goes once the page has "Stop sending" and the history of sends with their counts. The hidden "Groups of members" door on the server is closed, with tests. "Specific people", the test to any address and the Amazon test stay where they are until the admin home (WS08) gives them a new place. The Media manager seat's holder lands on the Newsletter page.
-- **Stage 4, club representatives sending directly,** with the clubs stream: first a button on an event a representative manages, "Ask LCA to announce this", which hands LCA's senders a ready draft made from the event's facts; then, once the volume is seen, a representative's own send for that representative's club with a cap for each tournament; then a club's own list on the clubs subdomain, which needs K's steps at Amazon, each club's reply mailbox on record, the senders page of decision 37, and a mend to deleting a club that owns a list (`mail_lists.club_id` has no delete action).
+- **Stage 4, club representatives sending directly,** with the clubs stream: first a button on an event a representative manages, "Ask LCA to announce this", which hands LCA's senders a ready draft made from the event's facts; then, once the volume is seen, a representative's own send for that representative's club with a cap for each tournament; then a club's own list on the clubs subdomain, which needs the steps at Amazon, each club's reply mailbox on record, the senders page of decision 37, and a mend to deleting a club that owns a list (`mail_lists.club_id` has no delete action).
 
 Why stages: a representative's ad can go out within weeks without giving about 25 clubs' people the power to mail every member; LCA keeps one voice, its sending name and its daily room; and nothing built is thrown away when clubs get their own lists.
 
@@ -156,7 +156,7 @@ Why stages: a representative's ad can go out within weeks without giving about 2
 
 ### 2.5 What replacing Group email whole would take
 
-Each of these needs a new home first: "Stop sending"; "Specific people"; a test to any address and the Amazon test that K's setup checklist uses; the history of every send; the count with the numbers left out; the Media manager seat's holder's landing page; and the hidden "Groups of members" door closed. About six steps more than the staged shape, and it crosses the admin home that WS08 plans (`STREAMS.md` 28: neither stream rebuilds Admin's frame before it).
+Each of these needs a new home first: "Stop sending"; "Specific people"; a test to any address and the Amazon test that the setup checklist uses; the history of every send; the count with the numbers left out; the Media manager seat's holder's landing page; and the hidden "Groups of members" door closed. About six steps more than the staged shape, and it crosses the admin home that WS08 plans (`STREAMS.md` 28: neither stream rebuilds Admin's frame before it).
 
 ## Part 3. The choices to put to K
 
@@ -170,8 +170,8 @@ Number them, the recommended one first with its reason, in few words. K may answ
    1. Recommended: LCA's senders send it for the club from a "Club tournament announcement" starter, to everyone who gets LCA tournament email, as K decided on Wednesday, November 11, 2026; and a representative gets a button on the event, "Ask LCA to announce this". Representatives sending directly comes next. Reason: ads go out soon, and nobody new can mail every member yet.
    2. Representatives send it directly from the start: one announcement and one reminder for each tournament, with no review by LCA.
    3. No club ads until clubs have their own lists.
-3. **A club's own list, when it comes.** K's two answers differ (2.3).
-   1. Recommended: both. People who choose to follow the club, plus a list the club brings, pasted or from a spreadsheet; each address the club brings is asked once to confirm before it gets any ad. Reason: K's newer word is kept, and LCA's sending name is safe from people who never asked.
+3. **A club's own list, when it comes.** The two answers differ (2.3).
+   1. Recommended: both. People who choose to follow the club, plus a list the club brings, pasted or from a spreadsheet; each address the club brings is asked once to confirm before it gets any ad. Reason: The newer word is kept, and LCA's sending name is safe from people who never asked.
    2. Only a list the club brings, with no confirming.
    3. Only people who choose to follow the club.
 4. **A scheduled letter and the people added to it.**
@@ -194,5 +194,5 @@ And three facts to ask for: the date of December's board meeting (K wants the bo
 1. Read, check the facts above against the code, and put Part 3 to K.
 2. While K answers, begin sending later with what no choice touches: the pure functions and their tests (the instant and its read-back, the suggested date, the normaliser and "nobody changed it"). The stored fields, the schedule endpoint and the worker's phase wait for choices 4 to 6. This is the full lane.
 3. The count card on one row (decision 87) is a short job on the same page files the scheduling page part will touch (`CountCard.tsx`, `FootBar.tsx`). Do it in the small lane before the page part, and tell K plainly that it goes in between and why.
-4. The engine side, the page part, pictures of the real page for K, the full check, the draft pull request, K's word, the merge, the three probes, and a watch on the first timed send.
+4. The engine side, the page part, pictures of the real page for K, the full check, the draft pull request, the go-ahead, the merge, the three probes, and a watch on the first timed send.
 5. Part 2's planning with the clubs stream starts as soon as K answers choices 1 to 3, alongside step 4; the first timed send does not hold it. Tell that stream the handler count and any migration number before either moves; its two held lines for the monthly check, in the worker's file, come as its own small pull request, on a clear day, never while a letter is due.

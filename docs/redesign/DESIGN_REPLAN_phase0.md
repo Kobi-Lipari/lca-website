@@ -1,7 +1,7 @@
 # Phase 0 design replan: look scopes, navigation, homepage and search
 
 **For:** K (owner) and the engineer building Phase 0 (WS01 → WS02 → WS03)
-**Status:** draft for K's approval. Nothing here is built yet.
+**Status:** draft for the approval. Nothing here is built yet.
 **Date:** October 8, 2026
 **Companion:** `REDESIGN_SPEC.md` v1.1. Section 5 of this document holds the exact text that replaces parts of the brief once K approves. Everything else in the brief stands, including section 0.1 (standing rules) and decisions D1–D10.
 
@@ -135,7 +135,7 @@ Keep it, scoped to `/scholastic/*` only (today a single `/scholastic` route; lat
 
 #### Broadcast Night
 
-Exactly as the brief has it: `data-theme="live"` on pairings, standings, My board, hall TV and the event page while a round is live, plus the Night toggle and the homepage hero's live mode. One addition is decided under Q2: the header event strip takes the live colour tokens while a round is live (Geist stays; Barlow never loads outside the live routes). The homepage live hero (Q4, rung 1) does the same: live colour tokens on the hero container, no font import, so the live font chunk never appears in the `/` network log. One change made in WS01: the Broadcast tile's live-dot pulse is infinite and gated only by `prefers-reduced-motion`, which conflicts with WCAG 2.2.2 and K's no-auto-motion rule. The dot is static; the word "Live" carries the meaning. Section 6 records this as decided.
+Exactly as the brief has it: `data-theme="live"` on pairings, standings, My board, hall TV and the event page while a round is live, plus the Night toggle and the homepage hero's live mode. One addition is decided under Q2: the header event strip takes the live colour tokens while a round is live (Geist stays; Barlow never loads outside the live routes). The homepage live hero (Q4, rung 1) does the same: live colour tokens on the hero container, no font import, so the live font chunk never appears in the `/` network log. One change made in WS01: the Broadcast tile's live-dot pulse is infinite and gated only by `prefers-reduced-motion`, which conflicts with WCAG 2.2.2 and the no-auto-motion rule. The dot is static; the word "Live" carries the meaning. Section 6 records this as decided.
 
 #### Why
 
@@ -209,7 +209,7 @@ Unit tests cover midnight, DST, multi-day events, `end_date` NULL, a last round 
 
 **Look.**
 - Before the event, during check-in, through a Phase 0 event day and after the final: a light gold tint `#fbf7e9` with navy text and a 1px `#866a1e` bottom rule, 52px tall. It scrolls away with the page.
-- While a round is live (pairings posted, in progress, between rounds): `data-theme="live"` tokens (`#0e1526` ground, `#f3f5f9` ink) with a 2px gold top rule to separate it from the navy bar, and a "Live · Round 3" tag in `#ff4757` with dark `#070b14` text. Type stays Geist; Barlow never loads here. In these states only, the strip is sticky with the bar (44px when the bar condenses). This is K's "distinct theme to show that stuff is live", and it reconciles two judging panels: the look panel kept Broadcast off the strip, the header panel put it on; tokens-only, round-states-only honours both the scope rule (no new fonts, no new surfaces) and K's note 1.
+- While a round is live (pairings posted, in progress, between rounds): `data-theme="live"` tokens (`#0e1526` ground, `#f3f5f9` ink) with a 2px gold top rule to separate it from the navy bar, and a "Live · Round 3" tag in `#ff4757` with dark `#070b14` text. Type stays Geist; Barlow never loads here. In these states only, the strip is sticky with the bar (44px when the bar condenses). This is K's "distinct theme to show that stuff is live", and it reconciles two judging panels: the look panel kept Broadcast off the strip, the header panel put it on; tokens-only, round-states-only honours both the scope rule (no new fonts, no new surfaces) and the note 1.
 
 **One line, left to right:** status tag in words · event name (a link) · the viewer's sentence · primary button · secondary links · a 44×44 Hide button. Times are absolute ("starts 7:00 PM"). There is no ticking countdown; nothing auto-updates visibly. Round-state lines carry "Updated 6:41 PM" from `round_publications.published_at`.
 
@@ -266,7 +266,7 @@ WS02: rewrite `Navbar.tsx` around `nav.ts`; new `SearchTrigger.tsx`, `AboutMenu.
 - TDs and admins unable to hide the strip: fails WCAG 2.2.2.
 - A Facebook icon in the bar at 1280px: eats width where AC1 is already tight; the About row and footer keep every link.
 - Dropping the condensed header: contradicts D1's rook-mark swap and gives up a cheap 2.4.11 mitigation.
-- Excluding admins from event week: contradicts K's note.
+- Excluding admins from event week: contradicts the note.
 
 ---
 
@@ -327,7 +327,7 @@ DOM order on every width: the app bar (or header) first, then a "Skip to content
 - Player: "Round 3 pairings are posted · 6:41 PM" / "You're on board 6 with White against Priya Shah. Round 3 starts at 7:00 PM." [Open my board] [Dismiss]. Opening pairings also dismisses it.
 - Guardian: one sentence per child, plus a first-time link "New to tournament days? What to expect".
 - TD: "Round 3 pairings are posted · 30 boards · 0 of 30 results in" [Enter results]; later "All Round 3 results are in" / "Pair Round 4 when you're ready. It's set for Sun 9:30 AM." [Open TD console].
-- Admin: the TD banner with [Open TD console] and "Check what players see". K named admins among the people who should see the pop-ups, so admins get them; two judges would have given admins the bar only, but with three to six events a year and a Dismiss button the cost is small and K's words are explicit.
+- Admin: the TD banner with [Open TD console] and "Check what players see". K named admins among the people who should see the pop-ups, so admins get them; two judges would have given admins the bar only, but with three to six events a year and a Dismiss button the cost is small and the words are explicit.
 - Dismiss ("Dismiss: Round 3 pairings") stores the state key. Nothing runs on a timer. The banner is a live region itself, so the dock's status node stays silent when a banner is inserted and speaks only when the banner is held back (the "New" tag case).
 
 Partner events never get the bar or the banner. Both read the same `/api/me/event-mode` hook and `eventModeCopy.ts` as the desktop strip, under the same flags (`eventStrip`, `eventStripLive`). No phone-only event flags.
@@ -473,7 +473,7 @@ Keep the brief's **`GET /api/search?q=`** (public, 2–64 characters; normalisat
 
 #### Why
 
-- The evidence for a visible search box (NN/g, cited on H4) supports a real box where browsing starts, which is the homepage; H4's own trade-off note doubts a full box in every header for a 40-page site. So the header carries a compact, consistent trigger and the homepage carries the box. Both of K's readings hold.
+- The evidence for a visible search box (NN/g, cited on H4) supports a real box where browsing starts, which is the homepage; H4's own trade-off note doubts a full box in every header for a 40-page site. So the header carries a compact, consistent trigger and the homepage carries the box. Both of the readings hold.
 - One component means one keyboard model, one result format and one test suite.
 - Keeping the brief's endpoint avoids a recorded deviation and a second ranking engine; two judges kept it, one preferred a client index, and the difference at this size is small.
 
@@ -862,7 +862,7 @@ Only questions that change what gets built. Each has a recommended default in bo
 18. On phones the event bar appears from check-in on day 1, not during event week (desktop shows the strip from 6 days out); the week is a card at the top of My LCA and on Home instead; **default: yes.**
 
 **Decided here (no action needed from K)**
-- The Broadcast tile's pulsing live dot is static, with the word "Live" carrying the meaning: K's no-auto-motion rule and WCAG 2.2.2 settle it.
+- The Broadcast tile's pulsing live dot is static, with the word "Live" carrying the meaning: The no-auto-motion rule and WCAG 2.2.2 settle it.
 - The first phone tab reads "Tournaments", not M2's "Events": WCAG 3.2.4 and the single `nav.ts` settle it.
 - Children's full names appear in the results hero and the Champions band: D3 already allows names in results.
 - The role-gated "Your tools" search group (Workspace, Admin tickets, Admin members as page links) is included: it breaks no rule and costs a few lines.

@@ -1,8 +1,8 @@
-# K's picks of Monday, October 19, 2026
+# the picks of Monday, October 19, 2026
 
-The record of K's picks among the option boards on canvas pages 8, 9 and 13 to 16, and of K's answers to the eight questions that followed them. K picked on pages 8, 9 and 13 on Thu, Oct 15, 2026, and on pages 14, 15 and 16 on Mon, Oct 19, 2026. The answers came later on Mon, Oct 19, 2026. Section 7 of `../../DESIGN_REPLAN_phase2.md` holds the full record, with K's words beside each decision.
+The record of the picks among the option boards on canvas pages 8, 9 and 13 to 16, and of the answers to the eight questions that followed them. K picked on pages 8, 9 and 13 on Thu, Oct 15, 2026, and on pages 14, 15 and 16 on Mon, Oct 19, 2026. The answers came later on Mon, Oct 19, 2026. Section 7 of `../../DESIGN_REPLAN_phase2.md` holds the full record, with the words beside each decision.
 
-- `feedback.md`: K's picks and answers, verbatim.
+- `feedback.md`: The picks and answers, verbatim.
 
 The boards named here are in `../../canvas/boards`, and the canvas layout is `../../canvas/canvas.json`.
 
@@ -10,7 +10,7 @@ The boards named here are in `../../canvas/boards`, and the canvas layout is `..
 
 **Page 8 · Clubs directory.** `Clubs-H` and `Clubs-H-2` (round 3, one list, always whole). This answers the replan's question 11.
 
-**Page 9 · Club page.** `Club-G` and `Club-G-2` (round 3, the club's own one-page site), which answers question 17. Most blocks on a club's page will sit empty until its club rep fills them in, so the page has to look finished with only the basics, and K offered to enter those. Read with Club-G's author line (the club's own rep keeps the page) and with the fee rule below, K's words keep the club rep: question 18's plan to retire `club_rep` does not go ahead, and question 20 is answered for the page (a club keeps a named rep who keeps it).
+**Page 9 · Club page.** `Club-G` and `Club-G-2` (round 3, the club's own one-page site), which answers question 17. Most blocks on a club's page will sit empty until its club rep fills them in, so the page has to look finished with only the basics, and K offered to enter those. Read with Club-G's author line (the club's own rep keeps the page) and with the fee rule below, the words keep the club rep: question 18's plan to retire `club_rep` does not go ahead, and question 20 is answered for the page (a club keeps a named rep who keeps it).
 
 **Page 13 · Membership & giving.** `Member-E` and `Member-E-2` (benefits first), with Member-F's "What your dues do" section in place of Member-E's "What your dues fund". K did not name `Give-A`, the plain Give page.
 
@@ -43,7 +43,7 @@ K asked what "it matches how news lists" meant: Scan-N grouped games by month, n
 
 `Clubs-H` and `Clubs-H-2`; `Club-G` and `Club-G-2`; `Account-I`, `Account-L`, `Account-N`, `Account-P`, `Account-R` and `Account-S`, each with its part 2; `Work-E`, `Work-H` and `Work-J`, each with its part 2; `Scan-G` and `Scan-K`.
 
-## Redrawn to K's words, and why
+## Redrawn to the words, and why
 
 - Club-G in its bare state, with only the basics and every optional block left out rather than shown empty: K expects most blocks to go unused for a while and wants the page to look good regardless.
 - Member-E with Member-F's "What your dues do" section: K prefers F's section to E's.
@@ -57,7 +57,7 @@ K asked what "it matches how news lists" meant: Scan-N grouped games by month, n
 - Scan-O with games outside tournaments: those games must show well too.
 - Scan-Q with scanning optional: scanning a scoresheet is never required, and a game can be verified several ways.
 
-Until a redraw is on the canvas, the board it grows from, read with K's change as written here, is the reference.
+Until a redraw is on the canvas, the board it grows from, read with the change as written here, is the reference.
 
 ## Working assumptions K confirmed
 
@@ -72,12 +72,12 @@ K, later on Mon, Oct 19, 2026: "everything else is fine as assumed". These were 
 
 ## Who may create a tournament
 
-K's phases, as K wrote them on Mon, Oct 19, 2026:
-- **Now:** a standing director role for the community's trusted directors, who may always create their tournaments here, to test the site and spread its use; the president, who may always create tournaments and may assign a single-event director to a tournament the president drafted; and the admins, who can already create tournaments and whom K's answer to question 4 names beside the president.
+The phases, as K wrote them on Mon, Oct 19, 2026:
+- **Now:** a standing director role for the community's trusted directors, who may always create their tournaments here, to test the site and spread its use; the president, who may always create tournaments and may assign a single-event director to a tournament the president drafted; and the admins, who can already create tournaments and whom the answer to question 4 names beside the president.
 - **Later:** regional representatives create tournaments for their region's clubs and appoint one-event directors.
 - **Last:** every member may create a tournament. It is never listed on the public tournament pages, since a volunteer organization has no fast way to watch them, which keeps out spam. It has every other function and is shared by link.
 
-K's answers to question 4, each in place of the default the question offered:
+The answers to question 4, each in place of the default the question offered:
 - A standing director's event is listed as soon as it is published. A notification goes to the LCA admins to review it after the fact, and nothing is ever held.
 - The president, the admins and the regional representatives draft tournaments and assign one-event directors. No other officer does.
 - For now only LCA admins, club reps, the president and standing directors may set an entry fee above $0. Anyone else who tries is told in plain words that LCA must first set up an account for them inside LCA's own Stripe account (a connected account, through Stripe Connect), so their money is kept apart from LCA's and reaches them. Standing directors may set fees, and are told the same thing about reaching their money.
@@ -86,13 +86,13 @@ K's answers to question 4, each in place of the default the question offered:
 ## Still open, with their defaults
 
 Silence keeps the default.
-- **When the regional representatives start.** K's phases put them later; K's answer to question 4 names them beside the president and the admins. Default: from WS09's My region in Phase 3, where the replan already has the representative create a club's event (P2.19); until then the people in the first phase create tournaments.
+- **When the regional representatives start.** The phases put them later; the answer to question 4 names them beside the president and the admins. Default: from WS09's My region in Phase 3, where the replan already has the representative create a club's event (P2.19); until then the people in the first phase create tournaments.
 - **Whose affiliate an unlisted event's rating report carries.** Today the director enters the affiliate ID and the Chief TD's US Chess ID on the event's report card, and only affiliate-authorized certified TDs can submit at US Chess. Default: the director's own affiliate, as today; LCA's affiliate ID only on events LCA lists.
 - **How a standing director reaches fees before a connected account exists.** Every online payment on the site goes into LCA's own Stripe account today. Default: the fees are paid into LCA's account and LCA passes them on to the director, who is told so before setting a fee.
-- **Whether a club rep also creates the club's events.** K's fee rule lets club reps charge, K's phases do not give them tournament creation, and Account-S-2 draws both ways. Default: none assumed; WS09 is Phase 3, so nothing being built now waits.
-- **Give-A, the plain Give page.** Not named. Default: `Give-A` as drawn, the plain Give page drawn after K's note of Tue, Oct 13, 2026 that giving should be there as an option.
+- **Whether a club rep also creates the club's events.** The fee rule lets club reps charge, the phases do not give them tournament creation, and Account-S-2 draws both ways. Default: none assumed; WS09 is Phase 3, so nothing being built now waits.
+- **Give-A, the plain Give page.** Not named. Default: `Give-A` as drawn, the plain Give page drawn after the note of Tue, Oct 13, 2026 that giving should be there as an option.
 
-## Later on Mon, Oct 19: the two boards, in K's words
+## Later on Mon, Oct 19: the two boards, in the words
 
 K looked at Account-Final-Hub and Club-Final-Bare and took the defaults on the affiliate stamp (LCA's number only on listed events and on events run by standing directors, the president, admins and representatives), on a standing director's fees waiting in LCA's account until a connected account exists, and on the regional representative approving a named-rep request with admins as the backstop.
 
@@ -100,7 +100,7 @@ On the club page's contact: "contact emails are to never be shared, this is how 
 
 Reading: a contact email is never shown. The form sends to the club's own email when the club has given one, otherwise to the regional representative, whose copy says the club has no connected email yet. The messages are relayed, not stored the way support tickets are. The bare club boards are approved as drawn.
 
-## Tue, Oct 20: member-created tournaments, in K's words
+## Tue, Oct 20: member-created tournaments, in the words
 
 "Also, I think I like the idea of opening up the tournament creation to all the normal people too with the idea of not allowing any of our TD IDs on the rating sheet so we are not charged, etc. And the distribution by link instead of having to check for fradulence on the public tournament pages, etc. Anything else to check or talk through in this aspect? But, I would still like to do a bunch of testing, so this public access to tournament creation, etc should be a switch i can turn on and off as an lca admin."
 

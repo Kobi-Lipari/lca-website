@@ -1,4 +1,4 @@
-# K's picks, Mon, Oct 19, 2026 (verbatim)
+# the picks, Mon, Oct 19, 2026 (verbatim)
 
 ## Pages 8, 9 and 13 (Thu, Oct 15)
 
@@ -18,20 +18,20 @@ TD console (Agreed, E). My region (I prefer H, and H's clubs own page screen, if
 
 Getting in (Agreed, E, but make sure they are logged into their account first, but I prefer the look of D's states). Reading job (Agreed, G, we should save api cost where it is smart to do so, and a live feed of the read is unneccary). Review (I Iike H best, but is there a way we can use flat chess piece symbols that resemble the default board settings of something like chess.com for the board image on the rigth instead of just being letters). Fixing (Agreed, K). Save (I really like all the screens on this and I don't see much of a difference besides the technical idea of how its saved piravately immediately. So, yes I like the idea of it saving immediately, also, I really love the visuals in L showing the ability to link you game to the tournament game you are playing! that is an awesome idea, we should make sure this works well, seeing if they are or were in a game recently, but ensure they are able to select any tournament they have been in or are in and any one of those games to connect it to (not just if there is a live one). this will give a even greater functionality to the site and the results page with even more cool stuff like viewing these actual games. I also, love the sahare and eexport section and overall everything on L, besides the public save option, i am not sure what that would do, i dont think we should allow anyone to click on someones proofile and see their games, or a joined game list. i think the link it to the tournament thing is good enough for that public aspect and i like how we encourage but dont force that., and i dont see much conflict with this and the screens on M, it seems like a bunch of conditional screens that we would need anyway, but if there is conflict, prefer L, and let me know if I need to decide on any conflicts if importtatn). My games (I prefer, O, its easier to read and understand for the user, but we should make sure their games not connected to tournaments are displayed well too. And i dont know what you mean by it matches how news lists.) Kit (I prefer Q since scanning game notation should be optional, I like how Q allows for multiple ways of game verification, etc. the games should be saved in their My games section by default, with the check mark available to uncheck it if they want. ). Kit (I prefer S, but like previously noted, I do not like the lettered pieces on the images for the chess piece visuals, but rather the traditional stuff like from chess.com and the like, etc.).
 
-## Reading notes (not K's words)
+## Reading notes (not the words)
 
 - The first "Kit (I prefer Q ...)" is the part "Into the tournament": Scan-Q is the crosstable-at-the-table option. The second "Kit (I prefer S)" is the printed kit: Scan-S.
 - Decided as drawn, no redraw: Clubs-H and H-2; Club-G and G-2; Account-I, L, N, P, R, S; Work-E, H, J; Scan-G, K.
-- Redrawn to K's words: Club-G bare state; Member-E with F's dues section; the hybrid hub; Account-D on mobile with Today collapsed when empty; Today H with its empty state; Work-L without the jump list; Scan-E with D's states; Scan-H with real piece glyphs; Scan-L with M's auto-save and no Public; Scan-O with non-tournament games; Scan-Q with scanning optional; Scan-S with real piece glyphs.
+- Redrawn to the words: Club-G bare state; Member-E with F's dues section; the hybrid hub; Account-D on mobile with Today collapsed when empty; Today H with its empty state; Work-L without the jump list; Scan-E with D's states; Scan-H with real piece glyphs; Scan-L with M's auto-save and no Public; Scan-O with non-tournament games; Scan-Q with scanning optional; Scan-S with real piece glyphs.
 - Working assumptions until K confirms: the left rail appears only when the person holds a volunteer section (directing, region, board, admin, lookup); You-only and You+Family stay one page. Under the rail each entry opens the full room as its page. Empty Today collapses to one line and the page opens on You with the card. Piece glyphs come from an open-licensed set (cburnett, as lichess draws), never chess.com's own art.
 
-## K's answers to the eight questions (Mon, Oct 19, later the same day, verbatim)
+## the answers to the eight questions (Mon, Oct 19, later the same day, verbatim)
 
 4. as soon as they publish, but send a notification to the LCA Admin to review after the fact just in case, but no holds. president, admins, and regions reps. For stripe, we will not allow anyone but LCA admin, club reps, and the president (and the astanding directors too, but let them know the below distinction about accessing funds, etc) to set prices above 0 for now, when other people attempt to, we need to notify them in a way they can understand that we need to setup a stripe profile insdie of our stripe profile (I forget what this is called) so that there is a proper separation and they can access their funds). Rating reports available for everyone, i see no reason to restrict this, convince me if otherwise.
 
 everything else is fine as assumed
 
-### Reading notes (not K's words)
+### Reading notes (not the words)
 
 - Questions 1, 2, 3, 5, 6, 7 and 8 are confirmed as assumed: the rail appears only with a volunteer section; under the rail each entry opens the full room as its page; empty Today is one line and the page opens on You; open-licensed piece glyphs; auto-save under L's finish card with the photo kept 30 days beside the game; the director's table scan lands in both players' My games as private; unlinked games get their own group on My games.
 - Question 4: standing directors' events are listed the moment they are published, with a notification to the LCA admins to review afterwards and never a hold. The president, the admins and the regional representatives may draft tournaments and assign a one-event director. Entry fees above $0 may be set only by LCA admins, club reps, the president and standing directors; a standing director is told how funds are held and reached. Anyone else who tries to set a price above $0 is told, in plain words, that a connected account inside LCA's own Stripe account (Stripe Connect) must be set up first so their money stays separate and reaches them. Rating reports are available for every event; K asks to be convinced if not.
@@ -40,21 +40,21 @@ everything else is fine as assumed
 
 on 3, which page of it, i dont know where to look. default answer for everything else.
 
-### Reading notes (not K's words)
+### Reading notes (not the words)
 - Decided by default: the affiliate stamp (LCA's number only on listed events and on events run by standing directors, the president, admins and representatives); a standing director's fees wait in LCA's account until a connected account exists; the regional representative approves a "named rep" request with admins as the backstop. Question 3 (the bare club page's basics) is open until K finds it on the board.
 
 ## K on the club page contact flow (Mon, Oct 19, evening, verbatim)
 
 you have it right, contact emails are to never be shared, this is how we maintain trust with the volunteers. we always use our go between method. in that i mean the regional rep email that manages them. the club itself is free and encouraged to provide their own email for people to contact outside of the lca platform perview, which lessens our reps burden. so, the contact section should go to that email, and then a fall back of the regional rep. then in that email to the regional rep, notify them that they are being contacted because the club has no connected email as of yet. we just direct the emails to the clubs instead of recording them in house like we usually do, its their business, we just make sure that connection exists. everything else looks good.
 
-### Reading notes (not K's words)
+### Reading notes (not the words)
 - Question 3 is decided and the bare club boards are approved as drawn. A contact email is never shown. The club page's contact form sends to the club's own email when the club has given one, and otherwise to the regional representative, whose copy says the club has no connected email yet. These messages are relayed, not stored in LCA's database the way support tickets are. The club is encouraged to give an email of its own, which lightens the representative's load.
 
 ## K on member-created tournaments (Tue, Oct 20, verbatim)
 
 Also, I think I like the idea of opening up the tournament creation to all the normal people too with the idea of not allowing any of our TD IDs on the rating sheet so we are not charged, etc. And the distribution by link instead of having to check for fradulence on the public tournament pages, etc. Anything else to check or talk through in this aspect? But, I would still like to do a bunch of testing, so this public access to tournament creation, etc should be a switch i can turn on and off as an lca admin.
 
-## K's answers on member-created tournaments (Tue, Oct 20, verbatim)
+## the answers on member-created tournaments (Tue, Oct 20, verbatim)
 
 Who? Any active LCA member. Make this how the scanner works too, only active LCA memberships.
 

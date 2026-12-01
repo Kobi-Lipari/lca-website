@@ -80,7 +80,7 @@ Already on record:
 - Commit 9c97175 (Fri, Sep 4, 2026): "Make deleting a member actually delete them". It also says: "Delete reset the member rather than removing them, and left an orphaned login behind every time."
 - MAIN/REDESIGN_STATUS.md line 5630 calls it "a person whose account an LCA admin deletes at their request".
 - Brief REDESIGN_SPEC.md line 3435 (Q8): "Member delete is refused with a plain message for a member with games, as PR 102's change does, and nothing is anonymised (assumed, K to confirm)."
-- DOCS/docs/redesign/uschess-fix-brief.md line 50: "Deleting a member who has played games removes their registrations, then fails because games still refer to the member. The opponent is left with a loss and no opponent number. Make the delete all-or-nothing ... This is its own PR and needs K's choice between refusing and anonymising." Line 62 puts the same question to K.
+- DOCS/docs/redesign/uschess-fix-brief.md line 50: "Deleting a member who has played games removes their registrations, then fails because games still refer to the member. The opponent is left with a loss and no opponent number. Make the delete all-or-nothing ... This is its own PR and needs the choice between refusing and anonymising." Line 62 puts the same question to K.
 - DOCS/docs/redesign/brief-1.4-notes.md line 85 lists it under "Open questions for K" (line 76). HANDOFF.md lines 346 and 350 say the same, and line 76 says pull request 102 "cannot merge".
 - **The brief and the code disagree.** Q8 says the delete refuses "as PR 102's change does". Main has none of pull request 102. Its commits b84ba7d and 6444da9 (Sun, Oct 4, 2026) are only on origin/audit/integrity-and-tests and pull/102, and the history of [id].ts on main never contains them.
 
@@ -226,7 +226,7 @@ Already on record:
 - After success: "Pat Example's account was deleted." When `authDeleted` is false, it adds: "Their sign-in could not be removed, so they could sign in again and get a new, empty account. Remove the sign-in by hand in the sign-in service." This matters because functions/utils/admin/members.ts lines 14 to 39 recreates a member row at the next sign-in.
 
 **How each reference is treated**
-- **Holds** (refuse), subject to K's choices:
+- **Holds** (refuse), subject to the choices:
   - tournament_games, both colours.
   - payments.
   - registrations: all of them, or only in events that have started.
@@ -245,7 +245,7 @@ Already on record:
   - support_tickets.member_id: keep the ticket, or delete it as today (K decides).
 - **Goes with the member:**
   - uscf_rating_history, scan_usage, tournament_reminders, attendee reminder marks, club_check_marks, their rep requests, club_officers.
-  - Campaign rows not yet sent. Sent rows are K's call.
+  - Campaign rows not yet sent. Sent rows are the call.
   - The empty contact and the untried newsletter row, as today.
 - **Untouched:** mail_do_not_send, contacts holding a choice, a stop-all or a mark, and contact_messages.
 
@@ -291,7 +291,7 @@ Already on record:
 
 **How each reference is treated**
 - The members row stays under the same id, so no reference ever refuses. Every row and link stays: games, entries, payments, log lines as actor and as target, seat terms, director rows and authorship.
-- The row is blanked: full_name becomes "Former member" and email becomes '' (the column is NOT NULL). The US Chess ID is K's call. The rating fields, photo, club and membership are cleared, and the role is set to member.
+- The row is blanked: full_name becomes "Former member" and email becomes '' (the column is NOT NULL). The US Chess ID is the call. The rating fields, photo, club and membership are cleared, and the role is set to member.
 - Only what is theirs alone is deleted: rating history, scans, reminders, rep requests, officer rows, unsent campaign rows and the empty contact.
 - The mail tables are untouched.
 

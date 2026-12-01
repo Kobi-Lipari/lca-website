@@ -1,11 +1,11 @@
 # Handoff: the clubs stream (WS09, clubs as living listings)
 
-Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead who starts from this file alone (K's decision 89, moved to this stream by K in its own conversation). The mail stream's lead is the lead of the whole redesign; its sheet is `HANDOFF-mail.md`. The rules where the two streams meet are `STREAMS.md`. The earlier version of this file, a long day-by-day log from Saturday, November 14 to Thursday, November 26, 2026, is history: it is at commit `1ae1e7e` of this branch if a date or a reason is ever needed.
+Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead who starts from this file alone (Decision 89, moved to this stream by K in its own conversation). The mail stream's lead is the lead of the whole redesign; its sheet is `HANDOFF-mail.md`. The rules where the two streams meet are `STREAMS.md`. The earlier version of this file, a long day-by-day log from Saturday, November 14 to Thursday, November 26, 2026, is history: it is at commit `1ae1e7e` of this branch if a date or a reason is ever needed.
 
 **Read in this order.**
 1. This file, whole.
 2. `STREAMS.md` (28 lines): which files each stream holds, and the order of merges.
-3. `ws09-k-decisions.md`: decisions 12, 14, 16, and 18 to 20 at least; the others when a step touches them. Read by decision number; the lines are long.
+3. `ws09-decisions.md`: decisions 12, 14, 16, and 18 to 20 at least; the others when a step touches them. Read by decision number; the lines are long.
 4. In `HANDOFF-mail.md`, "How a change is made" and "Security, as it stands". They hold for this stream too, with the additions below.
 5. In `HANDOFF.md`, only "Standing rules" and "Security".
 6. In `REDESIGN_STATUS.md` on a branch, the WS09 section's blocks that a step touches, never the whole file (it is over 8,000 lines; find line numbers with grep and read by part).
@@ -14,22 +14,22 @@ Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead w
 
 - `main` is `f5fb7a5` and live. Read the open pull requests afresh before relying on any line here.
 - **Merged and live from this stream:** every step of the staff half (checkpoints S to V, the switches `clubKeepers`, `regionEvents` and `clubEmailHidden` on); the public event page (141); regions as the five regional seats' titles (144); Help as small question marks (146); checkpoint W, the new public club page, switched off (154, merged Saturday, November 28, 2026, 2:37 AM UTC); the question marks' words (151, merged 2:59 AM UTC the same night). Both were probed on the live site after their merge.
-- **Every step of the plan's 38 is built but club photos (step 36).** What is built and not merged waits in five draft pull requests, all switched off, each with K's word for its merge on record (decisions 18 to 20, "each checked again first, without asking again"):
+- **Every step of the plan's 38 is built but club photos (step 36).** What is built and not merged waits in five draft pull requests, all switched off, each with the go-ahead for its merge on record (decisions 18 to 20, "each checked again first, without asking again"):
 
 | # | What | Branch and head | State |
 |---|------|-----------------|-------|
-| 158 | Checkpoint X, the public forms (steps 25 to 31), with K's answer to its choice 5 built in (one Help button again on the Contact form and the reply page) | `redesign/ws09-clubs-x` at `7e3eaf7` | Holds main `1333919`. Full check green here on that tree; GitHub's checks green after one re-run. Main has moved since (`54c96cb`, `f5fb7a5`, the mail stream's newsletter changes): take main in, check again, merge. Its merge runs `migrations/0071_rate_limits.sql`. |
+| 158 | Checkpoint X, the public forms (steps 25 to 31), with the answer to its choice 5 built in (one Help button again on the Contact form and the reply page) | `redesign/ws09-clubs-x` at `7e3eaf7` | Holds main `1333919`. Full check green here on that tree; GitHub's checks green after one re-run. Main has moved since (`54c96cb`, `f5fb7a5`, the mail stream's newsletter changes): take main in, check again, merge. Its merge runs `migrations/0071_rate_limits.sql`. |
 | 159 | Checkpoint Y, the clubs directory (steps 32 to 35) | `redesign/ws09-clubs-y` at `6877d53` | Holds checkpoint X's head `7e3eaf7`, and one more commit: a test that now waits for the focus it checks (see "Traps"). Full check green here on that tree. Pushed Tuesday, December 1, 2026; GitHub's checks were running. |
-| 162 | Two dashes on today's live Clubs page replaced with plain words ("Sorted A to Z", "Check back soon. New clubs are added regularly.") | `redesign/clubs-page-dashes` at `c38c180` | Cut from `26b9f28`. GitHub's checks green. K's word: decision 20. |
-| 160 | Checkpoint Z: players not tied to clubs (step 37) and the close (step 38: the browser matrix, the record's close, K's note for the last switch) | `redesign/ws09-clubs-z` at `02c69ff` | Built on an older checkpoint Y (`c930b20`) and main `85f20ec`. Its step 37 must be reworked on K's answer (see "In hand", item 2). |
+| 162 | Two dashes on today's live Clubs page replaced with plain words ("Sorted A to Z", "Check back soon. New clubs are added regularly.") | `redesign/clubs-page-dashes` at `c38c180` | Cut from `26b9f28`. GitHub's checks green. The go-ahead: decision 20. |
+| 160 | Checkpoint Z: players not tied to clubs (step 37) and the close (step 38: the browser matrix, the record's close, the note for the last switch) | `redesign/ws09-clubs-z` at `02c69ff` | Built on an older checkpoint Y (`c930b20`) and main `85f20ec`. Its step 37 must be reworked on the answer (see "In hand", item 2). |
 | 161 | Tests remove the temporary folders they make (27 files under `test/unit` only; work the mail stream asked for) | `redesign/test-temp-folders` at `3750c00` | Cut from `85f20ec`. Joins main cleanly. |
 
 - **The order of merges, agreed with K:** 158, then 159, then 162, then 160, then 161. Each takes `main` in, is checked in full, and merges only when `main` has not moved since its check. 162 goes after 159 because 159 brings a stored copy of today's Clubs page that 162's two lines must change (see "In hand", item 1).
-- **The record on `main` is behind:** the WS09 Status line and checkpoint W's blocks still say 154 and 151 "wait for K's word". The next WS09 change to merge (158's taking main in) says both are merged, with dates and merge commits (`bc8d971`, `075e5a2`).
-- **The preview's own picture bucket exists:** `lca-club-logos-preview`, made on K's word of Friday, November 27, 2026. Nothing binds it yet; the binding rides with club photos.
+- **The record on `main` is behind:** the WS09 Status line and checkpoint W's blocks still say 154 and 151 "wait for the go-ahead". The next WS09 change to merge (158's taking main in) says both are merged, with dates and merge commits (`bc8d971`, `075e5a2`).
+- **The preview's own picture bucket exists:** `lca-club-logos-preview`, made on the go-ahead of Friday, November 27, 2026. Nothing binds it yet; the binding rides with club photos.
 - **Nothing is left only on the old lead's machine** but its working notes and scripts (machine paths, never needed). Three unfinished pieces are kept on safety branches, never merged: `safety/ws09-new-look-probe` (the new look's header probe, with what it found), `safety/ws09-help-join-rehearsal` and `safety/ws09-region-on-join` (two old rehearsals, both superseded by merges).
 
-## In hand, in K's order
+## In hand, in the order
 
 1. **The merges, one at a time, in the order above.** For each:
    - Join: `git merge --no-ff origin/main` into the branch, as the repository owner. Where the two sides meet in `REDESIGN_STATUS.md`, keep both sides; the Status line is one very long line, so join it clause by clause (a three-way join of the line split at "; " and ", " works).
@@ -40,19 +40,19 @@ Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead w
    - The full check on the joined tree, then push, then GitHub's checks, then the pull request's text brought up to date (the "Checks" figures, and that K gave the word on the date in decisions 18 to 20), ready for review, and the merge. The text of 158 is already up to date but for the figures.
    - After each merge: the three probes of the live site, "Apply database migrations" green for 158, and a note to the mail stream's lead with `main`'s new id (see "How a change is made").
    - Before 160 merges, the Status and PR lines in checkpoint Z's section and its own block still say it waits for its own pull request: it is 160. Mend them in the same commit as the rework.
-2. **The people who run a club stay** (decision 19, K's answers 3 b and 5 b on 160). Rework step 37 on checkpoint Z before 160 merges, or straight after it:
+2. **The people who run a club stay** (decision 19, the answers 3 b and 5 b on 160). Rework step 37 on checkpoint Z before 160 merges, or straight after it:
    - The roster of members still goes, as built: with `CLUB_PAGES_ON` set the admin club page has no roster, and the roster endpoint answers 410 in words.
    - The officers stay, renamed in what a person reads as "the people who run the club". They are kept by the club's keepers (an LCA admin, the club's rep, the region's representative), each chosen from members by name instead of from the roster, with a role in words. No migration unless K says otherwise: the officers table stays.
    - The new public club page shows their names and roles when a club has any, and never an email address. K: "b if they have any (none dont right now but it should be a feature we offer for more active clubs to manage it better".
    - The Workspace's club panel shows how many people run the club in place of the roster's and officers' counts. K: "b rework for the club managers to use it for the clubs people who are running the club instead of single members being associated with the club, etc".
-   - Files step 37 touched: `src/pages/AdminClubPage.tsx` (the "Roster & officers" tab), `functions/api/admin/clubs/[id]/roster.ts`, `officers.ts` and `officers/[officerId].ts` (410 with the switch set; the officers' two must answer again), `domain/contracts/clubs.ts` (`adminClubWithoutRosterResponseSchema`, `adminClubAnswerSchema`), `functions/api/clubs/[id].ts` (`officers: []`), `src/pages/WorkspacePage.tsx`. The pairing part (`generate-pairings.ts`, "players from the same club" leaves the keep-apart choice) stays as built. The record's step 37 block and K's switch-on note change with it, and 160's text with its choices.
+   - Files step 37 touched: `src/pages/AdminClubPage.tsx` (the "Roster & officers" tab), `functions/api/admin/clubs/[id]/roster.ts`, `officers.ts` and `officers/[officerId].ts` (410 with the switch set; the officers' two must answer again), `domain/contracts/clubs.ts` (`adminClubWithoutRosterResponseSchema`, `adminClubAnswerSchema`), `functions/api/clubs/[id].ts` (`officers: []`), `src/pages/WorkspacePage.tsx`. The pairing part (`generate-pairings.ts`, "players from the same club" leaves the keep-apart choice) stays as built. The record's step 37 block and the switch-on note change with it, and 160's text with its choices.
    - This touches members' data, so it takes the full lane (two reads), and pictures for K of the editor and the public page with made-up people.
 3. **Clubs close together on the map join into one circle** with a count that opens when pressed (159's choice 12, K: a). One small step on `main` after 159, before the directory goes on. Where: `src/areas/clubs/directoryPins.ts` (`spreadPlaced` moves touching marks apart today) and `src/areas/clubs/components/ClubDirectory.tsx`. Pictures for K. The small lane.
-4. **LCA Observers create tournaments** (decision 18, K: a): an Observer can create a tournament and manage the ones they created, as a step of its own from `main`. Read first: K's own one-line change (pull request 147, in `functions/utils/admin/permissions.ts`) and its revert (148), and how standing directors and the president create an event since WS08 step 3 (`functions/api/admin/tournaments.ts`). It touches sign-in and roles: the full lane, with K's word on the merge.
+4. **LCA Observers create tournaments** (decision 18, K: a): an Observer can create a tournament and manage the ones they created, as a step of its own from `main`. Read first: The own one-line change (pull request 147, in `functions/utils/admin/permissions.ts`) and its revert (148), and how standing directors and the president create an event since WS08 step 3 (`functions/api/admin/tournaments.ts`). It touches sign-in and roles: the full lane, with the go-ahead on the merge.
 5. **Club photos, the plan's step 36,** as a checkpoint of its own. Its migration takes 0074 or later: ask the mail stream's lead before taking a number. It binds `CLUB_LOGOS` to `lca-club-logos-preview` under `[env.preview]` in `wrangler.toml`, with its test; tell the mail stream before that merges, since every preview, the newsletter's included, then shows no logo, post picture or officer photo until one is uploaded there. The plan's step is in `ws09-plan.md` and `ws09-manifest.json` (slice 36).
 6. **Pictures for the people on the governance page** (decision 19, K: "4. a, a"): a box on each seat holder's own Profile page ("Your photo on the Board page"), shown only to people who hold a seat listed on the governance page; a new picture shows at once; LCA admins can still replace or remove it. Its own pull request from `main`, with pictures for K. What exists: `functions/api/admin/officer-photo.ts` (an admin's upload), `functions/api/officer-photos/[key].ts` (the public serve), `migrations/0048_officer_photos.sql`, `photoUrl` on board members in `functions/db/schema.ts` (near line 372); the pictures live in the `CLUB_LOGOS` bucket. The mail stream says nothing there is theirs; confirm `STREAMS.md` before touching the Profile page. It touches stored data and uploads: the full lane.
 7. **The daily worker's two held lines** (the monthly check's call, WS09 step 15, and the 14 days' call, step 29) as one small pull request. `workers/daily-emails/` is the mail stream's: say the step and the day to its lead first, never while a newsletter is sending or scheduled soon, and give the worker's dry-run upload before and after (88.37 KiB on `main`; the ceiling is 96 KiB, gzip 28 KiB). Until it lands the monthly check and the 14 days run only by an LCA admin's button.
-8. **The new look's four faults,** handed to this stream on Thursday, November 26, 2026 and taken up last by K's choice (decision 19, "3. a"). They are in files the mail stream holds (`src/components/layout/`), handed for these four items only:
+8. **The new look's four faults,** handed to this stream on Thursday, November 26, 2026 and taken up last by the choice (decision 19, "3. a"). They are in files the mail stream holds (`src/components/layout/`), handed for these four items only:
    - The dock swallows the first press (`src/components/layout/dockParts.ts`, `keyboardOpenNow` and `watchKeyboard`).
    - The footer's Appearance switch scrolls sideways at 320 pixels wide with text spacing on.
    - The header's Profile and Log out past the edge at a 24 pixel font, 1024 to 1100 wide. A probe on `main` at `85f20ec` found nothing past the edge at any width from 1024 to 1200, signed out, as a member and as an admin, in both builds (branch `safety/ws09-new-look-probe`, its log beside it). Check it again on today's `main` before building anything.
@@ -62,17 +62,17 @@ Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead w
 
 ## Before the last switch goes on
 
-`newClubs` (with `CLUB_PAGES_ON`) is the last switch of this stream. A test refuses it without `newLook`, and the new look goes live only after the first real newsletter (decision 69). K's note for the day is in the record's section "Checkpoint Z: WS09 steps 37 and 38, the close" on 160's branch: what must be true first, what it turns on at once, when, how, and how it comes back out. Added since that note was written:
+`newClubs` (with `CLUB_PAGES_ON`) is the last switch of this stream. A test refuses it without `newLook`, and the new look goes live only after the first real newsletter (decision 69). The note for the day is in the record's section "Checkpoint Z: WS09 steps 37 and 38, the close" on 160's branch: what must be true first, what it turns on at once, when, how, and how it comes back out. Added since that note was written:
 
 - Two Help sentences become untrue the day the pages go on, and stay right until then. My region's "Who sees the stamps": "Only My region shows when a club was checked. No public page does." (the new club page shows "Last checked" with its month and year). And the club editor's "Preview": it does not name the page's own preview, which the editor draws only with the pages on. Put new words to K as a numbered choice in the switch-on's own pull request. Proposed: "My region shows the day a club was checked. The club's page shows the month and year." and "How the club's page looks, and how the club looks in a search result, when its link is shared, and on its card in the club directory. It changes as you type."
-- The spam check's two values, `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY`, set by K's own hands in Cloudflare before the first public form goes on. `SIGNING_SECRET` was entered again on Saturday, November 28, 2026; a made-up club link answering 400 on the live site shows it is there.
+- The spam check's two values, `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY`, set by hand in Cloudflare before the first public form goes on. `SIGNING_SECRET` was entered again on Saturday, November 28, 2026; a made-up club link answering 400 on the live site shows it is there.
 - The mail stream's answer that tells a refused address from a busy service (item 3 of `HANDOFF-mail.md`'s list, a function beside `classify` in `functions/utils/mail/outcome.ts`): this stream's forms pass a message up to a representative when a club's address is refused, and today a few failures cannot be told apart.
 - Words a person reads in a failure: on the live domain Cloudflare replaces a 502's body with its own page. No clubs endpoint answers 502; the forms answer 503 when a message did not go and when the link key is missing. The mail stream's lead is finding out whether a 503's body is replaced too; if it is, mend this stream's the same way.
 - The members' club column and the "by club" audience in the mail stream's files (below), done or waived by K.
 
 ## Owed in the mail stream's files, for players not tied to clubs (from WS09 step 37)
 
-Nothing here is urgent, and each stays as today with the switches on or off until the mail work takes it. The clubs stream has read these files and changed none. K's answer to 160's choice 4 (decision 19) goes with them: in place of a "by club" audience, a club brings its own list of addresses, pasted or from a spreadsheet, for its sign-ups. It is the mail stream's to take up with K.
+Nothing here is urgent, and each stays as today with the switches on or off until the mail work takes it. The clubs stream has read these files and changed none. The answer to 160's choice 4 (decision 19) goes with them: in place of a "by club" audience, a club brings its own list of addresses, pasted or from a spreadsheet, for its sign-ups. It is the mail stream's to take up with K.
 
 - `functions/utils/admin/campaigns.ts`: the audience filter's `clubIds` and its `club_id IN` clause on members go, or are read only while `CLUB_PAGES_ON` is unset.
 - `src/pages/AdminEmailPage.tsx`: the club picker and "All clubs" go, and "by role, club, or membership status" reads "by role or membership status", with the club pages on.
@@ -108,20 +108,20 @@ Nothing here is urgent, and each stays as today with the switches on or off unti
 - The browser part of a full check can die whole with the local server's "Network connection lost": run that part once more on the unchanged tree, and say so.
 - Some cases fail only under a full run's load and pass alone (listed in `HANDOFF-mail.md`). Run the file alone three times before calling it a fault.
 - `wrangler pages deployment list`, Cloudflare's bot comments on pull requests and a local server's start-up table print an account value inside a dashboard address: never copy it anywhere.
-- On Tuesday, December 1, 2026, writing pull request 158's text through `gh api` from a cloud machine added a tool's footer line at its end, and a second write without it put it back. It breaks K's first rule. Until a way is found to write a text without it, write each pull request's text as few times as possible, read it back after each write, and ask K to delete the footer's two last lines in GitHub's own editor. 158's text has one now.
+- On Tuesday, December 1, 2026, writing pull request 158's text through `gh api` from a cloud machine added a tool's footer line at its end, and a second write without it put it back. It breaks the first rule. Until a way is found to write a text without it, write each pull request's text as few times as possible, read it back after each write, and ask K to delete the footer's two last lines in GitHub's own editor. 158's text has one now.
 
 ## Security, for this stream
 
-`HANDOFF-mail.md`'s list holds. In K's own words for this stream, with no exception:
+`HANDOFF-mail.md`'s list holds. In the words given for this stream, with no exception:
 
 - Never print, echo or write the value of any environment variable, the Cloudflare token and account values among them.
-- The production database, `lca-db`, is read-only from any session: SELECT only, one statement per command, never a migration and never a write. Planning needs no production read at all. Any production read, migration run by hand, merge or switch needs K's own word, each time.
+- The production database, `lca-db`, is read-only from any session: SELECT only, one statement per command, never a migration and never a write. Planning needs no production read at all. Any production read, migration run by hand, merge or switch needs a go-ahead, each time.
 - The only preview write allowed is the guarded `npm run db:migrate:preview`, only at this stream's own checkpoint, and only after saying so to K.
-- K never pastes a secret into chat; a secret goes into Cloudflare by K's own hands.
-- Nobody looks LCA, K or any person up by name on the web, and no web request carries the association's name, K's name or an email address (public DNS lookups of the site's domain and a provider's own documentation excepted).
+- K never pastes a secret into chat; a secret goes into Cloudflare by hand.
+- Nobody looks LCA, K or any person up by name on the web, and no web request carries the association's name, the name or an email address (public DNS lookups of the site's domain and a provider's own documentation excepted).
 - Helpers you start are told the same.
 
-## K's standing rules, in short
+## the standing rules, in short
 
 They bind everything written and built. The full list is in `HANDOFF.md`; these are the ones met most:
 
@@ -129,15 +129,15 @@ They bind everything written and built. The full list is in `HANDOFF.md`; these 
 2. Read the real file before changing it; match the code's ways; record every departure from the brief.
 3. Keep "300+ members" and every Facebook link. Partner events register on the organizer's own site. Collect only what is needed.
 4. WCAG 2.2 AA; status in words beside any colour; gold never as text on a light ground.
-5. Plain words in everything a person reads, K included: "US Chess", never the old initials; a weekday on every date; times as "7:00 PM"; a half written ½; no em dash and no en dash. Help's words say only what helps a person use the page, never how it is built or what may change behind it (K's note of Thursday, November 19, 2026).
+5. Plain words in everything a person reads, K included: "US Chess", never the old initials; a weekday on every date; times as "7:00 PM"; a half written ½; no em dash and no en dash. Help's words say only what helps a person use the page, never how it is built or what may change behind it (The note of Thursday, November 19, 2026).
 6. Previews never touch the production database.
-7. Everything is built behind a switch that is off, with production unchanged while it is off; anything that ships with every switch off still needs K's yes.
+7. Everything is built behind a switch that is off, with production unchanged while it is off; anything that ships with every switch off still needs the yes.
 8. Wherever K has a choice: number the choices, list the options, name the recommended one first with its reason, and say where to look. K may answer "all recommended". Simple by default, extras off until asked.
 9. Sample content in any design, fixture or test is plainly made up ("Example Chess Club", "Player One", example.org).
-10. Finished and checked work is committed and pushed on its own branch without asking; a merge into `main` waits for K's own word; work part way through a build or a check is never committed, and anything unfinished at a handover goes on a `safety/` branch that is never merged.
+10. Finished and checked work is committed and pushed on its own branch without asking; a merge into `main` waits for a go-ahead; work part way through a build or a check is never committed, and anything unfinished at a handover goes on a `safety/` branch that is never merged.
 11. Fewer words between steps. K counts the week's usage: no needless runs, one full check per commit, and a second read only where decision 89 asks for it.
 
-K's decisions about the clubs pages that shape the work: decision 12 (who keeps a club is never shown on a public page; the told line reads "Last checked" with its month), decision 14 (regions are the five regional seats' titles), decision 16 (Help as small question marks on My region and the club editor; the public Contact form and reply page keep one Help button, decision 18).
+Decisions about the clubs pages that shape the work: decision 12 (who keeps a club is never shown on a public page; the told line reads "Last checked" with its month), decision 14 (regions are the five regional seats' titles), decision 16 (Help as small question marks on My region and the club editor; the public Contact form and reply page keep one Help button, decision 18).
 
 ## Owed by K, for this stream
 

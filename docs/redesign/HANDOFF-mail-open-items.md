@@ -1,8 +1,8 @@
 # The mail stream: everything else that is open
 
-Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 at about 12:00 AM UTC, from a read that day of the outgoing lead's working notes from Friday, November 6, 2026 on, K's own messages over the same weeks, the decisions and the code on `main` (`f5fb7a5`). `HANDOFF-mail.md` holds the work in hand and what K owes; this file holds the rest, so that nothing K asked for is lost. Check an item against `main` before acting on it: some may have been mended in passing.
+Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026 at about 12:00 AM UTC, from a read that day of the outgoing lead's working notes from Friday, November 6, 2026 on, the own messages over the same weeks, the decisions and the code on `main` (`f5fb7a5`). `HANDOFF-mail.md` holds the work in hand and what K owes; this file holds the rest, so that nothing K asked for is lost. Check an item against `main` before acting on it: some may have been mended in passing.
 
-Keep this list alive. K's words on Saturday, November 28, 2026, when a thing K had asked for was found never built: "why hasnt the scheduling of it not been implemented?" Nothing K asked for is put off without telling K, and each item put off is raised again by name.
+Keep this list alive. The words on Saturday, November 28, 2026, when a thing K had asked for was found never built: "why hasnt the scheduling of it not been implemented?" Nothing K asked for is put off without telling K, and each item put off is raised again by name.
 
 ## Waiting on K: put to K and not answered
 
@@ -10,7 +10,7 @@ Keep this list alive. K's words on Saturday, November 28, 2026, when a thing K h
 2. **The From box on the Newsletter page.** K noticed on Tuesday, November 24, 2026 that it cannot be changed; three forms were offered (recommended: leave it). It settles with the first job's choice 1.
 3. **Where replies go, and a more official mailbox** (the address map's choice 6). One fact only K knows: whether LCA holds its own IRS 501(c)(3) letter. If yes, a nonprofit mailbox plan at the domain; if not, mail routing that only receives, or stay as now. The two cannot both be used: each needs the domain's root mail record. Until then replies go to LCA's inbox; the reply address is one line of `domain/mail/addresses.ts`. The research is in `ws16-address-map.md` 63 to 78.
 4. **Short names on rosters** (`rosterShortNames`, off; decision 71). Two questions: do the standings before the first result list full names, and does a shortened name show the US Chess ID beside it. Then K needs a picture, from a tournament with entrants under 18; the preview holds no tournament.
-5. **The preview's champions** are an older import (some years missing, four wrong scholastic rows; the live site is right). A preview data fix and a plainly made-up sample tournament were offered; each needs K's yes by name, and the clubs stream is told first, since both streams share the one preview database.
+5. **The preview's champions** are an older import (some years missing, four wrong scholastic rows; the live site is right). A preview data fix and a plainly made-up sample tournament were offered; each needs the yes by name, and the clubs stream is told first, since both streams share the one preview database.
 6. **Delete member:** what a delete does for a member who created an event or is named in the activity log. Recommended: refuse, and say why.
 7. **The capacity list's order** (`HANDOFF-mail.md`, "Older items").
 8. **The scope of the "USCF" wording change:** only the event tools, or every label.
@@ -19,16 +19,16 @@ Keep this list alive. K's words on Saturday, November 28, 2026, when a thing K h
 11. **Pull request 155's six choices** were built as recommended and are not written down as standing. Read them in that pull request's text; treat them as standing unless K objects, and record that when K confirms.
 12. **Old branches.** About 22 `safety/` branches and three preview branches (`preview-switches`, `preview-newsletter-page`, `preview-new-look`) remain; none is ever merged. Only K can delete them, on GitHub's branches page.
 13. **To tell K once:** a person who holds the Media manager seat and opens Group email while the seat is being read sees a loading line, where before the page sent that person back to Admin. And K was asked to see, on the live site as an LCA admin, that loading an Admin address directly opens that page.
-14. **The test that pins the record's own wording:** K's choice was never given (decisions 73 and 75). Every change now writes a record test, which in practice restored it. Raise it only if K asks.
+14. **The test that pins the record's own wording:** The choice was never given (decisions 73 and 75). Every change now writes a record test, which in practice restored it. Raise it only if K asks.
 
 ## Offered to K, neither taken nor refused: raise only if K asks
 
 - A read-only screen listing which switches are on. Admin, "Site", is planned for two lasting settings; switches stay in code.
-- Signed-in pages on a preview. It would need a secret in the preview environment and K's account added to the preview database first, by K's yes. Trap: a sign-in on a preview by an account with no row there makes a member row and writes that role into the sign-in record until production next loads. Until K says otherwise: pictures, not previews.
+- Signed-in pages on a preview. It would need a secret in the preview environment and the account added to the preview database first, by the yes. Trap: a sign-in on a preview by an account with no row there makes a member row and writes that role into the sign-in record until production next loads. Until K says otherwise: pictures, not previews.
 - A darker ring round "Saved." on the email choices page in today's look.
 - A sweep of older test fixtures that use real-sounding Louisiana places and club names, so that sample content is plainly made up (decision 39). Its own small change, never folded into another.
 - The canvas's boards that were not kept still carry earlier example words that read like facts about LCA; they matter only if the canvas is shared.
-- K's wish of Monday, October 19, 2026: flat chess pieces, like the big chess sites' default board, drawn so they hold on every device, for a bulletin look or a position diagram in the newsletter.
+- the wish of Monday, October 19, 2026: flat chess pieces, like the big chess sites' default board, drawn so they hold on every device, for a bulletin look or a position diagram in the newsletter.
 - Old pull requests 20 to 55, 88 and 90 to 98 still show their first commits on their own pages. Only GitHub Support can remove those; say so only if K asks again.
 
 ## Faults known and not mended
@@ -48,7 +48,7 @@ Keep this list alive. K's words on Saturday, November 28, 2026, when a thing K h
 - A rating lookup that finds nothing still shows "Updated" on the dashboard.
 - `test/a11y/scopes-edges.spec.ts` has words to bring up to date since the clubs stream's pull request 141; agree any change with that stream, and keep its check of today's club page in the new look while `newClubs` is off.
 
-## K's ways: how K wants things said and done
+## the ways: how K wants things said and done
 
 The numbered rules are in `HANDOFF.md`, "Standing rules". Later ones, not written there:
 

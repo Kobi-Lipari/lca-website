@@ -6,7 +6,7 @@ right, with its tests, and stop.
 ## The owner's decision (decision 85)
 
 The Newsletter page's own Send is live since 4:05 AM UTC today (pull request 155). It goes to the LCA newsletter
-list: members whose membership is active and who have not chosen out. The owner, K, wrote today, in K's words:
+list: members whose membership is active and who have not chosen out. The owner, K, wrote today, in the words:
 
 - "I may want to add a excel list onto it and even include people whose memberships are not currently active but were"
 - "stop all work and do this now. do 1 and also allow adding of extra emails to it like the group email page does."
@@ -101,11 +101,11 @@ sends. Use made-up people and addresses under example.com.
 
 One block, "#### WS16 part two: the Send can reach members whose membership has ended, and extra addresses", directly
 after the block "#### WS16 part two: the page's own Send" and before "### WS16 decisions", in that block's form (an
-opening paragraph, then bold-led bullets). Its opening paragraph quotes K's two sentences above exactly, names
+opening paragraph, then bold-led bullets). Its opening paragraph quotes the two sentences above exactly, names
 decision 85, says it changes the earlier rule that the newsletter is for active members only, and records, since no
 record of it is on main yet, that pull request 152 merged as `4b47372` on Saturday, November 28, 2026 at 3:29 AM UTC
 and pull request 155 as `1333919` the same day at 4:05 AM UTC, each live within five minutes. Its own record test in
-the form of `test/unit/redesign-status-ws16-p2-send.test.ts`. K's choices for the pull request: (1) no cut-off for
+the form of `test/unit/redesign-status-ws16-p2-send.test.ts`. The choices for the pull request: (1) no cut-off for
 how long ago a membership ended, as built, or a cut-off in months; (2) the new words as written, or other words.
 
 ## Decided by the lead after the reviews (Saturday, November 28, 2026): the finish
@@ -128,9 +128,9 @@ The code is right (the last check says so). Four things are left, and then it is
    sees the tick box and no box for addresses; an LCA admin and the president see both.
 3. THE RECORD. Write `test/unit/redesign-status-ws16-p2-send-audience.test.ts` as the note's last part says, and name
    it in the block's Tests bullet in place of "owed to the next stage". Make the block true to items 1 and 2 (the
-   switch ships on by K's word "do this now"; who sees which control), mend the last check's nits 4 and 5 (the time
+   switch ships on by the go-ahead "do this now"; who sees which control), mend the last check's nits 4 and 5 (the time
    features.test.ts was seen failing is 6:27 AM UTC; the sample address in the block must not be one the list leaves
-   out; keep "Send to 155 people" clear of "pull request 155"), and list K's choices: (1) switched on now, as built,
+   out; keep "Send to 155 people" clear of "pull request 155"), and list the choices: (1) switched on now, as built,
    or off until K says; (2) no cut-off for how long ago a membership ended, as built, or a cut-off in months; (3)
    extra addresses for an LCA admin and the president only, as built, or for the media manager too; (4) an address
    the list's rule leaves out (the site's own domain and documentation names) is left out without a word, as built,

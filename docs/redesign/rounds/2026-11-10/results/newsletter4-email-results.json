@@ -18,7 +18,7 @@
      "Label strip: the small line now reads 'LCA Newsletter · The email · Option 1' with 'of 5' dropped. The name, the sentence and the one Sample data tag are unchanged.",
      "Height: content ends at 2392px, so the declared height stays 2400 on the root and in $preview. Nothing else in the file changed. I checked the render at full scale: no overlap or clipping in either band, and the larger line fits easily in the 112px band on the computer and the 88px band on the phone."
     ],
-    "note": "Email option 1, The navy band: the site's navy header shrunk to an email, with the rook, the month set large in white and a thin gold line, then a clean letter on white. For K's note, the 'LCA NEWSLETTER' line above 'December 2026' is now larger, bolder and a brighter gold, so it is easy to read on the computer and on the phone.",
+    "note": "Email option 1, The navy band: the site's navy header shrunk to an email, with the rook, the month set large in white and a thin gold line, then a clean letter on white. For the note, the 'LCA NEWSLETTER' line above 'December 2026' is now larger, bolder and a brighter gold, so it is easy to read on the computer and on the phone.",
     "unresolved": []
    },
    "review": null
@@ -39,7 +39,7 @@
      "Dark phone: no change. It shows the end of the email and its footer, so the masthead isn't in view.",
      "Measured the natural height at 2476px, so the root and $preview height went from 2450 to 2500, under the 2600 limit. Nothing else in the board changed."
     ],
-    "note": "Email option 4, The bulletin: a classic masthead between two rules, like the front of a long-printed club bulletin, shown on a computer and on two phones. For K's notes, the small line under \"LCA Newsletter\" (December 2026 · No. 2 · Louisiana Chess Association · Since 1915) is now larger, bolder and in full navy so it is easy to read, and the label strip reads \"Option 4\".",
+    "note": "Email option 4, The bulletin: a classic masthead between two rules, like the front of a long-printed club bulletin, shown on a computer and on two phones. For the notes, the small line under \"LCA Newsletter\" (December 2026 · No. 2 · Louisiana Chess Association · Since 1915) is now larger, bolder and in full navy so it is easy to read, and the label strip reads \"Option 4\".",
     "unresolved": [
      "On the light phone the bigger masthead line moves the email down about 20px. The last visible line, \"See you over the board,\", is now cut by a few pixels at the mail app's bottom bar. It reads as a scrolling email, as it did before, when \"LCA President\" sat at the same edge. Fixing it fully would mean changing the phone's other content, so I left it."
     ]
@@ -61,7 +61,7 @@
      "Label strip small line: \"LCA Newsletter · The email · Option 5 of 5\" now reads \"LCA Newsletter · The email · Option 5\". The name, the sentence and the one Sample data tag are unchanged.",
      "Declared height (root and $preview) went from 2500 to 2550. The rendered content ends at about 2505, so 2500 would have cut into the bottom padding. Nothing else on the board changed."
     ],
-    "note": "Email option 5, The big month: a navy cover with December set huge, a numbered list of what is in this issue, and numbered sections below. For K's notes, the \"LCA NEWSLETTER · NO. 2\" line above the month is now larger and in a brighter gold (17px on a computer, 15px on a phone), and the label drops \"of 5\".",
+    "note": "Email option 5, The big month: a navy cover with December set huge, a numbered list of what is in this issue, and numbered sections below. For the notes, the \"LCA NEWSLETTER · NO. 2\" line above the month is now larger and in a brighter gold (17px on a computer, 15px on a phone), and the label drops \"of 5\".",
     "unresolved": [
      "The rook mark next to the header line is still 30px on the computer and 26px on the phone, so next to the larger text it now looks a little small. I left it alone because the task said to change only the text. It is a one-line change if K wants it to match."
     ]

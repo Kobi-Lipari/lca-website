@@ -6,7 +6,7 @@ Saturday, November 28, 2026. This note is the brief. Build the least that is rig
 
 Pull request 163 merged today at 3:09 PM UTC (`54c96cb`): the Send's question has a tick box, "Also send to members
 whose membership has ended", and an "Extra addresses" box for an LCA admin and the president, with the number read from
-the server. The owner, K, then wrote, in K's words:
+the server. The owner, K, then wrote, in the words:
 
 - "maybe we should change the text or design of the "Send to XXX people" button to reflect this functionality and design and not scare people into thinking it just immediately sends."
 - "Maybe the 149 people will get it thing should be interactable to add more, maybe a plus button on the right of insdie of it? what do you think would look good to make our visuals plainly show that they can add more without them risking going into sending?"
@@ -90,9 +90,9 @@ and no address box. Made-up people and addresses (the tree's .test.lca form, as 
 
 One block, "#### WS16 part two: who gets it, apart from the Send, and past members", directly after the block "#### WS16
 part two: the Send can reach members whose membership has ended, and extra addresses" and before "### WS16 decisions",
-in that block's form. Its opening paragraph quotes K's three sentences above exactly, names decision 86, and records
+in that block's form. Its opening paragraph quotes the three sentences above exactly, names decision 86, and records
 that pull request 163 merged as `54c96cb` on Saturday, November 28, 2026 at 3:09 PM UTC and was live by 3:11 PM UTC.
 Older sentences this change makes untrue (163's tick box covering 'expired' only; its controls on the question; the
 button's words) get one dated sentence appended, old words kept. Its own record test in the form of
-test/unit/redesign-status-ws16-p2-send-audience.test.ts. K's choices for the pull request: (1) the new words as written,
+test/unit/redesign-status-ws16-p2-send-audience.test.ts. The choices for the pull request: (1) the new words as written,
 or other words; (2) the choice kept while the page is open, as built, or cleared each time "Who gets it" closes.

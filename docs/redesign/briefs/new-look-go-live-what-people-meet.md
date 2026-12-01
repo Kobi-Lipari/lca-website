@@ -1,6 +1,6 @@
 Summary: at ccf65c3 the new chrome works for signed-out and signed-in visitors, using today's role rows. Search and the event strip are not drawn at all, so nothing in the chrome does nothing when pressed. The real go-live gaps are four:
 - the media manager's Group email link is missing from the new menus;
-- K's step 32 checks are not recorded as done, and the brief makes them the condition for `newLook` and `themeHeritage`;
+- the step 32 checks are not recorded as done, and the brief makes them the condition for `newLook` and `themeHeritage`;
 - Donate becomes a live payment path for the first time;
 - the signed-in and real-phone checks were not covered by Monday's signed-out look.
 
@@ -52,7 +52,7 @@ All paths are absolute, in the clean copy of main at commit ccf65c3. I only read
   - An LCA officer who is the media manager can still get there through Admin (view only) (record line 5633).
   - A media manager whose role Admin does not let in has no link anywhere; the dashboard draws its Admin button by role (record line 5578).
 - **Scanner.** Today it is a link in the desktop bar. In the new desktop header it appears only in the footer's Play column; on tablets and phones it is under Tournaments in the sheet.
-- **Support.** Today it is in the More menu. Now it is "Website help", in the footer and the sheet only. K's confirmation that this is acceptable is still open (record line 2953).
+- **Support.** Today it is in the More menu. Now it is "Website help", in the footer and the sheet only. The confirmation that this is acceptable is still open (record line 2953).
 - **Today's footer** links Log in, My profile and Find a tournament; the new footer drops them.
 - **Kept, under new names:** Admin panel (now Admin), Profile (now My LCA), Workspace, Board inbox, My region's clubs, Governance (now the About rows), Membership, State champions, Facebook.
 
@@ -140,24 +140,24 @@ Everything unbuilt is left out of the page rather than drawn as a control that d
 
 **The event strip, phone event bar, banner and Live tag:** not built (WS02 steps 12 to 16). The gates exist (nav.ts lines 38 to 60), but nothing draws from them.
 
-## 3. K's list before newLook and newNav go on
+## 3. The list before newLook and newNav go on
 
-**The Monday look.** The record at ccf65c3 has no entry for K's look on Monday, November 16, 2026. The preview branch it ran on is `preview-switches` at cae2fc3, a commit of 8:56 PM UTC that day, sitting directly on ccf65c3.
+**The Monday look.** The record at ccf65c3 has no entry for the look on Monday, November 16, 2026. The preview branch it ran on is `preview-switches` at cae2fc3, a commit of 8:56 PM UTC that day, sitting directly on ccf65c3.
 - It turns on `newLook`, `themeHeritage` and `newNav`, plus `clubEmailHidden` and `rosterShortNames` (I read this with git show only).
 - `mailLists` and `clubKeepers` were off.
 - So that look covered the go-live mix, signed out, with the newsletter switch off.
 
-**The condition.** The brief makes "K's checks before the switches go on" the condition for `newLook` and `themeHeritage` (REDESIGN_SPEC.md line 3286). None is recorded as done anywhere in the record.
+**The condition.** The brief makes "The checks before the switches go on" the condition for `newLook` and `themeHeritage` (REDESIGN_SPEC.md line 3286). None is recorded as done anywhere in the record.
 
 Marks used below:
 - **[covered]**: Monday's signed-out look on a computer and a phone covers it.
 - **[lead]**: the lead can do it with tools.
-- **[K device]** / **[K account]**: needs K's own device or account.
+- **[K device]** / **[K account]**: needs the own device or account.
 - **[K reads]**: a reading only K can do; no look covers it.
 
 All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
 
-**A. "K's checks before the switches go on (step 32)", line 1920**
+**A. "The checks before the switches go on (step 32)", line 1920**
 
 1. **AC9 live check** (lines 33 and 1736). K opens a branch deploy in the Cloudflare Pages dashboard, confirms its D1 binding shows lca-db-preview, and writes the result in the follow-up. **[K account]**
    - The config half is already in place: wrangler.toml line 60.
@@ -176,7 +176,7 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
    - **Step 25** (line 1863). Public gold uses **[covered]**. Every one of the 116 changed lines in 42 files plus the four hand-edited pages **[K reads]**. The lead can remake the review tables with the commands at line 1863.
    - **Step 26** (line 1871). The fixture page `/__fixtures/base` exists only in the test build (App.tsx lines 262 to 264). **[lead]** pictures.
    - **Step 27** (line 1879). A pairings page on the preview **[covered]** if K opened one. The print page **[K device]** or **[lead]** pictures. The live-look crosstable **[lead]**.
-   - **Step 28** (line 1888). Header, footer and /about in light, dark and on a phone **[covered]**, now with the new chrome. Forced colours **[K device]** (a Windows contrast theme) or **[lead]** emulation. The LCA tag **[lead]**. The footer logo without a plate, judged by eye: K's call.
+   - **Step 28** (line 1888). Header, footer and /about in light, dark and on a phone **[covered]**, now with the new chrome. Forced colours **[K device]** (a Windows contrast theme) or **[lead]** emulation. The LCA tag **[lead]**. The footer logo without a plate, judged by eye: The call.
    - **Step 29** (line 1897): the home page, phone and wide screen, light and dark **[covered]**.
    - **Step 30** (line 1904): a heritage page **[covered]**.
    - **Step 31** (line 1911): the six heritage pages **[covered]**. An admin's forms on them in the base look **[K account]**.
@@ -220,7 +220,7 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
     - The judgement calls of WS02 steps 6 to 8: **[K reads]**.
 
 **Also open, not "K looks" items**
-- K's word on Support (line 2953) and on the site's description in index.html (line 2941).
+- the go-ahead on Support (line 2953) and on the site's description in index.html (line 2941).
 - The recorded default that `newNav`, `siteSearch` and `eventStrip` stay off until checkpoint I has merged and K has looked (lines 2555 and 2939). Checkpoint I is WS02 steps 17 to 19, which are not built (line 1929).
 - Smaller K calls are open at lines 1857, 1881, 1889 and 1890.
 
@@ -282,10 +282,10 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
    - No browser test build turns on `mailLists` or `clubKeepers` (test/a11y/global-setup.ts lines 76 to 77), so the tests will not catch it.
 
 2. **Recorded conditions are unmet or not waived on record.**
-   - None of K's step 32 checks is done (line 1920), though the brief makes them the condition (REDESIGN_SPEC.md line 3286).
+   - None of the step 32 checks is done (line 1920), though the brief makes them the condition (REDESIGN_SPEC.md line 3286).
    - The recorded default holds `newNav` until checkpoint I (line 2555), which is unbuilt.
    - WS02 step 18's sweep is unbuilt.
-   - K's word belongs in the record before the switches go on.
+   - the go-ahead belongs in the record before the switches go on.
 
 3. **Donate goes live for the first time.**
    - No page drew the dialog before (line 2841).

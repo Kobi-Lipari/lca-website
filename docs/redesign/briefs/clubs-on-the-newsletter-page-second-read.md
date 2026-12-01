@@ -35,7 +35,7 @@ F. Typed addresses. Specific people takes up to 200 typed addresses of people wi
 ## 3. What an option tends to forget (each must be answered)
 
 1. Email choices page and unsubscribing: each club list needs its row on the preferences page (D34) and its one click unsubscribe that leaves that list only (decision 4); a spam report on a club's mail stops all other senders' optional mail but not LCA's main mailers (decision 18, COMPLAINT_STOPS_OTHER_SENDERS).
-2. Footer words per list: LIST_FOOTER_WORDS is typed to the two LCA ids; a club needs "You're getting email from <club> because you chose to follow it." (or K's words) and "Unsubscribe from <club>'s email". The seam refuses list mail with no footer (send.ts:230), so a missing entry fails safe but silently.
+2. Footer words per list: LIST_FOOTER_WORDS is typed to the two LCA ids; a club needs "You're getting email from <club> because you chose to follow it." (or the words) and "Unsubscribe from <club>'s email". The seam refuses list mail with no footer (send.ts:230), so a missing entry fails safe but silently.
 3. History: Group email's 50, the tab's 10, the page's 20 are all per list or global; a club rep must see only its own list's history and LCA admins all. The audit row group_email_sent must name the list, the club and the sender (it names the list today, newsletter.ts:89 to 93).
 4. Test send's recipient: the page's test goes to the signed in person's own address only (test.ts:114, TEST_TO_OWN_ADDRESS). Keep that for club senders; never a typed address.
 5. Bounce list: mail_do_not_send is global; a club send must read it (it does if it uses the list path). A club rep must not see who is on it.
@@ -44,7 +44,7 @@ F. Typed addresses. Specific people takes up to 200 typed addresses of people wi
 8. From and Reply-To: per club From needs decision 6's address and setup; until then a club's mail would go "From Louisiana Chess Association" and replies would reach LCA's Gmail, not the club. Say so on the page, or wait.
 9. The count before Send: CountCard reads getNewsletter, the newsletter's count; a club list needs its own count from the same audience SQL the send uses.
 10. No postal address in any email; navy layout carries none today, keep it so for club looks.
-11. A switch: every user visible change ships off and needs K's yes; previews never touch production data (club lists must be seeded on preview only).
+11. A switch: every user visible change ships off and needs the yes; previews never touch production data (club lists must be seeded on preview only).
 12. Partner events: a club advertising a tournament hosted elsewhere links to the organiser's site; the "Add an event" line (eventLine.ts) must not draw a Register button or a count for a partner event.
 13. Migration number: 0073 must be agreed with the clubs lead (migrations/README.md:66 to 76); the saved templates build is likely taking it now.
 
@@ -64,7 +64,7 @@ Also: the notes already place Group email's future with WS08's admin home ("Grou
 
 ## 5. A smaller first step
 
-Ship nothing that lets a club or representative in. First step, LCA side only, switched off, needs K's yes:
+Ship nothing that lets a club or representative in. First step, LCA side only, switched off, needs the yes:
 * On the page, a template "Club tournament announcement" (decision 34, the board already draws it) whose From is chosen first (decision 35: "a template made for a club requires the club to be chosen before the email can be sent"), sent by the people who may send today (decision 36 (2): LCA admins, the president, the media manager) on LCA tournament email on the club's behalf (decision 36 (1)), naming the club inside.
 * That needs: lca-tournaments' audience SQL and LIST_SENDERS entry (WS16 step 11, already planned), its footer words (already written, footer.ts:30 to 31), the page's Send (step 6), and the cutover. No club list, no new role, no new guard, no club audience decision.
 * It answers K's "offer the other clubs its use for their advertisements" in the way K already decided, and keeps every rule the clubs lead named, because the server's rule (requireListMailer) does not change.

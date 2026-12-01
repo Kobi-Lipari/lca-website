@@ -4,7 +4,7 @@ Source: `<scratchpad>/uschess-report-audit.md` (the audit, written for K). Every
 
 ## Why
 
-The site's three files (THEXPORT.DBF, TSEXPORT.DBF, TDEXPORT.DBF) mix the 1990 "version 1" layout with the 2006 "2C" layout and never declare H_FORMAT "2C". Several number fields are numeric, but the September 2025 correction to 2C makes them left-aligned text. The time control sits under the wrong field name. Byes and forfeits lack opponent 0. MUIR will most likely refuse the files, or flag every section on import. K's page 7 feedback requires that the US Chess report imports.
+The site's three files (THEXPORT.DBF, TSEXPORT.DBF, TDEXPORT.DBF) mix the 1990 "version 1" layout with the 2006 "2C" layout and never declare H_FORMAT "2C". Several number fields are numeric, but the September 2025 correction to 2C makes them left-aligned text. The time control sits under the wrong field name. Byes and forfeits lack opponent 0. MUIR will most likely refuse the files, or flag every section on import. The page 7 feedback requires that the US Chess report imports.
 
 ## Where it is built
 
@@ -47,9 +47,9 @@ Tests: the unit and integration tests listed under each gap in the audit, plus a
 
 ## Slice U3 (separate fix, found by the audit): member delete half-completes
 
-Deleting a member who has played games removes their registrations, then fails because games still refer to the member. The opponent is left with a loss and no opponent number. Make the delete all-or-nothing: either refuse it with a plain message when the member has games, or run it in one batch. This is its own PR and needs K's choice between refusing and anonymising.
+Deleting a member who has played games removes their registrations, then fails because games still refer to the member. The opponent is left with a loss and no opponent number. Make the delete all-or-nothing: either refuse it with a plain message when the member has games, or run it in one batch. This is its own PR and needs the choice between refusing and anonymising.
 
-## Slice U4 (after K's practice upload): wording (USC-22)
+## Slice U4 (after the practice upload): wording (USC-22)
 
 Rewrite the note at the top of `uschessUpload.ts` and the card's wording once the practice upload has passed.
 

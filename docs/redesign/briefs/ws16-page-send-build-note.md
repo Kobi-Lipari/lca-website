@@ -89,7 +89,7 @@ A13. PAGE PUTS THE STATUS LINE IN A DESK-LEVEL HOOK, BUT THE LINE IS LETTER STAT
 - On mount, a fresh one is said STARTED_PAUSE_MS later, then marked said. A later seq is said at once.
 - Whichever of test and send set its words last is shown.
 
-A14. MISSED BY BOTH DESIGNS: DECISION 56(3) (D/ws16-k-decisions.md:106)
+A14. MISSED BY BOTH DESIGNS: DECISION 56(3) (D/ws16-decisions.md:106)
 - The decision reads: "while a letter is scheduled or sending no second one can be started or scheduled, so two copies cannot go out".
 - Page's choice 1a puts a fresh letter on the page during the send, so a writer can start the next one.
 - The purpose is held by the server: one sending send per list (S1 and lists.ts:266), and the mark. The literal words are not.
@@ -586,7 +586,7 @@ Every behaviour below exists only while `FEATURES.mailPageSend` is true, unless 
   - A20's two departures from the plan;
   - the worker's measured size;
   - every new sentence word for word;
-  - K's choices;
+  - the choices;
   - the switch-on's checks.
 
 ================================================================
@@ -666,7 +666,7 @@ THE CHOICES FOR THE OWNER (recommended first)
 ================================================================
 Everything else is decided above, each with its reason (A1 to A25).
 
-1. The letter after a send, and decision 56(3) (D/ws16-k-decisions.md:106).
+1. The letter after a send, and decision 56(3) (D/ws16-decisions.md:106).
    - (a) Recommended: the page moves on at once to a fresh letter, and the sent one is listed under "Your last newsletters". This is what a reload and a second person see.
      - The purpose of 56(3), that two copies cannot go out, is held by the server: one send at a time on the list, and the mark.
      - A writer may start writing next month's letter while this one is sending, but cannot send it until this one ends.
@@ -703,7 +703,7 @@ With MAIL_PAGE_SEND_ON and mailPageSend both false, nothing a person can meet ch
 - NOBODY_ON_THE_LIST has moved file with the same words.
 - No migration, no new table and no new row.
 
-The later switch-on change, of its own, on K's word, after the cutover is proven (Amazon sends, part B of the checklist done), the worker deploy of this build is green, and no newsletter is sending (D/ws16-p2-plan.md:239):
+The later switch-on change, of its own, on the go-ahead, after the cutover is proven (Amazon sends, part B of the checklist done), the worker deploy of this build is green, and no newsletter is sending (D/ws16-p2-plan.md:239):
 - functions/utils/mail/switches.ts: `MAIL_PAGE_SEND_ON = true`, its comment saying it is set since this change.
 - src/lib/features.ts: `mailPageSend: true`, and its section comment.
 - test/unit/features.test.ts: 'mailPageSend' out of WS16, and its header comment.

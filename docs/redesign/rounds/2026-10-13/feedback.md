@@ -1,4 +1,4 @@
-# K's feedback on canvas pages 8 (Clubs directory) and 9 (Club page), October 9
+# the feedback on canvas pages 8 (Clubs directory) and 9 (Club page), October 9
 
 K asks for another round of design options on both pages, focused on these points.
 

@@ -14,7 +14,7 @@ Read only, nothing run or changed. Sources: the clean copy of main at ccf65c3 (<
 - **Recommended day.** Monday, November 23, 2026 at 2:00 PM Central (8:00 PM UTC), after the newsletter. Never Wednesday, November 25 to Sunday, November 29: Thanksgiving is Thursday, November 26.
 - **Size.** 13 steps. The lead needs about 3.5 days of work over the week. K needs about 2 hours, in five short sittings.
 
-**K's words so far** (docs branch, docs/redesign/ws16-k-decisions.md):
+**The words so far** (docs branch, docs/redesign/ws16-decisions.md):
 - **Decision 68, line 120.** Monday, November 16, 2026, about 8:50 PM to 9:25 PM UTC: "yes all that looks and works great, good job". With it came the one-ring seal and Donate as the About menu's last row "at every width", leaving the bar but staying in the footer and the phone's sheet.
 - **Decision 69, line 122.** About 9:24 PM UTC: "yes new llook and everything you say there". The lead's message it answers put the look after the newsletter and named "the two fixes of decision 68, a walk through the signed-in and admin screens under the new menus, and a larger switch-on change with the full checks". It also says the look is shown on the preview at Thursday's meeting.
 - **Not written down anywhere.** The eight things K checked on Monday are in neither tree.
@@ -27,7 +27,7 @@ Read only, nothing run or changed. Sources: the clean copy of main at ccf65c3 (<
 - **How long.** About 40 minutes.
 - **What it adds to Monday's look.** Monday's look was signed out. This list covers the signed-in half, a real phone, Donate's hand-off, dark mode and the two fixes.
 
-On the computer, signed in with K's own admin account:
+On the computer, signed in with the own admin account:
 1. Open About, then About LCA. The seal has one thin gold ring.
 2. Open the About menu. Donate is its last row and is gone from the top bar. Narrow the window to half the screen: still no Donate in the bar.
 3. Press My LCA. It lists My LCA, Board inbox, Admin and Log out. Press Admin: the Admin panel opens.
@@ -68,10 +68,10 @@ Send the lead anything that looked wrong, with the page and the device. The othe
 2. **K: answers decisions 1 to 12 (part 6).** 20 minutes, by Wednesday, November 18, 2026.
 3. **Lead: the Group email row (decision 3).** Half a day, one gate.
    - A small change of its own, cut from main after the fixes change merges, since both edit src/lib/nav.ts.
-   - Then a draft pull request, K's word and the merge.
+   - Then a draft pull request, the go-ahead and the merge.
 4. **Lead: bring the preview up to date.** 20 minutes, before Thursday, November 19, 2026, since the meeting shows the preview.
    - Once pull request 133, the fixes change and step 3 are on main, merge main into preview-switches. The preview is live 1 to 3 minutes later (record, the 0059 notes).
-   - Read K's role in the preview database. Set K to LCA admin there only on K's yes by name (decision 12).
+   - Read the role in the preview database. Set K to LCA admin there only on the yes by name (decision 12).
 5. **Lead: figures, pictures and a summary.** Half a day, on the machine once it is free.
    - The lab run on the preview: Lighthouse 13.5.0, mobile, on /, as record line 1898 asks.
    - The Georgia run with Gelasio, through test/a11y/heritage.spec.ts (record line 1913).
@@ -88,7 +88,7 @@ Send the lead anything that looked wrong, with the page and the device. The othe
     - Merge with a merge commit, then watch Pages go live and CI run on main.
     - Do the live check with tools (part 3).
 11. **K: a short look on the live site.** 20 minutes, right after step 10. Signed in as admin, repeat checklist items 3, 4 and 8, then make the test donation (decision 10).
-12. **Lead: record it.** 30 minutes. Record the merge and the live check, and delete preview-switches on K's yes.
+12. **Lead: record it.** 30 minutes. Record the merge and the live check, and delete preview-switches on the yes.
 13. **Lead and K: watch for two days.** Hold other merges, and revert if needed (decision 11).
 
 ## 2. The switch-on change
@@ -214,12 +214,12 @@ I re-read features, feature-overrides, prepaint-gate, dock-build-edges, status-b
 ### The record
 - **A new section at the end** of REDESIGN_STATUS.md, "## Phase 0: the new look and the new menus turned on", with Status, Branch and PR lines. The end is quiet: 14 WS02 record tests read the WS02 section up to "## WS03".
 - **Its block**, "### The switch-on: newLook, themeHeritage and newNav turned on", in the form of 26f0520's block:
-  - The opening: what the change is, K's words with decision numbers and days, the base, and that the merge is K's.
+  - The opening: what the change is, the words with decision numbers and days, the base, and that the merge is K's.
   - What it carries.
-  - K's checks:
-    - each of WS01's five in record line 1920, with its result or K's waiver;
+  - the checks:
+    - each of WS01's five in record line 1920, with its result or the waiver;
     - the WS02 "K looks at" items at lines 2961, 2965, 2975, 2985, 3002 and 3011;
-    - K's word on the checkpoint I default (lines 2555 and 2939).
+    - the go-ahead on the checkpoint I default (lines 2555 and 2939).
   - What the merge does to production, by person: signed out on a computer, a tablet and a phone; dark mode; the six heritage pages; the home page; each role; the media manager; a donor; a tab left open.
   - What stays off, and what a visitor may notice half-done.
   - What it meets from other work.
@@ -304,7 +304,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
 - Pull request 133, the newsletter list.
 - The merge of main into preview-switches.
 
-**K's choice, not required.** Decision 7 (b), decision 8 (b) and decision 9 (b).
+**The choice, not required.** Decision 7 (b), decision 8 (b) and decision 9 (b).
 
 **Can honestly wait behind the switches that stay off.** Each of these draws nothing, or keeps today's page:
 - Search, the event strip, the event bar and the Live tag.
@@ -314,7 +314,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
   - the 32-pixel Appearance buttons;
   - the tablet header on a phone on its side (64 of 390 pixels);
   - the short heritage page's shift;
-  - one reload per deploy. That last item ships with every switch off, so it needs K's yes (REDESIGN_SPEC.md line 187), and the error screen has Refresh meanwhile.
+  - one reload per deploy. That last item ships with every switch off, so it needs the yes (REDESIGN_SPEC.md line 187), and the error screen has Refresh meanwhile.
 - The page rebuilds, including the governance pages' own side column.
 - The admin screens' old layout inside the new frame.
 - The minutes page's unnamed buttons. They are present with every switch off too.
@@ -345,7 +345,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
   - Tuesday, November 17 to Monday, November 23, 2026, if the fixes change merges by Thursday, November 19 and the newsletter is out by Friday, November 20.
   - The critical path is that merge, plus the machine's free hours.
 
-## 6. K's decisions (recommended option first)
+## 6. Decisions (recommended option first)
 
 1. **The day.**
    - (a) Recommended: Monday, November 23, 2026 at 2:00 PM Central (8:00 PM UTC), with no LCA event that day. Tuesday, November 24 at the same time is the fallback.
@@ -388,8 +388,8 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
       - Hold every other merge for two days unless it mends the switch-on, so a revert stays clean. Checkpoint N then waits for Wednesday, November 25 at the earliest, or Monday, November 30.
       - The lead may revert at once if signing in, registering or paying breaks, and tells K after.
     - (b) Merges go on as usual, and every revert waits for K.
-12. **K's role on the preview database.**
-    - (a) Recommended: the lead reads it and, on K's yes by name, sets K to LCA admin there. Previews share the live sign-in project (wrangler.toml lines 22 and 65; README lines 153 to 154). A preview sign-in copies the preview's role into the account's sign-in metadata (members.ts lines 54 to 61). The server reads the role from the database (auth.ts line 126), so the copy only affects a page's first draw (roles.ts lines 48 to 55).
+12. **The role on the preview database.**
+    - (a) Recommended: the lead reads it and, on the yes by name, sets K to LCA admin there. Previews share the live sign-in project (wrangler.toml lines 22 and 65; README lines 153 to 154). A preview sign-in copies the preview's role into the account's sign-in metadata (members.ts lines 54 to 61). The server reads the role from the database (auth.ts line 126), so the copy only affects a page's first draw (roles.ts lines 48 to 55).
     - (b) K skips the admin half and reads the lead's pictures.
 
 ## Beyond the scouts, and what I could not find
@@ -432,7 +432,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
 - **The build that is rehearsed must be the build that goes live.** The browser tests' new-look build (a11y-on) has seven switches on: newLook, themeHeritage, newNav, siteSearch, eventStrip, eventStripLive and liveMarker. The go-live set is the first three plus whatever is shipped on by then (mailLists and clubEmailHidden once pull requests 133 and 135 merge; clubKeepers once the clubs switch-on merges). The go-live change needs a rehearsal build with exactly that set, and its own browser run.
 - **The old club page in the new look.** `newClubs` is not switched on in production before Tuesday, November 24, 2026 (the clubs stream's word), so between the go-live and that day a visitor meets the old club page in the new look. Its one browser check is pull request 135's test at line 902 of `test/a11y/scopes-edges.spec.ts` (two contact links, no address, 4.5:1, light and dark), which runs on a11y-on. The clubs stream keeps `newClubs` out of a11y-on (it gives the clubs pages a third build), so that check stays. The rehearsal build must run it too.
 - **The footer's System, Light, Dark switch at 320 pixels.** In the new look, with WCAG text spacing turned up, the switch makes the page scroll sideways (342 of 320 pixels), on /champions and /about alike. Found by the Champions page review of pull request 136; the footer is not part of that change. Mend it and hold it with a browser test before the go-live (task 52).
-- **Pull request 136 ships with it.** The seal with one ring and Donate in the About menu are code behind the same three switches, so they are first seen at the go-live. K's six choices on 136 must be settled before it.
+- **Pull request 136 ships with it.** The seal with one ring and Donate in the About menu are code behind the same three switches, so they are first seen at the go-live. The six choices on 136 must be settled before it.
 
 ## Added Wednesday, November 18, 2026, 1:14 AM UTC: the Newsletter row in the new menus
 The newsletter page's review (the mend's item M14) built the way in for TODAY'S menu only (Navbar.tsx, beside Group email, with mailPage on). The same row in the new menus (src/lib/nav.ts, ENTRIES and myLcaRows) was LEFT: it moves the navigation model's count from 41 to 42 and the record tests that pin it. A ready attempt is kept at ws16-p2/checkpoint/mend/m14-attempt-nav.patch. It must be in before the new look and menus go live (decision 69), or the page loses its way in on that day. Also left with it: Newsletter in Admin's own sections, and the media manager's rows in the new menus.

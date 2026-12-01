@@ -50,6 +50,6 @@ They would see and edit the LCA newsletter's open letter, its last sends and eve
 * Partner events register on the organiser's site.
 * WCAG 2.2 AA. Plain words, no dash, "US Chess" in full, a weekday on every date.
 * Simple by default, with choice kept.
-* Everything ships switched off and needs K's yes.
+* Everything ships switched off and needs the yes.
 * Previews never touch production data; club lists are seeded on previews only.
 * No postal address in any email.

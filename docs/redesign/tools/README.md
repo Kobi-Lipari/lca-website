@@ -36,7 +36,7 @@ Checked on Mon, Oct 19, 2026, from this folder's layout with the repository's `n
 
 ## draw-boards.js: draw and review boards from written specs
 
-A workflow script in the same form as `.claude/workflows/build-slice.js`. Run it with the workflow runner, giving it this file and an args object. For each board, one designer agent (`.claude/agents/designer.md`) draws it from its spec and checks it with the renderer, then a second designer reviews it against the spec, K's notes and the copy rules, fixes it in place, and returns the final heights.
+A workflow script in the same form as `.claude/workflows/build-slice.js`. Run it with the workflow runner, giving it this file and an args object. For each board, one designer agent (`.claude/agents/designer.md`) draws it from its spec and checks it with the renderer, then a second designer reviews it against the spec, the notes and the copy rules, fixes it in place, and returns the final heights.
 
 Before running it, set the two constants at the top: `REPO` to the repository root and `S` to the scratch folder. The boards are written to `${S}/canvas-out/project`, the renders go to `${S}/render/out` (create both folders first), and the renderer is the one in this folder.
 
@@ -45,7 +45,7 @@ The args object:
 | Key | What it holds |
 |---|---|
 | `label` | A name for the batch, used in the log and returned with the results. |
-| `fb` | The text every prompt starts with: K's notes, verbatim, and how they were read for the round. |
+| `fb` | The text every prompt starts with: The notes, verbatim, and how they were read for the round. |
 | `from` | Text added to each draw prompt, before the spec. |
 | `drawExtra` | More text for each draw prompt. |
 | `reviewExtra` | More text for each review prompt, such as what to count. |

@@ -1,6 +1,6 @@
 # WS16 part one in one page, for K
 
-Written on Tuesday, November 10, 2026, and brought up to date on Wednesday, November 11, 2026, with your decisions 36 to 38. The full plan is in four files beside this one: `ws16-plan-notes.md` (the design, each question's options with the one recommended, and the reviews' and checks' findings), `ws16-manifest.json` (the steps), `ws16-brief-section.md` (the brief's section) and `ws16-k-checklist.md` (your list, in order). Every address and domain form the site will use is in `ws16-address-map.md`; you decided all but one of its choices on Wednesday, November 11, 2026.
+Written on Tuesday, November 10, 2026, and brought up to date on Wednesday, November 11, 2026, with your decisions 36 to 38. The full plan is in four files beside this one: `ws16-plan-notes.md` (the design, each question's options with the one recommended, and the reviews' and checks' findings), `ws16-manifest.json` (the steps), `ws16-brief-section.md` (the brief's section) and `ws16-setup-checklist.md` (your list, in order). Every address and domain form the site will use is in `ws16-address-map.md`; you decided all but one of its choices on Wednesday, November 11, 2026.
 
 ## What part one builds
 
@@ -45,7 +45,7 @@ Written on Tuesday, November 10, 2026, and brought up to date on Wednesday, Nove
 - **4 (Q43, first half).** The media manager is a board seat, Media manager, shown on the Board page like every seat.
 - **6 (Q45).** Group email's "Groups of members" is hidden from switch-on until step 11 gives it its own unsubscribe; "Specific people" stays, for a note about a person's own membership, entry or request.
 
-**On Wednesday, November 11, 2026** (decisions 36 to 38; the lead's readings are in `ws16-k-decisions.md`):
+**On Wednesday, November 11, 2026** (decisions 36 to 38; the lead's readings are in `ws16-decisions.md`):
 - **5 (Q44, choices 1 to 5 and 7).** The address map, all as recommended. The newsletter sends as Louisiana Chess Association <newsletter@news.louisianachess.org>; LCA tournament email as LCA Tournaments <tournaments@news.louisianachess.org>; the lists are signed apart from account and event mail, so news.louisianachess.org is its own sending domain now and clubs.louisianachess.org before the first club email; a club's address is its name at its id on clubs.louisianachess.org, with replies to the club's own mailbox and no subdomain of its own; a representative's mail goes out on each club's list from that club's address; the sign-in emails: their host is checked, and moves only if it is Resend's. Your requirement on choice 5: choosing who an email is from, and setting what stands behind it (the club's sender name and where replies go), must be easy to find. So the choice sits on the send page itself, in the From row, and wherever a sender is shown, chosen or missing, the page links straight to where it is managed and says in plain words what is missing.
 - **7 (Q46, the name).** Step 11's list is named "LCA tournament email", which migration 0060 writes.
 - **A club's tournament send-out** goes to LCA's tournament email list, on the club's behalf, so a club reaches every member who gets tournament email. For now LCA admins, the president and the media manager send on behalf of a club.

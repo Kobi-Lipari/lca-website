@@ -1667,7 +1667,7 @@
   "Account-Final-Hub-2.dc.html": {
    "h": 2950,
    "page": "account",
-   "title": "Account-Final-Hub-2 · what each entry opens, the menu, phones and K's event rules",
+   "title": "Account-Final-Hub-2 · what each entry opens, the menu, phones and the event rules",
    "w": 1440,
    "x": 61440,
    "y": 0
@@ -1803,7 +1803,7 @@
   "Newsletter-Page-4.dc.html": {
    "h": 5500,
    "page": "newsletter-options",
-   "title": "Newsletter · the page · The letter on the desk · K's choice, approved",
+   "title": "Newsletter · the page · The letter on the desk · the choice, approved",
    "w": 1440,
    "x": 640,
    "y": 0
@@ -1886,7 +1886,7 @@
    "h": 2650,
    "x": 640,
    "y": 5940,
-   "title": "Newsletter · the email · The navy band, with In this issue · new, from K's notes"
+   "title": "Newsletter · the email · The navy band, with In this issue · new, from the notes"
   },
   "Newsletter-Tournament-6.dc.html": {
    "page": "newsletter-options",
@@ -1894,7 +1894,7 @@
    "h": 2450,
    "x": 640,
    "y": 9030,
-   "title": "Newsletter · a club's tournament send-out · The navy band, with At a glance · new, from K's notes"
+   "title": "Newsletter · a club's tournament send-out · The navy band, with At a glance · new, from the notes"
   },
   "Newsletter-Page-4-Top-A.dc.html": {
    "page": "newsletter-options",
@@ -1902,7 +1902,7 @@
    "h": 2350,
    "x": 3680,
    "y": 0,
-   "title": "Newsletter · the page · the top · option A · One row · K's pick, applied to the page with More options moved to the foot"
+   "title": "Newsletter · the page · the top · option A · One row · the pick, applied to the page with More options moved to the foot"
   },
   "Newsletter-Page-4-Top-B.dc.html": {
    "page": "newsletter-options",
@@ -2562,7 +2562,7 @@
   "s_Work-C": {
    "fill": "gray",
    "page": "workspace",
-   "text": "What: Admin home at /admin with K's grouped sidebar (queues first) and one merged \"Needs attention\" queue — approvals, support tickets, board inbox, failed emails and club-listing gaps — where every row has an owner, waiting time and its own action button…\n\nBorrowed from: Luma and Strava (approval queues; Luma's \"pending approval by the calendar admin\")…\n\nTrade-off: The merged queue needs one item model across five existing systems and someone who actually owns assignment; with two or three admins the owner column may go unused. Board is 150px taller than planned.",
+   "text": "What: Admin home at /admin with the grouped sidebar (queues first) and one merged \"Needs attention\" queue — approvals, support tickets, board inbox, failed emails and club-listing gaps — where every row has an owner, waiting time and its own action button…\n\nBorrowed from: Luma and Strava (approval queues; Luma's \"pending approval by the calendar admin\")…\n\nTrade-off: The merged queue needs one item model across five existing systems and someone who actually owns assignment; with two or three admins the owner column may go unused. Board is 150px taller than planned.",
    "w": 760,
    "x": 3680,
    "y": 2210
@@ -2723,7 +2723,7 @@
    "kind": "title1",
    "maxW": 8000,
    "page": "tournaments",
-   "text": "Tournaments list · decided: list and preview, Results tab, calendar, map, table and phones. Second round of K's notes applied Thu, Oct 8; the discarded options are gone from this page.",
+   "text": "Tournaments list · decided: list and preview, Results tab, calendar, map, table and phones. Second round of the notes applied Thu, Oct 8; the discarded options are gone from this page.",
    "w": 240,
    "x": 640,
    "y": -320
@@ -2791,7 +2791,7 @@
    "w": 760,
    "x": 3680,
    "y": 3460,
-   "text": "What this part shows: the decided calendar view, K's option 2 (Month beside the list), redrawn with the second-round chrome: one filter-and-sort line, the info note under it, the small Monday-first month at the left with the dated list beside it, and the same preview pane as the list when a day or row is picked. Partner rows say \"Registers on the organizer's site ↗\" with no count; LCA rows show entries. No Copy link.\n\nBuilt from Tourn-Calendar-2 with the Tourn-List-Final toolbar and preview; replaces Tourn-Calendar-1, 2 and 3.\n\nNothing left to pick on desktop. The phone calendar is on the phones board."
+   "text": "What this part shows: the decided calendar view, the option 2 (Month beside the list), redrawn with the second-round chrome: one filter-and-sort line, the info note under it, the small Monday-first month at the left with the dated list beside it, and the same preview pane as the list when a day or row is picked. Partner rows say \"Registers on the organizer's site ↗\" with no count; LCA rows show entries. No Copy link.\n\nBuilt from Tourn-Calendar-2 with the Tourn-List-Final toolbar and preview; replaces Tourn-Calendar-1, 2 and 3.\n\nNothing left to pick on desktop. The phone calendar is on the phones board."
   },
   "s_Tourn-Map-Final": {
    "fill": "gray",
@@ -2799,7 +2799,7 @@
    "w": 760,
    "x": 5200,
    "y": 4560,
-   "text": "What this part shows: the decided map view, K's option 2 (Map first, list drawer), redrawn with the second-round chrome: one filter-and-sort line with the count at the left and Sort at the far right, the info note under it, the map across the full width with the list drawer below, and the drawer preview with the full button row (Register, Remind me, Add to calendar, Share, Full event page). Partner previews carry no count and say \"Registers on the organizer's site ↗\". Under-18s show as first name and last initial publicly, full names for TDs and admins. No Copy link.\n\nBuilt from Tourn-Map-2 with the Tourn-List-Final toolbar and preview; replaces Tourn-Map-1, 2 and 3.\n\nLeft for K: whether \"Update the list as I move the map\" starts ticked, and whether the map opens on the Gulf South or on Louisiana only."
+   "text": "What this part shows: the decided map view, the option 2 (Map first, list drawer), redrawn with the second-round chrome: one filter-and-sort line with the count at the left and Sort at the far right, the info note under it, the map across the full width with the list drawer below, and the drawer preview with the full button row (Register, Remind me, Add to calendar, Share, Full event page). Partner previews carry no count and say \"Registers on the organizer's site ↗\". Under-18s show as first name and last initial publicly, full names for TDs and admins. No Copy link.\n\nBuilt from Tourn-Map-2 with the Tourn-List-Final toolbar and preview; replaces Tourn-Map-1, 2 and 3.\n\nLeft for K: whether \"Update the list as I move the map\" starts ticked, and whether the map opens on the Gulf South or on Louisiana only."
   },
   "s_Tourn-Table-Final": {
    "fill": "gray",
@@ -2807,7 +2807,7 @@
    "w": 760,
    "x": 6720,
    "y": 3610,
-   "text": "What this part shows: Tourn-Table-Final (decided). Option 3 table, signed in, The Baton Rouge Classic picked. One 44px filter-and-sort line, an info note card, no bell column, a side panel that matches the List view's button row (Register, Remind me · Add to calendar, Share · Full event page). Oct 8 update: one entry price per section. The panel's fee table no longer has an LCA member column and now reads Section · Entry · Registered. K's items 4.1 to 4.7 are ticked on the board."
+   "text": "What this part shows: Tourn-Table-Final (decided). Option 3 table, signed in, The Baton Rouge Classic picked. One 44px filter-and-sort line, an info note card, no bell column, a side panel that matches the List view's button row (Register, Remind me · Add to calendar, Share · Full event page). Oct 8 update: one entry price per section. The panel's fee table no longer has an LCA member column and now reads Section · Entry · Registered. The items 4.1 to 4.7 are ticked on the board."
   },
   "s_Tourn-Phones-Final": {
    "fill": "gray",
@@ -2815,7 +2815,7 @@
    "w": 760,
    "x": 640,
    "y": 11760,
-   "text": "What this part shows: Tournaments on phones · decided (Tourn-Phones-Final). K's picks: List B, Map A, Table A, with Calendar A as the default. One shared toolbar (Display, count, Filters), rows without tags or bells, and one event preview that opens from a row, a pin, a table row or a calendar day. Updated Oct 8: one entry price. The preview's sections table reads Section · Entry · Registered, with no member price, since an LCA membership is required to enter and is added at checkout. Still open for K: the phone calendar (A drawn as default; say B or C to swap)."
+   "text": "What this part shows: Tournaments on phones · decided (Tourn-Phones-Final). The picks: List B, Map A, Table A, with Calendar A as the default. One shared toolbar (Display, count, Filters), rows without tags or bells, and one event preview that opens from a row, a pin, a table row or a calendar day. Updated Oct 8: one entry price. The preview's sections table reads Section · Entry · Registered, with no member price, since an LCA membership is required to enter and is added at checkout. Still open for K: the phone calendar (A drawn as default; say B or C to swap)."
   },
   "s_Event-Final-1": {
    "fill": "gray",
@@ -2863,7 +2863,7 @@
    "w": 760,
    "x": 640,
    "y": 16460,
-   "text": "What this part shows: the partner event page (spec section 9) for the Mississippi State Championship (Sat–Sun, Oct 17–18, 2026, Canton, MS, Mississippi Chess Association). Frame A is the full page as listed. It has a navy \"Registers on the organizer's site ↗\" button (never Register, never a count), Add to calendar, Remind me (with the new \"If this listing changes\" reminder), the plain explanation, a source line with the sync time and View original listing ↗, drive times from Louisiana cities, Also near, Louisiana weekends, the facts card, After the event, Listing history, Report a problem and How this page looks when shared. Frame B shows the top and facts card in eight labelled 440px crops for human errors in the feed. B1 venue missing (drive times from the city centre). B2 city missing (the venue name stays, only the city line reads \"Not in the listing yet\", and the map, drive times and Also near are hidden). B3 date TBA. B4 no link (Contact the organizer becomes the main action). B5 stale sync. B6 listing left the feed. B7 date changed (history row). B8 probable duplicate (admin only). Invented figures carry a \"Sample data\" badge.\nBuilt from: Event-E. Replaces: Event-E.\nLeft for K: tick the checklist in the \"K's feedback, and where it landed\" panel and confirm the new 'listing_changed' reminder kind."
+   "text": "What this part shows: the partner event page (spec section 9) for the Mississippi State Championship (Sat–Sun, Oct 17–18, 2026, Canton, MS, Mississippi Chess Association). Frame A is the full page as listed. It has a navy \"Registers on the organizer's site ↗\" button (never Register, never a count), Add to calendar, Remind me (with the new \"If this listing changes\" reminder), the plain explanation, a source line with the sync time and View original listing ↗, drive times from Louisiana cities, Also near, Louisiana weekends, the facts card, After the event, Listing history, Report a problem and How this page looks when shared. Frame B shows the top and facts card in eight labelled 440px crops for human errors in the feed. B1 venue missing (drive times from the city centre). B2 city missing (the venue name stays, only the city line reads \"Not in the listing yet\", and the map, drive times and Also near are hidden). B3 date TBA. B4 no link (Contact the organizer becomes the main action). B5 stale sync. B6 listing left the feed. B7 date changed (history row). B8 probable duplicate (admin only). Invented figures carry a \"Sample data\" badge.\nBuilt from: Event-E. Replaces: Event-E.\nLeft for K: tick the checklist in the \"The feedback, and where it landed\" panel and confirm the new 'listing_changed' reminder kind."
   },
   "s_Event-Festival-Final-1": {
    "fill": "gray",
@@ -2887,7 +2887,7 @@
    "w": 760,
    "x": 5200,
    "y": 13260,
-   "text": "What this part shows: the unified tournament page at 390px, in eight groups. (1) State Championship top, signed out, with the card inline and the bar \"From $30 · early until Sun, Jul 25 · Register\". (2) Paul Morphy Open top for a signed-in Adult member, U1800 picked, plus inset 2c drawn signed out with the single-fee bar \"Entry $50 · Register\". (3) Schedule in the multi-schedule form, with the sticky chip row scrolled to its end so you can see Past champions ↗ and the dashed Pairings and Standings chips (from Sat, Sep 4). (4) Sections in the simple form. (5) Who's coming, with no clubs. (6) The registered bar and sheet, with email round alerts only. (7) The partner page, with its no-link inset. (8) The festival page top with \"From $15 · 3 events · Register\". Built from: Event-Phones, Event-A, Event-B, Event-D, Event-E and Nav-Mobile-Final. Replaces: Event-Phones. Left for K: check the K's feedback panel beside the legend. Each item from spec section 11 is ticked there, with the frame where it landed."
+   "text": "What this part shows: the unified tournament page at 390px, in eight groups. (1) State Championship top, signed out, with the card inline and the bar \"From $30 · early until Sun, Jul 25 · Register\". (2) Paul Morphy Open top for a signed-in Adult member, U1800 picked, plus inset 2c drawn signed out with the single-fee bar \"Entry $50 · Register\". (3) Schedule in the multi-schedule form, with the sticky chip row scrolled to its end so you can see Past champions ↗ and the dashed Pairings and Standings chips (from Sat, Sep 4). (4) Sections in the simple form. (5) Who's coming, with no clubs. (6) The registered bar and sheet, with email round alerts only. (7) The partner page, with its no-link inset. (8) The festival page top with \"From $15 · 3 events · Register\". Built from: Event-Phones, Event-A, Event-B, Event-D, Event-E and Nav-Mobile-Final. Replaces: Event-Phones. Left for K: check the the feedback panel beside the legend. Each item from spec section 11 is ticked there, with the frame where it landed."
   },
   "s_Clubs-E": {
    "fill": "gray",
@@ -2964,7 +2964,7 @@
   "r2_clubs": {
    "fill": "teal",
    "page": "clubs",
-   "text": "Round 2 (Oct 9), from K's notes: no calendar or timetable, the map answers which clubs are near you, and the options grow out of C and D. E makes the map the page with the directory as a drawer; F keeps the map beside the seven regions; G is the cards page with a near-you map. Each board names the regional representative behind its listings and offers Suggest an update; the proposal that a regional representative or an admin creates club-run events is marked open for K.",
+   "text": "Round 2 (Oct 9), from the notes: no calendar or timetable, the map answers which clubs are near you, and the options grow out of C and D. E makes the map the page with the directory as a drawer; F keeps the map beside the seven regions; G is the cards page with a near-you map. Each board names the regional representative behind its listings and offers Suggest an update; the proposal that a regional representative or an admin creates club-run events is marked open for K.",
    "w": 760,
    "x": 8760,
    "y": -300
@@ -2972,7 +2972,7 @@
   "r2_club": {
    "fill": "teal",
    "page": "club",
-   "text": "Round 2 (Oct 9), from K's notes: the mini-site direction wins, with no leaderboard and no roster; players are not tied to clubs. D keeps Club-B's tabs with a Visit tab in place of the leaderboard; E leads with the next meeting and reads top to bottom; F reads like the club's own front page with a sticky fact card. Each has a second board with the thin-club state and the phone frames.",
+   "text": "Round 2 (Oct 9), from the notes: the mini-site direction wins, with no leaderboard and no roster; players are not tied to clubs. D keeps Club-B's tabs with a Visit tab in place of the leaderboard; E leads with the next meeting and reads top to bottom; F reads like the club's own front page with a sticky fact card. Each has a second board with the thin-club state and the phone frames.",
    "w": 760,
    "x": 5200,
    "y": -300
@@ -3212,7 +3212,7 @@
   "r2_scanner": {
    "fill": "teal",
    "page": "scanner",
-   "text": "Round 2 (Tue, Oct 13), from K's note: Scan-A, B and C are parts of one scanner, not options, so nothing is dropped. The scanner is drawn end to end in eight parts, two options each, all on the same game (Marcus Landry beats Priya Shah, Board 6, Round 4 of the 2026 State Championship): D and E getting in and capture; F and G the reading job; H and I the review with photo, moves and board; J and K fixing a misread; L and M save, share and export; N and O My games; P and Q into the tournament (the crosstable, the key game, the director's round scan); R and S the printed notation kit. Open for K on every board: photo retention, who may scan, a junior's name on a shared game, Public versus link only, and the pick per part.",
+   "text": "Round 2 (Tue, Oct 13), from the note: Scan-A, B and C are parts of one scanner, not options, so nothing is dropped. The scanner is drawn end to end in eight parts, two options each, all on the same game (Marcus Landry beats Priya Shah, Board 6, Round 4 of the 2026 State Championship): D and E getting in and capture; F and G the reading job; H and I the review with photo, moves and board; J and K fixing a misread; L and M save, share and export; N and O My games; P and Q into the tournament (the crosstable, the key game, the director's round scan); R and S the printed notation kit. Open for K on every board: photo retention, who may scan, a junior's name on a shared game, Public versus link only, and the pick per part.",
    "w": 760,
    "x": 6180,
    "y": -300
@@ -3332,7 +3332,7 @@
   "s_Account-O": {
    "fill": "gray",
    "page": "account",
-   "text": "What: Option O for the Board section of My LCA. It is drawn for Chris Arceneaux, Treasurer with the lca_officer role, on Mon, Oct 5, 2026 at 8:40 AM. The seat half holds the Treasurer inbox preview (the three newest messages, each with a Reply button), the next meeting on Tue, Nov 10 at 7:00 PM with Add to calendar, and the governance documents. The LCA office half holds the support tickets, the documents Chris keeps, a member count and a one-field lookup. Every write opens a small named room: Board inbox, Support tickets, Edit in place on the About › Minutes tab, and Email the members for the President. An officer never sees an Admin row anywhere. Part 2 (O-2) draws the section empty and busy, the President and Secretary insets, the rail and menu rows, and the way into and back from each room under Int-A, B and C.\n\nBuilt from: Account-C (the Board card, the role chips, the On this page rail, \"Role looks wrong?\"), Account-G's Today list for the same morning, the decided header and My LCA menu (Nav-Header-Final), the About tabs from About-Final, and the frame's board seat, lca_officer and lca_observer rows. The page chrome and classes match the sibling round-2 boards (Account-K, Account-M).\n\nK's feedback applied: Chris's extra roles and their work live in My LCA instead of the admin panel, which is K's own sentence drawn literally. Every state is drawn (default, empty, busy, President, Secretary). There is no mode switch, no Workspace and no votes. The legend says the frame is swappable. Open for K: should officers lose Admin (option O) or keep it view-only (option P)? Does the treasurer need the export or the payments list (drawn: no)? Does the President's email room need a second factor? Votes would be WS14 scope.",
+   "text": "What: Option O for the Board section of My LCA. It is drawn for Chris Arceneaux, Treasurer with the lca_officer role, on Mon, Oct 5, 2026 at 8:40 AM. The seat half holds the Treasurer inbox preview (the three newest messages, each with a Reply button), the next meeting on Tue, Nov 10 at 7:00 PM with Add to calendar, and the governance documents. The LCA office half holds the support tickets, the documents Chris keeps, a member count and a one-field lookup. Every write opens a small named room: Board inbox, Support tickets, Edit in place on the About › Minutes tab, and Email the members for the President. An officer never sees an Admin row anywhere. Part 2 (O-2) draws the section empty and busy, the President and Secretary insets, the rail and menu rows, and the way into and back from each room under Int-A, B and C.\n\nBuilt from: Account-C (the Board card, the role chips, the On this page rail, \"Role looks wrong?\"), Account-G's Today list for the same morning, the decided header and My LCA menu (Nav-Header-Final), the About tabs from About-Final, and the frame's board seat, lca_officer and lca_observer rows. The page chrome and classes match the sibling round-2 boards (Account-K, Account-M).\n\nK's feedback applied: Chris's extra roles and their work live in My LCA instead of the admin panel, which is the own sentence drawn literally. Every state is drawn (default, empty, busy, President, Secretary). There is no mode switch, no Workspace and no votes. The legend says the frame is swappable. Open for K: should officers lose Admin (option O) or keep it view-only (option P)? Does the treasurer need the export or the payments list (drawn: no)? Does the President's email room need a second factor? Votes would be WS14 scope.",
    "w": 760,
    "x": 44720,
    "y": 3010
@@ -3436,7 +3436,7 @@
   "r2_account": {
    "fill": "teal",
    "page": "account",
-   "text": "Round 2 (Tue, Oct 13), from K's notes on pages 14 and 15, drawn as one problem. First the frame that joins My LCA, the working screens and Admin, as three options: Int-A (My LCA is the hub, each role a section that opens its room, the word Workspace goes), Int-B (My LCA as an area with a left rail, the rooms inside it) and Int-C (My LCA personal, with a Your work page beside it). Every other board is drawn inside Int-A and says the frame is swappable. Then the default page for a plain member (D, E, F: where the card lives), Today across your roles (G one merged list, H an urgent band then by role), and two options per role section: Family (I, J), Events you direct (K, L), Your region (M, N), Board officer (O, P), LCA admin (Q, R), and the small roles together (S). Most boards have a part 2 with the states, the phone and the way in and back. The frame's role inventory comes from the code; fourteen questions for K are on the Int-A board.",
+   "text": "Round 2 (Tue, Oct 13), from the notes on pages 14 and 15, drawn as one problem. First the frame that joins My LCA, the working screens and Admin, as three options: Int-A (My LCA is the hub, each role a section that opens its room, the word Workspace goes), Int-B (My LCA as an area with a left rail, the rooms inside it) and Int-C (My LCA personal, with a Your work page beside it). Every other board is drawn inside Int-A and says the frame is swappable. Then the default page for a plain member (D, E, F: where the card lives), Today across your roles (G one merged list, H an urgent band then by role), and two options per role section: Family (I, J), Events you direct (K, L), Your region (M, N), Board officer (O, P), LCA admin (Q, R), and the small roles together (S). Most boards have a part 2 with the states, the phone and the way in and back. The frame's role inventory comes from the code; fourteen questions for K are on the Int-A board.",
    "w": 760,
    "x": 5200,
    "y": -300
@@ -3444,7 +3444,7 @@
   "r2_workspace": {
    "fill": "teal",
    "page": "workspace",
-   "text": "Round 2 (Tue, Oct 13), from K's note on page 15: the four screens joined to the whole, each drawn inside the Int-A frame with the way in from My LCA and the way back, two options each: the TD console (E one stage at a time, F everything in view), My region replacing the club rep workspace (G one list with the club beside it, H a card per club with its own page), the admin home (I the queue is the home, J a dashboard home), and the setup checklist (K every step on one page, L one step at a time). Each has a part 2 with its states.",
+   "text": "Round 2 (Tue, Oct 13), from the note on page 15: the four screens joined to the whole, each drawn inside the Int-A frame with the way in from My LCA and the way back, two options each: the TD console (E one stage at a time, F everything in view), My region replacing the club rep workspace (G one list with the club beside it, H a card per club with its own page), the admin home (I the queue is the home, J a dashboard home), and the setup checklist (K every step on one page, L one step at a time). Each has a part 2 with its states.",
    "w": 760,
    "x": 6720,
    "y": -300
@@ -3556,7 +3556,7 @@
   "r3_clubs": {
    "fill": "teal",
    "page": "clubs",
-   "text": "Round 3 (Tue, Oct 13), from K's notes: Clubs-E was the right direction but far too convoluted, the page must also let people discover every club, and nothing may lean on weekly accuracy. Three options grow from E under a control budget (one field, Near me, one sort or view control, Filters, zoom), with every club browsable without a location and no computed dates, tonight states or counts: H keeps one whole list beside the map and Near me only reorders it; I makes the map the picker with a one-screen index of the 21 towns; J puts the map on top and the full directory of 25 cards below. Each has a part 2 with phones, forms and states. Open for K on every board: road or straight-line miles, the 75-mile divider, and where multi-site programs pin.",
+   "text": "Round 3 (Tue, Oct 13), from the notes: Clubs-E was the right direction but far too convoluted, the page must also let people discover every club, and nothing may lean on weekly accuracy. Three options grow from E under a control budget (one field, Near me, one sort or view control, Filters, zoom), with every club browsable without a location and no computed dates, tonight states or counts: H keeps one whole list beside the map and Near me only reorders it; I makes the map the picker with a one-screen index of the 21 towns; J puts the map on top and the full directory of 25 cards below. Each has a part 2 with phones, forms and states. Open for K on every board: road or straight-line miles, the 75-mile divider, and where multi-site programs pin.",
    "w": 760,
    "x": 13320,
    "y": -300
@@ -3564,7 +3564,7 @@
   "r3_club": {
    "fill": "teal",
    "page": "club",
-   "text": "Round 3 (Tue, Oct 13), from K's note: the club page is the club's own advertisement by its rep, SEO is a must, and nothing may lean on weekly accuracy. Three options grow from the mini-site direction: G reads as the club's own small website with a cover and a section nav; H is one sheet of six answers that prints as a flyer; I is a letter from the rep with a sticky fact card. Every page carries the slug address, the title pattern, the description from the club's words, the share card, structured data, server-rendered content, the sitemap and canonical, and each part 2 shows the rep's editor beside a search-result preview and a share preview, the thin-club state and a phone. The club's rep as author reopens question 20 and is drawn as a proposal.",
+   "text": "Round 3 (Tue, Oct 13), from the note: the club page is the club's own advertisement by its rep, SEO is a must, and nothing may lean on weekly accuracy. Three options grow from the mini-site direction: G reads as the club's own small website with a cover and a section nav; H is one sheet of six answers that prints as a flyer; I is a letter from the rep with a sticky fact card. Every page carries the slug address, the title pattern, the description from the club's words, the share card, structured data, server-rendered content, the sitemap and canonical, and each part 2 shows the rep's editor beside a search-result preview and a share preview, the thin-club state and a phone. The club's rep as author reopens question 20 and is drawn as a proposal.",
    "w": 760,
    "x": 14320,
    "y": -300
@@ -3572,7 +3572,7 @@
   "r2_membership": {
    "fill": "teal",
    "page": "membership",
-   "text": "Round 2 (Tue, Oct 13), from K's note: service first, giving as a quiet option, and many more iterations of Member-B. Six variants, each Member-B with exactly one axis changed and named: E benefits first, F the money section told as service, G the Family path drawn out inline, H renew first for returning members, I compact, J one long column with the questions answered in full. Every variant drops the home-club member counts and any member price, keeps the real tiers, the 300+ figure, Join and Renew as separate paths and the lookup, and carries one quiet Give line near the end. Give-A is the plain /give page: once or monthly, four amounts and Other, a plain Put it toward choice, the treasurer's report as the one link.",
+   "text": "Round 2 (Tue, Oct 13), from the note: service first, giving as a quiet option, and many more iterations of Member-B. Six variants, each Member-B with exactly one axis changed and named: E benefits first, F the money section told as service, G the Family path drawn out inline, H renew first for returning members, I compact, J one long column with the questions answered in full. Every variant drops the home-club member counts and any member price, keeps the real tiers, the 300+ figure, Join and Renew as separate paths and the lookup, and carries one quiet Give line near the end. Give-A is the plain /give page: once or monthly, four amounts and Other, a plain Put it toward choice, the treasurer's report as the one link.",
    "w": 760,
    "x": 7240,
    "y": -300
@@ -3580,7 +3580,7 @@
   "s_Account-Final-Hub": {
    "fill": "gray",
    "page": "account",
-   "text": "What: The decided frame for My LCA, in two parts. Anyone who holds only You, or You and Family, keeps Int-A's one My LCA page at /dashboard. Anyone who holds a volunteer section (Events you direct, Your region, Your club, Board, Admin, Member lookup) gets Int-B's 240px left rail with one entry per section, and each entry opens its full room as its page. Part 1 states the rule (A), draws Avery, Danielle and Chris side by side on a busy day and a quiet one (B1 to B4) and runs seven more people through the rule (C). Part 2 maps every entry to its page and address (D), then draws the short My LCA ▾ menu (E), the rail on phones, tablets and the console (F), K's event rules for making, listing, fees and rating reports (G), and the way in and back with the admin backstop (H).\n\nBuilt from: Account-Int-A (the one page, the decided paths and crumbs) and Account-Int-B (the rail, how it folds, the short menu), with the decided boards inside them: Account-D, H, I, L, N, P, R and S, Work-E, Work-H, Work-J and Work-L, and Club-G-2. The header, footer and event strip are the decided chrome from Tourn-List-Final and Nav-Header-Final.\n\nK's feedback applied and open for K: Mon, Oct 19: A for no other role, B for more than one. An empty Today is one line, and My LCA opens on You with the card. Show my card sits up top on phones and is never more than a button. Club reps stay, so Your club brings the rail. A standing director's event lists the moment it is published, with a note to the admins and no hold. Only LCA admins, club reps, the president and standing directors can set fees above $0; anyone else is told in plain words that LCA must first set up a connected account for them inside its Stripe account (Stripe Connect). Rating reports are on every event. Open for K: the rating report guard (LCA's affiliate ID is filled in only on events LCA lists, part 2 G4), and how a standing director is paid before their connected account exists (fees wait in LCA's account and are paid out after the event; drawn as Proposed, part 2 G2).",
+   "text": "What: The decided frame for My LCA, in two parts. Anyone who holds only You, or You and Family, keeps Int-A's one My LCA page at /dashboard. Anyone who holds a volunteer section (Events you direct, Your region, Your club, Board, Admin, Member lookup) gets Int-B's 240px left rail with one entry per section, and each entry opens its full room as its page. Part 1 states the rule (A), draws Avery, Danielle and Chris side by side on a busy day and a quiet one (B1 to B4) and runs seven more people through the rule (C). Part 2 maps every entry to its page and address (D), then draws the short My LCA ▾ menu (E), the rail on phones, tablets and the console (F), the event rules for making, listing, fees and rating reports (G), and the way in and back with the admin backstop (H).\n\nBuilt from: Account-Int-A (the one page, the decided paths and crumbs) and Account-Int-B (the rail, how it folds, the short menu), with the decided boards inside them: Account-D, H, I, L, N, P, R and S, Work-E, Work-H, Work-J and Work-L, and Club-G-2. The header, footer and event strip are the decided chrome from Tourn-List-Final and Nav-Header-Final.\n\nK's feedback applied and open for K: Mon, Oct 19: A for no other role, B for more than one. An empty Today is one line, and My LCA opens on You with the card. Show my card sits up top on phones and is never more than a button. Club reps stay, so Your club brings the rail. A standing director's event lists the moment it is published, with a note to the admins and no hold. Only LCA admins, club reps, the president and standing directors can set fees above $0; anyone else is told in plain words that LCA must first set up a connected account for them inside its Stripe account (Stripe Connect). Rating reports are on every event. Open for K: the rating report guard (LCA's affiliate ID is filled in only on events LCA lists, part 2 G4), and how a standing director is paid before their connected account exists (fees wait in LCA's account and are paid out after the event; drawn as Proposed, part 2 G2).",
    "w": 760,
    "x": 59920,
    "y": 3460
@@ -3596,7 +3596,7 @@
   "r4_account": {
    "fill": "teal",
    "page": "account",
-   "text": "Round 4, Mon, Oct 19: K picked the frame A for one role and B for more, the member page D with the card button up top, Today H collapsing to one line when empty, Family I, Events you direct L, Your region N, Board P, LCA admin R, and S with the club rep and the standing director kept. Work-E console, Work-H region, Work-J admin and Work-L setup without the jump list. Account-Final-Hub and Hub-2 draw the decided frame and K's event rules: who may create a tournament, listing on publish with a note to the admins, fees above $0 only for admins, club reps, the president and standing directors, a connected Stripe account for everyone else, and rating reports on every event with the affiliate ID open for K.",
+   "text": "Round 4, Mon, Oct 19: K picked the frame A for one role and B for more, the member page D with the card button up top, Today H collapsing to one line when empty, Family I, Events you direct L, Your region N, Board P, LCA admin R, and S with the club rep and the standing director kept. Work-E console, Work-H region, Work-J admin and Work-L setup without the jump list. Account-Final-Hub and Hub-2 draw the decided frame and the event rules: who may create a tournament, listing on publish with a note to the admins, fees above $0 only for admins, club reps, the president and standing directors, a connected Stripe account for everyone else, and rating reports on every event with the affiliate ID open for K.",
    "w": 760,
    "x": 59920,
    "y": -300
@@ -3656,12 +3656,12 @@
    "w": 560,
    "x": 0,
    "y": 0,
-   "text": "Start with \"Your picks\", the first board. K picked the recommended answer on picks 1 to 7 on Tue, Nov 10, 2026; to change one, reply with its number and letter.\n\nRound 2 (Tue, Nov 10, 2026): Newsletter-E is the simple version, from K's words \"much easier to use for now\". Write it like an email, paste your links (a tournament's King Registration link included), send yourself a test, then send it. Nothing on it reads from the rest of the site.\n\nK's rule for it: simple by default, with choice kept. The extras (a photo, an event form, sending later, the plain top) are options that wait in menus and are off until someone wants them.\n\nRound 1's four fuller directions, A to D, are further right. They are ideas for later, once the site holds tournaments and results.\n\nDecided already: LCA admins, the president and the media manager write and send it; every member gets it unless they unsubscribe; unsubscribing stops this list only; no postal address in any email."
+   "text": "Start with \"Your picks\", the first board. K picked the recommended answer on picks 1 to 7 on Tue, Nov 10, 2026; to change one, reply with its number and letter.\n\nRound 2 (Tue, Nov 10, 2026): Newsletter-E is the simple version, from the words \"much easier to use for now\". Write it like an email, paste your links (a tournament's King Registration link included), send yourself a test, then send it. Nothing on it reads from the rest of the site.\n\nK's rule for it: simple by default, with choice kept. The extras (a photo, an event form, sending later, the plain top) are options that wait in menus and are off until someone wants them.\n\nRound 1's four fuller directions, A to D, are further right. They are ideas for later, once the site holds tournaments and results.\n\nDecided already: LCA admins, the president and the media manager write and send it; every member gets it unless they unsubscribe; unsubscribing stops this list only; no postal address in any email."
   },
   "s_Newsletter-Picks": {
    "fill": "gray",
    "page": "newsletter",
-   "text": "This board records K's picks of Tue, Nov 10, 2026 (the recommended answer on 1 to 7, with pick 8 left for later) and shows where each extra now lives: Add, the arrow on the Send button, and More options. To change a pick, K replies with its number and letter, like \"2B\".",
+   "text": "This board records the picks of Tue, Nov 10, 2026 (the recommended answer on 1 to 7, with pick 8 left for later) and shows where each extra now lives: Add, the arrow on the Send button, and More options. To change a pick, K replies with its number and letter, like \"2B\".",
    "w": 760,
    "x": 640,
    "y": 2910
@@ -3669,7 +3669,7 @@
   "s_Newsletter-E": {
    "fill": "gray",
    "page": "newsletter",
-   "text": "What: The easiest page for the monthly newsletter, revised after K's picks. You write it like an email, paste your links, send yourself a test, then send it to the members. The page opens with three steps. The extras wait behind three closed controls: Add (a photo, an event line, a dividing line), the arrow on Send (send later, send the test to someone else) and More options (top of the email, who gets it, inbox preview line, replies go to). Frame B opens each one in turn. Part 2 shows the December 2026 issue as a member receives it.\n\nBuilt from: today's Group email page, Nav-Header-Final, Work-J, Newsletter-A and A-2, Tourn-List-Final, Home-Final-Phones.\n\nK's feedback applied: K asked for it \"much easier to use for now\", with leaders \"mannually linking kingregistration tournaments\". So tournaments are typed in with a pasted link, and nothing is filled in from the site. K then asked for \"allowing for choice\", for a photo as \"an option but not default\", and said \"it doesnt necessarily all need to be shown all at teh same time\". So a photo, an event form, a plain top and send later are now options that stay off until someone chooses them. Open for K: Picks 1 to 7 are decided (see Your picks). Pick 8, how it grows later, waits.",
+   "text": "What: The easiest page for the monthly newsletter, revised after the picks. You write it like an email, paste your links, send yourself a test, then send it to the members. The page opens with three steps. The extras wait behind three closed controls: Add (a photo, an event line, a dividing line), the arrow on Send (send later, send the test to someone else) and More options (top of the email, who gets it, inbox preview line, replies go to). Frame B opens each one in turn. Part 2 shows the December 2026 issue as a member receives it.\n\nBuilt from: today's Group email page, Nav-Header-Final, Work-J, Newsletter-A and A-2, Tourn-List-Final, Home-Final-Phones.\n\nK's feedback applied: K asked for it \"much easier to use for now\", with leaders \"mannually linking kingregistration tournaments\". So tournaments are typed in with a pasted link, and nothing is filled in from the site. K then asked for \"allowing for choice\", for a photo as \"an option but not default\", and said \"it doesnt necessarily all need to be shown all at teh same time\". So a photo, an event form, a plain top and send later are now options that stay off until someone chooses them. Open for K: Picks 1 to 7 are decided (see Your picks). Pick 8, how it grows later, waits.",
    "w": 760,
    "x": 2160,
    "y": 3960
@@ -3678,7 +3678,7 @@
    "kind": "title1",
    "maxW": 2960,
    "page": "newsletter-options",
-   "text": "The page where the newsletter is written and sent · K's choice, approved · with sending later beside it",
+   "text": "The page where the newsletter is written and sent · the choice, approved · with sending later beside it",
    "w": 240,
    "x": 640,
    "y": -320
