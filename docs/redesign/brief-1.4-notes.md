@@ -281,7 +281,7 @@ Three reviews (completeness, consistency, rules) sent 46 items: 2 blocking, 26 s
 - **Q37's default:** LCA-run, as 1.4 was written (D22 lists those events and D23 gives them LCA's affiliate ID), marked assumed and asked.
 - **WS15's kit PDFs:** WS15 adds the one line to the Scholastic page, as `Scan-S` (The pick) draws, rather than keeping them only on `/scanner/kit`.
 - **WS04's stored previews:** the PR that stores them binds `CLUB_LOGOS`' preview bucket first, rather than detecting a preview and not running.
-- **Q34:** kept as a question, with "nothing a visitor sees" as its default and an exception needing the yes before its PR merges, rather than removed, so the numbers stay as K has seen them.
+- **Q34:** kept as a question, with "nothing a visitor sees" as its default and an exception needing the yes before its PR merges, rather than removed, so the numbers stay as they have been seen.
 
 ### Left outside the spec (for whoever updates those files)
 - `HANDOFF.md` line 211 still records Q1 as answered; Q1 now names that reading for K.
