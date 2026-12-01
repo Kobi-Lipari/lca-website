@@ -1,4 +1,4 @@
-# WS16 part one in one page, for K
+# WS16 part one in one page
 
 Written on Tuesday, November 10, 2026, and brought up to date on Wednesday, November 11, 2026, with your decisions 36 to 38. The full plan is in four files beside this one: `ws16-plan-notes.md` (the design, each question's options with the one recommended, and the reviews' and checks' findings), `ws16-manifest.json` (the steps), `ws16-brief-section.md` (the brief's section) and `ws16-setup-checklist.md` (your list, in order). Every address and domain form the site will use is in `ws16-address-map.md`; you decided all but one of its choices on Wednesday, November 11, 2026.
 

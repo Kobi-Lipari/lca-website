@@ -4,7 +4,7 @@ Written on Monday, November 30, 2026, and finished on Tuesday, December 1, 2026,
 
 The words on Monday, November 30, 2026: "the first thing I want it to prioritize is the scheduling stuff for the newsletter and the full scope of it replacing the group email or however we intend to handle the club reps sending ads for the clubs   Whether this is merging them or not."
 
-Part 1 is decided and waits only on small choices. Part 2 is a real choice of K's, open since Tuesday, November 24, 2026. Part 3 is the list to put up for decision. Part 4 is the order of work.
+Part 1 is decided and waits only on small choices. Part 2 is a real choice, open since Tuesday, November 24, 2026. Part 3 is the list to put up for decision. Part 4 is the order of work.
 
 ## Part 1. Sending later
 
@@ -13,7 +13,7 @@ Part 1 is decided and waits only on small choices. Part 2 is a real choice of K'
 - A person picks a day and a time; the time is Central time; the page says in words that the letter is scheduled and when; writing and testing go on until it sends; the time can be changed, the letter sent now, or "Do not send it", which makes it a draft again; on a phone too (decisions 26 point 2 and 51).
 - One letter for everyone. Everyone who may send sees and may change the scheduled letter. While one is scheduled or sending, no second letter can be started or scheduled (decision 56, answer 3). The answer: "make sure that everyone with access to the newsletter can see and edit the actively  shceduled one so we dont have multiple copiies going out".
 - No test is forced. Send, Send now and Schedule it never wait for a test (decision 56, answer 4). The answer: "do not force a test everytime". The manifest's older rule ("Send a test of this letter first", a `tested_at` column) is void; migration 0061 has no such column.
-- A letter that cannot go keeps trying for 6 hours, then becomes a draft again and says so (decision 56, answer 8). The design below asks K for one exception (Part 3, choice 5).
+- A letter that cannot go keeps trying for 6 hours, then becomes a draft again and says so (decision 56, answer 8). The design below asks for one exception (Part 3, choice 5).
 - It goes live as soon as its checkpoint has merged (decision 56, answer 7: "no need to restrict this feature"). As with every checkpoint, one sees pictures of the real page before giving the word for the merge.
 - Group email's plain newsletter tab gets no scheduling (decision 52, point 5).
 - Nothing repeats by itself. One letter at a time. When scheduling, the page offers the same place in the month and the same time as the last one sent, for example the first Monday at 9:00 AM (decision 88).
@@ -33,7 +33,7 @@ Part 1 is decided and waits only on small choices. Part 2 is a real choice of K'
 
 1. **The Send moved.** The plan's step 6 sent through `functions/api/admin/mail/newsletter.ts`. The page's Send is `issue/send.ts`. "Send now" is that same send.
 2. **The function moved.** The plan (line 261) and the manifest's slice 07 change `createListCampaign`. On `main` that is Group email's plain send (`functions/utils/mail/lists.ts` 300). The page's send is `createLetterCampaign` (line 414), whose own comment says it leaves the sending-later columns as they are. The schedule's condition and the emptying of the columns go there, and that comment changes.
-3. **The Send's window changed.** Since decision 86 the gold button reads "Review and send" and opens a question that shows who gets it, with "Change", and a last button "Send to N people". Decision 88 puts scheduling in that window. The board's small arrow on Send is from before; draw the scheduled state on the real page and show K pictures.
+3. **The Send's window changed.** Since decision 86 the gold button reads "Review and send" and opens a question that shows who gets it, with "Change", and a last button "Send to N people". Decision 88 puts scheduling in that window. The board's small arrow on Send is from before; draw the scheduled state on the real page and show pictures.
 4. **A send can be widened.** Since decisions 85 and 86 one send may add past members and typed addresses. That choice lives only in the page while it is open and is written to the campaign at the moment of sending. Nothing stores it for a letter that waits. This is choice 4 in Part 3.
 5. **Two newsletter sends stand side by side.** Group email's tab still sends a plain newsletter with no letter row. Every rule below that says "the last one sent" means the newest campaign on the list `lca-newsletter` that reached at least one person (`sent_count` above 0), by the campaign's own `created_at`, whichever of the two ways sent it.
 
@@ -76,7 +76,7 @@ The rules are numbered so a brief can name them. Rules marked (T) came from the 
 19. If the worker itself is not running, nothing would ever make the draft. So the page's own read treats a letter 15 minutes past its time as "Not sent yet" with the reason, and one 6 hours past as a draft that can be saved again; and the phase does its "too late" hold first, in a statement of its own. (T)
 20. The rule for who may send the newsletter lives today inside the request's guard (`functions/utils/auth.ts` 242 to 285), which the worker cannot call. Take it out into one function that both the guard and the phase use, so the two cannot drift. A second factor cannot be checked from the worker; it was checked when the time was given, because the schedule endpoint sits behind the same guard as the Send. (T)
 
-**Who gets it, when a letter waits** (if K takes choice 4's first form).
+**Who gets it, when a letter waits** (if choice 4's first form is taken).
 
 21. The choice is stored on the letter when the time is given, read on the server by the worker and by "Send now", never taken from the page at that moment; "Do not send it" keeps it; the mark empties it, so typed addresses do not stay on a sent row.
 22. Typed addresses were limited to an LCA admin or the President seat's holder because even their count tells who is a member. So the stored addresses are shown only to those two; anyone else who may send sees how many, not which; only those two may change them. (T)
@@ -134,11 +134,11 @@ No club representative and no regional representative can send to members. No cl
 
 ### 2.3 What is open
 
-- **Does the page replace Group email?** K on Tuesday, November 24, 2026 (decision 78): "it may be a good idea to introduce other capabilities to the page to offer the other clubs its use for their advertisements and have tmeplates for that. it could maybe entirely replace the group email page." Five questions were put (`briefs/clubs-on-the-newsletter-page-options.md`). Answered three and asked the difference between two forms of the first; it was explained and never answered (decision 79, choice 4.1).
+- **Does the page replace Group email?** On Tuesday, November 24, 2026 (decision 78): "it may be a good idea to introduce other capabilities to the page to offer the other clubs its use for their advertisements and have tmeplates for that. it could maybe entirely replace the group email page." Five questions were put (`briefs/clubs-on-the-newsletter-page-options.md`). Answered three and asked the difference between two forms of the first; it was explained and never answered (decision 79, choice 4.1).
 - **Two of the answers on a club's own list pull apart.** Decision 79, 4.3 a: a club's list is the people who choose to follow the club. WS09 decision 19, four days later: "we should rework this to simply make sure the clubs wanting to send out sign ups to be able to use a list (copy and past, using excel, etc. some of this may be already covered, but you know, covering bases) they have of possible people interested since we are no longer associating members with single clubs, etc".
-- **The From box.** K noticed it cannot be changed; three forms were offered and K did not choose. It settles itself with the first choice below: a From choice appears when a second sender exists.
+- **The From box.** It was noticed that it cannot be changed; three forms were offered and none was chosen. It settles itself with the first choice below: a From choice appears when a second sender exists.
 - **Who approves a club's or a representative's send,** and whether a club may send anything that is not a tournament. Not asked yet.
-- **Paid or sponsor ads in any email.** No rule exists, and decision 23 leans against them. Ask K before one is ever sent.
+- **Paid or sponsor ads in any email.** No rule exists, and decision 23 leans against them. Ask before one is ever sent.
 - **Facts not on record:** whether the clubs subdomain was ever set up at Amazon (`ws16-setup-checklist.md`, section 11, item 7; a public DNS lookup of its DKIM records answers this without asking); Amazon's real daily ceiling; whether LCA holds its own 501(c)(3) letter, which decides the reply mailbox (`ws16-address-map.md` 63 to 78).
 
 ### 2.4 The shape recommended: one page for every mailing to a list, reached in stages
@@ -152,7 +152,7 @@ The trap today is two ways to send the same newsletter. The thing worth keeping 
 
 Why stages: a representative's ad can go out within weeks without giving about 25 clubs' people the power to mail every member; LCA keeps one voice, its sending name and its daily room; and nothing built is thrown away when clubs get their own lists.
 
-"Email all entrants" needs a pause between sends and a count of what was left whatever K chooses: it is what representatives use today (see "Older items" in `HANDOFF-mail.md`).
+"Email all entrants" needs a pause between sends and a count of what was left whatever is chosen: it is what representatives use today (see "Older items" in `HANDOFF-mail.md`).
 
 ### 2.5 What replacing Group email whole would take
 
@@ -182,7 +182,7 @@ Number them, the recommended one first with its reason, in few words. May answer
    1. Recommended: it becomes a draft at once and says why. Reason: trying for 6 hours cannot help, and leaves the letter closed to changes meanwhile.
    2. It keeps trying for 6 hours first, as decision 56 says for every cause.
 6. **When a scheduled letter is held.**
-   1. Recommended: the page says why, and everyone who may send the newsletter gets one email. Reason: a held newsletter nobody notices is the thing K wants to avoid, and the person who scheduled it may be the very account that is gone.
+   1. Recommended: the page says why, and everyone who may send the newsletter gets one email. Reason: a held newsletter nobody notices is the thing to avoid, and the person who scheduled it may be the very account that is gone.
    2. The page only.
 
 Two defaults to say in one line each, to overrule: the letter closes for changes 10 minutes before its time (rule 8); and a person sending by hand is warned, not refused, when the words are the same as the last one sent (rule 16).
@@ -194,5 +194,5 @@ And three facts to ask for: the date of December's board meeting (Wants the boar
 1. Read, check the facts above against the code, and put Part 3 up for decision.
 2. While one answers, begin sending later with what no choice touches: the pure functions and their tests (the instant and its read-back, the suggested date, the normaliser and "nobody changed it"). The stored fields, the schedule endpoint and the worker's phase wait for choices 4 to 6. This is the full lane.
 3. The count card on one row (decision 87) is a short job on the same page files the scheduling page part will touch (`CountCard.tsx`, `FootBar.tsx`). Do it in the small lane before the page part, and say plainly that it goes in between and why.
-4. The engine side, the page part, pictures of the real page for K, the full check, the draft pull request, the go-ahead, the merge, the three probes, and a watch on the first timed send.
+4. The engine side, the page part, pictures of the real page, the full check, the draft pull request, the go-ahead, the merge, the three probes, and a watch on the first timed send.
 5. Part 2's planning with the clubs stream starts as soon as one answers choices 1 to 3, alongside step 4; the first timed send does not hold it. Tell that stream the handler count and any migration number before either moves; its two held lines for the monthly check, in the worker's file, come as its own small pull request, on a clear day, never while a letter is due.

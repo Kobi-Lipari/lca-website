@@ -309,7 +309,7 @@ Lines in commits and pull requests about how the text was made are not a choice:
 - P2.13: no Copy link control on the directory. P2.14: the home page's this-week strip stays off. P2.15: Appendix C's regions as they stand. P2.16: an open seat's clubs fall to LCA admins. P2.41: the representative's name is shown on each listing.
 - P2.18: players are not tied to clubs; the removals take effect only with `newClubs`, and the parts in held files wait for the mail stream.
 - Q2: a club's rep keeps today's rule for the club's own events. Q36: Reply through LCA is built, with the visitor's address sealed.
-- Q14: `clubEmailHidden` is the own switch, and it must be on before `clubKeepers` and before `newClubs` (choice 2). It is the one default that changes a page visitors see today, on the day K turns it on.
+- Q14: `clubEmailHidden` is the own switch, and it must be on before `clubKeepers` and before `newClubs` (choice 2). It is the one default that changes a page visitors see today, on the day it is turned on.
 - The three shared pieces are built early, as the handoff says.
 - The region's representative, or an LCA admin, may name a plain member as a club's rep. That hands the member the club rep's rights: the club's page, its events and their fees. The representative is asked no second factor (many have none). Anyone who already holds another role goes to the LCA admins.
 - The thin directory card is one link, with "Suggest an update" as plain words on it; the form opens from the club's page.
@@ -345,7 +345,7 @@ Lines in commits and pull requests about how the text was made are not a choice:
 1. **The seed meets rows nobody has read.** Empty fields only, typed values, a rehearsal, the counts and the sheet. The worst case is a club left bare to fill.
 2. **Regions open three things at once**: labels and filtering on today's public clubs page, editing for seat holders, and, unless held back, the roster with members' emails. Named in choice 1, whose recommended option holds the roster back. The unmatched seat leaves the Baton Rouge clubs to the admins until it is mapped.
 3. **A column leaks.** Step 1's allow-list and its test come before any column; the new page's answer has a strict contract of its own.
-4. **The 301s are hard to take back.** By choice 8 (a) today's page finds a slug in both switch states; the lookup order keeps a club whose id is its slug from being sent to itself; the switch-on is K's.
+4. **The 301s are hard to take back.** By choice 8 (a) today's page finds a slug in both switch states; the lookup order keeps a club whose id is its slug from being sent to itself; the switch-on is done by hand.
 5. **The relay is an open door.** It fails closed without the spam secret, is limited per place and per club, stores nothing, and logs no message, name or address.
 6. **The mirror can drift** if the staff switch goes on, off and on again. The editor shows a one-line note on a field that differs.
 7. **Two streams, one set of pinned counts and one snapshot chain.** Switches, pending contracts, handler files, migration files. The second to merge brings `main` in and re-counts; about an hour a checkpoint, inside the ½ day.
