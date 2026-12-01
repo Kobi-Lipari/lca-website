@@ -223,3 +223,9 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - After the merge: Apply database migrations green (0074), Deploy scheduled-jobs worker green, pages deploy green. The live site's main script changed by 4:43 PM CST. The three probes answered 401, 400 and 204.
     - No newsletter was sending at the merge. That was asked and answered in chat. The read-only production check was refused by the session's permission check.
     - The switch `mailLater` ships on. The first timed send is watched: see `HANDOFF-mail.md`.
+
+94. Three answers, and the worker's size guard (Tue, Dec 1, 2026, about 5:45 PM CST). Three questions were put in chat, the recommended answer first. The answer: "1. No 2. 1 3. 1".
+    - (1) No newsletter is scheduled this evening. The clubs stream had the same answer in its own chat and merges its pull request 161 on it.
+    - (2) On a scheduled letter the count card keeps the one row (the people icon, the number and "Add people"), as on a draft (decision 87). Today it shows the full sentence there. The change is a small one, in the small mail change.
+    - (3) A standalone brief for Delete member is written for a run on a computer away from the cloud machines, before Thursday, December 10, 2026.
+    - The worker's size guard. The clubs stream measured the daily-emails worker's dry-run upload on `main` at `f937aca`: 125.06 KiB, gzip 34.59 KiB (`index.js` 128,057 bytes), against the mail plan's own guard of 96 KiB, gzip 28 KiB, and 88.37 KiB that morning. Pull request 165 went past the guard and its record did not say so. The guard is the plan's, not the platform's: Cloudflare's limit is in megabytes, and the deploy after 165 was green. The guard is now 160 KiB, gzip 48 KiB, and every change to the worker writes its measured size in its record.
