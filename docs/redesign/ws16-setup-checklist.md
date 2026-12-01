@@ -279,7 +279,7 @@ If choice 6 picks Google, turn on Google's DKIM in its admin console before DMAR
 
 ### E. Over the next days
 
-19. The three alarms, and Amazon SES's reputation page (Amazon SES, Reputation metrics) for the bounce and complaint rates. Gmail passes Amazon no spam reports, so Google's rate is not on that page; if K wants it, Google Postmaster Tools needs one TXT record at the root (it changes nothing else) and may show nothing at LCA's volume. Google asks senders to keep spam reports below 0.10% and never to reach 0.30%.
+19. The three alarms, and Amazon SES's reputation page (Amazon SES, Reputation metrics) for the bounce and complaint rates. Gmail passes Amazon no spam reports, so Google's rate is not on that page; if it is wanted, Google Postmaster Tools needs one TXT record at the root (it changes nothing else) and may show nothing at LCA's volume. Google asks senders to keep spam reports below 0.10% and never to reach 0.30%.
 20. Once in a while, Amazon SNS, Topics, `lca-mail-events`: the site's subscription is still there and Confirmed. A notification carries an address that can remove the subscription; only the site receives notifications, over HTTPS, and it keeps none of them, but if the subscription is ever gone, the alarm above cannot see it.
 
 If Amazon has not approved by switch-on day, parts A and B still go ahead, Resend keeps carrying event and account mail, and parts C to E follow once Amazon has approved and section 10 is done.

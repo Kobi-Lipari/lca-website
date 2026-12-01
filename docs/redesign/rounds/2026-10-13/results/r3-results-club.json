@@ -157,7 +157,7 @@
      "Club-I-2: the editor fixes made the board taller, so the declared height and $preview went from 2900 to 3000. The rendered content ends at 2969, which is within the 3000 limit."
     ],
     "remaining_concerns": [
-     "The spec's sign-off '— Marcus, for the club' starts with an em dash, which conflicts with the no-em-dash rule. The board draws it as 'Marcus, for the club' after a short gold rule, in both the letter and the editor's Sign-off field. If K wants a dash there, it needs a rule decision.",
+     "The spec's sign-off '— Marcus, for the club' starts with an em dash, which conflicts with the no-em-dash rule. The board draws it as 'Marcus, for the club' after a short gold rule, in both the letter and the editor's Sign-off field. If a dash is wanted there, it needs a rule decision.",
      "Photo 1 is drawn at 720 × 250, not the spec's 720 × 360. A taller photo would push the main board past 3350, and possibly past the 3400 limit. Photos 2 to 4 in the gallery and the editor are hatched placeholders labelled 'Photo 2/3/4', with captions only, because the hall photo is the only real image.",
      "The layout departs from the spec's single main column. How we meet and Where sit side by side, as do Events and News. Contact and Nearby sit in the right column under the sticky card, with a ghost box marking where the card stops sticking. It reads well, but it is not the stacked 880px main column the spec describes.",
      "The legend keeps to six notes, not the spec's 'same eight notes as Club-G'. The Contact relay note is folded into note 5 and the search note is numbered 6, so the Contact and SEO-panel badges carry 5 and 6, not the spec's 7 and 8.",

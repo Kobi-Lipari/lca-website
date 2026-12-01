@@ -196,7 +196,7 @@
      "No copy changes were needed. The other designer's fixes for FIX 1 to FIX 4 held when I checked them."
     ],
     "remaining_concerns": [
-     "The dark phone 2 now shows about 57px of footer colour under the rook line, at the rounded bottom of the screen. It reads as the email scrolled to its end, but if K wants the footer tighter, the content above it would need to grow instead.",
+     "The dark phone 2 now shows about 57px of footer colour under the rook line, at the rounded bottom of the screen. It reads as the email scrolled to its end, but if the footer tighter is wanted, the content above it would need to grow instead.",
      "The other designer's claimed measurements (3324px and 2906px) are correct. However, the helper they named, <scratchpad>/render/measure.mjs, measures '.nc-root', which is another option's root class, not B's '.nb-root'. Those figures must have come from somewhere else. I measured both boards again with my own script, <scratchpad>/chk-b/m.mjs.",
      "My measuring script was first written to <scratchpad>/chk/m.mjs, a scratchpad folder that already held files from other work. If a file named m.mjs was already there, it was overwritten. My copy and crops are now in <scratchpad>/chk-b/.",
      "The checked boxes use the bare boolean 'checked' attribute, which has no quoted value. This is valid HTML, and I left it as the other boards draw it."
@@ -399,7 +399,7 @@
      "Newsletter-D.dc.html: no changes. Every fix there checked out."
     ],
     "remaining_concerns": [
-     "Part 2 keeps six notes. Note 6 is now \"Leaving in one click. Leaving stops this list only (E).\" and its badge is on the email footer's links. This is reasonable, but if K wants the address note dropped entirely, delete note 6 and its badge.",
+     "Part 2 keeps six notes. Note 6 is now \"Leaving in one click. Leaving stops this list only (E).\" and its badge is on the email footer's links. This is reasonable, but if the address note dropped entirely is wanted, delete note 6 and its badge.",
      "The check asked for 22 pieces per board, but the position given has 21 (11 white, 10 black). The boards match the given position.",
      "I could only see the figures in DejaVu Sans, the one chess-capable font in the renderer. On the canvas, Segoe UI Symbol or Apple Symbols may draw them with slightly different shapes. U+FE0E and font-variant-emoji:text should stop emoji, but I could not check that on Windows or macOS.",
      "The unused CSS rules .nd-slot (main) and .em-slot (part 2, with their .np-em and .np-dark variants) are still in the style blocks. They draw nothing.",

@@ -175,7 +175,7 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
    - **Step 24** (line 1854). Navy heroes and dots **[covered]**. Audit log and support badges, banner colours and their editor swatches, the check-in toggle, and the scanner's marks **[account]**.
    - **Step 25** (line 1863). Public gold uses **[covered]**. Every one of the 116 changed lines in 42 files plus the four hand-edited pages **[reads]**. The lead can remake the review tables with the commands at line 1863.
    - **Step 26** (line 1871). The fixture page `/__fixtures/base` exists only in the test build (App.tsx lines 262 to 264). **[lead]** pictures.
-   - **Step 27** (line 1879). A pairings page on the preview **[covered]** if K opened one. The print page **[device]** or **[lead]** pictures. The live-look crosstable **[lead]**.
+   - **Step 27** (line 1879). A pairings page on the preview **[covered]** If one was opened. The print page **[device]** or **[lead]** pictures. The live-look crosstable **[lead]**.
    - **Step 28** (line 1888). Header, footer and /about in light, dark and on a phone **[covered]**, now with the new chrome. Forced colours **[device]** (a Windows contrast theme) or **[lead]** emulation. The LCA tag **[lead]**. The footer logo without a plate, judged by eye: The call.
    - **Step 29** (line 1897): the home page, phone and wide screen, light and dark **[covered]**.
    - **Step 30** (line 1904): a heritage page **[covered]**.
@@ -192,7 +192,7 @@ All line numbers are in <scratchpad>/main-wt/REDESIGN_STATUS.md.
 6. **Reads search's words once** (line 2946): `SEARCH_SYNONYMS` and `REGION_ALIASES` (nav.ts lines 625 to 650). **[reads]**. Not needed for this go-live, since search stays off.
 
 7. **Looks at what newLook alone brings** (lines 2961 and 2957).
-   - The browser bar colour after picking Light or Dark, on a phone: **[device]**. Covered only if K picked a look on the phone on Monday.
+   - The browser bar colour after picking Light or Dark, on a phone: **[device]**. Covered only if a look was picked on the phone on Monday.
    - The navy ring on the gold banners: needs a gold announcement on the preview, or viewing as another person. **[account]**
 
 8. **Looks at today's chrome under newLook** (line 2965). This applies only if `newLook` goes on before `newNav`. If all three switches go on together, today's header and footer are never drawn under the new look, so the item falls away. Monday's preview did not cover it. The older branch `preview-new-look` (676b987, Thursday, October 22, 2026) had that state, but it predates WS02.

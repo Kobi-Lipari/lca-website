@@ -33,7 +33,7 @@
   }
  ],
  "revision": {
-  "when": "Tue, Nov 10, 2026, after K answered the eight picks",
+  "when": "Tue, Nov 10, 2026, after the eight picks were answered",
   "k_words": "all recommended but I like the design concept of allowing for choice, like having the image thing as an option but not default. same thing with screen usage, we can have alot of stuff there but it doesnt necessarily all need to be shown all at teh same time. use of drop downs, other components, etc are nice.",
   "reading": "Picked the recommended answer on picks 1 to 7 and left pick 8 for later. Also gave a design rule: simple by default, with choice kept. An extra (a photo, an event form, a plain top for the email) is an option that is off until someone asks for it; the page may hold a lot, but it does not show it all at once; menus, drop-downs and sections that open are welcome. So the three steps stay exactly as easy as drawn, and the extras move behind three closed controls. Where this revision differs from the spec or the flow above, the revision wins.",
   "rule": "THE RULE, to hold on every frame: when the page opens (frame A), nothing extra is open and nothing extra is asked for. Every extra sits behind one of three labelled controls, each closed in frame A: (1) \"Add\", a drop-down at the end of the writing tools; (2) the small arrow on the Send button; (3) \"More options\", one closed row under step 3. Frame B shows each of them opened, one at a time. The words \"not in this version unless K picks it\" and \"the other answer\" go: these are now options that are there, off until chosen. Photos are possible, never required, and never the default.",

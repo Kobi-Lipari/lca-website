@@ -45,7 +45,7 @@ K, verbatim: "for 14, I really like the ideas behind the today across your roles
 
 Reading:
 - Account-C ("one account, many roles") is the base, but not the default view. Most members hold only the "You" section, so the default is a plain, good single-role page; the role sections appear only for the people who hold those roles.
-- "Today across your roles" stays as the idea, and every section it can hold must be drawn out in full, one by one, with care: You (membership, family, entries, card), Guardian (the family), Tournament director, Club rep (if K keeps that author role from page 9), Regional representative, Board officer, LCA admin, and whatever else a member can hold. Wants to see what each looks like, not a sketch of the frame.
+- "Today across your roles" stays as the idea, and every section it can hold must be drawn out in full, one by one, with care: You (membership, family, entries, card), Guardian (the family), Tournament director, Club rep (If that author role is kept from page 9), Regional representative, Board officer, LCA admin, and whatever else a member can hold. Wants to see what each looks like, not a sketch of the frame.
 - My LCA hosts a member's additional roles and their work, in place of sending them to the admin panel. How that happens is open ("im not sure how you were planning on doing that yet"), so the boards must show the mechanism: what a role section holds, what still lives in a separate admin or workspace area, and how a person moves between them.
 - The "On this page" section (the jump list that lets a person manage the family and so on) is kept.
 - "I expect options for each": the default page gets options, and each role section gets options too. Draw them as separate boards so K can pick per section.

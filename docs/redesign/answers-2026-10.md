@@ -84,7 +84,7 @@ I believe we previously noted ass chess67 as a competitor, please add https://ze
 
 can i make a monthly newletter be hosted on the site for our leaders to collaborativly edit and it goes out automatically on the same date and time (unless edited) to a list of our members (email list given at first and then all new members get added with an opt-out feature)?
 
-(Reading: a new feature request, not in brief 1.4. Candidate for a WS16 "Newsletter" section in brief 1.5 once K answers the questions put to them on Fri, Oct 23: turn-taking edits with history or live co-editing; fully automatic send or a confirm step; the sending day and time; who may edit and who may send; the sender address and the legal footer; consent for the first list.)
+(Reading: a new feature request, not in brief 1.4. Candidate for a WS16 "Newsletter" section in brief 1.5 once the questions put is answered to them on Fri, Oct 23: turn-taking edits with history or live co-editing; fully automatic send or a confirm step; the sending day and time; who may edit and who may send; the sender address and the legal footer; consent for the first list.)
 
 ## K, the stale-tab reload (Fri, Oct 23, verbatim)
 

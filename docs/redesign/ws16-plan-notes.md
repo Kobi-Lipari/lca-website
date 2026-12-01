@@ -275,7 +275,7 @@ Three reviews read the first draft on Tuesday, November 10, 2026: on safety (S),
 - L12. Not-spam reports would unsubscribe people. Fixed: skipped (step 8).
 - L13 (nit). The tests left parts of the real path unproved. Fixed: The test uses a subject with a half sign through the site's own request, reads h= on the signature whose d= is louisianachess.org, and presses Gmail's own Unsubscribe (checklist).
 - L14 (nit). SES's reputation page cannot show Google's rate. Fixed: the line says so, with Google Postmaster Tools as an option (checklist).
-- L15 (nit). Three open items have answers in the providers' pages. Fixed: Resend takes the headers; Resend adds each subdomain on its own (moot, the newsletter does not go through Resend); mail from `news.` is signed with the parent's key and uses `bounce.` as MAIL FROM, so K checks that `_dmarc` holds no strict alignment.
+- L15 (nit). Three open items have answers in the providers' pages. Fixed: Resend takes the headers; Resend adds each subdomain on its own (moot, the newsletter does not go through Resend); mail from `news.` is signed with the parent's key and uses `bounce.` as MAIL FROM, so that `_dmarc` holds no strict alignment is checked.
 - L16 (nit). NotFoundException and MailFromDomainNotVerifiedException are faults of the account's setup, and EmailValidationSuppressed is a guess. Fixed: the run ends with the rows back, and the receiver skips that subtype (steps 7 and 8).
 
 **Build review**

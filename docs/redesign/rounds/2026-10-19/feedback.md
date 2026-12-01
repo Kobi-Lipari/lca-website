@@ -1,6 +1,6 @@
 # the words, Thu, Oct 15 and Mon, Oct 19, 2026 (verbatim)
 
-The picks among the option boards on canvas pages 8, 9 and 13 to 16, and the answers to the eight questions that followed them, exactly as K wrote them, with nothing corrected or added. How each one was read is in `README.md` in this folder and in section 7 of `../../DESIGN_REPLAN_phase2.md`.
+The picks among the option boards on canvas pages 8, 9 and 13 to 16, and the answers to the eight questions that followed them, exactly as they were written, with nothing corrected or added. How each one was read is in `README.md` in this folder and in section 7 of `../../DESIGN_REPLAN_phase2.md`.
 
 ## Pages 8, 9 and 13 (Thu, Oct 15, 2026)
 

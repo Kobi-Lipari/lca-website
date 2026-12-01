@@ -125,7 +125,7 @@ INSERT OR IGNORE INTO mail_lists (id, kind, name, main_mailer) VALUES
 **What waits for which switch**
 - `mailLists` with `MAIL_LISTS_ON`: the newsletter tab and its endpoints, the footer and headers on optional mail, the two pages and their endpoints (until a list email has gone), the media manager's grant for the newsletter, Groups of members held back, and the engine's rules (the do-not-send list on every path, no second try, the batch sizes, the daily run's order). A list campaign keeps its rules whatever the switch says.
 - `MAIL_SENDER` `'ses'` (its own pull request, after the switch-on change, once Amazon approves real sending, the checks and the site's own test through Amazon SES pass, and the account is on Workers Paid): SES carries the mail, the newsletter can be sent, and the engine's rules and the receiver are on whatever `MAIL_LISTS_ON` says.
-- `WORKERS_PLAN` `'paid'` (after K confirms the plan): the larger batch sizes, and the cutover allowed.
+- `WORKERS_PLAN` `'paid'` (After the plan is confirmed): the larger batch sizes, and the cutover allowed.
 - `mailTools` with `MAIL_TOOLS_ON`: Not delivered, the media manager's News posts and site banners, and Groups of members on the LCA tournament email list.
 - Part two's switches, planned with part two: the newsletter's own page, with Send later; clubs' and representatives' sending.
 
@@ -138,7 +138,7 @@ INSERT OR IGNORE INTO mail_lists (id, kind, name, main_mailer) VALUES
 - The free plan's processor limit is not measured on Cloudflare; Amazon SES sends only on Workers Paid (Q42).
 - Open for decision: Q40 to Q49 below.
 
-**Part two** (outlined; planned later, with its own section): the newsletter's own page on the site, built to the picks of Tue, Nov 10, 2026 (Send after a test and one confirm step, with Send later; the usual six headings; extras off until asked for; a preview beside the text) in the look the LCA president picks, with Q49's open points; the clubs' and representatives' own sending with WS09, once who is on a club's list is decided (D17), from the club's address in the form K decides from the address map, under the club's name, with replies to the club's own mailbox (D29); sign-ups for people without an account, with WS07's rate limit and WS09's spam check; WS10's digest and WS14's watch list as lists; event mail through a second service if K wants it (D31).
+**Part two** (outlined; planned later, with its own section): the newsletter's own page on the site, built to the picks of Tue, Nov 10, 2026 (Send after a test and one confirm step, with Send later; the usual six headings; extras off until asked for; a preview beside the text) in the look the LCA president picks, with Q49's open points; the clubs' and representatives' own sending with WS09, once who is on a club's list is decided (D17), from the club's address in the form K decides from the address map, under the club's name, with replies to the club's own mailbox (D29); sign-ups for people without an account, with WS07's rate limit and WS09's spam check; WS10's digest and WS14's watch list as lists; event mail through a second service if it is wanted (D31).
 
 ---
 

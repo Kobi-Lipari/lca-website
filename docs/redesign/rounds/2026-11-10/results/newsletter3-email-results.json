@@ -41,7 +41,7 @@
     ],
     "remaining_concerns": [
      "Below the dark phone, the right column has about 330px of empty space, because the computer view of the full email is taller than two stacked phones. I chose even spacing over a big gap between the phones.",
-     "The computer header shows only 'Louisiana Chess Association · to me'. C1 also showed a from address, newsletter@news.louisianachess.org, with a 'Sample data · from address not decided' tag. I left that address off because K wants all the domains documented before the sender is chosen, and the board may carry only one tag. The other four email options should do the same.",
+     "The computer header shows only 'Louisiana Chess Association · to me'. C1 also showed a from address, newsletter@news.louisianachess.org, with a 'Sample data · from address not decided' tag. I left that address off because all the domains documented is wanted before the sender is chosen, and the board may carry only one tag. The other four email options should do the same.",
      "The better line breaks depend on CSS text-wrap: pretty, which current Chromium supports. A canvas viewer on an older browser would fall back to ordinary breaks, which still read fine.",
      "The phone clocks show '8:04' and '8:06' without AM, which is how phones show the time. The received time in the mail header is written in full: Tue, Dec 1, 2026, 8:00 AM."
     ]
@@ -130,7 +130,7 @@
     ],
     "remaining_concerns": [
      "The Coming up rows put the bold date on its own line and drop the \" · \" that follows the date in C1. The spec for this option asks for rows with the date in bold first, so I kept it. Every word is otherwise identical to C1.",
-     "Because the results are back to one sentence, the Results section no longer has its own navy heading line under the label (the spec says \"where it helps\"). The bold navy headline does that job. If K wants a 19px heading there, the C1 wording would have to change.",
+     "Because the results are back to one sentence, the Results section no longer has its own navy heading line under the label (the spec says \"where it helps\"). The bold navy headline does that job. If a 19px heading is wanted there, the C1 wording would have to change.",
      "The phone status bars show \"8:04\" and \"8:06\" without AM, which is the phone clock convention. Everywhere else in the email, times are written as 8:00 AM.",
      "The dark phone is scrolled so the card's top edge and the end of the club rows sit hidden behind the mail app's top bar. This is cut cleanly at a hairline and reads as a scrolled screen, but the Bunkie and Baton Rouge rows are not visible there; they are visible on the computer view.",
      "The .ec-h style rule is no longer used after the Results fix. It is harmless, so I left it in."

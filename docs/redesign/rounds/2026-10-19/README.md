@@ -72,7 +72,7 @@ K, later on Mon, Oct 19, 2026: "everything else is fine as assumed". These were 
 
 ## Who may create a tournament
 
-The phases, as K wrote them on Mon, Oct 19, 2026:
+The phases, as they were written on Mon, Oct 19, 2026:
 - **Now:** a standing director role for the community's trusted directors, who may always create their tournaments here, to test the site and spread its use; the president, who may always create tournaments and may assign a single-event director to a tournament the president drafted; and the admins, who can already create tournaments and whom the answer to question 4 names beside the president.
 - **Later:** regional representatives create tournaments for their region's clubs and appoint one-event directors.
 - **Last:** every member may create a tournament. It is never listed on the public tournament pages, since a volunteer organization has no fast way to watch them, which keeps out spam. It has every other function and is shared by link.

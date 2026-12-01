@@ -361,7 +361,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
    - (b) Wait for WS16 step 10, in checkpoint N, planned for about Monday, November 23, 2026 (docs branch HANDOFF.md line 671), and switch on after it.
    - (c) Switch on without it. The seat's holder uses /admin/email. That is fine if nobody holds the seat yet, or if the holder is an LCA officer with Admin (view only).
 4. **The three switches.**
-   - (a) Recommended: together, as K approved them. Today's header under the new look was never looked at (record line 2965).
+   - (a) Recommended: together, as they were approved. Today's header under the new look was never looked at (record line 2965).
    - (b) newLook and themeHeritage first, newNav later.
 5. **The default that newNav waits for checkpoint I** (WS02 steps 17 to 19, not built; record lines 2555 and 2939).
    - (a) Recommended: waive it for newNav. Search and the event strip stay off.
@@ -377,7 +377,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
    - (a) Recommended: leave it for now.
    - (b) K gives the words, and the switch-on carries them.
 9. **Dark mode's hard-to-see picked tabs and filters** on /tournaments, /clubs, /champions and the event page's byes.
-   - (a) Recommended: go live after K sees them in the checklist. WS04, WS05, WS06, WS09 and WS10 mend them as they rebuild (record line 1842).
+   - (a) Recommended: go live after they are seen in the checklist. WS04, WS05, WS06, WS09 and WS10 mend them as they rebuild (record line 1842).
    - (b) A small rule first that marks a picked control in dark mode (about half a day).
    - (c) Everyone starts in Light, with dark only when picked.
 10. **A test donation.**

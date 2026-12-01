@@ -31,7 +31,7 @@
 9. **Sheets in the director's queue.** WS08 said results "from a paper sheet skip the queue"; WS15 puts scanned sheets in the queue as "Scoresheet says". WS08 now says that a scanned sheet is not an entry and joins the queue (Q30).
 10. **Flag table against the sections.**
     - `memberEvents` named a key that no section uses. The row is renamed to the setting's real key, `member_events_enabled`, in the header, the table intro and section 4's Phase 4 row. It is still marked "not a build switch".
-    - `homeWeek`'s "Can go on in" changes from WS09 to "only if K keeps the strip (P2.14)".
+    - `homeWeek`'s "Can go on in" changes from WS09 to "only if the strip is kept (P2.14)".
     - `myLcaRail` row added.
     - `scanner2` row extended, as WS15 asked.
     - `newClubs`, `householdCheckout` and `standingDirectors` name their server constants; `newMembership` names `/give` and gift memberships.
@@ -126,7 +126,7 @@ P2.1 to P2.44 and the S-series are carried with their defaults; P2.11, P2.17, P2
   1. "Changes in 1.4", Architecture: "(2.1 to 2.4)", naming 2.4's change (`/api/clubs` in place of `/api/clubs/this-week`, which is not built).
   2. "Changes in 1.4", Working rules: names the start rule in item 3.
   3. 0.2: "Don't start a workstream until everything in its Depends on line is merged" now ends "apart from a part that waits for a later workstream or phase, as that line or section 4 says". Read strictly, the old rule held WS05 (Phase 1) until WS08's Phase 4 parts, and WS13's one page (Phase 1) until WS07.
-  4. P2.14: the working assumption read "Keep it" while WS03, WS09, the flag table and section 4 build no strip, and the brief says the text follows each default. It now reads "Not built for now, and `homeWeek` stays off", gives the phase 2 replan's old default and the picks as the reason, and leaves a schedule model for later if K keeps the strip. Section 7 of the phase 2 replan wins over its section 4.
+  4. P2.14: the working assumption read "Keep it" while WS03, WS09, the flag table and section 4 build no strip, and the brief says the text follows each default. It now reads "Not built for now, and `homeWeek` stays off", gives the phase 2 replan's old default and the picks as the reason, and leaves a schedule model for later if the strip is kept. Section 7 of the phase 2 replan wins over its section 4.
   5. S9.6: "the brief's WS14 has no RSVP yet" is now "WS14's `/meeting` links to that side event for its RSVP", as WS14 does.
   6. Q9: names the LCA scoresheet WS15 adds to the kit, which carries the logo as `Scan-S` (The pick) draws it.
   7. WS05's Depends on: WS09's spam check for Report this event (WS08's already named it).

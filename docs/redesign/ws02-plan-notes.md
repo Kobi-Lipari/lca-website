@@ -60,7 +60,7 @@ Turns `newLook` on before any WS02 switch, so each row also says what a visitor 
 | H | 12 to 16 | `GET /api/me/event-mode` (a person's own events only), `GET /api/live/now` (204 until WS07), six new fields in `GET /api/me` no page reads yet; the worker redeploys | Nothing | With `eventStrip` and the chrome on and a real registration: the strip on desktop and tablet, the event bar and banner on a phone, the support form that "Something wrong? Tell the TD" opens |
 | I | 17 to 19 | Nothing | Nothing | The My LCA menu for several roles; then K decides when `newNav`, `siteSearch` and `eventStrip` go on |
 
-Step 1 rides in E. If K wants the record of checkpoint D's merge on `main` sooner, step 1 can go as a pull request of its own first; it changes only the record and its tests.
+Step 1 rides in E. If the record of checkpoint D's merge is wanted on `main` sooner, step 1 can go as a pull request of its own first; it changes only the record and its tests.
 
 ## Why this order
 
