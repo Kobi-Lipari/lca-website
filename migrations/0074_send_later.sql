@@ -1,7 +1,7 @@
 -- 0074_send_later.sql
 --
 -- Written by drizzle-kit from functions/db/schema.ts (npm run db:generate),
--- staged as drizzle/0018_send_later.sql. The "--> statement-breakpoint" markers are
+-- staged as drizzle/0019_send_later.sql. The "--> statement-breakpoint" markers are
 -- comments. Review it before committing; edit the schema and generate again
 -- rather than editing this file.
 --

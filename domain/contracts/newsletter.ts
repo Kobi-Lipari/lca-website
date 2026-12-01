@@ -350,6 +350,7 @@ const SEND_LETTER_WORDS = 'Name the letter to send.'
 const SEND_ENDED_WORDS = 'Say yes or no to members whose membership has ended.'
 const SEND_EXTRAS_WORDS = 'Give the extra addresses as a list.'
 const SEND_COUNT_WORDS = 'Say yes or no to counting only.'
+const SEND_KEEP_WORDS = 'Say yes or no to keeping the extra addresses.'
 
 /**
  * POST /api/admin/mail/newsletter/issue/send, the real Send from the newsletter's own page, taken only while
@@ -365,6 +366,10 @@ const SEND_COUNT_WORDS = 'Say yes or no to counting only.'
  * address). With `countOnly` the handler writes nothing and answers newsletterSendCountResponseSchema: how many the
  * send would reach for that choice, counted by the code the send uses. Left out, false or empty, the send is the list's
  * alone, as before.
+ *
+ * Sending later (K's decision 91): `keepStoredExtras`, on a draft, sends to the typed addresses kept with the letter's
+ * choice, which the server reads from the letter and never from the body, so the media manager, who sees how many and
+ * not which, may send to them. Sent together with `extraEmails` it is refused (400).
  */
 export const newsletterSendRequestSchema = z.looseObject({
   issueId: z.string({ error: SEND_LETTER_WORDS }).min(1, SEND_LETTER_WORDS).max(REQUEST_ID_MAX, SEND_LETTER_WORDS),
@@ -372,6 +377,7 @@ export const newsletterSendRequestSchema = z.looseObject({
   alsoEnded: z.boolean({ error: SEND_ENDED_WORDS }).optional(),
   extraEmails: z.array(z.string({ error: SEND_EXTRAS_WORDS }), { error: SEND_EXTRAS_WORDS }).optional(),
   countOnly: z.boolean({ error: SEND_COUNT_WORDS }).optional(),
+  keepStoredExtras: z.boolean({ error: SEND_KEEP_WORDS }).optional(),
 })
 
 /** The words for a schedule's day and time when they are not text. */

@@ -217,7 +217,8 @@ const RUNS = 'functions/utils/admin/automations.ts'
  * The files outside the tests that import either helper. None in this step: the step that first calls one adds its
  * file here, one line.
  */
-const IMPORTERS: string[] = ['functions/api/clubs/confirm/[token].ts', 'functions/utils/clubs/monthlyCheck.ts']
+// functions/utils/clubs/reply.ts, the Reply through LCA link, joins since WS09 step 27.
+const IMPORTERS: string[] = ['functions/api/clubs/confirm/[token].ts', 'functions/utils/clubs/monthlyCheck.ts', 'functions/utils/clubs/reply.ts', 'functions/utils/clubs/reportClock.ts']
 
 /**
  * The mail stream's, since sending the newsletter later: the five-minute run records a run that found a letter due, and

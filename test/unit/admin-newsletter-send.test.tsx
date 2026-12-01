@@ -62,7 +62,7 @@ const COUNT_URL = '/api/admin/mail/newsletter'
 const SEND_URL = '/api/admin/mail/newsletter/issue/send'
 const STOP_URL = '/api/admin/mail/newsletter/stop'
 const BODY = '<h2>Sample heading one</h2><p>Sample words one</p><h2>Sample heading two</h2><p>Sample words two</p>'
-const MONTH = 'December 2026'
+const MONTH = 'October 2026'
 const ADDRESS = 'admin@example.org'
 const NOT_YET = 'Sending to members from this page is not available yet.'
 

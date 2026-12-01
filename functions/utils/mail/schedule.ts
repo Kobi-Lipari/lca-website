@@ -20,10 +20,15 @@
 // - Whoever gives or changes the time becomes scheduled_by (rule 23); the
 //   stored choice is kept by "Do not send it" and emptied only by the send
 //   (rule 21); held_reason is emptied by a new time.
+// - K's decision 91: the stored choice keeps who added its typed addresses
+//   (extrasBy). The media manager may move, send and stop a letter holding
+//   them; storedExtrasAllowed asks, at sending, whether that person is still
+//   an LCA admin or the President seat's holder.
 // Nothing here sends anything, and no table but newsletter_issues is written.
 
 import { holdsTimeSql, sendAtWords, timeStanding, wordsHash } from '../../../domain/mail/sendLater'
 import { busyStatement, letterStateStatement, refusalOf, type BusyRow, type Refusal, type StateRow } from './issues'
+import { listMailerStanding } from './listMailers'
 import type { SendChoice } from './lists'
 
 /** A name as an account holds it, or null for an account that is gone or holds none. */
@@ -34,11 +39,27 @@ export const SENDING_WHILE_SCHEDULING = 'A newsletter is still sending, so this 
 /** "Do not send it" on a letter that holds no time. */
 export const NOT_SCHEDULED = 'This letter is not scheduled, so there was no time to take away.'
 /**
- * A time given or changed by anyone but an LCA admin or the President seat's holder on a letter whose stored choice
- * holds typed addresses (rule 22): the person who gives the time is the sender on record, and only those two may send
- * to typed addresses.
+ * A send refused because the letter's typed addresses were added by someone who is no longer an LCA admin or the
+ * President seat's holder, or by nobody on record (K's decision 91). It names no address and blames nobody who asked.
  */
-export const STORED_EXTRAS_ADMINS_ONLY = 'This letter also goes to extra addresses, which only an LCA admin or the president may send to, so only they may give it a time.'
+export const EXTRAS_ADDER_MAY_NOT =
+  'This letter also goes to extra addresses, and the person who added them is no longer an LCA admin or the president, so it was not sent. An LCA admin or the president may add them again or take them away.'
+
+/**
+ * Whether a choice's typed addresses may still be sent (K's decision 91): true when there are none, or when the person
+ * who added them is still an LCA admin or the President seat's holder, by listMailerStanding's own rule. Addresses with
+ * nobody on record, or whose person's account is gone, are not allowed. One or two reads, only when there are addresses.
+ */
+export async function storedExtrasAllowed(db: D1Database, choice: SendChoice | null): Promise<boolean> {
+  if (!choice || choice.extras.length === 0) return true
+  if (!choice.extrasBy) return false
+  const member = await db.prepare('SELECT id, role FROM members WHERE id = ?1').bind(choice.extrasBy).first<{ id: string; role: string }>()
+  if (!member) return false
+  // The list switch decides only the media manager's standing, which may not type addresses either way.
+  const standing = await listMailerStanding(db, member, false)
+  return standing === 'lca_admin' || standing === 'president'
+}
+
 /**
  * "Send now" refused when the request names people other than those stored with the letter's time (rule 21): while a
  * letter holds a time, who it goes to is the schedule's.
@@ -74,20 +95,23 @@ export function scheduledChoice(later: LetterLater | null, nowMs: number = Date.
   return later.choice ?? { alsoEnded: false, extras: [] }
 }
 
-/** A choice as a letter stores it in send_choice. */
+/** A choice as a letter stores it in send_choice, with who added its typed addresses, null when there are none. */
 export function choiceJson(choice: SendChoice): string {
-  return JSON.stringify({ alsoEnded: choice.alsoEnded, extras: [...choice.extras] })
+  return JSON.stringify({ alsoEnded: choice.alsoEnded, extras: [...choice.extras], extrasBy: choice.extras.length > 0 ? (choice.extrasBy ?? null) : null })
 }
 
-/** A letter's stored choice, read back; null for none, and for anything not in the form choiceJson writes. */
+/**
+ * A letter's stored choice, read back; null for none, and for anything not in the form choiceJson writes. Who added the
+ * typed addresses is null when it is not an id or there are no addresses, as for a choice stored before it was kept.
+ */
 export function parseChoice(text: string | null | undefined): SendChoice | null {
   if (typeof text !== 'string') return null
   try {
     const value: unknown = JSON.parse(text)
     if (typeof value !== 'object' || value === null) return null
-    const { alsoEnded, extras } = value as { alsoEnded?: unknown; extras?: unknown }
+    const { alsoEnded, extras, extrasBy } = value as { alsoEnded?: unknown; extras?: unknown; extrasBy?: unknown }
     if (typeof alsoEnded !== 'boolean' || !Array.isArray(extras) || !extras.every((e) => typeof e === 'string')) return null
-    return { alsoEnded, extras: extras as string[] }
+    return { alsoEnded, extras: extras as string[], extrasBy: extras.length > 0 && typeof extrasBy === 'string' && extrasBy !== '' ? extrasBy : null }
   } catch {
     return null
   }

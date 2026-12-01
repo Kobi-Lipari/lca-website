@@ -38,11 +38,25 @@
 // here on the server, for the count and the send alike. This is "Send now".
 // A body whose alsoEnded or extraEmails differs from the stored choice is
 // refused, 409 in CHOICE_IS_THE_SCHEDULE_S's words, nothing written; one
-// that leaves them out, or names the same, sends; typed addresses in the
-// stored choice are refused, 403, to anyone but an LCA admin or the
-// president. A draft (no time, after "Do not send it" among them) is sent
-// to the body's choice exactly as before; its kept choice stays on the row
-// for the page to offer. The mark empties the letter's time and its choice.
+// that leaves them out, or names the same, sends. A draft (no time, after
+// "Do not send it" among them) is sent to the body's choice exactly as
+// before; its kept choice stays on the row for the page to offer. The mark
+// empties the letter's time and its choice.
+//
+// K's decision 91: the media manager may send a letter holding typed
+// addresses, which goes to them. On a letter holding a time they are the
+// stored choice's; on a draft, `keepStoredExtras` takes them, and who added
+// them, from the letter's stored choice, never from the body, and is 400
+// beside `extraEmails`. Typed addresses in the body are 403 to anyone but
+// an LCA admin or the president, the count among them, whether or not they
+// match the stored ones, so a guess tells nothing. A stored choice is used
+// only at the letter's own version: a request naming another is SEND_CHANGED's
+// 409 first. Kept addresses are sent only while the person who added them is
+// still an LCA admin or the President seat's holder (storedExtrasAllowed),
+// else 409 in EXTRAS_ADDER_MAY_NOT's words, nothing written. An LCA admin or
+// the president who sends them adopts them, as when they give the time; this
+// departs from the design read, which checked the person on record on every
+// path. The activity row names who added them.
 import type { Env } from '../../../../../types'
 import { NEWSLETTER_LIST_ID } from '../../../../../../domain/mail/lists'
 import { EMAIL_MAX_BYTES } from '../../../../../../domain/mail/newsletterLayout'
@@ -58,8 +72,15 @@ import { drainCampaign, letterEmailBytes, typedAddresses } from '../../../../../
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
 import { letterToTest, sendGap, type Refusal } from '../../../../../utils/mail/issues'
 import { linkKeyCheck } from '../../../../../utils/mail/links'
-import { createLetterCampaign, newsletterCounts, type SendChoice } from '../../../../../utils/mail/lists'
-import { CHOICE_IS_THE_SCHEDULE_S, letterLater, sameAddresses, scheduledChoice } from '../../../../../utils/mail/schedule'
+import { LIST_ALONE, createLetterCampaign, newsletterCounts, type SendChoice } from '../../../../../utils/mail/lists'
+import {
+  CHOICE_IS_THE_SCHEDULE_S,
+  EXTRAS_ADDER_MAY_NOT,
+  letterLater,
+  sameAddresses,
+  scheduledChoice,
+  storedExtrasAllowed,
+} from '../../../../../utils/mail/schedule'
 import {
   ALREADY_SENDING,
   LINK_KEY_MISSING,
@@ -78,6 +99,9 @@ import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../
 
 /** The 403 for extra addresses from anyone but an LCA admin or the president, who may type them on Group email too. */
 const EXTRAS_ADMINS_ONLY = 'Only an LCA admin or the president may add extra addresses.'
+
+/** The 400 for a draft's Send that asks for the kept addresses and names typed ones as well. */
+export const KEEP_OR_TYPE = 'Send the kept extra addresses or type new ones, not both.'
 
 const changed = (refused: Refusal) => {
   const body: NewsletterIssueRefused = { error: SEND_CHANGED, ...refused }
@@ -98,22 +122,49 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Group email checks its own. Untouched, the choice is the list alone and the send is as it was.
   const typed = typedAddresses(named.extraEmails)
   if ('error' in typed) return errorResponse(typed.error, 400)
+  if (named.keepStoredExtras === true && named.extraEmails !== undefined) return errorResponse(KEEP_OR_TYPE, 400)
   const db = context.env.DB
   const mayType = async () => authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id))
+  /**
+   * Who added a stored choice's typed addresses, for the send: nobody when there are none; the sender when they may
+   * type them (they adopt them); else the person on record while still allowed (K's decision 91); false when refused.
+   */
+  const keptBy = async (stored: SendChoice): Promise<string | null | false> => {
+    if (stored.extras.length === 0) return null
+    // A departure from the design read: an LCA admin or the president sending them takes them over, as giving the time does.
+    if (await mayType()) return authed.member.id
+    return (await storedExtrasAllowed(db, stored)) ? (stored.extrasBy ?? null) : false
+  }
+  // Typed addresses named by anyone who may not type them are refused, matching the stored ones or not, so neither the
+  // count nor the answer tells whether a guess is the letter's list.
+  if (typed.extras.length > 0 && !(await mayType())) return errorResponse(EXTRAS_ADMINS_ONLY, 403)
   // Rule 21: a letter that holds a time goes to the choice stored with it, for the count and the send alike.
-  const kept = MAIL_LATER_ON ? scheduledChoice(await letterLater(db, NEWSLETTER_LIST_ID, named.issueId)) : null
+  const later = MAIL_LATER_ON ? await letterLater(db, NEWSLETTER_LIST_ID, named.issueId) : null
+  const kept = scheduledChoice(later)
+  // The stored choice is the letter's at its own version: a request made from an older read is refused before it is used.
+  if (later && (kept || named.keepStoredExtras === true) && later.version !== named.version) {
+    const stale = await letterToTest(db, NEWSLETTER_LIST_ID, named.issueId, named.version)
+    if ('notFound' in stale) return pageNotFound()
+    return changed('refused' in stale ? stale.refused : { reason: 'changed', changedBy: null, changedAt: stale.letter.updatedAt })
+  }
   let choice: SendChoice
   if (kept) {
     const otherEnded = named.alsoEnded !== undefined && named.alsoEnded !== kept.alsoEnded
     const otherExtras = named.extraEmails !== undefined && !sameAddresses(typed.extras, kept.extras)
     if (otherEnded || otherExtras) return errorResponse(CHOICE_IS_THE_SCHEDULE_S, 409)
-    if (kept.extras.length > 0 && !(await mayType())) return errorResponse(EXTRAS_ADMINS_ONLY, 403)
-    choice = kept
+    const extrasBy = await keptBy(kept)
+    if (extrasBy === false) return errorResponse(EXTRAS_ADDER_MAY_NOT, 409)
+    choice = { ...kept, extrasBy }
+  } else if (named.keepStoredExtras === true) {
+    // A draft's kept addresses, from the letter's stored choice alone, for the media manager who sees how many, not which.
+    const stored = later?.choice ?? LIST_ALONE
+    const extrasBy = await keptBy(stored)
+    if (extrasBy === false) return errorResponse(EXTRAS_ADDER_MAY_NOT, 409)
+    choice = { alsoEnded: named.alsoEnded === true, extras: stored.extras, extrasBy }
   } else {
-    // Typed addresses are Group email's, so only its senders may add them: a count over typed addresses would otherwise
-    // tell anyone else whether an address is a member's, or has chosen out.
-    if (typed.extras.length > 0 && !(await mayType())) return errorResponse(EXTRAS_ADMINS_ONLY, 403)
-    choice = { alsoEnded: named.alsoEnded === true, extras: typed.extras }
+    // Typed addresses are Group email's, so only its senders may add them (refused above): a count over typed addresses
+    // would otherwise tell anyone else whether an address is a member's, or has chosen out.
+    choice = { alsoEnded: named.alsoEnded === true, extras: typed.extras, extrasBy: typed.extras.length > 0 ? authed.member.id : null }
   }
   if (named.countOnly === true) {
     const count: NewsletterSendCountResponse = { willGet: (await newsletterCounts(db, choice)).willGet }
@@ -155,7 +206,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   await recordAdminAction(db, authed.member, {
     action: 'group_email_sent',
     targetLabel: letter.subject,
-    detail: { campaign_id: made.campaignId, recipients: made.totalRecipients, list: NEWSLETTER_LIST_ID, ...(made.reach ? { reach: made.reach } : {}) },
+    detail: {
+      campaign_id: made.campaignId,
+      recipients: made.totalRecipients,
+      list: NEWSLETTER_LIST_ID,
+      ...(made.reach ? { reach: made.reach } : {}),
+      ...(choice.extras.length > 0 ? { extrasBy: choice.extrasBy ?? null } : {}),
+    },
   })
 
   context.waitUntil(drainCampaign(context.env, made.campaignId))

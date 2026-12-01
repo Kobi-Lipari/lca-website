@@ -23,7 +23,9 @@
 // - (f) closed for changes 10 minutes before (rule 8).
 // - (g) the mark (rules 2, 3, 4 and 24): two marks, a Send racing a mark, a
 //   mark before its time.
-// - (h) who gets it (rules 21 and 22), and "Send now".
+// - (h) who gets it (rules 21 and 22, and K's decision 91: the media
+//   manager moves, sends and stops a letter holding typed addresses, which
+//   still only an LCA admin or the president adds), and "Send now".
 // - (i) the read's two facts for the Send's warnings (rule 16).
 // - (j) Group email's plain newsletter while a letter is scheduled (rule 7).
 // Every name, address and word here is made up.
@@ -46,7 +48,7 @@ import { LIST_MAILERS_ONLY } from '../../functions/utils/auth'
 import { SENDING_WHILE_STARTING } from '../../functions/utils/mail/issues'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createLetterCampaign, type DueMark, type SendChoice } from '../../functions/utils/mail/lists'
-import { CHOICE_IS_THE_SCHEDULE_S, NOT_SCHEDULED, SENDING_WHILE_SCHEDULING, STORED_EXTRAS_ADMINS_ONLY } from '../../functions/utils/mail/schedule'
+import { CHOICE_IS_THE_SCHEDULE_S, EXTRAS_ADDER_MAY_NOT, NOT_SCHEDULED, SENDING_WHILE_SCHEDULING } from '../../functions/utils/mail/schedule'
 import { seedAdmin, seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, invoke, resetHarness, type InvokeOptions } from './harness'
 import { countingDb } from './mailRuns'
@@ -264,7 +266,7 @@ describe('(d) one letter, sent once', () => {
     expect(await first.json()).toMatchObject({ version: letter.version + 1, schedule: { sendAt: DAY_SEND_AT, scheduledBy: 'Player One' } })
     let row = await rowOf(letter.id)
     expect(row).toMatchObject({ version: letter.version + 1, scheduled_by: one, link_check: await linkKeyCheck(key()), held_reason: null })
-    expect(JSON.parse(String(row.send_choice))).toEqual({ alsoEnded: false, extras: [] })
+    expect(JSON.parse(String(row.send_choice))).toEqual({ alsoEnded: false, extras: [], extrasBy: null })
 
     const changed = await schedule(two, at({ id: letter.id, version: letter.version + 1 }, LATER_DAY, '18:15'))
     expect(changed.status).toBe(200)
@@ -499,7 +501,7 @@ describe('(g) the mark', () => {
 })
 
 describe('(h) who gets it', () => {
-  it('lets an LCA Observer holding the Media manager seat see a count of typed addresses, not the addresses, and not change them', async () => {
+  it('lets an LCA Observer holding the Media manager seat see a count of typed addresses, not the addresses, and not add, alter or empty them', async () => {
     const admin = await seedAdmin()
     const seated = await seedMember({ fullName: 'Player Three', role: 'lca_observer', email: address('seated') })
     await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [seated])
@@ -515,19 +517,118 @@ describe('(h) who gets it', () => {
 
     const version = letter.version + 1
     const before = await tables()
-    const typed = await schedule(seated, at({ id: letter.id, version }, LATER_DAY, '09:00', { extraEmails: ['third.sample@example.org'] }))
-    expect(typed.status).toBe(403)
-    const emptied = await schedule(seated, at({ id: letter.id, version }, LATER_DAY, '09:00', { extraEmails: [] }))
-    expect(emptied.status).toBe(403)
-    const moved = await schedule(seated, at({ id: letter.id, version }, LATER_DAY))
-    expect(moved.status).toBe(403)
-    expect(await moved.json()).toEqual({ error: STORED_EXTRAS_ADMINS_ONLY })
-    const now = await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version } })
-    expect(now.status).toBe(403)
+    // A guess must not tell whether it is the stored list: the same addresses, in either order, are refused like others.
+    for (const typed of [['third.sample@example.org'], [extras[0]], [...extras, 'third.sample@example.org'], [], extras, [extras[1], extras[0]]]) {
+      const res = await schedule(seated, at({ id: letter.id, version }, LATER_DAY, '09:00', { extraEmails: typed }))
+      expect(res.status, JSON.stringify(typed)).toBe(403)
+      expect(await res.json(), JSON.stringify(typed)).toEqual({ error: 'Only an LCA admin or the president may add extra addresses.' })
+    }
     expect(await tables()).toEqual(before)
-    // "Do not send it" is everyone's, and keeps the addresses.
+    // So is "Send now" or its count naming them, whether or not they match.
+    for (const more of [{ extraEmails: extras }, { extraEmails: extras, countOnly: true }, { extraEmails: ['third.sample@example.org'], countOnly: true }]) {
+      const res = await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version, ...more } })
+      expect(res.status, JSON.stringify(more)).toBe(403)
+      expect(await res.json(), JSON.stringify(more)).toEqual({ error: 'Only an LCA admin or the president may add extra addresses.' })
+    }
+    expect(await tables()).toEqual(before)
+    // "Do not send it" is everyone's, and keeps the addresses and who added them.
     expect((await unschedule(seated, named({ id: letter.id, version }))).status).toBe(200)
-    expect(JSON.parse(String((await rowOf(letter.id)).send_choice))).toEqual({ alsoEnded: false, extras })
+    expect(JSON.parse(String((await rowOf(letter.id)).send_choice))).toEqual({ alsoEnded: false, extras, extrasBy: admin })
+  })
+
+  it('lets the media manager change the time of a letter holding an LCA admin\'s typed addresses, keeping who added them, and send it now to them', async () => {
+    const admin = await seedAdmin()
+    const seated = await seedMember({ fullName: 'Player Three', role: 'lca_observer', email: address('seated') })
+    await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [seated])
+    const letter = await saved(admin)
+    const extras = [address('typed'), address('typed')]
+    expect((await schedule(admin, at(letter, DAY, '09:00', { extraEmails: extras }))).status).toBe(200)
+    const moved = await schedule(seated, at({ id: letter.id, version: letter.version + 1 }, LATER_DAY))
+    expect(moved.status).toBe(200)
+    const row = await rowOf(letter.id)
+    expect(row.scheduled_by).toBe(seated)
+    expect(JSON.parse(String(row.send_choice))).toEqual({ alsoEnded: false, extras, extrasBy: admin })
+    // The activity rows name who added the addresses, never which they are.
+    expect(JSON.parse((await auditOf('newsletter_scheduled'))[0].detail)).toMatchObject({ extraCount: 2, extrasBy: admin })
+    const changed = await auditOf('newsletter_time_changed')
+    expect(changed[0].actor_id).toBe(seated)
+    expect(JSON.parse(changed[0].detail)).toMatchObject({ extraCount: 2, extrasBy: admin })
+    for (const typed of extras) expect(changed[0].detail).not.toContain(typed)
+
+    // "Send now" by the media manager goes to the stored choice, typed addresses and all.
+    const res = await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version: letter.version + 2 } })
+    expect(res.status).toBe(201)
+    const { campaignId } = await res.json<{ campaignId: string }>()
+    const to = (await env.DB.prepare('SELECT email FROM email_campaign_recipients WHERE campaign_id = ?').bind(campaignId).all<{ email: string }>()).results.map((r) => r.email)
+    expect(to).toEqual(expect.arrayContaining(extras))
+    const sent = await auditOf('group_email_sent')
+    expect(JSON.parse(sent[0].detail)).toMatchObject({ extrasBy: admin, reach: { typedIn: 2 } })
+    for (const typed of extras) expect(sent[0].detail).not.toContain(typed)
+  })
+
+  it('refuses "Send now" in words once the person who added the addresses is no longer an LCA admin, writing nothing', async () => {
+    const admin = await seedAdmin()
+    const seated = await seedMember({ fullName: 'Player Three', role: 'lca_observer', email: address('seated') })
+    await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [seated])
+    const letter = await saved(admin)
+    expect((await schedule(admin, at(letter, DAY, '09:00', { extraEmails: ['first.sample@example.org'] }))).status).toBe(200)
+    await env.DB.prepare(`UPDATE members SET role = 'member' WHERE id = ?`).bind(admin).run()
+    const before = await tables()
+    for (const more of [{}, { countOnly: true }]) {
+      const res = await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version: letter.version + 1, ...more } })
+      expect(res.status, JSON.stringify(more)).toBe(409)
+      expect(await res.json(), JSON.stringify(more)).toEqual({ error: EXTRAS_ADDER_MAY_NOT })
+    }
+    expect(await tables()).toEqual(before)
+  })
+
+  it('refuses "Send now" and its count at a version older than the letter\'s, before its stored choice is used', async () => {
+    const admin = await seedAdmin()
+    const seated = await seedMember({ fullName: 'Player Three', role: 'lca_observer', email: address('seated') })
+    await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [seated])
+    const letter = await saved(admin)
+    expect((await schedule(admin, at(letter, DAY, '09:00', { extraEmails: [address('typed')] }))).status).toBe(200)
+    // The LCA admin empties the addresses; the version moves.
+    expect((await schedule(admin, at({ id: letter.id, version: letter.version + 1 }, DAY, '09:00', { extraEmails: [] }))).status).toBe(200)
+    const before = await tables()
+    for (const more of [{}, { countOnly: true }, { keepStoredExtras: true, countOnly: true }]) {
+      const res = await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version: letter.version + 1, ...more } })
+      expect(res.status, JSON.stringify(more)).toBe(409)
+      expect(await res.json(), JSON.stringify(more)).toMatchObject({ reason: 'changed' })
+    }
+    expect(await tables()).toEqual(before)
+  })
+
+  it('lets a president "Send now" a letter whose addresses were added by an LCA admin no longer one, and makes the president the one who added them', async () => {
+    const admin = await seedAdmin()
+    const president = await seedMember({ fullName: 'Player Two', role: 'lca_observer', email: address('president') })
+    await seedPresident(president)
+    const letter = await saved(admin)
+    const typed = address('typed')
+    expect((await schedule(admin, at(letter, DAY, '09:00', { extraEmails: [typed] }))).status).toBe(200)
+    await env.DB.prepare(`UPDATE members SET role = 'member' WHERE id = ?`).bind(admin).run()
+    const res = await invoke(sendPost, { method: 'POST', as: president, body: { issueId: letter.id, version: letter.version + 1 } })
+    expect(res.status).toBe(201)
+    const { campaignId } = await res.json<{ campaignId: string }>()
+    const to = (await env.DB.prepare('SELECT email FROM email_campaign_recipients WHERE campaign_id = ?').bind(campaignId).all<{ email: string }>()).results.map((r) => r.email)
+    expect(to).toContain(typed)
+    const sent = await auditOf('group_email_sent')
+    expect(sent[0].actor_id).toBe(president)
+    expect(JSON.parse(sent[0].detail)).toMatchObject({ extrasBy: president })
+  })
+
+  it('makes a president who gives the time the one who added the addresses', async () => {
+    const admin = await seedAdmin()
+    const president = await seedMember({ fullName: 'Player Two', role: 'lca_observer', email: address('president') })
+    await seedPresident(president)
+    const letter = await saved(admin)
+    expect((await schedule(admin, at(letter, DAY, '09:00', { extraEmails: ['first.sample@example.org'] }))).status).toBe(200)
+    expect((await schedule(president, at({ id: letter.id, version: letter.version + 1 }, LATER_DAY))).status).toBe(200)
+    expect(JSON.parse(String((await rowOf(letter.id)).send_choice))).toEqual({ alsoEnded: false, extras: ['first.sample@example.org'], extrasBy: president })
+    expect(JSON.parse((await auditOf('newsletter_time_changed'))[0].detail)).toMatchObject({ extrasBy: president })
+    // Emptied, there is nobody to name.
+    expect((await schedule(president, at({ id: letter.id, version: letter.version + 2 }, LATER_DAY, '09:00', { extraEmails: [] }))).status).toBe(200)
+    expect(JSON.parse(String((await rowOf(letter.id)).send_choice))).toEqual({ alsoEnded: false, extras: [], extrasBy: null })
   })
 
   it('counts and sends "Send now" to the choice stored with the time, and refuses a request that names another', async () => {
@@ -554,24 +655,67 @@ describe('(h) who gets it', () => {
     expect(JSON.parse(String((await campaigns())[0].filter_json)).reach.ended).toBeGreaterThanOrEqual(1)
   })
 
-  it('lets the request choose for a draft, so the media manager sends one by hand without the typed addresses kept on it', async () => {
+  it('lets the request choose for a draft, so the media manager sends one by hand with or without the typed addresses kept on it', async () => {
+    const admin = await seedAdmin()
+    const seated = await seedMember({ fullName: 'Player Three', role: 'lca_observer', email: address('seated') })
+    await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [seated])
+    const letter = await saved(admin)
+    const typed = address('typed')
+    expect((await schedule(admin, at(letter, DAY, '09:00', { extraEmails: [typed] }))).status).toBe(200)
+    expect((await unschedule(admin, named({ id: letter.id, version: letter.version + 1 }))).status).toBe(200)
+    const version = letter.version + 2
+    // The kept choice stays on the row for the page to offer again.
+    expect(JSON.parse(String((await rowOf(letter.id)).send_choice))).toEqual({ alsoEnded: false, extras: [typed], extrasBy: admin })
+    const send = (body: Record<string, unknown>) => invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version, ...body } })
+    const before = await tables()
+    // Typed addresses in the request are still the LCA admin's and the president's alone.
+    expect((await send({ extraEmails: [typed] })).status).toBe(403)
+    // The kept addresses come from the letter, never the request, so naming both is refused.
+    const both = await send({ keepStoredExtras: true, extraEmails: [typed] })
+    expect(both.status).toBe(400)
+    expect(await both.json()).toEqual({ error: 'Send the kept extra addresses or type new ones, not both.' })
+    expect(await tables()).toEqual(before)
+
+    const counted = await (await send({ keepStoredExtras: true, countOnly: true })).json<{ willGet: number }>()
+    const alone = await (await send({ countOnly: true })).json<{ willGet: number }>()
+    expect(counted.willGet).toBe(alone.willGet + 1)
+    const res = await send({ keepStoredExtras: true })
+    expect(res.status).toBe(201)
+    const { campaignId } = await res.json<{ campaignId: string }>()
+    const to = (await env.DB.prepare('SELECT email FROM email_campaign_recipients WHERE campaign_id = ?').bind(campaignId).all<{ email: string }>()).results.map((r) => r.email)
+    expect(to).toContain(typed)
+    expect(JSON.parse((await auditOf('group_email_sent'))[0].detail)).toMatchObject({ extrasBy: admin })
+  })
+
+  it('sends a draft by hand without the kept addresses when the request does not keep them', async () => {
+    const admin = await seedAdmin()
+    const seated = await seedMember({ fullName: 'Player Three', role: 'lca_observer', email: address('seated') })
+    await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [seated])
+    const letter = await saved(admin)
+    const typed = address('typed')
+    expect((await schedule(admin, at(letter, DAY, '09:00', { extraEmails: [typed] }))).status).toBe(200)
+    expect((await unschedule(admin, named({ id: letter.id, version: letter.version + 1 }))).status).toBe(200)
+    const res = await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version: letter.version + 2 } })
+    expect(res.status).toBe(201)
+    const { campaignId } = await res.json<{ campaignId: string }>()
+    const to = (await env.DB.prepare('SELECT email FROM email_campaign_recipients WHERE campaign_id = ?').bind(campaignId).all<{ email: string }>()).results.map((r) => r.email)
+    expect(to).not.toContain(typed)
+    expect(to.length).toBeGreaterThan(0)
+  })
+
+  it('refuses a draft\'s kept addresses in words once the person who added them is no longer an LCA admin or the president', async () => {
     const admin = await seedAdmin()
     const seated = await seedMember({ fullName: 'Player Three', role: 'lca_observer', email: address('seated') })
     await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [seated])
     const letter = await saved(admin)
     expect((await schedule(admin, at(letter, DAY, '09:00', { extraEmails: ['first.sample@example.org'] }))).status).toBe(200)
     expect((await unschedule(admin, named({ id: letter.id, version: letter.version + 1 }))).status).toBe(200)
-    const version = letter.version + 2
-    // The kept choice stays on the row for the page to offer again.
-    expect(JSON.parse(String((await rowOf(letter.id)).send_choice))).toEqual({ alsoEnded: false, extras: ['first.sample@example.org'] })
-    // Typed addresses in the request are still the LCA admin's and the president's alone.
-    expect((await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version, extraEmails: ['first.sample@example.org'] } })).status).toBe(403)
-    const res = await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version } })
-    expect(res.status).toBe(201)
-    const { campaignId } = await res.json<{ campaignId: string }>()
-    const to = (await env.DB.prepare('SELECT email FROM email_campaign_recipients WHERE campaign_id = ?').bind(campaignId).all<{ email: string }>()).results.map((r) => r.email)
-    expect(to).not.toContain('first.sample@example.org')
-    expect(to.length).toBeGreaterThan(0)
+    await env.DB.prepare(`UPDATE members SET role = 'member' WHERE id = ?`).bind(admin).run()
+    const before = await tables()
+    const res = await invoke(sendPost, { method: 'POST', as: seated, body: { issueId: letter.id, version: letter.version + 2, keepStoredExtras: true } })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: EXTRAS_ADDER_MAY_NOT })
+    expect(await tables()).toEqual(before)
   })
 
   it('keeps the stored choice when a time is changed without naming it', async () => {
@@ -579,7 +723,7 @@ describe('(h) who gets it', () => {
     const letter = await saved(admin)
     expect((await schedule(admin, at(letter, DAY, '09:00', { alsoEnded: true, extraEmails: ['first.sample@example.org'] }))).status).toBe(200)
     expect((await schedule(admin, at({ id: letter.id, version: letter.version + 1 }, LATER_DAY))).status).toBe(200)
-    expect(JSON.parse(String((await rowOf(letter.id)).send_choice))).toEqual({ alsoEnded: true, extras: ['first.sample@example.org'] })
+    expect(JSON.parse(String((await rowOf(letter.id)).send_choice))).toEqual({ alsoEnded: true, extras: ['first.sample@example.org'], extrasBy: admin })
   })
 })
 

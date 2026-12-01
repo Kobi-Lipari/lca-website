@@ -2,7 +2,7 @@
 //
 // Sending the newsletter later, the scheduled-jobs worker's phase
 // (ws16-sending-next.md, Part 1, rules 2, 7, 9, 13, 14, 17 to 20, 22, 26 and
-// 27; K's decisions 56, 88 and 90), through the worker's own five-minute
+// 27; K's decisions 56, 88, 90 and 91), through the worker's own five-minute
 // run, functions/utils/mail/later.ts, the real batches and the real
 // handlers, on the D1 database every integration test builds from the
 // migrations. MAIL_LATER_ON and the mail module's other constants are read
@@ -14,7 +14,8 @@
 //   person's Send racing the phase, and the sent body cleaned again.
 // - (b) holds that make a draft (rules 13, 14, 17, 20, 22 and 7): each with
 //   its reason, a moved version, one "not sent" row and one email to each
-//   person who may send.
+//   person who may send. Typed addresses are judged by the person who added
+//   them, not by whoever gave the time last (K's decision 91).
 // - (c) waiting (rules 9 and 18): the letter stays scheduled, the reason is
 //   written once, the version is left alone.
 // - (d) too late (rule 19): 6 hours and one minute past makes a draft.
@@ -112,6 +113,20 @@ async function scheduledLetter(as: string, opts: { minutesAgo?: number; bodyHtml
     .run()
   const row = await rowOf(letter.id)
   return { id: letter.id, version: Number(row.version), sendAt: String(row.send_at) }
+}
+
+/** A letter given a time by `adder` with one typed address, the time then changed by `mover`, and put a minute in the past. */
+async function addedThenMoved(adder: string, mover: string) {
+  const typed = address('typed')
+  const body = { id: null, version: 0, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: LETTER }
+  const letter = await (await invoke(issuePut, { method: 'PUT', as: adder, body })).json<{ id: string; version: number }>()
+  const given = { issueId: letter.id, version: letter.version, day: DAY, time: '09:00', extraEmails: [typed] }
+  expect((await invoke(schedulePost, { method: 'POST', as: adder, body: given })).status).toBe(200)
+  const moved = await invoke(schedulePost, { method: 'POST', as: mover, body: { issueId: letter.id, version: letter.version + 1, day: DAY, time: '10:00' } })
+  expect(moved.status).toBe(200)
+  await env.DB.prepare(`UPDATE newsletter_issues SET send_at = strftime('%Y-%m-%d %H:%M:00', 'now', '-1 minutes') WHERE id = ?1`).bind(letter.id).run()
+  const row = await rowOf(letter.id)
+  return { id: letter.id, version: Number(row.version), sendAt: String(row.send_at), typed }
 }
 
 /** A newsletter campaign already on the list, `hoursBefore` its own time, that reached `sent` people. */
@@ -282,12 +297,37 @@ describe('(b) holds that make a draft', () => {
     expect(heldMail().length).toBeGreaterThanOrEqual(2)
   })
 
-  it('holds a letter that stores typed addresses once its scheduler is the Media manager alone (rule 22)', async () => {
+  it('holds a letter whose typed addresses were stored without anyone named as adding them (rule 22)', async () => {
     const { media } = await people()
     const letter = await scheduledLetter(media)
     await env.DB.prepare(`UPDATE newsletter_issues SET send_choice = ? WHERE id = ?`).bind(JSON.stringify({ alsoEnded: false, extras: ['first.sample@example.org'] }), letter.id).run()
     await fiveMinuteRun()
     await expectHeld(letter, HELD_WORDS.extrasNotAllowed, media)
+  })
+
+  it('sends a letter whose time the media manager changed to the typed addresses an LCA admin added', async () => {
+    const { admin, media } = await people()
+    const letter = await addedThenMoved(admin, media)
+    const report = await phase()
+    expect(report.letter).toMatchObject({ kind: 'started' })
+    const campaign = (await campaigns())[0]
+    expect(campaign.created_by).toBe(media)
+    const to = (await env.DB.prepare('SELECT email FROM email_campaign_recipients WHERE campaign_id = ?').bind(campaign.id).all<{ email: string }>()).results.map((r) => r.email)
+    expect(to).toContain(letter.typed)
+    const sent = await auditOf('group_email_sent')
+    expect(sent[0].actor_id).toBe(media)
+    expect(JSON.parse(sent[0].detail)).toMatchObject({ by: 'schedule', extrasBy: admin, sendAt: letter.sendAt })
+  })
+
+  it('holds that letter once the LCA admin who added the addresses is no longer one, in words about that person', async () => {
+    const { admin, media } = await people()
+    const letter = await addedThenMoved(admin, media)
+    await env.DB.prepare(`UPDATE members SET role = 'member' WHERE id = ?`).bind(admin).run()
+    await fiveMinuteRun()
+    // The activity row is in the name of the media manager, who scheduled it last; the words speak of the one who added them.
+    await expectHeld(letter, HELD_WORDS.extrasNotAllowed, media)
+    expect(HELD_WORDS.extrasNotAllowed).toContain('the person who added them is no longer an LCA admin or the president')
+    expect(await campaigns()).toEqual([])
   })
 
   it('holds a letter nobody on the list would get', async () => {

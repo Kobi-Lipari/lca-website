@@ -367,7 +367,8 @@ export const HELD_WORDS = {
   noSubjectOrWords: 'Not sent: it has no subject and no words of its own yet.',
   schedulerMayNotSend: 'Not sent: the person who scheduled it may no longer send the newsletter.',
   schedulerGone: 'Not sent: the account of the person who scheduled it no longer exists.',
-  extrasNotAllowed: 'Not sent: it also goes to extra addresses, which the person who scheduled it may no longer send to.',
+  // K's decision 91: judged by the person who added the typed addresses, not by whoever gave the time last.
+  extrasNotAllowed: 'Not sent: it also goes to extra addresses, and the person who added them is no longer an LCA admin or the president.',
   nobody: 'Not sent: nobody on the list would get it.',
   tooLarge: 'Not sent: it is too large to send as one email.',
   recent: 'Not sent: another newsletter reached people in the 12 hours before its time.',

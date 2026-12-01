@@ -145,6 +145,13 @@ const AUDIENCES: Readonly<Record<string, string>> = { [NEWSLETTER_LIST_ID]: NEWS
 export interface SendChoice {
   alsoEnded: boolean
   extras: readonly string[]
+  /**
+   * Sending later (K's decision 91): the member id of the LCA admin or President seat's holder who added `extras`, kept
+   * with a letter's stored choice so the addresses are judged by that person at sending, not by whoever gave the time
+   * last. Null or left out when there are none, or for a choice stored before it was kept, which then counts as not
+   * allowed. The audience never reads it.
+   */
+  extrasBy?: string | null
 }
 
 export const LIST_ALONE: SendChoice = { alsoEnded: false, extras: [] }

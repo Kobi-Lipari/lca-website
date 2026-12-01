@@ -18,15 +18,20 @@
 //   since link_check is written as a send writes it; 404 for a letter that is
 //   not the newsletter's; 409 { error, reason, changedBy, changedAt } for one
 //   sent, set aside or written to since it was read; 403 when anyone but an
-//   LCA admin or the President seat's holder would store or change typed
-//   addresses, or give a time to a letter that holds them (rule 22); then
+//   LCA admin or the President seat's holder would add, alter or empty typed
+//   addresses, or names any, even the stored ones (rule 22). The media manager may give or change the time of a
+//   letter that holds them, which then goes to them (K's decision 91): the
+//   stored choice keeps who added them (extrasBy), which an LCA admin or the
+//   president who gives the time becomes, and which otherwise carries over;
+//   the scheduled-jobs worker judges the addresses by that person. Then
 //   scheduleIssue's one statement (functions/utils/mail/schedule.ts), which
 //   also refuses, in its WHERE, while a newsletter on the list is sending
 //   (409, reason 'sending', rule 6). Who it goes to is stored on the letter:
 //   each of alsoEnded and extraEmails, left out, keeps what is stored. The
 //   person becomes the one who scheduled it (rule 23). One activity row,
 //   newsletter_scheduled or newsletter_time_changed, with the month, the
-//   day and time, and how many typed addresses, never which. 200
+//   day and time, how many typed addresses, never which, and who added
+//   them. 200
 //   { version, schedule }.
 // - DELETE { issueId, version } is "Do not send it": the time taken away,
 //   the letter a draft again, its choice kept (rule 21); 409 in words for a
@@ -56,7 +61,6 @@ import { LINK_KEY_MISSING, pageNotFound } from '../../../../../utils/mail/newsle
 import {
   NOT_SCHEDULED,
   SENDING_WHILE_SCHEDULING,
-  STORED_EXTRAS_ADMINS_ONLY,
   letterLater,
   sameAddresses,
   scheduleIssue,
@@ -66,7 +70,7 @@ import {
 import { MAIL_LATER_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
 
-/** The 403 for typed addresses stored or changed by anyone but an LCA admin or the president, as the Send's own. */
+/** The 403 for typed addresses added, altered or emptied by anyone but an LCA admin or the president, as the Send's own. */
 const EXTRAS_ADMINS_ONLY = 'Only an LCA admin or the president may add extra addresses.'
 
 /** The 409's words for a time given or taken away that lost to another write: what happened, and that the time is as it was. */
@@ -112,16 +116,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if ('refused' in read) return refusedResponse(scheduleRefusal(read.refused, later?.scheduledAt, later?.scheduledByName))
   if (!later) return pageNotFound()
 
-  // Rule 22: typed addresses are stored or changed only by an LCA admin or the President seat's holder, and only they
-  // give a time to a letter that holds them, since whoever gives the time is the sender on record (rule 23).
+  // Rule 22: typed addresses are added, altered or emptied only by an LCA admin or the President seat's holder. K's
+  // decision 91: anyone the guard lets in may give a time to a letter that holds them; the stored choice keeps who added
+  // them, which an LCA admin or the president giving the time becomes, and the worker judges them by that person.
   const stored = later.choice ?? LIST_ALONE
   const extras = typed ?? [...stored.extras]
   const changing = typed !== null && !sameAddresses(typed, stored.extras)
-  if (changing || extras.length > 0) {
-    const mayType = authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id))
-    if (!mayType) return errorResponse(changing ? EXTRAS_ADMINS_ONLY : STORED_EXTRAS_ADMINS_ONLY, 403)
-  }
-  const choice: SendChoice = { alsoEnded: asked.alsoEnded ?? stored.alsoEnded, extras }
+  const mayType = (changing || extras.length > 0) && (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id)))
+  // Named addresses are refused to anyone who may not type them, matching the stored ones or not, so a guess tells nothing.
+  if ((changing || (typed !== null && typed.length > 0)) && !mayType) return errorResponse(EXTRAS_ADMINS_ONLY, 403)
+  const extrasBy = extras.length === 0 ? null : mayType ? authed.member.id : (stored.extrasBy ?? null)
+  const choice: SendChoice = { alsoEnded: asked.alsoEnded ?? stored.alsoEnded, extras, extrasBy }
 
   const result = await scheduleIssue(db, {
     listId: NEWSLETTER_LIST_ID,
@@ -148,6 +153,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       ...(later.sendAt === null ? {} : { from: later.sendAt }),
       alsoEnded: choice.alsoEnded,
       extraCount: choice.extras.length,
+      extrasBy,
     },
   })
 

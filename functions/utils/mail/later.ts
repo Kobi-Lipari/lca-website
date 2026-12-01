@@ -20,8 +20,10 @@
 //    sendGap); the person who scheduled it may no longer send, or the
 //    account is gone (rule 20, listMailerStanding on their row read now; a
 //    second factor cannot be checked here and is not); typed addresses are
-//    stored and that person is no longer an LCA admin or the President
-//    seat's holder (rule 22); nobody is on the list; the email is larger
+//    stored and the person who added them is no longer an LCA admin or the
+//    President seat's holder, or nobody is on record as adding them (rule
+//    22, K's decision 91: judged by that person, not by whoever gave the
+//    time last, storedExtrasAllowed); nobody is on the list; the email is larger
 //    than the page's Send allows (letterEmailBytes, measured only while the
 //    link key is here, as the Send measures it); another newsletter that has
 //    gone reached people on the list, made or finished in the 12 hours
@@ -70,7 +72,7 @@ import { sendGap, starterLetter } from './issues'
 import { listMailerStanding, maySendNewsletter, newsletterMailers } from './listMailers'
 import { MailLinkKeyMissing } from './links'
 import { LIST_ALONE, createLetterCampaign, newsletterCounts } from './lists'
-import { parseChoice } from './schedule'
+import { parseChoice, storedExtrasAllowed } from './schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from './switches'
 
 /** The phase's job in automation_runs: the five-minute run's, by the record's own naming. */
@@ -177,7 +179,7 @@ async function lastingCause(env: CampaignEnv, listId: string, row: DueRow): Prom
   const standing = await listMailerStanding(env.DB, { id: row.member_id, role: row.member_role }, MAIL_LISTS_ON)
   if (!maySendNewsletter(standing)) return 'schedulerMayNotSend'
   const choice = parseChoice(row.send_choice) ?? LIST_ALONE
-  if (choice.extras.length > 0 && standing !== 'lca_admin' && standing !== 'president') return 'extrasNotAllowed'
+  if (!(await storedExtrasAllowed(env.DB, choice))) return 'extrasNotAllowed'
 
   if ((await newsletterCounts(env.DB, choice)).willGet === 0) return 'nobody'
   const bytes = await emailBytes(env, listId, row)
@@ -282,17 +284,18 @@ export async function sendDueLetter(env: CampaignEnv, listId: string = NEWSLETTE
 
   // Checked at b and c: the scheduler's account is there and the letter holds the key check this deployment's key fits.
   if (row.member_id === null || row.member_email === null || row.link_check === null) return lost()
+  const choice = parseChoice(row.send_choice) ?? LIST_ALONE
   const result = await createLetterCampaign(db, {
     listId,
     issueId: row.id,
     version: row.version,
     createdBy: row.member_id,
     linkCheck: row.link_check,
-    choice: parseChoice(row.send_choice) ?? LIST_ALONE,
+    choice,
     due: {
       sendAt: row.send_at,
       actor: { id: row.member_id, email: row.member_email },
-      detail: { by: 'schedule', month: row.month_label, savedBy: row.saved_by },
+      detail: { by: 'schedule', month: row.month_label, savedBy: row.saved_by, ...(choice.extras.length > 0 ? { extrasBy: choice.extrasBy ?? null } : {}) },
     },
   })
   if (!('made' in result)) return lost()
