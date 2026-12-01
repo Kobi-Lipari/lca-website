@@ -1,0 +1,294 @@
+// domain/mail/sendLater.ts
+//
+// The rules of sending the newsletter later that need no database and no
+// clock (ws16-sending-next.md, Part 1, rules 10, 11, 13 and 25). Pure: the
+// caller gives "now", and nothing here reads or writes a row. The schedule
+// endpoint, the five-minute worker and the page all read it.
+//
+// - centralInstant makes a typed Central day and time ("2026-12-07",
+//   "09:00") an instant. lcaTimeToMs refuses nothing: for 2:30 AM on
+//   Sunday, March 14, 2027, when the clocks go forward, it gives 1:30 AM.
+//   So the instant is read back in Central and refused when what comes back
+//   is not what was typed. A time that comes twice (1:00 AM to 1:59 AM on
+//   Sunday, November 7, 2027) means the first, as lcaTimeToMs already gives.
+//   timeRefusalWords says a refusal in words for a person.
+// - toSendAt and fromSendAt are the one way send_at is written and read:
+//   UTC, "YYYY-MM-DD HH:MM:00", the form of the table's other times, so SQL
+//   compares it with datetime('now') as text. A value in any other form
+//   compares wrongly all day and the letter goes hours late.
+// - suggestNext offers the next date in the same place in the month as the
+//   last newsletter sent (the first Monday, say) at the same time, rounded
+//   down to the quarter hour, read in Central so an evening send keeps its
+//   Central day (K's decision 88).
+// - wordsHash and isUnchanged answer "nobody changed it": a letter whose
+//   words are the same as one the caller names (the last one sent, what its
+//   own Start wrote, a built-in starter untouched, or nothing) is held, not
+//   sent (K's decision 88). Subject, month and inbox line are not read, on
+//   purpose: a Start sets them without anyone writing a word.
+
+import { lcaTimeToMs } from '../format/centralTime'
+import { zonedParts } from '../format/date'
+
+const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
+const LONG_MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const
+
+const MINUTE_MS = 60_000
+
+// ---------------------------------------------------------------- The time
+
+/** Why a typed day and time cannot be the letter's time. */
+export type TimeRefusalReason =
+  /** Not a day "YYYY-MM-DD" and a time "HH:MM" on the 24-hour clock, exactly. */
+  | 'bad-form'
+  /** A day the calendar does not have, such as February 30. */
+  | 'no-such-day'
+  /** An hour the clocks skip that day, such as 2:30 AM on Sunday, March 14, 2027. */
+  | 'no-such-hour'
+  /** At or before now. */
+  | 'in-the-past'
+
+/** A refusal, with the day and time as typed so the words can name them. */
+export interface TimeRefusal {
+  reason: TimeRefusalReason
+  day: string
+  time: string
+}
+
+/** A typed Central day and time made the letter's time, or refused. */
+export type CentralInstant =
+  | { ok: true; ms: number; sendAt: string }
+  | { ok: false; refusal: TimeRefusal }
+
+/** A day and a time exactly as the page's boxes send them. Before 1970 is refused too: Date.UTC reads a year under 100 as 1900 and more. */
+const DAY_FORM = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+const TIME_FORM = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+function isRealDay(year: number, month: number, day: number): boolean {
+  const d = new Date(Date.UTC(year, month - 1, day))
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day
+}
+
+function weekdayOf(year: number, month: number, day: number): number {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * The instant a Central day and time (both already in form) name, or NaN when the clocks skip that time that day: the
+ * instant lcaTimeToMs gives, read back in Central, must be the day and time typed.
+ */
+function wallClockMs(day: string, time: string): number {
+  const ms = lcaTimeToMs(`${day} ${time}`)
+  const back = Number.isFinite(ms) ? zonedParts(ms) : null
+  if (!back || back.hour === undefined || back.minute === undefined) return Number.NaN
+  const asRead = `${back.year}-${pad(back.month)}-${pad(back.day)} ${pad(back.hour)}:${pad(back.minute)}`
+  return asRead === `${day} ${time}` ? ms : Number.NaN
+}
+
+/**
+ * A Central day "YYYY-MM-DD" and time "HH:MM" (24-hour), exactly that form, made an instant and the text send_at
+ * stores, or refused: not in that form; a day that does not exist; an hour the clocks skip that day; at or before
+ * `nowMs`. A time that comes twice when the clocks go back means the first, the earlier instant.
+ */
+export function centralInstant(day: string, time: string, nowMs: number): CentralInstant {
+  const refuse = (reason: TimeRefusalReason): CentralInstant => ({ ok: false, refusal: { reason, day, time } })
+  // A "now" that is not a number would let any time through as still to come. It is the caller's fault, never the
+  // person's, so it takes the plain refusal rather than a reason of its own.
+  if (!Number.isFinite(nowMs)) return refuse('bad-form')
+  const d = DAY_FORM.exec(day)
+  if (!d || !TIME_FORM.test(time) || Number(d[1]) < 1970) return refuse('bad-form')
+  if (!isRealDay(Number(d[1]), Number(d[2]), Number(d[3]))) return refuse('no-such-day')
+  const ms = wallClockMs(day, time)
+  if (!Number.isFinite(ms)) return refuse('no-such-hour')
+  if (ms <= nowMs) return refuse('in-the-past')
+  const sendAt = toSendAt(ms)
+  return sendAt === null ? refuse('bad-form') : { ok: true, ms, sendAt }
+}
+
+/** "2:30 AM", from a time already in form. */
+function clockWords(time: string): string {
+  const hour = Number(time.slice(0, 2))
+  const h = hour % 12 === 0 ? 12 : hour % 12
+  return `${h}:${time.slice(3, 5)} ${hour < 12 ? 'AM' : 'PM'}`
+}
+
+/** "Sunday, March 14, 2027", from a day already in form that exists. */
+function dayWords(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return `${LONG_WEEKDAYS[weekdayOf(year, month, date)]}, ${LONG_MONTHS[month - 1]} ${date}, ${year}`
+}
+
+/** A refusal of centralInstant in words for a person, naming the day and time where they can be named. */
+export function timeRefusalWords(refusal: TimeRefusal): string {
+  switch (refusal.reason) {
+    case 'no-such-day': {
+      const d = DAY_FORM.exec(refusal.day)
+      if (!d) break
+      return `There is no ${LONG_MONTHS[Number(d[2]) - 1]} ${Number(d[3])}, ${d[1]}. Pick another day.`
+    }
+    case 'no-such-hour':
+      if (!DAY_FORM.test(refusal.day) || !TIME_FORM.test(refusal.time)) break
+      return `There is no ${clockWords(refusal.time)} on ${dayWords(refusal.day)}: the clocks go forward an hour that night. Pick another time.`
+    case 'in-the-past':
+      if (!DAY_FORM.test(refusal.day) || !TIME_FORM.test(refusal.time)) break
+      return `${dayWords(refusal.day)} at ${clockWords(refusal.time)} has already passed. Pick a later time.`
+    case 'bad-form':
+      break
+  }
+  return 'The day or the time could not be read. Pick a day and a time.'
+}
+
+// ----------------------------------------------------------- send_at's form
+
+const SEND_AT_FORM = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):00$/
+
+/**
+ * The text send_at holds for an instant: UTC, "YYYY-MM-DD HH:MM:00", the form datetime('now') writes. Null for an
+ * instant that is not a whole minute, since a scheduled time never has seconds.
+ */
+export function toSendAt(ms: number): string | null {
+  if (!Number.isFinite(ms) || ms % MINUTE_MS !== 0) return null
+  const iso = new Date(ms).toISOString()
+  if (!/^\d{4}-/.test(iso)) return null
+  return `${iso.slice(0, 10)} ${iso.slice(11, 16)}:00`
+}
+
+/** The instant a send_at text names, read as UTC; NaN for anything not exactly in the form toSendAt writes. */
+export function fromSendAt(text: string): number {
+  const m = SEND_AT_FORM.exec(text)
+  if (!m) return Number.NaN
+  const [year, month, day, hour, minute] = m.slice(1).map(Number)
+  if (!isRealDay(year, month, day) || hour > 23 || minute > 59) return Number.NaN
+  return Date.UTC(year, month - 1, day, hour, minute)
+}
+
+// ------------------------------------------------------ The suggested date
+
+/** Which one of the month a weekday is: the first to the fourth, or the last (a fifth is read as the last). */
+export type PlaceInMonth = 1 | 2 | 3 | 4 | 'last'
+
+/** The next date offered, as the page's boxes take it. */
+export interface SuggestedTime {
+  /** The Central day, "YYYY-MM-DD". */
+  day: string
+  /** The Central time, "HH:MM" on the 24-hour clock. */
+  time: string
+  /** The weekday, 0 for Sunday to 6 for Saturday. */
+  weekday: number
+  /** Which one of the month it is. */
+  which: PlaceInMonth
+  /** True when the last send's time does not exist on this day, as the clocks go forward, and 3:00 AM is offered. */
+  clockSkipped: boolean
+}
+
+/** The day of the month of the `which` `weekday` in a month. */
+function placeInMonth(year: number, month: number, weekday: number, which: PlaceInMonth): number {
+  const first = 1 + ((weekday - weekdayOf(year, month, 1) + 7) % 7)
+  if (which !== 'last') return first + 7 * (which - 1)
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  return first + 7 * Math.floor((daysInMonth - first) / 7)
+}
+
+/**
+ * The next day and time in the same place in the month as the last newsletter sent, strictly after `nowMs`: the same
+ * weekday, the same one of the month (first to fourth, or the last, which a fifth is read as), and the same time
+ * rounded down to the quarter hour, all read in Central. When that time does not exist on that day, 3:00 AM, with
+ * `clockSkipped`. Null when no newsletter has been sent.
+ */
+export function suggestNext(lastSentMs: number | null, nowMs: number): SuggestedTime | null {
+  if (lastSentMs === null || !Number.isFinite(lastSentMs) || !Number.isFinite(nowMs)) return null
+  const last = zonedParts(lastSentMs)
+  const now = zonedParts(nowMs)
+  if (!last || last.hour === undefined || last.minute === undefined || !now) return null
+  const weekday = weekdayOf(last.year, last.month, last.day)
+  const which: PlaceInMonth = last.day > 28 ? 'last' : (Math.ceil(last.day / 7) as 1 | 2 | 3 | 4)
+  const wanted = `${pad(last.hour)}:${pad(last.minute - (last.minute % 15))}`
+  // This month's day may still be to come; next month's always is, since every month has a first to fourth and a last.
+  for (let step = 0; step < 3; step++) {
+    const index = now.year * 12 + (now.month - 1) + step
+    const year = Math.floor(index / 12)
+    const month = (index % 12) + 1
+    const day = `${year}-${pad(month)}-${pad(placeInMonth(year, month, weekday, which))}`
+    let time = wanted
+    let ms = wallClockMs(day, time)
+    const clockSkipped = !Number.isFinite(ms)
+    if (clockSkipped) {
+      time = '03:00'
+      ms = wallClockMs(day, time)
+    }
+    if (ms > nowMs) return { day, time, weekday, which, clockSkipped }
+  }
+  return null
+}
+
+// ------------------------------------------------------ "Nobody changed it"
+
+/**
+ * What an editor may write its own way, dropped from a cleaned letter: every line break, every run of spaces between
+ * two tags, and then every empty paragraph. The starter check in functions/utils/mail/issues.ts uses exactly these
+ * steps, so the two cannot drift.
+ */
+export function dropEditorForm(html: string): string {
+  return html
+    .replace(/<br>/g, '')
+    .replace(/(<\/?[a-z][a-z0-9]*(?: [^<>]*)?>)[ \t\n\f\r]+(?=<\/?[a-z])/g, '$1')
+    .replace(/<p><\/p>/g, '')
+}
+
+/**
+ * A line break while sameWordsForm reads a letter: a character the cleaner never lets through (it removes every
+ * control character below a space but tab, line feed, form feed and carriage return), so dropEditorForm keeps it.
+ */
+const BREAK = '\u0001'
+
+/** The tags that start or end a block of a letter: a space just inside or between them is not a word's space. */
+const BLOCK = '(?:p|h2|h3|ul|ol|li)'
+
+/**
+ * A cleaned letter's body as "the same words" compares it: a non-breaking space (the character, &nbsp;,
+ * &NonBreakingSpace;, &#160; or &#xa0;, with or without leading zeros) made a space; each line break held aside while
+ * dropEditorForm drops what an editor may write its own way, then made a space; every run of white space made one
+ * space; a space at the start or end of a block (a paragraph, heading, list or list item) or between two blocks
+ * dropped; the empty paragraphs that leaves dropped; and the ends trimmed. So Enter pressed at the end, or a
+ * non-breaking space for a space, is not a change; but a line break between two words keeps them two words, so
+ * "<strong>Chess</strong><br><em>Club</em>" is not "<strong>Chess</strong><em>Club</em>". The starter check
+ * (untouchedStarter in functions/utils/mail/issues.ts) keeps dropping a line break outright.
+ */
+export function sameWordsForm(bodyHtml: string): string {
+  const held = bodyHtml
+    .replace(/\u00a0|&nbsp;|&NonBreakingSpace;|&#0*160;|&#x0*a0;/gi, ' ')
+    .replace(/<br>/gi, BREAK)
+  return dropEditorForm(held)
+    .split(BREAK).join(' ')
+    .replace(/\s+/g, ' ')
+    .replace(new RegExp(`(<${BLOCK}>|</${BLOCK}>) `, 'g'), '$1')
+    .replace(new RegExp(` (?=<${BLOCK}>|</${BLOCK}>)`, 'g'), '')
+    .replace(/<p><\/p>/g, '')
+    .trim()
+}
+
+/** The hash of the empty letter: SHA-256 of no text. */
+export const EMPTY_WORDS_HASH = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+
+/** The SHA-256, in lower-case hex, of a letter's body in the form sameWordsForm gives. */
+export async function wordsHash(bodyHtml: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sameWordsForm(bodyHtml)))
+  let out = ''
+  for (const byte of new Uint8Array(digest)) out += byte.toString(16).padStart(2, '0')
+  return out
+}
+
+/**
+ * Whether nobody changed the letter: its body's words hash to one of `knownHashes`, which the caller gives (the last
+ * one sent, what the letter's own Start wrote, each built-in starter untouched, and EMPTY_WORDS_HASH). Subject, month
+ * and inbox line are not part of it.
+ */
+export async function isUnchanged(bodyHtml: string, knownHashes: Iterable<string>): Promise<boolean> {
+  const hash = await wordsHash(bodyHtml)
+  for (const known of knownHashes) if (known === hash) return true
+  return false
+}

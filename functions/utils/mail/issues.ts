@@ -30,6 +30,7 @@
 // written. A save writes no activity row: the letter's own row says who
 // saved it last and when.
 import { LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, defaultSubject, type StarterId } from '../../../domain/mail/letter'
+import { dropEditorForm } from '../../../domain/mail/sendLater'
 import { cleanLetterHtml } from './letterClean'
 
 /**
@@ -159,13 +160,8 @@ export function startsWithSmallHeading(cleaned: string): boolean {
  */
 function untouchedStarter(body: string): boolean {
   if (/<(?![a-z/])/.test(body)) return false
-  const asStarted = (html: string) =>
-    html
-      .replace(/<br>/g, '')
-      .replace(/(<\/?[a-z][a-z0-9]*(?: [^<>]*)?>)[ \t\n\f\r]+(?=<\/?[a-z])/g, '$1')
-      .replace(/<p><\/p>/g, '')
-  const form = asStarted(body)
-  return STARTER_IDS.some((id) => form === asStarted(starterLetter(id)))
+  const form = dropEditorForm(body)
+  return STARTER_IDS.some((id) => form === dropEditorForm(starterLetter(id)))
 }
 
 /**
