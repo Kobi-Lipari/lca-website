@@ -26,7 +26,7 @@ Gave three notes on October 8. Each is restated here as a decision, followed by 
 
 **How the ambiguous phrases were read**
 - "their place for certain things" was read as: Heritage for LCA's permanent record (governance, champions, history, keepsakes), Minimal for everything a person uses or acts on. This gives the engineer a one-sentence rule.
-- K did not mention Bright Scholastic. That was read as "not decided", not "dropped". The scholastic scope stays planned for `/scholastic/*`, with its fonts and rollout moved to WS11 (Phase 3) behind its own flag, so Phase 0 spends nothing on it and nothing is silently removed. Section 6 asks for confirmation.
+- Bright Scholastic was not mentioned. That was read as "not decided", not "dropped". The scholastic scope stays planned for `/scholastic/*`, with its fonts and rollout moved to WS11 (Phase 3) behind its own flag, so Phase 0 spends nothing on it and nothing is silently removed. Section 6 asks for confirmation.
 
 ### Note 2: structure, header, mobile, footer
 
@@ -57,7 +57,7 @@ Gave three notes on October 8. Each is restated here as a decision, followed by 
 
 **How the ambiguous phrases were read**
 - "in the next month" sets the registration window at 30 days (the brief said 21), with one override: an early-entry deadline within 14 days also brings the event into the hero, so families who plan ahead see the price step before it passes.
-- "a better place elsewhere on the home page" was read as "below the hero", not "as the hero". The next-event information K loves stays the lead. Search is never the hero, even in the quiet state.
+- "a better place elsewhere on the home page" was read as "below the hero", not "as the hero". The next-event information wanted stays the lead. Search is never the hero, even in the quiet state.
 - "on phones, A, but same as previously stated" means the same ladder at 390px.
 - What survives from Home-A. Phase 0 builds the hero card, the identity line, the upcoming six, results, news and Facebook, and the membership band. Deferred: "This week at the clubs" (WS09); "Subscribe (.ics)" and "Add to calendar" on the list, and the "Louisiana / Add Gulf South" toggle (WS04; the upcoming six is Louisiana-only in Phase 0, with the brief's "All tournaments" link for the rest). Dropped: the "Start here" row, because the doors band below carries the same three tasks; one can ask for it back.
 
@@ -260,7 +260,7 @@ WS02: rewrite `Navbar.tsx` around `nav.ts`; new `SearchTrigger.tsx`, `AboutMenu.
 #### Alternatives considered
 
 - H4 literally (two rows, sections on a white second row): +46px on every page, about 174px of sticky chrome with the strip; the homepage box answers the visible-search evidence instead.
-- The brief's public slim bar, or a 36px public live line: a third live surface for people who are not involved; K scoped event mode to involved people.
+- The brief's public slim bar, or a 36px public live line: a third live surface for people who are not involved; event mode was scoped to involved people.
 - Ticking "in 19 min" countdown: not taken by default. The Hide button already satisfies WCAG 2.2.2, so this is a design choice: it repeats the absolute time and adds anxiety. Section 6 puts it up for decision.
 - `MIN(tournament_games.created_at)` as a pre-WS07 "posted at": a re-pair would show wrong boards, exactly the wrong info asked to avoid.
 - TDs and admins unable to hide the strip: fails WCAG 2.2.2.
@@ -846,7 +846,7 @@ Only questions that change what gets built. Each has a recommended default in bo
 2. During a live LCA round the public sees only a worded "Live" tag on Tournaments and the homepage's live hero, not the brief's public bar; **default: no public bar.**
 3. The homepage live hero stays public (it is on the brief's board) while the header strip and phone pop-ups stay for involved people only; **default: public hero, with the personal "You're on board 6" line added only for signed-in involved people.**
 4. (Optional) Do `lca_observer`, `lca_officer` and `lca_auditor` (the president, treasurer and other view-only roles) get the admin strip marked "View only"; **default: no, only `lca_admin` and the event's TDs, and the others open the event page.**
-5. Do admins get the phone banner at each new round as well as the docked bar; **default: yes, because K named admins among the people who should see the pop-ups, and Dismiss is one tap.**
+5. Do admins get the phone banner at each new round as well as the docked bar; **default: yes, because admins were named among the people who should see the pop-ups, and Dismiss is one tap.**
 6. Heritage loads its own fonts (about 110 KB on six pages) instead of reusing Instrument Serif; **default: yes, since Instrument Serif cannot produce the small caps, text weights or ½ on the board approved.**
 7. Should `/membership`'s tier cards be Heritage, as the tile's "best for membership" suggests; **default: no, the chooser and Stripe checkout stay Minimal and only the member's card (and a card preview on `/membership`) is Heritage.**
 8. Keep Bright Scholastic planned for `/scholastic/*`, built in WS11 and flagged off until it is previewed; **default: keep it.**
@@ -871,7 +871,7 @@ Only questions that change what gets built. Each has a recommended default in bo
 
 ## 7. Boards worth drawing next
 
-Combined screens that do not exist on the canvas and would help K sign off. One line each.
+Combined screens that do not exist on the canvas and would help with sign-off. One line each.
 
 1. **Header × strip states at 1280px:** the H1 bar with the Search button and, under it, the strip in event week (gold tint), check-in (gold tint, "Not checked in yet"), round live (live tokens, sticky), between rounds and final; one row per role (player, guardian, TD with "Players see:", admin).
 2. **Header at 1024px:** the full bar with "Search" as icon plus word, the About menu open with the "LCA on Facebook ↗" footer row, and the signed-in state (Donate · My LCA ▾ with the menu open, Renew in the Join slot).

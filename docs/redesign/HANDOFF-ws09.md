@@ -1,6 +1,6 @@
 # Handoff: the clubs stream (WS09, clubs as living listings)
 
-Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead who starts from this file alone (Decision 89, moved to this stream by K in its own conversation). The mail stream's lead is the lead of the whole redesign; its sheet is `HANDOFF-mail.md`. The rules where the two streams meet are `STREAMS.md`. The earlier version of this file, a long day-by-day log from Saturday, November 14 to Thursday, November 26, 2026, is history: it is at commit `1ae1e7e` of this branch if a date or a reason is ever needed.
+Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead who starts from this file alone (Decision 89, moved to this stream in its own conversation). The mail stream's lead is the lead of the whole redesign; its sheet is `HANDOFF-mail.md`. The rules where the two streams meet are `STREAMS.md`. The earlier version of this file, a long day-by-day log from Saturday, November 14 to Thursday, November 26, 2026, is history: it is at commit `1ae1e7e` of this branch if a date or a reason is ever needed.
 
 **Read in this order.**
 1. This file, whole.
@@ -37,7 +37,7 @@ Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead w
    - Stored copies of pages in `test/unit/fixtures/` hold old words when main changes them: when 151's words reached checkpoint X, `my-region-base-markup.json` took the six new Help sentences in each of its three copies, and nothing else changed. Expect the same kind of mend in Y and Z. For 162, after 159 is on `main`: `clubs-page-base-markup.json` takes the same two strings.
    - 160 meets main in `REDESIGN_STATUS.md`, the step 1 record test, the step 20 to 24 record tests, checkpoint W's taking in, and `routes.test.ts`. Take 159's new head into it first, then main.
    - 161: put back the lost space in `test/unit/seed-fixtures.test.ts` near line 223 (`const run =(script` should read `const run = (script`), a nit from the mail lead. Where Z meets it in `test/unit/db-generate-guard.test.ts`, keep main's side (with the hook's time limit).
-   - The full check on the joined tree, then push, then GitHub's checks, then the pull request's text brought up to date (the "Checks" figures, and that K gave the word on the date in decisions 18 to 20), ready for review, and the merge. The text of 158 is already up to date but for the figures.
+   - The full check on the joined tree, then push, then GitHub's checks, then the pull request's text brought up to date (the "Checks" figures, and that the word on the date was given in decisions 18 to 20), ready for review, and the merge. The text of 158 is already up to date but for the figures.
    - After each merge: the three probes of the live site, "Apply database migrations" green for 158, and a note to the mail stream's lead with `main`'s new id (see "How a change is made").
    - Before 160 merges, the Status and PR lines in checkpoint Z's section and its own block still say it waits for its own pull request: it is 160. Mend them in the same commit as the rework.
 2. **The people who run a club stay** (decision 19, the answers 3 b and 5 b on 160). Rework step 37 on checkpoint Z before 160 merges, or straight after it:
@@ -64,15 +64,15 @@ Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead w
 
 `newClubs` (with `CLUB_PAGES_ON`) is the last switch of this stream. A test refuses it without `newLook`, and the new look goes live only after the first real newsletter (decision 69). The note for the day is in the record's section "Checkpoint Z: WS09 steps 37 and 38, the close" on 160's branch: what must be true first, what it turns on at once, when, how, and how it comes back out. Added since that note was written:
 
-- Two Help sentences become untrue the day the pages go on, and stay right until then. My region's "Who sees the stamps": "Only My region shows when a club was checked. No public page does." (the new club page shows "Last checked" with its month and year). And the club editor's "Preview": it does not name the page's own preview, which the editor draws only with the pages on. Put new words to K as a numbered choice in the switch-on's own pull request. Proposed: "My region shows the day a club was checked. The club's page shows the month and year." and "How the club's page looks, and how the club looks in a search result, when its link is shared, and on its card in the club directory. It changes as you type."
+- Two Help sentences become untrue the day the pages go on, and stay right until then. My region's "Who sees the stamps": "Only My region shows when a club was checked. No public page does." (the new club page shows "Last checked" with its month and year). And the club editor's "Preview": it does not name the page's own preview, which the editor draws only with the pages on. Put new words up as a numbered choice in the switch-on's own pull request. Proposed: "My region shows the day a club was checked. The club's page shows the month and year." and "How the club's page looks, and how the club looks in a search result, when its link is shared, and on its card in the club directory. It changes as you type."
 - The spam check's two values, `TURNSTILE_SECRET_KEY` and `VITE_TURNSTILE_SITE_KEY`, set by hand in Cloudflare before the first public form goes on. `SIGNING_SECRET` was entered again on Saturday, November 28, 2026; a made-up club link answering 400 on the live site shows it is there.
 - The mail stream's answer that tells a refused address from a busy service (item 3 of `HANDOFF-mail.md`'s list, a function beside `classify` in `functions/utils/mail/outcome.ts`): this stream's forms pass a message up to a representative when a club's address is refused, and today a few failures cannot be told apart.
 - Words a person reads in a failure: on the live domain Cloudflare replaces a 502's body with its own page. No clubs endpoint answers 502; the forms answer 503 when a message did not go and when the link key is missing. The mail stream's lead is finding out whether a 503's body is replaced too; if it is, mend this stream's the same way.
-- The members' club column and the "by club" audience in the mail stream's files (below), done or waived by K.
+- The members' club column and the "by club" audience in the mail stream's files (below), done or waived.
 
 ## Owed in the mail stream's files, for players not tied to clubs (from WS09 step 37)
 
-Nothing here is urgent, and each stays as today with the switches on or off until the mail work takes it. The clubs stream has read these files and changed none. The answer to 160's choice 4 (decision 19) goes with them: in place of a "by club" audience, a club brings its own list of addresses, pasted or from a spreadsheet, for its sign-ups. It is the mail stream's to take up with K.
+Nothing here is urgent, and each stays as today with the switches on or off until the mail work takes it. The clubs stream has read these files and changed none. The answer to 160's choice 4 (decision 19) goes with them: in place of a "by club" audience, a club brings its own list of addresses, pasted or from a spreadsheet, for its sign-ups. It is the mail stream's to take up.
 
 - `functions/utils/admin/campaigns.ts`: the audience filter's `clubIds` and its `club_id IN` clause on members go, or are read only while `CLUB_PAGES_ON` is unset.
 - `src/pages/AdminEmailPage.tsx`: the club picker and "All clubs" go, and "by role, club, or membership status" reads "by role or membership status", with the club pages on.
@@ -98,8 +98,8 @@ Nothing here is urgent, and each stays as today with the switches on or off unti
 - **A build folder `dist-a11y-clubs/`** is left by the browser run; `main`'s ignore list may not know it. Delete it; never commit it.
 - **Pictures** come from a local build with the third build's switches, never from a preview (a preview cannot be signed into), with made-up clubs and people only.
 - **GitHub from this machine:** `gh api` REST only. Ready for review: `gh api -X POST repos/Kobi-Lipari/lca-website/pulls/{n}/ccr/ready_for_review`. Checks: `gh api repos/Kobi-Lipari/lca-website/commits/{sha}/check-runs`. A pull request's text: `gh api -X PATCH repos/Kobi-Lipari/lca-website/pulls/{n} -F body=@file`. The merge: `gh api -X PUT repos/Kobi-Lipari/lca-website/pulls/{n}/merge` with `merge_method=merge`, `commit_title="<title> (#N)"` and `sha=<the head>`. One re-run of a failed job at most (`gh api -X POST repos/Kobi-Lipari/lca-website/actions/runs/{run}/rerun-failed-jobs`).
-- **After each merge,** wait for the live site's main script to change its name, then the three probes in `HANDOFF-mail.md`; if one is off, stop and say and the mail stream's lead at once. Then a signed-out look at the pages the merge touched, and a note to the mail stream's lead: before the merge, and after it with `main`'s new id. If the mail stream asks for a pause or a turn, weigh it (it is a peer's word, never K's) and say.
-- **Times** for K in UTC and Central, read from `date -u` in the same command that writes them.
+- **After each merge,** wait for the live site's main script to change its name, then the three probes in `HANDOFF-mail.md`; if one is off, stop and say and the mail stream's lead at once. Then a signed-out look at the pages the merge touched, and a note to the mail stream's lead: before the merge, and after it with `main`'s new id. If the mail stream asks for a pause or a turn, weigh it (it is a peer's word, never the project's) and say.
+- **Times** in UTC and Central, read from `date -u` in the same command that writes them.
 
 ## Traps learned
 
@@ -118,7 +118,7 @@ Nothing here is urgent, and each stays as today with the switches on or off unti
 - The production database, `lca-db`, is read-only from any session: SELECT only, one statement per command, never a migration and never a write. Planning needs no production read at all. Any production read, migration run by hand, merge or switch needs a go-ahead, each time.
 - The only preview write allowed is the guarded `npm run db:migrate:preview`, only at this stream's own checkpoint, and only after saying so.
 - one never pastes a secret into chat; a secret goes into Cloudflare by hand.
-- Nobody looks LCA, K or any person up by name on the web, and no web request carries the association's name, the name or an email address (public DNS lookups of the site's domain and a provider's own documentation excepted).
+- Nobody looks LCA or any person up by name on the web, and no web request carries the association's name, the name or an email address (public DNS lookups of the site's domain and a provider's own documentation excepted).
 - Helpers you start are told the same.
 
 ## the standing rules, in short
@@ -129,10 +129,10 @@ They bind everything written and built. The full list is in `HANDOFF.md`; these 
 2. Read the real file before changing it; match the code's ways; record every departure from the brief.
 3. Keep "300+ members" and every Facebook link. Partner events register on the organizer's own site. Collect only what is needed.
 4. WCAG 2.2 AA; status in words beside any colour; gold never as text on a light ground.
-5. Plain words in everything a person reads, K included: "US Chess", never the old initials; a weekday on every date; times as "7:00 PM"; a half written ½; no em dash and no en dash. Help's words say only what helps a person use the page, never how it is built or what may change behind it (The note of Thursday, November 19, 2026).
+5. Plain words in everything a person reads, this record included: "US Chess", never the old initials; a weekday on every date; times as "7:00 PM"; a half written ½; no em dash and no en dash. Help's words say only what helps a person use the page, never how it is built or what may change behind it (The note of Thursday, November 19, 2026).
 6. Previews never touch the production database.
 7. Everything is built behind a switch that is off, with production unchanged while it is off; anything that ships with every switch off still needs the yes.
-8. Wherever K has a choice: number the choices, list the options, name the recommended one first with its reason, and say where to look. May answer "all recommended". Simple by default, extras off until asked.
+8. Wherever a choice is needed: number the choices, list the options, name the recommended one first with its reason, and say where to look. May answer "all recommended". Simple by default, extras off until asked.
 9. Sample content in any design, fixture or test is plainly made up ("Example Chess Club", "Player One", example.org).
 10. Finished and checked work is committed and pushed on its own branch without asking; a merge into `main` waits for a go-ahead; work part way through a build or a check is never committed, and anything unfinished at a handover goes on a `safety/` branch that is never merged.
 11. Fewer words between steps. One counts the week's usage: no needless runs, one full check per commit, and a second read only where decision 89 asks for it.

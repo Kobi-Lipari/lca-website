@@ -90,7 +90,7 @@ The manifest's `deviations_from_brief` holds the full text of each, with its ste
 
 ## Questions for decision, with defaults (silence keeps each)
 
-1. **The standing directors today.** Before `standingDirectors` goes on, the members who hold the `tournament_director` role on production and takes the role from anyone who should not create events are read. One read-only statement, run by K alone with personal credentials (brief 0.2: every read of production is K's), never a write; K reports the names back, never the emails:
+1. **The standing directors today.** Before `standingDirectors` goes on, the members who hold the `tournament_director` role on production and takes the role from anyone who should not create events are read. One read-only statement, run by K alone with personal credentials (brief 0.2: every read of production is done by hand), never a write; K reports the names back, never the emails:
 
    `SELECT id, full_name, email, membership_status, club_id FROM members WHERE role = 'tournament_director' ORDER BY full_name;`
 

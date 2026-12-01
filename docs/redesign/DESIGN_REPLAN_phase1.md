@@ -141,7 +141,7 @@ Every board carries a title strip ("Built from", "Replaces", "Feedback applied")
 
 # Part 2: the Tournament page (canvas page 5)
 
-**Status:** Decided on October 8, 2026, with one unified page drawn for sign-off. The family accounts model in section 7 is a recommendation for K.
+**Status:** Decided on October 8, 2026, with one unified page drawn for sign-off. The family accounts model in section 7 is a recommendation.
 
 The decided boards are on canvas page 5 ("5 · Tournament page") and copied into `docs/redesign/decided-boards`: `Event-Final-1`, `Event-Final-2`, `Event-Final-States`, `Event-Final-Family`, `Event-Final-Setup`, `Event-Partner-Final`, `Event-Festival-Final` and `Event-Phones-Final`. They replace `Event-A` to `Event-E` and `Event-Phones`.
 
