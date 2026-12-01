@@ -70,7 +70,7 @@ The method is "How a slice is built" in `HANDOFF.md`. What this stream does toda
   - The browser part can die whole with the local server's own "Network connection lost". Run that part once more on the unchanged tree and say so plainly; a third run is not a plan.
   - Test runs leave folders in the machine's temporary directory. Clear them, with no test running, when less than about 3 GB is free.
 - **Lists a new endpoint or page file moves,** so name them in the brief: `test/unit/routes.test.ts` and six of the clubs stream's record tests hold the count of API handler files (110 on `main`); `api-split-modules`, `api-split-tool`, `api-exports`, `api-split-records-closed`, `contract-coverage`, `contracts-layer`, `route-audit`; a new admin handler joins the lists in the integration tests `media-manager-officer` and `media-manager-reach`; `goldText.test.ts` and `raw-colours.test.ts` hold line numbers and counts for each page file. Never add a helper that is not exported to an area's `api.ts`.
-- **Anything that changes a fixed bar's or the page head's height** needs a measurement in a real browser and pictures after the mend; the unit tests have no layout. Take pictures for K with the headless shell, which draws the email's preview sharp.
+- **Anything that changes a fixed bar's or the page head's height** needs a measurement in a real browser and pictures after the mend; the unit tests have no layout. Take pictures with the headless shell, which draws the email's preview sharp.
 - **Commits and pull requests** are made as the repository owner and say nothing about how the work was made. If a pull request's text gains a footer when it is opened, replace the whole text once. The owner's name on a commit is the one name this repository holds.
 - **GitHub from a cloud machine:** only the REST form `gh api` works. A pull request is made ready with `gh api -X POST repos/{owner}/{repo}/pulls/{n}/ccr/ready_for_review`; checks are read from `repos/{owner}/{repo}/commits/{sha}/check-runs`.
 - **Before a merge:** `main` has not moved since the full check, and `git merge-tree --write-tree origin/main <head>` gives the tree the full check ran on. If `main` moved, take it in and run the full check again. No merge on the day of the first real newsletter, while a newsletter is sending, or near a scheduled send.
@@ -96,7 +96,7 @@ The list in `HANDOFF.md` under "Security" holds. Added since:
 - On production data: counts and times, never addresses.
 - No test, build or run makes a request to an outside service. Every dry run of the worker takes `WRANGLER_HIDE_BANNER=true WRANGLER_SEND_METRICS=false`.
 - Nobody looks the association up by name on the web, and no research puts its name, the name or any address into a web request. Public DNS lookups of the domain and the providers' own documents are the exceptions.
-- one never pastes a secret, an account number or an access policy into a message. Anything of that kind that does appear is never repeated or recorded. When one must set a key, give K the exact path in the dashboard.
+- one never pastes a secret, an account number or an access policy into a message. Anything of that kind that does appear is never repeated or recorded. When one must set a key, give the exact path in the dashboard.
 - No postal address in any email.
 - Never cherry-pick or rebase from the old pull requests 20 to 55, 88 and 90 to 98: their commits carry a line this repository must not hold.
 

@@ -570,7 +570,7 @@ Every behaviour below exists only while `FEATURES.mailPageSend` is true, unless 
   - 20 and 24 px text and raised text spacing at 390, 820 and 1440: no sideways scroll, nothing cut, the question whole;
   - forced colours at 1440 and 390: the gold Send framed, Stop framed, quiet Send in GrayText.
 - Gold appears only as a background behind navy words.
-- Pictures for K at 1440, 820 and 390: ready, the question, posting, sending with Stop, Stop's question, sent, stopped, one refusal, the second person mid-send, "Start the next letter", the phone sheet's foot plain and at 24 px.
+- Pictures at 1440, 820 and 390: ready, the question, posting, sending with Stop, Stop's question, sent, stopped, one refusal, the second person mid-send, "Start the next letter", the phone sheet's foot plain and at 24 px.
 
 ----------------------------------------------------------------
 (8) WHAT THE RECORD WILL NEED (not written here)

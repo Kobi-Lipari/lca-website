@@ -55,15 +55,15 @@ The numbered rules are in `HANDOFF.md`, "Standing rules". Later ones, not writte
 - **Standing rule 11 has moved.** A send nobody widens goes to active members only; the person sending may widen one send to past members and typed addresses (decisions 85 and 86). The answer: "Include the account but never a member people too because they were past members on other systems."
 - **Words in Help and in a tutorial** (decision 78). The answer: "change all this text in the tutorial things to be straight forward and helpful for practical first time use. there should be no "we" reffered to." A card does not say where a thing is when it already points at it. And: "never make references to how the pages are built or may change in the back end. only keep their practical experience in mind with no fluff or distracting info that is not pertinant to their use." Put this in every brief that adds words, and have the last read check it.
 - **Words on a button** are short and plain and never make a person think something happens that does not. Asked that "Send to N people" be changed so as to "not scare people into thinking it just immediately sends".
-- **The shape of Help differs by page.** The Newsletter page has small question marks by each part because its Help was large; simple forms have one Help button; some pages open Help once. Ask K which shape a new page gets.
+- **The shape of Help differs by page.** The Newsletter page has small question marks by each part because its Help was large; simple forms have one Help button; some pages open Help once. Ask which shape a new page gets.
 - **After a bad deployment K mends forward.** The answer: "i would rather just not roll back and continue development and allow the issue to be fixed with those iterations". Offer a rollback only with its reason, as a numbered choice.
-- **For any key or setting K must change,** give the exact path in that dashboard, step by step. Never ask K to paste a secret.
+- **For any key or setting K must change,** give the exact path in that dashboard, step by step. Never ask for a secret to be pasted.
 - **Honest dates, not promises.** The answer: "i want something to show them this week big instead of always giving weak promises".
 - **While blocked on something only one can do, stop work that leads nowhere.** The answer: "Pause unproductive work if you need it. I'll prompt you when I do it."
 - **Build once.** What goes live now is also the final version, one codebase behind switches. The answer: "i hope we dont need to redo much work." Say, for any choice, what a later workstream keeps.
 - **A fix for one mail app changes only what is broken there.** The answer: "as long as it only changes stuff that is broken, i love the links as where they work".
 - **The newsletter's guardrails:** its subject names the newsletter and is no sales line; member news comes first; it never sells membership to people whose membership ended. A renewal pitch to past members is its own email.
-- **If one merges by hand** while the lead is away, blocks of the record on `main` can be lost in a conflict (about 620 lines were on Thursday, November 19, 2026). Run the record tests on `main` afterwards and restore any lost block from the branch's tree. Before the lead may be away, leave K the merges in order, with what to do on a conflict.
+- **If one merges by hand** while the lead is away, blocks of the record on `main` can be lost in a conflict (about 620 lines were on Thursday, November 19, 2026). Run the record tests on `main` afterwards and restore any lost block from the branch's tree. Before the lead may be away, leave the merges in order, with what to do on a conflict.
 
 ## Habits and traps
 

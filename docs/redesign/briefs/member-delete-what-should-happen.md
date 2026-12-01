@@ -80,7 +80,7 @@ Already on record:
 - Commit 9c97175 (Fri, Sep 4, 2026): "Make deleting a member actually delete them". It also says: "Delete reset the member rather than removing them, and left an orphaned login behind every time."
 - MAIN/REDESIGN_STATUS.md line 5630 calls it "a person whose account an LCA admin deletes at their request".
 - Brief REDESIGN_SPEC.md line 3435 (Q8): "Member delete is refused with a plain message for a member with games, as PR 102's change does, and nothing is anonymised (assumed, to confirm)."
-- DOCS/docs/redesign/uschess-fix-brief.md line 50: "Deleting a member who has played games removes their registrations, then fails because games still refer to the member. The opponent is left with a loss and no opponent number. Make the delete all-or-nothing ... This is its own PR and needs the choice between refusing and anonymising." Line 62 puts the same question to K.
+- DOCS/docs/redesign/uschess-fix-brief.md line 50: "Deleting a member who has played games removes their registrations, then fails because games still refer to the member. The opponent is left with a loss and no opponent number. Make the delete all-or-nothing ... This is its own PR and needs the choice between refusing and anonymising." Line 62 puts the same question up for decision.
 - DOCS/docs/redesign/brief-1.4-notes.md line 85 lists it under "Open questions" (line 76). HANDOFF.md lines 346 and 350 say the same, and line 76 says pull request 102 "cannot merge".
 - **The brief and the code disagree.** Q8 says the delete refuses "as PR 102's change does". Main has none of pull request 102. Its commits b84ba7d and 6444da9 (Sun, Oct 4, 2026) are only on origin/audit/integrity-and-tests and pull/102, and the history of [id].ts on main never contains them.
 
@@ -319,7 +319,7 @@ Design A, built as its own small change after V merges. Reasons:
 - It keeps every record the code says must outlive an account: 0025, 0029 and lists.ts lines 374 to 379.
 - It needs no migration.
 
-B is the only way to honor a removal request from someone with history. It contradicts Q8's "nothing is anonymised", so it waits for K.
+B is the only way to honor a removal request from someone with history. It contradicts Q8's "nothing is anonymised", so it waits for a decision.
 
 ## 7. To decide
 

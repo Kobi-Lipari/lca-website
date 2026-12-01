@@ -79,7 +79,7 @@ One paragraph each. The manifest holds the files, the tests by name, the criteri
 
 **Step 4, `ws09-04-the-club-tables-and-the-slug-rule` (medium).** Migration 0066: the brief's fifteen new columns on `clubs`, and the tables for old addresses, places, suggestions and rep requests. The slug rule. The member delete and the club delete are changed in the same step to clear the new references, or deleting a member who once saved a club would fail in production; both go on, with one log line, if the migration run lags the site's build. Today's club create checks a new club's slug against every club's id, slug and old slug and the reserved words, so a new club named like an existing one gets a suffix and never a failed save.
 
-**Step 5, `ws09-05-the-seed` (medium).** Migration 0067 fills today's clubs: a slug each (six typed out, the rest equal to the club's id), six old-address rows, the 18 meeting statements the Clubs-H board draws, About for the seven clubs with no statement, and a first place with its pin. Every write is to an empty field of a known club id. A check sheet of all 25 goes to K. Section 5 says how it is proved.
+**Step 5, `ws09-05-the-seed` (medium).** Migration 0067 fills today's clubs: a slug each (six typed out, the rest equal to the club's id), six old-address rows, the 18 meeting statements the Clubs-H board draws, About for the seven clubs with no statement, and a first place with its pin. Every write is to an empty field of a known club id. A check sheet of all 25 goes up for decision. Section 5 says how it is proved.
 
 ### Checkpoint T: the one editor. Switch `clubKeepers`
 
@@ -244,7 +244,7 @@ Two things in S can be met with every switch off, and each needs the yes: the re
 | Numbers 0061 to 0064 | No | WS09 starts at 0065. Told to the mail stream before S's pull request opens: from S's merge its files are made with `--number`, and S merges after its checkpoint P |
 | The preview's pictures | Its newsletter previews | Told to the mail stream before the merge that binds the preview bucket: every preview then shows no logo, post picture or officer photo until one is uploaded there |
 
-Each ask is written in `HANDOFF-ws09.md` and said to K. Shared files both streams add to (`src/lib/features.ts` and the count tests, the contract registry and the pending count, the api fixture, `src/App.tsx`, `src/areas/admin/api.ts`, `test/integration/harness.ts`, the record): each step adds its own lines at the end of its own group. Also said to the mail stream now: deleting a club that owns a mail list fails today (`mail_lists.club_id` has no delete action); whoever makes clubs' lists mends that delete.
+Each ask is written in `HANDOFF-ws09.md` and said. Shared files both streams add to (`src/lib/features.ts` and the count tests, the contract registry and the pending count, the api fixture, `src/App.tsx`, `src/areas/admin/api.ts`, `test/integration/harness.ts`, the record): each step adds its own lines at the end of its own group. Also said to the mail stream now: deleting a club that owns a mail list fails today (`mail_lists.club_id` has no delete action); whoever makes clubs' lists mends that delete.
 
 ## 8. Where the mail work's later part meets WS09
 

@@ -50,7 +50,7 @@ Build now. Merge after checkpoint N. That is the earliest place whose safety hol
 
 The dates below take the switch-on day as Wednesday, November 18, 2026 and checkpoint N's merge as Monday, November 23, 2026, part one's planned days. Every later date moves with those two. Each estimate has its range.
 
-1. **Thursday, November 12, 2026.** This plan goes to K. Documents only.
+1. **Thursday, November 12, 2026.** This plan goes up for decision. Documents only.
 2. **Friday, November 13, 2026.** The small fix of the five rough spots. First and unchanged.
 3. **Friday, November 13 to about Sunday, November 15, 2026.** Page steps 1 to 5, about 23 hours of building (estimate; range 16 to 40). They are done by about Sunday, November 15, 2026 (estimate; range Saturday, November 14 to Tuesday, November 17, 2026; at the late end step 5 is finished after N). Can have a picture of the real navy email about Saturday, November 14, 2026 (estimate; range Friday, November 13 to Monday, November 16, 2026) and pictures of the real page about Sunday, November 15, 2026 (estimate; range Saturday, November 14 to Tuesday, November 17, 2026). Does not need to look that week. What one notes is built before checkpoint P opens.
 4. **The spare free days are not filled with more page work.** Steps 6, 7 and 8 change one of the four waiting files or rest on a step that does. Step 9 touches none of them, but it ships under checkpoint Q's switch, which step 7 adds, so it keeps its place. The spare days go to the pictures and to the rough spots they show.

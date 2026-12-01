@@ -9,9 +9,9 @@ Decided on Thursday, November 12, 2026 (decision 58 in `ws16-decisions.md`, then
 
 ## What cannot be done side by side
 
-- **The looks and words.** Every checkpoint is a draft pull request with pictures for K, and merges on a go-ahead. Each stream asks K in its own session and keeps its asks short.
+- **The looks and words.** Every checkpoint is a draft pull request with pictures, and merges on a go-ahead. Each stream asks K in its own session and keeps its asks short.
 - **Merges into `main`.** One at a time. Before a stream opens a checkpoint's pull request it brings `main` into its branch and runs its full gate again. No merge on the switch-on day, on the cutover day, on the first newsletter's day, or while a newsletter is sending (the mail plan's fence F1); the mail stream's `HANDOFF-mail.md` says where those days stand, and once sending later is live the same holds near any scheduled send.
-- **The preview's database.** There is one. A stream runs the guarded `npm run db:migrate:preview` only at its own checkpoint and says so to K first.
+- **The preview's database.** There is one. A stream runs the guarded `npm run db:migrate:preview` only at its own checkpoint and says so first.
 
 ## Files both streams change, and the rule for each
 

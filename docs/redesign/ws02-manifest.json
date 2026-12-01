@@ -405,7 +405,7 @@
    ],
    "risks": [
     "The squeeze can flap at its edge; it measures the row's natural width and is tested at each step of it",
-    "The widest case may not fit at 1024 pixels even after both squeeze steps; the figures go to K rather than a part leaving the bar",
+    "The widest case may not fit at 1024 pixels even after both squeeze steps; the figures go up for decision rather than a part leaving the bar",
     "Today's header must stay as it is apart from aria-current, and the new header on the a11y-on build changes what the existing specs read at 1024 pixels and up; step 4's helper carries most of that",
     "Below 1024 pixels the chrome keeps today's header for one checkpoint, two headers in one file; step 6 takes the stand-in out",
     "My LCA ▾ is partial until step 17, which is acceptable only while newNav is off"

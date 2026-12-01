@@ -387,7 +387,7 @@ There is no service worker, and public/_headers holds only the clubs confirm pag
     - (a) Recommended:
       - Hold every other merge for two days unless it mends the switch-on, so a revert stays clean. Checkpoint N then waits for Wednesday, November 25 at the earliest, or Monday, November 30.
       - The lead may revert at once if signing in, registering or paying breaks, and tells K after.
-    - (b) Merges go on as usual, and every revert waits for K.
+    - (b) Merges go on as usual, and every revert waits for a decision.
 12. **The role on the preview database.**
     - (a) Recommended: the lead reads it and, on the yes by name, sets K to LCA admin there. Previews share the live sign-in project (wrangler.toml lines 22 and 65; README lines 153 to 154). A preview sign-in copies the preview's role into the account's sign-in metadata (members.ts lines 54 to 61). The server reads the role from the database (auth.ts line 126), so the copy only affects a page's first draw (roles.ts lines 48 to 55).
     - (b) K skips the admin half and reads the lead's pictures.

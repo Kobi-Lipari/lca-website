@@ -191,7 +191,7 @@ And three facts to ask for: the date of December's board meeting (Wants the boar
 
 ## Part 4. The order of work
 
-1. Read, check the facts above against the code, and put Part 3 to K.
+1. Read, check the facts above against the code, and put Part 3 up for decision.
 2. While one answers, begin sending later with what no choice touches: the pure functions and their tests (the instant and its read-back, the suggested date, the normaliser and "nobody changed it"). The stored fields, the schedule endpoint and the worker's phase wait for choices 4 to 6. This is the full lane.
 3. The count card on one row (decision 87) is a short job on the same page files the scheduling page part will touch (`CountCard.tsx`, `FootBar.tsx`). Do it in the small lane before the page part, and say plainly that it goes in between and why.
 4. The engine side, the page part, pictures of the real page for K, the full check, the draft pull request, the go-ahead, the merge, the three probes, and a watch on the first timed send.
