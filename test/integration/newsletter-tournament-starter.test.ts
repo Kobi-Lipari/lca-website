@@ -693,9 +693,11 @@ describe('(c) the events one may announce', () => {
   })
 
   it("holds a listing marked as LCA's own after its letter was started: the list leaves it out, and a fresh copy, a time and send now are refused in words", async () => {
+    // On the fixed clock, so the listing stays inside the read's 180 days whatever day the suite runs.
+    fix()
     const { admin } = await people()
     const clubId = await seedClub({ name: 'Example Chess Club', city: 'Sample City' })
-    const id = await listing()
+    const id = await listing({ start: '2027-01-09' })
     const started = await startOf(admin, { from: 'club-tournament', event: { kind: 'listing', id }, clubId })
     expect(started.status).toBe(201)
     const issue = (await started.json<{ issue: { id: string; version: number; subject: string } }>()).issue
@@ -714,7 +716,7 @@ describe('(c) the events one may announce', () => {
     })
     expect(retake.status).toBe(409)
     expect(await retake.json()).toEqual({ error: LCA_LISTING_WORDS })
-    const timed = await invoke(schedulePost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/schedule`, 'tournament'), body: { issueId: issue.id, version, day: DAY_ONE, time: '09:00' } })
+    const timed = await invoke(schedulePost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/schedule`, 'tournament'), body: { issueId: issue.id, version, day: '2027-01-09', time: '09:00' } })
     expect(timed.status).toBe(409)
     expect(await timed.json()).toEqual({ error: announcementRefusalWords('listingIsLca', 'schedule') })
     const now = await invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: issue.id, version } })

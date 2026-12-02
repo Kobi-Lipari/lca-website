@@ -132,6 +132,9 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: its place and its parts', (
     expect(block).toContain('`1b08ab7`')
     expect(block).toContain('moved onto `2078432`, pull request 176, before its first commit')
     expect(opening).toContain('Its first round of mends, after two reviews, was made on Wednesday, December 2, 2026')
+    expect(opening).toContain('and its second on Wednesday, December 2, 2026')
+    expect(bullet('Agreement with Start.')).toContain("read from the facts' kind, never from the shape of the row")
+    expect(read('domain/mail/eventFacts.ts')).toContain("if (facts.kind === 'listing') {")
     expect(block).toContain('`redesign/ws16-p3-d-starter`')
   })
 })
@@ -209,10 +212,10 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
     expect(sizes[0]).toEqual([152.74, 41.09])
-    // With the first round of mends.
-    expect(sizes[1]).toEqual([153.54, 41.33])
+    // With the second round of mends.
+    expect(sizes[1]).toEqual([153.56, 41.32])
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
-    expect(size).toContain('About 6.5 KiB is left')
+    expect(size).toContain('About 6.4 KiB is left')
     expect(sizes[1]![0]! - sizes[0]![0]!).toBeLessThan(1.5)
     for (const [total, gzip] of sizes) {
       expect(total).toBeLessThan(160)
@@ -224,6 +227,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
     for (const piece of ['marked and sent by the worker\'s later phase in the tournament look', '"LCA Tournaments"', 'nothing on the tournament list runs', 'test send', 'held as the newsletter\'s are']) {
       expect(bullet('Only tested.'), piece).toContain(piece)
     }
+    expect(bullet('Tests.')).toContain('a fresh copy of the details keeping a subject the sender wrote')
+    expect(bullet('Tests.')).not.toContain('keeping the subject')
     for (const piece of ['Change E', 'change F', 'pictures of the real page', 'DKIM', 'a newsletter telling members']) expect(bullet('What it waits for.'), piece).toContain(piece)
     for (const piece of ['stays off', "`git revert -m 1 <merge sha>` on `main` with this pull request's merge commit, and push", 'No migration']) {
       expect(bullet('The way back.'), piece).toContain(piece)
@@ -239,7 +244,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: plain language', () => {
     for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
     // The rule finds what it looks for, and passes the block's own words.
     for (const words of [`as the ${'own' + 'er'} asked`, `${INITIAL}'s answer`, `asked by ${INITIAL}.`]) expect(words, words).toMatch(SPOKEN_OF)
-    for (const words of ['153.54 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(SPOKEN_OF)
+    for (const words of ['153.56 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(SPOKEN_OF)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)
     expect(ownWordsOf(written)).not.toMatch(WE)

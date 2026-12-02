@@ -16,6 +16,7 @@ import {
   LETTER_CLUB_GONE_WORDS,
   NO_EVENT_ON_LETTER_WORDS,
   centralDate,
+  eventFault,
   factsDiffer,
   factsJson,
   isPast,
@@ -169,6 +170,26 @@ describe('differ', () => {
   it('reads a stored copy that does not parse as differing', () => {
     expect(factsDiffer('not json', tournamentFacts(TOURNAMENT))).toBe(true)
     expect(factsDiffer('null', tournamentFacts(TOURNAMENT))).toBe(true)
+  })
+})
+
+describe('the judgement of an event\'s row (change D)', () => {
+  const shown = { is_visible: 1, needs_lca_approval: 0, approved_at: null }
+
+  it('reads which rules apply from the facts\' kind, never from the shape of the row', () => {
+    const tournament = tournamentFacts(TOURNAMENT)
+    const listing = listingFacts(LISTING, null)
+    expect(eventFault(tournament, shown, '2027-01-04')).toBeNull()
+    expect(eventFault(tournament, { ...shown, is_visible: 0 }, '2027-01-04')).toBe('hidden')
+    expect(eventFault(tournament, { ...shown, needs_lca_approval: 1 }, '2027-01-04')).toBe('awaitingApproval')
+    // A tournament's row that also carries is_lca is still judged as a tournament.
+    expect(eventFault(tournament, { ...shown, is_lca: 1 } as never, '2027-01-04')).toBeNull()
+    expect(eventFault(listing, { is_lca: 1 }, '2027-01-04')).toBe('lcaOwn')
+    expect(eventFault(listing, { is_lca: 0 }, '2027-01-04')).toBeNull()
+    // A listing's row shaped like a tournament's is still judged as a listing: hidden and approval do not apply.
+    expect(eventFault(listing, { ...shown, is_visible: 0, needs_lca_approval: 1 } as never, '2027-01-04')).toBeNull()
+    expect(eventFault(listing, { is_lca: 0 }, '2027-03-07')).toBe('past')
+    expect(eventFault(tournament, shown, '2027-01-11')).toBe('past')
   })
 })
 

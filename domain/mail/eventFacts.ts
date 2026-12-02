@@ -273,15 +273,18 @@ export interface ListingShowing {
  * functions/utils/mail/eventFacts.ts, for Start, a fresh copy of the details and the lasting causes; and the list of
  * events to announce), so they agree: for a tournament, still waiting for LCA's approval, then hidden; for a partner
  * listing, one of LCA's own events; for either kind, already over on the Central day `onDay`. Null when none of these
- * holds. A tournament's `showing` is its row's EventShowing, a listing's its ListingShowing. The facts are those
+ * holds. Which rules apply is read from the facts' kind: a tournament's `showing` is its row's EventShowing, a listing's
+ * its ListingShowing. The facts are those
  * tournamentFacts or listingFacts built, so their days are normalised.
  */
 export function eventFault(facts: EventFacts, showing: EventShowing | ListingShowing, onDay: string): Exclude<EventFault, 'gone'> | null {
-  if ('is_lca' in showing) {
-    if (showing.is_lca === 1) return 'lcaOwn'
+  // The kind of the facts says which rules apply, never the shape of the row a query read.
+  if (facts.kind === 'listing') {
+    if ((showing as ListingShowing).is_lca === 1) return 'lcaOwn'
   } else {
-    if (!mayList(showing)) return 'awaitingApproval'
-    if (showing.is_visible !== 1) return 'hidden'
+    const row = showing as EventShowing
+    if (!mayList(row)) return 'awaitingApproval'
+    if (row.is_visible !== 1) return 'hidden'
   }
   return isPast(facts.endDate, onDay) ? 'past' : null
 }
