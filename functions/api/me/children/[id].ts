@@ -88,9 +88,13 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   // clears them (functions/api/admin/members/[id].ts): a club's last save
   // and last check keep their dates and lose the name, a report or a rep
   // request decided keeps its outcome, and the profile's own rep requests
-  // go. A child's profile is not a club's keeper, so these are empty in
-  // practice; before 0066 has run the profile is deleted on its own, with
-  // one log line.
+  // go. A child's profile is not a club's keeper, so the club columns are
+  // empty in practice. It can still be listed among the people who run a
+  // club (club_officers, which has no delete action either), by an admin
+  // or a club's rep who chose it from the club's roster, so those rows go
+  // too; the new search for the people who run a club offers no child
+  // profile. Before 0066 has run the profile is deleted with its club
+  // officer rows alone, with one log line.
   try {
     await context.env.DB.batch([
       context.env.DB.prepare('UPDATE clubs SET told_by = NULL WHERE told_by = ?').bind(childId),
@@ -98,14 +102,16 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
       context.env.DB.prepare('UPDATE club_reports SET resolved_by = NULL WHERE resolved_by = ?').bind(childId),
       context.env.DB.prepare('UPDATE club_rep_requests SET decided_by = NULL WHERE decided_by = ?').bind(childId),
       context.env.DB.prepare('DELETE FROM club_rep_requests WHERE member_id = ?').bind(childId),
+      context.env.DB.prepare('DELETE FROM club_officers WHERE member_id = ?').bind(childId),
       context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
     ])
   } catch (err) {
     if (!isMissingTableOrColumn(err)) throw err
     console.warn(CHILD_CLUB_REFERENCES_UNCLEARED_LOG)
-    await context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?')
-      .bind(childId, authed.member.id)
-      .run()
+    await context.env.DB.batch([
+      context.env.DB.prepare('DELETE FROM club_officers WHERE member_id = ?').bind(childId),
+      context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
+    ])
   }
 
   return jsonResponse({ children: await listChildren(context.env.DB, authed.member.id) })

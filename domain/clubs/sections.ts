@@ -1,9 +1,13 @@
 // domain/clubs/sections.ts
 //
 // Which sections a club page has, in the order its section nav lists them:
-// About, When and where, Events, News, Photos and Contact. A section is
-// named only when something is behind it, so the page never draws an empty
-// block, a bracket or "not listed" (criterion 6 of the brief's WS09 list).
+// About, When and where, Events, News, Photos and Contact. The nav also
+// lists People who run the club, before Contact, whenever the answer's
+// people holds someone (decision 19); that section is drawn from the list
+// itself (drawnSections in src/areas/clubs/clubPage.ts) and is not named
+// here. A section is named only when something is behind it, so the page
+// never draws an empty block, a bracket or "not listed" (criterion 6 of the
+// brief's WS09 list).
 //
 // The bare rule: a club with only the five basics (one sentence about the
 // club, how it meets in words, a place, a contact name and a contact email

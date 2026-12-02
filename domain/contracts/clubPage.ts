@@ -6,10 +6,12 @@
 // file says so.
 //
 // The answer is built from named columns alone and carries no email address
-// of any kind, no officer, no roster, no member's id, no count of members,
-// no keeper's id or name, no told_by or confirmed_by, no stored stamp and
-// none of the approval wait's columns. Who keeps the club is not answered at
+// of any kind, no roster, no member's id, no count of members, no keeper's
+// id or name, no told_by or confirmed_by, no stored stamp and none of the
+// approval wait's columns. Who keeps the club is not answered at
 // all (K's decision 12); the told line comes as words built on the server.
+// The people who run the club (decision 19) are answered by role and name
+// alone, and only while CLUB_PAGES_ON is set.
 import { z } from 'zod'
 import { idSchema, isoDateSchema } from './common'
 import { registrationStatusSchema, tournamentStatusSchema } from './events'
@@ -90,6 +92,12 @@ export const clubPageResponseSchema = z.strictObject({
    * clubPagesOn(), and the request it opens is refused while CLUB_PAGES_ON is unset.
    */
   rep_wanted: z.boolean().optional(),
+  /**
+   * The people who run the club (decision 19), in the order they were added, each by their role in words and their
+   * full name: never an email or a member's id. Sent only while CLUB_PAGES_ON is set, and then even when empty; the
+   * page draws their section only when there is someone in it.
+   */
+  people: z.array(z.strictObject({ role: z.string(), name: z.string() })).optional(),
   events: z.array(clubPageEventSchema),
   news: z.array(z.strictObject({
     id: idSchema,

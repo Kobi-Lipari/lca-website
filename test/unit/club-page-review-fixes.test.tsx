@@ -11,7 +11,8 @@
 //   section heading's words) and the boxes of About can shrink, and a long
 //   run with no space in it breaks anywhere, as can an event's name and a
 //   nearby club's name, so the page never widens
-// - the written page's three sections carry the same ids as the drawn page's
+// - the written page's three sections, and its people who run the club
+//   (decision 19), carry the same ids as the drawn page's
 // - how the club meets keeps its line breaks on the cover, and the written
 //   page writes a single line break as <br>, while the title, the
 //   description, the share card, the structured data and the sitemap stay
@@ -30,7 +31,7 @@ import { ClubCover } from '@/areas/clubs/components/ClubCover'
 import { ClubEvents } from '@/areas/clubs/components/ClubEvents'
 import { NearbyClubs } from '@/areas/clubs/components/NearbyClubs'
 import { isFacebookAddress } from '../../domain/clubs/facebook'
-import { PAGE_SECTION_IDS } from '../../domain/clubs/pageWords'
+import { PAGE_SECTION_IDS, PEOPLE_SECTION_ID } from '../../domain/clubs/pageWords'
 import type { ClubPageResponse } from '../../domain/contracts/clubPage'
 import { clip } from '../../functions/utils/events/linkPreview'
 import { clubJsonLd, clubLinks, clubPageBody, pageDescription, pageTitle } from '../../functions/utils/clubs/pageHtml'
@@ -182,9 +183,14 @@ describe('a long run with no space in it never widens the page', () => {
 })
 
 describe('the written page\'s sections carry the drawn page\'s ids', () => {
-  it('both sides read the same three ids, and the drawn page keeps its fourth for News', () => {
+  it('both sides read the same three ids and the people\'s, and the drawn page keeps one more of its own for News', () => {
     expect(PAGE_SECTION_IDS).toEqual({ about: 'about', when_and_where: 'when-and-where', events: 'events' })
-    expect(SECTION_IDS).toEqual({ ...PAGE_SECTION_IDS, news: 'news', contact: 'contact' })
+    // Decision 19: the people who run the club have an id on both sides, read from PEOPLE_SECTION_ID.
+    expect(SECTION_IDS).toEqual({ ...PAGE_SECTION_IDS, news: 'news', people: PEOPLE_SECTION_ID, contact: 'contact' })
+    expect(PEOPLE_SECTION_ID).toBe('people')
+    const withPeople = clubPageBody({ ...answer(), people: [{ role: 'Club President', name: 'Player One' }] })
+    expect(withPeople).toContain(`<section id="${SECTION_IDS.people}"><h2>People who run the club</h2>`)
+    expect(withPeople.match(/<section[^>]*>/g)).toEqual(['<section id="about">', '<section id="when-and-where">', '<section id="events">', '<section id="people">', '<section>'])
     const body = clubPageBody(answer())
     expect(body).toContain(`<section id="${SECTION_IDS.about}"><h2>About Example Chess Club</h2>`)
     expect(body).toContain(`<section id="${SECTION_IDS.when_and_where}"><h2>When and where Example Chess Club meets</h2>`)

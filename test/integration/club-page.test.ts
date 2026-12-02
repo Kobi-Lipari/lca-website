@@ -261,7 +261,7 @@ describe('GET /api/clubs/[id]/page: what it carries', () => {
     expect((await page(undefined, club.id)).club).toMatchObject({ color: '#1f3a5f', logo: `/api/clubs/${club.id}/logo?v=1` })
   })
 
-  it('no contact email, officer, roster or member id anywhere in the body, for any reader, of a club that has them all', async () => {
+  it('no contact email, roster or member id anywhere in the body, for any reader, of a club that has them all, and the people who run it only by role and name while CLUB_PAGES_ON is set', async () => {
     const club = await makeClub()
     await giveBasics(club.id)
     const people = await cast(club)
@@ -306,14 +306,22 @@ describe('GET /api/clubs/[id]/page: what it carries', () => {
     for (const [reader, body] of bodies) {
       expect(body, reader).not.toMatch(/@/)
       for (const id of ids) expect(body, `${reader} ${id}`).not.toContain(id)
-      for (const name of names) expect(body, `${reader} ${name}`).not.toContain(name)
+      // Decision 19: while CLUB_PAGES_ON is set the answer names the people who run the club, by role and name alone;
+      // the keepers' preview, with it unset, names none.
+      const publicAnswer = reader.startsWith('reader')
+      expect(JSON.parse(body).people, reader).toEqual(publicAnswer ? [{ role: 'Treasurer', name: 'Oscar Officerly' }] : undefined)
+      for (const name of names) {
+        if (publicAnswer && (name === 'Officerly' || name === 'Treasurer')) continue
+        expect(body, `${reader} ${name}`).not.toContain(name)
+      }
       expect(keysOf(JSON.parse(body)).filter((key) => banned.test(key) && key !== 'registered_count'), reader).toEqual([])
       expect(body, reader).toContain('Example Listed Open')
       expect(body, reader).toContain('"registered_count":3')
     }
     // Every reader is answered the same words. Moved in WS09 step 31: the public answer carries rep_wanted while
-    // CLUB_PAGES_ON is set and the keepers' preview, with it unset, does not, so the bodies are compared without that key.
-    expect(new Set(bodies.map(([, body]) => body.replace(/,"rep_wanted":(?:true|false)/, ''))).size).toBe(1)
+    // CLUB_PAGES_ON is set and the keepers' preview, with it unset, does not, so the bodies are compared without that key;
+    // and people with it (decision 19), held above.
+    expect(new Set(bodies.map(([, body]) => body.replace(/,"rep_wanted":(?:true|false)/, '').replace(/,"people":\[[^\]]*\]/, ''))).size).toBe(1)
   })
 
   it('answers the same bytes with CLUB_EMAIL_HIDDEN unset and set, neither carrying the club\'s email', async () => {
