@@ -37,7 +37,8 @@
 //   wraps and a dot would begin a line, and one fact a line below that,
 //   ending with the build's date when the page holds one (footerParts.ts),
 //   and today's Appearance control, with a label of its own, so the page
-//   never holds one id twice.
+//   never holds one id twice, its label and buttons wrapping where the row
+//   has no room for them.
 //
 // Its three layouts, the phone's below 768 pixels (and where the width
 // cannot be asked), the tablet's from 768 and the desktop's from 1024, are
@@ -354,7 +355,10 @@ export function SiteFooter() {
               </li>
             ))}
           </ul>
-          <AppearanceControl labelId={appearanceLabel} className={folds ? 'mt-3' : undefined} />
+          {/* Its label and its three buttons each wrap to a line of their own where the row has no room for them, as at
+              320 pixels with WCAG's text spacing and at 390 with the text at twice its size, so the page never scrolls
+              sideways. */}
+          <AppearanceControl labelId={appearanceLabel} className={cn('flex-wrap [&>[role=group]]:flex-wrap', folds && 'mt-3')} />
         </div>
       </div>
     </footer>
