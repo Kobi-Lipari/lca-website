@@ -8,13 +8,22 @@
 // the club's name and town:
 //   - solid where the club states how it meets, hollow where it does not,
 //     and no number on any pin;
-//   - a count circle where clubs share a point or a town; pressing it opens
-//     it one step (one zoom step on Google's map) and draws each of its pins,
-//     with the focus on the first of them in the list's order (on All of
-//     Louisiana when none of them is in the frame);
-//   - marks that would touch, pins and circles alike, spread round the middle
-//     of their points, inside the frame and never under All of Louisiana, so
-//     none covers another and each can be seen (directoryPins.ts);
+//   - a count circle where clubs share a point or a town, or where closed
+//     marks would touch at the map's zoom (decision 18: joined into one
+//     circle at the middle of their clubs' points, which splits again as the
+//     map zooms in); pressing it opens it one step (one zoom step on Google's
+//     map) and draws each of its pins, with the focus on the first of them in
+//     the list's order (on All of Louisiana when none of them is in the
+//     frame); zooming out closes an opened circle, a town's or a joined one,
+//     whose clubs would join again, and zooming in keeps it open (on the
+//     stand-in, a smaller sheet is a zoom out);
+//   - a mark with the focus that goes, folded into a circle, split, or
+//     opened, hands the focus to the mark that now holds its club, so it
+//     never drops to the page;
+//   - an opened circle's pins that would touch, and a mark that touches one
+//     of them, spread round the middle of their points; every mark inside the
+//     frame and never under All of Louisiana, so none covers another and each
+//     can be seen (directoryPins.ts, drawMarks);
 //   - the pressed pin is selected: larger, with a ring in the light look's
 //     gold ink, and aria-pressed; the pin of the card under the pointer or
 //     the focus is lifted, a little larger and above the others;
@@ -30,8 +39,9 @@
 // (directoryPins.ts, mapSource): the same pins over a plain sheet of the
 // map's paper, placed across the whole-state view, and no script of the
 // provider's is ever asked for.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
 import {
+  LOUISIANA_BOUNDS,
   LOUISIANA_CENTER,
   MAP_STYLES,
   fitLouisiana,
@@ -40,19 +50,20 @@ import {
 import {
   PLACE_ZOOM,
   circleHolding,
+  drawMarks,
   focusBounds,
   groupName,
-  marksFor,
   mapSource,
+  markId,
   pinName,
-  spreadPlaced,
   standInPlace,
+  stillOpen,
+  zoomedOut,
   type DirectoryMapProps,
-  type MapMark,
   type MapPin,
+  type MapScale,
   type MarkFrame,
   type PinGroup,
-  type PlacedPin,
   PIN_GAP,
   PIN_RING,
 } from '@/areas/clubs/directoryPins'
@@ -99,8 +110,11 @@ function PinShape({ listed, state }: { listed: boolean; state: PinState }) {
 const MARK_BUTTON = 'pointer-events-auto absolute block rounded-full outline-none focus-visible:ring-3 focus-visible:ring-brand-navy'
 
 /** The pins and circles, as buttons in the list's order. */
-function MapMarks({ marks, placeOf, frame, selectedId, liftedId, onPin, onCircle }: {
-  marks: MapMark[]
+function MapMarks({ pins, opened, placeOf, frame, selectedId, liftedId, onPin, onCircle }: {
+  /** The pins, in the list's order. */
+  pins: MapPin[]
+  /** The clubs of each circle the visitor opened. */
+  opened: ReadonlySet<string>
   placeOf: PlaceOf
   /** The map's frame, which a spread is kept inside, or null while it has no size. */
   frame: MarkFrame | null
@@ -109,19 +123,46 @@ function MapMarks({ marks, placeOf, frame, selectedId, liftedId, onPin, onCircle
   onPin: (pin: MapPin) => void
   onCircle: (group: PinGroup) => void
 }) {
+  // Closed marks that would touch where the map puts them join into one circle; an opened circle's pins that would touch are
+  // spread apart inside the frame, so each can be seen and pressed.
+  const { marks, at: drawnAt } = drawMarks(pins, opened, placeOf, selectedId, frame)
+  // The card under the pointer or the focus lifts the circle that holds its club, a town's or a joined one.
   const liftedCircle = circleHolding(marks, liftedId)
-  // Marks that would touch where the map puts them, pins and circles alike, are spread apart inside the frame, so each can be seen and pressed.
-  const placed: PlacedPin[] = marks.flatMap((mark) => {
-    const at = mark.kind === 'pin' ? placeOf(mark.pin.lat, mark.pin.lng) : placeOf(mark.group.lat, mark.group.lng)
-    if (!at) return []
-    return mark.kind === 'pin' ? [{ id: `pin ${mark.pin.id}`, opened: mark.opened, ...at }] : [{ id: `circle ${mark.group.key}`, opened: null, circle: true, ...at }]
+  // The club whose mark last had the focus (a circle's first club), and that mark's button, kept while the focus stays
+  // on it or the button goes with it; a focus the visitor moves elsewhere lets it go.
+  const layer = useRef<HTMLDivElement>(null)
+  const held = useRef<{ club: string; el: HTMLElement } | null>(null)
+  const took = (club: string) => (event: FocusEvent<HTMLElement>) => {
+    held.current = { club, el: event.currentTarget }
+  }
+  const left = (event: FocusEvent<HTMLElement>) => {
+    const el = event.currentTarget
+    // A button taken away as it is drawn again is gone by now; one the visitor left is still there.
+    queueMicrotask(() => {
+      if (el.isConnected && held.current?.el === el) held.current = null
+    })
+  }
+  // A mark with the focus folded into a circle, split, or drawn under another key leaves the focus on the page: it goes
+  // to the circle that now holds the club, or to the club's own pin.
+  useEffect(() => {
+    const was = held.current
+    if (!was || was.el.isConnected) return
+    const active = document.activeElement
+    if (active && active !== document.body) {
+      held.current = null
+      return
+    }
+    const key = circleHolding(marks, was.club)
+    const next = [...(layer.current?.querySelectorAll<HTMLElement>(key ? '[data-circle]' : '[data-pin]') ?? [])]
+      .find((el) => el.getAttribute(key ? 'data-circle' : 'data-pin') === (key ?? was.club))
+    held.current = null
+    next?.focus()
   })
-  const drawnAt = spreadPlaced(placed, frame)
   return (
-    <div data-slot="map-pins" className="pointer-events-none absolute inset-0">
+    <div ref={layer} data-slot="map-pins" className="pointer-events-none absolute inset-0">
       {marks.map((mark) => {
         if (mark.kind === 'group') {
-          const at = drawnAt.get(`circle ${mark.group.key}`)
+          const at = drawnAt.get(markId(mark))
           if (!at) return null
           const lifted = liftedCircle === mark.group.key
           const size = lifted ? 40 : 34
@@ -134,6 +175,8 @@ function MapMarks({ marks, placeOf, frame, selectedId, liftedId, onPin, onCircle
               data-lifted={lifted ? 'true' : undefined}
               aria-label={groupName(mark.group)}
               onClick={() => onCircle(mark.group)}
+              onFocus={took(mark.group.pins[0].id)}
+              onBlur={left}
               className={cn(MARK_BUTTON, 'leading-none')}
               style={style}
             >
@@ -145,7 +188,7 @@ function MapMarks({ marks, placeOf, frame, selectedId, liftedId, onPin, onCircle
           )
         }
         const { pin } = mark
-        const at = drawnAt.get(`pin ${pin.id}`)
+        const at = drawnAt.get(markId(mark))
         if (!at) return null
         const state: PinState = pin.id === selectedId ? 'selected' : pin.id === liftedId ? 'lifted' : 'normal'
         const style: CSSProperties = {
@@ -164,6 +207,8 @@ function MapMarks({ marks, placeOf, frame, selectedId, liftedId, onPin, onCircle
             aria-label={pinName(pin)}
             aria-pressed={state === 'selected'}
             onClick={() => onPin(pin)}
+            onFocus={took(pin.id)}
+            onBlur={left}
             className={cn(MARK_BUTTON, 'rounded-md leading-none')}
             style={style}
           >
@@ -189,10 +234,12 @@ const WHOLE_BUTTON = 'pointer-events-auto absolute left-2.5 top-2.5 z-[1100] inl
  * page's place.
  */
 function useMarks(props: DirectoryMapProps) {
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  // Each circle opened, by the clubs it held, so a zoom out can close one whose clubs would join again.
+  const [opened, setOpened] = useState<ReadonlyArray<readonly string[]>>([])
+  // The scale the marks were last drawn at, so a zoom out is known from a zoom in.
+  const scaleWas = useRef<MapScale | null>(null)
   // The place whose view "All of Louisiana" left, so a new place moves the map again and the same one does not.
   const [left, setLeft] = useState<string | null>(null)
-  const marks = marksFor(props.pins, opened)
   const focus = props.focus ?? null
   // The map's frame and its All of Louisiana; and the clubs of a circle just opened, in the list's order, whose first
   // drawn pin takes the focus once it is drawn, since the circle's own button is gone.
@@ -208,17 +255,26 @@ function useMarks(props: DirectoryMapProps) {
     ;(first ?? whole.current)?.focus()
   })
   return {
-    marks,
+    pins: props.pins,
+    opened: new Set(opened.flat()),
     frame,
     whole,
     view: (focus && focus.key !== left ? 'place' : 'state') as 'place' | 'state',
     onPin: (pin: MapPin) => props.onSelect(pin.id === props.selectedId ? null : pin.id),
     open: (group: PinGroup) => {
       focusTo.current = group.pins.map((pin) => pin.id)
-      setOpened((now) => new Set([...now, ...group.pins.map((pin) => pin.id)]))
+      setOpened((now) => [...now, group.pins.map((pin) => pin.id)])
+    },
+    /** The marks were drawn at this scale: on a zoom out, the circles whose clubs would join again close. */
+    zoomedTo: (scale: MapScale, placeOf: PlaceOf, frame: MarkFrame | null) => {
+      const was = scaleWas.current
+      scaleWas.current = scale
+      if (!was || opened.length === 0 || !zoomedOut(was, scale)) return
+      const still = stillOpen(props.pins, opened, placeOf, props.selectedId, frame)
+      if (still.length < opened.length) setOpened(still)
     },
     closeAll: () => {
-      setOpened(new Set())
+      setOpened([])
       setLeft(focus?.key ?? null)
       props.onSelect(null)
     },
@@ -227,7 +283,7 @@ function useMarks(props: DirectoryMapProps) {
 
 /** The stand-in: the pins over a plain sheet of the map's paper, for the accessibility test build. */
 function StandInMap(props: DirectoryMapProps) {
-  const { marks, frame: box, whole, view, onPin, open, closeAll } = useMarks(props)
+  const { pins, opened, frame: box, whole, view, onPin, open, zoomedTo, closeAll } = useMarks(props)
   // The sheet's size in pixels and the room All of Louisiana takes, measured before it is painted and again when either
   // changes, so a spread is worked out in pixels as on Google's map.
   const [size, setSize] = useState<{ width: number; height: number; clear: MarkFrame['clear'] }>({ width: 0, height: 0, clear: null })
@@ -252,12 +308,17 @@ function StandInMap(props: DirectoryMapProps) {
     const { x, y } = standInPlace(lat, lng)
     return { x: 16 + (x / 100) * (size.width - 32), y: 64 + (y / 100) * (size.height - 76) }
   }
+  const markFrame = size.width > 0 && size.height > 0 ? size : null
+  // The stand-in has no zoom: the sheet's own size is its scale, so a smaller sheet is a zoom out.
+  useEffect(() => {
+    if (markFrame) zoomedTo({ x: markFrame.width - 32, y: markFrame.height - 76 }, placeOf, markFrame)
+  })
   return (
     <div ref={box} role="group" aria-label={MAP_NAME} data-map="stand-in" data-view={view} className="relative isolate overflow-hidden rounded-xl border" style={{ height: props.height ?? 480 }}>
       <svg aria-hidden="true" className="absolute inset-0 size-full" preserveAspectRatio="none" viewBox="0 0 100 100" focusable="false">
         <rect data-map-paper="true" width="100" height="100" fill={PAPER} />
       </svg>
-      <MapMarks marks={marks} placeOf={placeOf} frame={size.width > 0 && size.height > 0 ? size : null} selectedId={props.selectedId} liftedId={props.liftedId} onPin={onPin} onCircle={open} />
+      <MapMarks pins={pins} opened={opened} placeOf={placeOf} frame={markFrame} selectedId={props.selectedId} liftedId={props.liftedId} onPin={onPin} onCircle={open} />
       <button ref={whole} type="button" onClick={closeAll} className={WHOLE_BUTTON}>{WHOLE_STATE}</button>
     </div>
   )
@@ -265,7 +326,7 @@ function StandInMap(props: DirectoryMapProps) {
 
 /** Google's map, with the pins laid over it where the map puts their points. */
 function GoogleMap(props: DirectoryMapProps) {
-  const { marks, frame, whole, view, onPin, open, closeAll } = useMarks(props)
+  const { pins, opened, frame, whole, view, onPin, open, zoomedTo, closeAll } = useMarks(props)
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string
   const mapRef = useRef<HTMLDivElement>(null)
   const mapObj = useRef<google.maps.Map | null>(null)
@@ -351,6 +412,18 @@ function GoogleMap(props: DirectoryMapProps) {
     return el && el.clientWidth > 0 && el.clientHeight > 0 ? { width: el.clientWidth, height: el.clientHeight, clear: clearOf(whole.current) } : null
   }
 
+  // The map's scale is the pixels it gives the whole state, read from its projection after each move, so a zoom out
+  // closes the circles whose clubs would join again.
+  useEffect(() => {
+    const projection = layer.current?.getProjection()
+    if (!loaded || !projection) return
+    const { south, west, north, east } = LOUISIANA_BOUNDS
+    const corner = (lat: number, lng: number) => projection.fromLatLngToContainerPixel(new google.maps.LatLng(lat, lng))
+    const [top, bottom] = [corner(north, west), corner(south, east)]
+    if (!top || !bottom) return
+    zoomedTo({ x: Math.abs(bottom.x - top.x), y: Math.abs(bottom.y - top.y) }, placeOf, markFrame())
+  })
+
   function openCircle(group: PinGroup) {
     open(group)
     const map = mapObj.current
@@ -370,7 +443,7 @@ function GoogleMap(props: DirectoryMapProps) {
       <div ref={mapRef} style={{ width: '100%', height: '100%' }} />
       {loaded && (
         <>
-          <MapMarks marks={marks} placeOf={placeOf} frame={markFrame()} selectedId={props.selectedId} liftedId={props.liftedId} onPin={onPin} onCircle={openCircle} />
+          <MapMarks pins={pins} opened={opened} placeOf={placeOf} frame={markFrame()} selectedId={props.selectedId} liftedId={props.liftedId} onPin={onPin} onCircle={openCircle} />
           <button ref={whole} type="button" onClick={wholeState} className={WHOLE_BUTTON}>{WHOLE_STATE}</button>
         </>
       )}
