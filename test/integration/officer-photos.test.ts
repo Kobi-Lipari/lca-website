@@ -39,6 +39,8 @@ describe('officer photos', () => {
 
     const served = await invoke(photoGet, { params: { key: `member-${officer}` } })
     expect(served.status).toBe(200)
+    // The browser takes the picture as the JPEG it says it is, never sniffs it as something else.
+    expect(served.response.headers.get('X-Content-Type-Options')).toBe('nosniff')
 
     expect((await invoke(photoDelete, { method: 'DELETE', as: admin, path: `/api/admin/officer-photo?member=${officer}` })).status).toBe(200)
     const after = await env.DB.prepare('SELECT photo_url FROM members WHERE id = ?').bind(officer).first<{ photo_url: string | null }>()

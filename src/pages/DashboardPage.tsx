@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FamilyCard } from '@/areas/households/components/FamilyCard'
+import { BoardPhotoCard } from '@/areas/governance/components/BoardPhotoCard'
 import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/components/UsChessMembership'
 import { usChessState } from '@/areas/membership/usChess'
 
@@ -65,7 +66,7 @@ const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 export function DashboardPage() {
-  const { user, role, member: authMember, directedTournaments, managedClubs } = useAuth()
+  const { user, role, member: authMember, directedTournaments, managedClubs, seats } = useAuth()
   const [member, setMember] = useState<ApiMember | null>(null)
   const [registrations, setRegistrations] = useState<ApiRegistration[]>([])
   const [tickets, setTickets] = useState<ApiSupportTicket[]>([])
@@ -591,6 +592,12 @@ export function DashboardPage() {
             <FamilyCardSlot
               planActive={member?.membership_type === 'family' && member?.membership_status === 'active'}
             />
+
+            {/* Decision 19: a seat holder's own photo for the Board page. It
+                draws itself only for someone the Board page lists as a holder. */}
+            {FEATURES.boardPhotosSelf && seats.length > 0 && member && (
+              <BoardPhotoCard memberId={member.id} memberName={member.full_name} />
+            )}
 
             <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
               <div className="flex items-center justify-between gap-2">

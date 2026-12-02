@@ -63,6 +63,13 @@ const SHIPPED_ON = ['mailSendWiden', 'mailLater'] as const
 /** WS09, clubs as living listings: its switch still off, held off until it is turned on in its order. */
 const WS09 = ['newClubs'] as const
 
+/**
+ * A seat holder's own photo on the Board page (decision 19): held off until it is turned on with BOARD_PHOTOS_SELF_ON in
+ * functions/utils/boardPhotos.ts, in the same change that takes its name out of here; test/unit/board-photos-switch.test.ts
+ * holds the two equal.
+ */
+const BOARD_PHOTOS = ['boardPhotosSelf'] as const
+
 describe('feature switches', () => {
   it.each(PHASE_0)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
@@ -88,6 +95,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(BOARD_PHOTOS)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
   it.each(SHIPPED_ON)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -101,8 +114,8 @@ describe('feature switches', () => {
   })
 
   // A subset check, not an exact one: later work adds its own switches here.
-  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...SHIPPED_ON]))
+  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, and the Board page photo switch', () => {
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON]))
   })
 
   it('runs in node, the default test environment', () => {
