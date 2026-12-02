@@ -237,7 +237,7 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the step block', () => {
     const FIXED = [MAP, STEP, ...LISTS]
     for (const fixed of FIXED) expect(headings.filter((h) => h === fixed), fixed).toHaveLength(1)
     // Checkpoint X's review adds the heading form `WS09 checkpoint X: `, as checkpoint W's did before it; checkpoint Y's review adds `WS09 checkpoint Y: `, and checkpoint Z's review `WS09 checkpoint Z: `.
-    for (const h of headings.filter((l) => !FIXED.includes(l))) expect(/^### (?:WS09 step (?:[1-9]|[1-3]\d): \S|Checkpoint [S-Z]: WS09 |WS09 checkpoint T: \S|WS09 checkpoint U: \S|WS09 checkpoint V: \S|WS09 checkpoint S, after K's second answer: \S|WS09 checkpoint W: \S|WS09 checkpoint X: \S|WS09 checkpoint Y: \S|WS09 checkpoint Z: \S|WS09 aside: \S|WS09: clubs close together \S|WS09 switch-on: \S|WS09 checkpoint S, after K's answers: \S)/.test(h), h).toBe(true) // moved by the map circles (choice 12 of pull request 159)
+    for (const h of headings.filter((l) => !FIXED.includes(l))) expect(/^### (?:WS09 step (?:[1-9]|[1-3]\d): \S|Checkpoint [S-Z]: WS09 |WS09 checkpoint T: \S|WS09 checkpoint U: \S|WS09 checkpoint V: \S|WS09 checkpoint S, after K's second answer: \S|WS09 checkpoint W: \S|WS09 checkpoint X: \S|WS09 checkpoint Y: \S|WS09 checkpoint Z: \S|WS09 aside: \S|WS09: clubs close together \S|WS09 switch-on: \S|WS09: LCA Observers create tournaments \(decision 18\)|WS09 checkpoint S, after K's answers: \S)/.test(h), h).toBe(true) // moved by the map circles (choice 12 of pull request 159) // moved by the Observers' creation (decision 18)
   })
 
   it('has every part, in order', () => {
@@ -324,7 +324,7 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the lists', () => {
       // The follow-ups tagged for checkpoint W are held in their form by test/unit/redesign-status-ws09-w-review.test.ts,
       // and the one tagged for checkpoint X by test/unit/redesign-status-ws09-x-takes-w-2.test.ts.
       // The two follow-ups of the aside on one Help button again are held by test/unit/redesign-status-ws09-x-help-button.test.ts.
-      for (const entry of entries(list).filter((e) => !e.includes('(WS09 aside: the question marks\' words).** ') && !e.includes('(WS09 aside: one Help button again).** ') && !e.includes('(WS09 checkpoint Z: people).** ') && !e.includes('(WS09 map circles).** ') && !/^- \*\*[^*]+ \(WS09 checkpoint [WX]\)\.\*\* \S/.test(e))) expect(entry).toMatch(/^- \*\*[^*]+ \(WS09 checkpoint V\)\.\*\* \S|^- \*\*[^*]+ \(WS09 (?:step (?:[1-9]|[1-3]\d)|checkpoint S)\)\.\*\* \S|^- \*\*[^*]+ \(WS09 checkpoint U\)\.\*\* \S/) // moved by the people rework (WS09 checkpoint Z) // moved by the map circles (choice 12 of pull request 159)
+      for (const entry of entries(list).filter((e) => !e.includes('(WS09 aside: the question marks\' words).** ') && !e.includes('(WS09 aside: one Help button again).** ') && !e.includes('(WS09 checkpoint Z: people).** ') && !e.includes('(WS09 map circles).** ') && !e.includes('(WS09 observers).** ') && !/^- \*\*[^*]+ \(WS09 checkpoint [WX]\)\.\*\* \S/.test(e))) expect(entry).toMatch(/^- \*\*[^*]+ \(WS09 checkpoint V\)\.\*\* \S|^- \*\*[^*]+ \(WS09 (?:step (?:[1-9]|[1-3]\d)|checkpoint S)\)\.\*\* \S|^- \*\*[^*]+ \(WS09 checkpoint U\)\.\*\* \S/) // moved by the people rework (WS09 checkpoint Z) // moved by the map circles (choice 12 of pull request 159) // moved by the Observers' creation (decision 18)
     }
     expect(deviations).toContain('None in WS09 step 1.')
   })

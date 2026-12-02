@@ -656,7 +656,8 @@ describe('D24\'s list is read from the person\'s grant, at each request, with CR
   })
 
   it('the president whose term has ended is refused a raise on the event the president created and directs, and a new term gives it back', async () => {
-    const president = await seedMember({ role: 'lca_observer' })
+    // An officer holds the seat here: an Observer whose term ends keeps the standing director's grant (decision 18).
+    const president = await seedMember({ role: 'lca_officer' })
     await seedPresident(president)
     const event = await pricedEvent({ createdBy: president })
     await seedTournamentDirector(event, president)

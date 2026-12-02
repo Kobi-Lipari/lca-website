@@ -151,7 +151,7 @@ describe('GET /api/me/tournament-creation, to its contract', () => {
       ['a club rep who holds the seat', seatedRep, { grant: 'president', canCreate: true, canChargeFees: true, clubId: club }],
       ['a plain member', await seedMember(), { grant: 'none', canCreate: false, canChargeFees: false, clubId: null }],
       ['an officer who holds no seat', await seedMember({ role: 'lca_officer' }), { grant: 'none', canCreate: false, canChargeFees: false, clubId: null }],
-      ['an observer who holds no seat', await seedMember({ role: 'lca_observer' }), { grant: 'none', canCreate: false, canChargeFees: false, clubId: null }],
+      ['an observer who holds no seat, a standing director by decision 18', await seedMember({ role: 'lca_observer' }), { grant: 'standing_director', canCreate: true, canChargeFees: true, clubId: null }],
       ['an auditor', await seedMember({ role: 'lca_auditor' }), { grant: 'none', canCreate: false, canChargeFees: false, clubId: null }],
       ['a one-event director', oneEvent, { grant: 'none', canCreate: false, canChargeFees: false, clubId: null }],
       ['a club rep with no club', await seedMember({ role: 'club_rep' }), { grant: 'none', canCreate: false, canChargeFees: false, clubId: null }],
