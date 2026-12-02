@@ -3,7 +3,8 @@
 // The phone's app bar of the new chrome (WS02), which Navbar draws with the
 // chrome on (newNav and newLook, chromeOn in src/lib/nav.ts) below 768
 // pixels, and wherever the window's width cannot be asked. One navy row, 56
-// pixels high, that stays at the top of the window, as the decided phone
+// pixels high (taller only where a larger text size wraps the name), that
+// stays at the top of the window, as the decided phone
 // board draws it (Nav-Mobile-Final):
 //
 // - the brand link to the home page, always named "Louisiana Chess
@@ -102,16 +103,18 @@ export function MobileAppBar() {
       data-slot="app-bar"
       data-ring-ground="navy"
       className={cn(
-        'z-50 box-content h-14 bg-(--color-brand-navy) pt-[env(safe-area-inset-top)] text-white shadow-md print:hidden',
+        'z-50 box-content min-h-14 bg-(--color-brand-navy) pt-[env(safe-area-inset-top)] text-white shadow-md print:hidden',
         reflow ? 'static' : 'sticky top-0',
       )}
     >
-      <div data-slot="app-bar-row" className="flex h-14 items-center gap-2 pr-2.5 pl-3.5">
+      <div data-slot="app-bar-row" className="flex min-h-14 items-center gap-2 pr-2.5 pl-3.5">
         <Link to="/" aria-label={HOME_NAME} data-slot="app-bar-brand" className="flex min-h-11 min-w-0 items-center gap-2">
           <LcaMark title="" className="size-7" />
+          {/* Each line wraps between its words only where the row has no room for it, as at 320 pixels with the text at
+              200 percent, so the name never runs past the window; the bar, at least 56 pixels, grows to hold it. */}
           <span data-slot="app-bar-name" className="flex flex-col leading-[1.12]">
-            <span className="text-sm font-bold whitespace-nowrap">Louisiana Chess</span>
-            <span className="text-[11px] font-medium whitespace-nowrap text-white/80">Association</span>
+            <span className="text-sm font-bold">Louisiana Chess</span>
+            <span className="text-[11px] font-medium text-white/80">Association</span>
           </span>
         </Link>
         {section && (

@@ -14,7 +14,8 @@
 // - --bottom-chrome-h, the dock's height, on the page's root.
 // - Whether the on-screen keyboard is open, by the phase 0 replan's rule:
 //   the visual viewport more than 150 pixels shorter than the layout
-//   viewport, or a field that takes typing holding the focus.
+//   viewport, or a field that takes typing holding the focus, held open
+//   through a pointer's press begun while it was.
 import { createContext, useContext, useLayoutEffect, useSyncExternalStore, type RefObject } from 'react'
 import type { OnDemandPart } from '@/components/layout/headerParts'
 
@@ -183,13 +184,33 @@ export function isTextField(el: Element | null): boolean {
 }
 
 /**
- * Whether the on-screen keyboard counts as open now. A field inside a modal
+ * True from a pointer's press begun while the keyboard counts as open until
+ * just after that press's click (watchKeyboard). The press moves the focus
+ * off the field, and the keyboard shuts, before it ends; a dock drawn again
+ * in between would come up under the pointer, the press would end on the
+ * dock, and the browser would send the click to neither, so the first press
+ * after typing did nothing. A tap on a touch screen moves the focus and
+ * sends its click only after its pointer is up, so the pointer coming up
+ * alone does not end the hold.
+ */
+let pressHeld = false
+
+/** What lets a press's hold go on the next turn: its click, and a press whose pointer may never come up (cancelled, the browser's own menu, a drag, a key). */
+const LET_GO = ['click', 'pointercancel', 'contextmenu', 'dragstart', 'keydown'] as const
+
+/** How long, in milliseconds, a press whose pointer is up and that sent no click, as one dragged off the page, keeps its hold. */
+const CLICK_WAIT = 500
+
+/**
+ * Whether the on-screen keyboard counts as open now, or held open through a
+ * pointer's press begun while it was. A field inside a modal
  * dialog, such as the donation form's amount, does not count by the focus
  * alone: the dock is behind the dialog's scrim then, and stays, so the Menu
  * tab that opened the sheet the dialog came from is there to take the focus
  * back as the dialog closes. The visual viewport's rule counts everywhere.
  */
 function keyboardOpenNow(): boolean {
+  if (pressHeld) return true
   const view = window.visualViewport
   if (view && window.innerHeight - view.height > KEYBOARD_ROOM) return true
   const active = document.activeElement
@@ -199,23 +220,50 @@ function keyboardOpenNow(): boolean {
 /**
  * Follows what the keyboard rule reads: the visual viewport's size, and the
  * focus. A focus leaving one field for another passes through the page's
- * body, so the focus going out is read once it has landed.
+ * body, so the focus going out is read once it has landed. A pointer's
+ * press begun while the keyboard counts as open holds it open until the turn
+ * after the press's click, so the click reaches where the press began; or
+ * the turn after the browser cancels it or its own menu, a drag or a key
+ * takes over from it; or, once its pointer is up, CLICK_WAIT with no click.
  */
 function watchKeyboard(changed: () => void): () => void {
   const view = window.visualViewport
   let later: ReturnType<typeof setTimeout> | undefined
+  let ended: ReturnType<typeof setTimeout> | undefined
   const landed = () => {
     clearTimeout(later)
     later = setTimeout(changed, 0)
   }
+  const pressed = () => {
+    clearTimeout(ended)
+    if (keyboardOpenNow()) pressHeld = true
+  }
+  const letGo = (after: number) => {
+    if (!pressHeld) return
+    clearTimeout(ended)
+    ended = setTimeout(() => {
+      pressHeld = false
+      changed()
+    }, after)
+  }
+  const released = () => letGo(0)
+  const lifted = () => letGo(CLICK_WAIT)
   view?.addEventListener('resize', changed)
   document.addEventListener('focusin', changed)
   document.addEventListener('focusout', landed)
+  document.addEventListener('pointerdown', pressed, true)
+  document.addEventListener('pointerup', lifted, true)
+  for (const type of LET_GO) document.addEventListener(type, released, true)
   return () => {
     clearTimeout(later)
+    clearTimeout(ended)
+    pressHeld = false
     view?.removeEventListener('resize', changed)
     document.removeEventListener('focusin', changed)
     document.removeEventListener('focusout', landed)
+    document.removeEventListener('pointerdown', pressed, true)
+    document.removeEventListener('pointerup', lifted, true)
+    for (const type of LET_GO) document.removeEventListener(type, released, true)
   }
 }
 

@@ -7,10 +7,13 @@
 //
 // - one <nav aria-label="Main">, white with the look's hairline above it
 //   (the dark table's #111a2c under .dark), 56 pixels high and the safe area
-//   under it, so the row stays whole above a phone's home indicator;
+//   under it, so the row stays whole above a phone's home indicator, and
+//   taller where a larger text size needs it;
 // - four tabs, navTabs in src/lib/nav.ts, each the full cell and at least 44
 //   by 44 pixels, an icon over its label, the label always shown, at 12
-//   pixels and 11 under 360: Tournaments and Clubs, the entries themselves;
+//   pixels and 11 under 360, wrapping inside its tab where a larger text
+//   size leaves it no room on one line: Tournaments and Clubs, the entries
+//   themselves;
 //   Log in, which hands /login the page, or My LCA once signed in; and Menu,
 //   which opens the Menu sheet and reads Close while it is open;
 // - the current tab (currentTab), its label bold and its control
@@ -68,7 +71,8 @@ export function BottomTabs() {
 
   return (
     <nav aria-label="Main" data-slot="tab-bar" className="border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] text-ink">
-      <ul className="grid h-14 grid-cols-4">
+      {/* At least 56 pixels, and taller where a larger text size wraps a label, so no label runs out of the bar. */}
+      <ul className="grid min-h-14 grid-cols-4">
         {navTabs(signedIn).map((tab) => {
           const here = current === tab.id
           const closes = tab.id === 'menu' && open
@@ -79,7 +83,8 @@ export function BottomTabs() {
             <>
               {here && <span aria-hidden="true" data-slot="tab-mark" className={MARK} />}
               <Icon aria-hidden="true" className="size-5 flex-none" />
-              <span>{words}</span>
+              {/* Inside its tab at any text size: it wraps there, breaking a word too long for the tab, rather than run past the window's edge. */}
+              <span className="max-w-full text-center hyphens-auto [overflow-wrap:anywhere]">{words}</span>
             </>
           )
           if (tab.id === 'menu') {

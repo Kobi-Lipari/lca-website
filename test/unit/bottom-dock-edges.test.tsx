@@ -371,6 +371,151 @@ describe('the on-screen keyboard\'s rule at its edges', () => {
     expect(dockEl(), 'the alert dialog\'s field again').not.toBeNull()
   })
 
+  it('keeps the dock away through a press begun while a field holds the focus, as the focus leaves the field for the button pressed, and brings it back once the press has ended, so the press ends on the button it began on', () => {
+    vi.useFakeTimers()
+    drawBars(
+      '/clubs',
+      <>
+        <textarea aria-label="Your message" />
+        <button type="button">Send message</button>
+      </>,
+    )
+    const message = screen.getByLabelText('Your message')
+    const send = screen.getByRole('button', { name: 'Send message' })
+    const settle = () =>
+      act(() => {
+        vi.runAllTimers()
+      })
+    act(() => message.focus())
+    settle()
+    expect(dockEl(), 'typing in the message').toBeNull()
+    // A pointer's press as a browser makes it: the press begins, the focus moves to the button, then the press ends.
+    fireEvent.pointerDown(send)
+    act(() => send.focus())
+    settle()
+    expect(dockEl(), 'the focus on the button, the press still down').toBeNull()
+    fireEvent.pointerUp(send)
+    fireEvent.click(send)
+    expect(dockEl(), 'as the press ends').toBeNull()
+    settle()
+    expect(dockEl(), 'once the press has ended').not.toBeNull()
+    // A press the browser cancels, as a scroll that takes over a touch does, ends it too.
+    act(() => message.focus())
+    settle()
+    fireEvent.pointerDown(send)
+    act(() => send.focus())
+    settle()
+    expect(dockEl(), 'a second press, still down').toBeNull()
+    fireEvent.pointerCancel(send)
+    settle()
+    expect(dockEl(), 'once the press was cancelled').not.toBeNull()
+    // A press begun with no field holding the focus keeps nothing away: the dock stays where it is.
+    fireEvent.pointerDown(send)
+    settle()
+    expect(dockEl(), 'a press with no field').not.toBeNull()
+    fireEvent.pointerUp(send)
+    settle()
+    expect(dockEl()).not.toBeNull()
+  })
+
+  it('keeps the dock away through a press begun while the on-screen keyboard is open by the visual viewport, though the keyboard shuts before the press ends', () => {
+    vi.useFakeTimers()
+    const layout = window.innerHeight
+    const resize = stubVisualViewport(layout)
+    drawBars('/clubs', <button type="button">Send message</button>)
+    const send = screen.getByRole('button', { name: 'Send message' })
+    resize(layout - 300)
+    expect(dockEl(), 'the keyboard open').toBeNull()
+    fireEvent.pointerDown(send)
+    resize(layout)
+    expect(dockEl(), 'the keyboard shut, the press still down').toBeNull()
+    fireEvent.pointerUp(send)
+    act(() => {
+      vi.runAllTimers()
+    })
+    expect(dockEl(), 'once the press has ended').not.toBeNull()
+  })
+
+  it('keeps the dock away through a tap, whose focus moves and click come after its pointer is up, until the tap\'s click, and brings it back a short while after a press that ends with no click', () => {
+    vi.useFakeTimers()
+    drawBars(
+      '/clubs',
+      <>
+        <textarea aria-label="Your message" />
+        <button type="button">Send message</button>
+      </>,
+    )
+    const message = screen.getByLabelText('Your message')
+    const send = screen.getByRole('button', { name: 'Send message' })
+    const turn = () =>
+      act(() => {
+        vi.advanceTimersByTime(0)
+      })
+    act(() => message.focus())
+    act(() => {
+      vi.runAllTimers()
+    })
+    // A tap as a touch screen makes it: the pointer down and up, then the focus moved and the click, a little after.
+    fireEvent.pointerDown(send)
+    fireEvent.pointerUp(send)
+    turn()
+    expect(dockEl(), 'the pointer up, the tap\'s click still to come').toBeNull()
+    act(() => send.focus())
+    turn()
+    expect(dockEl(), 'the focus on the button, the tap\'s click still to come').toBeNull()
+    fireEvent.click(send)
+    expect(dockEl(), 'as the click is sent').toBeNull()
+    turn()
+    expect(dockEl(), 'once the tap\'s click has been sent').not.toBeNull()
+    // A press that ends with no click, as one dragged off the page, lets the hold go a short while after.
+    act(() => message.focus())
+    act(() => {
+      vi.runAllTimers()
+    })
+    fireEvent.pointerDown(send)
+    act(() => send.focus())
+    fireEvent.pointerUp(send)
+    turn()
+    expect(dockEl(), 'the pointer up, no click yet').toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(dockEl(), 'no click came').not.toBeNull()
+  })
+
+  // A press that never ends with its pointer coming up: a right press that opens the browser's own menu, a drag the
+  // browser takes over, or the keyboard used while the pointer is still down. Each lets the hold go, so the dock is
+  // never kept away for good.
+  it.each([
+    ['contextmenu', (el: HTMLElement) => fireEvent.contextMenu(el)],
+    ['dragstart', (el: HTMLElement) => fireEvent.dragStart(el)],
+    ['keydown', (el: HTMLElement) => fireEvent.keyDown(el, { key: 'Tab' })],
+  ] as const)('lets the hold go on %s, a press that never ends with its pointer coming up, and brings the dock back', (_name, send) => {
+    vi.useFakeTimers()
+    drawBars(
+      '/clubs',
+      <>
+        <textarea aria-label="Your message" />
+        <button type="button">Send message</button>
+      </>,
+    )
+    const message = screen.getByLabelText('Your message')
+    const button = screen.getByRole('button', { name: 'Send message' })
+    const settle = () =>
+      act(() => {
+        vi.runAllTimers()
+      })
+    act(() => message.focus())
+    settle()
+    fireEvent.pointerDown(button)
+    act(() => button.focus())
+    settle()
+    expect(dockEl(), 'the press still down').toBeNull()
+    send(button)
+    settle()
+    expect(dockEl(), 'once the hold has gone').not.toBeNull()
+  })
+
   it('tells the inputs no keyboard types into, and the fields closed to typing, from those it types into', () => {
     const make = (html: string) => {
       const box = document.createElement('div')

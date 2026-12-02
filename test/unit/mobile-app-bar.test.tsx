@@ -6,7 +6,7 @@
 //
 // - one <header>, the page's banner, on the brand navy read through its
 //   variable and never a navy band class or data-ground, with
-//   data-ring-ground="navy", 56 pixels high, sticky and no border;
+//   data-ring-ground="navy", at least 56 pixels high, sticky and no border;
 // - the brand link to the home page named "Louisiana Chess Association,
 //   home", the rook mark at 28 pixels hidden from screen readers, and the
 //   two-line name beside it, with no image;
@@ -119,7 +119,7 @@ afterEach(() => {
 })
 
 describe('the app bar and its brand link', () => {
-  it('is one header, the page\'s banner, on the brand navy through its variable, with the navy ring ground, 56 pixels high, sticky and no border', () => {
+  it('is one header, the page\'s banner, on the brand navy through its variable, with the navy ring ground, at least 56 pixels high, sticky and no border', () => {
     const { container } = draw()
     const headers = container.querySelectorAll('header')
     expect(headers).toHaveLength(1)
@@ -127,7 +127,7 @@ describe('the app bar and its brand link', () => {
     expect(header().getAttribute('data-slot')).toBe('app-bar')
     expect(header().getAttribute('data-ring-ground')).toBe('navy')
     const classes = header().className.split(/\s+/)
-    expect(classes).toEqual(expect.arrayContaining(['sticky', 'top-0', 'z-50', 'h-14', 'bg-(--color-brand-navy)', 'text-white', 'print:hidden']))
+    expect(classes).toEqual(expect.arrayContaining(['sticky', 'top-0', 'z-50', 'min-h-14', 'bg-(--color-brand-navy)', 'text-white', 'print:hidden']))
     expect(classes.filter((c) => /^border/.test(c))).toEqual([])
     // No navy band class, no lca-navy and no data-ground on it or inside it, whose ring rules outrank the sheet's own.
     for (const el of [header(), ...header().querySelectorAll('*')]) {
@@ -135,10 +135,10 @@ describe('the app bar and its brand link', () => {
       expect(own.filter((c) => /(^|:)bg-(brand|lca)-navy\b|lca-navy/.test(c)), el.outerHTML.slice(0, 80)).toEqual([])
       expect(el.hasAttribute('data-ground')).toBe(false)
     }
-    // One row, 56 pixels high.
+    // One row, at least 56 pixels high, growing only where a larger text size wraps the name.
     const row = header().querySelector('[data-slot="app-bar-row"]')!
     expect(row.parentElement).toBe(header())
-    expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(['flex', 'h-14', 'items-center']))
+    expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(['flex', 'min-h-14', 'items-center']))
   })
 
   it('leads with the brand link to the home page, named for it, the rook at 28 pixels hidden from screen readers and the two-line name beside it, with no image', () => {
