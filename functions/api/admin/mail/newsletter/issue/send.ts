@@ -43,7 +43,7 @@
 // before; its kept choice stays on the row for the page to offer. The mark
 // empties the letter's time and its choice.
 //
-// K's decision 91: the media manager may send a letter holding typed
+// Decision 91: the media manager may send a letter holding typed
 // addresses, which goes to them. On a letter holding a time they are the
 // stored choice's; on a draft, `keepStoredExtras` takes them, and who added
 // them, from the letter's stored choice, never from the body, and is 400
@@ -73,6 +73,9 @@
 // 409, nothing written and nothing sent, for the lasting causes the worker
 // holds it for (announcementCauseOf in functions/utils/mail/eventFacts.ts),
 // judged today in Central time, in ANNOUNCEMENT_HELD_WORDS' words.
+// Since change C, the size is measured in the look the letter is sent in
+// (letterLook in functions/utils/admin/campaigns.ts): an announcement's own,
+// from its stored club and facts, as the worker measures it.
 import type { Env } from '../../../../../types'
 import { EMAIL_MAX_BYTES } from '../../../../../../domain/mail/newsletterLayout'
 import type { NewsletterResponse } from '../../../../../../domain/contracts/mail'
@@ -83,7 +86,7 @@ import {
 } from '../../../../../../domain/contracts/newsletter'
 import { recordAdminAction } from '../../../../../utils/admin/audit'
 import { holdsPresidentSeat } from '../../../../../utils/admin/presidentSeat'
-import { drainCampaign, letterEmailBytes, typedAddresses } from '../../../../../utils/admin/campaigns'
+import { drainCampaign, letterEmailBytes, letterLook, typedAddresses } from '../../../../../utils/admin/campaigns'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
 import { letterToTest, sendGap, type Refusal } from '../../../../../utils/mail/issues'
 import { linkKeyCheck } from '../../../../../utils/mail/links'
@@ -212,8 +215,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (gap === 'subject') return errorResponse(SEND_NO_SUBJECT, 400)
   if (gap === 'words') return errorResponse(SEND_NO_WORDS, 400)
 
-  // Measured as the scheduled-jobs worker measures a scheduled letter (letterEmailBytes), so the two limits are one.
-  const size = await letterEmailBytes(context.env, listId, letter)
+  // Measured as the scheduled-jobs worker measures a scheduled letter (letterEmailBytes), so the two limits are one, in
+  // the look it is sent in: since change C an announcement's own, from its stored club and facts.
+  const drawn = await letterLook(db, listId, letter)
+  if ('fault' in drawn) return errorResponse(announcementRefusalWords(drawn.fault, 'send'), 409)
+  const size = await letterEmailBytes(context.env, listId, letter, drawn.look)
   if (size > EMAIL_MAX_BYTES) return errorResponse(sendTooLong(size - EMAIL_MAX_BYTES), 413)
 
   if ((await listCounts(db, listId, choice)).willGet === 0) return errorResponse(NOBODY_ON_THE_LIST, 400)

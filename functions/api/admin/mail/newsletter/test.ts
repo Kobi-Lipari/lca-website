@@ -81,20 +81,38 @@
 // on that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
 // asked after the guard and the 404: 400 in words for a kind not known, and
 // 404 for 'tournament' while MAIL_TOURNAMENTS_ON is unset. Then a list with
-// no sender written (LCA tournament email's comes with change C) is refused
-// 409 in NO_SENDER_WORDS's words, before either form is read, with nothing
-// written and nothing sent.
+// no sender written (both lists have one since change C; the guard stays
+// for a later list) is refused 409 in NO_SENDER_WORDS's words, before
+// either form is read, with nothing written and nothing sent.
+//
+// Since change C, the test of a club tournament announcement is drawn in
+// its own look (renderTournament in domain/mail/tournamentLayout.ts) from
+// the open letter's stored facts and its club's name read now from clubs
+// (letterLook in functions/utils/admin/campaigns.ts), and sent from LCA
+// Tournaments; an announcement with no stored facts is refused 409 in
+// TEST_NO_EVENT_WORDS's words, one whose stored facts cannot be used in
+// ANNOUNCEMENT_SEND_WORDS.eventUnusable's, and one whose club the facts
+// name is gone in TEST_CLUB_GONE_WORDS's, before the person's contact is
+// made. The form
+// with a typed address refuses the tournament kind, 409 in
+// TOURNAMENT_FROM_PAGE_WORDS's words, before its body is read: an
+// announcement has no look without its event.
 import type { Env } from '../../../../types'
 import { isSendableAddress, normalizeAddress } from '../../../../../domain/mail/address'
 import { DEFAULT_REPLY_TO, LIST_SENDERS } from '../../../../../domain/mail/addresses'
+import { TEST_CLUB_GONE_WORDS, TEST_NO_EVENT_WORDS } from '../../../../../domain/mail/eventFacts'
+import { ANNOUNCEMENT_SEND_WORDS } from '../../../../../domain/mail/sendLater'
+import { TOURNAMENT_FROM_PAGE_WORDS } from '../../../../../domain/mail/letterKinds'
+import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
 import { EMAIL_MAX_BYTES, renderNewsletter } from '../../../../../domain/mail/newsletterLayout'
+import { renderTournament } from '../../../../../domain/mail/tournamentLayout'
 import { newsletterTestRequestSchema, type NewsletterTestResponse } from '../../../../../domain/contracts/mail'
 import {
   newsletterTestLetterRequestSchema,
   type NewsletterIssueRefused,
   type NewsletterTestLetterResponse,
 } from '../../../../../domain/contracts/newsletter'
-import { listMessage, wordsUnderRules } from '../../../../utils/admin/campaigns'
+import { letterLook, listMessage, wordsUnderRules } from '../../../../utils/admin/campaigns'
 import { holdsPresidentSeat } from '../../../../utils/admin/presidentSeat'
 import { isResponse, requireListMailer, type AuthedMember } from '../../../../utils/auth'
 import { listMailParts } from '../../../../utils/mail/footer'
@@ -129,6 +147,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (noSender) return noSender
   // The page's own form, only while the page is switched on and only for a body that names a letter.
   if (MAIL_PAGE_ON && (await namesLetter(context.request))) return testOfLetter(context, authed, listId)
+  // Change C: an announcement is drawn from its event's facts, which only the page's letter carries.
+  if (listId === TOURNAMENTS_LIST_ID) return errorResponse(TOURNAMENT_FROM_PAGE_WORDS, 409)
 
   const test = await parseBody(context.request, newsletterTestRequestSchema)
   if (test instanceof Response) return test
@@ -165,6 +185,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const body: NewsletterTestResponse = { sent: true }
   return jsonResponse(body)
 }
+
+/** A test of an announcement that cannot be drawn, refused in words for why (change C). */
+const testFaultWords = { noEvent: TEST_NO_EVENT_WORDS, eventUnusable: ANNOUNCEMENT_SEND_WORDS.eventUnusable, noClub: TEST_CLUB_GONE_WORDS } as const
 
 /** Whether the address typed is the account's own, compared as the gate compares addresses, and one mail can reach. */
 function isOwnAddress(typed: string, own: string | null | undefined): boolean {
@@ -214,8 +237,9 @@ function letterGap(letter: Letter): string | null {
 
 /**
  * A test of the stored letter, the page's "Send a test to me": to the signed-in account's own address alone, the letter
- * as the database holds it at the version named, in the navy look with the person's real footer and headers, sent once.
- * Each refusal comes before anything is sent; none writes on the letter.
+ * as the database holds it at the version named, in its look (the navy newsletter's, or an announcement's own from its
+ * stored club and facts) with the person's real footer and headers, sent once. Each refusal comes before anything is
+ * sent; none writes on the letter.
  */
 async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: AuthedMember, listId: string): Promise<Response> {
   const named = await parseBody(context.request, newsletterTestLetterRequestSchema)
@@ -237,16 +261,13 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
 
   const sender = LIST_SENDERS[listId]
   if (!sender) throw new Error('No sender is written for this list.')
+  const drawn = await letterLook(context.env.DB, listId, letter)
+  if ('fault' in drawn) return errorResponse(testFaultWords[drawn.fault], 409)
+  const look = drawn.look
   const contactId = await contactFor(context.env.DB, to)
   const parts = await listMailParts(context.env, { contactId, listId })
-  const html = renderNewsletter({
-    siteUrl: resolveSiteUrl(context.env),
-    month: letter.monthLabel,
-    subject: letter.subject,
-    preheader: letter.preheader,
-    bodyHtml: letter.bodyHtml,
-    footerHtml: parts.footerHtml,
-  })
+  const base = { siteUrl: resolveSiteUrl(context.env), subject: letter.subject, preheader: letter.preheader, bodyHtml: letter.bodyHtml, footerHtml: parts.footerHtml }
+  const html = look.look === 'tournament' ? renderTournament({ ...base, clubName: look.clubName, facts: look.facts }) : renderNewsletter({ ...base, month: look.month })
   const size = new TextEncoder().encode(html).byteLength
   if (size > EMAIL_MAX_BYTES) return errorResponse(testTooLong(size - EMAIL_MAX_BYTES), 413)
 

@@ -17,6 +17,9 @@
 //   first ten characters), and no end date read as the start date.
 // - "Differ" compares only the keys the stored copy holds, so a later
 //   version that adds a key holds no older letter.
+// - Since change C, isEventFacts is the strict check of a stored copy that
+//   lookOf and the layout share, so a campaign is drawn only from facts
+//   this deployment can draw.
 // The live row is read by functions/utils/mail/eventFacts.ts. Pure, so the
 // site, the server and the worker can all read it.
 // test/unit/mail-event-facts.test.ts holds it.
@@ -161,6 +164,47 @@ export function listingFacts(row: ListingFactsRow, club: { id: string; name: str
   })
 }
 
+/** The keys of the facts, in their own order. */
+const FACTS_KEYS = ['v', 'kind', 'id', 'name', 'startDate', 'endDate', 'venue', 'city', 'organizer', 'registersHere', 'link', 'clubId', 'clubName'] as const
+
+const isText = (value: unknown): value is string => typeof value === 'string'
+const isTextOrNone = (value: unknown): value is string | null => value === null || typeof value === 'string'
+
+/** A real calendar day written "YYYY-MM-DD", read with no time zone. */
+function isDay(value: unknown): value is string {
+  return isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) && zonedParts(value) !== null
+}
+
+/** A link that parses as https with a host: the one https check the facts and the layout share. */
+export function isHttpsLink(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.hostname !== ''
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Whether a value is facts this deployment can draw (change C), as a campaign's `event` or a letter's stored copy holds
+ * them: the version this deployment writes; every key present with its type; a known kind; an id and a name; real
+ * first and last days, the last not before the first; a listing never registering here; registering here only with
+ * no link of its own; a link that is https. The layout and lookOf ask the same check, so a campaign that passes it is
+ * one the layout can draw.
+ */
+export function isEventFacts(value: unknown): value is EventFacts {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  const f = value as Record<string, unknown>
+  if (!FACTS_KEYS.every((key) => Object.prototype.hasOwnProperty.call(f, key))) return false
+  if (f.v !== FACTS_VERSION || !EVENT_KINDS.some((kind) => kind === f.kind)) return false
+  if (!isText(f.id) || f.id === '' || !isText(f.name) || f.name === '') return false
+  if (!isDay(f.startDate) || !isDay(f.endDate) || f.endDate < f.startDate) return false
+  if (![f.venue, f.city, f.organizer, f.link, f.clubId, f.clubName].every(isTextOrNone)) return false
+  if (typeof f.registersHere !== 'boolean') return false
+  if (f.registersHere && (f.kind === 'listing' || f.link !== null)) return false
+  return f.link === null || isHttpsLink(f.link as string)
+}
+
 /** The facts as event_json keeps them: their JSON, in their own key order. */
 export function factsJson(facts: EventFacts): string {
   return JSON.stringify(facts)
@@ -244,6 +288,15 @@ export const EVENT_FULL_WORDS = 'This event has already had two announcements, t
 export const NO_EVENT_ON_LETTER_WORDS = 'This letter is not tied to an event. Start a new announcement and choose its event. Nothing was saved.'
 /** The 409 for a fresh copy of the details asked for on a partner listing's letter whose club was deleted. */
 export const LETTER_CLUB_GONE_WORDS = "This letter's club no longer exists. Start a new announcement from the listing. Nothing was saved."
+/**
+ * The 409 for a Start or a fresh copy of the details whose facts isEventFacts refuses (change C): an event with no name,
+ * no real days, or a last day before its first.
+ */
+export const EVENT_UNUSABLE_WORDS = "This event's details cannot be used: check its name and its dates. Nothing was saved."
+/** The 409 for a test of an announcement that carries no event facts (change C). */
+export const TEST_NO_EVENT_WORDS = 'Not sent: this announcement has no event yet. Start it from an event.'
+/** The 409 for a test of an announcement whose club, named by its facts, no longer exists (change C). */
+export const TEST_CLUB_GONE_WORDS = "Not sent: this announcement's club no longer exists. Start a new announcement from the event."
 /** The flag the page shows (change E) when the live facts differ from the letter's copy. */
 export const FACTS_CHANGED_WORDS = "The event's details have changed since this letter was started."
 

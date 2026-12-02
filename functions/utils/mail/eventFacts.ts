@@ -32,9 +32,11 @@ import {
   MAX_ANNOUNCEMENTS,
   NEWSLETTER_NO_EVENT_WORDS,
   NO_EVENT_CHOSEN_WORDS,
+  EVENT_UNUSABLE_WORDS,
   centralDate,
   factsDiffer,
   factsJson,
+  isEventFacts,
   isPast,
   listingFacts,
   startFaultWords,
@@ -166,6 +168,8 @@ export async function announcementToStart(
 /** The columns from live facts that may be announced, or the refusal in a Start's words. */
 async function checkedColumns(db: D1Database, kind: EventKind, id: string, live: LiveEvent): Promise<{ columns: AnnouncementColumns } | { refused: AnnouncementRefusal }> {
   if (live.fault !== null || live.facts === null) return { refused: { status: 409, error: startFaultWords(kind, live.fault ?? 'gone') } }
+  // Change C: facts the look could not draw are never stored.
+  if (!isEventFacts(live.facts)) return { refused: { status: 409, error: EVENT_UNUSABLE_WORDS } }
   if ((await markedCount(db, kind, id)) >= MAX_ANNOUNCEMENTS) return { refused: { status: 409, error: EVENT_FULL_WORDS } }
   return { columns: { clubId: live.facts.clubId, eventKind: kind, eventId: id, eventJson: factsJson(live.facts) } }
 }
@@ -200,7 +204,8 @@ export interface AnnouncementState {
 /**
  * An announcement's lasting cause on the Central day `onDay` (the letter's own time at the schedule and the worker,
  * today at send now), in this order, or null: no stored facts or event; no club, or not the club, the facts name;
- * the event cannot be announced; its live facts differ from the copy; it already had MAX_ANNOUNCEMENTS marked letters.
+ * the event cannot be announced; since change C, a stored copy isEventFacts refuses; its live facts differ from the
+ * copy; it already had MAX_ANNOUNCEMENTS marked letters.
  */
 export async function announcementState(db: D1Database, letter: LetterEventRow, onDay: string): Promise<AnnouncementState> {
   const stored = storedFacts(letter.event_json)
@@ -213,6 +218,9 @@ export async function announcementState(db: D1Database, letter: LetterEventRow, 
   if (live.fault === 'awaitingApproval') return { cause: 'eventAwaitingApproval', factsChanged }
   if (live.fault === 'hidden') return { cause: 'eventHidden', factsChanged }
   if (live.fault === 'past') return { cause: 'eventPast', factsChanged }
+  // Change C: a stored copy the look cannot draw holds the letter in its own words, after the event's own faults, so a
+  // letter whose event is gone or over is told that first.
+  if (!isEventFacts(stored)) return { cause: 'eventUnusable', factsChanged }
   if (factsChanged) return { cause: 'eventChanged', factsChanged }
   if ((await markedCount(db, letter.event_kind, letter.event_id)) >= MAX_ANNOUNCEMENTS) return { cause: 'eventFull', factsChanged }
   return { cause: null, factsChanged }

@@ -19,11 +19,11 @@
 // - suggestNext offers the next date in the same place in the month as the
 //   last newsletter sent (the first Monday, say) at the same time, rounded
 //   down to the quarter hour, read in Central so an evening send keeps its
-//   Central day (K's decision 88).
+//   Central day (decision 88).
 // - wordsHash and isUnchanged answer "nobody changed it": a letter whose
 //   words are the same as one the caller names (the last one sent, what its
 //   own Start wrote, a built-in starter untouched, or nothing) is held, not
-//   sent (K's decision 88). Subject, month and inbox line are not read, on
+//   sent (decision 88). Subject, month and inbox line are not read, on
 //   purpose: a Start sets them without anyone writing a word.
 // - HELD_WORDS and WAITING_WORDS say why a scheduled letter did not go, as
 //   the worker writes it and the page shows it (rules 17 to 19), and
@@ -338,7 +338,7 @@ export async function isUnchanged(bodyHtml: string, knownHashes: Iterable<string
 // ------------------------------------------------------ When it cannot go
 
 /**
- * How long after its time a scheduled letter is still tried (rule 19, K's decision 56, answer 8): past it, the letter
+ * How long after its time a scheduled letter is still tried (rule 19, decision 56, answer 8): past it, the letter
  * becomes a draft again and is not sent. As SQL's datetime modifier too, so the worker and the page cannot drift.
  */
 export const GIVE_UP_HOURS = 6
@@ -356,8 +356,8 @@ export const NOT_SENT_YET_MINUTES = 15
 
 /**
  * Why a scheduled letter was not sent and became a draft again, as held_reason keeps it and the page and the held
- * email show it, each one sentence: too late (rule 19), and the causes that waiting cannot mend (rule 17, K's decision
- * 90, choice 5).
+ * email show it, each one sentence: too late (rule 19), and the causes that waiting cannot mend (rule 17, decision 90,
+ * choice 5).
  */
 export const HELD_WORDS = {
   tooLate: `Not sent: it could not go out within ${GIVE_UP_HOURS} hours of its time.`,
@@ -367,7 +367,7 @@ export const HELD_WORDS = {
   noSubjectOrWords: 'Not sent: it has no subject and no words of its own yet.',
   schedulerMayNotSend: 'Not sent: the person who scheduled it may no longer send the newsletter.',
   schedulerGone: 'Not sent: the account of the person who scheduled it no longer exists.',
-  // K's decision 91: judged by the person who added the typed addresses, not by whoever gave the time last.
+  // Decision 91: judged by the person who added the typed addresses, not by whoever gave the time last.
   extrasNotAllowed: 'Not sent: it also goes to extra addresses, and the person who added them is no longer an LCA admin or the president.',
   nobody: 'Not sent: nobody on the list would get it.',
   tooLarge: 'Not sent: it is too large to send as one email.',
@@ -397,13 +397,15 @@ export function heldWordsOf(kind: HeldWordsKind): Readonly<Record<HeldCause, str
 
 /**
  * Why a club tournament announcement was not sent and became a draft again, for causes of its own (WS16 part 3, change
- * B, decision 90 (5)): it carries no event; its club is gone while its facts name one; its event cannot be announced
+ * B, decision 90 (5)): it carries no event; since change C, its stored facts cannot be used (isEventFacts in
+ * ./eventFacts refuses them); its club is gone while its facts name one; its event cannot be announced
  * (gone, a partner listing no longer on the calendar, hidden on the site, still waiting for LCA's approval, or over by
  * the letter's time); its event's details differ from the copy taken at Start; or its event already had two
  * announcements (decision 96 (7)). Kept beside TOURNAMENT_HELD_WORDS, so HELD_WORDS keeps its keys and words.
  */
 export const ANNOUNCEMENT_HELD_WORDS = {
   noEvent: 'Not sent: it is not tied to an event. Start a new announcement and choose its event.',
+  eventUnusable: "Not sent: this event's details cannot be used. Take the event's details again, then schedule it again.",
   noClub: 'Not sent: its club no longer exists. Start a new announcement from its event.',
   eventGone: 'Not sent: its event no longer exists. Nothing more can be sent for it.',
   listingGone: 'Not sent: its listing is no longer on the calendar. If the dates changed, start a new announcement from the listing as it is now.',
@@ -422,6 +424,7 @@ export type LaterCause = HeldCause | AnnouncementCause
 /** Send now refused for an announcement's own cause, 409, nothing sent: the same causes, each ending in what to do now. */
 export const ANNOUNCEMENT_SEND_WORDS: Readonly<Record<AnnouncementCause, string>> = {
   noEvent: 'Not sent: it is not tied to an event. Start a new announcement and choose its event.',
+  eventUnusable: "Not sent: this event's details cannot be used. Take the event's details again.",
   noClub: 'Not sent: its club no longer exists. Start a new announcement from its event.',
   eventGone: 'Not sent: its event no longer exists. Nothing more can be sent for it.',
   listingGone: 'Not sent: its listing is no longer on the calendar. If the dates changed, start a new announcement from the listing as it is now.',
@@ -435,6 +438,7 @@ export const ANNOUNCEMENT_SEND_WORDS: Readonly<Record<AnnouncementCause, string>
 /** A time refused for an announcement's own cause, 409, nothing saved, judged at the time asked for. */
 export const ANNOUNCEMENT_SCHEDULE_WORDS: Readonly<Record<AnnouncementCause, string>> = {
   noEvent: 'Not scheduled: it is not tied to an event. Start a new announcement and choose its event.',
+  eventUnusable: "Not scheduled: this event's details cannot be used. Take the event's details again.",
   noClub: 'Not scheduled: its club no longer exists. Start a new announcement from its event.',
   eventGone: 'Not scheduled: its event no longer exists. Nothing more can be sent for it.',
   listingGone: 'Not scheduled: its listing is no longer on the calendar. If the dates changed, start a new announcement from the listing as it is now.',

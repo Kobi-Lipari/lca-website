@@ -34,8 +34,15 @@
 // known, and 404 for 'tournament' while MAIL_TOURNAMENTS_ON is unset.
 // POST then refuses a list with no sender written, 409 in NO_SENDER_WORDS's
 // words, just after the body is read, with nothing written and nothing sent.
+// Since change C, LCA tournament email has its sender, and POST refuses the
+// tournament kind just after that, 409 in TOURNAMENT_FROM_PAGE_WORDS's
+// words, nothing written: an announcement is drawn from its event's facts,
+// which only the Newsletter page's letter carries, and the sweep would not
+// send a campaign on that list in no look anyway (listFault).
 import type { Env } from '../../../types'
 import { LIST_SENDERS } from '../../../../domain/mail/addresses'
+import { TOURNAMENT_FROM_PAGE_WORDS } from '../../../../domain/mail/letterKinds'
+import { TOURNAMENTS_LIST_ID } from '../../../../domain/mail/lists'
 import { newsletterRequestSchema, type NewsletterResponse, type NewsletterSummaryResponse } from '../../../../domain/contracts/mail'
 import { recordAdminAction } from '../../../utils/admin/audit'
 import { drainCampaign } from '../../../utils/admin/campaigns'
@@ -96,6 +103,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (newsletter instanceof Response) return newsletter
   const noSender = noSenderRefusal(listId)
   if (noSender) return noSender
+  if (listId === TOURNAMENTS_LIST_ID) return errorResponse(TOURNAMENT_FROM_PAGE_WORDS, 409)
 
   if (senderNow() === 'resend') return errorResponse(WAITS_FOR_SES, 409)
   const secret = context.env.MAIL_LINK_SECRET

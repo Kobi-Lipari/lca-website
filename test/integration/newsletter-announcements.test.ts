@@ -4,11 +4,11 @@
 // and its event (migration 0076). Through the real handlers, batches and
 // worker on the D1 database every integration test builds from the
 // migrations. The switches are read through getters on the mocked
-// functions/utils/mail/switches, as change A's tests read them, and LCA
-// tournament email is given a sender here only, through the mocked
-// domain/mail/addresses, so the causes after "no sender" can be reached; on
-// main it has none, and nothing can be sent on it. Nothing here reaches an
-// outside service: the harness stands in for the mail service.
+// functions/utils/mail/switches, as change A's tests read them. Since
+// change C, LCA tournament email has its sender in domain/mail/addresses;
+// the mocked module can still take it away (setSender(false)), so change
+// A's guard for a list with no sender stays covered. Nothing here reaches
+// an outside service: the harness stands in for the mail service.
 //
 // - (a) the migration's shape: the five columns, the index, the table
 //   announce_requests with its one-open index and no CHECK.
@@ -17,17 +17,25 @@
 // - (c) the issue GET and PUT: the club, the stored facts and the
 //   facts-changed flag; saving words keeps them; takeEventFacts.
 // - (d) the mark: the tournament list's filter_json, its WHERE, the
-//   newsletter's statement byte for byte, and listFault still refusing the
-//   look 'tournament'.
+//   newsletter's statement byte for byte, and, since change C, the marked
+//   announcement sent in its own look from LCA Tournaments.
 // - (e) the lasting causes through the worker, and through send now and
 //   schedule; the worker's order kept.
 // - (f) the first round of mends: "past" judged at the letter's own time,
 //   a club renamed, takeEventFacts on a listing and its refusals, a listing
 //   that is over, and the read's cause.
+// - (g) change C: the switch guards sending; the list and the look must
+//   match; a broken event or an unknown look is not drawn; the worker sends
+//   a marked announcement in its look and sender; send now and the worker
+//   measure the tournament look; the test send draws it, or refuses a letter
+//   with no event; and the newsletter is as it was.
 // Every name, address and word here is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NO_SENDER_WAITING_WORDS } from '../../domain/mail/letterKinds'
+import { EMAIL_MAX_BYTES, renderNewsletter } from '../../domain/mail/newsletterLayout'
+import { renderTournament } from '../../domain/mail/tournamentLayout'
+import { sendTooLong } from '../../domain/mail/newsletterWords'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import {
   CLUB_MISMATCH_WORDS,
@@ -39,24 +47,39 @@ import {
   LISTING_NEEDS_CLUB_WORDS,
   NEWSLETTER_NO_EVENT_WORDS,
   NO_EVENT_CHOSEN_WORDS,
+  EVENT_UNUSABLE_WORDS,
   NO_EVENT_ON_LETTER_WORDS,
+  TEST_CLUB_GONE_WORDS,
+  TEST_NO_EVENT_WORDS,
   centralDate,
   factsJson,
   startFaultWords,
   tournamentFacts,
+  type EventFacts,
   type TournamentFactsRow,
 } from '../../domain/mail/eventFacts'
-import { ANNOUNCEMENT_HELD_WORDS, announcementRefusalWords, fromSendAt } from '../../domain/mail/sendLater'
+import { ANNOUNCEMENT_HELD_WORDS, ANNOUNCEMENT_SEND_WORDS, announcementRefusalWords, fromSendAt } from '../../domain/mail/sendLater'
 import type { Env } from '../../functions/types'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
 import { onRequestPost as schedulePost } from '../../functions/api/admin/mail/newsletter/issue/schedule'
 import { onRequestPost as sendPost } from '../../functions/api/admin/mail/newsletter/issue/send'
 import { onRequestPost as startPost } from '../../functions/api/admin/mail/newsletter/issue/start'
 import { onRequestPost as templatesPost } from '../../functions/api/admin/mail/newsletter/templates'
-import { LOOK_UNKNOWN_WORDS, processCampaign } from '../../functions/utils/admin/campaigns'
+import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
+import {
+  EVENT_OVER_WORDS,
+  LOOK_UNKNOWN_WORDS,
+  TOURNAMENTS_OFF_WORDS,
+  TOURNAMENT_LIST_LOOK_WORDS,
+  TOURNAMENT_LOOK_ELSEWHERE_WORDS,
+  processCampaign,
+} from '../../functions/utils/admin/campaigns'
+import { listMailParts } from '../../functions/utils/mail/footer'
 import { TOURNAMENT_LATER_JOB, sendDueLetter } from '../../functions/utils/mail/later'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
-import { createLetterCampaign } from '../../functions/utils/mail/lists'
+import { createLetterCampaign, createListCampaign } from '../../functions/utils/mail/lists'
+import { resolveSiteUrl } from '../../functions/utils/site'
+import worker from '../../workers/daily-emails/src/index'
 import { seedClub, seedMember, seedPresident, seedTournament } from './factories'
 import { emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { bindings } from './mailRuns'
@@ -93,18 +116,18 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   }
 })
 
-// LCA tournament email has no sender on main. Here alone it is given a made-up one while `withSender` is set, so the
-// checks after "no sender" can be reached; the object is the module's own, changed in place.
-const senders = vi.hoisted(() => ({ withSender: true, list: {} as Record<string, unknown> }))
+// LCA tournament email has its sender since change C. Here it can be taken away while `withSender` is unset, so
+// change A's guard for a list with no sender stays covered; the object is the module's own, changed in place.
+const senders = vi.hoisted(() => ({ withSender: true, list: {} as Record<string, unknown>, real: undefined as unknown }))
 vi.mock('../../domain/mail/addresses', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../domain/mail/addresses')>()
   senders.list = { ...real.LIST_SENDERS }
+  senders.real = real.LIST_SENDERS['lca-tournaments']
   return { ...real, LIST_SENDERS: senders.list }
 })
-const SAMPLE_SENDER = { from: 'tournaments@sample.test.lca', name: 'Sample Sender' }
 function setSender(on: boolean) {
   senders.withSender = on
-  if (on) senders.list['lca-tournaments'] = SAMPLE_SENDER
+  if (on) senders.list['lca-tournaments'] = senders.real
   else delete senders.list['lca-tournaments']
 }
 
@@ -208,6 +231,15 @@ async function markedLetters(kind: string, eventId: string, count: number) {
        VALUES (lower(hex(randomblob(16))), ?1, 'Sample earlier announcement', '<p>Example</p>', ?2, ?3, ?4, '{}')`,
     ).bind(TOURNAMENTS_LIST_ID, `campaign-sample-${++seq}`, kind, eventId).run()
   }
+}
+
+/** LCA tournament email's From line, as LIST_SENDERS writes it since change C. */
+const TOURNAMENT_FROM = 'LCA Tournaments <tournaments@news.louisianachess.org>'
+
+/** The announcement as the tournament look draws it for one contact, with that contact's own footer. */
+async function drawn(contactId: string, parts: { subject: string; bodyHtml: string; preheader: string; clubName: string | null; facts: EventFacts }) {
+  const { footerHtml } = await listMailParts(bindings, { contactId, listId: TOURNAMENTS_LIST_ID })
+  return renderTournament({ siteUrl: resolveSiteUrl(bindings), ...parts, footerHtml })
 }
 
 async function goneTournament(id: string) {
@@ -558,7 +590,7 @@ describe('(c) the issue GET and PUT', () => {
 })
 
 describe('(d) the mark freezes the club and the event', () => {
-  it("writes the look 'tournament', the club's name and the stored facts into the campaign, and listFault still refuses the look", async () => {
+  it("writes the look 'tournament', the club's name and the stored facts into the campaign, and sends it in that look from LCA Tournaments", async () => {
     const { admin } = await people()
     const { id } = await tournament()
     const letter = await written(admin, { kind: 'tournament', id })
@@ -574,11 +606,16 @@ describe('(d) the mark freezes the club and the event', () => {
     expect(filter.event).toEqual(JSON.parse(stored))
     await flushWaitUntil()
     await processCampaign(bindings, campaignId)
-    const rows = (await env.DB.prepare('SELECT status, error FROM email_campaign_recipients WHERE campaign_id = ?').bind(campaignId).all<Row>()).results
+    const rows = (await env.DB.prepare('SELECT status, error, email, contact_id FROM email_campaign_recipients WHERE campaign_id = ?').bind(campaignId).all<Row>()).results
     expect(rows.length).toBeGreaterThan(0)
-    expect(rows[0]!.error).toBe(LOOK_UNKNOWN_WORDS)
-    expect(rows.every((r) => r.status === 'pending')).toBe(true)
-    expect(emailOutbox).toEqual([])
+    expect(rows.every((r) => r.status === 'sent')).toBe(true)
+    expect(emailOutbox.map((e) => e.to).sort()).toEqual(rows.map((r) => r.email).sort())
+    for (const row of rows) {
+      const email = emailOutbox.find((e) => e.to === row.email)!
+      expect(email.from).toBe(TOURNAMENT_FROM)
+      expect(email.subject).toBe(SUBJECT)
+      expect(email.html).toBe(await drawn(String(row.contact_id), { subject: SUBJECT, bodyHtml: ANNOUNCEMENT, preheader: '', clubName: 'Example Chess Club', facts: filter.event }))
+    }
   })
 
   it('its WHERE refuses a letter with no facts, with no club when the facts name one, or whose event has two marked letters', async () => {
@@ -668,6 +705,11 @@ describe('(e) the lasting causes of an announcement', () => {
     if (cause === 'eventPast') await env.DB.prepare(`UPDATE tournaments SET date = '2020-01-04', end_date = '2020-01-05' WHERE id = ?`).bind(id).run()
     if (cause === 'eventChanged') await env.DB.prepare(`UPDATE tournaments SET name = 'Sample Renamed Open' WHERE id = ?`).bind(id).run()
     if (cause === 'eventFull') await markedLetters('tournament', id, 2)
+    // Change C: a stored copy the look cannot draw, its last day before its first.
+    if (cause === 'eventUnusable') {
+      const facts = JSON.parse(String((await rowOf(letter.id)).event_json))
+      await env.DB.prepare('UPDATE newsletter_issues SET event_json = ? WHERE id = ?').bind(JSON.stringify({ ...facts, endDate: '2000-01-01' }), letter.id).run()
+    }
     return letter
   }
   const CAUSES = Object.keys(ANNOUNCEMENT_HELD_WORDS) as Array<keyof typeof ANNOUNCEMENT_HELD_WORDS>
@@ -885,5 +927,355 @@ describe('(f) the mends', () => {
     await env.DB.prepare('UPDATE tournaments SET is_visible = 0 WHERE id = ?').bind(id).run()
     const body = await (await invoke(issueGet, { as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament') })).json<{ announcement: Row }>()
     expect(body.announcement).toMatchObject({ eventFault: 'eventHidden', factsChanged: false, factsChangedWords: null })
+  })
+})
+
+describe('(g) change C: the look, the sender and the switch on sending', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /**
+   * A marked announcement's campaign, made by send now with the switch on, whose drain ran with the switch off, so it is
+   * still sending with every row pending; the switch is on again after.
+   */
+  async function marked(admin: string) {
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    const res = await invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(res.status).toBe(201)
+    flags.tournamentsOn = false
+    await flushWaitUntil()
+    flags.tournamentsOn = true
+    expect(emailOutbox).toEqual([])
+    return { campaignId: (await res.json<{ campaignId: string }>()).campaignId, letter, eventId: id }
+  }
+  const recipients = async (campaignId: string) =>
+    (await env.DB.prepare('SELECT status, error, email, contact_id FROM email_campaign_recipients WHERE campaign_id = ? ORDER BY rowid').bind(campaignId).all<Row>()).results
+  const statusOf = async (campaignId: string) => (await env.DB.prepare('SELECT status FROM email_campaigns WHERE id = ?').bind(campaignId).first<Row>())!.status
+  /** Runs a campaign and says what the first row's note is, holding that nothing was sent and every row is still pending. */
+  async function refusedWith(campaignId: string) {
+    await processCampaign(bindings, campaignId)
+    const rows = await recipients(campaignId)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((r) => r.status === 'pending')).toBe(true)
+    expect(emailOutbox).toEqual([])
+    expect(await statusOf(campaignId)).toBe('sending')
+    return rows[0]!.error
+  }
+  const setFilter = (campaignId: string, filter: string) => env.DB.prepare('UPDATE email_campaigns SET filter_json = ? WHERE id = ?').bind(filter, campaignId).run()
+  const filterOf = async (campaignId: string) => JSON.parse(String((await env.DB.prepare('SELECT filter_json FROM email_campaigns WHERE id = ?').bind(campaignId).first<Row>())!.filter_json))
+
+  it('with the switch off, a marked announcement is not sent and stays pending; switched on, it goes in its own look', async () => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    flags.tournamentsOn = false
+    expect(await refusedWith(campaignId)).toBe(TOURNAMENTS_OFF_WORDS)
+    // Run again: still nothing.
+    expect(await refusedWith(campaignId)).toBe(TOURNAMENTS_OFF_WORDS)
+    flags.tournamentsOn = true
+    const stored = (await filterOf(campaignId)).event
+    await processCampaign(bindings, campaignId)
+    const rows = await recipients(campaignId)
+    expect(rows.every((r) => r.status === 'sent')).toBe(true)
+    expect(emailOutbox.map((e) => e.from)).toEqual(rows.map(() => TOURNAMENT_FROM))
+    for (const row of rows) {
+      const email = emailOutbox.find((e) => e.to === row.email)!
+      expect(email.html).toBe(await drawn(String(row.contact_id), { subject: SUBJECT, bodyHtml: ANNOUNCEMENT, preheader: '', clubName: 'Example Chess Club', facts: stored }))
+    }
+  })
+
+  it('a held announcement writes its words once: a second run writes nothing', async () => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    flags.tournamentsOn = false
+    expect(await refusedWith(campaignId)).toBe(TOURNAMENTS_OFF_WORDS)
+    // Any write to the campaign's rows from here on fails the run, so a second run that wrote would throw.
+    await env.DB.prepare(
+      `CREATE TRIGGER sample_no_write BEFORE UPDATE ON email_campaign_recipients WHEN OLD.campaign_id = '${campaignId}' BEGIN SELECT RAISE(ABORT, 'Sample write'); END`,
+    ).run()
+    try {
+      expect(await processCampaign(bindings, campaignId)).toEqual({ sent: 0, failed: 0, remaining: (await recipients(campaignId)).length, done: false })
+    } finally {
+      await env.DB.prepare('DROP TRIGGER IF EXISTS sample_no_write').run()
+    }
+    expect((await recipients(campaignId))[0]!.error).toBe(TOURNAMENTS_OFF_WORDS)
+  })
+
+  it.each([false, true])('ends an announcement whose event is over by today, nothing sent, with the switch on: %s', async (on) => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    const filter = await filterOf(campaignId)
+    await setFilter(campaignId, JSON.stringify({ ...filter, event: { ...filter.event, startDate: '2020-01-04', endDate: '2020-01-05' } }))
+    flags.tournamentsOn = on
+    const count = (await recipients(campaignId)).length
+    expect(await processCampaign(bindings, campaignId)).toEqual({ sent: 0, failed: count, remaining: 0, done: true })
+    const rows = await recipients(campaignId)
+    expect(rows.every((r) => r.status === 'failed' && r.error === EVENT_OVER_WORDS)).toBe(true)
+    expect(await env.DB.prepare('SELECT status, failed_count FROM email_campaigns WHERE id = ?').bind(campaignId).first()).toEqual({ status: 'failed', failed_count: count })
+    expect(emailOutbox).toEqual([])
+    // Switched on later, nothing more goes.
+    flags.tournamentsOn = true
+    await processCampaign(bindings, campaignId)
+    expect(emailOutbox).toEqual([])
+  })
+
+  it('holds, refuses and does not test an announcement whose stored facts cannot be used, in words of their own', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    const facts = JSON.parse(String((await rowOf(letter.id)).event_json))
+    await env.DB.prepare('UPDATE newsletter_issues SET event_json = ? WHERE id = ?').bind(JSON.stringify({ ...facts, endDate: '2000-01-01' }), letter.id).run()
+    const before = await mailTables()
+    const sent = await invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(sent.status).toBe(409)
+    expect(await sent.json()).toEqual({ error: ANNOUNCEMENT_SEND_WORDS.eventUnusable })
+    const tested = await invoke(testPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/test`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(tested.status).toBe(409)
+    expect(await tested.json()).toEqual({ error: ANNOUNCEMENT_SEND_WORDS.eventUnusable })
+    expect(await mailTables()).toEqual(before)
+    await makeDue(letter.id, admin)
+    expect((await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)).letter).toMatchObject({ kind: 'held', cause: 'eventUnusable' })
+    expect((await rowOf(letter.id)).held_reason).toBe(ANNOUNCEMENT_HELD_WORDS.eventUnusable)
+    expect(await campaigns()).toEqual([])
+    expect(emailOutbox.filter((e) => e.subject.startsWith('[TEST]'))).toEqual([])
+  })
+
+  it('tells a letter whose stored copy cannot be used that its event is gone or over first, and the read reports its details changed truly', async () => {
+    const { admin } = await people()
+    const unusable = async () => {
+      const { id } = await tournament()
+      const letter = await written(admin, { kind: 'tournament', id })
+      const facts = JSON.parse(String((await rowOf(letter.id)).event_json))
+      await env.DB.prepare('UPDATE newsletter_issues SET event_json = ? WHERE id = ?').bind(JSON.stringify({ ...facts, endDate: '2000-01-01' }), letter.id).run()
+      return { id, letter }
+    }
+    const sendOf = (letter: { id: string; version: number }) =>
+      invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+
+    const first = await unusable()
+    const read = await (await invoke(issueGet, { as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament') })).json<{ announcement: Row }>()
+    expect(read.announcement).toMatchObject({ eventFault: 'eventUnusable', factsChanged: true })
+    await goneTournament(first.id)
+    const gone = await sendOf(first.letter)
+    expect(gone.status).toBe(409)
+    expect(await gone.json()).toEqual({ error: ANNOUNCEMENT_SEND_WORDS.eventGone })
+    await env.DB.prepare(`UPDATE newsletter_issues SET set_aside_at = datetime('now') WHERE id = ?`).bind(first.letter.id).run()
+
+    const second = await unusable()
+    await env.DB.prepare(`UPDATE tournaments SET date = '2020-01-04', end_date = '2020-01-05' WHERE id = ?`).bind(second.id).run()
+    const over = await sendOf(second.letter)
+    expect(over.status).toBe(409)
+    expect(await over.json()).toEqual({ error: ANNOUNCEMENT_SEND_WORDS.eventPast })
+  })
+
+  it('does not end an announcement whose last day is today in Central while UTC is already tomorrow; it ends once Central passes midnight', async () => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    const filter = await filterOf(campaignId)
+    await setFilter(campaignId, JSON.stringify({ ...filter, event: { ...filter.event, startDate: '2027-01-09', endDate: '2027-01-09' } }))
+    flags.tournamentsOn = false
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // 11:30 PM Central on Saturday, January 9, 2027 is already Sunday in UTC.
+    vi.setSystemTime(Date.UTC(2027, 0, 10, 5, 30))
+    expect(centralDate(Date.now())).toBe('2027-01-09')
+    expect(await refusedWith(campaignId)).toBe(TOURNAMENTS_OFF_WORDS)
+    // 12:01 AM Central on Sunday: the event is over, and the campaign ends.
+    vi.setSystemTime(Date.UTC(2027, 0, 10, 6, 1))
+    const count = (await recipients(campaignId)).length
+    expect(await processCampaign(bindings, campaignId)).toEqual({ sent: 0, failed: count, remaining: 0, done: true })
+    expect((await recipients(campaignId)).every((r) => r.error === EVENT_OVER_WORDS)).toBe(true)
+  })
+
+  it('refuses at Start and at takeEventFacts an event whose details cannot be used: its last day before its first, or no name', async () => {
+    const { admin } = await people()
+    const backwards = await tournament()
+    await env.DB.prepare(`UPDATE tournaments SET end_date = ?2 WHERE id = ?1`).bind(backwards.id, `${YEAR}-02-05`).run()
+    let before = await mailTables()
+    const start = await startOf(admin, { event: { kind: 'tournament', id: backwards.id } })
+    expect(start.status).toBe(409)
+    expect(await start.json()).toEqual({ error: EVENT_UNUSABLE_WORDS })
+    expect(await mailTables()).toEqual(before)
+
+    const { id } = await tournament({ name: 'Sample Spring Open' })
+    const letter = await written(admin, { kind: 'tournament', id })
+    await env.DB.prepare(`UPDATE tournaments SET name = '' WHERE id = ?`).bind(id).run()
+    before = await mailTables()
+    const retaken = await invoke(issuePut, {
+      method: 'PUT',
+      as: admin,
+      path: at(`${NEWSLETTER}/issue`, 'tournament'),
+      body: { id: letter.id, version: letter.version, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: ANNOUNCEMENT, takeEventFacts: true },
+    })
+    expect(retaken.status).toBe(409)
+    expect(await retaken.json()).toEqual({ error: EVENT_UNUSABLE_WORDS })
+    expect(await mailTables()).toEqual(before)
+  })
+
+  it('refuses a campaign on LCA tournament email in no look or the navy look, with the switch on', async () => {
+    const { admin } = await people()
+    const check = await linkKeyCheck((env as unknown as Env).MAIL_LINK_SECRET as string)
+    const plain = await createListCampaign(env.DB, { listId: TOURNAMENTS_LIST_ID, subject: SUBJECT, bodyHtml: ANNOUNCEMENT, createdBy: admin, linkCheck: check })
+    expect(await refusedWith(plain!.campaignId)).toBe(TOURNAMENT_LIST_LOOK_WORDS)
+    await setFilter(plain!.campaignId, JSON.stringify({ list: TOURNAMENTS_LIST_ID, linkCheck: check, look: 'navy', month: MONTH, preheader: '' }))
+    expect(await refusedWith(plain!.campaignId)).toBe(TOURNAMENT_LIST_LOOK_WORDS)
+  })
+
+  it('refuses, whatever the switch, a campaign in the tournament look on another list', async () => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    const tournamentFilter = await filterOf(campaignId)
+    await env.DB.prepare(`UPDATE email_campaigns SET status = 'completed' WHERE id = ?`).bind(campaignId).run()
+    const check = await linkKeyCheck((env as unknown as Env).MAIL_LINK_SECRET as string)
+    const news = await createListCampaign(env.DB, { listId: NEWSLETTER_LIST_ID, subject: SUBJECT, bodyHtml: ANNOUNCEMENT, createdBy: admin, linkCheck: check })
+    await setFilter(news!.campaignId, JSON.stringify({ ...tournamentFilter, list: NEWSLETTER_LIST_ID }))
+    expect(await refusedWith(news!.campaignId)).toBe(TOURNAMENT_LOOK_ELSEWHERE_WORDS)
+    flags.tournamentsOn = false
+    expect(await refusedWith(news!.campaignId)).toBe(TOURNAMENT_LOOK_ELSEWHERE_WORDS)
+  })
+
+  it('does not draw a campaign whose event is broken, or whose look is unknown', async () => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    const filter = await filterOf(campaignId)
+    await setFilter(campaignId, JSON.stringify({ ...filter, event: { ...filter.event, startDate: 'soon' } }))
+    expect(await refusedWith(campaignId)).toBe(LOOK_UNKNOWN_WORDS)
+    await setFilter(campaignId, JSON.stringify({ ...filter, club: null }))
+    expect(await refusedWith(campaignId)).toBe(LOOK_UNKNOWN_WORDS)
+    await setFilter(campaignId, JSON.stringify({ ...filter, look: 'sample-look' }))
+    expect(await refusedWith(campaignId)).toBe(LOOK_UNKNOWN_WORDS)
+  })
+
+  it('the worker marks a due announcement and sends it in its own look, from LCA Tournaments, while the switch is on', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    const stored = JSON.parse(String((await rowOf(letter.id)).event_json))
+    await makeDue(letter.id, admin)
+    await worker.scheduled({ cron: '*/5 * * * *' } as ScheduledController, bindings)
+    const made = await campaigns()
+    expect(made.map((c) => [c.list_id, c.status])).toEqual([[TOURNAMENTS_LIST_ID, 'completed']])
+    const rows = await recipients(String(made[0]!.id))
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((r) => r.status === 'sent')).toBe(true)
+    for (const row of rows) {
+      const email = emailOutbox.find((e) => e.to === row.email)!
+      expect(email.from).toBe(TOURNAMENT_FROM)
+      expect(email.html).toBe(await drawn(String(row.contact_id), { subject: SUBJECT, bodyHtml: ANNOUNCEMENT, preheader: '', clubName: 'Example Chess Club', facts: stored }))
+    }
+  })
+
+  it('with the switch off, the worker marks nothing on LCA tournament email and sends nothing', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    await makeDue(letter.id, admin)
+    const before = await rowOf(letter.id)
+    flags.tournamentsOn = false
+    await worker.scheduled({ cron: '*/5 * * * *' } as ScheduledController, bindings)
+    expect(await campaigns()).toEqual([])
+    expect(await rowOf(letter.id)).toEqual(before)
+    expect(emailOutbox).toEqual([])
+  })
+
+  /** The body whose email, drawn in the tournament look for the stand-in contact the measure uses, is `over` bytes past the limit. */
+  async function bodyOver(over: number, facts: EventFacts) {
+    const bytes = (text: string) => new TextEncoder().encode(text).byteLength
+    const draw = async (n: number) => drawn('0'.repeat(32), { subject: SUBJECT, bodyHtml: `<p>${'a'.repeat(n)}</p>`, preheader: '', clubName: 'Example Chess Club', facts })
+    const n = EMAIL_MAX_BYTES + over - bytes(await draw(0))
+    expect(bytes(await draw(n))).toBe(EMAIL_MAX_BYTES + over)
+    // The same words in the navy look fit, so a measure in the wrong look would let them through.
+    const { footerHtml } = await listMailParts(bindings, { contactId: '0'.repeat(32), listId: TOURNAMENTS_LIST_ID })
+    expect(bytes(renderNewsletter({ siteUrl: resolveSiteUrl(bindings), month: MONTH, subject: SUBJECT, preheader: '', bodyHtml: `<p>${'a'.repeat(n)}</p>`, footerHtml }))).toBeLessThan(EMAIL_MAX_BYTES)
+    return `<p>${'a'.repeat(n)}</p>`
+  }
+
+  it('send now measures the tournament look: one byte over is refused, nothing written; at the limit it is sent', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    const facts = JSON.parse(String((await rowOf(letter.id)).event_json)) as EventFacts
+    await env.DB.prepare('UPDATE newsletter_issues SET body_html = ? WHERE id = ?').bind(await bodyOver(1, facts), letter.id).run()
+    const before = await mailTables()
+    const over = await invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(over.status).toBe(413)
+    expect(await over.json()).toEqual({ error: sendTooLong(1) })
+    expect(await mailTables()).toEqual(before)
+    await env.DB.prepare('UPDATE newsletter_issues SET body_html = ? WHERE id = ?').bind(await bodyOver(0, facts), letter.id).run()
+    const fits = await invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(fits.status).toBe(201)
+  })
+
+  it('the worker measures the tournament look: one byte over is held as too large; at the limit it is marked', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    const facts = JSON.parse(String((await rowOf(letter.id)).event_json)) as EventFacts
+    await env.DB.prepare('UPDATE newsletter_issues SET body_html = ? WHERE id = ?').bind(await bodyOver(1, facts), letter.id).run()
+    await makeDue(letter.id, admin)
+    expect((await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)).letter).toMatchObject({ kind: 'held', cause: 'tooLarge' })
+    await env.DB.prepare('UPDATE newsletter_issues SET body_html = ? WHERE id = ?').bind(await bodyOver(0, facts), letter.id).run()
+    await makeDue(letter.id, admin)
+    expect((await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)).letter).toMatchObject({ kind: 'started' })
+  })
+
+  it('the test send draws the tournament look from the letter\'s club and stored facts, from LCA Tournaments', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    const stored = JSON.parse(String((await rowOf(letter.id)).event_json))
+    const res = await invoke(testPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/test`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(res.status).toBe(200)
+    expect(emailOutbox).toHaveLength(1)
+    const email = emailOutbox[0]!
+    const contact = (await env.DB.prepare('SELECT id FROM mail_contacts WHERE address = ?').bind(email.to).first<Row>())!
+    expect(email.from).toBe(TOURNAMENT_FROM)
+    expect(email.subject).toBe(`[TEST] ${SUBJECT}`)
+    expect(email.html).toBe(await drawn(String(contact.id), { subject: SUBJECT, bodyHtml: ANNOUNCEMENT, preheader: '', clubName: 'Example Chess Club', facts: stored }))
+    expect(await campaigns()).toEqual([])
+  })
+
+  it('the test send refuses an announcement with no event, and one whose club is gone, nothing written or sent', async () => {
+    const { admin } = await people()
+    const bare = await invoke(issuePut, { method: 'PUT', as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament'), body: { id: null, version: 0, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: ANNOUNCEMENT } })
+    const bareLetter = await bare.json<{ id: string; version: number }>()
+    let before = await mailTables()
+    const none = await invoke(testPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/test`, 'tournament'), body: { issueId: bareLetter.id, version: bareLetter.version } })
+    expect(none.status).toBe(409)
+    expect(await none.json()).toEqual({ error: TEST_NO_EVENT_WORDS })
+    expect(await mailTables()).toEqual(before)
+    await env.DB.prepare('UPDATE newsletter_issues SET set_aside_at = datetime(\'now\') WHERE id = ?').bind(bareLetter.id).run()
+
+    const clubId = await seedClub({ name: 'Example Chess Club' })
+    const letter = await written(admin, { kind: 'listing', id: await listing() }, clubId)
+    await env.DB.prepare('DELETE FROM clubs WHERE id = ?').bind(clubId).run()
+    before = await mailTables()
+    const gone = await invoke(testPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/test`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(gone.status).toBe(409)
+    expect(await gone.json()).toEqual({ error: TEST_CLUB_GONE_WORDS })
+    expect(await mailTables()).toEqual(before)
+    expect(emailOutbox).toEqual([])
+  })
+
+  it('leaves the newsletter as it was, with the switch off: sent in the navy look from the newsletter\'s sender', async () => {
+    flags.tournamentsOn = false
+    const { admin } = await people()
+    const saved = await invoke(issuePut, { method: 'PUT', as: admin, path: `${NEWSLETTER}/issue`, body: { id: null, version: 0, monthLabel: MONTH, subject: 'Sample newsletter', preheader: 'Sample preview', bodyHtml: ANNOUNCEMENT } })
+    expect(saved.status).toBe(200)
+    const letter = await saved.json<{ id: string; version: number }>()
+    const res = await invoke(sendPost, { method: 'POST', as: admin, path: `${NEWSLETTER}/issue/send`, body: { issueId: letter.id, version: letter.version } })
+    expect(res.status).toBe(201)
+    const campaignId = (await res.json<{ campaignId: string }>()).campaignId
+    await flushWaitUntil()
+    await processCampaign(bindings, campaignId)
+    const rows = await recipients(campaignId)
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((r) => r.status === 'sent')).toBe(true)
+    for (const row of rows) {
+      const email = emailOutbox.find((e) => e.to === row.email)!
+      expect(email.from).toBe('Louisiana Chess Association <newsletter@news.louisianachess.org>')
+      const { footerHtml } = await listMailParts(bindings, { contactId: String(row.contact_id), listId: NEWSLETTER_LIST_ID })
+      expect(email.html).toBe(renderNewsletter({ siteUrl: resolveSiteUrl(bindings), month: MONTH, subject: 'Sample newsletter', preheader: 'Sample preview', bodyHtml: ANNOUNCEMENT, footerHtml }))
+    }
   })
 })

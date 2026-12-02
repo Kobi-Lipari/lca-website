@@ -11,8 +11,8 @@
 // sendDueLetter reads the one open letter whose time has come, at its
 // version, and checks it in this order:
 // a. Too late, first and in a statement of its own: more than GIVE_UP_HOURS
-//    past its time (rule 19, K's decision 56, answer 8), a draft again.
-// b. What waiting will not mend (rule 17; K's decision 90, choice 5), a
+//    past its time (rule 19, decision 56, answer 8), a draft again.
+// b. What waiting will not mend (rule 17; decision 90, choice 5), a
 //    draft again at once with the reason: nobody changed it (rule 13: its
 //    words are the last newsletter's that reached anyone, whichever way it
 //    was sent, or what its own Start wrote, or a built-in starter
@@ -22,7 +22,7 @@
 //    second factor cannot be checked here and is not); typed addresses are
 //    stored and the person who added them is no longer an LCA admin or the
 //    President seat's holder, or nobody is on record as adding them (rule
-//    22, K's decision 91: judged by that person, not by whoever gave the
+//    22, decision 91: judged by that person, not by whoever gave the
 //    time last, storedExtrasAllowed); nobody is on the list; the email is larger
 //    than the page's Send allows (letterEmailBytes, measured only while the
 //    link key is here, as the Send measures it); another newsletter that has
@@ -44,7 +44,7 @@
 // writes its "not sent" activity row (newsletter_held, in the scheduler's
 // name) in the same batch, only when the hold took. Only then is everyone
 // who may send the newsletter told, once, by the account mail the worker
-// already sends (K's decision 90, choice 6); a hold that lost on version
+// already sends (decision 90, choice 6); a hold that lost on version
 // tells nobody. When the scheduler's account is gone there is no one to
 // name in the activity log, which needs an account, so that hold writes no
 // row; everyone who may send is still told.
@@ -55,10 +55,11 @@
 // TOURNAMENT_LATER_JOB, only while MAIL_TOURNAMENTS_ON is set (laterRunsFor).
 // The worker runs each list's phase on its own, so one list's failure or
 // hold never stops the other's. The held email names the kind and goes to
-// the same senders. A list with no sender written (LCA tournament email's
-// comes with change C) sends nothing: after a, its due letter waits as at c,
-// in NO_SENDER_WAITING_WORDS's words, before anything else is read, and at
-// a it is held in NO_SENDER_HELD_WORDS's, the cause it waited on. Each
+// the same senders. A list with no sender written (both lists have one
+// since change C; the guard stays for a later list) sends nothing: after
+// a, its due letter waits as at c, in NO_SENDER_WAITING_WORDS's words,
+// before anything else is read, and at a it is held in
+// NO_SENDER_HELD_WORDS's, the cause it waited on. Each
 // kind's held and waiting words name its own kind (heldWordsOf and
 // waitingWordsOf in domain/mail/sendLater.ts), the newsletter's as they
 // were, and a hold's activity row names its list.
@@ -72,6 +73,12 @@
 // taken at Start; or the event already had two announcements
 // (announcementState in ./eventFacts, which send now and the schedule ask
 // too). Each holds it as a draft at once in ANNOUNCEMENT_HELD_WORDS' words.
+//
+// Since change C, the size at b is measured in the look the letter is sent
+// in: an announcement's own (letterLook in ../admin/campaigns), from its
+// stored club and facts, as send now measures it. The phase runs for LCA
+// tournament email only while MAIL_TOURNAMENTS_ON is set, and the sweep
+// sends nothing on that list while it is not (listFault).
 
 import { NO_SENDER_HELD_WORDS, NO_SENDER_WAITING_WORDS, kindOfList, listHasSender } from '../../../domain/mail/letterKinds'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
@@ -92,7 +99,7 @@ import {
 import { centralDate } from '../../../domain/mail/eventFacts'
 import type { RunReport } from '../admin/automations'
 import { auditId } from '../admin/auditId'
-import { letterEmailBytes, linkKeyFault, type CampaignEnv } from '../admin/campaigns'
+import { letterEmailBytes, letterLook, linkKeyFault, type CampaignEnv } from '../admin/campaigns'
 import { newsletterHeldEmail, trySendEmail } from '../email'
 import { resolveSiteUrl } from '../site'
 import { announcementState } from './eventFacts'
@@ -211,10 +218,16 @@ export interface LaterReport extends RunReport {
   letter: DueOutcome
 }
 
-/** The email's size, or null when it cannot be measured here: without the link key, which then holds the letter at c. */
-async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promise<number | null> {
+/**
+ * The email's size in the look it is sent in (letterLook: since change C an announcement's own, from its stored club and
+ * facts), or null when it cannot be measured here: without the link key, which then holds the letter at c. An
+ * announcement whose look cannot be drawn answers the lasting cause that says why.
+ */
+async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promise<number | null | 'noEvent' | 'eventUnusable' | 'noClub'> {
+  const drawn = await letterLook(env.DB, listId, { id: row.id, monthLabel: row.month_label, preheader: row.preheader })
+  if ('fault' in drawn) return drawn.fault
   try {
-    return await letterEmailBytes(env, listId, { subject: row.subject, bodyHtml: row.body_html, monthLabel: row.month_label, preheader: row.preheader })
+    return await letterEmailBytes(env, listId, { subject: row.subject, bodyHtml: row.body_html }, drawn.look)
   } catch (err) {
     if (err instanceof MailLinkKeyMissing) return null
     throw err
@@ -247,6 +260,7 @@ async function lastingCause(env: CampaignEnv, listId: string, row: DueRow): Prom
 
   if ((await listCounts(env.DB, listId, choice)).willGet === 0) return 'nobody'
   const bytes = await emailBytes(env, listId, row)
+  if (typeof bytes === 'string') return bytes
   if (bytes !== null && bytes > EMAIL_MAX_BYTES) return 'tooLarge'
   if (row.recent === 1) return 'recent'
   return null
