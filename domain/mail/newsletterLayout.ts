@@ -1,8 +1,8 @@
 // domain/mail/newsletterLayout.ts
 //
 // The LCA newsletter's email in the navy look the LCA president picked,
-// board Newsletter-Email-6, "The navy band, with In this issue" (K's
-// decision 53), written once for the server that sends it and the page that
+// board Newsletter-Email-6, "The navy band, with In this issue" (decision
+// 53), written once for the server that sends it and the page that
 // previews it (WS16 part two, page step 2). Pure: the same email for the
 // same input on every call, with no clock, no random value and nothing read
 // from outside its arguments, and no import from outside domain/. The page's
@@ -32,7 +32,7 @@
 // - the footer on cream: the person's own footer from domain/mail/footer.ts,
 //   then the newsletter's follow line from the same file, and nothing after
 //   it. No postal address
-//   and no slot for one (K's decision 23). The line today's layout writes
+//   and no slot for one (decision 23). The line today's layout writes
 //   under every email, the association's name with the site's, is not drawn:
 //   the band names LCA.
 //
@@ -50,6 +50,11 @@
 // its rule above it, each link and each line. Paragraphs and lists keep
 // their bare tags and the mail app's own spacing, so what the layout adds
 // to a letter grows with its headings and links alone.
+//
+// Since WS16 part 3, change C, the club tournament announcement's look
+// (./tournamentLayout.ts) shares this one's colours, style blocks, Outlook
+// wrapper, escaping, strip and letter styling, exported from here for it;
+// not one byte of the newsletter's email changed, as its fixture shows.
 
 import { NEWSLETTER_FOLLOW_LINE } from './footer'
 import { letterParts, withAnchors, type LetterPart } from './letter'
@@ -82,32 +87,32 @@ export interface NewsletterEmail {
 // is the dark bronze K and the president approved. In dark the strip's
 // label takes the gold on the strip's dark ground, as the site's own dark
 // setting draws its gold words.
-const NAVY = '#1a2744'
-const GOLD = '#c8a94a'
-const GOLD_ON_NAVY = '#efd98a'
-const BRONZE = '#866a1e'
-const CREAM = '#f8f4e8'
-const CREAM_EDGE = '#ebe3c9'
-const PAPER = '#ffffff'
-const WHITE = '#ffffff'
-const PAGE = '#f1efe8'
-const PAGE_EDGE = '#e8e5da'
-const INK = '#1f2a40'
+export const NAVY = '#1a2744'
+export const GOLD = '#c8a94a'
+export const GOLD_ON_NAVY = '#efd98a'
+export const BRONZE = '#866a1e'
+export const CREAM = '#f8f4e8'
+export const CREAM_EDGE = '#ebe3c9'
+export const PAPER = '#ffffff'
+export const WHITE = '#ffffff'
+export const PAGE = '#f1efe8'
+export const PAGE_EDGE = '#e8e5da'
+export const INK = '#1f2a40'
 /** The footer's ink, as the footer builder writes it on its own lines. */
-const FOOTER_INK = '#3a3f4b'
+export const FOOTER_INK = '#3a3f4b'
 // The dark setting's, from the board's phone in the dark.
-const DARK_PAGE = '#151719'
-const DARK_PANEL = '#202328'
-const DARK_EDGE = '#2b2e33'
-const DARK_INK = '#e4e5e8'
-const DARK_FOOTER_INK = '#c4c7ce'
-const DARK_LINK = '#c9d7f5'
+export const DARK_PAGE = '#151719'
+export const DARK_PANEL = '#202328'
+export const DARK_EDGE = '#2b2e33'
+export const DARK_INK = '#e4e5e8'
+export const DARK_FOOTER_INK = '#c4c7ce'
+export const DARK_LINK = '#c9d7f5'
 
-const SANS = 'Arial,Helvetica,sans-serif'
-const SERIF = 'Georgia,serif'
+export const SANS = 'Arial,Helvetica,sans-serif'
+export const SERIF = 'Georgia,serif'
 
 /** Every link: navy and underlined, so none is told by its colour alone. */
-const LINK = `color:${NAVY};text-decoration:underline;`
+export const LINK = `color:${NAVY};text-decoration:underline;`
 
 /** The short rule above a part's heading: decoration, drawn as an empty block, never words. */
 const RULE_SHAPE = `width:32px;height:3px;background-color:${BRONZE};`
@@ -122,11 +127,11 @@ const HR = `<hr style="margin:24px 0;border:0;border-top:1px solid ${CREAM_EDGE}
  * For Outlook on Windows alone: a table 600 pixels wide round the email, since that program reads no largest width and
  * would draw the email across its whole reading pane. Every other mail app reads these two as comments.
  */
-const OUTLOOK_OPEN = '<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0"><tr><td><![endif]-->'
-const OUTLOOK_CLOSE = '<!--[if mso]></td></tr></table><![endif]-->'
+export const OUTLOOK_OPEN = '<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0"><tr><td><![endif]-->'
+export const OUTLOOK_CLOSE = '<!--[if mso]></td></tr></table><![endif]-->'
 
 /** Hidden in the usual way for mail: no size, no height, and hidden from Outlook too. */
-const PREHEADER = 'display:none;font-size:0;line-height:0;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;'
+export const PREHEADER = 'display:none;font-size:0;line-height:0;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;'
 
 /**
  * The Gmail apps' dark mode recolours the email itself and does not read the dark colours below; since Google's fix
@@ -141,8 +146,8 @@ const PREHEADER = 'display:none;font-size:0;line-height:0;max-height:0;max-width
  * other mail app, the email as before by every source held. Apple Mail, if it drops the reset's block, draws the
  * light email in its dark mode, every word as in light.
  */
-const COLOR_SCHEME = 'light only'
-const ROOT_RESET = ':root{color-scheme:light dark}'
+export const COLOR_SCHEME = 'light only'
+export const ROOT_RESET = ':root{color-scheme:light dark}'
 
 /**
  * For the Gmail phone apps alone: the "In this issue" entries as plain words, in the link's own navy with no
@@ -174,7 +179,7 @@ const GMAIL_ANDROID_STRIP = `div > u + .nl-page .nl-toc a{text-decoration:underl
  * each link of the strip 44 pixels tall, the strip's entries as words in the Gmail phone apps with their underline
  * given back in Gmail on Android, and one column under 340 pixels.
  */
-const STYLE = [
+export const STYLE = [
   '@media (prefers-color-scheme: dark) {',
   `.nl-page{background-color:${DARK_PAGE} !important}`,
   `.nl-card{background-color:${DARK_PAGE} !important;border-color:${DARK_EDGE} !important}`,
@@ -216,7 +221,7 @@ const STYLE = [
 ].join('\n')
 
 /** Plain text made safe for HTML words and for a quoted attribute: the ampersand, both angle brackets and both quote marks. */
-function escape(text: string): string {
+export function escape(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
 
@@ -246,16 +251,16 @@ function stripColumn(parts: readonly LetterPart[], gap: string): string {
 }
 
 /**
- * The "In this issue" strip, or nothing for a letter of fewer than two parts. The board's two columns run down the
- * first and then the second, so the first holds the first half of the parts, rounded up, and the source order is the
- * reading order.
+ * The "In this issue" strip, or nothing for a letter of fewer than two parts; its label is plain words, the
+ * newsletter's unless given. The board's two columns run down the first and then the second, so the first holds the
+ * first half of the parts, rounded up, and the source order is the reading order.
  */
-function strip(parts: readonly LetterPart[]): string {
+export function strip(parts: readonly LetterPart[], label: string = 'In this issue'): string {
   if (parts.length < 2) return ''
   const half = Math.ceil(parts.length / 2)
   return [
     `<tr><td class="nl-toc" style="padding:20px 36px 16px;background-color:${CREAM};border-bottom:1px solid ${CREAM_EDGE};font-family:${SANS};">`,
-    `<p style="margin:0 0 10px;font-size:13px;line-height:1.2;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${BRONZE};">In this issue</p>`,
+    `<p style="margin:0 0 10px;font-size:13px;line-height:1.2;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${BRONZE};">${escape(label)}</p>`,
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>',
     stripColumn(parts.slice(0, half), 'padding-right:16px;'),
     stripColumn(parts.slice(half), 'padding-left:16px;'),
@@ -271,7 +276,7 @@ function strip(parts: readonly LetterPart[]): string {
  * the strip leaves it out and withAnchors gives it no anchor, so it gets no rule. Every other byte stays: the words, the
  * other tags, and each anchor, written back as withAnchors wrote it, still just before its part, now before its rule.
  */
-function styledLetter(anchored: string): string {
+export function styledLetter(anchored: string): string {
   const tags = /(<a name="[a-z0-9-]+"><\/a>)?<h2>|<h3>|<hr>|<a href="([^"]*)">/g
   return anchored.replace(tags, (tag: string, anchor: string | undefined, href: string | undefined, at: number) => {
     if (tag.endsWith('<h2>')) return anchor === undefined ? H2 : `${anchor}${at === 0 ? FIRST_RULE : RULE}${H2}`

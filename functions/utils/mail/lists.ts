@@ -502,8 +502,9 @@ export interface DueMark {
  * MAX_ANNOUNCEMENTS letters for the same event already marked (each counts once marked, whether or not every address
  * took it); and the campaign's filter_json, in the same INSERT ... SELECT, takes the look 'tournament' in place of
  * 'navy', the club's name read from clubs there, and the stored facts as `event`, so nothing is read live during the
- * send. lookOf does not know the look 'tournament' until change C, so listFault refuses such a campaign before anything
- * is sent. The newsletter's two statements are as they were, byte for byte.
+ * send. Since change C, lookOf reads that look and the sweep sends the campaign in it (renderTournament), from LCA
+ * Tournaments, only while MAIL_TOURNAMENTS_ON is set (listFault). The newsletter's two statements are as they were,
+ * byte for byte.
  */
 export async function createLetterCampaign(
   db: D1Database,

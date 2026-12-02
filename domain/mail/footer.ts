@@ -43,8 +43,9 @@ export const EVENT_MAIL_STILL_COMES = "You'll still get email about your members
 
 /**
  * The newsletter's follow line, the one line drawn under its footer: a link to LCA's Facebook page, the page the
- * site's own footer links. K chose to keep the line on Thursday, November 12, 2026 (K's decision 56, answer 6). Only
- * the newsletter's email draws it (domain/mail/newsletterLayout.ts); every other footer is as it was.
+ * site's own footer links, kept on Thursday, November 12, 2026 (decision 56, answer 6). Only the newsletter's email
+ * (domain/mail/newsletterLayout.ts) and, since WS16 part 3, change C, the tournament announcement's
+ * (domain/mail/tournamentLayout.ts) draw it; every other footer is as it was.
  */
 export const NEWSLETTER_FOLLOW_LINE: Readonly<{ label: string; url: string }> = {
   label: 'LCA on Facebook',

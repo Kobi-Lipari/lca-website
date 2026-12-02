@@ -536,7 +536,7 @@ describe('what Amazon takes in a header and a tag', () => {
     // or a letter outside ASCII; the site's names are letters and spaces.
     const ATOMS = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~ -]+$/
     const names = [SENDER_NAME, ...Object.values(LIST_SENDERS).map((sender) => sender!.name)]
-    expect(names).toEqual(['Louisiana Chess Association', 'Louisiana Chess Association'])
+    expect(names).toEqual(['Louisiana Chess Association', 'Louisiana Chess Association', 'LCA Tournaments'])
     for (const name of names) expect(name).toMatch(ATOMS)
   })
 })

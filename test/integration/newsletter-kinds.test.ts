@@ -20,13 +20,18 @@
 // - (d) the audience: the tournament list's is the newsletter's (active
 //   members), widened the same way; an "out" on one list never stops the
 //   other, both ways; leaving a sending list leaves that list's alone.
-// - (e) the sender guard: with no sender written for LCA tournament email,
-//   the tab's send, the test (both forms), Send now and a time given are
-//   refused in words, with nothing sent and nothing written.
+// - (e) the sender guard: with no sender written for LCA tournament email
+//   (taken away through the mocked domain/mail/addresses, since change C
+//   writes one), the tab's send, the test (both forms), Send now and a time
+//   given are refused in words, with nothing sent and nothing written.
 // - (f) the worker: the later phase runs for each list whose switch is on,
 //   the tournament list under five_minute:tournament_later; a due
-//   announcement with no sender waits and sends nothing; a hold names the
-//   announcement; one list's failure never stops the other's run.
+//   announcement with no sender (taken away as in (e)) waits and sends
+//   nothing; a hold names the announcement; one list's failure never stops
+//   the other's run.
+// - (i) the list as it now is, with its sender (change C): the tab's send
+//   and a test to a typed address refuse the tournament kind in words; a
+//   test, Send now and a time given refuse a letter with no event.
 // - (g) the email choices page with the switch on: the tournament list
 //   shown to everyone in its audience, and turned off on its own.
 // Every name, address and word here is made up.
@@ -38,10 +43,12 @@ import {
   NO_SENDER_SCHEDULE_WORDS,
   NO_SENDER_WAITING_WORDS,
   NO_SENDER_WORDS,
+  TOURNAMENT_FROM_PAGE_WORDS,
   UNKNOWN_KIND_WORDS,
 } from '../../domain/mail/letterKinds'
+import { TEST_NO_EVENT_WORDS } from '../../domain/mail/eventFacts'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
-import { GIVE_UP_HOURS, HELD_WORDS } from '../../domain/mail/sendLater'
+import { ANNOUNCEMENT_HELD_WORDS, GIVE_UP_HOURS, HELD_WORDS, announcementRefusalWords } from '../../domain/mail/sendLater'
 import type { Env } from '../../functions/types'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
@@ -106,6 +113,20 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     },
   }
 })
+
+// LCA tournament email has its sender since change C. The cases written for a list with no sender take it away here,
+// through the module's own object changed in place, so change A's guard stays covered.
+const senders = vi.hoisted(() => ({ list: {} as Record<string, unknown>, real: undefined as unknown }))
+vi.mock('../../domain/mail/addresses', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../domain/mail/addresses')>()
+  senders.list = { ...real.LIST_SENDERS }
+  senders.real = real.LIST_SENDERS['lca-tournaments']
+  return { ...real, LIST_SENDERS: senders.list }
+})
+function setSender(on: boolean) {
+  if (on) senders.list['lca-tournaments'] = senders.real
+  else delete senders.list['lca-tournaments']
+}
 
 type Row = Record<string, unknown>
 type Handler = Parameters<typeof invoke>[0]
@@ -205,6 +226,7 @@ function everyMethod(letter: { id: string; version: number }): Array<[string, Ha
 beforeEach(async () => {
   resetHarness()
   Object.assign(flags, { tournamentsOn: false, pageOn: true, sendOn: true, listsOn: true, laterOn: true, sender: 'ses', plan: 'paid', complaintStops: true })
+  setSender(true)
   for (const table of MAIL_TABLES) await env.DB.prepare(`DELETE FROM ${table}`).run()
   await env.DB.prepare(`DELETE FROM newsletter_issues`).run()
   await env.DB.prepare(`DELETE FROM board_seat_assignments`).run()
@@ -295,13 +317,13 @@ describe('(c) the switch on: each kind its own letters', () => {
     flags.tournamentsOn = true
   })
 
-  it('the summary names the tournament list and its own counts, with no sender yet', async () => {
+  it('the summary names the tournament list, its From line since change C, and its own counts', async () => {
     const { admin } = await people()
     const res = await invoke(newsletterGet, { as: admin, path: at(NEWSLETTER, 'tournament') })
     expect(res.status).toBe(200)
     const body = await res.json<{ list: { id: string; name: string }; from: string; summary: { recent: unknown[]; willGet: number } }>()
     expect(body.list).toEqual({ id: TOURNAMENTS_LIST_ID, name: 'LCA tournament email' })
-    expect(body.from).toBe('')
+    expect(body.from).toBe('LCA Tournaments <tournaments@news.louisianachess.org>')
     expect(body.summary.recent).toEqual([])
     expect(body.summary.willGet).toBe((await newsletterCounts(env.DB)).willGet)
   })
@@ -435,9 +457,10 @@ describe('(d) the audience and the outs', () => {
   })
 })
 
-describe('(e) the sender guard: no sender for LCA tournament email yet', () => {
+describe('(e) the sender guard: a list with no sender written', () => {
   beforeEach(() => {
     flags.tournamentsOn = true
+    setSender(false)
   })
 
   it('the tab\'s send, both tests, Send now and a time given are refused in words, nothing sent and nothing written', async () => {
@@ -485,6 +508,7 @@ describe('(f) the worker: a phase for each list whose switch is on', () => {
 
   it('the switch on: a due announcement with no sender waits in words under its own job, the version kept, nothing sent', async () => {
     flags.tournamentsOn = true
+    setSender(false)
     const { admin } = await people()
     const tour = await dueLetter(admin, 'tournament')
     await fiveMinuteRun()
@@ -502,8 +526,9 @@ describe('(f) the worker: a phase for each list whose switch is on', () => {
     expect(await campaigns()).toEqual([])
   })
 
-  it('both lists due: the newsletter starts and the announcement waits, each under its own job', async () => {
+  it('both lists due, no sender for the announcement: the newsletter starts and the announcement waits, each under its own job', async () => {
     flags.tournamentsOn = true
+    setSender(false)
     const { admin } = await people()
     const news = await dueLetter(admin, 'newsletter')
     await dueLetter(admin, 'tournament')
@@ -515,6 +540,7 @@ describe('(f) the worker: a phase for each list whose switch is on', () => {
 
   it('an announcement that waited for want of a sender, held at the give-up time, says so, to exactly the newsletter\'s senders, with its list in the activity row', async () => {
     flags.tournamentsOn = true
+    setSender(false)
     const { admin } = await people()
     const tour = await dueLetter(admin, 'tournament')
     await fiveMinuteRun()
@@ -542,6 +568,7 @@ describe('(f) the worker: a phase for each list whose switch is on', () => {
 
   it('the page reads a letter past the give-up time in the worker\'s own words, before the worker has run: the cause for a list with no sender, the newsletter\'s as before', async () => {
     flags.tournamentsOn = true
+    setSender(false)
     const { admin } = await people()
     const late = GIVE_UP_HOURS * 60 + 1
     await dueLetter(admin, 'tournament', late)
@@ -569,6 +596,8 @@ describe('(f) the worker: a phase for each list whose switch is on', () => {
 
   it('one list\'s failure never stops the other\'s run, either way round', async () => {
     flags.tournamentsOn = true
+    // With no sender for the announcement, so its run's own outcome, waiting, is known.
+    setSender(false)
     const { admin } = await people()
     for (const [failing, other] of [[NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID], [TOURNAMENTS_LIST_ID, NEWSLETTER_LIST_ID]]) {
       for (const table of MAIL_TABLES) await env.DB.prepare(`DELETE FROM ${table}`).run()
@@ -717,5 +746,63 @@ describe('(g) the email choices page', () => {
 
   it('maps the tournament kind to the list the page shows', () => {
     expect(LETTER_KIND_LISTS.tournament).toBe(TOURNAMENTS_LIST_ID)
+  })
+})
+
+describe('(i) LCA tournament email as it now is, with its sender (change C)', () => {
+  beforeEach(() => {
+    flags.tournamentsOn = true
+  })
+
+  it('the tab\'s send and a test to a typed address refuse the tournament kind in words, nothing sent and nothing written', async () => {
+    const { admin } = await people()
+    const before = await mailTables()
+    const asks: Array<[string, Handler, string, unknown]> = [
+      ['the tab\'s send', newsletterPost, NEWSLETTER, { subject: SUBJECT, bodyHtml: ANNOUNCEMENT }],
+      ['a test to a typed address', testPost, `${NEWSLETTER}/test`, { to: address('test'), subject: SUBJECT, bodyHtml: ANNOUNCEMENT }],
+    ]
+    for (const [name, handler, path, body] of asks) {
+      const res = await invoke(handler, { method: 'POST', as: admin, path: at(path, 'tournament'), body })
+      expect(res.status, name).toBe(409)
+      expect(await res.json(), name).toEqual({ error: TOURNAMENT_FROM_PAGE_WORDS })
+    }
+    expect(await mailTables()).toEqual(before)
+    expect(emailOutbox).toEqual([])
+  })
+
+  it('a test, Send now and a time given refuse an announcement with no event, nothing sent and nothing written', async () => {
+    const { admin } = await people()
+    const tour = await savedLetter(admin, 'tournament')
+    const issue = { issueId: tour.id, version: tour.version }
+    const before = await mailTables()
+    const asks: Array<[string, Handler, string, unknown, string]> = [
+      ['a test of the letter', testPost, `${NEWSLETTER}/test`, issue, TEST_NO_EVENT_WORDS],
+      ['Send now', sendPost, `${NEWSLETTER}/issue/send`, issue, announcementRefusalWords('noEvent', 'send')],
+      ['a time given', schedulePost, `${NEWSLETTER}/issue/schedule`, { ...issue, day: DAY, time: '09:00' }, announcementRefusalWords('noEvent', 'schedule')],
+    ]
+    for (const [name, handler, path, body, words] of asks) {
+      const res = await invoke(handler, { method: 'POST', as: admin, path: at(path, 'tournament'), body })
+      expect(res.status, name).toBe(409)
+      expect(await res.json(), name).toEqual({ error: words })
+    }
+    expect(await mailTables()).toEqual(before)
+    expect(emailOutbox).toEqual([])
+  })
+
+  it('the newsletter\'s tab, tests and sends are as before', async () => {
+    const { admin } = await people()
+    const tab = await invoke(newsletterPost, { method: 'POST', as: admin, path: NEWSLETTER, body: { subject: SUBJECT, bodyHtml: LETTER } })
+    expect(tab.status).toBe(201)
+    const typed = await invoke(testPost, { method: 'POST', as: admin, path: `${NEWSLETTER}/test`, body: { to: address('test'), subject: SUBJECT, bodyHtml: LETTER } })
+    expect(typed.status).toBe(200)
+  })
+
+  it('a due announcement with no event is held as a draft in its own words, not left waiting', async () => {
+    const { admin } = await people()
+    const tour = await dueLetter(admin, 'tournament')
+    const report = await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)
+    expect(report.letter).toMatchObject({ kind: 'held', cause: 'noEvent' })
+    expect((await rowOf(tour.id)).held_reason).toBe(ANNOUNCEMENT_HELD_WORDS.noEvent)
+    expect(await campaigns()).toEqual([])
   })
 })

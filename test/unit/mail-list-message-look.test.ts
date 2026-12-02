@@ -6,9 +6,11 @@
 // footer, byte for byte, and a send made from the newsletter's own page in
 // the navy look, as renderNewsletter draws it. lookOf reads the look from a
 // campaign's filter_json: none for every send made before the page could
-// send, the navy look with its month and preview line, and 'unknown' for a
-// look this deployment cannot draw, so the run sends nothing rather than the
-// wrong email. No request leaves this file. Every word here is made up.
+// send, the navy look with its month and preview line, tagged 'navy' since
+// WS16 part 3, change C added the tournament look
+// (test/unit/mail-tournament-look.test.ts), and 'unknown' for a look this
+// deployment cannot draw, so the run sends nothing rather than the wrong
+// email. No request leaves this file. Every word here is made up.
 import { describe, expect, it } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { renderNewsletter } from '../../domain/mail/newsletterLayout'
@@ -31,7 +33,7 @@ describe('listMessage', () => {
 
   it('draws a send with the navy look as renderNewsletter does, byte for byte, with the same sender and headers', async () => {
     const parts = await listMailParts(ENV, { contactId: CONTACT, listId: NEWSLETTER_LIST_ID })
-    const look = { month: 'December 2026', preheader: 'Sample preview line' }
+    const look = { look: 'navy' as const, month: 'December 2026', preheader: 'Sample preview line' }
     const plain = await listMessage(ENV, { listId: NEWSLETTER_LIST_ID, contactId: CONTACT, subject: SUBJECT, bodyHtml: BODY })
     const message = await listMessage(ENV, { listId: NEWSLETTER_LIST_ID, contactId: CONTACT, subject: SUBJECT, bodyHtml: BODY, look })
     expect(message.html).toBe(renderNewsletter({ siteUrl: SITE, month: look.month, subject: SUBJECT, preheader: look.preheader, bodyHtml: BODY, footerHtml: parts.footerHtml }))
@@ -43,7 +45,7 @@ describe('lookOf', () => {
   it('reads no look from a send made without one, the navy look with its month and preview line, and anything else as unknown', () => {
     expect(lookOf(null)).toBeNull()
     expect(lookOf(JSON.stringify({ list: NEWSLETTER_LIST_ID, linkCheck: 'abcd' }))).toBeNull()
-    expect(lookOf(JSON.stringify({ list: NEWSLETTER_LIST_ID, look: 'navy', month: 'December 2026', preheader: '' }))).toEqual({ month: 'December 2026', preheader: '' })
+    expect(lookOf(JSON.stringify({ list: NEWSLETTER_LIST_ID, look: 'navy', month: 'December 2026', preheader: '' }))).toEqual({ look: 'navy', month: 'December 2026', preheader: '' })
     expect(lookOf(JSON.stringify({ look: 'x' }))).toBe('unknown')
     expect(lookOf(JSON.stringify({ look: 'navy', preheader: 'Sample preview line' }))).toBe('unknown')
     expect(lookOf('not json {')).toBeNull()

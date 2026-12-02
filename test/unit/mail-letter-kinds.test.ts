@@ -72,9 +72,10 @@ describe('the sender guard', () => {
     expect(listHasSender(TOURNAMENTS_LIST_ID)).toBe(LIST_SENDERS[TOURNAMENTS_LIST_ID] !== undefined)
   })
 
-  it('finds no sender for LCA tournament email until its sender is written (change C)', () => {
-    expect(LIST_SENDERS[TOURNAMENTS_LIST_ID]).toBeUndefined()
-    expect(listHasSender(TOURNAMENTS_LIST_ID)).toBe(false)
+  it('finds LCA tournament email\'s sender since change C wrote it, and still none for a list with none written', () => {
+    expect(LIST_SENDERS[TOURNAMENTS_LIST_ID]).toEqual({ from: 'tournaments@news.louisianachess.org', name: 'LCA Tournaments' })
+    expect(listHasSender(TOURNAMENTS_LIST_ID)).toBe(true)
+    expect(listHasSender('lca-sample-list')).toBe(false)
   })
 })
 

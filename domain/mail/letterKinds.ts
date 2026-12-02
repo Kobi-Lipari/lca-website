@@ -44,11 +44,18 @@ export function parseLetterKind(values: readonly string[]): LetterKind | null {
 
 /**
  * Whether a list has a sender written in LIST_SENDERS. A list with none sends nothing: no test, no send, no time given,
- * and the worker's later phase waits. LCA tournament email has none until its sender is written (change C).
+ * and the worker's later phase waits. Both kinds' lists have one since change C wrote LCA tournament email's; the guard
+ * stays for any list added later.
  */
 export function listHasSender(listId: string): boolean {
   return LIST_SENDERS[listId] !== undefined
 }
+
+/**
+ * The 409 for a tournament announcement asked of Group email's tab or of a test to a typed address (change C): an
+ * announcement is drawn in its own look from its event's facts, which only the Newsletter page's letter carries.
+ */
+export const TOURNAMENT_FROM_PAGE_WORDS = 'Not sent: tournament announcements are sent from the Newsletter page, started from an event.'
 
 /** The 400 for a ?kind= that names no kind. */
 export const UNKNOWN_KIND_WORDS = 'Unknown kind of letter. Use newsletter or tournament.'

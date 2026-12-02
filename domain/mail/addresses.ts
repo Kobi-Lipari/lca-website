@@ -10,10 +10,11 @@
 //
 // The FROM_EMAIL and REPLY_TO_EMAIL bindings still override the event
 // sender and the reply-to, as before. Each LCA list's From address and
-// display name is here too, in LIST_SENDERS, as K decided the forms once,
-// together, from the address map on Wednesday, November 11, 2026 (D36 and
-// Q44 of the WS16 brief section); the step that first sends on a list
-// writes its entry, so every sender is set in this one file.
+// display name is here too, in LIST_SENDERS, in the forms decided once,
+// together, from the address map on Wednesday, November 11, 2026 (decisions
+// 36 and 37, and Q44 of the WS16 brief section); the change that first
+// sends on a list writes its entry, so every sender is set in this one
+// file.
 // test/unit/mail-seam-bytes.test.ts holds the bytes of today's requests as
 // literal strings, so a change here that moved event mail's bytes turns it
 // red.
@@ -36,12 +37,14 @@ export interface ListSender {
 
 /**
  * Each LCA list's sender, keyed by the list's id as domain/mail/lists.ts names it (written out here, since this file
- * imports nothing). The newsletter's is the form K decided on Wednesday, November 11, 2026 (decision 37 of the WS16
- * plan): Louisiana Chess Association <newsletter@news.louisianachess.org>. Replies to list mail go where Group email's
- * replies go, REPLY_TO_EMAIL or DEFAULT_REPLY_TO above, while where replies go is still K's to decide (the address
- * map's choice 6). LCA tournament email's sender, decided by K the same day, is written here by WS16 step 11, the
- * step that first sends on that list.
+ * imports nothing), in the forms decisions 36 and 37 set on Wednesday, November 11, 2026. The newsletter's:
+ * Louisiana Chess Association <newsletter@news.louisianachess.org>. LCA tournament email's, written by WS16 part 3,
+ * change C, the change that first draws an email on that list (the address map's choice 2): LCA Tournaments
+ * <tournaments@news.louisianachess.org>. Replies to list mail go where Group email's replies go, REPLY_TO_EMAIL or
+ * DEFAULT_REPLY_TO above: for club tournament announcements, LCA's mailbox until clubs have addresses (decision 79,
+ * 4.2 a).
  */
 export const LIST_SENDERS: Readonly<Record<string, ListSender | undefined>> = {
   'lca-newsletter': { from: 'newsletter@news.louisianachess.org', name: 'Louisiana Chess Association' },
+  'lca-tournaments': { from: 'tournaments@news.louisianachess.org', name: 'LCA Tournaments' },
 }

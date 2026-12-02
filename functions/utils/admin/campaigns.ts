@@ -17,17 +17,22 @@
 // the run and puts the untried rows back. The sizes are ../mail/plan's, by
 // the hosting plan.
 import { LIST_SENDERS } from '../../../domain/mail/addresses'
+import { isEventFacts, storedFacts, type EventFacts } from '../../../domain/mail/eventFacts'
 import { listFooterWords } from '../../../domain/mail/footer'
+import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { renderNewsletter } from '../../../domain/mail/newsletterLayout'
+import { renderTournament } from '../../../domain/mail/tournamentLayout'
 import { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../email'
 import { renderEmail } from '../emailLayout'
 import { listMailParts } from '../mail/footer'
 import { GATE_UNREAD_LOG, GateUnread, openGate, openLoopGate, type MailGate } from '../mail/gate'
+import { letterEvent } from '../mail/eventFacts'
 import { linkKeyCheck, MailLinkKeyMissing } from '../mail/links'
 import { classifyOnce, classifyToday, configFault, type OutcomeKind } from '../mail/outcome'
 import { sizes } from '../mail/plan'
 import { engineRulesOn } from '../mail/rules'
 import { deliver, GATE_UNREAD_WORDS, type MailHeader, type OutgoingMail, type SendResult } from '../mail/send'
+import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 
 /**
@@ -511,6 +516,18 @@ export function typedAddresses(raw: readonly string[] | undefined): { extras: st
 export const LOOK_UNKNOWN_WORDS = "Not sent yet: this deployment cannot draw this email's look."
 
 /**
+ * On the next row of any campaign on LCA tournament email while MAIL_TOURNAMENTS_ON is off (WS16 part 3, change C): it
+ * stays pending, and goes once the switch is on.
+ */
+export const TOURNAMENTS_OFF_WORDS = 'Not sent yet: LCA tournament email is not switched on.'
+
+/** On the next row of a campaign on LCA tournament email in any look but the tournament announcement's (change C). */
+export const TOURNAMENT_LIST_LOOK_WORDS = 'Not sent: LCA tournament email sends only announcements started from an event.'
+
+/** On the next row of a campaign in the tournament announcement's look on any other list (change C). */
+export const TOURNAMENT_LOOK_ELSEWHERE_WORDS = 'Not sent: a tournament announcement goes on LCA tournament email alone.'
+
+/**
  * The words a failure is recorded with under the rules. An answer that reached no service carries the seam's own words
  * (a refusal's, list mail held back while Resend sends or while the gate cannot be read, a call the runtime would not
  * make, a message for Amazon SES on a deployment without its keys); a request with no answer, NO_CLEAR_ANSWER_WORDS;
@@ -542,7 +559,9 @@ export interface ListMessage {
 /**
  * One person's email on an LCA list: the list's sender, the page with the person's footer, and the two one-click
  * headers (listMailParts in ../mail/footer), which sign the person's two links. Throws MailLinkKeyMissing without the
- * link key, and an Error for a list with no sender or no footer words, or a contact no link can name.
+ * link key, and an Error for a list with no sender or no footer words, or a contact no link can name. The page is
+ * drawn in the look given: the navy newsletter's, the tournament announcement's (change C), or with none, Group
+ * email's as it always was.
  */
 export async function listMessage(
   env: CampaignEnv,
@@ -552,38 +571,92 @@ export async function listMessage(
   if (!sender) throw new Error('No sender is written for this list.')
   const parts = await listMailParts(env, { contactId: args.contactId, listId: args.listId })
   const look = args.look
+  const siteUrl = resolveSiteUrl(env)
+  const base = { subject: args.subject, preheader: look?.preheader, bodyHtml: args.bodyHtml, footerHtml: parts.footerHtml }
   return {
     from: sender.from,
     fromName: sender.name,
     replyTo: env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO,
     headers: parts.headers,
-    html: look
-      ? renderNewsletter({ siteUrl: resolveSiteUrl(env), month: look.month, subject: args.subject, preheader: look.preheader, bodyHtml: args.bodyHtml, footerHtml: parts.footerHtml })
-      : wrapBrandedEmail(env, args.subject, args.bodyHtml, parts.footerHtml),
+    html:
+      look?.look === 'tournament'
+        ? renderTournament({ siteUrl, ...base, clubName: look.clubName, facts: look.facts })
+        : look?.look === 'navy'
+          ? renderNewsletter({ siteUrl, month: look.month, ...base })
+          : wrapBrandedEmail(env, args.subject, args.bodyHtml, parts.footerHtml),
   }
 }
 
 /** The look a list send made from the newsletter's own page is drawn in: the navy newsletter, its month and preview line. */
-export interface ListLook {
+export interface NavyLook {
+  look: 'navy'
   month: string
   preheader: string
 }
 
 /**
+ * A club tournament announcement's look (change C): its preview line, the club's name as the mark read it from clubs
+ * (none for one of LCA's own events), and the event's facts as the mark froze them.
+ */
+export interface TournamentLook {
+  look: 'tournament'
+  preheader: string
+  clubName: string | null
+  facts: EventFacts
+}
+
+/** The looks a list send can be drawn in, each tagged with its name. */
+export type ListLook = NavyLook | TournamentLook
+
+/**
+ * The tournament look from its three parts, or null when they cannot be drawn: the preview line is text; the club is a
+ * name or none; the facts pass isEventFacts; and the club is none exactly when the facts name no club, so an
+ * announcement for a club is never drawn as LCA's, nor the other way.
+ */
+export function tournamentLook(preheader: unknown, club: unknown, event: unknown): TournamentLook | null {
+  if (typeof preheader !== 'string' || (club !== null && typeof club !== 'string') || !isEventFacts(event)) return null
+  if ((club === null) !== (event.clubId === null)) return null
+  return { look: 'tournament', preheader, clubName: club, facts: event }
+}
+
+/**
  * The look a list campaign was made in (filter_json's look): null when it names none, as for every send made from
- * Group email; the navy look with its month and preview line; or 'unknown' for a look this deployment cannot draw,
- * which listFault stops before anything is sent. A filter that does not parse names no look.
+ * Group email; the navy look with its month and preview line; the tournament look with its preview line, club and
+ * facts (change C); or 'unknown' for anything else with a look, a tournament look whose parts tournamentLook refuses
+ * among it, which listFault stops before anything is sent. A filter that does not parse names no look.
  */
 export function lookOf(filterJson: string | null): ListLook | null | 'unknown' {
-  let filter: { look?: unknown; month?: unknown; preheader?: unknown } | null
+  let filter: { look?: unknown; month?: unknown; preheader?: unknown; club?: unknown; event?: unknown } | null
   try {
     filter = JSON.parse(filterJson ?? 'null') as typeof filter
   } catch {
     return null
   }
   if (filter === null || typeof filter !== 'object' || !('look' in filter)) return null
-  if (filter.look === 'navy' && typeof filter.month === 'string' && typeof filter.preheader === 'string') return { month: filter.month, preheader: filter.preheader }
+  if (filter.look === 'navy' && typeof filter.month === 'string' && typeof filter.preheader === 'string') return { look: 'navy', month: filter.month, preheader: filter.preheader }
+  if (filter.look === 'tournament' && 'club' in filter) return tournamentLook(filter.preheader, filter.club, filter.event) ?? 'unknown'
   return 'unknown'
+}
+
+/**
+ * The look a list's open letter is drawn in before it is marked, for the page's test and both size checks (send now
+ * and the scheduled-jobs worker), so the size checked is the size sent: the navy look for any list but LCA tournament
+ * email; for it, the tournament look from the letter's stored facts and its club's name read now from clubs by the
+ * letter's club_id, the lookup the mark makes, never the facts' own copy of the name. A fault when it cannot be drawn:
+ * no event, no stored facts or none tournamentLook takes ('noEvent'), or a club the facts name and the letter no
+ * longer has ('clubGone').
+ */
+export async function letterLook(
+  db: D1Database,
+  listId: string,
+  letter: { id: string; monthLabel: string; preheader: string },
+): Promise<{ look: ListLook } | { fault: 'noEvent' | 'clubGone' }> {
+  if (listId !== TOURNAMENTS_LIST_ID) return { look: { look: 'navy', month: letter.monthLabel, preheader: letter.preheader } }
+  const row = await letterEvent(db, listId, letter.id)
+  const stored = storedFacts(row?.event_json)
+  if (!row || !isEventFacts(stored)) return { fault: 'noEvent' }
+  const look = tournamentLook(letter.preheader, row.club_name, stored)
+  return look ? { look } : { fault: 'clubGone' }
 }
 
 /** The link key's check a list campaign was made with (filter_json's linkCheck), or null when it holds none. */
@@ -597,21 +670,32 @@ function linkCheckOf(filterJson: string | null): string | null {
 }
 
 /**
- * Why this deployment cannot send a list campaign, in the words its history shows, or null when it can: the list needs
- * its sender and its footer words here, and this deployment's link key, or the key before it while the key is being
- * changed, must be the one the campaign was made with. A worker whose only key was typed differently from the site's
- * sends nothing. The match on the key before is safe only when a key change sets the site's two keys first and the
- * worker's after: every link is signed under this deployment's MAIL_LINK_SECRET (listMailParts in ../mail/footer),
- * never under the key before, so the site must already read that key. A worker given the new key first, or a new key
- * typed differently beside the right key before, would sign links that do not open for a campaign made under the old
- * key.
+ * Why this deployment cannot send a list campaign, in the words its history shows, or null when it can. First, since
+ * change C, the switch: any campaign on LCA tournament email while MAIL_TOURNAMENTS_ON is off, however it reached the
+ * table, stays pending. Then, whatever the switch, the list and the look must match: LCA tournament email sends only
+ * the tournament look, and the tournament look goes on no other list, so neither Group email nor a test can send a
+ * plain email on that list. Then the list needs its sender and its footer words here, and this deployment's link key,
+ * or the key before it while the key is being changed, must be the one the campaign was made with. A worker whose only
+ * key was typed differently from the site's sends nothing. The match on the key before is safe only when a key change
+ * sets the site's two keys first and the worker's after: every link is signed under this deployment's MAIL_LINK_SECRET
+ * (listMailParts in ../mail/footer), never under the key before, so the site must already read that key. A worker given
+ * the new key first, or a new key typed differently beside the right key before, would sign links that do not open for
+ * a campaign made under the old key. Last, a look this deployment cannot draw.
  */
 async function listFault(env: CampaignEnv, listId: string, filterJson: string | null): Promise<string | null> {
+  const onTournaments = listId === TOURNAMENTS_LIST_ID
+  if (onTournaments && !MAIL_TOURNAMENTS_ON) return TOURNAMENTS_OFF_WORDS
+  const look = lookOf(filterJson)
+  if (look !== 'unknown') {
+    const tournament = look?.look === 'tournament'
+    if (onTournaments && !tournament) return TOURNAMENT_LIST_LOOK_WORDS
+    if (!onTournaments && tournament) return TOURNAMENT_LOOK_ELSEWHERE_WORDS
+  }
   if (!LIST_SENDERS[listId] || !listFooterWords(listId)) return NO_LIST_SENDER_WORDS
   const key = await linkKeyFault(env, linkCheckOf(filterJson))
   if (key === 'missing') return MAIL_KEY_MISSING_WORDS
   if (key === 'differs') return LINK_KEY_DIFFERS_WORDS
-  return lookOf(filterJson) === 'unknown' ? LOOK_UNKNOWN_WORDS : null
+  return look === 'unknown' ? LOOK_UNKNOWN_WORDS : null
 }
 
 /**
@@ -637,22 +721,13 @@ const MEASURE_CONTACT = '0'.repeat(32)
 
 /**
  * The size in UTF-8 bytes of a letter from the newsletter's own page as one person's email, drawn as listMessage draws
- * it for the send, in the navy look with a footer signed for a stand-in contact; no contact is written. The page's Send
+ * it for the send, in the look given (letterLook: the navy look, or since change C the tournament look for an
+ * announcement), with a footer signed for a stand-in contact; no contact is written. The page's Send
  * (functions/api/admin/mail/newsletter/issue/send.ts) and the scheduled-jobs worker both hold it to EMAIL_MAX_BYTES, so
  * the two cannot drift. Throws MailLinkKeyMissing without the link key.
  */
-export async function letterEmailBytes(
-  env: CampaignEnv,
-  listId: string,
-  letter: { subject: string; bodyHtml: string; monthLabel: string; preheader: string },
-): Promise<number> {
-  const message = await listMessage(env, {
-    listId,
-    contactId: MEASURE_CONTACT,
-    subject: letter.subject,
-    bodyHtml: letter.bodyHtml,
-    look: { month: letter.monthLabel, preheader: letter.preheader },
-  })
+export async function letterEmailBytes(env: CampaignEnv, listId: string, letter: { subject: string; bodyHtml: string }, look: ListLook): Promise<number> {
+  const message = await listMessage(env, { listId, contactId: MEASURE_CONTACT, subject: letter.subject, bodyHtml: letter.bodyHtml, look })
   return new TextEncoder().encode(message.html).byteLength
 }
 

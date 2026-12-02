@@ -34,7 +34,7 @@ import { onRequestGet as newsletterGet } from '../../functions/api/admin/mail/ne
 import { onRequestPost as stopPost } from '../../functions/api/admin/mail/newsletter/stop'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
 import {
-  LINK_KEY_DIFFERS_WORDS, NO_CLEAR_ANSWER_WORDS, NO_LINK_WORDS, NO_LIST_SENDER_WORDS, processCampaign, sweepPendingCampaigns, WRITTEN_OFF_WORDS,
+  LINK_KEY_DIFFERS_WORDS, NO_CLEAR_ANSWER_WORDS, NO_LINK_WORDS, NO_LIST_SENDER_WORDS, processCampaign, sweepPendingCampaigns, TOURNAMENTS_OFF_WORDS, WRITTEN_OFF_WORDS,
 } from '../../functions/utils/admin/campaigns'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
 import { createListCampaign, newsletterSummary } from '../../functions/utils/mail/lists'
@@ -448,13 +448,15 @@ describe('a list campaign a deployment cannot send as it stands', () => {
   }
 
   it('waits, claiming nothing, for a list whose sender or footer words this deployment does not hold, and sends nothing', async () => {
+    // LCA tournament email has its sender since WS16 part 3, change C; a list with none, and the tournament list while
+    // MAIL_TOURNAMENTS_ON is off (as it ships), each wait in their own words.
     const filterJson = JSON.stringify({ list: TOURNAMENTS_LIST_ID, linkCheck: await linkKeyCheck(key()) })
-    for (const listId of [TOURNAMENTS_LIST_ID, 'club-sample-list']) {
+    for (const [listId, words] of [['club-sample-list', NO_LIST_SENDER_WORDS], [TOURNAMENTS_LIST_ID, TOURNAMENTS_OFF_WORDS]]) {
       const id = await stageCampaign({ listId, filterJson, recipients: [await rowFor('nosender'), await rowFor('nosender')] })
       expect(await processCampaign(bindings, id)).toEqual({ sent: 0, failed: 0, remaining: 2, done: false })
       const rows = await rowsOf(id)
       expect(rows.map((r) => [r.status, r.claimed_at, r.sending_at, r.attempts])).toEqual([['pending', null, null, 0], ['pending', null, null, 0]])
-      expect(rows[0].error).toBe(NO_LIST_SENDER_WORDS)
+      expect(rows[0].error, listId).toBe(words)
       expect(await campaignOf(id)).toMatchObject({ status: 'sending' })
     }
     expect(emailOutbox).toEqual([])
