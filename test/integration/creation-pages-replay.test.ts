@@ -200,15 +200,13 @@ describe('the president\'s Admin › Tournaments, replayed', () => {
     expect(pool.status).toBe(200)
   })
 
-  it('role safety: an officer and an observer with no seat, a plain member and a signed-out visitor are refused the wizard\'s create, and nothing is written', async () => {
+  it('role safety: an officer with no seat, a plain member and a signed-out visitor are refused the wizard\'s create, and nothing is written', async () => {
+    // An Observer with no seat creates as a standing director (decision 18), in observer-creates.test.ts.
     const officer = await seedMember({ role: 'lca_officer' })
-    const observer = await seedMember({ role: 'lca_observer' })
     const plain = await seedMember()
-    for (const as of [officer, observer]) {
-      expect(await grantOf(as)).toEqual({ status: 200, body: { grant: 'none', canCreate: false, canChargeFees: false, clubId: null } })
-    }
+    expect(await grantOf(officer)).toEqual({ status: 200, body: { grant: 'none', canCreate: false, canChargeFees: false, clubId: null } })
     const before = await tournamentCount()
-    for (const [who, as, status] of [['an officer', officer, 403], ['an observer', observer, 403], ['a plain member', plain, 403], ['a signed-out visitor', undefined, 401]] as const) {
+    for (const [who, as, status] of [['an officer', officer, 403], ['a plain member', plain, 403], ['a signed-out visitor', undefined, 401]] as const) {
       const res = await create(as, `Refused Open ${++seq}`)
       expect(res.status, who).toBe(status)
       expect(Object.keys(res.body), who).toEqual(['error'])

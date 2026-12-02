@@ -192,14 +192,13 @@ describe('tournament creation with CREATION_ROLES_ON set (criterion 12, D20)', (
     }
   })
 
-  it('a plain member, an officer and an observer who hold no seat, an auditor and a one-event director of another event are refused, and nothing is written', async () => {
+  it('a plain member, an officer who holds no seat, an auditor and a one-event director of another event are refused, and nothing is written', async () => {
     const elsewhere = await seedTournament({ isVisible: false })
     const oneEvent = await seedMember()
     await seedTournamentDirector(elsewhere, oneEvent)
     const people = [
       ['a plain member', await seedMember()],
       ['an officer who holds no seat', await seedMember({ role: 'lca_officer' })],
-      ['an observer who holds no seat', await seedMember({ role: 'lca_observer' })],
       ['an auditor', await seedMember({ role: 'lca_auditor' })],
       ['a one-event director of another event', oneEvent],
     ] as const

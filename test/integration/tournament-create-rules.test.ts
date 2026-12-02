@@ -108,7 +108,8 @@ interface Outcome {
 /**
  * What the table says for one request, written out on its own. The grant is
  * the brief's order: an LCA admin first; with the constant set, the seat,
- * whatever the role, then the tournament_director role; then a club rep with
+ * whatever the role, then the tournament_director role and, by decision 18,
+ * the lca_observer role; then a club rep with
  * a club; else none. A club rep keeps its own club's path whatever its grant
  * (Q2); the president and a standing director create LCA-run events only,
  * each as its first director (D20, Q37); an LCA admin creates for any club or
@@ -117,7 +118,7 @@ interface Outcome {
 function expected(role: string, hasClub: boolean, seat: boolean, choice: Choice, rolesOn: boolean): Outcome {
   const grant = role === 'lca_admin' ? 'admin'
     : rolesOn && seat ? 'president'
-      : rolesOn && role === 'tournament_director' ? 'standing_director'
+      : rolesOn && (role === 'tournament_director' || role === 'lca_observer') ? 'standing_director'
         : role === 'club_rep' && hasClub ? 'club_rep'
           : 'none'
   if (role === 'club_rep') {

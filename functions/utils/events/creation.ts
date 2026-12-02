@@ -62,7 +62,7 @@ async function grantOf(db: D1Database, member: GrantMember, rolesOn: boolean, re
   if (member.role === 'lca_admin') return 'admin'
   if (rolesOn) {
     if (await holdsPresidentSeat(db, member.id)) return 'president'
-    if (member.role === 'tournament_director') return 'standing_director'
+    if (member.role === 'tournament_director' || member.role === 'lca_observer') return 'standing_director'
   }
   if (member.role === 'club_rep' && member.club_id) return 'club_rep'
   if ((await regions()).length > 0) return 'regional_rep'
@@ -72,9 +72,12 @@ async function grantOf(db: D1Database, member: GrantMember, rolesOn: boolean, re
 /**
  * The grant the member creates with, in this order: lca_admin gives admin;
  * then, only with rolesOn, the President seat gives president, and the
- * tournament_director role gives standing_director; then club_rep with a
- * club gives club_rep; then, only while REGION_EVENTS_ON is set, an active
- * regional seat that keeps a club gives regional_rep; anyone else, none.
+ * tournament_director role gives standing_director, and so does the
+ * lca_observer role (decision 18: an Observer creates LCA-run events and runs
+ * the ones they create through their director row; an lca_officer does not);
+ * then club_rep with a club gives club_rep; then, only while
+ * REGION_EVENTS_ON is set, an active regional seat that keeps a club gives
+ * regional_rep; anyone else, none.
  * The seat wins over a role because the seat is the grant and members.role
  * is unchanged (D20, D21). A club rep's right on its own club's events is
  * not part of the grant but the person's repClubId (creationPerson), so a
