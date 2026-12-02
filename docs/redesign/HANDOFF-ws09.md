@@ -12,7 +12,7 @@ Rewritten on Tuesday, December 1, 2026, at about 2:40 AM UTC, for a fresh lead w
 
 ## Where it stands
 
-Brought up to date on Wednesday, December 2, 2026, at about 2:30 AM CST.
+Brought up to date on Wednesday, December 2, 2026, at about 1:55 AM CST.
 
 - `main` is `7e1b947` and live (the mail stream's pull request 169 merged after this stream's last). Read the open pull requests afresh before relying on any line here.
 - **Merged and live from this stream:** every step of the staff half (checkpoints S to V, the switches `clubKeepers`, `regionEvents` and `clubEmailHidden` on); the public event page (141); regions as the five regional seats' titles (144); Help as small question marks (146); checkpoint W, the new public club page (154); the question marks' words (151); and, on Tuesday, December 1, 2026, all five that waited: checkpoint X, the public forms (158, `b6f8cb2`, 9:35 AM CST, with migration 0071); checkpoint Y, the clubs directory (159, `ff9ec03`, 12:32 PM CST); the two dashes on today's Clubs page (162, `d1e5795`, 1:50 PM CST); the tests' temporary folders (161, `a475a73`, 6:13 PM CST); and checkpoint Z with step 37 reworked (160, `cea64ad`, Wednesday, December 2, 2026, 12:04 AM CST). Everything new is switched off; each merge was probed on the live site (401, 400, 204).
