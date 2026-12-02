@@ -28,9 +28,12 @@
 //   forms they name;
 // - since checkpoint Y's review: Enter on a circle gives the focus to the
 //   first of its pins; at 320 by 568, Skip to the list and each control
-//   before it take the focus clear of the low sheet; and the pins of two
-//   neighbouring towns stand apart at the whole state's view, so the middle
-//   of each pin's box is that pin's own button.
+//   before it take the focus clear of the low sheet;
+// - since decision 18 (choice 12 of pull request 159): the clubs of two
+//   neighbouring towns, whose pins would touch at the whole state's view,
+//   are one circle on the middle of their points, every club still reached
+//   by a pin or a circle, and Enter on it draws the two pins apart, so the
+//   middle of each pin's box is that pin's own button.
 import type { Page, TestInfo } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 import { SITE, dock, siteFooter } from './chrome'
@@ -484,13 +487,81 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }] a
   })
 }
 
+/** Where the stand-in lays a point across the whole-state view, as percentages, as src/areas/clubs/directoryPins.ts (standInPlace) writes it. */
+function standInPlace(lat: number, lng: number) {
+  const [south, west, north, east] = [29.05, -94.28, 32.92, -89.33]
+  const clamp = (n: number, low: number) => Math.min(96, Math.max(low, n))
+  return { x: clamp(((lng - west) / (east - west)) * 100, 4), y: clamp(((north - lat) / (north - south)) * 100, 14) }
+}
+
+/**
+ * Where a count circle, 34 pixels across, on this point is drawn, by the frame's rules for one mark as
+ * src/areas/clubs/directoryPins.ts (spreadPlaced) writes them: moved into the frame from whichever side it leaves, then,
+ * where its box is under All of Louisiana's room, moved down or across, the shorter move that stays in the frame (down
+ * where they tie).
+ */
+function framedCircle(at: { x: number; y: number }, frame: { width: number; height: number; clear: { right: number; bottom: number } }) {
+  const half = 34 / 2
+  const shiftInto = (lo: number, hi: number, min: number, max: number) => {
+    if (hi - lo > max - min) return Math.round((min + max - lo - hi) / 2)
+    if (lo < min) return Math.ceil(min - lo)
+    if (hi > max) return Math.floor(max - hi)
+    return 0
+  }
+  const [left, right, top, bottom] = [at.x - half, at.x + half, at.y - half, at.y + half]
+  const inside = left >= 0 && right <= frame.width && top >= 0 && bottom <= frame.height && !(left < frame.clear.right && top < frame.clear.bottom)
+  if (inside) return at
+  let dx = shiftInto(left, right, 0, frame.width)
+  let dy = shiftInto(top, bottom, 0, frame.height)
+  if (left + dx < frame.clear.right && top + dy < frame.clear.bottom) {
+    const down = Math.ceil(frame.clear.bottom - (top + dy))
+    const across = Math.ceil(frame.clear.right - (left + dx))
+    const downFits = bottom + dy + down <= frame.height
+    const acrossFits = right + dx + across <= frame.width
+    if (downFits && (!acrossFits || down <= across)) dy += down
+    else if (acrossFits) dx += across
+    else dy += down
+  }
+  return { x: at.x + dx, y: at.y + dy }
+}
+
 test.describe('two neighbouring towns at the whole state\'s view', () => {
   for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
-    test(`at ${size.width}: their pins stand apart, the middle of each pin's box its own button`, async ({ page }, testInfo) => {
+    test(`at ${size.width}: their clubs join into one circle on the middle of their points, whose press draws each pin apart, the middle of each pin's box its own button`, async ({ page }, testInfo) => {
       onlyClubs(testInfo)
       await page.setViewportSize(size)
       await openDirectory(page, true, [...CLUBS, ...NEIGHBOURS])
       await expect(map(page)).toHaveAttribute('data-view', 'state')
+      // Decision 18: the two pins would touch, so they are one circle and neither pin is drawn.
+      const circle = map(page).getByRole('button', { name: '2 clubs close together, show each' })
+      await expect(circle).toHaveCount(1)
+      await expect(map(page).locator('[data-pin="example-pine-club"], [data-pin="example-oak-club"]')).toHaveCount(0)
+      // Every club with a point is reached by a pin or counted in a circle: five of the six made-up clubs and both neighbours.
+      const counted = await map(page).locator('[data-pin], [data-circle]').evaluateAll((els) => els.reduce((sum, el) => sum + (el.hasAttribute('data-circle') ? Number(el.textContent) : 1), 0))
+      expect(counted).toBe(7)
+      // The circle is drawn on the middle of its clubs' points, moved by the frame's rules as one mark is: into the frame,
+      // then from under All of Louisiana.
+      const seen = await page.evaluate(() => {
+        const frame = document.querySelector<HTMLElement>('[data-map="stand-in"]')!
+        const button = frame.querySelector<HTMLElement>('[aria-label="2 clubs close together, show each"]')!
+        const whole = [...frame.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent === 'All of Louisiana')!
+        return {
+          width: frame.clientWidth, height: frame.clientHeight, x: parseFloat(button.style.left), y: parseFloat(button.style.top),
+          clear: { right: whole.offsetLeft + whole.offsetWidth + 2, bottom: whole.offsetTop + whole.offsetHeight + 2 },
+        }
+      })
+      const points = NEIGHBOURS.map((club) => {
+        const at = standInPlace(club.point!.latitude, club.point!.longitude)
+        return { x: 16 + (at.x / 100) * (seen.width - 32), y: 64 + (at.y / 100) * (seen.height - 76) }
+      })
+      const middle = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
+      const expected = framedCircle(middle, seen)
+      expect(Math.hypot(seen.x - expected.x, seen.y - expected.y), `circle at ${seen.x}, ${seen.y}; expected ${expected.x}, ${expected.y}; middle ${middle.x}, ${middle.y}`).toBeLessThanOrEqual(1)
+      // Enter on the circle draws its two pins, the focus on the first in the list's order.
+      await circle.focus()
+      await page.keyboard.press('Enter')
+      await expect(map(page).locator('[data-pin="example-oak-club"]')).toBeFocused()
+      await expect(map(page).locator('[data-circle]')).toHaveCount(1)
       for (const id of ['example-pine-club', 'example-oak-club']) {
         const own = await page.evaluate((pin) => {
           const button = document.querySelector<HTMLElement>(`[data-pin="${pin}"]`)!

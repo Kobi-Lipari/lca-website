@@ -110,7 +110,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the merge of checkpoint S\'s Cl
     expect(ws09.split('\n').filter((l) => l.startsWith('**Status:**'))).toHaveLength(1)
     // Read until the record says checkpoints S and T have merged, when the Status line says so instead.
     if (!ws09.includes('\n### WS09 checkpoint T: checkpoints S and T merged and live\n')) expect(statusLine).toContain('checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for K\'s look at the pictures and K\'s own word;')
-    expect(statusLine).toContain('K\'s second answer, the Clubs page on a narrow phone, are built.')
+    expect(statusLine).toContain('K\'s second answer, the Clubs page on a narrow phone, the map\'s joined circles, are built.') // moved by the map circles (choice 12 of pull request 159)
   })
 
   it('has every part, in order, and names what it brought in, what the merge needed by hand and what ships', () => {

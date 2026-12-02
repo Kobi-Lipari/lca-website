@@ -1,21 +1,25 @@
 // @vitest-environment jsdom
 //
-// The provider's map with marks that would touch (checkpoint Y's review), the
-// directory drawn from made-up clubs in two real neighbouring towns, with the
-// map's script stood in for and its projection held in the test:
-// - pins of two towns a few pixels apart at the whole state's view are drawn
-//   with their boxes apart, none covering another, each on its own side;
-// - a pin and a count circle that would touch are drawn apart too;
-// - as the map zooms and the true places part, each mark is drawn at its own
-//   place again, and the marks that never touched were never moved;
-// - marks spread at the edge of a small map stay inside its frame and from
-//   under All of Louisiana, on the provider's map and on the stand-in.
+// The provider's map with marks that would touch (checkpoint Y's review, and
+// decision 18, choice 12 of pull request 159), the directory drawn from
+// made-up clubs in two real neighbouring towns, with the map's script stood
+// in for and its projection held in the test:
+// - pins of two towns a few pixels apart at the whole state's view join into
+//   one count circle at the middle of their places, named "close together",
+//   which a card of either club lifts;
+// - as the map zooms and the true places part, the circle splits and each
+//   club's pin is drawn at its own place, and zooming out joins it again; the
+//   marks that never touched were never moved;
+// - a joined circle at the edge of a small map is kept inside its frame and
+//   from under All of Louisiana, and pressing it draws its pins apart, inside
+//   the frame, with the focus on the first of them, on the provider's map
+//   and on the stand-in.
 // Every club and name here is made up; the towns are real.
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClubDirectoryItem } from '@/areas/clubs/api'
-import { PIN_BOX, PIN_GAP, STAND_IN_FLAG } from '@/areas/clubs/directoryPins'
+import { CIRCLE_BOX, PIN_BOX, PIN_GAP, STAND_IN_FLAG } from '@/areas/clubs/directoryPins'
 
 const { ClubDirectory } = await import('@/areas/clubs/components/ClubDirectory')
 
@@ -32,6 +36,9 @@ const CLUBS = [
   row('c-bossier', 'Example Chess Club of Bossier City', 'Bossier City', 'North Louisiana', [32.516, -93.73]),
   row('c-laf', 'Example Chess Club of Lafayette', 'Lafayette', 'Lafayette / South Central', [30.22, -92.02]),
 ]
+
+/** The name of the circle the two neighbouring towns' clubs join into. */
+const JOINED = '2 clubs close together, show each'
 
 /** The pixels a degree is worth in the made-up projection, which the test turns up as the made-up map zooms in, and where the point of Shreveport sits. */
 const view = { scale: 100, x: 500, y: 300 }
@@ -77,7 +84,7 @@ afterEach(() => {
 async function drawn() {
   render(<MemoryRouter initialEntries={['/clubs']}><ClubDirectory clubs={CLUBS} /></MemoryRouter>)
   const map = await screen.findByRole('group', { name: 'Map of the clubs' })
-  await screen.findByRole('button', { name: /Example Chess Club of Shreveport/ })
+  await screen.findByRole('button', { name: JOINED })
   return map
 }
 /** The map moves: the projection is read again, as on each zoom and each pan. */
@@ -86,25 +93,45 @@ function moved(scale: number) {
   act(() => overlays.forEach((o) => o.draw()))
 }
 
-const place = (map: HTMLElement, id: string) => {
-  const el = map.querySelector<HTMLElement>(`[data-pin="${id}"]`)!
-  return { x: parseFloat(el.style.left), y: parseFloat(el.style.top) }
-}
+const at = (el: HTMLElement) => ({ x: parseFloat(el.style.left), y: parseFloat(el.style.top) })
+const place = (map: HTMLElement, id: string) => at(map.querySelector<HTMLElement>(`[data-pin="${id}"]`)!)
 const pinBox = (p: { x: number; y: number }) => ({ left: p.x - PIN_BOX.width / 2, right: p.x + PIN_BOX.width / 2, top: p.y - PIN_BOX.height, bottom: p.y })
+const circleBox = (p: { x: number; y: number }) => ({ left: p.x - CIRCLE_BOX.width / 2, right: p.x + CIRCLE_BOX.width / 2, top: p.y - CIRCLE_BOX.height / 2, bottom: p.y + CIRCLE_BOX.height / 2 })
 const room = (a: ReturnType<typeof pinBox>, b: ReturnType<typeof pinBox>) =>
   Math.max(Math.max(a.left, b.left) - Math.min(a.right, b.right), Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom))
 
+/** A phone's frame, 320 by 224, with All of Louisiana measured as a browser draws it: 10 pixels in, 126 wide and 44 tall. */
+function phoneFrame() {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => 320)
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => 224)
+  const own = (value: number, other: number) => function (this: HTMLElement) { return this.textContent === 'All of Louisiana' ? value : other }
+  vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(own(10, 0))
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(own(10, 0))
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(own(126, 0))
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(own(44, 0))
+}
+/** Inside the 320 by 224 frame and from under All of Louisiana. */
+function inPhoneFrame(box: ReturnType<typeof pinBox>, label: string) {
+  expect(box.left, label).toBeGreaterThanOrEqual(0)
+  expect(box.right, label).toBeLessThanOrEqual(320)
+  expect(box.top, label).toBeGreaterThanOrEqual(0)
+  expect(box.bottom, label).toBeLessThanOrEqual(224)
+  expect(box.left >= 10 + 126 + PIN_GAP || box.top >= 10 + 44 + PIN_GAP, label).toBe(true)
+}
+
 describe('marks on the provider\'s map that would touch', () => {
-  it('draws the pins of two neighbouring towns apart, none covering another, each near its own place', async () => {
+  it('joins the pins of two neighbouring towns into one circle at the middle of their places, which a card of either lifts', async () => {
     const map = await drawn()
-    // Shreveport and Bossier City are 2 pixels apart at this scale: their points alone would cover each other.
-    const shreve = place(map, 'c-shreve')
-    const bossier = place(map, 'c-bossier')
-    expect(room(pinBox(shreve), pinBox(bossier))).toBeGreaterThanOrEqual(PIN_GAP)
-    // Neither is moved far from its own place: not more than a pin's own box and the gap.
-    const far = PIN_BOX.height + PIN_GAP
-    expect(Math.hypot(shreve.x - 500, shreve.y - 300)).toBeLessThan(far)
-    expect(Math.hypot(bossier.x - 502, bossier.y - 304)).toBeLessThan(far)
+    // Shreveport (500, 300) and Bossier City (502, 300) are 2 pixels apart at this scale: one circle, no pin of either.
+    const circle = screen.getByRole('button', { name: JOINED })
+    expect(circle.getAttribute('data-circle')).toBe('group:c-bossier')
+    expect(circle.textContent).toBe('2')
+    expect(at(circle)).toEqual({ x: 501, y: 300 })
+    expect(map.querySelectorAll('[data-pin="c-shreve"], [data-pin="c-bossier"]')).toHaveLength(0)
+    // The marks still come in the list's order: the circle where its first club, Bossier City's, comes.
+    expect([...map.querySelectorAll('[data-pin], [data-circle]')].map((el) => el.getAttribute('aria-label'))).toEqual([JOINED, 'Example Chess Club of Lafayette, Lafayette'])
+    act(() => screen.getByRole('link', { name: /Example Chess Club of Shreveport/ }).focus())
+    expect(circle.getAttribute('data-lifted')).toBe('true')
   })
 
   it('leaves a mark that touches none where the map puts it', async () => {
@@ -114,52 +141,43 @@ describe('marks on the provider\'s map that would touch', () => {
     if (el) expect({ x: parseFloat(el.style.left), y: parseFloat(el.style.top) }).toEqual({ x: Math.round((-92.02 + 93.75) * 100 + 500), y: Math.round((32.52 - 30.22) * 100 + 300) })
   })
 
-  it('draws each mark at its own place again once the map has zoomed in and the places have parted', async () => {
+  it('splits the circle as the map zooms in, each pin at its own place, and joins it again as the map zooms out', async () => {
     const map = await drawn()
     moved(5000)
+    expect(screen.queryByRole('button', { name: JOINED })).toBeNull()
     expect(place(map, 'c-shreve')).toEqual({ x: 500, y: 300 })
     expect(place(map, 'c-bossier')).toEqual({ x: 600, y: 320 })
     moved(100)
-    expect(room(pinBox(place(map, 'c-shreve')), pinBox(place(map, 'c-bossier')))).toBeGreaterThanOrEqual(PIN_GAP)
+    expect(at(screen.getByRole('button', { name: JOINED }))).toEqual({ x: 501, y: 300 })
+    expect(map.querySelectorAll('[data-pin="c-shreve"], [data-pin="c-bossier"]')).toHaveLength(0)
   })
 
-  it('keeps the spread of two pins at the top left corner of a small map inside its frame and from under All of Louisiana', async () => {
-    // A phone's map, 320 by 224, with Shreveport's point 8 pixels in from the left and 60 down: a ring round it would
-    // reach past the left edge and up under All of Louisiana.
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => 320)
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => 224)
-    // All of Louisiana measured as a browser draws it: 10 pixels in, 126 wide and 44 tall.
-    const own = (value: number, other: number) => function (this: HTMLElement) { return this.textContent === 'All of Louisiana' ? value : other }
-    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(own(10, 0))
-    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(own(10, 0))
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(own(126, 0))
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(own(44, 0))
+  it('keeps a joined circle at the top left corner of a small map inside its frame and from under All of Louisiana, and opens it into pins apart', async () => {
+    // A phone's map, 320 by 224, with Shreveport's point 8 pixels in from the left and 60 down: a circle on the middle of
+    // the two points, (9, 60), would reach past the left edge and up under All of Louisiana.
+    phoneFrame()
     Object.assign(view, { x: 8, y: 60 })
     const map = await drawn()
+    const circle = screen.getByRole('button', { name: JOINED })
+    inPhoneFrame(circleBox(at(circle)), 'the circle')
+    // Moved no further than the frame's rules move one mark: 8 across to the edge, then 13 down from under All of Louisiana.
+    expect(at(circle)).toEqual({ x: 9 + 8, y: 60 + 13 })
+    fireEvent.click(circle)
     const boxes = ['c-shreve', 'c-bossier'].map((id) => pinBox(place(map, id)))
-    for (const box of boxes) {
-      expect(box.left).toBeGreaterThanOrEqual(0)
-      expect(box.right).toBeLessThanOrEqual(320)
-      expect(box.top).toBeGreaterThanOrEqual(0)
-      expect(box.bottom).toBeLessThanOrEqual(224)
-      expect(box.left >= 10 + 126 + PIN_GAP || box.top >= 10 + 44 + PIN_GAP).toBe(true)
-    }
+    for (const [i, box] of boxes.entries()) inPhoneFrame(box, `pin ${i}`)
     expect(room(boxes[0], boxes[1])).toBeGreaterThanOrEqual(PIN_GAP)
+    // The circle's button is gone, and the focus is on the first of its pins in the list's order.
+    expect(screen.queryByRole('button', { name: JOINED })).toBeNull()
+    expect(document.activeElement?.getAttribute('data-pin')).toBe('c-bossier')
   })
 })
 
 describe('marks on the stand-in at a phone\'s size', () => {
-  it('draws two clubs of the state\'s north west corner apart, inside the sheet and from under All of Louisiana', async () => {
+  it('joins two clubs of the state\'s north west corner into one circle inside the sheet, which opens into pins apart from under All of Louisiana', async () => {
     vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '')
     vi.stubEnv('MODE', 'a11y')
     ;(window as unknown as Record<string, unknown>)[STAND_IN_FLAG] = true
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => 320)
-    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => 224)
-    const own = (value: number, other: number) => function (this: HTMLElement) { return this.textContent === 'All of Louisiana' ? value : other }
-    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(own(10, 0))
-    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(own(10, 0))
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(own(126, 0))
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(own(44, 0))
+    phoneFrame()
     // Two made-up clubs in the far north west, whose points the stand-in lays beside All of Louisiana on a sheet 224 tall.
     const corner = [
       row('c-one', 'Example Corner Club', 'Vivian', 'North Louisiana', [32.87, -93.99]),
@@ -169,14 +187,13 @@ describe('marks on the stand-in at a phone\'s size', () => {
       render(<MemoryRouter initialEntries={['/clubs']}><ClubDirectory clubs={corner} /></MemoryRouter>)
       const map = await screen.findByRole('group', { name: 'Map of the clubs' })
       expect(map.getAttribute('data-map')).toBe('stand-in')
+      const circle = screen.getByRole('button', { name: JOINED })
+      inPhoneFrame(circleBox(at(circle)), 'the circle')
+      fireEvent.click(circle)
       const boxes = ['c-one', 'c-two'].map((id) => pinBox(place(map, id)))
-      for (const box of boxes) {
-        expect(box.left).toBeGreaterThanOrEqual(0)
-        expect(box.right).toBeLessThanOrEqual(320)
-        expect(box.bottom).toBeLessThanOrEqual(224)
-        expect(box.left >= 10 + 126 + PIN_GAP || box.top >= 10 + 44 + PIN_GAP).toBe(true)
-      }
+      for (const [i, box] of boxes.entries()) inPhoneFrame(box, `pin ${i}`)
       expect(room(boxes[0], boxes[1])).toBeGreaterThanOrEqual(PIN_GAP)
+      expect(document.activeElement?.getAttribute('data-pin')).toBe('c-one')
     } finally {
       delete (window as unknown as Record<string, unknown>)[STAND_IN_FLAG]
     }
