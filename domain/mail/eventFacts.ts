@@ -177,12 +177,15 @@ export function storedFacts(json: string | null | undefined): Record<string, unk
   }
 }
 
-/** Whether the live facts differ from the stored copy, on the keys the copy holds; a copy that does not parse differs. */
+/**
+ * Whether the live facts differ from the stored copy, on the keys the copy holds other than the version `v`, so a later
+ * shape holds no letter started under an earlier one; a copy that does not parse differs.
+ */
 export function factsDiffer(storedJson: string | null | undefined, live: EventFacts): boolean {
   const stored = storedFacts(storedJson)
   if (stored === null) return true
   const now = live as unknown as Record<string, unknown>
-  return Object.keys(stored).some((key) => JSON.stringify(stored[key]) !== JSON.stringify(now[key] ?? null))
+  return Object.keys(stored).some((key) => key !== 'v' && JSON.stringify(stored[key]) !== JSON.stringify(now[key] ?? null))
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -238,7 +241,9 @@ export const LCA_EVENT_NO_CLUB_WORDS = "This is one of LCA's own events, so it t
 /** The 409 for an event that already had two announcements (decision 96 (7)). */
 export const EVENT_FULL_WORDS = 'This event has already had two announcements, the most it may have. Nothing was saved.'
 /** The 409 for a fresh copy of the details asked for on a letter with no event. */
-export const NO_EVENT_ON_LETTER_WORDS = 'This letter is not tied to an event. Start a new announcement from its event. Nothing was saved.'
+export const NO_EVENT_ON_LETTER_WORDS = 'This letter is not tied to an event. Start a new announcement and choose its event. Nothing was saved.'
+/** The 409 for a fresh copy of the details asked for on a partner listing's letter whose club was deleted. */
+export const LETTER_CLUB_GONE_WORDS = "This letter's club no longer exists. Start a new announcement from the listing. Nothing was saved."
 /** The flag the page shows (change E) when the live facts differ from the letter's copy. */
 export const FACTS_CHANGED_WORDS = "The event's details have changed since this letter was started."
 

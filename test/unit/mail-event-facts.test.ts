@@ -13,6 +13,8 @@ import { ANNOUNCE_REQUEST_STATUSES } from '../../domain/mail/announceRequests'
 import {
   EVENT_KINDS,
   FACTS_CHANGED_WORDS,
+  LETTER_CLUB_GONE_WORDS,
+  NO_EVENT_ON_LETTER_WORDS,
   centralDate,
   factsDiffer,
   factsJson,
@@ -22,7 +24,14 @@ import {
   type ListingFactsRow,
   type TournamentFactsRow,
 } from '../../domain/mail/eventFacts'
-import { ANNOUNCEMENT_HELD_WORDS, HELD_WORDS, announcementRefusalWords, heldWordsOf } from '../../domain/mail/sendLater'
+import {
+  ANNOUNCEMENT_HELD_WORDS,
+  ANNOUNCEMENT_SCHEDULE_WORDS,
+  ANNOUNCEMENT_SEND_WORDS,
+  HELD_WORDS,
+  announcementRefusalWords,
+  heldWordsOf,
+} from '../../domain/mail/sendLater'
 
 const TOURNAMENT: TournamentFactsRow = {
   id: 'tour-sample',
@@ -151,6 +160,12 @@ describe('differ', () => {
     expect(factsDiffer(older, tournamentFacts({ ...TOURNAMENT, name: 'Sample Summer Open' }))).toBe(true)
   })
 
+  it('never compares the version key, so a later shape holds no letter started under v 1', () => {
+    const live = { ...tournamentFacts(TOURNAMENT), v: 2 } as unknown as ReturnType<typeof tournamentFacts>
+    expect(factsDiffer(stored, live)).toBe(false)
+    expect(factsDiffer(JSON.stringify({ v: 1, name: 'Sample Winter Open' }), live)).toBe(false)
+  })
+
   it('reads a stored copy that does not parse as differing', () => {
     expect(factsDiffer('not json', tournamentFacts(TOURNAMENT))).toBe(true)
     expect(factsDiffer('null', tournamentFacts(TOURNAMENT))).toBe(true)
@@ -192,13 +207,32 @@ describe('the words', () => {
       "Not sent: the event's details have changed since this letter was started. Check the letter, take the new details, and schedule it again.",
     )
     expect(ANNOUNCEMENT_HELD_WORDS.listingGone).toMatch(/start a new announcement/)
+    // What to do next, where nothing can be done.
+    for (const cause of ['eventGone', 'eventPast', 'eventFull'] as const) expect(ANNOUNCEMENT_HELD_WORDS[cause], cause).toMatch(/ Nothing more can be sent for it\.$/)
+    expect(ANNOUNCEMENT_HELD_WORDS.noEvent).toBe('Not sent: it is not tied to an event. Start a new announcement and choose its event.')
   })
 
-  it('says "Not scheduled" for a time refused, and "Not sent" for a send refused, with the same reason', () => {
-    for (const cause of Object.keys(ANNOUNCEMENT_HELD_WORDS) as Array<keyof typeof ANNOUNCEMENT_HELD_WORDS>) {
-      expect(announcementRefusalWords(cause, 'send')).toBe(ANNOUNCEMENT_HELD_WORDS[cause])
-      expect(announcementRefusalWords(cause, 'schedule')).toBe(ANNOUNCEMENT_HELD_WORDS[cause].replace(/^Not sent: /, 'Not scheduled: '))
+  it('gives send now and a time their own words, the same causes, each ending in what to do', () => {
+    const causes = Object.keys(ANNOUNCEMENT_HELD_WORDS)
+    expect(Object.keys(ANNOUNCEMENT_SEND_WORDS)).toEqual(causes)
+    expect(Object.keys(ANNOUNCEMENT_SCHEDULE_WORDS)).toEqual(causes)
+    for (const cause of causes as Array<keyof typeof ANNOUNCEMENT_HELD_WORDS>) {
+      expect(announcementRefusalWords(cause, 'send')).toBe(ANNOUNCEMENT_SEND_WORDS[cause])
+      expect(announcementRefusalWords(cause, 'schedule')).toBe(ANNOUNCEMENT_SCHEDULE_WORDS[cause])
+      expect(ANNOUNCEMENT_SEND_WORDS[cause].startsWith('Not sent: '), cause).toBe(true)
+      expect(ANNOUNCEMENT_SCHEDULE_WORDS[cause].startsWith('Not scheduled: '), cause).toBe(true)
+      for (const words of [ANNOUNCEMENT_SEND_WORDS[cause], ANNOUNCEMENT_SCHEDULE_WORDS[cause]]) expect(words).not.toMatch(/\bwe\b|[\u2013\u2014]/i)
+      // A send now never tells the sender to schedule it.
+      expect(ANNOUNCEMENT_SEND_WORDS[cause], cause).not.toMatch(/schedule/i)
     }
+    expect(ANNOUNCEMENT_SEND_WORDS.eventHidden).toBe('Not sent: its event is hidden on the site. Send it once the event shows.')
+    expect(ANNOUNCEMENT_SEND_WORDS.eventPast).toBe('Not sent: its event is already over.')
+    expect(ANNOUNCEMENT_SEND_WORDS.noEvent).toBe('Not sent: it is not tied to an event. Start a new announcement and choose its event.')
+  })
+
+  it("words a letter with no event, and a listing's club gone at the PUT, as asked", () => {
+    expect(NO_EVENT_ON_LETTER_WORDS).toBe('This letter is not tied to an event. Start a new announcement and choose its event. Nothing was saved.')
+    expect(LETTER_CLUB_GONE_WORDS).toBe("This letter's club no longer exists. Start a new announcement from the listing. Nothing was saved.")
   })
 
   it("has the facts-changed flag's words for the page", () => {

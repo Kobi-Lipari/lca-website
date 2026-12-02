@@ -27,6 +27,7 @@ import {
   CLUB_NOT_FOUND_WORDS,
   EVENT_FULL_WORDS,
   LCA_EVENT_NO_CLUB_WORDS,
+  LETTER_CLUB_GONE_WORDS,
   LISTING_NEEDS_CLUB_WORDS,
   MAX_ANNOUNCEMENTS,
   NEWSLETTER_NO_EVENT_WORDS,
@@ -185,7 +186,7 @@ const isEventKind = (kind: string | null): kind is EventKind => kind === 'tourna
  */
 export async function announcementRetaken(db: D1Database, letter: LetterEventRow, nowMs: number = Date.now()): Promise<{ columns: AnnouncementColumns } | { refused: AnnouncementRefusal } | null> {
   if (!isEventKind(letter.event_kind) || letter.event_id === null) return null
-  if (letter.event_kind === 'listing' && letter.club_id === null) return { refused: { status: 409, error: CLUB_NOT_FOUND_WORDS } }
+  if (letter.event_kind === 'listing' && letter.club_id === null) return { refused: { status: 409, error: LETTER_CLUB_GONE_WORDS } }
   const live = await liveEvent(db, letter.event_kind, letter.event_id, letter.club_id, centralDate(nowMs))
   return checkedColumns(db, letter.event_kind, letter.event_id, live)
 }

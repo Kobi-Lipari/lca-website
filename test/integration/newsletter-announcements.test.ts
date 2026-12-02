@@ -21,9 +21,12 @@
 //   look 'tournament'.
 // - (e) the lasting causes through the worker, and through send now and
 //   schedule; the worker's order kept.
+// - (f) the first round of mends: "past" judged at the letter's own time,
+//   a club renamed, takeEventFacts on a listing and its refusals, a listing
+//   that is over, and the read's cause.
 // Every name, address and word here is made up.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NO_SENDER_WAITING_WORDS } from '../../domain/mail/letterKinds'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import {
@@ -32,6 +35,7 @@ import {
   EVENT_FULL_WORDS,
   FACTS_CHANGED_WORDS,
   LCA_EVENT_NO_CLUB_WORDS,
+  LETTER_CLUB_GONE_WORDS,
   LISTING_NEEDS_CLUB_WORDS,
   NEWSLETTER_NO_EVENT_WORDS,
   NO_EVENT_CHOSEN_WORDS,
@@ -42,7 +46,7 @@ import {
   tournamentFacts,
   type TournamentFactsRow,
 } from '../../domain/mail/eventFacts'
-import { ANNOUNCEMENT_HELD_WORDS, announcementRefusalWords } from '../../domain/mail/sendLater'
+import { ANNOUNCEMENT_HELD_WORDS, announcementRefusalWords, fromSendAt } from '../../domain/mail/sendLater'
 import type { Env } from '../../functions/types'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
 import { onRequestPost as schedulePost } from '../../functions/api/admin/mail/newsletter/issue/schedule'
@@ -744,5 +748,142 @@ describe('(e) the lasting causes of an announcement', () => {
     expect(filter).toMatchObject({ look: 'tournament', club: 'Example Chess Club', event: { id } })
     expect(typeof filter.sendAt).toBe('string')
     expect(TOURNAMENT_LATER_JOB).toBe('five_minute:tournament_later')
+  })
+})
+
+describe('(f) the mends', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const put = (as: string, letter: { id: string; version: number }, extra: Record<string, unknown> = {}) =>
+    invoke(issuePut, {
+      method: 'PUT',
+      as,
+      path: at(`${NEWSLETTER}/issue`, 'tournament'),
+      body: { id: letter.id, version: letter.version, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: ANNOUNCEMENT, ...extra },
+    })
+
+  /** The first instant after `ms` whose Central day is not `day`, plus 30 minutes: just after midnight Central. */
+  function afterMidnight(ms: number, day: string): number {
+    let at = ms
+    while (centralDate(at) === day) at += 15 * 60_000
+    return at + 30 * 60_000
+  }
+
+  /** A due announcement whose event's last day is `shift` days from the Central day of its own time, its copy taken as the event now stands. */
+  async function dueOnLastDay(admin: string, shift: number) {
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    const row = await makeDue(letter.id, admin)
+    const sendMs = fromSendAt(String(row.send_at))
+    const lastDay = centralDate(sendMs + shift * 24 * 60 * 60_000)
+    await env.DB.prepare('UPDATE tournaments SET date = ?2, end_date = ?2 WHERE id = ?1').bind(id, lastDay).run()
+    await env.DB.prepare('UPDATE newsletter_issues SET event_json = ?2 WHERE id = ?1').bind(letter.id, factsJson(await factsOfTournament(id))).run()
+    return { id: letter.id, sendMs, lastDay }
+  }
+
+  it("judges 'past' at the letter's own time: timed on the event's last day and run after midnight Central, it goes out", async () => {
+    const { admin } = await people()
+    const due = await dueOnLastDay(admin, 0)
+    // The run's clock is past midnight Central, the day after the event's last day; the letter's own time is not.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(afterMidnight(due.sendMs, due.lastDay))
+    expect(centralDate(Date.now()) > due.lastDay).toBe(true)
+    const report = await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)
+    expect(report.letter).toMatchObject({ kind: 'started' })
+    expect((await rowOf(due.id)).campaign_id).not.toBeNull()
+  })
+
+  it("and holds one timed after the event's last day as over, even while the run's clock is still on that day", async () => {
+    const { admin } = await people()
+    const due = await dueOnLastDay(admin, -1)
+    // The run's clock is set back to the event's last day, so only the letter's own time is after it.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(due.sendMs - 24 * 60 * 60_000)
+    expect(centralDate(Date.now())).toBe(due.lastDay)
+    const report = await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)
+    expect(report.letter).toMatchObject({ kind: 'held', cause: 'eventPast' })
+    expect((await rowOf(due.id)).held_reason).toBe(ANNOUNCEMENT_HELD_WORDS.eventPast)
+  })
+
+  it("holds a scheduled announcement as changed when a club event's club is renamed", async () => {
+    const { admin } = await people()
+    const { id, clubId } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    await makeDue(letter.id, admin)
+    await env.DB.prepare(`UPDATE clubs SET name = 'Sample Renamed Club' WHERE id = ?`).bind(clubId).run()
+    const report = await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)
+    expect(report.letter).toMatchObject({ kind: 'held', cause: 'eventChanged' })
+    expect(await campaigns()).toEqual([])
+  })
+
+  it("holds a scheduled announcement as changed when a listing's chosen club is renamed", async () => {
+    const { admin } = await people()
+    const clubId = await seedClub({ name: 'Example Chess Club' })
+    const letter = await written(admin, { kind: 'listing', id: await listing() }, clubId)
+    await makeDue(letter.id, admin)
+    await env.DB.prepare(`UPDATE clubs SET name = 'Sample Renamed Club' WHERE id = ?`).bind(clubId).run()
+    const report = await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)
+    expect(report.letter).toMatchObject({ kind: 'held', cause: 'eventChanged' })
+    expect(await campaigns()).toEqual([])
+  })
+
+  it("takes a listing's details again with takeEventFacts, keeping the letter's club", async () => {
+    const { admin } = await people()
+    const clubId = await seedClub({ name: 'Example Chess Club' })
+    const listed = await listing()
+    const letter = await written(admin, { kind: 'listing', id: listed }, clubId)
+    await env.DB.prepare(`UPDATE clearinghouse SET venue = 'Another Sample Hall' WHERE id = ?`).bind(listed).run()
+    const res = await put(admin, letter, { takeEventFacts: true })
+    expect(res.status).toBe(200)
+    const row = await rowOf(letter.id)
+    expect(row.club_id).toBe(clubId)
+    expect(JSON.parse(String(row.event_json))).toMatchObject({ kind: 'listing', id: listed, venue: 'Another Sample Hall', clubId, clubName: 'Example Chess Club' })
+  })
+
+  it('refuses takeEventFacts for an event already announced twice, saving nothing', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    await markedLetters('tournament', id, 2)
+    const before = await mailTables()
+    const res = await put(admin, letter, { takeEventFacts: true })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: EVENT_FULL_WORDS })
+    expect(await mailTables()).toEqual(before)
+  })
+
+  it("refuses takeEventFacts for a listing whose club is gone, saving nothing", async () => {
+    const { admin } = await people()
+    const clubId = await seedClub({ name: 'Example Chess Club' })
+    const letter = await written(admin, { kind: 'listing', id: await listing() }, clubId)
+    await env.DB.prepare('DELETE FROM clubs WHERE id = ?').bind(clubId).run()
+    const before = await mailTables()
+    const res = await put(admin, letter, { takeEventFacts: true })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: LETTER_CLUB_GONE_WORDS })
+    expect(await mailTables()).toEqual(before)
+  })
+
+  it('refuses a Start for a partner listing that is over', async () => {
+    const { admin } = await people()
+    const clubId = await seedClub({ name: 'Example Chess Club' })
+    const id = `sample-old-open-2020-01-04-${++seq}`
+    await env.DB.prepare(`INSERT INTO clearinghouse (id, name, start_date, end_date, link, is_lca) VALUES (?1, 'Sample Old Open', '2020-01-04', '2020-01-05', 'https://example.org/old', 0)`).bind(id).run()
+    const before = await mailTables()
+    const res = await startOf(admin, { event: { kind: 'listing', id }, clubId })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: startFaultWords('listing', 'past') })
+    expect(await mailTables()).toEqual(before)
+  })
+
+  it('names on the read the cause that would hold the letter now', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    await written(admin, { kind: 'tournament', id })
+    await env.DB.prepare('UPDATE tournaments SET is_visible = 0 WHERE id = ?').bind(id).run()
+    const body = await (await invoke(issueGet, { as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament') })).json<{ announcement: Row }>()
+    expect(body.announcement).toMatchObject({ eventFault: 'eventHidden', factsChanged: false, factsChangedWords: null })
   })
 })

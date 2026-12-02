@@ -17,8 +17,8 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { collectRoutes } from './routes'
 import { ANNOUNCE_REQUEST_STATUSES } from '../../domain/mail/announceRequests'
-import { EVENT_FULL_WORDS, FACTS_CHANGED_WORDS, NEWSLETTER_NO_EVENT_WORDS } from '../../domain/mail/eventFacts'
-import { ANNOUNCEMENT_HELD_WORDS } from '../../domain/mail/sendLater'
+import { EVENT_FULL_WORDS, FACTS_CHANGED_WORDS, LETTER_CLUB_GONE_WORDS, NEWSLETTER_NO_EVENT_WORDS } from '../../domain/mail/eventFacts'
+import { ANNOUNCEMENT_HELD_WORDS, ANNOUNCEMENT_SEND_WORDS } from '../../domain/mail/sendLater'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -158,6 +158,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     expect(bullet('Start.')).toContain(`"${EVENT_FULL_WORDS}"`)
     expect(bullet('The issue read and save.')).toContain(`"${FACTS_CHANGED_WORDS}"`)
     expect(bullet('The lasting causes.')).toContain(`"${ANNOUNCEMENT_HELD_WORDS.eventChanged}"`)
+    expect(bullet('The lasting causes.')).toContain(`"${ANNOUNCEMENT_SEND_WORDS.eventHidden}"`)
+    expect(bullet('Judgement calls.')).toContain(`"${LETTER_CLUB_GONE_WORDS}"`)
   })
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
@@ -170,8 +172,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
     expect(sizes[0]).toEqual([128.59, 35.34])
-    expect(sizes[1]).toEqual([137.1, 37.54])
-    expect(size).toContain('137.10 KiB, gzip 37.54 KiB')
+    // Measured on the finished tree after the first round of mends.
+    expect(sizes[1]).toEqual([137.21, 37.58])
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
     for (const [total, gzip] of sizes) {
       expect(total).toBeLessThan(160)
@@ -195,7 +197,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: plain language', () => {
     for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, OWNER_SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
     // The owner rule finds what it looks for, and passes the block's own words.
     for (const words of ['as the owner asked', "K's answer", 'asked by K.']) expect(words, words).toMatch(OWNER_SPOKEN_OF)
-    for (const words of ['137.10 KiB', 'the Newsletter page', 'Kind of letter', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
+    for (const words of ['137.21 KiB', 'the Newsletter page', 'Kind of letter', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)
     expect(ownWordsOf(written)).not.toMatch(WE)
