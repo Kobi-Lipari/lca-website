@@ -24,6 +24,13 @@
 // half there too, MAIL_LATER_ON, held to mailLater the same four ways, and on
 // only while MAIL_PAGE_SEND_ON is.
 //
+// MAIL_TOURNAMENTS_ON, LCA tournament email on the Newsletter page's
+// endpoints and in the worker (WS16 part 3, change A, decision 96), has no
+// page half yet: the page's own switch comes with the page (change E). Until
+// then it is held here as written once, as true or false, by a one-line
+// comment that says what it turns on and what it waits for, reading no
+// setting of its environment, and on only while MAIL_PAGE_ON is.
+//
 // MAIL_SENDER, the service that sends every email, follows no switch: it
 // changes only in a pull request of its own. It is held here as written
 // once, in its one line, and assigned in no other file of the server or
@@ -43,7 +50,16 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
-import { COMPLAINT_STOPS_OTHER_SENDERS, MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON, MAIL_SENDER, WORKERS_PLAN } from '../../functions/utils/mail/switches'
+import {
+  COMPLAINT_STOPS_OTHER_SENDERS,
+  MAIL_LATER_ON,
+  MAIL_LISTS_ON,
+  MAIL_PAGE_ON,
+  MAIL_PAGE_SEND_ON,
+  MAIL_SENDER,
+  MAIL_TOURNAMENTS_ON,
+  WORKERS_PLAN,
+} from '../../functions/utils/mail/switches'
 
 const ROOT = join(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -179,6 +195,46 @@ describe('MAIL_LATER_ON rests on MAIL_PAGE_SEND_ON', () => {
     expect(laterFault(at(true, true))).toBeNull()
     expect(laterFault(at(true, false))).toBeNull()
     expect(laterFault(at(false, false))).toBeNull()
+  })
+})
+
+describe('MAIL_TOURNAMENTS_ON, LCA tournament email on the server (WS16 part 3, change A)', () => {
+  it('is written once, as true or false, and the module answers what the file writes', () => {
+    expect(typeof MAIL_TOURNAMENTS_ON).toBe('boolean')
+    expect(constantWritten(FILE, 'MAIL_TOURNAMENTS_ON')).toBe(MAIL_TOURNAMENTS_ON)
+  })
+
+  it('says in one line above it what it turns on, what it waits for, and names this file', () => {
+    const text = read(FILE)
+    const at = text.indexOf('export const MAIL_TOURNAMENTS_ON =')
+    expect(at).toBeGreaterThan(0)
+    const line = text.slice(text.lastIndexOf('\n', at - 2) + 1, at)
+    expect(line).toMatch(/^\/\*\* Set: .* \*\/\n$/)
+    for (const piece of ['?kind=tournament', 'email choices page', "worker's later phase", 'change E', 'pictures', 'test/unit/mail-switches.test.ts']) {
+      expect(line, piece).toContain(piece)
+    }
+  })
+
+  it('has no page half in src/lib/features.ts yet: the page\'s own switch is change E\'s', () => {
+    expect(read('src/lib/features.ts')).not.toMatch(/mailTournaments/)
+  })
+
+  it('is on only while MAIL_PAGE_ON is, as the module exports them and as the file writes them', () => {
+    if (MAIL_TOURNAMENTS_ON) expect(MAIL_PAGE_ON).toBe(true)
+    const fault = (text: string): string | null => {
+      const page = /^export const MAIL_PAGE_ON = (true|false)$/m.exec(text)?.[1]
+      const tournaments = /^export const MAIL_TOURNAMENTS_ON = (true|false)$/m.exec(text)?.[1]
+      if (page === undefined || tournaments === undefined) return 'each constant is written once'
+      return tournaments === 'true' && page !== 'true' ? 'MAIL_TOURNAMENTS_ON is on while MAIL_PAGE_ON is off' : null
+    }
+    expect(fault(read(FILE))).toBeNull()
+    const at = (page: boolean, tournaments: boolean) =>
+      read(FILE)
+        .replace(/^export const MAIL_PAGE_ON = (?:true|false)$/m, `export const MAIL_PAGE_ON = ${page}`)
+        .replace(/^export const MAIL_TOURNAMENTS_ON = (?:true|false)$/m, `export const MAIL_TOURNAMENTS_ON = ${tournaments}`)
+    expect(fault(at(false, true))).toBe('MAIL_TOURNAMENTS_ON is on while MAIL_PAGE_ON is off')
+    expect(fault(at(true, true))).toBeNull()
+    expect(fault(at(false, false))).toBeNull()
   })
 })
 

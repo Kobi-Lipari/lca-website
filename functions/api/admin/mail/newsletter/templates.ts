@@ -21,8 +21,16 @@
 //   its row and words kept, and letters started from it stay as they are.
 //   200 { removed: true }, or the same 409 and 404.
 // No row is ever deleted, and no activity row written.
+//
+// Since WS16 part 3, change A (decision 96), every method takes ?kind=: no
+// kind, or 'newsletter', is the LCA newsletter as before, and 'tournament'
+// a club tournament announcement on LCA tournament email, the same way on
+// that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
+// asked right after the page's 404 and before the guard, reading the
+// address alone: 400 in words for a kind not known, and 404 for
+// 'tournament' while MAIL_TOURNAMENTS_ON is unset.
+// Templates are kept by list, so each kind has its own.
 import type { Env } from '../../../../types'
-import { NEWSLETTER_LIST_ID } from '../../../../../domain/mail/lists'
 import {
   newsletterTemplateRemoveRequestSchema,
   newsletterTemplateRenameRequestSchema,
@@ -42,7 +50,7 @@ import {
   type TemplateChanged,
   type TemplateFrom,
 } from '../../../../utils/mail/issues'
-import { pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
 import { MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 
@@ -56,15 +64,19 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
-  const body: NewsletterTemplatesResponse = { templates: await listTemplates(context.env.DB, NEWSLETTER_LIST_ID) }
+  const body: NewsletterTemplatesResponse = { templates: await listTemplates(context.env.DB, listId) }
   return jsonResponse(body)
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
@@ -76,7 +88,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   else if ('issueId' in request.from && typeof request.from.issueId === 'string') from = { issueId: request.from.issueId }
   else from = { campaignId: String((request.from as { campaignId: string }).campaignId) }
 
-  const result = await saveTemplate(context.env.DB, { listId: NEWSLETTER_LIST_ID, name: request.name, from, by: authed.member.id })
+  const result = await saveTemplate(context.env.DB, { listId, name: request.name, from, by: authed.member.id })
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) return errorResponse(result.refused.error, result.refused.status)
   const body: NewsletterTemplateSavedResponse = { template: result.saved }
@@ -85,6 +97,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
 export const onRequestPut: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
@@ -92,7 +106,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   if (request instanceof Response) return request
 
   const result = await renameTemplate(context.env.DB, {
-    listId: NEWSLETTER_LIST_ID, id: request.id, version: request.version, name: request.name, by: authed.member.id,
+    listId, id: request.id, version: request.version, name: request.name, by: authed.member.id,
   })
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) return errorResponse(result.refused.error, result.refused.status)
@@ -103,13 +117,15 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const request = await parseBody(context.request, newsletterTemplateRemoveRequestSchema)
   if (request instanceof Response) return request
 
-  const result = await removeTemplate(context.env.DB, { listId: NEWSLETTER_LIST_ID, id: request.id, version: request.version, by: authed.member.id })
+  const result = await removeTemplate(context.env.DB, { listId, id: request.id, version: request.version, by: authed.member.id })
   if ('notFound' in result) return pageNotFound()
   if ('changed' in result) return changedResponse(result.changed)
   const body: NewsletterTemplateRemovedResponse = { removed: true }

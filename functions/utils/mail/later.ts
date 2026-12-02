@@ -48,13 +48,28 @@
 // tells nobody. When the scheduler's account is gone there is no one to
 // name in the activity log, which needs an account, so that hold writes no
 // row; everyone who may send is still told.
+//
+// Since WS16 part 3, change A (decision 96), the phase serves either kind of
+// letter, by its list: the newsletter, under LATER_JOB as before, and a club
+// tournament announcement on LCA tournament email, under
+// TOURNAMENT_LATER_JOB, only while MAIL_TOURNAMENTS_ON is set (laterRunsFor).
+// The worker runs each list's phase on its own, so one list's failure or
+// hold never stops the other's. The held email names the kind and goes to
+// the same senders. A list with no sender written (LCA tournament email's
+// comes with change C) sends nothing: after a, its due letter waits as at c,
+// in NO_SENDER_WAITING_WORDS's words, before anything else is read, and at
+// a it is held in NO_SENDER_HELD_WORDS's, the cause it waited on. Each
+// kind's held and waiting words name its own kind (heldWordsOf and
+// waitingWordsOf in domain/mail/sendLater.ts), the newsletter's as they
+// were, and a hold's activity row names its list.
 
-import { NEWSLETTER_LIST_ID } from '../../../domain/mail/lists'
+import { NO_SENDER_HELD_WORDS, NO_SENDER_WAITING_WORDS, kindOfList, listHasSender } from '../../../domain/mail/letterKinds'
+import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { EMAIL_MAX_BYTES } from '../../../domain/mail/newsletterLayout'
 import {
   GIVE_UP_MODIFIER,
-  HELD_WORDS,
-  WAITING_WORDS,
+  heldWordsOf,
+  waitingWordsOf,
   centralDayTime,
   isUnchanged,
   sendAtWords,
@@ -69,15 +84,41 @@ import { resolveSiteUrl } from '../site'
 import { sendGap } from './issues'
 import { listMailerStanding, maySendNewsletter, newsletterMailers } from './listMailers'
 import { MailLinkKeyMissing } from './links'
-import { LIST_ALONE, createLetterCampaign, newsletterCounts } from './lists'
+import { LIST_ALONE, createLetterCampaign, listCounts } from './lists'
 import { parseChoice, startedHashes, storedExtrasAllowed } from './schedule'
-import { MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from './switches'
+import { MAIL_LATER_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON, MAIL_TOURNAMENTS_ON } from './switches'
 
 /** The phase's job in automation_runs: the five-minute run's, by the record's own naming. */
 export const LATER_JOB = 'five_minute:newsletter_later'
 
+/** The tournament announcements' phase's job in automation_runs (WS16 part 3, change A). */
+export const TOURNAMENT_LATER_JOB = 'five_minute:tournament_later'
+
+/** A list's phase's job: the newsletter's as before, and the tournament announcements' of its own. */
+export const laterJobOf = (listId: string): string => (listId === TOURNAMENTS_LIST_ID ? TOURNAMENT_LATER_JOB : LATER_JOB)
+
 /** Whether the phase runs at all: the page, its Send and sending later each switched on, as the schedule endpoint asks. */
 export const laterSwitchedOn = (): boolean => MAIL_PAGE_ON && MAIL_PAGE_SEND_ON && MAIL_LATER_ON
+
+/** Whether the phase runs for a list: the newsletter's while laterSwitchedOn, LCA tournament email's only with MAIL_TOURNAMENTS_ON too. */
+export function laterRunsFor(listId: string): boolean {
+  if (!laterSwitchedOn()) return false
+  if (listId === NEWSLETTER_LIST_ID) return true
+  return listId === TOURNAMENTS_LIST_ID && MAIL_TOURNAMENTS_ON
+}
+
+/** The kind of a list's letters, for its words: the newsletter for any list that is not LCA tournament email. */
+const kindOf = (listId: string) => kindOfList(listId) ?? 'newsletter'
+
+/**
+ * Why a held letter is a draft again, in its kind's words: the cause's sentence, but for a letter on a list with no
+ * sender held at the give-up time, which says that it cannot be sent yet, the cause it waited on.
+ */
+const heldReason = (listId: string, cause: HeldCause): string =>
+  cause === 'tooLate' && !listHasSender(listId) ? NO_SENDER_HELD_WORDS : heldWordsOf(kindOf(listId))[cause]
+
+/** What a list's letter is called in the run's words. */
+const letterNoun = (listId: string): string => (listId === TOURNAMENTS_LIST_ID ? 'tournament announcement' : 'newsletter')
 
 /** The list's open letter, never a template, whose time is set and has come. */
 const DUE = `i.campaign_id IS NULL AND i.set_aside_at IS NULL AND i.pinned_name IS NULL AND i.send_at IS NOT NULL AND i.send_at <= datetime('now')`
@@ -174,7 +215,7 @@ async function lastingCause(env: CampaignEnv, listId: string, row: DueRow): Prom
   const choice = parseChoice(row.send_choice) ?? LIST_ALONE
   if (!(await storedExtrasAllowed(env.DB, choice))) return 'extrasNotAllowed'
 
-  if ((await newsletterCounts(env.DB, choice)).willGet === 0) return 'nobody'
+  if ((await listCounts(env.DB, listId, choice)).willGet === 0) return 'nobody'
   const bytes = await emailBytes(env, listId, row)
   if (bytes !== null && bytes > EMAIL_MAX_BYTES) return 'tooLarge'
   if (row.recent === 1) return 'recent'
@@ -182,11 +223,12 @@ async function lastingCause(env: CampaignEnv, listId: string, row: DueRow): Prom
 }
 
 /** Why the letter waits (rule 18), or null when nothing keeps it. */
-async function waitingWords(env: CampaignEnv, row: DueRow): Promise<string | null> {
-  if (row.sending === 1) return WAITING_WORDS.sending
+async function waitingWords(env: CampaignEnv, listId: string, row: DueRow): Promise<string | null> {
+  const words = waitingWordsOf(kindOf(listId))
+  if (row.sending === 1) return words.sending
   const key = await linkKeyFault(env, row.link_check)
-  if (key === 'missing') return WAITING_WORDS.keyMissing
-  if (key === 'differs') return WAITING_WORDS.keyDiffers
+  if (key === 'missing') return words.keyMissing
+  if (key === 'differs') return words.keyDiffers
   return null
 }
 
@@ -196,9 +238,9 @@ async function waitingWords(env: CampaignEnv, row: DueRow): Promise<string | nul
  * batch and only when that statement changed the row, the activity row in the scheduler's name. Answers whether it took.
  */
 async function hold(db: D1Database, listId: string, row: DueRow, cause: HeldCause): Promise<boolean> {
-  const reason = HELD_WORDS[cause]
+  const reason = heldReason(listId, cause)
   const late = cause === 'tooLate' ? ` AND send_at < datetime('now', ?6)` : ''
-  const detail = { month: row.month_label, sendAt: row.send_at, ...(centralDayTime(row.send_at) ?? {}), cause, reason }
+  const detail = { month: row.month_label, sendAt: row.send_at, ...(centralDayTime(row.send_at) ?? {}), cause, reason, list: listId }
   const [update] = await db.batch([
     db
       .prepare(
@@ -220,10 +262,10 @@ async function hold(db: D1Database, listId: string, row: DueRow, cause: HeldCaus
   return update?.meta.changes === 1
 }
 
-/** Tells everyone who may send the newsletter now that a scheduled letter was held: one email each. */
-async function tellMailers(env: CampaignEnv, row: DueRow, reason: string): Promise<{ told: number; notTold: number }> {
+/** Tells everyone who may send the newsletter now that a scheduled letter was held: one email each, naming its kind. */
+async function tellMailers(env: CampaignEnv, listId: string, row: DueRow, reason: string): Promise<{ told: number; notTold: number }> {
   const mailers = await newsletterMailers(env.DB, MAIL_LISTS_ON)
-  const message = newsletterHeldEmail({ siteUrl: resolveSiteUrl(env), month: row.month_label, due: sendAtWords(row.send_at)?.when ?? row.send_at, reason })
+  const message = newsletterHeldEmail({ siteUrl: resolveSiteUrl(env), month: row.month_label, due: sendAtWords(row.send_at)?.when ?? row.send_at, reason, kind: kindOf(listId) })
   let told = 0
   let notTold = 0
   for (const mailer of mailers) {
@@ -235,14 +277,28 @@ async function tellMailers(env: CampaignEnv, row: DueRow, reason: string): Promi
 
 async function held(env: CampaignEnv, listId: string, row: DueRow, cause: HeldCause): Promise<LaterReport> {
   if (!(await hold(env.DB, listId, row, cause))) return lost()
-  const { told, notTold } = await tellMailers(env, row, HELD_WORDS[cause])
+  const reason = heldReason(listId, cause)
+  const { told, notTold } = await tellMailers(env, listId, row, reason)
   return {
     outcome: notTold === 0 ? 'ok' : 'partial',
     sentCount: told,
     failedCount: notTold,
-    detail: `Held as a draft. ${HELD_WORDS[cause]}`,
+    detail: `Held as a draft. ${reason}`,
     letter: { kind: 'held', cause, told, notTold },
   }
+}
+
+/** A letter left waiting (rule 18): rule 9, the version is not moved, and the reason is written only when it differs. */
+async function wait(db: D1Database, listId: string, row: DueRow, words: string): Promise<LaterReport> {
+  await db
+    .prepare(
+      `UPDATE newsletter_issues SET held_reason = ?5
+        WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND send_at = ?4 AND campaign_id IS NULL AND set_aside_at IS NULL AND pinned_name IS NULL
+          AND held_reason IS NOT ?5`,
+    )
+    .bind(row.id, listId, row.version, row.send_at, words)
+    .run()
+  return { outcome: 'partial', detail: words, letter: { kind: 'waiting', words } }
 }
 
 const lost = (): LaterReport => ({ outcome: 'ok', detail: 'The letter changed after it was read, so nothing was done this run.', letter: { kind: 'lost' } })
@@ -254,26 +310,18 @@ const lost = (): LaterReport => ({ outcome: 'ok', detail: 'The letter changed af
 export async function sendDueLetter(env: CampaignEnv, listId: string = NEWSLETTER_LIST_ID): Promise<LaterReport> {
   const db = env.DB
   const row = await dueStatement(db, listId).first<DueRow>()
-  if (!row) return { outcome: 'ok', detail: 'No newsletter was due.', letter: { kind: 'none' } }
+  if (!row) return { outcome: 'ok', detail: `No ${letterNoun(listId)} was due.`, letter: { kind: 'none' } }
 
   if (row.too_late === 1) return held(env, listId, row, 'tooLate')
+
+  // A list with no sender sends nothing: its letter waits, before anything that would draw the email is read.
+  if (!listHasSender(listId)) return wait(db, listId, row, NO_SENDER_WAITING_WORDS)
 
   const cause = await lastingCause(env, listId, row)
   if (cause) return held(env, listId, row, cause)
 
-  const waiting = await waitingWords(env, row)
-  if (waiting) {
-    // Rule 9: the version is not moved, and the reason is written only when it differs from what is there.
-    await db
-      .prepare(
-        `UPDATE newsletter_issues SET held_reason = ?5
-          WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND send_at = ?4 AND campaign_id IS NULL AND set_aside_at IS NULL AND pinned_name IS NULL
-            AND held_reason IS NOT ?5`,
-      )
-      .bind(row.id, listId, row.version, row.send_at, waiting)
-      .run()
-    return { outcome: 'partial', detail: waiting, letter: { kind: 'waiting', words: waiting } }
-  }
+  const waiting = await waitingWords(env, listId, row)
+  if (waiting) return wait(db, listId, row, waiting)
 
   // Checked at b and c: the scheduler's account is there and the letter holds the key check this deployment's key fits.
   if (row.member_id === null || row.member_email === null || row.link_check === null) return lost()
@@ -295,7 +343,7 @@ export async function sendDueLetter(env: CampaignEnv, listId: string = NEWSLETTE
   const { campaignId, totalRecipients } = result.made
   return {
     outcome: 'ok',
-    detail: `The scheduled newsletter was started for ${totalRecipients} people.`,
+    detail: `The scheduled ${letterNoun(listId)} was started for ${totalRecipients} people.`,
     letter: { kind: 'started', campaignId, totalRecipients },
   }
 }

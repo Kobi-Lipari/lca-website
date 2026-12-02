@@ -74,10 +74,19 @@
 // its look; test/integration/newsletter-page-send-edges.test.ts holds the two
 // equal byte for byte. It writes nothing on the letter and no campaign; it makes the
 // person's contact as today's test does, and sends once, as today's does.
+//
+// Since WS16 part 3, change A (decision 96), it takes ?kind=: no kind, or
+// 'newsletter', is the LCA newsletter as before, and 'tournament' a club
+// tournament announcement on LCA tournament email, both forms the same way
+// on that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
+// asked after the guard and the 404: 400 in words for a kind not known, and
+// 404 for 'tournament' while MAIL_TOURNAMENTS_ON is unset. Then a list with
+// no sender written (LCA tournament email's comes with change C) is refused
+// 409 in NO_SENDER_WORDS's words, before either form is read, with nothing
+// written and nothing sent.
 import type { Env } from '../../../../types'
 import { isSendableAddress, normalizeAddress } from '../../../../../domain/mail/address'
 import { DEFAULT_REPLY_TO, LIST_SENDERS } from '../../../../../domain/mail/addresses'
-import { NEWSLETTER_LIST_ID } from '../../../../../domain/mail/lists'
 import { EMAIL_MAX_BYTES, renderNewsletter } from '../../../../../domain/mail/newsletterLayout'
 import { newsletterTestRequestSchema, type NewsletterTestResponse } from '../../../../../domain/contracts/mail'
 import {
@@ -98,7 +107,9 @@ import {
   TEST_NO_SUBJECT_OR_WORDS,
   TEST_NO_WORDS,
   TEST_TO_OWN_ADDRESS,
+  letterListOf,
   newsletterNotFound,
+  noSenderRefusal,
   testTooLong,
 } from '../../../../utils/mail/newsletterAnswers'
 import { deliver, type SendResult } from '../../../../utils/mail/send'
@@ -112,8 +123,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
   if (!MAIL_LISTS_ON) return newsletterNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
+  const noSender = noSenderRefusal(listId)
+  if (noSender) return noSender
   // The page's own form, only while the page is switched on and only for a body that names a letter.
-  if (MAIL_PAGE_ON && (await namesLetter(context.request))) return testOfLetter(context, authed)
+  if (MAIL_PAGE_ON && (await namesLetter(context.request))) return testOfLetter(context, authed, listId)
 
   const test = await parseBody(context.request, newsletterTestRequestSchema)
   if (test instanceof Response) return test
@@ -130,11 +145,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const to = normalizeAddress(test.to)
   const subject = `[TEST] ${test.subject}`
   const contactId = await contactFor(context.env.DB, to)
-  const message = await listMessage(context.env, { listId: NEWSLETTER_LIST_ID, contactId, subject, bodyHtml: test.bodyHtml })
+  const message = await listMessage(context.env, { listId, contactId, subject, bodyHtml: test.bodyHtml })
 
   const result = await deliver(context.env, {
     kind: 'test',
-    listId: NEWSLETTER_LIST_ID,
+    listId,
     ...(throughSes ? { through: 'ses' as const } : {}),
     headers: message.headers,
     from: message.from,
@@ -202,7 +217,7 @@ function letterGap(letter: Letter): string | null {
  * as the database holds it at the version named, in the navy look with the person's real footer and headers, sent once.
  * Each refusal comes before anything is sent; none writes on the letter.
  */
-async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: AuthedMember): Promise<Response> {
+async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: AuthedMember, listId: string): Promise<Response> {
   const named = await parseBody(context.request, newsletterTestLetterRequestSchema)
   if (named instanceof Response) return named
   // The account's own address, for everyone the guard lets in; no address is read from the body.
@@ -210,7 +225,7 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
   if (!isSendableAddress(to)) return errorResponse(TEST_TO_OWN_ADDRESS, 403)
   if (!context.env.MAIL_LINK_SECRET) return errorResponse(LINK_KEY_MISSING, 503)
 
-  const read = await letterToTest(context.env.DB, NEWSLETTER_LIST_ID, named.issueId, named.version)
+  const read = await letterToTest(context.env.DB, listId, named.issueId, named.version)
   if ('notFound' in read) return newsletterNotFound()
   if ('refused' in read) {
     const refused: NewsletterIssueRefused = { error: refusalWords(read.refused.reason), ...read.refused }
@@ -220,10 +235,10 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
   const gap = letterGap(letter)
   if (gap) return errorResponse(gap, 400)
 
-  const sender = LIST_SENDERS[NEWSLETTER_LIST_ID]
+  const sender = LIST_SENDERS[listId]
   if (!sender) throw new Error('No sender is written for this list.')
   const contactId = await contactFor(context.env.DB, to)
-  const parts = await listMailParts(context.env, { contactId, listId: NEWSLETTER_LIST_ID })
+  const parts = await listMailParts(context.env, { contactId, listId })
   const html = renderNewsletter({
     siteUrl: resolveSiteUrl(context.env),
     month: letter.monthLabel,
@@ -238,7 +253,7 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
   const subject = `[TEST] ${letter.subject}`
   const result = await deliver(context.env, {
     kind: 'test',
-    listId: NEWSLETTER_LIST_ID,
+    listId,
     headers: parts.headers,
     from: sender.from,
     fromName: sender.name,

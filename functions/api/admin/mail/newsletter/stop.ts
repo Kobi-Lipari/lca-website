@@ -12,14 +12,23 @@
 // already marked sending is left to its run. It answers 200 { stopped: n },
 // logged as 'group_email_stopped' with the campaign's id and the count, or
 // 409 when no newsletter is sending.
+//
+// Since WS16 part 3, change A (decision 96), it takes ?kind=: no kind, or
+// 'newsletter', is the LCA newsletter as before, and 'tournament' a club
+// tournament announcement on LCA tournament email, the same way on that
+// list (letterListOf in functions/utils/mail/newsletterAnswers.ts), asked
+// after the guard: 400 in words for a kind not known. While
+// MAIL_TOURNAMENTS_ON is unset 'tournament' is 404 unless an announcement
+// is sending, so, as for the newsletter, a send already on its way can
+// still be stopped after the switch is turned off again.
 import type { Env } from '../../../../types'
-import { NEWSLETTER_LIST_ID } from '../../../../../domain/mail/lists'
+import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
 import type { NewsletterStopResponse } from '../../../../../domain/contracts/mail'
 import { recordAdminAction } from '../../../../utils/admin/audit'
 import { isResponse, requireListMailer } from '../../../../utils/auth'
 import { sendingListCampaign, stopListCampaign } from '../../../../utils/mail/lists'
-import { NOTHING_SENDING, newsletterNotFound } from '../../../../utils/mail/newsletterAnswers'
-import { MAIL_LISTS_ON } from '../../../../utils/mail/switches'
+import { NOTHING_SENDING, letterListOf, newsletterNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { MAIL_LISTS_ON, MAIL_TOURNAMENTS_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -28,11 +37,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
-  const db = context.env.DB
-  const sending = await sendingListCampaign(db, NEWSLETTER_LIST_ID)
-  if (!MAIL_LISTS_ON && !sending) return newsletterNotFound()
+  // A tournament announcement that is sending is stopped even while its switch is off, as the newsletter's is.
+  const listId = letterListOf(context.request, { evenSwitchedOff: true })
+  if (listId instanceof Response) return listId
+  const switchedOn = MAIL_LISTS_ON && (listId !== TOURNAMENTS_LIST_ID || MAIL_TOURNAMENTS_ON)
 
-  const stopped = sending ? await stopListCampaign(db, NEWSLETTER_LIST_ID) : null
+  const db = context.env.DB
+  const sending = await sendingListCampaign(db, listId)
+  if (!switchedOn && !sending) return newsletterNotFound()
+
+  const stopped = sending ? await stopListCampaign(db, listId) : null
   if (stopped === null || !sending) return errorResponse(NOTHING_SENDING, 409)
 
   await recordAdminAction(db, authed.member, {

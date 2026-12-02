@@ -514,10 +514,22 @@ export function memberFollowUpStaffEmail(data: {
   }
 }
 
+/** The held email's words for each kind of letter: the newsletter's as before, and a club tournament announcement's. */
+const HELD_EMAIL_WORDS = {
+  newsletter: { letter: 'The newsletter', subject: 'The newsletter was not sent', footerNote: 'Sent to each person who may send the LCA newsletter.' },
+  tournament: {
+    letter: 'The tournament announcement',
+    subject: 'The tournament announcement was not sent',
+    footerNote: 'Sent to each person who may send LCA tournament email.',
+  },
+} as const
+
 /**
  * To each person who may send the newsletter, when a scheduled newsletter was held and is a draft again (sending later,
  * K's decision 90, choice 6): which letter, by its month; when it was due, in Central, its weekday named; why, in the
- * held reason's own one sentence; and that it is back as a draft on the Newsletter page, with the page's link.
+ * held reason's own one sentence; and that it is back as a draft on the Newsletter page, with the page's link. Since
+ * WS16 part 3, change A, a held club tournament announcement (`kind` 'tournament') is named as one, to the same people,
+ * with the same reasons and the same link; no kind is the newsletter, word for word as before.
  */
 export function newsletterHeldEmail(data: {
   siteUrl: string
@@ -526,20 +538,23 @@ export function newsletterHeldEmail(data: {
   due: string
   /** The held reason, one sentence. */
   reason: string
+  /** The kind of letter held: the newsletter when left out. */
+  kind?: 'newsletter' | 'tournament'
 }): EmailMessage {
   const url = `${data.siteUrl}/admin/newsletter`
-  const which = data.month.trim() === '' ? 'The newsletter' : `The newsletter for ${data.month}`
+  const words = HELD_EMAIL_WORDS[data.kind ?? 'newsletter']
+  const which = data.month.trim() === '' ? words.letter : `${words.letter} for ${data.month}`
   const back = 'It is back as a draft on the Newsletter page, where it can be changed and scheduled again.'
   return {
     to: '',
-    subject: 'The newsletter was not sent',
+    subject: words.subject,
     html: renderEmail({
       siteUrl: data.siteUrl,
-      heading: 'The newsletter was not sent',
+      heading: words.subject,
       preheader: data.reason,
       body: p(`${escapeHtml(which)} was due on ${escapeHtml(data.due)}.`) + p(escapeHtml(data.reason)) + p(back),
       cta: { label: 'Open the Newsletter page', url },
-      footerNote: 'Sent to each person who may send the LCA newsletter.',
+      footerNote: words.footerNote,
     }),
     text: `${which} was due on ${data.due}.\n\n${data.reason}\n\n${back}\n\nOpen the Newsletter page: ${url}`,
   }

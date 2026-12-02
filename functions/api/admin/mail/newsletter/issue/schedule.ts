@@ -41,8 +41,18 @@
 // after the last save, else the last saver.
 //   200 { version, schedule: null }.
 // No test is asked for first (decision 56, answer 4), and nothing is sent.
+//
+// Since WS16 part 3, change A (decision 96), every method takes ?kind=: no
+// kind, or 'newsletter', is the LCA newsletter as before, and 'tournament'
+// a club tournament announcement on LCA tournament email, the same way on
+// that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
+// asked right after the three switches' 404 and before the guard, reading the
+// address alone: 400 in words for a kind not known, and 404 for
+// 'tournament' while MAIL_TOURNAMENTS_ON is unset.
+// POST then refuses a list with no sender written (LCA tournament email's
+// comes with change C), 409 in NO_SENDER_SCHEDULE_WORDS's words, just after the body
+// is read, with nothing written; DELETE takes a time away on any list.
 import type { Env } from '../../../../../types'
-import { NEWSLETTER_LIST_ID } from '../../../../../../domain/mail/lists'
 import { centralDayTime, centralInstant, timeRefusalWords } from '../../../../../../domain/mail/sendLater'
 import {
   newsletterScheduleRequestSchema,
@@ -57,7 +67,7 @@ import { isResponse, requireListMailer } from '../../../../../utils/auth'
 import { letterToTest, type Refusal } from '../../../../../utils/mail/issues'
 import { linkKeyCheck } from '../../../../../utils/mail/links'
 import { LIST_ALONE, type SendChoice } from '../../../../../utils/mail/lists'
-import { LINK_KEY_MISSING, pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
+import { LINK_KEY_MISSING, letterListOf, noSenderRefusal, pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
 import {
   NOT_SCHEDULED,
   SENDING_WHILE_SCHEDULING,
@@ -90,11 +100,15 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (switchedOff()) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const asked = await parseBody(context.request, newsletterScheduleRequestSchema)
   if (asked instanceof Response) return asked
+  const noSender = noSenderRefusal(listId, 'schedule')
+  if (noSender) return noSender
 
   let typed: string[] | null = null
   if (asked.extraEmails !== undefined) {
@@ -110,9 +124,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!secret) return errorResponse(LINK_KEY_MISSING, 503)
 
   const db = context.env.DB
-  const read = await letterToTest(db, NEWSLETTER_LIST_ID, asked.issueId, asked.version)
+  const read = await letterToTest(db, listId, asked.issueId, asked.version)
   if ('notFound' in read) return pageNotFound()
-  const later = await letterLater(db, NEWSLETTER_LIST_ID, asked.issueId)
+  const later = await letterLater(db, listId, asked.issueId)
   if ('refused' in read) return refusedResponse(scheduleRefusal(read.refused, later?.scheduledAt, later?.scheduledByName))
   if (!later) return pageNotFound()
 
@@ -129,7 +143,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const choice: SendChoice = { alsoEnded: asked.alsoEnded ?? stored.alsoEnded, extras, extrasBy }
 
   const result = await scheduleIssue(db, {
-    listId: NEWSLETTER_LIST_ID,
+    listId,
     id: asked.issueId,
     version: asked.version,
     sendAt: at.sendAt,
@@ -163,6 +177,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
   if (switchedOff()) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
@@ -170,12 +186,12 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   if (asked instanceof Response) return asked
 
   const db = context.env.DB
-  const read = await letterToTest(db, NEWSLETTER_LIST_ID, asked.issueId, asked.version)
+  const read = await letterToTest(db, listId, asked.issueId, asked.version)
   if ('notFound' in read) return pageNotFound()
-  const later = await letterLater(db, NEWSLETTER_LIST_ID, asked.issueId)
+  const later = await letterLater(db, listId, asked.issueId)
   if ('refused' in read) return refusedResponse(scheduleRefusal(read.refused, later?.scheduledAt, later?.scheduledByName))
 
-  const result = await unscheduleIssue(db, { listId: NEWSLETTER_LIST_ID, id: asked.issueId, version: asked.version })
+  const result = await unscheduleIssue(db, { listId, id: asked.issueId, version: asked.version })
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) return refusedResponse(result.refused)
   if ('notScheduled' in result) return errorResponse(NOT_SCHEDULED, 409)

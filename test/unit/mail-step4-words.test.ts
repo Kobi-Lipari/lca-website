@@ -168,7 +168,8 @@ describe('what the new code may print or record', () => {
   it('records the send and the stop with a campaign, a count and the list, and no address, token or contact id', () => {
     const send = read('functions/api/admin/mail/newsletter.ts')
     expect(send).toContain("action: 'group_email_sent'")
-    expect(send).toContain('detail: { campaign_id: made.campaignId, recipients: made.totalRecipients, list: NEWSLETTER_LIST_ID }')
+    // Since WS16 part 3's change A the list is the one the request's kind names, the newsletter's when it names none.
+    expect(send).toContain('detail: { campaign_id: made.campaignId, recipients: made.totalRecipients, list: listId }')
     const stop = read('functions/api/admin/mail/newsletter/stop.ts')
     expect(stop).toContain("action: 'group_email_stopped'")
     expect(stop).toContain('detail: { campaign_id: sending.id, stopped }')

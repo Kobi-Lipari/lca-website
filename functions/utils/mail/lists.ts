@@ -27,9 +27,17 @@
 // member addresses come from the sign-in service already lowercased. A
 // choice never adds an address to the newsletter: an 'in' on it from
 // someone outside the audience counts for nothing.
+//
+// Since WS16 part 3, change A (decision 96), the same helpers serve LCA
+// tournament email, the list club tournament announcements go on, by its
+// list id: its audience is the newsletter's, every active member unless
+// they turn it off, widened for one send in the same ways. An 'out' is a
+// choice on one list, so an 'out' on either never stops the other. The
+// newsletter's own names stay, each a thin wrapper over its list-general
+// helper.
 
 import { EXAMPLE_DOMAINS, RESERVED_TOP_LEVEL_NAMES, SITE_DOMAIN } from '../../../domain/mail/address'
-import { NEWSLETTER_LIST_ID, type Choice } from '../../../domain/mail/lists'
+import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID, type Choice } from '../../../domain/mail/lists'
 import { holdsTimeSql } from '../../../domain/mail/sendLater'
 import { STOPPED_WORDS } from '../admin/campaigns'
 import { auditId } from '../admin/auditId'
@@ -116,17 +124,43 @@ const ENDED_MEMBER = memberOf('expired', 'none')
 export const NEWSLETTER_AUDIENCE_SQL = `SELECT DISTINCT ${MEMBER_ADDRESS} AS address FROM members m WHERE ${NEWSLETTER_MEMBER}`
 
 /**
- * SQL that is true when the address `address` stands for, already trimmed and lowercased as mail_contacts keeps it,
- * is in the newsletter's audience: some account with an active membership has it.
+ * Each LCA list's member rows, by their own columns. LCA tournament email's are the newsletter's (decision 96): every
+ * active member, the same walk-in and address rules.
  */
-export function inNewsletterAudienceSql(address: string): string {
-  return `EXISTS (SELECT 1 FROM members m WHERE ${MEMBER_ADDRESS} = ${address} AND ${NEWSLETTER_MEMBER})`
+const LIST_MEMBERS: Readonly<Record<string, string>> = {
+  [NEWSLETTER_LIST_ID]: NEWSLETTER_MEMBER,
+  [TOURNAMENTS_LIST_ID]: NEWSLETTER_MEMBER,
 }
 
-/** Whether one address, as normalizeAddress writes it, is in the newsletter's audience. One query. */
-export async function inNewsletterAudience(db: D1Database, address: string): Promise<boolean> {
-  const row = await db.prepare(`SELECT ${inNewsletterAudienceSql('?1')} AS yes`).bind(address).first<{ yes: number }>()
+/** A list's member rows; throws for a list with no audience written here. */
+function membersOf(listId: string): string {
+  const members = LIST_MEMBERS[listId]
+  if (members === undefined) throw new Error('No audience is written for this list.')
+  return members
+}
+
+/**
+ * SQL that is true when the address `address` stands for, already trimmed and lowercased as mail_contacts keeps it,
+ * is in a list's audience: for both of LCA's lists, some account with an active membership has it.
+ */
+export function inListAudienceSql(listId: string, address: string): string {
+  return `EXISTS (SELECT 1 FROM members m WHERE ${MEMBER_ADDRESS} = ${address} AND ${membersOf(listId)})`
+}
+
+/** inListAudienceSql for the newsletter. */
+export function inNewsletterAudienceSql(address: string): string {
+  return inListAudienceSql(NEWSLETTER_LIST_ID, address)
+}
+
+/** Whether one address, as normalizeAddress writes it, is in a list's audience. One query. */
+export async function inListAudience(db: D1Database, listId: string, address: string): Promise<boolean> {
+  const row = await db.prepare(`SELECT ${inListAudienceSql(listId, '?1')} AS yes`).bind(address).first<{ yes: number }>()
   return row?.yes === 1
+}
+
+/** inListAudience for the newsletter. */
+export async function inNewsletterAudience(db: D1Database, address: string): Promise<boolean> {
+  return inListAudience(db, NEWSLETTER_LIST_ID, address)
 }
 
 // ── The newsletter's send ────────────────────────────────────────────────────
@@ -134,8 +168,8 @@ export async function inNewsletterAudience(db: D1Database, address: string): Pro
 /** The choice that keeps a person off a list, typed by domain/mail/lists.ts, since no CHECK holds it in the table. */
 const OUT: Choice = 'out'
 
-/** Each list's audience, as a query of one column, address. The newsletter's alone in part one. */
-const AUDIENCES: Readonly<Record<string, string>> = { [NEWSLETTER_LIST_ID]: NEWSLETTER_AUDIENCE_SQL }
+/** Each list's audience, as a query of one column, address: LCA tournament email's is the newsletter's (decision 96). */
+const AUDIENCES: Readonly<Record<string, string>> = { [NEWSLETTER_LIST_ID]: NEWSLETTER_AUDIENCE_SQL, [TOURNAMENTS_LIST_ID]: NEWSLETTER_AUDIENCE_SQL }
 
 /**
  * Who one send of the newsletter reaches beyond its list (decision 85): the past members, when `alsoEnded` (the name
@@ -168,7 +202,8 @@ function audienceOf(listId: string, choice: SendChoice = LIST_ALONE, param = '')
   const audience = AUDIENCES[listId]
   if (audience === undefined) throw new Error('No audience is written for this list.')
   if (!widened(choice)) return audience
-  const members = choice.alsoEnded ? `(${NEWSLETTER_MEMBER}) OR (${ENDED_MEMBER})` : NEWSLETTER_MEMBER
+  const own = membersOf(listId)
+  const members = choice.alsoEnded ? `(${own}) OR (${ENDED_MEMBER})` : own
   const typed = choice.extras.length > 0 ? ` UNION SELECT e.value AS address FROM json_each(${param}) e WHERE ${listAddressSql('e.value')}` : ''
   return `SELECT DISTINCT ${MEMBER_ADDRESS} AS address FROM members m WHERE ${members}${typed}`
 }
@@ -198,13 +233,14 @@ export interface NewsletterCounts {
 }
 
 /**
- * The newsletter's counts now, for the list alone or, with `choice`, for one widened send, by the audience the send's
- * own statements read and the same three marks they leave out, so willGet is the number that send makes. One query.
+ * A list's counts now, for the list alone or, with `choice`, for one widened send, by the audience the send's own
+ * statements read and the same three marks they leave out, so willGet is the number that send makes. Only an 'out' on
+ * this list counts as turned off. One query.
  */
-export async function newsletterCounts(db: D1Database, choice: SendChoice = LIST_ALONE): Promise<NewsletterCounts> {
+export async function listCounts(db: D1Database, listId: string, choice: SendChoice = LIST_ALONE): Promise<NewsletterCounts> {
   const row = await db
     .prepare(
-      `WITH audience(address) AS (${audienceOf(NEWSLETTER_LIST_ID, choice, '?3')}),
+      `WITH audience(address) AS (${audienceOf(listId, choice, '?3')}),
             marks AS (
               SELECT EXISTS (SELECT 1 FROM mail_contacts c JOIN mail_list_choices ch ON ch.contact_id = c.id
                               WHERE c.address = a.address AND ch.list_id = ?1 AND ch.choice = ?2) AS turned_off,
@@ -218,7 +254,7 @@ export async function newsletterCounts(db: D1Database, choice: SendChoice = LIST
               COALESCE(SUM(turned_off = 0 AND stopped_all = 0 AND dead = 0), 0) AS will_get
          FROM marks`,
     )
-    .bind(NEWSLETTER_LIST_ID, OUT, ...extrasBind(choice))
+    .bind(listId, OUT, ...extrasBind(choice))
     .first<{ addresses: number; turned_off: number; stopped_all: number; dead: number; will_get: number }>()
   return {
     addresses: row?.addresses ?? 0,
@@ -227,6 +263,11 @@ export async function newsletterCounts(db: D1Database, choice: SendChoice = LIST
     doNotSend: row?.dead ?? 0,
     willGet: row?.will_get ?? 0,
   }
+}
+
+/** listCounts for the newsletter. */
+export async function newsletterCounts(db: D1Database, choice: SendChoice = LIST_ALONE): Promise<NewsletterCounts> {
+  return listCounts(db, NEWSLETTER_LIST_ID, choice)
 }
 
 /** One newsletter send in the newsletter's own history. Its status is one of the three migration 0021's CHECK allows. */
@@ -252,15 +293,15 @@ export interface NewsletterSend {
  * waits for Amazon SES, writes its reason there (functions/utils/admin/campaigns.ts), and no other answer carries it.
  * Null when no newsletter is sending or that row holds no words.
  */
-export async function newsletterSummary(db: D1Database): Promise<NewsletterCounts & { recent: NewsletterSend[]; waits: string | null }> {
-  const counts = await newsletterCounts(db)
+export async function listSummary(db: D1Database, listId: string): Promise<NewsletterCounts & { recent: NewsletterSend[]; waits: string | null }> {
+  const counts = await listCounts(db, listId)
   const { results } = await db
     .prepare(
       `SELECT id, subject, total_recipients, sent_count, failed_count, skipped_count, status, created_at, completed_at
          FROM email_campaigns WHERE list_id = ?1
         ORDER BY created_at DESC, rowid DESC LIMIT 10`,
     )
-    .bind(NEWSLETTER_LIST_ID)
+    .bind(listId)
     .all<{
       id: string; subject: string; total_recipients: number; sent_count: number; failed_count: number; skipped_count: number
       status: NewsletterSend['status']; created_at: string; completed_at: string | null
@@ -274,7 +315,7 @@ export async function newsletterSummary(db: D1Database): Promise<NewsletterCount
           AND r.status = 'pending' AND r.sending_at IS NULL
         ORDER BY r.rowid LIMIT 1`,
     )
-    .bind(NEWSLETTER_LIST_ID)
+    .bind(listId)
     .first<{ error: string | null }>()
   return {
     ...counts,
@@ -291,6 +332,11 @@ export async function newsletterSummary(db: D1Database): Promise<NewsletterCount
       completedAt: row.completed_at,
     })),
   }
+}
+
+/** listSummary for the newsletter. */
+export function newsletterSummary(db: D1Database): Promise<NewsletterCounts & { recent: NewsletterSend[]; waits: string | null }> {
+  return listSummary(db, NEWSLETTER_LIST_ID)
 }
 
 /**
@@ -391,7 +437,7 @@ export interface SendReach {
  */
 function reachStatement(db: D1Database, campaignId: string, listId: string, choice: SendChoice): D1PreparedStatement {
   const rows = 'SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = ?1'
-  const onList = inNewsletterAudienceSql('r.email')
+  const onList = inListAudienceSql(listId, 'r.email')
   const ended = `(?3 = 1 AND EXISTS (SELECT 1 FROM members m WHERE ${MEMBER_ADDRESS} = r.email AND ${ENDED_MEMBER}))`
   return db
     .prepare(
@@ -582,9 +628,18 @@ export async function stopListCampaign(db: D1Database, listId: string): Promise<
  * once.
  */
 export function leaveSendingNewsletter(db: D1Database, email: string | null): D1PreparedStatement[] {
+  return leaveSendingList(db, email, NEWSLETTER_LIST_ID)
+}
+
+/**
+ * leaveSendingNewsletter's three statements for any of LCA's lists (WS16 part 3, change A): the send on `listId` that is
+ * sending loses the address's untried rows when no account in that list's audience holds it any more. A send on
+ * another list is left as it is.
+ */
+export function leaveSendingList(db: D1Database, email: string | null, listId: string): D1PreparedStatement[] {
   const sending = (list: string) => `list_id = ${list} AND status = 'sending'`
   const leaving = (row: string) =>
-    `${row}status = 'pending' AND ${row}sending_at IS NULL AND ${row}email = lower(trim(?1, ${SPACES})) AND NOT ${inNewsletterAudienceSql(`${row}email`)}`
+    `${row}status = 'pending' AND ${row}sending_at IS NULL AND ${row}email = lower(trim(?1, ${SPACES})) AND NOT ${inListAudienceSql(listId, `${row}email`)}`
   return [
     db
       .prepare(
@@ -592,16 +647,16 @@ export function leaveSendingNewsletter(db: D1Database, email: string | null): D1
             SET skipped_count = skipped_count + (SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = email_campaigns.id AND ${leaving('r.')})
           WHERE ${sending('?2')}`,
       )
-      .bind(email, NEWSLETTER_LIST_ID),
+      .bind(email, listId),
     db
       .prepare(
         `DELETE FROM email_campaign_recipients
           WHERE ${leaving('email_campaign_recipients.')} AND campaign_id IN (SELECT id FROM email_campaigns WHERE ${sending('?2')})`,
       )
-      .bind(email, NEWSLETTER_LIST_ID),
+      .bind(email, listId),
     db
       .prepare(`UPDATE email_campaigns SET total_recipients = (SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = email_campaigns.id) WHERE ${sending('?1')}`)
-      .bind(NEWSLETTER_LIST_ID),
+      .bind(listId),
   ]
 }
 

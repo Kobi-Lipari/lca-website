@@ -6,6 +6,8 @@
 // cannot read, MAIL_PAGE_ON that of mailPage, the newsletter's own page,
 // MAIL_PAGE_SEND_ON that of mailPageSend, the real Send on that page, and
 // MAIL_LATER_ON that of mailLater, sending a letter later;
+// MAIL_TOURNAMENTS_ON, LCA tournament email on the same endpoints, has no
+// page half until the page's own switch comes with the page;
 // MAIL_SENDER names the one service that sends every email.
 //
 // Two settings follow no switch: WORKERS_PLAN, the hosting plan the mail
@@ -68,6 +70,9 @@ export const MAIL_PAGE_SEND_ON = true
  * stays scheduled and is not sent by itself, and a person sends it by hand.
  */
 export const MAIL_LATER_ON = true
+
+/** Set: LCA tournament email on the server, ?kind=tournament on the Newsletter page's endpoints, the email choices page and the worker's later phase; off until the page (WS16 part 3, change E) and its pictures; test/unit/mail-switches.test.ts. */
+export const MAIL_TOURNAMENTS_ON = false
 
 /**
  * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes
