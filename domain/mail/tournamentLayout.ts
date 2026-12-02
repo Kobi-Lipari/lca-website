@@ -34,7 +34,7 @@
 //   the newsletter's follow line. No postal address (decision 96 (1)).
 
 import { formatDate } from '../format/date'
-import type { EventFacts } from './eventFacts'
+import { isHttpsLink, type EventFacts } from './eventFacts'
 import { NEWSLETTER_FOLLOW_LINE } from './footer'
 import { letterParts, withAnchors } from './letter'
 import {
@@ -99,7 +99,8 @@ export const TOURNAMENT_WORDS = {
   registration: 'Registration',
   registerOn: 'Register on',
   fallback: 'If the button does not show, use this link:',
-  organizerSite: "Registers on the organizer's site ↗",
+  organizerSite: "Registers on the organizer's site",
+  outsideMark: '↗',
   jump: 'In this email',
   questions: 'Questions? Reply to this email and it reaches LCA.',
   sentFor: 'Sent by the Louisiana Chess Association for',
@@ -158,14 +159,15 @@ export function hostOf(link: string): string | null {
   }
 }
 
-/** Whether a link is https with a host, the only outside links the email writes. */
-const isHttps = (link: string): boolean => {
-  try {
-    const url = new URL(link)
-    return url.protocol === 'https:' && url.hostname !== ''
-  } catch {
-    return false
-  }
+/**
+ * An outside link as the email writes it: parsed once, so the address followed and the host shown are the same, or
+ * null when it is not https with a host (isHttpsLink, the facts' own check).
+ */
+function outsideLink(link: string | null): { href: string; host: string } | null {
+  if (link === null || !isHttpsLink(link)) return null
+  const href = new URL(link).href
+  const host = hostOf(href)
+  return host === null ? null : { href, host }
 }
 
 /** Who runs the event: a listing's organizer when given, else the club's name, else LCA. */
@@ -216,25 +218,24 @@ function glance(email: TournamentEmail): string {
 /** Where the box sends a person, by the facts alone, or null for no box. */
 type Registration = { button: string; href: string } | { organizer: string; href: string; host: string } | null
 
+/** By the facts alone, from the raw site address (`site`, no trailing slash): each address is escaped once, where it is written. */
 function registration(site: string, email: TournamentEmail): Registration {
   const { facts } = email
   // A listing is never treated as registering here, whatever its other fields say.
   if (facts.kind === 'listing') {
-    if (facts.link === null || !isHttps(facts.link)) return null
-    const host = hostOf(facts.link)
-    return host === null ? null : { organizer: TOURNAMENT_WORDS.organizerSite, href: facts.link, host }
+    const out = outsideLink(facts.link)
+    return out === null ? null : { organizer: TOURNAMENT_WORDS.organizerSite, ...out }
   }
   if (facts.registersHere) {
     return { button: `${TOURNAMENT_WORDS.registerOn} ${hostOf(site) ?? site}`, href: `${site}/tournaments/${encodeURIComponent(facts.id)}` }
   }
-  if (facts.link === null || !isHttps(facts.link)) return null
-  const host = hostOf(facts.link)
-  return host === null ? null : { button: `${TOURNAMENT_WORDS.registerOn} ${host}`, href: facts.link }
+  const out = outsideLink(facts.link)
+  return out === null ? null : { button: `${TOURNAMENT_WORDS.registerOn} ${out.host}`, href: out.href }
 }
 
 /** The registration box, or nothing; with space under it when the jump row follows. */
-function registrationBox(site: string, email: TournamentEmail, jumpFollows: boolean): string {
-  const reg = registration(site, email)
+function registrationBox(email: TournamentEmail, jumpFollows: boolean): string {
+  const reg = registration(email.siteUrl.replace(/\/+$/, ''), email)
   if (reg === null) return ''
   const href = escape(reg.href)
   const heading = `<h2 style="margin:0 0 12px;font-family:${SANS};font-size:20px;line-height:1.25;font-weight:700;color:${NAVY};">${escape(TOURNAMENT_WORDS.registration)}</h2>`
@@ -249,7 +250,7 @@ function registrationBox(site: string, email: TournamentEmail, jumpFollows: bool
         ]
       : [
           heading,
-          `<p style="margin:0;font-family:${SANS};font-size:16px;line-height:1.5;color:${MUTED};"><a href="${href}" style="${LINK}font-weight:700;">${escape(reg.organizer)}</a> · ${escape(reg.host)}</p>`,
+          `<p style="margin:0;font-family:${SANS};font-size:16px;line-height:1.5;color:${MUTED};"><a href="${href}" style="${LINK}font-weight:700;">${escape(reg.organizer)} <span aria-hidden="true">${TOURNAMENT_WORDS.outsideMark}</span></a> · ${escape(reg.host)}</p>`,
         ]
   return [
     `<tr><td class="tl-reg" style="padding:24px 36px ${jumpFollows ? '24px' : '0'};background-color:${PAPER};">`,
@@ -289,7 +290,7 @@ export function renderTournament(email: TournamentEmail): string {
     `<table role="presentation" class="nl-card" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:${PAPER};border:1px solid ${PAGE_EDGE};">`,
     band(site, email),
     glance(email),
-    registrationBox(site, email, jump !== ''),
+    registrationBox(email, jump !== ''),
     `${jump}<tr><td class="nl-letter" style="padding:18px 36px 14px;background-color:${PAPER};font-family:${SERIF};font-size:16px;line-height:1.7;color:${INK};">${letter}</td></tr>`,
     `<tr><td class="tl-ask" style="padding:4px 36px 26px;background-color:${PAPER};font-family:${SANS};font-size:15px;line-height:1.5;color:${INK};">${escape(TOURNAMENT_WORDS.questions)}</td></tr>`,
     `<tr><td class="nl-foot" style="padding:24px 36px 26px;background-color:${CREAM};border-top:1px solid ${CREAM_EDGE};font-family:${SANS};line-height:1.55;color:${FOOTER_INK};">${email.footerHtml}`,

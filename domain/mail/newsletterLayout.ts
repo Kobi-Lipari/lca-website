@@ -84,7 +84,7 @@ export interface NewsletterEmail {
 
 // The board's colours. In light the bright gold is text on the navy alone;
 // on a light ground the gold is a rule, never words, and the strip's label
-// is the dark bronze K and the president approved. In dark the strip's
+// is the dark bronze that was approved for it. In dark the strip's
 // label takes the gold on the strip's dark ground, as the site's own dark
 // setting draws its gold words.
 export const NAVY = '#1a2744'
@@ -163,7 +163,7 @@ const GMAIL_STRIP = `u + .nl-page .nl-toc a{text-decoration:none !important}`
 
 /**
  * For the Gmail app on Android alone, just after the rule above: the strip's entries underlined again, since that
- * app does follow a jump link and K wants the links left as they are wherever they work. Gmail on Android puts the
+ * app does follow a jump link and the links are to stay as they are wherever they work. Gmail on Android puts the
  * <u></u> inside a div, the form two old sources give for that app alone (so not certain today), and there
  * "div > u + .nl-page" matches; being one element weightier, the rule wins where both match. It is safe either way:
  * if Gmail on Android no longer matches it, the entries there stay navy words with no underline and a tap still

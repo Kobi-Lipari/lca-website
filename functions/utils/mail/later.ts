@@ -11,8 +11,8 @@
 // sendDueLetter reads the one open letter whose time has come, at its
 // version, and checks it in this order:
 // a. Too late, first and in a statement of its own: more than GIVE_UP_HOURS
-//    past its time (rule 19, K's decision 56, answer 8), a draft again.
-// b. What waiting will not mend (rule 17; K's decision 90, choice 5), a
+//    past its time (rule 19, decision 56, answer 8), a draft again.
+// b. What waiting will not mend (rule 17; decision 90, choice 5), a
 //    draft again at once with the reason: nobody changed it (rule 13: its
 //    words are the last newsletter's that reached anyone, whichever way it
 //    was sent, or what its own Start wrote, or a built-in starter
@@ -22,7 +22,7 @@
 //    second factor cannot be checked here and is not); typed addresses are
 //    stored and the person who added them is no longer an LCA admin or the
 //    President seat's holder, or nobody is on record as adding them (rule
-//    22, K's decision 91: judged by that person, not by whoever gave the
+//    22, decision 91: judged by that person, not by whoever gave the
 //    time last, storedExtrasAllowed); nobody is on the list; the email is larger
 //    than the page's Send allows (letterEmailBytes, measured only while the
 //    link key is here, as the Send measures it); another newsletter that has
@@ -44,7 +44,7 @@
 // writes its "not sent" activity row (newsletter_held, in the scheduler's
 // name) in the same batch, only when the hold took. Only then is everyone
 // who may send the newsletter told, once, by the account mail the worker
-// already sends (K's decision 90, choice 6); a hold that lost on version
+// already sends (decision 90, choice 6); a hold that lost on version
 // tells nobody. When the scheduler's account is gone there is no one to
 // name in the activity log, which needs an account, so that hold writes no
 // row; everyone who may send is still told.
@@ -223,9 +223,9 @@ export interface LaterReport extends RunReport {
  * facts), or null when it cannot be measured here: without the link key, which then holds the letter at c. An
  * announcement whose look cannot be drawn answers the lasting cause that says why.
  */
-async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promise<number | null | 'noEvent' | 'noClub'> {
+async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promise<number | null | 'noEvent' | 'eventUnusable' | 'noClub'> {
   const drawn = await letterLook(env.DB, listId, { id: row.id, monthLabel: row.month_label, preheader: row.preheader })
-  if ('fault' in drawn) return drawn.fault === 'clubGone' ? 'noClub' : 'noEvent'
+  if ('fault' in drawn) return drawn.fault
   try {
     return await letterEmailBytes(env, listId, { subject: row.subject, bodyHtml: row.body_html }, drawn.look)
   } catch (err) {
@@ -260,7 +260,7 @@ async function lastingCause(env: CampaignEnv, listId: string, row: DueRow): Prom
 
   if ((await listCounts(env.DB, listId, choice)).willGet === 0) return 'nobody'
   const bytes = await emailBytes(env, listId, row)
-  if (bytes === 'noEvent' || bytes === 'noClub') return bytes
+  if (typeof bytes === 'string') return bytes
   if (bytes !== null && bytes > EMAIL_MAX_BYTES) return 'tooLarge'
   if (row.recent === 1) return 'recent'
   return null

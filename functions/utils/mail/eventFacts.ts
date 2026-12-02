@@ -32,9 +32,11 @@ import {
   MAX_ANNOUNCEMENTS,
   NEWSLETTER_NO_EVENT_WORDS,
   NO_EVENT_CHOSEN_WORDS,
+  EVENT_UNUSABLE_WORDS,
   centralDate,
   factsDiffer,
   factsJson,
+  isEventFacts,
   isPast,
   listingFacts,
   startFaultWords,
@@ -166,6 +168,8 @@ export async function announcementToStart(
 /** The columns from live facts that may be announced, or the refusal in a Start's words. */
 async function checkedColumns(db: D1Database, kind: EventKind, id: string, live: LiveEvent): Promise<{ columns: AnnouncementColumns } | { refused: AnnouncementRefusal }> {
   if (live.fault !== null || live.facts === null) return { refused: { status: 409, error: startFaultWords(kind, live.fault ?? 'gone') } }
+  // Change C: facts the look could not draw are never stored.
+  if (!isEventFacts(live.facts)) return { refused: { status: 409, error: EVENT_UNUSABLE_WORDS } }
   if ((await markedCount(db, kind, id)) >= MAX_ANNOUNCEMENTS) return { refused: { status: 409, error: EVENT_FULL_WORDS } }
   return { columns: { clubId: live.facts.clubId, eventKind: kind, eventId: id, eventJson: factsJson(live.facts) } }
 }
@@ -199,12 +203,15 @@ export interface AnnouncementState {
 
 /**
  * An announcement's lasting cause on the Central day `onDay` (the letter's own time at the schedule and the worker,
- * today at send now), in this order, or null: no stored facts or event; no club, or not the club, the facts name;
+ * today at send now), in this order, or null: no stored facts or event; since change C, stored facts isEventFacts
+ * refuses; no club, or not the club, the facts name;
  * the event cannot be announced; its live facts differ from the copy; it already had MAX_ANNOUNCEMENTS marked letters.
  */
 export async function announcementState(db: D1Database, letter: LetterEventRow, onDay: string): Promise<AnnouncementState> {
   const stored = storedFacts(letter.event_json)
   if (stored === null || !isEventKind(letter.event_kind) || letter.event_id === null) return { cause: 'noEvent', factsChanged: false }
+  // Change C: a stored copy the look cannot draw holds the letter in its own words, not as "no event".
+  if (!isEventFacts(stored)) return { cause: 'eventUnusable', factsChanged: false }
   const named = typeof stored.clubId === 'string' ? stored.clubId : null
   const live = await liveEvent(db, letter.event_kind, letter.event_id, letter.club_id, onDay)
   const factsChanged = live.facts !== null && factsDiffer(letter.event_json, live.facts)

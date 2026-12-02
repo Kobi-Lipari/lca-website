@@ -12,6 +12,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_REPLY_TO, LIST_SENDERS } from '../../domain/mail/addresses'
 import {
+  EVENT_UNUSABLE_WORDS,
   FACTS_VERSION,
   TEST_CLUB_GONE_WORDS,
   TEST_NO_EVENT_WORDS,
@@ -24,6 +25,7 @@ import { TOURNAMENT_FROM_PAGE_WORDS } from '../../domain/mail/letterKinds'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { renderTournament } from '../../domain/mail/tournamentLayout'
 import {
+  EVENT_OVER_WORDS,
   TOURNAMENTS_OFF_WORDS,
   TOURNAMENT_LIST_LOOK_WORDS,
   TOURNAMENT_LOOK_ELSEWHERE_WORDS,
@@ -159,7 +161,7 @@ describe('listMessage in the tournament look', () => {
 
 describe('the words a refusal gives', () => {
   it('are plain, say nothing was sent, and use no dash but a hyphen and no "we"', () => {
-    const words = { TOURNAMENTS_OFF_WORDS, TOURNAMENT_LIST_LOOK_WORDS, TOURNAMENT_LOOK_ELSEWHERE_WORDS, TOURNAMENT_FROM_PAGE_WORDS, TEST_NO_EVENT_WORDS, TEST_CLUB_GONE_WORDS }
+    const words = { TOURNAMENTS_OFF_WORDS, TOURNAMENT_LIST_LOOK_WORDS, TOURNAMENT_LOOK_ELSEWHERE_WORDS, TOURNAMENT_FROM_PAGE_WORDS, TEST_NO_EVENT_WORDS, TEST_CLUB_GONE_WORDS, EVENT_OVER_WORDS }
     expect(TOURNAMENTS_OFF_WORDS).toBe('Not sent yet: LCA tournament email is not switched on.')
     expect(TOURNAMENT_FROM_PAGE_WORDS).toBe('Not sent: tournament announcements are sent from the Newsletter page, started from an event.')
     expect(TEST_NO_EVENT_WORDS).toBe('Not sent: this announcement has no event yet. Start it from an event.')
@@ -170,5 +172,7 @@ describe('the words a refusal gives', () => {
       expect(text.length, name).toBeLessThan(120)
       expect(text.endsWith('.'), name).toBe(true)
     }
+    // A Start's refusal says nothing was saved, as change B's do.
+    expect(EVENT_UNUSABLE_WORDS).toBe("This event's details cannot be used: check its name and its dates. Nothing was saved.")
   })
 })

@@ -175,8 +175,8 @@ function isDay(value: unknown): value is string {
   return isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) && zonedParts(value) !== null
 }
 
-/** A link that parses as https with a host. */
-function isHttpsLink(value: string): boolean {
+/** A link that parses as https with a host: the one https check the facts and the layout share. */
+export function isHttpsLink(value: string): boolean {
   try {
     const url = new URL(value)
     return url.protocol === 'https:' && url.hostname !== ''
@@ -288,7 +288,12 @@ export const EVENT_FULL_WORDS = 'This event has already had two announcements, t
 export const NO_EVENT_ON_LETTER_WORDS = 'This letter is not tied to an event. Start a new announcement and choose its event. Nothing was saved.'
 /** The 409 for a fresh copy of the details asked for on a partner listing's letter whose club was deleted. */
 export const LETTER_CLUB_GONE_WORDS = "This letter's club no longer exists. Start a new announcement from the listing. Nothing was saved."
-/** The 409 for a test of an announcement that carries no event facts, or none this deployment can draw (change C). */
+/**
+ * The 409 for a Start or a fresh copy of the details whose facts isEventFacts refuses (change C): an event with no name,
+ * no real days, or a last day before its first.
+ */
+export const EVENT_UNUSABLE_WORDS = "This event's details cannot be used: check its name and its dates. Nothing was saved."
+/** The 409 for a test of an announcement that carries no event facts (change C). */
 export const TEST_NO_EVENT_WORDS = 'Not sent: this announcement has no event yet. Start it from an event.'
 /** The 409 for a test of an announcement whose club, named by its facts, no longer exists (change C). */
 export const TEST_CLUB_GONE_WORDS = "Not sent: this announcement's club no longer exists. Start a new announcement from the event."

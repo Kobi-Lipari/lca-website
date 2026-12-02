@@ -15,12 +15,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { collectRoutes } from './routes'
-import { LIST_SENDERS } from '../../domain/mail/addresses'
-import { TEST_CLUB_GONE_WORDS, TEST_NO_EVENT_WORDS } from '../../domain/mail/eventFacts'
+import { DEFAULT_REPLY_TO, LIST_SENDERS } from '../../domain/mail/addresses'
+import { EVENT_UNUSABLE_WORDS, TEST_CLUB_GONE_WORDS, TEST_NO_EVENT_WORDS } from '../../domain/mail/eventFacts'
 import { TOURNAMENT_FROM_PAGE_WORDS } from '../../domain/mail/letterKinds'
 import { TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { TOURNAMENT_WORDS } from '../../domain/mail/tournamentLayout'
-import { LOOK_UNKNOWN_WORDS, TOURNAMENTS_OFF_WORDS, TOURNAMENT_LIST_LOOK_WORDS, TOURNAMENT_LOOK_ELSEWHERE_WORDS } from '../../functions/utils/admin/campaigns'
+import { EVENT_OVER_WORDS, LOOK_UNKNOWN_WORDS, TOURNAMENTS_OFF_WORDS, TOURNAMENT_LIST_LOOK_WORDS, TOURNAMENT_LOOK_ELSEWHERE_WORDS } from '../../functions/utils/admin/campaigns'
+import { ANNOUNCEMENT_SEND_WORDS } from '../../domain/mail/sendLater'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -66,7 +67,6 @@ const between = (text: string, from: string, to: string) => {
 const proseOf = (text: string) => text.replace(/`[^`\n]*`/g, '``')
 /** Prose with what sits in double quotes taken out, since a quote keeps its speaker's words. */
 const ownWordsOf = (text: string) => proseOf(text).replace(/"[^"\n]*"/g, '""')
-/** Prose with what sits in double quotes taken out, since a quote keeps its speaker's words. */
 
 const BEFORE = '#### WS16 part 3, change B: a tournament letter carries its club and its event'
 const BLOCK = "#### WS16 part 3, change C: the tournament announcement's look and sender"
@@ -129,7 +129,11 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
     const sender = LIST_SENDERS[TOURNAMENTS_LIST_ID]!
     expect(sender.name).toBe('LCA Tournaments')
     expect(sender.from.startsWith('tournaments@news.')).toBe(true)
-    for (const piece of [`"${sender.name}"`, 'the `tournaments` address on the news subdomain', 'decisions 36 and 37', '`REPLY_TO_EMAIL`', '`DEFAULT_REPLY_TO`']) expect(bullet('The sender.'), piece).toContain(piece)
+    for (const piece of [`"${sender.name}"`, 'the `tournaments` address on the news subdomain', 'decisions 36 and 37', '`REPLY_TO_EMAIL`', '`DEFAULT_REPLY_TO`', "LCA's mailbox"]) expect(bullet('The sender.'), piece).toContain(piece)
+    // Replies go to LCA's one mailbox: every list message and the page's test set the reply-to from it.
+    expect(DEFAULT_REPLY_TO).toMatch(/^LouisianaChess@/)
+    expect(read('functions/utils/admin/campaigns.ts')).toContain('replyTo: env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO')
+    expect(read('functions/api/admin/mail/newsletter/test.ts')).toContain('replyTo: context.env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO')
   })
 
   it('quotes the look\'s fixed words as TOURNAMENT_WORDS holds them', () => {
@@ -144,6 +148,9 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
     expect(bullet('The test send.')).toContain(`"${TEST_NO_EVENT_WORDS}"`)
     expect(bullet('The test send.')).toContain(`"${TOURNAMENT_FROM_PAGE_WORDS}"`)
     expect(bullet('The switch on sending.')).toContain(`"${TOURNAMENTS_OFF_WORDS}"`)
+    expect(bullet('The switch on sending.')).toContain(`"${EVENT_OVER_WORDS}"`)
+    expect(bullet('The test send.')).toContain(`"${ANNOUNCEMENT_SEND_WORDS.eventUnusable}"`)
+    expect(bullet('The site and the worker.')).toContain(`"${EVENT_UNUSABLE_WORDS}"`)
     expect(bullet('The switch on sending.')).toContain(`"${TOURNAMENT_LIST_LOOK_WORDS}"`)
     expect(bullet('The switch on sending.')).toContain(`"${TOURNAMENT_LOOK_ELSEWHERE_WORDS}"`)
     expect(bullet('Judgement calls.')).toContain(`"${TEST_CLUB_GONE_WORDS}"`)
@@ -152,6 +159,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
   it('the switch stays off', () => {
     expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
+    expect(bullet('The switch.')).toContain('a constant built into both the site and the worker, so both change in the same merge')
     expect(read('src/lib/features.ts')).not.toContain('mailTournaments')
   })
 
@@ -165,9 +173,10 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
     expect(sizes[0]).toEqual([137.21, 37.58])
-    expect(sizes[1]).toEqual([151.45, 40.81])
+    // Measured by the full check on the final head, after the first round of mends.
+    expect(sizes[1]).toEqual([152.75, 41.09])
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
-    expect(size).toContain('about 8.5 KiB is left')
+    expect(size).toContain('about 7.2 KiB is left')
     for (const [total, gzip] of sizes) {
       expect(total).toBeLessThan(160)
       expect(gzip).toBeLessThan(48)
@@ -177,6 +186,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
   it('says what it waits for, what to check before the switch goes on, and how to undo it', () => {
     for (const piece of ['Change D', 'change E', 'pictures of the real page', 'change F', 'DKIM', 'a newsletter telling members']) expect(bullet('What it waits for.'), piece).toContain(piece)
     expect(bullet('Before the switch goes on.')).toContain('No campaign on LCA tournament email may be sending or pending')
+    expect(bullet('Before the switch goes on.')).toContain('stop any first')
     for (const piece of ['stays off', "`git revert -m 1 <merge sha>` on `main` with this pull request's merge commit, and push", 'No migration']) {
       expect(bullet('The way back.'), piece).toContain(piece)
     }
@@ -191,7 +201,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: plain language', () => {
     for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, OWNER_SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
     // The owner rule finds what it looks for, and passes the block's own words.
     for (const words of ['as the owner asked', "K's answer", 'asked by K.']) expect(words, words).toMatch(OWNER_SPOKEN_OF)
-    for (const words of ['151.45 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
+    for (const words of ['152.75 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)
     expect(ownWordsOf(written)).not.toMatch(WE)

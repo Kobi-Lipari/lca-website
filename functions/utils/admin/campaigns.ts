@@ -17,7 +17,7 @@
 // the run and puts the untried rows back. The sizes are ../mail/plan's, by
 // the hosting plan.
 import { LIST_SENDERS } from '../../../domain/mail/addresses'
-import { isEventFacts, storedFacts, type EventFacts } from '../../../domain/mail/eventFacts'
+import { centralDate, isEventFacts, isPast, storedFacts, type EventFacts } from '../../../domain/mail/eventFacts'
 import { listFooterWords } from '../../../domain/mail/footer'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { renderNewsletter } from '../../../domain/mail/newsletterLayout'
@@ -528,6 +528,12 @@ export const TOURNAMENT_LIST_LOOK_WORDS = 'Not sent: LCA tournament email sends 
 export const TOURNAMENT_LOOK_ELSEWHERE_WORDS = 'Not sent: a tournament announcement goes on LCA tournament email alone.'
 
 /**
+ * On every row of an announcement still to go once its event's last day is before today's Central day (change C):
+ * the campaign ends there, nothing more sent, so one held while the switch was off never goes out stale.
+ */
+export const EVENT_OVER_WORDS = 'Not sent: the event is over, so nothing more is sent for this announcement.'
+
+/**
  * The words a failure is recorded with under the rules. An answer that reached no service carries the seam's own words
  * (a refusal's, list mail held back while Resend sends or while the gate cannot be read, a call the runtime would not
  * make, a message for Amazon SES on a deployment without its keys); a request with no answer, NO_CLEAR_ANSWER_WORDS;
@@ -642,21 +648,25 @@ export function lookOf(filterJson: string | null): ListLook | null | 'unknown' {
  * The look a list's open letter is drawn in before it is marked, for the page's test and both size checks (send now
  * and the scheduled-jobs worker), so the size checked is the size sent: the navy look for any list but LCA tournament
  * email; for it, the tournament look from the letter's stored facts and its club's name read now from clubs by the
- * letter's club_id, the lookup the mark makes, never the facts' own copy of the name. A fault when it cannot be drawn:
- * no event, no stored facts or none tournamentLook takes ('noEvent'), or a club the facts name and the letter no
- * longer has ('clubGone').
+ * letter's club_id, the lookup the mark makes, never the facts' own copy of the name. When it cannot be drawn, the
+ * announcement's cause that says why: no event or no stored facts ('noEvent'); stored facts isEventFacts refuses
+ * ('eventUnusable'); or a club that does not match the facts ('noClub'). Send now and the worker ask change B's
+ * announcementState first, which already answers each of these (a deleted club empties club_id, so it reads as noClub
+ * there), so only the test send meets them here; a club_id set beside facts that name no club is the one case left,
+ * which no Start writes.
  */
 export async function letterLook(
   db: D1Database,
   listId: string,
   letter: { id: string; monthLabel: string; preheader: string },
-): Promise<{ look: ListLook } | { fault: 'noEvent' | 'clubGone' }> {
+): Promise<{ look: ListLook } | { fault: 'noEvent' | 'eventUnusable' | 'noClub' }> {
   if (listId !== TOURNAMENTS_LIST_ID) return { look: { look: 'navy', month: letter.monthLabel, preheader: letter.preheader } }
   const row = await letterEvent(db, listId, letter.id)
   const stored = storedFacts(row?.event_json)
-  if (!row || !isEventFacts(stored)) return { fault: 'noEvent' }
+  if (!row || stored === null) return { fault: 'noEvent' }
+  if (!isEventFacts(stored)) return { fault: 'eventUnusable' }
   const look = tournamentLook(letter.preheader, row.club_name, stored)
-  return look ? { look } : { fault: 'clubGone' }
+  return look ? { look } : { fault: 'noClub' }
 }
 
 /** The link key's check a list campaign was made with (filter_json's linkCheck), or null when it holds none. */
@@ -669,9 +679,16 @@ function linkCheckOf(filterJson: string | null): string | null {
   }
 }
 
+/** Why a list campaign is not sent this run: held in words on its next row, or, with `end`, ended with its rows failed. */
+interface ListFault {
+  words: string
+  end?: true
+}
+
 /**
  * Why this deployment cannot send a list campaign, in the words its history shows, or null when it can. First, since
- * change C, the switch: any campaign on LCA tournament email while MAIL_TOURNAMENTS_ON is off, however it reached the
+ * change C, an announcement whose event is over by today's Central day, whatever the switch: it ends, nothing more sent
+ * (EVENT_OVER_WORDS). Then the switch: any campaign on LCA tournament email while MAIL_TOURNAMENTS_ON is off, however it reached the
  * table, stays pending. Then, whatever the switch, the list and the look must match: LCA tournament email sends only
  * the tournament look, and the tournament look goes on no other list, so neither Group email nor a test can send a
  * plain email on that list. Then the list needs its sender and its footer words here, and this deployment's link key,
@@ -682,20 +699,39 @@ function linkCheckOf(filterJson: string | null): string | null {
  * the new key first, or a new key typed differently beside the right key before, would sign links that do not open for
  * a campaign made under the old key. Last, a look this deployment cannot draw.
  */
-async function listFault(env: CampaignEnv, listId: string, filterJson: string | null): Promise<string | null> {
+async function listFault(env: CampaignEnv, listId: string, filterJson: string | null): Promise<ListFault | null> {
   const onTournaments = listId === TOURNAMENTS_LIST_ID
-  if (onTournaments && !MAIL_TOURNAMENTS_ON) return TOURNAMENTS_OFF_WORDS
   const look = lookOf(filterJson)
+  if (onTournaments && look !== null && look !== 'unknown' && look.look === 'tournament' && isPast(look.facts.endDate, centralDate(Date.now()))) {
+    return { words: EVENT_OVER_WORDS, end: true }
+  }
+  const held = (words: string): ListFault => ({ words })
+  if (onTournaments && !MAIL_TOURNAMENTS_ON) return held(TOURNAMENTS_OFF_WORDS)
   if (look !== 'unknown') {
     const tournament = look?.look === 'tournament'
-    if (onTournaments && !tournament) return TOURNAMENT_LIST_LOOK_WORDS
-    if (!onTournaments && tournament) return TOURNAMENT_LOOK_ELSEWHERE_WORDS
+    if (onTournaments && !tournament) return held(TOURNAMENT_LIST_LOOK_WORDS)
+    if (!onTournaments && tournament) return held(TOURNAMENT_LOOK_ELSEWHERE_WORDS)
   }
-  if (!LIST_SENDERS[listId] || !listFooterWords(listId)) return NO_LIST_SENDER_WORDS
+  if (!LIST_SENDERS[listId] || !listFooterWords(listId)) return held(NO_LIST_SENDER_WORDS)
   const key = await linkKeyFault(env, linkCheckOf(filterJson))
-  if (key === 'missing') return MAIL_KEY_MISSING_WORDS
-  if (key === 'differs') return LINK_KEY_DIFFERS_WORDS
-  return look === 'unknown' ? LOOK_UNKNOWN_WORDS : null
+  if (key === 'missing') return held(MAIL_KEY_MISSING_WORDS)
+  if (key === 'differs') return held(LINK_KEY_DIFFERS_WORDS)
+  return look === 'unknown' ? held(LOOK_UNKNOWN_WORDS) : null
+}
+
+/**
+ * The two statements that end a campaign whose event is over (change C): every row still pending and not marked is
+ * failed with `words` and counted in failed_count, so the run finds nothing left and the campaign is closed. A row
+ * marked sending is left to its run or to the write-off.
+ */
+function endUntried(db: D1Database, campaignId: string, words: string): D1PreparedStatement[] {
+  const untried = `campaign_id = ?1 AND status = 'pending' AND sending_at IS NULL`
+  return [
+    db
+      .prepare(`UPDATE email_campaigns SET failed_count = failed_count + (SELECT COUNT(*) FROM email_campaign_recipients WHERE ${untried}) WHERE id = ?1`)
+      .bind(campaignId),
+    db.prepare(`UPDATE email_campaign_recipients SET status = 'failed', error = ?2 WHERE ${untried}`).bind(campaignId, words),
+  ]
 }
 
 /**
@@ -862,10 +898,12 @@ function writeOffClosed(db: D1Database): D1PreparedStatement[] {
 
 /** The words on the next row a run would send, written without claiming it: how a list campaign that cannot go from here says why. */
 function noteOnNext(db: D1Database, campaignId: string, words: string): D1PreparedStatement {
+  // Written only when they differ from what the row holds (change C), so a campaign held for many runs writes once.
   return db
     .prepare(
       `UPDATE email_campaign_recipients SET error = ?2
-        WHERE id = (SELECT id FROM email_campaign_recipients WHERE campaign_id = ?1 AND status = 'pending' AND sending_at IS NULL ORDER BY rowid LIMIT 1)`,
+        WHERE id = (SELECT id FROM email_campaign_recipients WHERE campaign_id = ?1 AND status = 'pending' AND sending_at IS NULL ORDER BY rowid LIMIT 1)
+          AND error IS NOT ?2`,
     )
     .bind(campaignId, words)
 }
@@ -981,8 +1019,12 @@ async function runUnderRules(
 
   if (listId != null) {
     const fault = await listFault(env, listId, campaign.filter_json)
+    if (fault?.end) {
+      failed += (await db.batch(endUntried(db, campaignId, fault.words)))[1]?.meta.changes ?? 0
+      return finishRun(db, campaignId, sent, failed, false)
+    }
     if (fault !== null) {
-      await noteOnNext(db, campaignId, fault).run()
+      await noteOnNext(db, campaignId, fault.words).run()
       return finishRun(db, campaignId, sent, failed, false)
     }
   }

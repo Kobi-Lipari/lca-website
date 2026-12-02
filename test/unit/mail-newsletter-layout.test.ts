@@ -680,7 +680,7 @@ describe('the footer', () => {
   })
 
   // WS16 part two's page step 4 gives the layout its first reader outside domain/: the newsletter page's side preview,
-  // which draws the email with it (K's decision 29). Page step 6 gives it its first reader on the server, the test of the
+  // which draws the email with it (decision 29). Page step 6 gives it its first reader on the server, the test of the
   // stored letter, which draws the email it sends with it. The same step's Send gives it two more: the page's own Send,
   // which draws the first emails with it, and the campaign sender, which draws a list send's email in the look it was
   // made in, so the daily-emails worker, which finishes a send through the campaign sender, bundles it from then on.

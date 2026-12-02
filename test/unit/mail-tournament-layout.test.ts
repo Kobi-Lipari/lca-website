@@ -191,16 +191,36 @@ describe('the registration box, by the facts alone', () => {
     expect(preview.querySelector('a')?.textContent).toBe('Register on preview.sample-site.example')
   })
 
-  it('for a tournament with its own https link: Register on that host, to the link, with the link written out', async () => {
+  it('for a tournament with its own https link: Register on that host, to the link as parsed, with that link written out', async () => {
     const link = 'https://WWW.Registration.example/events/sample?id=7&x=1'
+    const parsed = 'https://www.registration.example/events/sample?id=7&x=1'
     const html = renderTournament(await sample({}, { registersHere: false, link }))
     const b = box(html)!
     expect(b.querySelector('h2')?.textContent).toBe('Registration')
     const links = [...b.querySelectorAll('a')]
-    expect(links.map((a) => a.getAttribute('href'))).toEqual([link, link])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([parsed, parsed])
     expect(links[0].textContent).toBe('Register on registration.example')
-    expect(links[1].textContent).toBe(link)
+    expect(links[1].textContent).toBe(parsed)
     expect(html).toContain('id=7&amp;x=1')
+  })
+
+  it('writes every outside link as parsed, so the host shown is the host the link goes to', async () => {
+    const tricky = 'https://organizer.example\\@other.example/sample'
+    for (const facts of [{ registersHere: false, link: tricky }, { kind: 'listing' as const, registersHere: false, link: tricky }]) {
+      const b = box(renderTournament(await sample({}, facts)))!
+      for (const a of b.querySelectorAll('a')) expect(new URL(a.getAttribute('href')!).hostname).toBe('organizer.example')
+      expect(b.textContent).toContain('organizer.example')
+      expect(b.textContent).not.toContain('other.example ')
+    }
+    const spaced = box(renderTournament(await sample({}, { registersHere: false, link: 'https://Registration.EXAMPLE/a b' })))!
+    expect([...spaced.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['https://registration.example/a%20b', 'https://registration.example/a%20b'])
+  })
+
+  it('builds this site\'s link from the site\'s address as given, escaped once', async () => {
+    const html = renderTournament(await sample({ siteUrl: `${SITE}/x&y/` }))
+    expect(box(html)!.querySelector('a')?.getAttribute('href')).toBe(`${SITE}/x&y/tournaments/sample-winter-open`)
+    expect(html).toContain(`href="${SITE}/x&amp;y/tournaments/sample-winter-open"`)
+    expect(html).not.toContain('&amp;amp;')
   })
 
   it('for a partner listing with a link: no Register button and no count, only the organizer\'s link and its host', async () => {
@@ -210,6 +230,9 @@ describe('the registration box, by the facts alone', () => {
     expect(b.querySelector('h2')?.textContent).toBe('Registration')
     expect(b.querySelectorAll('a')).toHaveLength(1)
     expect(b.querySelector('a')?.textContent).toBe("Registers on the organizer's site ↗")
+    // The arrow is drawn, not read aloud.
+    expect(b.querySelector('a span')?.getAttribute('aria-hidden')).toBe('true')
+    expect(b.querySelector('a span')?.textContent).toBe('↗')
     expect(b.querySelector('a')?.getAttribute('href')).toBe(link)
     expect(b.textContent).toContain('organizer.example')
     expect(html).not.toContain('Register on')
@@ -295,7 +318,7 @@ describe('every fact as words', () => {
     const html = renderTournament(
       await sample(
         { clubName: club, subject: 'A <b>subject</b> & "more"', preheader: 'Preview <i>line</i> & more' },
-        { name, venue: 'Hall <one> & "two"', city: "Sample 'City' <x>", kind: 'listing', registersHere: false, organizer: null, link: 'https://organizer.example/a?b="c"&d=<e>' },
+        { name, venue: 'Hall <one> & "two"', city: "Sample 'City' <x>", kind: 'listing', registersHere: false, organizer: `Sample <Org> & "Friends" 'Two'`, link: 'https://organizer.example/a?b="c"&d=<e>' },
       ),
     )
     expect(html).not.toContain('<b>Club</b>')
@@ -309,9 +332,11 @@ describe('every fact as words', () => {
     expect(doc.querySelector('h1')?.textContent).toContain(name)
     expect(doc.querySelector('title')?.textContent).toBe('A <b>subject</b> & "more"')
     expect(glanceRows(html)[1]).toEqual(['Where', `Hall <one> & "two", Sample 'City' <x>`])
-    expect(glanceRows(html)[2]).toEqual(['Run by', club])
-    expect(doc.querySelector('.tl-box a')?.getAttribute('href')).toBe('https://organizer.example/a?b="c"&d=<e>')
-    expect(html).toContain('href="https://organizer.example/a?b=&quot;c&quot;&amp;d=&lt;e&gt;"')
+    expect(glanceRows(html)[2]).toEqual(['Run by', `Sample <Org> & "Friends" 'Two'`])
+    expect(html).not.toContain('<Org>')
+    // The link is written as parsed: its quotes and angle brackets percent-encoded.
+    expect(doc.querySelector('.tl-box a')?.getAttribute('href')).toBe('https://organizer.example/a?b=%22c%22&d=%3Ce%3E')
+    expect(html).toContain('href="https://organizer.example/a?b=%22c%22&amp;d=%3Ce%3E"')
     expect(doc.querySelector('.nl-foot')?.textContent).toContain(`Sent by the Louisiana Chess Association for ${club}.`)
   })
 })
@@ -328,7 +353,8 @@ describe('the fixed words', () => {
       registration: 'Registration',
       registerOn: 'Register on',
       fallback: 'If the button does not show, use this link:',
-      organizerSite: "Registers on the organizer's site ↗",
+      organizerSite: "Registers on the organizer's site",
+      outsideMark: '↗',
       jump: 'In this email',
       questions: 'Questions? Reply to this email and it reaches LCA.',
       sentFor: 'Sent by the Louisiana Chess Association for',

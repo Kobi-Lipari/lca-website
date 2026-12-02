@@ -90,8 +90,10 @@
 // the open letter's stored facts and its club's name read now from clubs
 // (letterLook in functions/utils/admin/campaigns.ts), and sent from LCA
 // Tournaments; an announcement with no stored facts is refused 409 in
-// TEST_NO_EVENT_WORDS's words, and one whose club the facts name is gone in
-// TEST_CLUB_GONE_WORDS's, before the person's contact is made. The form
+// TEST_NO_EVENT_WORDS's words, one whose stored facts cannot be used in
+// ANNOUNCEMENT_SEND_WORDS.eventUnusable's, and one whose club the facts
+// name is gone in TEST_CLUB_GONE_WORDS's, before the person's contact is
+// made. The form
 // with a typed address refuses the tournament kind, 409 in
 // TOURNAMENT_FROM_PAGE_WORDS's words, before its body is read: an
 // announcement has no look without its event.
@@ -99,6 +101,7 @@ import type { Env } from '../../../../types'
 import { isSendableAddress, normalizeAddress } from '../../../../../domain/mail/address'
 import { DEFAULT_REPLY_TO, LIST_SENDERS } from '../../../../../domain/mail/addresses'
 import { TEST_CLUB_GONE_WORDS, TEST_NO_EVENT_WORDS } from '../../../../../domain/mail/eventFacts'
+import { ANNOUNCEMENT_SEND_WORDS } from '../../../../../domain/mail/sendLater'
 import { TOURNAMENT_FROM_PAGE_WORDS } from '../../../../../domain/mail/letterKinds'
 import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
 import { EMAIL_MAX_BYTES, renderNewsletter } from '../../../../../domain/mail/newsletterLayout'
@@ -183,6 +186,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   return jsonResponse(body)
 }
 
+/** A test of an announcement that cannot be drawn, refused in words for why (change C). */
+const testFaultWords = { noEvent: TEST_NO_EVENT_WORDS, eventUnusable: ANNOUNCEMENT_SEND_WORDS.eventUnusable, noClub: TEST_CLUB_GONE_WORDS } as const
+
 /** Whether the address typed is the account's own, compared as the gate compares addresses, and one mail can reach. */
 function isOwnAddress(typed: string, own: string | null | undefined): boolean {
   const mine = normalizeAddress(own ?? '')
@@ -256,7 +262,7 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
   const sender = LIST_SENDERS[listId]
   if (!sender) throw new Error('No sender is written for this list.')
   const drawn = await letterLook(context.env.DB, listId, letter)
-  if ('fault' in drawn) return errorResponse(drawn.fault === 'clubGone' ? TEST_CLUB_GONE_WORDS : TEST_NO_EVENT_WORDS, 409)
+  if ('fault' in drawn) return errorResponse(testFaultWords[drawn.fault], 409)
   const look = drawn.look
   const contactId = await contactFor(context.env.DB, to)
   const parts = await listMailParts(context.env, { contactId, listId })

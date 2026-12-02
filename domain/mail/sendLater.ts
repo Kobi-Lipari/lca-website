@@ -397,13 +397,15 @@ export function heldWordsOf(kind: HeldWordsKind): Readonly<Record<HeldCause, str
 
 /**
  * Why a club tournament announcement was not sent and became a draft again, for causes of its own (WS16 part 3, change
- * B, decision 90 (5)): it carries no event; its club is gone while its facts name one; its event cannot be announced
+ * B, decision 90 (5)): it carries no event; since change C, its stored facts cannot be used (isEventFacts in
+ * ./eventFacts refuses them); its club is gone while its facts name one; its event cannot be announced
  * (gone, a partner listing no longer on the calendar, hidden on the site, still waiting for LCA's approval, or over by
  * the letter's time); its event's details differ from the copy taken at Start; or its event already had two
  * announcements (decision 96 (7)). Kept beside TOURNAMENT_HELD_WORDS, so HELD_WORDS keeps its keys and words.
  */
 export const ANNOUNCEMENT_HELD_WORDS = {
   noEvent: 'Not sent: it is not tied to an event. Start a new announcement and choose its event.',
+  eventUnusable: "Not sent: this event's details cannot be used. Take the event's details again, then schedule it again.",
   noClub: 'Not sent: its club no longer exists. Start a new announcement from its event.',
   eventGone: 'Not sent: its event no longer exists. Nothing more can be sent for it.',
   listingGone: 'Not sent: its listing is no longer on the calendar. If the dates changed, start a new announcement from the listing as it is now.',
@@ -422,6 +424,7 @@ export type LaterCause = HeldCause | AnnouncementCause
 /** Send now refused for an announcement's own cause, 409, nothing sent: the same causes, each ending in what to do now. */
 export const ANNOUNCEMENT_SEND_WORDS: Readonly<Record<AnnouncementCause, string>> = {
   noEvent: 'Not sent: it is not tied to an event. Start a new announcement and choose its event.',
+  eventUnusable: "Not sent: this event's details cannot be used. Take the event's details again.",
   noClub: 'Not sent: its club no longer exists. Start a new announcement from its event.',
   eventGone: 'Not sent: its event no longer exists. Nothing more can be sent for it.',
   listingGone: 'Not sent: its listing is no longer on the calendar. If the dates changed, start a new announcement from the listing as it is now.',
@@ -435,6 +438,7 @@ export const ANNOUNCEMENT_SEND_WORDS: Readonly<Record<AnnouncementCause, string>
 /** A time refused for an announcement's own cause, 409, nothing saved, judged at the time asked for. */
 export const ANNOUNCEMENT_SCHEDULE_WORDS: Readonly<Record<AnnouncementCause, string>> = {
   noEvent: 'Not scheduled: it is not tied to an event. Start a new announcement and choose its event.',
+  eventUnusable: "Not scheduled: this event's details cannot be used. Take the event's details again.",
   noClub: 'Not scheduled: its club no longer exists. Start a new announcement from its event.',
   eventGone: 'Not scheduled: its event no longer exists. Nothing more can be sent for it.',
   listingGone: 'Not scheduled: its listing is no longer on the calendar. If the dates changed, start a new announcement from the listing as it is now.',

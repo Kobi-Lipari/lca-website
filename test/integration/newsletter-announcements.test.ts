@@ -47,6 +47,7 @@ import {
   LISTING_NEEDS_CLUB_WORDS,
   NEWSLETTER_NO_EVENT_WORDS,
   NO_EVENT_CHOSEN_WORDS,
+  EVENT_UNUSABLE_WORDS,
   NO_EVENT_ON_LETTER_WORDS,
   TEST_CLUB_GONE_WORDS,
   TEST_NO_EVENT_WORDS,
@@ -57,7 +58,7 @@ import {
   type EventFacts,
   type TournamentFactsRow,
 } from '../../domain/mail/eventFacts'
-import { ANNOUNCEMENT_HELD_WORDS, announcementRefusalWords, fromSendAt } from '../../domain/mail/sendLater'
+import { ANNOUNCEMENT_HELD_WORDS, ANNOUNCEMENT_SEND_WORDS, announcementRefusalWords, fromSendAt } from '../../domain/mail/sendLater'
 import type { Env } from '../../functions/types'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
 import { onRequestPost as schedulePost } from '../../functions/api/admin/mail/newsletter/issue/schedule'
@@ -66,6 +67,7 @@ import { onRequestPost as startPost } from '../../functions/api/admin/mail/newsl
 import { onRequestPost as templatesPost } from '../../functions/api/admin/mail/newsletter/templates'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
 import {
+  EVENT_OVER_WORDS,
   LOOK_UNKNOWN_WORDS,
   TOURNAMENTS_OFF_WORDS,
   TOURNAMENT_LIST_LOOK_WORDS,
@@ -703,6 +705,11 @@ describe('(e) the lasting causes of an announcement', () => {
     if (cause === 'eventPast') await env.DB.prepare(`UPDATE tournaments SET date = '2020-01-04', end_date = '2020-01-05' WHERE id = ?`).bind(id).run()
     if (cause === 'eventChanged') await env.DB.prepare(`UPDATE tournaments SET name = 'Sample Renamed Open' WHERE id = ?`).bind(id).run()
     if (cause === 'eventFull') await markedLetters('tournament', id, 2)
+    // Change C: a stored copy the look cannot draw, its last day before its first.
+    if (cause === 'eventUnusable') {
+      const facts = JSON.parse(String((await rowOf(letter.id)).event_json))
+      await env.DB.prepare('UPDATE newsletter_issues SET event_json = ? WHERE id = ?').bind(JSON.stringify({ ...facts, endDate: '2000-01-01' }), letter.id).run()
+    }
     return letter
   }
   const CAUSES = Object.keys(ANNOUNCEMENT_HELD_WORDS) as Array<keyof typeof ANNOUNCEMENT_HELD_WORDS>
@@ -967,10 +974,96 @@ describe('(g) change C: the look, the sender and the switch on sending', () => {
     // Run again: still nothing.
     expect(await refusedWith(campaignId)).toBe(TOURNAMENTS_OFF_WORDS)
     flags.tournamentsOn = true
+    const stored = (await filterOf(campaignId)).event
     await processCampaign(bindings, campaignId)
     const rows = await recipients(campaignId)
     expect(rows.every((r) => r.status === 'sent')).toBe(true)
     expect(emailOutbox.map((e) => e.from)).toEqual(rows.map(() => TOURNAMENT_FROM))
+    for (const row of rows) {
+      const email = emailOutbox.find((e) => e.to === row.email)!
+      expect(email.html).toBe(await drawn(String(row.contact_id), { subject: SUBJECT, bodyHtml: ANNOUNCEMENT, preheader: '', clubName: 'Example Chess Club', facts: stored }))
+    }
+  })
+
+  it('a held announcement writes its words once: a second run writes nothing', async () => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    flags.tournamentsOn = false
+    expect(await refusedWith(campaignId)).toBe(TOURNAMENTS_OFF_WORDS)
+    // Any write to the campaign's rows from here on fails the run, so a second run that wrote would throw.
+    await env.DB.prepare(
+      `CREATE TRIGGER sample_no_write BEFORE UPDATE ON email_campaign_recipients WHEN OLD.campaign_id = '${campaignId}' BEGIN SELECT RAISE(ABORT, 'Sample write'); END`,
+    ).run()
+    try {
+      expect(await processCampaign(bindings, campaignId)).toEqual({ sent: 0, failed: 0, remaining: (await recipients(campaignId)).length, done: false })
+    } finally {
+      await env.DB.prepare('DROP TRIGGER IF EXISTS sample_no_write').run()
+    }
+    expect((await recipients(campaignId))[0]!.error).toBe(TOURNAMENTS_OFF_WORDS)
+  })
+
+  it.each([false, true])('ends an announcement whose event is over by today, nothing sent, with the switch on: %s', async (on) => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    const filter = await filterOf(campaignId)
+    await setFilter(campaignId, JSON.stringify({ ...filter, event: { ...filter.event, startDate: '2020-01-04', endDate: '2020-01-05' } }))
+    flags.tournamentsOn = on
+    const count = (await recipients(campaignId)).length
+    expect(await processCampaign(bindings, campaignId)).toEqual({ sent: 0, failed: count, remaining: 0, done: true })
+    const rows = await recipients(campaignId)
+    expect(rows.every((r) => r.status === 'failed' && r.error === EVENT_OVER_WORDS)).toBe(true)
+    expect(await env.DB.prepare('SELECT status, failed_count FROM email_campaigns WHERE id = ?').bind(campaignId).first()).toEqual({ status: 'failed', failed_count: count })
+    expect(emailOutbox).toEqual([])
+    // Switched on later, nothing more goes.
+    flags.tournamentsOn = true
+    await processCampaign(bindings, campaignId)
+    expect(emailOutbox).toEqual([])
+  })
+
+  it('holds, refuses and does not test an announcement whose stored facts cannot be used, in words of their own', async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const letter = await written(admin, { kind: 'tournament', id })
+    const facts = JSON.parse(String((await rowOf(letter.id)).event_json))
+    await env.DB.prepare('UPDATE newsletter_issues SET event_json = ? WHERE id = ?').bind(JSON.stringify({ ...facts, endDate: '2000-01-01' }), letter.id).run()
+    const before = await mailTables()
+    const sent = await invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(sent.status).toBe(409)
+    expect(await sent.json()).toEqual({ error: ANNOUNCEMENT_SEND_WORDS.eventUnusable })
+    const tested = await invoke(testPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/test`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+    expect(tested.status).toBe(409)
+    expect(await tested.json()).toEqual({ error: ANNOUNCEMENT_SEND_WORDS.eventUnusable })
+    expect(await mailTables()).toEqual(before)
+    await makeDue(letter.id, admin)
+    expect((await sendDueLetter(bindings, TOURNAMENTS_LIST_ID)).letter).toMatchObject({ kind: 'held', cause: 'eventUnusable' })
+    expect((await rowOf(letter.id)).held_reason).toBe(ANNOUNCEMENT_HELD_WORDS.eventUnusable)
+    expect(await campaigns()).toEqual([])
+    expect(emailOutbox.filter((e) => e.subject.startsWith('[TEST]'))).toEqual([])
+  })
+
+  it('refuses at Start and at takeEventFacts an event whose details cannot be used: its last day before its first, or no name', async () => {
+    const { admin } = await people()
+    const backwards = await tournament()
+    await env.DB.prepare(`UPDATE tournaments SET end_date = ?2 WHERE id = ?1`).bind(backwards.id, `${YEAR}-02-05`).run()
+    let before = await mailTables()
+    const start = await startOf(admin, { event: { kind: 'tournament', id: backwards.id } })
+    expect(start.status).toBe(409)
+    expect(await start.json()).toEqual({ error: EVENT_UNUSABLE_WORDS })
+    expect(await mailTables()).toEqual(before)
+
+    const { id } = await tournament({ name: 'Sample Spring Open' })
+    const letter = await written(admin, { kind: 'tournament', id })
+    await env.DB.prepare(`UPDATE tournaments SET name = '' WHERE id = ?`).bind(id).run()
+    before = await mailTables()
+    const retaken = await invoke(issuePut, {
+      method: 'PUT',
+      as: admin,
+      path: at(`${NEWSLETTER}/issue`, 'tournament'),
+      body: { id: letter.id, version: letter.version, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: ANNOUNCEMENT, takeEventFacts: true },
+    })
+    expect(retaken.status).toBe(409)
+    expect(await retaken.json()).toEqual({ error: EVENT_UNUSABLE_WORDS })
+    expect(await mailTables()).toEqual(before)
   })
 
   it('refuses a campaign on LCA tournament email in no look or the navy look, with the switch on', async () => {

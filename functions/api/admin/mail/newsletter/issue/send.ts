@@ -43,7 +43,7 @@
 // before; its kept choice stays on the row for the page to offer. The mark
 // empties the letter's time and its choice.
 //
-// K's decision 91: the media manager may send a letter holding typed
+// Decision 91: the media manager may send a letter holding typed
 // addresses, which goes to them. On a letter holding a time they are the
 // stored choice's; on a draft, `keepStoredExtras` takes them, and who added
 // them, from the letter's stored choice, never from the body, and is 400
@@ -218,7 +218,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Measured as the scheduled-jobs worker measures a scheduled letter (letterEmailBytes), so the two limits are one, in
   // the look it is sent in: since change C an announcement's own, from its stored club and facts.
   const drawn = await letterLook(db, listId, letter)
-  if ('fault' in drawn) return errorResponse(announcementRefusalWords(drawn.fault === 'clubGone' ? 'noClub' : 'noEvent', 'send'), 409)
+  if ('fault' in drawn) return errorResponse(announcementRefusalWords(drawn.fault, 'send'), 409)
   const size = await letterEmailBytes(context.env, listId, letter, drawn.look)
   if (size > EMAIL_MAX_BYTES) return errorResponse(sendTooLong(size - EMAIL_MAX_BYTES), 413)
 
