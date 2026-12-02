@@ -36,14 +36,8 @@ Agreed with the clubs stream on Tuesday, December 1, 2026, at 7:48 PM CST: 0076 
 - The sweep's 300 a run is shared by both lists, first come, first served (decision 79 4.4 b).
 - Pinned counts: handler count, contract and pending lists, switch counts (49), `SHIPPED_ON`, migration figures, the 100 bound values a statement (bind lists as one JSON value).
 
-## 5. Choices put up for decision
+## 5. Decided (decision 96)
 
-Put in chat on Tuesday, December 1, 2026; the answers go into the decisions file.
+No postal address; the list is on by default for active members, shown on the email choices page, announced first in a newsletter; one announcement in progress at a time; requests listed on the Newsletter page; the representative sees the request's progress and gets one email when it is sent; widening as on the newsletter; the rest as recommended.
 
-1. The postal address on announcements (decision 23 rests on member mail not being mostly commercial; an ad for an event with an entry fee is closer to commercial mail).
-2. Whether members get the tournament list by default, shown on the preferences page and announced first in a newsletter.
-3. One announcement at a time across all clubs, or one per club.
-4. Where requests show for LCA's senders.
-5. What a representative sees after asking.
-6. Widening (past members, typed addresses) for announcements.
-7. The rest as recommended: the 12-hour gap per list; facts copied at Start with a warning when they change; no suggested date; "nobody changed it" compares only with the last one sent and an untouched starter; at most two announcements per event.
+**What decision 96 (5) changes in F and G.** A request now carries a whole draft: subject and words, written by the representative, starting from a draft made from the event's facts. So F keeps requests in their own table (`announce_requests`, in migration 0076: event kind and id, club, the representative, subject, the letter's words, status, times), not in `support_tickets`. The words pass through the same letter cleaner as the newsletter's on every save, and the representative's text is never sent without an LCA sender's Start, check and send. Starting a letter from a request copies its subject and words into the open announcement, where LCA's senders may change anything. G, on the clubs stream's event pages, gives the representative the editor for the draft (the plain parts of the Newsletter page's editor, by agreement with this stream) and the request's progress.
