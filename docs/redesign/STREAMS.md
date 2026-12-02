@@ -20,6 +20,7 @@ Decided on Thursday, November 12, 2026 (decision 58 in `ws16-decisions.md`, then
 - **Migration numbers.** The mail stream holds 0061 to 0064. The clubs stream starts at 0065, if the repository's own rules allow a gap in the numbers; its plan checks that first and says what it found.
 - **`domain/contracts/registry.ts`, `test/unit/contracts-pending.ts`, `test/unit/fixtures/api-added-since-split.json`, `src/App.tsx`, `src/areas/admin/api.ts`.** Each stream adds its own lines; the second to merge resolves the meeting of the two and runs its gate again.
 - **Files one stream holds for now.** The mail stream holds `src/pages/AdminEmailPage.tsx`, `src/pages/AdminPage.tsx`, `src/components/layout/Navbar.tsx`, everything under `functions/utils/mail/` and `domain/mail/`, `functions/utils/admin/campaigns.ts`, `workers/daily-emails/`, `test/a11y/builds.spec.ts` and `test/a11y/signedIn.ts`. If the clubs stream needs a change in one of them, it says which and why in `HANDOFF-ws09.md`, and the two agree on who makes it and when.
+- **`src/pages/TournamentManagePage.tsx` and the region event pages** are the clubs stream's (agreed on Tuesday, December 1, 2026); a line the mail work needs there is asked of that stream.
 - **The docs branch, `redesign/docs-phase2`.** Each stream edits only its own files (above) and brings the branch up to date before each push.
 
 ## Where the two meet in the work itself
