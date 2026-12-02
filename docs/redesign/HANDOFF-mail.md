@@ -12,12 +12,12 @@ Written on Monday, November 30, 2026, finished on Monday, November 30, 2026 at a
 
 ## Where it stands
 
-As of Tuesday, December 1, 2026, about 4:50 PM CST.
+As of Tuesday, December 1, 2026 at about 10:36 PM CST.
 
 - `main` is `a475a73` and live (the clubs stream's 161, tests only, merged at 6:13 PM CST on Tuesday, December 1, 2026; its probes answered 401, 400 and 204). Before that `main` was `f937aca`. Merged today: 158 (clubs, migration 0071), 166 (the newsletter's send test month), 159 (clubs), 162 (clubs words), 168 (step 25's record test gets 30 seconds, `236c06d`) and 165 (sending later, `f937aca`; 167 closed with it). Decision 93.
 - Sending later is live. The switch `mailLater` is on. Migration 0074 is applied and the worker deploy is green.
 - Open, mail stream: none.
-- Open, clubs stream: 160 (the rework of step 37 comes first; it shows its pictures before any merge). Migration 0075 is held for Delete member (decision 95); the clubs stream takes 0076 or later.
+- Open, clubs stream: 160 (the people who run a club), waiting since about 9:10 PM CST on Tuesday, December 1, 2026 on its pictures, three choices and its merge word, given in that stream's own chat. Migration 0075 is held for Delete member (decision 95); the clubs stream takes 0076 or later.
 - Delete member: the build brief is `briefs/member-delete-build.md`, for a standalone run away from the cloud machines before Thursday, December 10, 2026.
 - Every pull request's text gets a tool footer added on GitHub. Only the GitHub editor removes it, by hand. 165, 166, 167 and 168 still carry it; it was removed by hand from 158, 159 and 162.
 - Live on the site: every email goes through Amazon SES (152); the Newsletter page with its own Send (155); a send can be widened to past members and typed addresses (163); "Who gets it" in its own window and the button "Review and send" (164); two-factor sign-in on the mail tools asked of LCA admins only (157); the clubs work of 158, 159 and 162. Resend stays in the code as the fallback until checkpoint O.
@@ -28,7 +28,8 @@ As of Tuesday, December 1, 2026, about 4:50 PM CST.
 ## In hand, in order
 
 1. **Watch the first timed send.** No merge and no worker deploy from 30 minutes before a scheduled time until it is sent. After it is sent, the lead checks the activity log and the worker's run.
-2. **Part 2, stage 2** of `ws16-sending-next.md`: the "Club tournament announcement" kind and "Ask LCA to announce this", planned with the clubs stream.
+2. **Part 2, stage 2: club tournament announcements.** Planned and decided: `ws16-p3-plan.md` (slices A to G; section 3 is what the clubs stream agreed; section 5 is decision 96). Next: build slice A in a worker session with a standalone brief from that plan, full lane; then B (migration 0076) to F in order; G is the clubs stream's. As of the last update no newsletter had been scheduled; ask before any merge.
+2a. **Delete member** (decision 95): `briefs/member-delete-build.md`, to be run in one standalone run away from the cloud machines before Thursday, December 10, 2026. When its draft pull request exists: two reviews, tell the clubs stream, put it up for the merge word.
 3. **The small mail change:**
    - a longer wait for the page test that reads again every three seconds (check first whether it was done);
    - a fixed clock for the two signing cases in `test/integration/ses-path-edges.test.ts`;
