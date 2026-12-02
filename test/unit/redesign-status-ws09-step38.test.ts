@@ -219,7 +219,7 @@ describe('REDESIGN_STATUS.md, the thirty-eighth step of WS09: the parts against 
     const sweep = bullet(block, '- **The sweep.**')
     for (const piece of ['below 1,024 pixels', '`functions/utils/clubs/pageHtml.ts`', 'both rests of its sheet', '"Sat, Oct 24, 2026"']) expect(sweep, piece).toContain(piece)
     const page = read('src/pages/WorkspacePage.tsx')
-    expect(page).toContain('<div className={clubPagesOn() ? \'grid gap-4\' : \'grid gap-4 sm:grid-cols-3\'}>')
+    expect(page).toContain('<div className={clubPagesOn() ? \'grid gap-4 sm:grid-cols-2\' : \'grid gap-4 sm:grid-cols-3\'}>') // moved by the people rework (WS09 checkpoint Z)
     const tile = bullet(block, '- **The tile row.**')
     for (const piece of ['`grid gap-4`', '`grid gap-4 sm:grid-cols-3`', 'from 13,800 bytes to']) expect(tile, piece).toContain(piece)
     if (latest) expect(tile).toContain(`to ${Buffer.byteLength(page).toLocaleString('en-US')} bytes`) // guarded by WS09 checkpoint Z's review: the page is a live one that later work changes
@@ -327,7 +327,7 @@ describe('REDESIGN_STATUS.md, checkpoint Z\'s section: K\'s note for newClubs', 
     const numbered = asked.split('\n').filter((l) => /^ {2}\d+\. /.test(l))
     expect(numbered.map((l) => Number(/(\d+)\./.exec(l)?.[1]))).toEqual([1, 2, 3, 4, 5, 6, 7]) // moved by WS09 checkpoint Z's review, whose ruling B4 made a choice on K's behalf
     for (const l of numbered) expect(l).toMatch(/built/)
-    for (const [i, piece] of ['The roster and officers tools', '"Family members and players from the same club"', 'no officers', 'the mail work\'s files', 'events tile', 'The switch-on'].entries()) expect(numbered[i], piece).toContain(piece)
+    for (const [i, piece] of ['The roster tool', '"Family members and players from the same club"', 'no officers', 'the mail work\'s files', 'two tiles', 'The switch-on'].entries()) expect(numbered[i], piece).toContain(piece) // moved by the people rework (WS09 checkpoint Z)
     expect(asked).toContain('The choices of checkpoints W, X and Y stand in their sections')
   })
 })

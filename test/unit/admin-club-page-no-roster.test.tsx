@@ -10,8 +10,12 @@
 // taken from the base the step was built on, from these same renders, in
 // both of the tab's forms (the full form for an LCA admin and the club's own
 // rep, and the kept-back form for a person a regional seat alone admits).
-// Only newClubs and newLook are set here; every other switch is as the tree
-// has it. Every club and name is made up.
+// With the club pages on, the people who run the club (decision 19) have a
+// tab of their own in the roster's place, at ?tab=people, for everyone the
+// page admits, drawn from the club's answer; with them off there is no such
+// tab and the address opens the first. Only newClubs and newLook are set
+// here; every other switch is as the tree has it. Every club and name is
+// made up.
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -36,6 +40,7 @@ const api = vi.hoisted(() => ({
   adminGetClubRoster: vi.fn(),
   adminAddClubOfficer: vi.fn(),
   adminRemoveClubOfficer: vi.fn(),
+  findClubPeopleCandidates: vi.fn(),
 }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
@@ -176,6 +181,71 @@ describe('with the club pages on, the page has no roster and no officers', () =>
       await openPage(person, '', answerWithPagesOn(person))
       const names = screen.getAllByRole('button').map((b) => b.textContent ?? '').filter((t) => ['Club details', 'News', 'Tournaments'].includes(t))
       expect(names, person).toEqual(person === 'region_alone' ? ['Club details', 'News'] : ['Club details', 'News', 'Tournaments'])
+      cleanup()
+    }
+  })
+})
+
+describe('the people who run the club have their own tab only with the club pages on (decision 19)', () => {
+  it('with the pages on, draws the tab for everyone, and at ?tab=people the list from the club\'s answer, with no email and no request of its own', async () => {
+    flags.newClubs = true
+    flags.newLook = true
+    for (const person of Object.keys(PEOPLE) as Person[]) {
+      await openPage(person, '?tab=people', { ...answerWithPagesOn(person), officers: OFFICERS })
+      const tab = screen.getByRole('button', { name: 'People who run the club' })
+      expect(tab.className, person).toContain('border-lca-gold')
+      const list = screen.getByRole('heading', { level: 2, name: 'People who run the club' }).closest('section') as HTMLElement
+      expect(Array.from(list.querySelectorAll('li')).map((li) => Array.from(li.querySelectorAll('p')).map((p) => p.textContent)), person)
+        .toEqual([['President', 'Player One'], ['Treasurer', 'Player Two']])
+      expect(screen.getByLabelText('Name'), person).toBeTruthy()
+      expect(document.body.textContent, person).not.toContain('@example.org')
+      cleanup()
+    }
+    expect(api.findClubPeopleCandidates).not.toHaveBeenCalled()
+    expect(fetched.mock.calls.map(([url]) => url).filter((url) => /\/(roster|officers)\b/.test(url))).toEqual([])
+  })
+
+  it('with the pages on, an LCA observer reads the list with no Add form, every control shut, and the empty state\'s first sentence alone', async () => {
+    flags.newClubs = true
+    flags.newLook = true
+    for (const officers of [OFFICERS, []]) {
+      api.adminGetClub.mockResolvedValue({ club: CLUB, tournaments: [], officers })
+      render(
+        <AuthContext.Provider value={authFor('lca_observer', null)}>
+          <MemoryRouter initialEntries={[`/admin/clubs/${CLUB_ID}?tab=people`]}>
+            <Routes><Route path="/admin/clubs/:id" element={<AdminClubPage />} /></Routes>
+          </MemoryRouter>
+        </AuthContext.Provider>,
+      )
+      await screen.findByRole('heading', { level: 1, name: 'Manage Example Chess Club' })
+      expect(screen.getByRole('heading', { level: 2, name: 'People who run the club' })).toBeTruthy()
+      expect(screen.queryByLabelText('Name')).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Add' })).toBeNull()
+      if (officers.length > 0) {
+        expect((screen.getByRole('button', { name: 'Remove Player One, President' }) as HTMLButtonElement).closest('fieldset')?.disabled).toBe(true)
+      } else {
+        expect(screen.getByText('No one is listed yet.')).toBeTruthy()
+        expect(screen.queryByText(/Add the people who run this club/)).toBeNull()
+      }
+      cleanup()
+    }
+  })
+
+  it('with the pages on, an answer with no one listed reads the empty state in words', async () => {
+    flags.newClubs = true
+    flags.newLook = true
+    await openPage('lca_admin', '?tab=people', { officers: [] })
+    expect(screen.getByText('No one is listed yet. Add the people who run this club, such as its president or its coach.')).toBeTruthy()
+  })
+
+  it('with the pages off, or newClubs or newLook on alone, there is no such tab and ?tab=people opens the first', async () => {
+    for (const [newClubs, newLook] of [[false, false], [true, false], [false, true]] as const) {
+      flags.newClubs = newClubs
+      flags.newLook = newLook
+      await openPage('lca_admin', '?tab=people', PEOPLE.lca_admin.answer)
+      expect(screen.queryByRole('button', { name: 'People who run the club' }), `${newClubs} ${newLook}`).toBeNull()
+      expect(screen.queryByRole('heading', { name: 'People who run the club' }), `${newClubs} ${newLook}`).toBeNull()
+      expect(screen.getByRole('button', { name: 'Club details' }).className, `${newClubs} ${newLook}`).toContain('border-lca-gold')
       cleanup()
     }
   })

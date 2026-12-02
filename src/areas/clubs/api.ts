@@ -266,7 +266,8 @@ export interface ApiAdminClubOfficer {
   member_id: string
   role: string
   full_name: string
-  email: string
+  /** Left out for a person a regional seat alone admits, and for everyone while CLUB_PAGES_ON is set on the server. */
+  email?: string
 }
 
 /** A club tournament including hidden drafts, for the people who manage them. */
@@ -300,9 +301,12 @@ export type ApiClubPlace = ClubPlace
  */
 export async function adminGetClub(id: string): Promise<{
   club: ApiClubListing
-  /** Not answered while CLUB_PAGES_ON is set on the server: a player is no longer tied to a club. */
+  /**
+   * Today's officers. While CLUB_PAGES_ON is set on the server these are the people who run the club (decision 19),
+   * answered to everyone with no email; an answer from before that change may leave them out.
+   */
   officers?: ApiAdminClubOfficer[]
-  /** Not answered while CLUB_PAGES_ON is set on the server, as the officers. */
+  /** Not answered while CLUB_PAGES_ON is set on the server: a player is no longer tied to a club. */
   roster?: ApiAdminMember[]
   /** Set only for a person a regional seat alone admits: the empty roster is held back, not empty. */
   rosterKeptBack?: true
@@ -509,6 +513,20 @@ export async function adminAddClubOfficer(
   })
   const data = await handleResponse<{ officers: ApiAdminClubOfficer[] }>(response)
   return data.officers
+}
+
+/**
+ * GET /api/admin/clubs/:id/officers?find=: up to ten members whose full name
+ * holds the text, by id and full name alone, for a keeper of the club choosing
+ * one of the people who run it (decision 19). Answered only while
+ * CLUB_PAGES_ON is set on the server; the text is at least two letters.
+ */
+export async function findClubPeopleCandidates(clubId: string, text: string): Promise<Array<{ id: string; full_name: string }>> {
+  const response = await fetch(`/api/admin/clubs/${encodeURIComponent(clubId)}/officers?find=${encodeURIComponent(text)}`, {
+    headers: await authHeaders(),
+  })
+  const data = await handleResponse<{ members: Array<{ id: string; full_name: string }> }>(response)
+  return data.members
 }
 
 export async function adminRemoveClubOfficer(clubId: string, officerId: string): Promise<void> {

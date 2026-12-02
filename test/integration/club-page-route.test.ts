@@ -9,7 +9,8 @@
 // the head (title, description, canonical link, share card and one JSON-LD
 // block, each of today's tags once); the body inside the root element, with
 // only the sections that have something in them; a club's words escaped in
-// the HTML and in the JSON-LD block; no email, officer or roster; the same
+// the HTML and in the JSON-LD block; no email or roster, and the people who
+// run the club by role and name alone (decision 19); the same
 // bytes for every reader; and the plain shell for a reserved word, an
 // unknown part, a part too long and any failure. CLUB_PAGES_ON is set and
 // unset here through a getter on a mock of its module, as
@@ -385,7 +386,7 @@ describe('GET /clubs/[id] with CLUB_PAGES_ON set: never on a club page', () => {
     expect(ld.sameAs).toEqual(['https://example.org/a?q=<script>&r="x"', 'https://example.org/b\'onmouseover=\'alert(1)'])
   })
 
-  it('no contact email in the HTML, no officer and no roster, and the same bytes for every reader', async () => {
+  it('no contact email in the HTML and no roster, the people who run the club by role and name alone, and the same bytes for every reader', async () => {
     flags.pagesOn = true
     const club = await makeClub()
     await giveEverything(club.id)
@@ -399,9 +400,11 @@ describe('GET /clubs/[id] with CLUB_PAGES_ON set: never on a club page', () => {
 
     const visitor = await route({ part: club.slug ?? '' })
     expect(visitor.status).toBe(200)
-    for (const piece of ['club.contact@example.org', `rita.${m}@example.org`, `player.${m}@example.org`, 'Rita Sample', 'Player One', 'President', 'mailto:']) {
+    for (const piece of ['club.contact@example.org', `rita.${m}@example.org`, `player.${m}@example.org`, 'Player One', 'mailto:']) {
       expect(visitor.text, piece).not.toContain(piece)
     }
+    // Decision 19: the one person who runs the club, by role and then name, in their own section before Contact.
+    expect(visitor.text).toContain('<section id="people"><h2>People who run the club</h2><ul><li>President: Rita Sample</li></ul></section><section><h2>Contact</h2>')
     for (const who of [member, rep, admin]) {
       const token = accessToken(who)
       const signedIn = await route({ part: club.slug ?? '', headers: { Authorization: `Bearer ${token}`, Cookie: `sb-access-token=${token}` } })

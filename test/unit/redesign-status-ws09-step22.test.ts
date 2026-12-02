@@ -199,8 +199,8 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the parts against the files', () => 
     for (const piece of ['asks one thing, `getClubPage`', '`events`, `news` and `nearest`', 'makes no second call', 'only when the answer names the section and carries a row', 'one status']) {
       expect(builds, piece).toContain(piece)
     }
-    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'contact')?\] as const/)
-    expect(codeOf(PAGE)).toContain('drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length })')
+    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'people')?(?:, 'contact')?\] as const/) // moved by the people rework (WS09 checkpoint Z)
+    expect(codeOf(PAGE)).toContain('drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, people: people.length })') // moved by the people rework (WS09 checkpoint Z)
     expect(codeOf(PAGE).match(/getClubPage\(/g)).toHaveLength(1)
   })
 

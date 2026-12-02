@@ -215,7 +215,7 @@ describe('REDESIGN_STATUS.md, WS09 step 20: the parts against the files', () => 
       expect(never, piece).toContain(piece)
     }
     // WS09 step 23 moved the answer's reads into functions/utils/clubs/pageAnswer.ts: the ban reads the handler and the shared file.
-    for (const file of [HANDLER, 'functions/utils/clubs/pageAnswer.ts']) expect(codeOf(file), file).not.toMatch(/\.\.\.club\b|\.\.\.row\b|contact_email|club_officers|CLUB_EMAIL_HIDDEN/)
+    for (const file of [HANDLER, 'functions/utils/clubs/pageAnswer.ts']) expect(codeOf(file), file).not.toMatch(/\.\.\.club\b|\.\.\.row\b|contact_email|CLUB_EMAIL_HIDDEN/); expect(codeOf(HANDLER)).not.toContain('club_officers') // moved by the people rework (WS09 checkpoint Z)
     const author = bullet(block, '- **The author line.**')
     for (const piece of [
       '"Kept by the club\'s rep, {first name and last initial}"', '"This club hasn\'t named a rep yet · Kept by {name}, the {region} representative"',

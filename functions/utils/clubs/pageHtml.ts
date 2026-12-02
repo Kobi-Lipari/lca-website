@@ -17,8 +17,10 @@
 // alone and goes with it when the app draws. It sets no colour and no type,
 // so the page keeps the site's own. Contact comes last (WS09 step 26): its
 // heading and one line saying a message can be sent to the club through the
-// site, with no form, no name of a volunteer and no address. The body writes
-// no email address, no officer and no roster: the answer carries none.
+// site, with no form, no name of a volunteer and no address. Before it, when
+// the answer lists any (only while CLUB_PAGES_ON is set), the people who run
+// the club, each by role and then name (decision 19). The body writes no
+// email address and no roster: the answer carries none.
 // Every word a club or a keeper typed is escaped for where it lands, and
 // none enters the style element: for HTML text
 // and attributes in the body, and in the JSON-LD block every "<", ">", "&"
@@ -31,7 +33,8 @@
 // club's single line breaks as <br> (checkpoint W's review).
 import { clubPageTitle, SITE_NAME } from '../../../domain/clubs/pageMeta'
 import {
-  ABOUT_LABELS, ABOUT_TICKS, CONTACT_HEADING, CONTACT_WRITTEN_LINE, EVENTS_HEADING, PAGE_SECTION_IDS, aboutHeading, cityLine, eventDates, whenAndWhereHeading,
+  ABOUT_LABELS, ABOUT_TICKS, CONTACT_HEADING, CONTACT_WRITTEN_LINE, EVENTS_HEADING, PAGE_SECTION_IDS, PEOPLE_HEADING, PEOPLE_SECTION_ID, aboutHeading, cityLine,
+  eventDates, whenAndWhereHeading,
 } from '../../../domain/clubs/pageWords'
 import { clubDescription } from '../../../domain/clubs/description'
 import { isFacebookAddress } from '../../../domain/clubs/facebook'
@@ -227,6 +230,14 @@ function eventsHtml(answer: ClubPageResponse): string[] {
   return [`<section id="${PAGE_SECTION_IDS.events}"><h2>${EVENTS_HEADING}</h2><ul>${rows.join('')}</ul></section>`]
 }
 
+/** The people who run the club, each as their role and then their name, only when the answer lists someone. */
+function peopleHtml(answer: ClubPageResponse): string[] {
+  const people = answer.people ?? []
+  if (people.length === 0) return []
+  const rows = people.map((person) => `<li>${escapeHtml(person.role)}: ${escapeHtml(person.name)}</li>`)
+  return [`<section id="${PEOPLE_SECTION_ID}"><h2>${PEOPLE_HEADING}</h2><ul>${rows.join('')}</ul></section>`]
+}
+
 /** Contact: its heading and its one line, for every club, since every club can be written to through the site. */
 function contactHtml(): string[] {
   return [`<section><h2>${CONTACT_HEADING}</h2><p>${CONTACT_WRITTEN_LINE}</p></section>`]
@@ -264,13 +275,14 @@ export const WRITTEN_PAGE_STYLE = [
 /**
  * The body written inside the shell's root element: the wrapper with its
  * styling, then the club's name as the h1, the line under it and how it
- * meets, then About, When and where and Events, each only where the answer
- * has something to put under it, and Contact, which every club has.
+ * meets, then About, When and where, Events and the people who run the
+ * club, each only where the answer has something to put under it, and
+ * Contact, which every club has.
  */
 export function clubPageBody(answer: ClubPageResponse): string {
   const { club } = answer
   const top = [`<h1>${escapeHtml(club.name)}</h1>`, `<p>${escapeHtml(cityLine(club.city, club.region))}</p>`]
   if (hasWords(answer.statement.text)) top.push(...statementOf(answer.statement.text))
-  const words = [...top, ...aboutHtml(answer), ...placesHtml(answer), ...eventsHtml(answer), ...contactHtml()].join('')
+  const words = [...top, ...aboutHtml(answer), ...placesHtml(answer), ...eventsHtml(answer), ...peopleHtml(answer), ...contactHtml()].join('')
   return `<main ${WRITTEN_PAGE_MARK}><style>${WRITTEN_PAGE_STYLE}</style>${words}</main>`
 }

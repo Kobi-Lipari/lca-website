@@ -62,6 +62,16 @@ export function eventDates(event: { date: string; end_date: string | null }): st
   return `${first} to ${formatDate(event.end_date, { year: true })}`
 }
 
+/**
+ * The heading over the people who run the club (decision 19), in the
+ * section nav, on the page and in the page written before any script, each
+ * drawn only when the club lists someone.
+ */
+export const PEOPLE_HEADING = 'People who run the club'
+
+/** The id of that section on both pages, so /clubs/example-chess-club#people names it before any script and after. */
+export const PEOPLE_SECTION_ID = 'people'
+
 /** The heading over the club's Contact section, in the section nav, on the page and in the page written before any script. */
 export const CONTACT_HEADING = 'Contact'
 

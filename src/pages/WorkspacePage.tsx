@@ -33,6 +33,7 @@ import {
 import { ROLE_LABELS, WORKSPACE_ROLES } from '@/areas/admin/roles'
 import { FEATURES } from '@/lib/features'
 import { clubPagesOn, keepersOn } from '@/areas/clubs/switches'
+import { PEOPLE_HEADING } from '@domain/clubs/pageWords'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
@@ -185,12 +186,14 @@ function MyClubPanel({ clubId, onShowEvents }: { clubId: string; onShowEvents: (
         )}
       </div>
 
-      {/* With the club pages on only the events tile is drawn, so the grid keeps one column and the tile
-          takes the row's whole width; with them off the three tiles share the row as before. */}
-      <div className={clubPagesOn() ? 'grid gap-4' : 'grid gap-4 sm:grid-cols-3'}>
-        {/* With the club pages on a player is no longer tied to a club: the answer carries no roster and no
-            officers, and the admin club page has no tab for them, so neither count is drawn. */}
-        {!clubPagesOn() && (
+      {/* With the club pages on two tiles share the row, the people who run the club and the events; with
+          them off the three tiles share the row as before. */}
+      <div className={clubPagesOn() ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4 sm:grid-cols-3'}>
+        {/* With the club pages on a player is no longer tied to a club: the answer carries no roster, and the
+            one count is of the people who run the club (decision 19), linked to their tab on the admin club page. */}
+        {clubPagesOn() ? (
+          <Stat label={PEOPLE_HEADING} value={officers?.length ?? 0} to={`/admin/clubs/${club.id}?tab=people`} />
+        ) : (
           <>
             <Stat label="Members on roster" value={roster?.length ?? 0} to={`/admin/clubs/${club.id}?tab=roster`} />
             <Stat label="Officers listed" value={officers?.length ?? 0} to={`/admin/clubs/${club.id}?tab=roster`} />

@@ -2,8 +2,9 @@
 //
 // The Workspace's My club tab for a club's rep: the row of count tiles
 // (WS09 step 38). With the club pages on, the roster and officers tiles are
-// not drawn, so the one tile left, Upcoming events, takes the row's whole
-// width: the grid holds one column. With them off the row is today's to the
+// not drawn, and the people who run the club (decision 19) have one tile in
+// their place, so the row holds two tiles in two columns from the small
+// width up, with no empty column. With them off the row is today's to the
 // last class: three columns from the small width up, holding all three
 // tiles. Only newClubs and newLook are set here. Every club and name is
 // made up.
@@ -42,8 +43,8 @@ const TODAYS_ANSWER = {
   roster: [{ id: 'm-one', full_name: 'Player One', email: 'player.1@example.org', uscf_id: null, uscf_rating: null, membership_status: 'active' }],
   tournaments: [EVENT],
 }
-/** The answer the server gives with CLUB_PAGES_ON set: neither list. */
-const ANSWER_WITH_PAGES_ON = { club: CLUB, tournaments: [EVENT] }
+/** The answer the server gives with CLUB_PAGES_ON set: no roster, and the people who run the club with no email. */
+const ANSWER_WITH_PAGES_ON = { club: CLUB, officers: [{ id: 'officer-1', member_id: 'm-one', role: 'Club President', full_name: 'Player One' }], tournaments: [EVENT] }
 
 function authForRep(): AuthContextValue {
   const member = { id: 'm-rep', email: 'rep@example.org', full_name: 'Club Rep One', role: 'club_rep', club_id: CLUB_ID }
@@ -88,14 +89,14 @@ describe('the Workspace\'s My club tile row', () => {
     expect(tiles.map((el) => el.textContent)).toEqual(['1Members on roster', '1Officers listed', '1Upcoming events'])
   })
 
-  it('with the club pages on, gives the one tile left the row\'s whole width, with no empty columns beside it', async () => {
+  it('with the club pages on, shares the row between the two tiles left, the people who run the club and the events, with no empty column', async () => {
     flags.newClubs = true
     flags.newLook = true
     await openMyClub(ANSWER_WITH_PAGES_ON)
     const { tile, grid, tiles } = tileRow()
-    expect(grid.className).toBe('grid gap-4')
-    expect(grid.className).not.toMatch(/grid-cols/)
-    expect(tiles).toEqual([tile])
+    expect(grid.className).toBe('grid gap-4 sm:grid-cols-2')
+    expect(tiles.map((el) => el.textContent)).toEqual(['1People who run the club', '1Upcoming events'])
+    expect(tiles[1]).toBe(tile)
     expect(tile.className).toMatch(/\bw-full\b/)
   })
 })

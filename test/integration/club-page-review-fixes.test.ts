@@ -6,7 +6,8 @@
 //   own site; another site in the Facebook field is written by its site, the
 //   link is still there, and the structured data and the public answer keep
 //   the address as the club saved it
-// - the three sections carry the ids the drawn page gives them
+// - the three sections, and the people who run the club (decision 19),
+//   carry the ids the drawn page gives them
 // - how the club meets keeps its single line breaks as <br> in the cover's
 //   line and in When and where, a blank line starts a paragraph, a club's
 //   words are escaped line by line, and the title, the description, the
@@ -25,7 +26,7 @@ import { seedAdmin, seedClub, seedMember, seedTournament } from './factories'
 import { onRequestGet as routeGet } from '../../functions/clubs/[id]'
 import { onRequestGet as pageGet } from '../../functions/api/clubs/[id]/page'
 import { onRequestGet as sitemapGet } from '../../functions/sitemap.xml'
-import { PAGE_SECTION_IDS } from '../../domain/clubs/pageWords'
+import { PAGE_SECTION_IDS, PEOPLE_SECTION_ID } from '../../domain/clubs/pageWords'
 
 const flags = vi.hoisted(() => ({ pagesOn: false }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
@@ -149,19 +150,24 @@ describe('GET /clubs/[id]: the word Facebook only on a link to Facebook', () => 
 })
 
 describe('GET /clubs/[id]: the sections\' ids', () => {
-  it('carries the drawn page\'s three ids on the three sections, each once', async () => {
+  it('carries the drawn page\'s three ids and the people\'s on their four sections, each once', async () => {
     flags.pagesOn = true
     const club = await makeClub()
     await seedTournament({ clubId: club.id, name: 'Example Winter Open', date: '2026-12-12' })
+    // One person who runs the club (decision 19), so the written page draws their section and its id is checked too.
+    const person = await seedMember({ fullName: 'Player One', email: `player.one.${club.id}@example.org` })
+    await env.DB.prepare('INSERT INTO club_officers (id, club_id, member_id, role) VALUES (?, ?, ?, ?)').bind(`officer-${club.id}`, club.id, person, 'Club President').run()
     const html = (await pageOf(club.slug)).text
     const body = rootOf(html)
-    for (const id of [PAGE_SECTION_IDS.about, PAGE_SECTION_IDS.when_and_where, PAGE_SECTION_IDS.events]) {
+    const drawn = [PAGE_SECTION_IDS.about, PAGE_SECTION_IDS.when_and_where, PAGE_SECTION_IDS.events, PEOPLE_SECTION_ID]
+    for (const id of drawn) {
       expect(body.split(`<section id="${id}">`).length - 1, id).toBe(1)
     }
     expect(PAGE_SECTION_IDS).toEqual({ about: 'about', when_and_where: 'when-and-where', events: 'events' })
-    // Every id on the page belongs to one of the three, and no other element has one.
+    expect(PEOPLE_SECTION_ID).toBe('people')
+    // Every id on the page belongs to one of the four, and no other element has one.
     const ids = [...body.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1])
-    for (const id of ids) expect(Object.values(PAGE_SECTION_IDS), id).toContain(id)
+    expect([...ids].sort()).toEqual([...drawn].sort())
     expect(body).not.toMatch(/<(?!section)[a-z0-9]+[^>]*\sid=/)
   })
 })

@@ -4,12 +4,23 @@
 // is published on the club page, so a rep can list only people who are
 // actually on their roster. A person admitted by a regional seat alone gets
 // the officers without their emails, and adds or removes none: 403 in
-// words (functions/utils/clubs/memberView.ts). With CLUB_PAGES_ON set
-// (functions/utils/clubs/pages.ts) LCA keeps no list of officers for a club,
-// so the GET and the POST answer 410 in words after the same checks, and
-// read and write nothing; the rows stay in club_officers.
+// words (functions/utils/clubs/memberView.ts).
+//
+// With CLUB_PAGES_ON set (functions/utils/clubs/pages.ts) a player is no
+// longer tied to a club, but the people who run it stay (decision 19): the
+// list is kept by the club's keepers, the people canManageClub admits (an
+// LCA admin, the club's rep and the region's representative), each chosen
+// from LCA's members by name, with their role in words. Then:
+//   - GET answers the list without anyone's email, to everyone
+//     requireClubView admits;
+//   - GET with ?find= answers up to ten members whose full name holds the
+//     text, each by id and full name alone, to a keeper only, counted
+//     against the keeper's hourly limit (functions/utils/rateLimit.ts);
+//   - POST adds a member who need not be on the club's roster, the region's
+//     representative included, and refuses the same person twice.
+// With it unset every answer is what it was, and `find` is not read.
 import type { Env } from '../../../../types'
-import { isResponse, requireClubRep, requireClubView } from '../../../../utils/auth'
+import { isResponse, requireClubRep, requireClubView, type AuthedMember } from '../../../../utils/auth'
 import {
   errorResponse,
   handleOptions,
@@ -17,11 +28,37 @@ import {
   parseJsonBody,
 } from '../../../../utils/response'
 import { recordAdminAction } from '../../../../utils/admin/audit'
-import { admittedByRegionAlone, officersWithoutEmail, ROSTER_KEPT_BACK } from '../../../../utils/clubs/memberView'
+import { admittedByRegionAlone, listClubPeople, officersWithoutEmail, ROSTER_KEPT_BACK } from '../../../../utils/clubs/memberView'
 import { CLUB_PAGES_ON } from '../../../../utils/clubs/pages'
+import { limit } from '../../../../utils/rateLimit'
 
-/** The 410 for the officers while CLUB_PAGES_ON is set: a player is no longer tied to a club. */
-export const OFFICERS_NOT_KEPT = 'LCA no longer keeps a list of officers for each club. Reload the page.'
+/** The most members one find answers. */
+export const FIND_LIMIT = 10
+
+/** The fewest letters a find takes, once its spaces are taken off. */
+export const FIND_MIN = 2
+
+/** The most characters a find takes, once its spaces are taken off. */
+export const FIND_MAX = 100
+
+/** How many finds one keeper may make in an hour, counted by their member id: the panel asks once a pause in typing. */
+export const FINDS_AN_HOUR_FROM_ONE_MEMBER = 300
+
+/** The rate limit's route for the finds (functions/utils/rateLimit.ts). */
+export const FIND_LIMIT_ROUTE = 'admin/clubs/officers:find'
+
+/** The words of each refusal made only while CLUB_PAGES_ON is set. */
+export const PEOPLE_WORDS = {
+  findTooShort: 'Type at least two letters of the person\'s name.',
+  findTooLong: 'Type no more than 100 characters of the person\'s name.',
+  findBusy: 'You have searched too many times this hour. Try again in an hour.',
+  findCannot: 'The search cannot be made right now. Try again later.',
+  noClub: 'Club not found',
+  required: 'Choose a person and write their role.',
+  roleTooLong: 'The role must be 60 characters or fewer.',
+  notFound: 'That person was not found. Search for them by name and choose them again.',
+  twice: 'That person already runs this club. Remove them first to change their role.',
+} as const
 
 interface AddOfficerBody {
   memberId?: string
@@ -42,13 +79,49 @@ async function listOfficers(db: D1Database, clubId: string) {
   return results ?? []
 }
 
+/**
+ * Members whose full name holds the text, in any case, by full name: their
+ * id and full name alone. Walk-in rows (role 'guest') and a guardian's child
+ * profiles (guardian_id set) are not members to choose. instr() reads the
+ * text as it is, so no character in it is a pattern. SQLite's lower() and
+ * NOCASE fold A to Z alone: an accented capital does not match its small
+ * letter, so "É" finds only "É".
+ */
+async function findMembers(db: D1Database, text: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, full_name FROM members
+        WHERE role != 'guest' AND guardian_id IS NULL AND instr(lower(full_name), lower(?)) > 0
+        ORDER BY full_name COLLATE NOCASE, id
+        LIMIT ?`,
+    )
+    .bind(text, FIND_LIMIT)
+    .all<{ id: string; full_name: string }>()
+  return results ?? []
+}
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const clubId = context.params.id as string
+  if (CLUB_PAGES_ON) {
+    const find = new URL(context.request.url).searchParams.get('find')
+    if (find !== null) {
+      // Only a keeper looks members up: an observer, who may read the list, is refused here.
+      const keeper = await requireClubRep(context.request, context.env, clubId)
+      if (isResponse(keeper)) return keeper
+      const text = find.trim()
+      if (text.length < FIND_MIN) return errorResponse(PEOPLE_WORDS.findTooShort, 400)
+      if (text.length > FIND_MAX) return errorResponse(PEOPLE_WORDS.findTooLong, 400)
+      // Each keeper's own count, by their id.
+      const counted = await limit(context.env, context.request, FIND_LIMIT_ROUTE, { perHour: FINDS_AN_HOUR_FROM_ONE_MEMBER, key: keeper.member.id })
+      if (!counted.ok) return errorResponse(counted.status === 429 ? PEOPLE_WORDS.findBusy : PEOPLE_WORDS.findCannot, counted.status)
+      return jsonResponse({ members: await findMembers(context.env.DB, text) }, 200, { 'Cache-Control': 'no-store' })
+    }
+  }
   const authResult = await requireClubView(context.request, context.env, clubId)
   if (isResponse(authResult)) return authResult
-  if (CLUB_PAGES_ON) return errorResponse(OFFICERS_NOT_KEPT, 410)
+  if (CLUB_PAGES_ON) return jsonResponse({ officers: await listClubPeople(context.env.DB, clubId) })
 
   const officers = await listOfficers(context.env.DB, clubId)
   return jsonResponse({ officers: admittedByRegionAlone(authResult.member, clubId) ? officersWithoutEmail(officers) : officers })
@@ -58,11 +131,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const clubId = context.params.id as string
   const authResult = await requireClubRep(context.request, context.env, clubId)
   if (isResponse(authResult)) return authResult
+  if (CLUB_PAGES_ON) return addPerson(context.env.DB, context.request, authResult, clubId)
   // Officers are chosen from the roster, and whether a member id is on it
   // is the roster's to tell, so a person admitted by the region alone adds
   // none. Member ids are public on the tournament pages.
   if (admittedByRegionAlone(authResult.member, clubId)) return errorResponse(ROSTER_KEPT_BACK, 403)
-  if (CLUB_PAGES_ON) return errorResponse(OFFICERS_NOT_KEPT, 410)
 
   const body = await parseJsonBody<AddOfficerBody>(context.request)
   const title = body?.title?.trim()
@@ -99,4 +172,43 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   })
 
   return jsonResponse({ officers }, 201)
+}
+
+/**
+ * The POST while CLUB_PAGES_ON is set: any keeper of the club, the region's
+ * representative included, adds a member of LCA by their id, who need not be
+ * on the club's roster, with a role of 1 to 60 characters. A walk-in row or
+ * a guardian's child profile is not taken, a club that does not exist is a
+ * 404, and the same member is not listed twice for one club. Answers the
+ * list without any email, and records the addition as today's POST does.
+ */
+async function addPerson(db: D1Database, request: Request, authed: AuthedMember, clubId: string): Promise<Response> {
+  const body = await parseJsonBody<AddOfficerBody>(request)
+  const memberId = typeof body?.memberId === 'string' ? body.memberId : ''
+  const title = typeof body?.title === 'string' ? body.title.trim() : ''
+  if (!memberId || !title) return errorResponse(PEOPLE_WORDS.required, 400)
+  if (title.length > 60) return errorResponse(PEOPLE_WORDS.roleTooLong, 400)
+
+  // An LCA admin is admitted to any club id, so a club that does not exist is said in words, not met as a 500.
+  if (!(await db.prepare('SELECT 1 FROM clubs WHERE id = ?').bind(clubId).first())) return errorResponse(PEOPLE_WORDS.noClub, 404)
+  const member = await db.prepare('SELECT id, full_name FROM members WHERE id = ? AND role != \'guest\' AND guardian_id IS NULL')
+    .bind(memberId)
+    .first<{ id: string; full_name: string }>()
+  if (!member) return errorResponse(PEOPLE_WORDS.notFound, 400)
+
+  // One statement that adds the person only when they are not yet listed, so two requests at once cannot both add them.
+  const added = await db.prepare(
+    `INSERT INTO club_officers (id, club_id, member_id, role)
+     SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM club_officers WHERE club_id = ? AND member_id = ?)`,
+  )
+    .bind(`officer-${crypto.randomUUID()}`, clubId, memberId, title, clubId, memberId)
+    .run()
+  if (!added.meta.changes) return errorResponse(PEOPLE_WORDS.twice, 400)
+  await recordAdminAction(db, authed.member, {
+    action: 'officer_add',
+    targetMemberId: memberId,
+    targetLabel: member.full_name,
+    detail: { club_id: clubId, title },
+  })
+  return jsonResponse({ officers: await listClubPeople(db, clubId) }, 201)
 }

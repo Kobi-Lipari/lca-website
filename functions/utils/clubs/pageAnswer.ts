@@ -7,7 +7,8 @@
 // clubPageAnswer, so the HTML a search engine reads and the page a visitor
 // sees come from the same queries and the same listing rule. Who may read is
 // each caller's own: this file reads no sign-in, and one constant only,
-// CLUB_PAGES_ON, for the one key of WS09 step 31 (rep_wanted below).
+// CLUB_PAGES_ON, for the one key of WS09 step 31 (rep_wanted below) and the
+// people who run the club (decision 19, people below).
 //
 // The address part is looked up in a fixed order: a current slug, then an
 // old slug from club_slug_history, then a club's id. A slug and an old slug
@@ -21,7 +22,7 @@
 // address finds today's club page too (K's choice 8 (a)).
 //
 // The answer is built from named columns, never a spread of a row, and
-// carries no email address, officer, roster, member's id, count of members,
+// carries no email address, roster, member's id, count of members,
 // keeper's id or name, told_by, confirmed_by, stored stamp or column of the
 // approval wait. Who keeps the club is not in it at all (K's decision 12):
 // where a message from the Contact form goes is one word of a closed list,
@@ -32,6 +33,10 @@
 // (functions/utils/clubs/authorLine.ts). The events are the club's listed
 // events, through listedWhere, with the keys a visitor's event answers
 // already carry; the news rows are today's club answer's, by its rule.
+// While CLUB_PAGES_ON is set it also carries the people who run the club
+// (club_officers, decision 19), each by role and full name alone, in the
+// order they were added; with it unset it carries none of them and reads
+// none.
 import { clubToldLine } from './authorLine'
 import { CLUB_PAGES_ON } from './pages'
 import { nearestClubs } from './nearest'
@@ -174,6 +179,17 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
     .bind(club.id)
     .all<{ id: string; title: string; excerpt: string; news_date: string }>()
 
+  // The people who run the club (decision 19), only while CLUB_PAGES_ON is set: role and name, never an email or an id.
+  const people = CLUB_PAGES_ON
+    ? ((await db
+      .prepare(
+        `SELECT co.role, m.full_name FROM club_officers co JOIN members m ON m.id = co.member_id
+          WHERE co.club_id = ? ORDER BY co.created_at, co.rowid`,
+      )
+      .bind(club.id)
+      .all<{ role: string; full_name: string }>()).results ?? []).map((p) => ({ role: p.role, name: p.full_name }))
+    : null
+
   const told = clubToldLine(club)
   const nearest = await nearestClubs(db, club.id)
   // Where the Contact form's message goes, as one word: never who, never an address (WS09 step 26).
@@ -238,6 +254,7 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
     // Sent only while CLUB_PAGES_ON is set, read here at each call, so with it unset the keepers' preview is the
     // base's answer to the byte.
     ...(CLUB_PAGES_ON ? { rep_wanted: suggestionTo !== 'club_rep' } : {}),
+    ...(people ? { people } : {}),
     events: eventRows,
     news: newsRows,
     nearest,

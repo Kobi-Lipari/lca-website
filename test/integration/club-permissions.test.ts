@@ -21,7 +21,7 @@ import { onRequestGet as tournamentsGet } from '../../functions/api/tournaments'
 import { onRequestPatch as tournamentPatch } from '../../functions/api/admin/tournaments/[id]'
 import { onRequestDelete as adminClubDelete, onRequestGet as adminClubGet, onRequestPatch as adminClubPatch } from '../../functions/api/admin/clubs/[id]'
 import { onRequestPost as clubCreate } from '../../functions/api/admin/clubs'
-import { OFFICERS_NOT_KEPT, onRequestGet as officersGet, onRequestOptions as officersOptions, onRequestPost as officersPost } from '../../functions/api/admin/clubs/[id]/officers'
+import { onRequestGet as officersGet, onRequestOptions as officersOptions, onRequestPost as officersPost } from '../../functions/api/admin/clubs/[id]/officers'
 import { onRequestDelete as officerDelete, onRequestOptions as officerOptions } from '../../functions/api/admin/clubs/[id]/officers/[officerId]'
 import { onRequestGet as rosterGet, onRequestOptions as rosterOptions, ROSTER_NOT_KEPT } from '../../functions/api/admin/clubs/[id]/roster'
 import { onRequestGet as newsGet } from '../../functions/api/admin/clubs/[id]/news'
@@ -890,10 +890,12 @@ describe('Your club\'s page asks for a club by its page address (WS09 step 9)', 
 })
 
 // WS09 step 37: with CLUB_PAGES_ON set a player is no longer tied to a club.
-// The roster and officers endpoints answer 410 in words after the same
-// checks as today, so a person refused before is refused the same way, and
-// read and write nothing of a roster or an officer; the admin club answer
-// carries neither list. Every case above holds today's answers with the
+// The roster endpoint answers 410 in words after the same checks as today,
+// so a person refused before is refused the same way, and reads nothing of a
+// roster; the admin club answer carries no roster. The people who run the
+// club stay (decision 19): the admin club answer carries them without any
+// email, and test/integration/club-people.test.ts holds what the officers
+// endpoints do with them. Every case above holds today's answers with the
 // constant unset. exampleClub() adds its officer through today's POST, so
 // each case sets the constant once the club is built.
 
@@ -908,10 +910,9 @@ async function rosterStatements<T>(call: () => Promise<T>): Promise<{ result: T;
   }
 }
 
-describe('with CLUB_PAGES_ON set, no roster and no officers (WS09 step 37)', () => {
-  it('the words of the two refusals are the ones ruled', () => {
+describe('with CLUB_PAGES_ON set, no roster, and the people who run the club stay (WS09 step 37, decision 19)', () => {
+  it('the words of the roster\'s refusal are the ones ruled', () => {
     expect(ROSTER_NOT_KEPT).toBe('LCA no longer keeps a roster for each club. Reload the page.')
-    expect(OFFICERS_NOT_KEPT).toBe('LCA no longer keeps a list of officers for each club. Reload the page.')
   })
 
   it('the roster answers 410 in words to everyone it admits today, and the region\'s representative keeps today\'s 403', async () => {
@@ -931,56 +932,47 @@ describe('with CLUB_PAGES_ON set, no roster and no officers (WS09 step 37)', () 
     expect(await text(refused)).toBe(JSON.stringify({ error: ROSTER_KEPT_BACK }))
   })
 
-  it('the officers list answers 410 in words to everyone it admits today, the region\'s representative among them', async () => {
-    const { clubId, rep, admin } = await exampleClub()
+  it('the officers list answers everyone it admits today the people who run the club, with no email and no read of one, the region\'s representative among them (decision 19)', async () => {
+    const { clubId, rep, admin, one } = await exampleClub()
     const holder = await seedMember()
     await regionalSeat(holder)
     flags.pagesOn = true
     const people: Array<[string, 'aal1' | 'aal2']> = [[admin, 'aal2'], [rep, 'aal2'], [await seedMember({ role: 'lca_observer' }), 'aal1'], [holder, 'aal1']]
     for (const [who, aal] of people) {
-      const { result, statements } = await rosterStatements(() => invoke(officersGet, { as: who, aal, params: { id: clubId } }))
-      expect(result.status, who).toBe(410)
-      expect(await text(result), who).toBe(JSON.stringify({ error: OFFICERS_NOT_KEPT }))
-      expect(statements, who).toBe(0)
+      const spy = vi.spyOn(env.DB, 'prepare')
+      const result = await invoke(officersGet, { as: who, aal, params: { id: clubId } })
+      const reads = spy.mock.calls.map((c) => String(c[0]))
+      spy.mockRestore()
+      expect(result.status, who).toBe(200)
+      expect(JSON.parse(await text(result)), who).toEqual({ officers: [{ id: expect.any(String), member_id: one, role: 'President', full_name: 'Player One' }] })
+      holdsNoMemberData(await text(result))
+      expect(reads.filter((sql) => /email/.test(sql)), who).toEqual([])
     }
   })
 
-  it('adding and removing an officer answer 410 to an admin and the club\'s rep, write nothing, and keep today\'s refusals for the rest', async () => {
-    const { clubId, rep, admin, two } = await exampleClub()
+  it('an LCA admin, the club\'s rep and the region\'s representative each add and remove one of the people who run the club, who need not be on the roster; another club\'s rep is refused as today (decision 19)', async () => {
+    const { clubId, rep, admin } = await exampleClub()
     const foreign = await exampleClub(null)
     const holder = await seedMember()
     await regionalSeat(holder)
-    const rows = async () => (await env.DB.prepare('SELECT id, member_id, role FROM club_officers WHERE club_id = ? ORDER BY id').bind(clubId).all()).results
-    const before = await rows()
-    const [officer] = before as Array<{ id: string }>
     flags.pagesOn = true
-
-    for (const who of [admin, rep]) {
-      const added = await rosterStatements(() => invoke(officersPost, { method: 'POST', as: who, params: { id: clubId }, body: { memberId: two, title: 'Secretary' } }))
-      expect(added.result.status, who).toBe(410)
-      expect(await text(added.result), who).toBe(JSON.stringify({ error: OFFICERS_NOT_KEPT }))
-      expect(added.statements, who).toBe(0)
-      const removed = await rosterStatements(() => invoke(officerDelete, { method: 'DELETE', as: who, params: { id: clubId, officerId: officer.id } }))
-      expect(removed.result.status, who).toBe(410)
-      expect(await text(removed.result), who).toBe(JSON.stringify({ error: OFFICERS_NOT_KEPT }))
-      expect(removed.statements, who).toBe(0)
+    for (const [who, aal] of [[admin, 'aal2'], [rep, 'aal2'], [holder, 'aal1']] as const) {
+      const stranger = await seedMember({ fullName: 'Player Six' })
+      const added = await invoke(officersPost, { method: 'POST', as: who, aal, params: { id: clubId }, body: { memberId: stranger, title: 'Secretary' } })
+      expect(added.status, who).toBe(201)
+      const { officers } = JSON.parse(await text(added)) as { officers: Array<{ id: string; member_id: string }> }
+      const entry = officers.find((o) => o.member_id === stranger)
+      expect(entry, who).toBeTruthy()
+      const removed = await invoke(officerDelete, { method: 'DELETE', as: who, aal, params: { id: clubId, officerId: entry?.id as string } })
+      expect(removed.status, who).toBe(200)
     }
-    // A body that today's POST refuses 400 is answered 410 as well: nothing of it is read.
-    const empty = await invoke(officersPost, { method: 'POST', as: admin, params: { id: clubId }, body: {} })
-    expect(empty.status).toBe(410)
-
-    // The region's representative is refused 403 in today's words, as today.
-    const heldAdd = await invoke(officersPost, { method: 'POST', as: holder, aal: 'aal1', params: { id: clubId }, body: { memberId: two, title: 'Secretary' } })
-    expect([heldAdd.status, await text(heldAdd)]).toEqual([403, JSON.stringify({ error: ROSTER_KEPT_BACK })])
-    const heldRemove = await invoke(officerDelete, { method: 'DELETE', as: holder, aal: 'aal1', params: { id: clubId, officerId: officer.id } })
-    expect([heldRemove.status, await text(heldRemove)]).toEqual([403, JSON.stringify({ error: ROSTER_KEPT_BACK })])
-    // Another club's rep is refused here as today; through their own club's address they are admitted, and answered 410 in place of today's 404.
+    const [officer] = (await env.DB.prepare('SELECT id FROM club_officers WHERE club_id = ?').bind(clubId).all<{ id: string }>()).results
     for (const [res, status] of [
-      [await invoke(officersPost, { method: 'POST', as: foreign.rep, params: { id: clubId }, body: { memberId: two, title: 'Secretary' } }), 403],
+      [await invoke(officersPost, { method: 'POST', as: foreign.rep, params: { id: clubId }, body: { memberId: foreign.one, title: 'Secretary' } }), 403],
       [await invoke(officerDelete, { method: 'DELETE', as: foreign.rep, params: { id: clubId, officerId: officer.id } }), 403],
-      [await invoke(officerDelete, { method: 'DELETE', as: foreign.rep, params: { id: foreign.clubId, officerId: officer.id } }), 410],
+      [await invoke(officerDelete, { method: 'DELETE', as: foreign.rep, params: { id: foreign.clubId, officerId: officer.id } }), 404],
     ] as const) expect(res.status).toBe(status)
-    expect(await rows()).toEqual(before)
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM club_officers WHERE club_id = ?').bind(clubId).first<{ n: number }>())?.n).toBe(1)
   })
 
   it('role safety: signed out, a member with no seat and another region\'s representative get today\'s refusals from every method', async () => {
@@ -1014,9 +1006,9 @@ describe('with CLUB_PAGES_ON set, no roster and no officers (WS09 step 37)', () 
     }
   })
 
-  it('the admin club answer carries neither list, and reads neither, for everyone it admits; the region\'s representative is still told the roster is kept back', async () => {
+  it('the admin club answer carries no roster and reads none, and gives everyone it admits the people who run the club without any email; the region\'s representative is still told the roster is kept back', async () => {
     const { adminClubResponseSchema, adminClubWithoutRosterResponseSchema, adminClubAnswerSchema, contracts } = await import('../../domain/contracts')
-    const { clubId, rep, admin } = await exampleClub()
+    const { clubId, rep, admin, one } = await exampleClub()
     const holder = await seedMember()
     await regionalSeat(holder)
     const people: Array<[string, 'aal1' | 'aal2']> = [[admin, 'aal2'], [rep, 'aal2'], [await seedMember({ role: 'lca_observer' }), 'aal1'], [holder, 'aal1']]
@@ -1029,27 +1021,31 @@ describe('with CLUB_PAGES_ON set, no roster and no officers (WS09 step 37)', () 
         // The registry's contract takes both answers, strictly.
         await expectContract({ status: result.status, json: async <T>() => answer as T }, contracts['admin/clubs/[id]'].GET.response)
         const keys = who === holder ? ['club', 'officers', 'roster', 'rosterKeptBack', 'tournaments'] : ['club', 'officers', 'roster', 'tournaments']
-        expect(Object.keys(answer), `${who} ${on}`).toEqual(on ? keys.filter((k) => k !== 'officers' && k !== 'roster') : keys)
+        expect(Object.keys(answer), `${who} ${on}`).toEqual(on ? keys.filter((k) => k !== 'roster') : keys)
         expect(adminClubAnswerSchema.safeParse(answer).success, `${who} ${on}`).toBe(true)
         // Today's answer still passes today's shape strictly; the answer with the constant set passes only the second.
         expect(adminClubResponseSchema.safeParse(answer).success, `${who} ${on}`).toBe(!on)
         expect(adminClubWithoutRosterResponseSchema.safeParse(answer).success, `${who} ${on}`).toBe(on)
         if (on) {
-          expect(statements, who).toBe(0)
+          // One read, of the people who run the club; none of a roster.
+          expect(statements, who).toBe(1)
+          expect(answer.officers, who).toEqual([{ id: expect.any(String), member_id: one, role: 'President', full_name: 'Player One' }])
           holdsNoMemberData(JSON.stringify(answer))
         } else {
-          // The count sees today's reads, so the zero above is a true one.
+          // The count sees today's reads, so the one above is a true one.
           expect(statements, who).toBe(who === holder ? 1 : 2)
           if (who !== holder) expect(JSON.stringify(answer), who).toBe(await todaysClubAnswer(clubId))
         }
       }
     }
-    // The second shape is strict and still takes rosterKeptBack only as true.
+    // The second shape is strict: it still takes rosterKeptBack only as true, takes no roster, and no email on anyone.
     flags.pagesOn = true
-    const held = JSON.parse(await text(await invoke(adminClubGet, { as: holder, aal: 'aal1', params: { id: clubId } }))) as Record<string, unknown>
+    const held = JSON.parse(await text(await invoke(adminClubGet, { as: holder, aal: 'aal1', params: { id: clubId } }))) as { officers: Array<Record<string, unknown>> } & Record<string, unknown>
     expect(adminClubWithoutRosterResponseSchema.safeParse({ ...held, extra: 1 }).success).toBe(false)
     expect(adminClubWithoutRosterResponseSchema.safeParse({ ...held, rosterKeptBack: false }).success).toBe(false)
-    expect(adminClubWithoutRosterResponseSchema.safeParse({ ...held, officers: [] }).success).toBe(false)
+    expect(adminClubWithoutRosterResponseSchema.safeParse({ ...held, roster: [] }).success).toBe(false)
+    expect(adminClubWithoutRosterResponseSchema.safeParse({ ...held, officers: held.officers.map((o) => ({ ...o, email: 'player.one@example.org' })) }).success).toBe(false)
+    expect(adminClubWithoutRosterResponseSchema.safeParse({ ...held, officers: [] }).success).toBe(true)
   })
 
   it('deleting a club still clears its officer rows and its members\' club, with the constant set', async () => {

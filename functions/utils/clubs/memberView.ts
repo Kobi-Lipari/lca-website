@@ -19,8 +19,10 @@
 import { isObserver } from '../auth'
 
 /**
- * The 403 the roster endpoint, the officers endpoint's POST and the removal
- * of an officer answer a person admitted by the region alone.
+ * The 403 the roster endpoint answers a person admitted by the region alone,
+ * and the officers endpoint's POST and the removal of an officer answer them
+ * only with the club pages off (CLUB_PAGES_ON unset); with it set they are
+ * among the keepers of the people who run the club (decision 19).
  */
 export const ROSTER_KEPT_BACK = 'A club\'s roster is kept for LCA admins and the club\'s own rep.'
 
@@ -34,6 +36,33 @@ export function admittedByRegionAlone(member: { role: string; club_id: string | 
   if (isObserver(member)) return false
   if (member.role === 'club_rep' && member.club_id === clubId) return false
   return true
+}
+
+/** One of the people who run a club, as the keepers' answers give them while CLUB_PAGES_ON is set: never an email. */
+export interface ClubPersonRow {
+  id: string
+  member_id: string
+  role: string
+  full_name: string
+}
+
+/**
+ * The people who run a club (decision 19), in the order they were added,
+ * read with no email at all: the admin answers give this list in place of
+ * the officers while CLUB_PAGES_ON is set (functions/utils/clubs/pages.ts).
+ */
+export async function listClubPeople(db: D1Database, clubId: string): Promise<ClubPersonRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT co.id, co.member_id, co.role, m.full_name
+       FROM club_officers co
+       JOIN members m ON co.member_id = m.id
+       WHERE co.club_id = ?
+       ORDER BY co.created_at, co.rowid`,
+    )
+    .bind(clubId)
+    .all<ClubPersonRow>()
+  return results ?? []
 }
 
 /** The officer rows without their email, every other key kept in its order. */

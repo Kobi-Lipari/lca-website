@@ -206,7 +206,7 @@ describe('REDESIGN_STATUS.md, WS09 step 21: the parts against the files', () => 
     expect(page).toContain('getClubPage(address)')
     expect(page).toContain('loading: \'Loading the club…\'')
     expect(page).toContain('err instanceof ApiError && err.status === 404 ? \'not-found\' : \'error\'')
-    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'contact')?\] as const/)
+    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'people')?(?:, 'contact')?\] as const/) // moved by the people rework (WS09 checkpoint Z)
     expect(codeOf(COVER)).toMatch(/<Link to="\/contact"|<a href=\{`#\$\{SECTION_IDS\.contact\}`\}/)
     expect(codeOf(COVER)).not.toMatch(/fetch\(|sendBeacon|XMLHttpRequest/)
   })

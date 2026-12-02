@@ -2,12 +2,13 @@
 //
 // The Workspace's My club tab for a club's rep, with the club pages on and
 // off (WS09 step 37). It reads the admin club answer, which carries no
-// roster and no officers once the club pages are on, and links its two
-// counts to the admin club page's Roster and officers tab, which is gone
-// then too. With clubPagesOn() true (newClubs and newLook together) neither
-// count is drawn and the tab still draws; with it false both are drawn as
-// today, with the answer's numbers and their links. Only newClubs and
-// newLook are set here. Every club and name is made up.
+// roster once the club pages are on, and links its two counts to the admin
+// club page's Roster and officers tab, which is gone then too. With
+// clubPagesOn() true (newClubs and newLook together) neither count is drawn;
+// in their place one count, People who run the club (decision 19), links to
+// that tab of the admin club page; with it false both are drawn as today,
+// with the answer's numbers and their links. Only newClubs and newLook are
+// set here. Every club and name is made up.
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -46,8 +47,15 @@ const TODAYS_ANSWER = {
   ],
   tournaments: [EVENT],
 }
-/** The answer the server gives with CLUB_PAGES_ON set: neither list. */
-const ANSWER_WITH_PAGES_ON = { club: CLUB, tournaments: [EVENT] }
+/** The answer the server gives with CLUB_PAGES_ON set: no roster, and the people who run the club with no email. */
+const ANSWER_WITH_PAGES_ON = {
+  club: CLUB,
+  officers: [
+    { id: 'officer-1', member_id: 'm-one', role: 'Club President', full_name: 'Player One' },
+    { id: 'officer-2', member_id: 'm-two', role: 'Club Coach', full_name: 'Player Two' },
+  ],
+  tournaments: [EVENT],
+}
 
 function authForRep(): AuthContextValue {
   const member = { id: 'm-rep', email: 'rep@example.org', full_name: 'Club Rep One', role: 'club_rep', club_id: CLUB_ID }
@@ -87,13 +95,15 @@ describe('the Workspace\'s My club counts', () => {
     expect(screen.getByText('Upcoming events')).toBeTruthy()
   })
 
-  it('with the club pages on, draws neither count and no link to the roster tab, and keeps the rest of the tab', async () => {
+  it('with the club pages on, draws neither count and no link to the roster tab, the one count of the people who run the club with its link, and keeps the rest of the tab', async () => {
     flags.newClubs = true
     flags.newLook = true
     await openMyClub(ANSWER_WITH_PAGES_ON)
     expect(screen.queryByText('Members on roster')).toBeNull()
     expect(screen.queryByText('Officers listed')).toBeNull()
     expect(document.querySelector('a[href*="tab=roster"]')).toBeNull()
+    const people = screen.getByText('People who run the club').closest('a') as HTMLAnchorElement
+    expect([people.textContent, people.getAttribute('href')]).toEqual(['2People who run the club', `/admin/clubs/${CLUB_ID}?tab=people`])
     expect(screen.getByText('Upcoming events')).toBeTruthy()
     expect(screen.getByRole('link', { name: /Public page/ })).toBeTruthy()
   })

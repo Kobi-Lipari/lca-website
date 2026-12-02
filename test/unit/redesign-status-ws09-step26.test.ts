@@ -248,7 +248,7 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the parts against the files', () => 
     expect(before).toContain(`"${wordsOf(WORDS, 'CONTACT_WRITTEN_LINE')}"`)
     expect(wordsOf(WORDS, 'CONTACT_HEADING')).toBe('Contact')
     expect(codeOf(HTML)).toContain('return [`<section><h2>${CONTACT_HEADING}</h2><p>${CONTACT_WRITTEN_LINE}</p></section>`]')
-    expect(codeOf(HTML)).toContain('...eventsHtml(answer), ...contactHtml()].join(\'\')')
+    expect(codeOf(HTML)).toContain('...eventsHtml(answer), ...peopleHtml(answer), ...contactHtml()].join(\'\')') // moved by the people rework (WS09 checkpoint Z)
   })
 
   it('says what is stored and logged, as the mail engine and the relay hold it', () => {
@@ -321,7 +321,7 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the parts against the files', () => 
     expect(bullet(block, '- **Judgement calls.**')).toContain('The fourth is left to the dock\'s own files')
     const page = bullet(block, '- **The page.**')
     for (const piece of ['"Message the club"', '"Contact the club"', '`#contact`', '`/contact`', 'Message the club alone']) expect(page, piece).toContain(piece)
-    expect(codeOf(PLAIN)).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'contact\'] as const')
+    expect(codeOf(PLAIN)).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'people\', \'contact\'] as const') // moved by the people rework (WS09 checkpoint Z)
     expect(codeOf(COVER)).toContain('<a href={`#${SECTION_IDS.contact}`} onClick={focusContactForm}')
     expect(codeOf(BAR)).toContain('Message the club')
     expect(codeOf(BAR)).not.toContain('if (!place) return null')

@@ -97,7 +97,7 @@ const GROWN_TESTS: Record<string, readonly [number, number]> = {
   'test/integration/pairing-flow.test.ts': [8, 12],
 }
 /** The new test whose loops write fewer `it(` lines than its run gives cases, with its written count. */
-const WRITTEN: Record<string, number> = { 'test/unit/admin-club-page-no-roster.test.tsx': 5, 'test/integration/club-rep-naming-kept.test.ts': 4 }
+const WRITTEN: Record<string, number> = { 'test/unit/admin-club-page-no-roster.test.tsx': 9, 'test/integration/club-rep-naming-kept.test.ts': 4 } // moved by the people rework (WS09 checkpoint Z)
 const FIXTURE = 'test/unit/fixtures/admin-club-page-base-markup.json'
 const CHANGED = [
   'functions/api/admin/clubs/[id]/roster.ts', 'functions/api/admin/clubs/[id]/officers.ts', 'functions/api/admin/clubs/[id]/officers/[officerId].ts', 'functions/api/admin/clubs/[id].ts',
@@ -221,8 +221,8 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the parts against
     const roster = read('functions/api/admin/clubs/[id]/roster.ts')
     const officers = read('functions/api/admin/clubs/[id]/officers.ts')
     expect(roster).toContain('export const ROSTER_NOT_KEPT = \'LCA no longer keeps a roster for each club. Reload the page.\'')
-    expect(officers).toContain('export const OFFICERS_NOT_KEPT = \'LCA no longer keeps a list of officers for each club. Reload the page.\'')
-    expect(read('functions/api/admin/clubs/[id]/officers/[officerId].ts')).toContain('import { OFFICERS_NOT_KEPT } from \'../officers\'')
+    expect(officers).not.toContain('OFFICERS_NOT_KEPT') // moved by the people rework (WS09 checkpoint Z)
+    expect(read('functions/api/admin/clubs/[id]/officers/[officerId].ts')).not.toContain('OFFICERS_NOT_KEPT') // moved by the people rework (WS09 checkpoint Z)
     const endpoints = bullet(block, '- **The three endpoints.**')
     for (const piece of [
       '"LCA no longer keeps a roster for each club. Reload the page."', '"LCA no longer keeps a list of officers for each club. Reload the page."', '`ROSTER_NOT_KEPT`', '`OFFICERS_NOT_KEPT`',
@@ -232,7 +232,7 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the parts against
 
   it('gives the answer\'s second shape as the contract holds it, and the pairing rule, the pages and both states', () => {
     const contracts = read('domain/contracts/clubs.ts')
-    expect(contracts).toContain('export const adminClubWithoutRosterResponseSchema = z.strictObject(\n  adminClubResponseSchema.omit({ officers: true, roster: true }).shape,\n)')
+    expect(contracts).toContain('export const adminClubWithoutRosterResponseSchema = z.strictObject({\n  ...adminClubResponseSchema.omit({ officers: true, roster: true }).shape,\n  officers: z.array(clubPersonSchema),\n})') // moved by the people rework (WS09 checkpoint Z)
     expect(contracts).toContain('export const adminClubAnswerSchema = z.union([adminClubResponseSchema, adminClubWithoutRosterResponseSchema])')
     expect(read('domain/contracts/registry.ts')).toContain('\'admin/clubs/[id]\': {\n    GET: { response: adminClubAnswerSchema },')
     const answer = bullet(block, '- **The admin club answer.**')
@@ -277,7 +277,7 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the parts against
     // The new club form still promises officers on the next screen, in a held file.
     const promise = 'You\'ll add the description, meeting details, logo and officers on the next screen.'
     if (latest) expect(read('src/pages/AdminPage.tsx')).toContain(promise) // guarded by WS09 checkpoint Z's review: the mail work is asked to change this sentence
-    expect(held).toContain(`"${promise}" drops "and officers" with the club pages on`)
+    expect(held).toContain(`"${promise}" reads "and the people who run the club" in place of "and officers" with the club pages on`) // moved by the people rework (WS09 checkpoint Z)
     const owed =bullet(block, '- **Owed before newClubs goes on.**').split('\n').filter((l) => l.startsWith('  - '))
     expect(owed).toHaveLength(4)
     for (const [i, piece] of ['the roster and officers tools leave the admin club page', '"Family members and players from the same club" leaves the pairing choice', 'today\'s public answer carries no officers', 'what waits in the mail work\'s files'].entries()) {

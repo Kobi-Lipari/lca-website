@@ -5,7 +5,10 @@
 // stand: the trail "My LCA › My region › {club}", the club's name, the
 // header "{town} · {region} · Checked {month}", View public page and Still
 // accurate, and three tabs, Listing, News and Events. There is no Tonight
-// tab, and nothing here claims a week.
+// tab, and nothing here claims a week. With the club pages on a fourth tab,
+// People who run the club (decision 19), comes after News: the admin club
+// page's own panel (ClubPeoplePanel.tsx), with which a region's
+// representative adds and removes the people the club's page shows.
 //
 // The page is for a region's representative and for an LCA admin, a person
 // whose own club this is not, so it is "the club's page" throughout, and
@@ -71,7 +74,9 @@ import { ClubSuggestionsBanner } from '@/areas/clubs/components/SuggestionRows'
 import { RepRequestRows } from '@/areas/clubs/components/RepRequestRows'
 import { useRowsShown } from '@/areas/clubs/suggestionRows'
 import { RESOLVED_WORDS } from '@domain/clubs/suggestion'
-import { regionEventsOn } from '@/areas/clubs/switches'
+import { clubPagesOn, regionEventsOn } from '@/areas/clubs/switches'
+import { ClubPeoplePanel } from '@/areas/clubs/components/ClubPeoplePanel'
+import { PEOPLE_HEADING } from '@domain/clubs/pageWords'
 import { checkWords } from '@domain/clubs/regionCards'
 // The one club editor, fetched only when the Listing tab draws it.
 const ClubEditor = lazy(() => import('@/areas/clubs/components/ClubEditor').then((m) => ({ default: m.ClubEditor })))
@@ -123,12 +128,17 @@ function keepClearOfHeader(e: FocusEvent<HTMLDivElement>) {
   if (byKeyboard(el) && el.getBoundingClientRect().top < UNDER_HEADER) el.scrollIntoView?.({ block: 'start' })
 }
 
-type ClubTab = 'listing' | 'news' | 'events'
+type ClubTab = 'listing' | 'news' | 'people' | 'events'
 const TABS: Array<{ id: ClubTab; label: string }> = [
   { id: 'listing', label: 'Listing' },
   { id: 'news', label: 'News' },
   { id: 'events', label: 'Events' },
 ]
+
+/** The tabs drawn: with the club pages on, People who run the club after News (decision 19). */
+function tabsDrawn(): Array<{ id: ClubTab; label: string }> {
+  return clubPagesOn() ? [TABS[0], TABS[1], { id: 'people', label: PEOPLE_HEADING }, TABS[2]] : TABS
+}
 
 /** What the page is answered for the club. */
 type ClubAnswer = Awaited<ReturnType<typeof adminGetClub>>
@@ -174,7 +184,7 @@ function ClubInRegion({ id }: { id: string }) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const tabParam = params.get('tab')
-  const tab: ClubTab = tabParam === 'news' || tabParam === 'events' ? tabParam : 'listing'
+  const tab: ClubTab = tabParam === 'news' || tabParam === 'events' || (tabParam === 'people' && clubPagesOn()) ? tabParam : 'listing'
   const setTab = (next: ClubTab) => setParams(next === 'listing' ? {} : { tab: next }, { replace: true })
   // Once the editor has been drawn with Listing showing it stays drawn, hidden while another tab
   // shows, so a change of tab never throws away what was typed. Until then it is drawn only while
@@ -436,7 +446,7 @@ function ClubInRegion({ id }: { id: string }) {
           )}
           {/* The tabs, as the admin club page draws its own: a button for each, the open one kept in the address. */}
           <div className={club ? 'mt-5 flex gap-1 overflow-x-auto border-t border-white/10 pt-1' : 'pb-6 sm:pb-8'}>
-            {club && TABS.map(({ id: tid, label }) => (
+            {club && tabsDrawn().map(({ id: tid, label }) => (
               <button
                 key={tid}
                 type="button"
@@ -535,6 +545,17 @@ function ClubInRegion({ id }: { id: string }) {
                 />
               </div>
             )}
+          </div>
+        )}
+
+        {/* The people who run the club, with the club pages on (decision 19), from the club's answer, which gives them with no email. */}
+        {club && data && clubPagesOn() && tab === 'people' && (
+          <div className={TALL_CONTROLS}>
+            <ClubPeoplePanel
+              clubId={club.id}
+              people={data.officers ?? []}
+              onChange={(people) => setClubData(club.id, (d) => ({ ...d, officers: people }))}
+            />
           </div>
         )}
 
