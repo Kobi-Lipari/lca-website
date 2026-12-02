@@ -2,7 +2,8 @@
 import type { Env } from '../../../types'
 import { isResponse, requireAdmin } from '../../../utils/auth'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
-import { forgetEmptyContact, leaveSendingNewsletter } from '../../../utils/mail/lists'
+import { TOURNAMENTS_LIST_ID } from '../../../../domain/mail/lists'
+import { forgetEmptyContact, leaveSendingList, leaveSendingNewsletter } from '../../../utils/mail/lists'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { deleteSupabaseUser } from '../../../utils/supabase'
 
@@ -107,7 +108,11 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   // be read leaves the delete as it was, with one log line.
   const email = (existing as { email?: string | null }).email ?? null
   try {
-    await context.env.DB.batch([...leaveSendingNewsletter(context.env.DB, email), forgetEmptyContact(context.env.DB, email)])
+    await context.env.DB.batch([
+      ...leaveSendingNewsletter(context.env.DB, email),
+      ...leaveSendingList(context.env.DB, email, TOURNAMENTS_LIST_ID),
+      forgetEmptyContact(context.env.DB, email),
+    ])
   } catch {
     console.warn(NEWSLETTER_ROWS_UNREAD_LOG)
   }

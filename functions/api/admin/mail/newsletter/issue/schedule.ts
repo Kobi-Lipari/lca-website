@@ -50,7 +50,7 @@
 // address alone: 400 in words for a kind not known, and 404 for
 // 'tournament' while MAIL_TOURNAMENTS_ON is unset.
 // POST then refuses a list with no sender written (LCA tournament email's
-// comes with change C), 409 in NO_SENDER_WORDS's words, just after the body
+// comes with change C), 409 in NO_SENDER_SCHEDULE_WORDS's words, just after the body
 // is read, with nothing written; DELETE takes a time away on any list.
 import type { Env } from '../../../../../types'
 import { centralDayTime, centralInstant, timeRefusalWords } from '../../../../../../domain/mail/sendLater'
@@ -107,7 +107,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const asked = await parseBody(context.request, newsletterScheduleRequestSchema)
   if (asked instanceof Response) return asked
-  const noSender = noSenderRefusal(listId)
+  const noSender = noSenderRefusal(listId, 'schedule')
   if (noSender) return noSender
 
   let typed: string[] | null = null

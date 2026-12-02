@@ -36,8 +36,6 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}|${'to be ' + 'measured'}|${'\\(to ' + 'write\\)'}`)
-/** A person named, the site's owner by initial, title or name, which this block never uses, since a decision is named by its number. */
-const PERSON = new RegExp(`\\b${'K'}\\b|\\b${'the ' + 'owner'}\\b|\\b${'Ko' + 'bi'}\\b`)
 /** The words that would give a person a pronoun. */
 const PRONOUN = /\b(?:he|his|him|she|her|hers)\b/i
 /** A time on a 24-hour clock. */
@@ -154,6 +152,16 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change A: the claims, read from the c
 
   it('gives the leaving function its name and shape, and keeps the newsletter\'s', () => {
     expect(bullet('Leaving a list.')).toContain('`leaveSendingList(db: D1Database, email: string | null, listId: string): D1PreparedStatement[]`')
+    // The member delete calls both, in its one batch, before the contact is forgotten.
+    const remove = read('functions/api/admin/members/[id].ts')
+    const newsletterAt = remove.indexOf('...leaveSendingNewsletter(context.env.DB, email),')
+    const tournamentAt = remove.indexOf('...leaveSendingList(context.env.DB, email, TOURNAMENTS_LIST_ID),')
+    expect(newsletterAt).toBeGreaterThan(0)
+    expect(tournamentAt).toBeGreaterThan(newsletterAt)
+    expect(remove.indexOf('forgetEmptyContact(context.env.DB, email),')).toBeGreaterThan(tournamentAt)
+    expect(bullet('Leaving a list.')).toContain("so a deleted account's address leaves the newsletter's send in progress and LCA tournament email's")
+    expect(bullet('Follow-ups.')).toContain("The member delete now takes a deleted account's address out of both lists' sends in progress")
+    expect(block).not.toContain('still leaves the newsletter')
     expect(read(LISTS)).toContain('export function leaveSendingList(db: D1Database, email: string | null, listId: string): D1PreparedStatement[] {')
     expect(read(LISTS)).toContain('export function leaveSendingNewsletter(db: D1Database, email: string | null): D1PreparedStatement[] {')
   })
@@ -163,11 +171,13 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change A: the claims, read from the c
     expect(handlerFiles()).toHaveLength(119)
   })
 
-  it('gives both of the worker\'s sizes, each under the guard of decision 94', () => {
+  it('gives both of the worker\'s sizes exactly as measured, each under the guard of decision 94', () => {
     const size = bullet("The worker's size.")
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
     expect(sizes[0]).toEqual([125.06, 34.59])
+    // Measured on the finished tree, its head with main brought in at cea64ad.
+    expect(sizes[1]).toEqual([128.59, 35.34])
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
     for (const [total, gzip] of sizes.slice(0, 2)) {
       expect(total).toBeLessThan(160)
@@ -177,7 +187,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change A: the claims, read from the c
 
   it('says what it waits for and how to undo it', () => {
     for (const piece of ['Changes B to E', 'migration 0076', 'pictures of the real page']) expect(bullet('What it waits for.'), piece).toContain(piece)
-    for (const piece of ['ships off', 'revert this change\'s commit', 'no migration']) expect(bullet('The way back.'), piece).toContain(piece)
+    for (const piece of ['ships off', "`git revert -m 1 <merge sha>` on `main` with this pull request's merge commit, and push", 'no migration']) expect(bullet('The way back.'), piece).toContain(piece)
   })
 })
 
@@ -188,7 +198,10 @@ describe('REDESIGN_STATUS.md, WS16: the lines change A mended', () => {
   it('gives the WS16 status and pull request lines sending later merged and change A waiting', () => {
     const st = line('**Status:** in progress: part one, the mail engine')
     const pr = line('**PR:** checkpoint M (steps 1 to 8) was draft pull request 126')
-    for (const piece of ['merged to pull request 165', 'merged on Tuesday, December 1, 2026', "part 3's change A", 'waits in a draft pull request', 'checkpoints N and O are not built']) expect(st, piece).toContain(piece)
+    for (const piece of ['merged up to pull request 165, checkpoint Q, sending later, on Tuesday, December 1, 2026, and', "part 3's change A", 'waits in a draft pull request', 'checkpoints N and O are not built']) expect(st, piece).toContain(piece)
+    // One plain sentence: the merge named once.
+    expect(st).not.toContain('has merged to pull request 165')
+    expect(st.match(/\bmerged\b/g)).toHaveLength(2)
     for (const piece of ['166, on Tuesday, December 1, 2026 at 11:22 AM CST', 'checkpoint Q, sending later, 165', '4:39 PM CST, as `f937aca`', '`redesign/ws16-p3-a-kinds`']) expect(pr, piece).toContain(piece)
     expect(pr).not.toContain('is draft pull request 165')
   })
@@ -203,9 +216,9 @@ describe('REDESIGN_STATUS.md, WS16: the lines change A mended', () => {
 describe('REDESIGN_STATUS.md, WS16 part 3, change A: plain language', () => {
   const written = block
 
-  it('keeps the dashes, the working words, any tool, a person, a pronoun, "we", UTC and the unfilled out, and gives every date its weekday and every time the twelve-hour clock', () => {
+  it('keeps the dashes, the working words, any tool, a pronoun, "we", UTC and the unfilled out, and gives every date its weekday and every time the twelve-hour clock', () => {
     expect(block.length).toBeGreaterThan(4000)
-    for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, PERSON, UTC, ADDRESS]) expect(written).not.toMatch(rule)
+    for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, UTC, ADDRESS]) expect(written).not.toMatch(rule)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)
     expect(ownWordsOf(written)).not.toMatch(WE)

@@ -15,6 +15,8 @@ import {
   DEFAULT_LETTER_KIND,
   LETTER_KINDS,
   LETTER_KIND_LISTS,
+  NO_SENDER_HELD_WORDS,
+  NO_SENDER_SCHEDULE_WORDS,
   NO_SENDER_WAITING_WORDS,
   NO_SENDER_WORDS,
   UNKNOWN_KIND_WORDS,
@@ -22,6 +24,7 @@ import {
   listHasSender,
   parseLetterKind,
 } from '../../domain/mail/letterKinds'
+import { GIVE_UP_HOURS, HELD_WORDS, WAITING_WORDS, heldWordsOf, waitingWordsOf } from '../../domain/mail/sendLater'
 import { newsletterHeldEmail } from '../../functions/utils/email'
 
 const SITE = 'https://www.louisianachess.org'
@@ -76,7 +79,7 @@ describe('the sender guard', () => {
 })
 
 describe('the words a person reads', () => {
-  const WORDS = { UNKNOWN_KIND_WORDS, NO_SENDER_WORDS, NO_SENDER_WAITING_WORDS }
+  const WORDS = { UNKNOWN_KIND_WORDS, NO_SENDER_WORDS, NO_SENDER_SCHEDULE_WORDS, NO_SENDER_WAITING_WORDS, NO_SENDER_HELD_WORDS }
 
   it('are short and plain: no "we", no dash of any length but a hyphen, one or two sentences', () => {
     for (const [name, words] of Object.entries(WORDS)) {
@@ -93,10 +96,16 @@ describe('the words a person reads', () => {
     expect(UNKNOWN_KIND_WORDS).toContain('tournament')
   })
 
-  it('say that nothing was sent for a list with no sender, and that the worker tries again', () => {
-    expect(NO_SENDER_WORDS).toMatch(/sender/)
-    expect(NO_SENDER_WAITING_WORDS).toMatch(/^Not sent yet: /)
-    expect(NO_SENDER_WAITING_WORDS).toContain('every 5 minutes')
+  it('say what was refused for a list with no sender, in the words decided, and that the worker tries again', () => {
+    expect(NO_SENDER_WORDS).toBe('Not sent: this kind of letter cannot be sent yet.')
+    expect(NO_SENDER_SCHEDULE_WORDS).toBe('Not scheduled: this kind of letter cannot be sent yet.')
+    expect(NO_SENDER_WAITING_WORDS).toBe('Not sent yet: this kind of letter cannot be sent yet. It is tried again every 5 minutes.')
+  })
+
+  it('give a letter held at the give-up time, for want of a sender, that cause rather than the plain too-late words', () => {
+    expect(NO_SENDER_HELD_WORDS).toMatch(/^Not sent: this kind of letter cannot be sent yet/)
+    expect(NO_SENDER_HELD_WORDS).toContain(`${GIVE_UP_HOURS} hours`)
+    expect(NO_SENDER_HELD_WORDS).not.toBe(HELD_WORDS.tooLate)
   })
 })
 
@@ -124,5 +133,31 @@ describe('the held email, by kind', () => {
   it('reads a tournament announcement with no month as the announcement alone', () => {
     const email = newsletterHeldEmail({ siteUrl: SITE, month: '  ', due: DUE, reason: REASON, kind: 'tournament' })
     expect(email.text.startsWith(`The tournament announcement was due on ${DUE}.`)).toBe(true)
+  })
+})
+
+describe('the held and waiting words, by kind', () => {
+  it('keep the newsletter\'s words byte for byte, under the same keys', () => {
+    expect(heldWordsOf('newsletter')).toEqual(HELD_WORDS)
+    expect(waitingWordsOf('newsletter')).toEqual(WAITING_WORDS)
+    expect(HELD_WORDS.unchanged).toBe('Not sent: its words are the same as the last newsletter sent, or as when it was started.')
+    expect(HELD_WORDS.schedulerMayNotSend).toBe('Not sent: the person who scheduled it may no longer send the newsletter.')
+    expect(HELD_WORDS.recent).toBe('Not sent: another newsletter reached people in the 12 hours before its time.')
+    expect(WAITING_WORDS.sending).toBe('Not sent yet: another newsletter is still sending. It is tried again every 5 minutes.')
+  })
+
+  it('give a tournament announcement its own noun, never "newsletter", under the same keys', () => {
+    const held = heldWordsOf('tournament')
+    const waiting = waitingWordsOf('tournament')
+    expect(Object.keys(held)).toEqual(Object.keys(HELD_WORDS))
+    expect(Object.keys(waiting)).toEqual(Object.keys(WAITING_WORDS))
+    for (const words of [...Object.values(held), ...Object.values(waiting)]) expect(words).not.toMatch(/newsletter/i)
+    expect(held.unchanged).toBe('Not sent: its words are the same as the last tournament announcement sent, or as when it was started.')
+    expect(held.schedulerMayNotSend).toBe('Not sent: the person who scheduled it may no longer send the tournament announcement.')
+    expect(held.recent).toBe('Not sent: another tournament announcement reached people in the 12 hours before its time.')
+    expect(waiting.sending).toBe('Not sent yet: another tournament announcement is still sending. It is tried again every 5 minutes.')
+    // The words with no noun in them are the newsletter's, unchanged.
+    for (const key of ['tooLate', 'noSubject', 'noWords', 'noSubjectOrWords', 'schedulerGone', 'extrasNotAllowed', 'nobody', 'tooLarge'] as const) expect(held[key], key).toBe(HELD_WORDS[key])
+    for (const key of ['keyMissing', 'keyDiffers', 'notPickedUp'] as const) expect(waiting[key], key).toBe(WAITING_WORDS[key])
   })
 })

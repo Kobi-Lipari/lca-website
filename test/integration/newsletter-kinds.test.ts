@@ -32,9 +32,16 @@
 // Every name, address and word here is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { LETTER_KIND_LISTS, NO_SENDER_WAITING_WORDS, NO_SENDER_WORDS, UNKNOWN_KIND_WORDS } from '../../domain/mail/letterKinds'
+import {
+  LETTER_KIND_LISTS,
+  NO_SENDER_HELD_WORDS,
+  NO_SENDER_SCHEDULE_WORDS,
+  NO_SENDER_WAITING_WORDS,
+  NO_SENDER_WORDS,
+  UNKNOWN_KIND_WORDS,
+} from '../../domain/mail/letterKinds'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
-import { GIVE_UP_HOURS, HELD_WORDS } from '../../domain/mail/sendLater'
+import { GIVE_UP_HOURS } from '../../domain/mail/sendLater'
 import type { Env } from '../../functions/types'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
@@ -50,8 +57,10 @@ import {
   onRequestPut as templatesPut,
 } from '../../functions/api/admin/mail/newsletter/templates'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
+import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { onRequestGet as preferencesGet, onRequestPatch as preferencesPatch } from '../../functions/api/mail/preferences/[token]'
 import { LATER_JOB, TOURNAMENT_LATER_JOB, sendDueLetter } from '../../functions/utils/mail/later'
+import { newsletterMailers } from '../../functions/utils/mail/listMailers'
 import { linkKeyCheck, signLink } from '../../functions/utils/mail/links'
 import {
   createListCampaign,
@@ -135,7 +144,8 @@ async function savedLetter(as: string, kind?: string, bodyHtml = kind === 'tourn
 }
 
 /**
- * A letter of a kind due now: saved through the page, then given a time `minutesAgo` in the past by its row, as the
+ * A letter of a kind due now: saved through the page, then given a time `minutesAgo` in the past (or, negative, that many
+ * minutes ahead) by its row, as the
  * schedule endpoint would write it, since no time can be given to a list with no sender.
  */
 async function dueLetter(as: string, kind: 'newsletter' | 'tournament', minutesAgo = 1) {
@@ -152,7 +162,7 @@ async function dueLetter(as: string, kind: 'newsletter' | 'tournament', minutesA
             send_choice = '{"alsoEnded":false,"extras":[]}', version = version + 1
       WHERE id = ?1`,
   )
-    .bind(letter.id, `-${minutesAgo} minutes`, as, check)
+    .bind(letter.id, minutesAgo >= 0 ? `-${minutesAgo} minutes` : `+${-minutesAgo} minutes`, as, check)
     .run()
   const row = await rowOf(letter.id)
   return { id: letter.id, version: Number(row.version), sendAt: String(row.send_at) }
@@ -428,17 +438,17 @@ describe('(e) the sender guard: no sender for LCA tournament email yet', () => {
     const tour = await savedLetter(admin, 'tournament')
     const issue = { issueId: tour.id, version: tour.version }
     const before = await mailTables()
-    const asks: Array<[string, Handler, string, unknown]> = [
-      ['the tab\'s send', newsletterPost, NEWSLETTER, { subject: SUBJECT, bodyHtml: ANNOUNCEMENT }],
-      ['a test to a typed address', testPost, `${NEWSLETTER}/test`, { to: address('test'), subject: SUBJECT, bodyHtml: ANNOUNCEMENT }],
-      ['a test of the letter', testPost, `${NEWSLETTER}/test`, issue],
-      ['Send now', sendPost, `${NEWSLETTER}/issue/send`, issue],
-      ['a time given', schedulePost, `${NEWSLETTER}/issue/schedule`, { ...issue, day: DAY, time: '09:00' }],
+    const asks: Array<[string, Handler, string, unknown, string]> = [
+      ['the tab\'s send', newsletterPost, NEWSLETTER, { subject: SUBJECT, bodyHtml: ANNOUNCEMENT }, NO_SENDER_WORDS],
+      ['a test to a typed address', testPost, `${NEWSLETTER}/test`, { to: address('test'), subject: SUBJECT, bodyHtml: ANNOUNCEMENT }, NO_SENDER_WORDS],
+      ['a test of the letter', testPost, `${NEWSLETTER}/test`, issue, NO_SENDER_WORDS],
+      ['Send now', sendPost, `${NEWSLETTER}/issue/send`, issue, NO_SENDER_WORDS],
+      ['a time given', schedulePost, `${NEWSLETTER}/issue/schedule`, { ...issue, day: DAY, time: '09:00' }, NO_SENDER_SCHEDULE_WORDS],
     ]
-    for (const [name, handler, path, body] of asks) {
+    for (const [name, handler, path, body, words] of asks) {
       const res = await invoke(handler, { method: 'POST', as: admin, path: at(path, 'tournament'), body })
       expect(res.status, name).toBe(409)
-      expect(await res.json(), name).toEqual({ error: NO_SENDER_WORDS })
+      expect(await res.json(), name).toEqual({ error: words })
     }
     expect(await mailTables()).toEqual(before)
     expect(emailOutbox).toEqual([])
@@ -496,22 +506,40 @@ describe('(f) the worker: a phase for each list whose switch is on', () => {
     expect((await rowOf(news.id)).campaign_id).toBe((await campaigns())[0].id)
   })
 
-  it('a hold of an announcement tells the same senders, naming the announcement, with the same reason', async () => {
+  it('an announcement that waited for want of a sender, held at the give-up time, says so, to exactly the newsletter\'s senders, with its list in the activity row', async () => {
     flags.tournamentsOn = true
     const { admin } = await people()
-    const tour = await dueLetter(admin, 'tournament', GIVE_UP_HOURS * 60 + 1)
+    const tour = await dueLetter(admin, 'tournament')
+    await fiveMinuteRun()
+    expect((await rowOf(tour.id)).held_reason).toBe(NO_SENDER_WAITING_WORDS)
+    // The same letter, now more than the give-up time past its time.
+    await env.DB.prepare(`UPDATE newsletter_issues SET send_at = strftime('%Y-%m-%d %H:%M:00', 'now', ?2) WHERE id = ?1`).bind(tour.id, `-${GIVE_UP_HOURS * 60 + 1} minutes`).run()
     await fiveMinuteRun()
     const row = await rowOf(tour.id)
-    expect(row.held_reason).toBe(HELD_WORDS.tooLate)
+    expect(row.held_reason).toBe(NO_SENDER_HELD_WORDS)
     expect(row.send_at).toBeNull()
     const held = emailOutbox.filter((e) => e.subject === 'The tournament announcement was not sent')
-    expect(held.length).toBeGreaterThanOrEqual(2)
     expect(emailOutbox.filter((e) => e.subject === 'The newsletter was not sent')).toEqual([])
+    const mailers = (await newsletterMailers(env.DB, true)).map((m) => m.email).sort()
+    expect(mailers.length).toBeGreaterThanOrEqual(2)
+    expect(held.map((e) => e.to).sort()).toEqual(mailers)
     for (const email of held) {
-      expect(email.html).toContain(HELD_WORDS.tooLate)
+      expect(email.html).toContain(NO_SENDER_HELD_WORDS)
       expect(email.html).toContain('/admin/newsletter')
     }
-    expect(await runs()).toEqual([expect.objectContaining({ job: TOURNAMENT_LATER_JOB })])
+    const logged = (await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'newsletter_held'`).all<{ detail: string }>()).results
+    expect(logged).toHaveLength(1)
+    expect(JSON.parse(logged[0].detail)).toMatchObject({ list: TOURNAMENTS_LIST_ID, reason: NO_SENDER_HELD_WORDS })
+    expect((await runs()).map((r) => r.job)).toEqual([TOURNAMENT_LATER_JOB, TOURNAMENT_LATER_JOB])
+  })
+
+  it('a newsletter hold\'s activity row names its list too', async () => {
+    const { admin } = await people()
+    await dueLetter(admin, 'newsletter', GIVE_UP_HOURS * 60 + 1)
+    await fiveMinuteRun()
+    const logged = (await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'newsletter_held'`).all<{ detail: string }>()).results
+    expect(logged).toHaveLength(1)
+    expect(JSON.parse(logged[0].detail)).toMatchObject({ list: NEWSLETTER_LIST_ID, cause: 'tooLate' })
   })
 
   it('one list\'s failure never stops the other\'s run, either way round', async () => {
@@ -533,6 +561,88 @@ describe('(f) the worker: a phase for each list whose switch is on', () => {
       expect(byJob[jobOf(failing)], failing).toBe('failed')
       expect(byJob[jobOf(other)], other).toBe(other === NEWSLETTER_LIST_ID ? 'ok' : 'partial')
     }
+  })
+})
+
+describe('(h) the stop, the removes and the member delete, by kind', () => {
+  /** A send on a list that is sending, made as the tab's send makes one, with a pending row for each address of the audience. */
+  const sendingOn = async (listId: string, createdBy: string) => {
+    const made = await createListCampaign(env.DB, { listId, subject: SUBJECT, bodyHtml: ANNOUNCEMENT, createdBy, linkCheck: 'x' })
+    expect(made).not.toBeNull()
+    return made!.campaignId
+  }
+  const statusOf = async (id: string) => (await env.DB.prepare('SELECT status FROM email_campaigns WHERE id = ?').bind(id).first<{ status: string }>())!.status
+
+  it('the stop, with the switch on, stops the announcement that is sending and leaves the newsletter\'s', async () => {
+    flags.tournamentsOn = true
+    const { admin } = await people()
+    const nothing = await invoke(stopPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/stop`, 'tournament') })
+    expect(nothing.status).toBe(409)
+    const news = await sendingOn(NEWSLETTER_LIST_ID, admin)
+    const tour = await sendingOn(TOURNAMENTS_LIST_ID, admin)
+    const stopped = await invoke(stopPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/stop`, 'tournament') })
+    expect(stopped.status).toBe(200)
+    expect((await stopped.json<{ stopped: number }>()).stopped).toBeGreaterThan(0)
+    expect(await statusOf(tour)).not.toBe('sending')
+    expect(await statusOf(news)).toBe('sending')
+  })
+
+  it('the stop, with the switch off, still stops an announcement already sending, and is 404 with none', async () => {
+    const { admin } = await people()
+    const none = await invoke(stopPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/stop`, 'tournament') })
+    expect(none.status).toBe(404)
+    const tour = await sendingOn(TOURNAMENTS_LIST_ID, admin)
+    const stopped = await invoke(stopPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/stop`, 'tournament') })
+    expect(stopped.status).toBe(200)
+    expect(await statusOf(tour)).not.toBe('sending')
+  })
+
+  it('a tournament template is removed under its own kind, and not found under the newsletter\'s', async () => {
+    flags.tournamentsOn = true
+    const { admin } = await people()
+    const saved = await invoke(templatesPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/templates`, 'tournament'), body: { name: 'Sample template', bodyHtml: ANNOUNCEMENT } })
+    const template = (await saved.json<{ template: { id: string; version: number } }>()).template
+    const remove = (kind?: string) => invoke(templatesDelete, { method: 'DELETE', as: admin, path: at(`${NEWSLETTER}/templates`, kind), body: { id: template.id, version: template.version } })
+    expect((await remove()).status).toBe(404)
+    const removed = await remove('tournament')
+    expect(removed.status).toBe(200)
+    expect(await removed.json()).toEqual({ removed: true })
+    const listed = await (await invoke(templatesGet, { as: admin, path: at(`${NEWSLETTER}/templates`, 'tournament') })).json<{ templates: unknown[] }>()
+    expect(listed.templates).toEqual([])
+  })
+
+  it('"Do not send it" takes a tournament letter\'s time away under its own kind, and the letter is not found under the newsletter\'s', async () => {
+    flags.tournamentsOn = true
+    const { admin } = await people()
+    const tour = await dueLetter(admin, 'tournament', -60 * 24)
+    const take = (kind?: string) => invoke(unschedule, { method: 'DELETE', as: admin, path: at(`${NEWSLETTER}/issue/schedule`, kind), body: { issueId: tour.id, version: tour.version } })
+    expect((await take()).status).toBe(404)
+    const taken = await take('tournament')
+    expect(taken.status).toBe(200)
+    expect(await taken.json()).toMatchObject({ schedule: null })
+    const row = await rowOf(tour.id)
+    expect(row.send_at).toBeNull()
+    expect(row.campaign_id).toBeNull()
+    expect(emailOutbox).toEqual([])
+  })
+
+  it('the member delete takes the address out of a tournament announcement that is sending, as out of the newsletter\'s', async () => {
+    flags.tournamentsOn = true
+    const { admin } = await people()
+    const leaving = address('leaving')
+    const id = await seedMember({ fullName: 'Player Eight', email: leaving })
+    const news = await sendingOn(NEWSLETTER_LIST_ID, admin)
+    const tour = await sendingOn(TOURNAMENTS_LIST_ID, admin)
+    const pendingFor = async (campaignId: string) =>
+      (await env.DB.prepare(`SELECT COUNT(*) AS n FROM email_campaign_recipients WHERE campaign_id = ? AND email = ? AND status = 'pending'`).bind(campaignId, leaving).first<{ n: number }>())!.n
+    expect(await pendingFor(news)).toBe(1)
+    expect(await pendingFor(tour)).toBe(1)
+    expect((await invoke(memberDelete, { method: 'DELETE', as: admin, params: { id } })).status).toBe(200)
+    expect(await pendingFor(news)).toBe(0)
+    expect(await pendingFor(tour)).toBe(0)
+    const counted = await env.DB.prepare('SELECT skipped_count, total_recipients, (SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = c.id) AS rows FROM email_campaigns c WHERE c.id = ?').bind(tour).first<{ skipped_count: number; total_recipients: number; rows: number }>()
+    expect(counted!.skipped_count).toBe(1)
+    expect(counted!.total_recipients).toBe(counted!.rows)
   })
 })
 

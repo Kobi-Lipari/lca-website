@@ -133,11 +133,11 @@ async function sweepCampaigns(env: Env): Promise<void> {
  * change A, the same for each list the phase serves whose switch is on (laterRunsFor), each under its own job and in a
  * phase of its own, so one list's failure or hold never stops the other's.
  */
-async function scheduledLetter(env: Env, listId: string): Promise<void> {
+async function scheduledLetter(env: Env, listId: string, name: string): Promise<void> {
   if (!laterRunsFor(listId) || !(await letterDue(env.DB, listId))) return
   const report = await recordRun(env.DB, laterJobOf(listId), () => sendDueLetter(env, listId))
   // One plain line, naming no person and no address.
-  console.log(`scheduled ${laterJobOf(listId)}: ${report.detail ?? report.outcome}`)
+  console.log(`${name}: ${report.detail ?? report.outcome}`)
 }
 
 /**
@@ -397,8 +397,8 @@ async function ratingSnapshots(env: Env, opts: { limit?: number; stampUnanswered
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     if (controller.cron === SWEEP_CRON) {
-      await phase('scheduled newsletter', () => scheduledLetter(env, NEWSLETTER_LIST_ID))
-      await phase('scheduled tournament announcement', () => scheduledLetter(env, TOURNAMENTS_LIST_ID))
+      await phase('scheduled newsletter', () => scheduledLetter(env, NEWSLETTER_LIST_ID, 'scheduled newsletter'))
+      await phase('scheduled tournament announcement', () => scheduledLetter(env, TOURNAMENTS_LIST_ID, 'scheduled tournament announcement'))
       await phase('campaign sweep', () => sweepCampaigns(env))
       return
     }

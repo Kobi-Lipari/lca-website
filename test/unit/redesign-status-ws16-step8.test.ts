@@ -219,7 +219,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the Status line', () => {
       // Since checkpoint M, the line also says what merged after it and that checkpoint Q waits in a draft pull request.
       'steps 1 to 8 are built and merged, switched on by the switch-on change. Since then the page half has merged to pull request 164 and checkpoint Q, sending later, is built and waits in draft pull request 165; checkpoints N and O are not built.',
       // Since sending later merged, the line says so, and that part 3's change A waits in a draft pull request.
-      "steps 1 to 8 are built and merged, switched on by the switch-on change. Since then the page half has merged to pull request 165, checkpoint Q, sending later, merged on Tuesday, December 1, 2026; part 3's change A, either kind of letter on the same endpoints, is built and waits in a draft pull request with its switch off; checkpoints N and O are not built."]).toContain(tail)
+      "steps 1 to 8 are built and merged, switched on by the switch-on change. Since then the page half has merged up to pull request 165, checkpoint Q, sending later, on Tuesday, December 1, 2026, and part 3's change A, either kind of letter on the same endpoints, is built and waits in a draft pull request with its switch off; checkpoints N and O are not built."]).toContain(tail)
     expect(tail).toMatch(/\bbuilt\b/)
     expect(tail.endsWith('.')).toBe(true)
   })

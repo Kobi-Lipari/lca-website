@@ -376,6 +376,25 @@ export const HELD_WORDS = {
 
 export type HeldCause = keyof typeof HELD_WORDS
 
+/** The kinds of letter whose words differ (WS16 part 3, change A): the newsletter, and a club tournament announcement. */
+export type HeldWordsKind = 'newsletter' | 'tournament'
+
+/**
+ * HELD_WORDS for a club tournament announcement (WS16 part 3, change A): the same causes and the same sentences, with
+ * "tournament announcement" where the newsletter's name its kind. The newsletter's stay as they are, byte for byte.
+ */
+const TOURNAMENT_HELD_WORDS: Readonly<Record<HeldCause, string>> = {
+  ...HELD_WORDS,
+  unchanged: 'Not sent: its words are the same as the last tournament announcement sent, or as when it was started.',
+  schedulerMayNotSend: 'Not sent: the person who scheduled it may no longer send the tournament announcement.',
+  recent: 'Not sent: another tournament announcement reached people in the 12 hours before its time.',
+}
+
+/** The held words for a kind of letter: HELD_WORDS for the newsletter, its own nouns for a tournament announcement. */
+export function heldWordsOf(kind: HeldWordsKind): Readonly<Record<HeldCause, string>> {
+  return kind === 'tournament' ? TOURNAMENT_HELD_WORDS : HELD_WORDS
+}
+
 /**
  * Why a scheduled letter has not gone yet while waiting may mend it (rule 18): it stays scheduled and is tried again at
  * each five-minute run until GIVE_UP_HOURS after its time. `notPickedUp` is the page's own words for a letter
@@ -387,6 +406,17 @@ export const WAITING_WORDS = {
   keyDiffers: "Not sent yet: the site's mail link key has changed since it was scheduled. It is tried again every 5 minutes.",
   notPickedUp: `Not sent yet. It is tried again every 5 minutes until ${GIVE_UP_HOURS} hours after its time.`,
 } as const
+
+/** WAITING_WORDS for a club tournament announcement: the same, with its own noun where the newsletter's names its kind. */
+const TOURNAMENT_WAITING_WORDS: Readonly<Record<keyof typeof WAITING_WORDS, string>> = {
+  ...WAITING_WORDS,
+  sending: 'Not sent yet: another tournament announcement is still sending. It is tried again every 5 minutes.',
+}
+
+/** The waiting words for a kind of letter: WAITING_WORDS for the newsletter, its own noun for a tournament announcement. */
+export function waitingWordsOf(kind: HeldWordsKind): Readonly<Record<keyof typeof WAITING_WORDS, string>> {
+  return kind === 'tournament' ? TOURNAMENT_WAITING_WORDS : WAITING_WORDS
+}
 
 /**
  * Where a letter's time stands at `nowMs`, read from send_at alone (rule 19): 'scheduled' until NOT_SENT_YET_MINUTES

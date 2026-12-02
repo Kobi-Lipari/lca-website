@@ -12,6 +12,7 @@
 
 import { LIST_SENDERS } from './addresses'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from './lists'
+import { GIVE_UP_HOURS } from './sendLater'
 
 /** The kinds of letter, as ?kind= names them: the newsletter, and a club tournament announcement. */
 export const LETTER_KINDS = ['newsletter', 'tournament'] as const
@@ -52,8 +53,14 @@ export function listHasSender(listId: string): boolean {
 /** The 400 for a ?kind= that names no kind. */
 export const UNKNOWN_KIND_WORDS = 'Unknown kind of letter. Use newsletter or tournament.'
 
-/** The 409 for a send, a test or a time given on a list with no sender. */
-export const NO_SENDER_WORDS = 'Not sent: this kind of letter has no sender yet.'
+/** The 409 for a send or a test asked on a list with no sender. */
+export const NO_SENDER_WORDS = 'Not sent: this kind of letter cannot be sent yet.'
+
+/** The 409 for a time given to a letter on a list with no sender. */
+export const NO_SENDER_SCHEDULE_WORDS = 'Not scheduled: this kind of letter cannot be sent yet.'
 
 /** Why a due letter on a list with no sender waits, as the worker writes it to held_reason and its run. */
-export const NO_SENDER_WAITING_WORDS = 'Not sent yet: this kind of letter has no sender yet. It is tried again every 5 minutes.'
+export const NO_SENDER_WAITING_WORDS = 'Not sent yet: this kind of letter cannot be sent yet. It is tried again every 5 minutes.'
+
+/** Why a letter on a list with no sender became a draft again at the give-up time, in place of the plain too-late words. */
+export const NO_SENDER_HELD_WORDS = `Not sent: this kind of letter cannot be sent yet, and it could not go out within ${GIVE_UP_HOURS} hours of its time.`

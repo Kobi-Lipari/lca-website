@@ -8,7 +8,7 @@
 // serve either kind of letter: the list a request's ?kind= names, and the
 // refusal of a send on a list with no sender.
 
-import { LETTER_KIND_LISTS, NO_SENDER_WORDS, UNKNOWN_KIND_WORDS, listHasSender, parseLetterKind } from '../../../domain/mail/letterKinds'
+import { LETTER_KIND_LISTS, NO_SENDER_SCHEDULE_WORDS, NO_SENDER_WORDS, UNKNOWN_KIND_WORDS, listHasSender, parseLetterKind } from '../../../domain/mail/letterKinds'
 import { errorResponse } from '../response'
 import { MAIL_TOURNAMENTS_ON } from './switches'
 
@@ -58,7 +58,11 @@ export function letterListOf(request: Request, opts: { evenSwitchedOff?: boolean
   return LETTER_KIND_LISTS[kind]
 }
 
-/** The 409 for a send, a test or a time given on a list with no sender written, or null when the list has one. */
-export function noSenderRefusal(listId: string): Response | null {
-  return listHasSender(listId) ? null : errorResponse(NO_SENDER_WORDS, 409)
+/**
+ * The 409 for a send, a test or a time given on a list with no sender written, or null when the list has one: in
+ * NO_SENDER_WORDS's words for a send or a test, and NO_SENDER_SCHEDULE_WORDS's for a time given (`asked` 'schedule').
+ */
+export function noSenderRefusal(listId: string, asked: 'send' | 'schedule' = 'send'): Response | null {
+  if (listHasSender(listId)) return null
+  return errorResponse(asked === 'schedule' ? NO_SENDER_SCHEDULE_WORDS : NO_SENDER_WORDS, 409)
 }
