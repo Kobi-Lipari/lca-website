@@ -53,6 +53,8 @@ The words: "Do 1 but with a prompt that states the event and log names and allow
 | Rating history, scan usage, both reminder tables, tournament directors, club officers, board seats, campaign recipients, the member's own club rep requests, club check marks | Deleted (several already cascade). Listed in the dialog as counts. |
 | Other names on records (`email_campaigns.created_by`, `lca_posts.created_by`/`updated_by`, `board_seat_assignments.appointed_by`, `support_messages.logged_by`, `clubs.told_by`/`confirmed_by`, `club_reports.resolved_by`, `club_rep_requests.decided_by`, `tournaments.approved_by`, `automation_runs.seen_by`, `site_announcement(s).updated_by`, `newsletter_issues` names) | Set to NULL automatically. Listed in the dialog as counts. A sent campaign is never deleted. |
 
+**The guardian's own removal of a child** (`functions/api/me/children/[id].ts`) fails the same way when an activity log line names the child as its target. In that path's batch, set `admin_audit_log.target_member_id` to NULL for the child, as above (`target_label` keeps the words). The clubs stream's pull request 160 adds `DELETE FROM club_officers WHERE member_id = ?` to the same batch; if 160 has merged first, keep its line. Any other reference that would still make that path fail (games, rating history and so on) is listed in the pull request, not fixed here.
+
 Check the full list of references against `migrations/` and `functions/db/schema.ts` on `main`; any reference not in this table is listed in the pull request with what was done and why.
 
 **Kept from today's handler:** the newsletter and mail contact step after the batch (lines about 103 to 113) stays after the batch; the four exported log constants (lines about 10 to 19) stay, since tests import them.
