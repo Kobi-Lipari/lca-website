@@ -14,7 +14,9 @@
 //   - GET answers the list without anyone's email, to everyone
 //     requireClubView admits;
 //   - GET with ?find= answers up to ten members whose full name holds the
-//     text, each by id and full name alone, to a keeper only, counted
+//     text, each by id and full name, with their email too only when
+//     another member who may be chosen shares that full name exactly, to a
+//     keeper only, counted
 //     against the keeper's hourly limit (functions/utils/rateLimit.ts);
 //   - POST adds a member who need not be on the club's roster, the region's
 //     representative included, and refuses the same person twice.
@@ -81,23 +83,32 @@ async function listOfficers(db: D1Database, clubId: string) {
 
 /**
  * Members whose full name holds the text, in any case, by full name: their
- * id and full name alone. Walk-in rows (role 'guest') and a guardian's child
+ * id and full name, and their email only beside a twin of the same name. Walk-in rows (role 'guest') and a guardian's child
  * profiles (guardian_id set) are not members to choose. instr() reads the
  * text as it is, so no character in it is a pattern. SQLite's lower() and
  * NOCASE fold A to Z alone: an accented capital does not match its small
  * letter, so "É" finds only "É".
  */
-async function findMembers(db: D1Database, text: string) {
+async function findMembers(db: D1Database, text: string, keeperId: string): Promise<Array<{ id: string; full_name: string; email?: string }>> {
+  // A member's email comes with them only when another member who may be chosen (neither a walk-in row nor a child
+  // profile) has exactly the same full name, counted over every such member and not only the ten answered, so a
+  // keeper can tell the two apart; the owner's answer of Tuesday, December 1, 2026. Anyone whose name is their own
+  // is answered by id and full name alone. The keeper's own account is never counted as a twin, so a keeper cannot
+  // take another member's name to read that member's email.
   const { results } = await db
     .prepare(
-      `SELECT id, full_name FROM members
-        WHERE role != 'guest' AND guardian_id IS NULL AND instr(lower(full_name), lower(?)) > 0
-        ORDER BY full_name COLLATE NOCASE, id
+      `SELECT m.id, m.full_name,
+              CASE WHEN (SELECT COUNT(*) FROM members t
+                          WHERE t.full_name = m.full_name AND t.role != 'guest' AND t.guardian_id IS NULL AND t.id != ?) > 1
+                   THEN m.email END AS email
+         FROM members m
+        WHERE m.role != 'guest' AND m.guardian_id IS NULL AND instr(lower(m.full_name), lower(?)) > 0
+        ORDER BY m.full_name COLLATE NOCASE, m.id
         LIMIT ?`,
     )
-    .bind(text, FIND_LIMIT)
-    .all<{ id: string; full_name: string }>()
-  return results ?? []
+    .bind(keeperId, text, FIND_LIMIT)
+    .all<{ id: string; full_name: string; email: string | null }>()
+  return (results ?? []).map((row) => (row.email ? { id: row.id, full_name: row.full_name, email: row.email } : { id: row.id, full_name: row.full_name }))
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -116,7 +127,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       // Each keeper's own count, by their id.
       const counted = await limit(context.env, context.request, FIND_LIMIT_ROUTE, { perHour: FINDS_AN_HOUR_FROM_ONE_MEMBER, key: keeper.member.id })
       if (!counted.ok) return errorResponse(counted.status === 429 ? PEOPLE_WORDS.findBusy : PEOPLE_WORDS.findCannot, counted.status)
-      return jsonResponse({ members: await findMembers(context.env.DB, text) }, 200, { 'Cache-Control': 'no-store' })
+      return jsonResponse({ members: await findMembers(context.env.DB, text, keeper.member.id) }, 200, { 'Cache-Control': 'no-store' })
     }
   }
   const authResult = await requireClubView(context.request, context.env, clubId)

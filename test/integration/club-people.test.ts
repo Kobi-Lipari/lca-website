@@ -185,6 +185,47 @@ describe('GET ?find=: members by name, for a keeper', () => {
     expect(children.members).toEqual([])
   })
 
+  it('gives the email only to members who share a full name exactly with another who may be chosen, across every member and not only the ten answered', async () => {
+    const { clubId, admin } = await exampleClub()
+    const first = await seedMember({ fullName: 'Player Same', email: 'player.same.one@example.org' })
+    const second = await seedMember({ fullName: 'Player Same', email: 'player.same.two@example.org' })
+    const unique = await seedMember({ fullName: 'Player Sameness', email: 'player.sameness@example.org' })
+    const same = await (await invoke(officersGet, { as: admin, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'player same') })).json<{ members: unknown[] }>()
+    // The twins come first, between themselves by id, then the longer name.
+    const twins = [
+      { id: first, full_name: 'Player Same', email: 'player.same.one@example.org' },
+      { id: second, full_name: 'Player Same', email: 'player.same.two@example.org' },
+    ].sort((a, b) => (a.id < b.id ? -1 : 1))
+    expect(same.members).toEqual([...twins, { id: unique, full_name: 'Player Sameness' }])
+
+    // A name whose only twin is a walk-in row or a child's profile is the member's own: no email.
+    const lone = await seedMember({ fullName: 'Player Lone', email: 'player.lone@example.org' })
+    await seedMember({ role: 'guest', fullName: 'Player Lone', email: 'player.lone.walkin@example.org' })
+    const guardian = await seedMember({ fullName: 'Example Parent Two' })
+    const child = await seedMember({ fullName: 'Player Lone', email: 'player.lone.child@example.org' })
+    await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id = ?').bind(guardian, child).run()
+    const alone = await (await invoke(officersGet, { as: admin, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'player lone') })).json<{ members: unknown[] }>()
+    expect(alone.members).toEqual([{ id: lone, full_name: 'Player Lone' }])
+
+    // Nine names before a pair of twins: the ten answered end with one twin, whose other falls outside, and still carries the email.
+    for (let i = 1; i <= 9; i++) await seedMember({ fullName: `Example Cutter ${String(i).padStart(2, '0')}` })
+    const twinA = await seedMember({ fullName: 'Example Cutter Zed', email: 'example.cutter.zed.a@example.org' })
+    const twinB = await seedMember({ fullName: 'Example Cutter Zed', email: 'example.cutter.zed.b@example.org' })
+    const cut = await (await invoke(officersGet, { as: admin, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'example cutter') })).json<{ members: Array<{ id: string; email?: string }> }>()
+    expect(cut.members).toHaveLength(FIND_LIMIT)
+    const last = cut.members.at(-1)
+    const firstTwin = [twinA, twinB].sort()[0]
+    expect(last).toEqual({ id: firstTwin, full_name: 'Example Cutter Zed', email: firstTwin === twinA ? 'example.cutter.zed.a@example.org' : 'example.cutter.zed.b@example.org' })
+    for (const member of cut.members.slice(0, 9)) expect(member.email).toBeUndefined()
+
+    // A keeper's own account is never counted as a twin: a keeper who takes another member's name reads no email.
+    const named = await seedMember({ fullName: 'Player Other', email: 'player.other@example.org' })
+    await env.DB.prepare('UPDATE members SET full_name = ? WHERE id = ?').bind('Player Other', admin).run()
+    const renamed = await (await invoke(officersGet, { as: admin, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'player other') })).json<{ members: Array<{ id: string; email?: string }> }>()
+    expect(renamed.members.find((m) => m.id === named)).toEqual({ id: named, full_name: 'Player Other' })
+    expect(JSON.stringify(renamed.members)).not.toContain('@')
+  })
+
   it('refuses more than 100 characters in words, and takes 100', async () => {
     const { clubId, admin } = await exampleClub()
     const long = await invoke(officersGet, { as: admin, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'a'.repeat(101)) })
@@ -414,11 +455,19 @@ describe('the new club page\'s answer', () => {
     const one = await seedMember({ fullName: 'Player One', email: 'player.one.page@example.org' })
     await listed(id, two, 'Club Coach', '2026-11-02 10:00:00')
     await listed(id, one, 'Club President', '2026-11-01 10:00:00')
+    // Rows added from a roster before the club pages were on, for a child's profile and a walk-in row: never on the public page.
+    const { child } = await childProfile(id)
+    const walkIn = await seedMember({ role: 'guest', fullName: 'Example Walk In' })
+    await listed(id, child, 'Club Helper', '2026-11-03 10:00:00')
+    await listed(id, walkIn, 'Club Greeter', '2026-11-04 10:00:00')
     const result = await invoke(pageGet, { params: { id } })
     const text = await result.response.clone().text()
     const body = await expectContract(result, contract.response)
     expect(body.people).toEqual([{ role: 'Club President', name: 'Player One' }, { role: 'Club Coach', name: 'Player Two' }])
-    expect(text).not.toMatch(/@|officer-|member_id/)
+    expect(text).not.toMatch(/@|officer-|member_id|Example Child One|Example Walk In|Club Helper|Club Greeter/)
+    // The keepers' list still shows both rows, so a keeper can remove them.
+    const keepers = await (await invoke(officersGet, { as: await seedAdmin(), params: { id } })).json<{ officers: Array<{ member_id: string }> }>()
+    expect(keepers.officers.map((o) => o.member_id)).toEqual([one, two, child, walkIn])
     // The keepers' preview, with CLUB_PAGES_ON unset and CLUB_KEEPERS_ON as the tree has it, names no one and reads no one.
     flags.pagesOn = false
     const spy = vi.spyOn(env.DB, 'prepare')

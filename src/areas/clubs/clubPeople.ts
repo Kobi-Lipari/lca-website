@@ -27,7 +27,7 @@ export const ROLE_MAX = 60
 /** The words of the panel that a person reads, in one place. */
 export const PEOPLE_PANEL_WORDS = {
   heading: PEOPLE_HEADING,
-  intro: 'The people listed here show on the club\'s page with their role. Their email address is never shown.',
+  intro: 'The people listed here show on the club\'s page with their role. Their email address is never shown on the club\'s page.',
   empty: 'No one is listed yet. Add the people who run this club, such as its president or its coach.',
   /** The empty state for a reader who changes nothing: its first sentence alone. */
   emptyViewOnly: 'No one is listed yet.',

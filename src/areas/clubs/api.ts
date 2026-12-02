@@ -517,15 +517,17 @@ export async function adminAddClubOfficer(
 
 /**
  * GET /api/admin/clubs/:id/officers?find=: up to ten members whose full name
- * holds the text, by id and full name alone, for a keeper of the club choosing
- * one of the people who run it (decision 19). Answered only while
- * CLUB_PAGES_ON is set on the server; the text is at least two letters.
+ * holds the text, by id and full name, for a keeper of the club choosing one
+ * of the people who run it (decision 19). A member carries `email` only when
+ * another member who may be chosen has exactly the same full name, so the
+ * keeper can tell the two apart. Answered only while CLUB_PAGES_ON is set on
+ * the server; the text is at least two letters.
  */
-export async function findClubPeopleCandidates(clubId: string, text: string): Promise<Array<{ id: string; full_name: string }>> {
+export async function findClubPeopleCandidates(clubId: string, text: string): Promise<Array<{ id: string; full_name: string; email?: string }>> {
   const response = await fetch(`/api/admin/clubs/${encodeURIComponent(clubId)}/officers?find=${encodeURIComponent(text)}`, {
     headers: await authHeaders(),
   })
-  const data = await handleResponse<{ members: Array<{ id: string; full_name: string }> }>(response)
+  const data = await handleResponse<{ members: Array<{ id: string; full_name: string; email?: string }> }>(response)
   return data.members
 }
 

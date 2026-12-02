@@ -17,7 +17,9 @@
 //
 // The people listed show on the club's page with their role; the answers
 // that carry them give no email address, and none is shown here. A member
-// who already runs the club is not offered by the search. While an Add or a
+// who already runs the club is not offered by the search, and a member who
+// shares their full name with another is offered with their email in
+// parentheses, on these keepers' pages alone. While an Add or a
 // Remove is on its way every other Add and Remove waits, and after a removal
 // the focus goes to the next row's Remove, else the previous row's, else the
 // panel's heading. A reader who changes nothing (viewOnly, an LCA observer)
@@ -33,11 +35,15 @@ import { errorWords } from '@/areas/clubs/region'
 import { FIND_MIN, FIND_WAIT_MS, PEOPLE_PANEL_WORDS, ROLE_MAX, type ClubPerson } from '@/areas/clubs/clubPeople'
 import { cn } from '@/lib/utils'
 
-/** A member a search found: their id and full name alone. */
+/** A member a search found: their id and full name, and their email only when another member shares that full name. */
 interface Candidate {
   id: string
   full_name: string
+  email?: string
 }
+
+/** How a found member reads: their name, and their email in parentheses beside it when another member shares the name. */
+const candidateWords = (member: Candidate) => (member.email ? `${member.full_name} (${member.email})` : member.full_name)
 
 /** The admin club page's gold button, as ClubNewsPanel.tsx draws it. */
 const goldButtonClass = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
@@ -101,7 +107,7 @@ export function ClubPeoplePanel({
   const listed = new Set(people.map((p) => p.member_id))
   const members = answered.filter((m) => !listed.has(m.id))
   const searchWords = !searching
-    ? (chosen ? `${chosen.full_name} chosen.` : '')
+    ? (chosen ? `${candidateWords(chosen)} chosen.` : '')
     : !foundNow ? 'Searching…'
       : 'failed' in foundNow ? foundNow.failed
         : answered.length === 0 ? PEOPLE_PANEL_WORDS.noneFound
@@ -242,7 +248,7 @@ export function ClubPeoplePanel({
                   {members.map((member) => (
                     <li key={member.id}>
                       <Button type="button" variant="outline" className="h-auto min-h-9 w-full justify-start whitespace-normal text-left" onClick={() => choose(member)}>
-                        {member.full_name}
+                        {candidateWords(member)}
                       </Button>
                     </li>
                   ))}

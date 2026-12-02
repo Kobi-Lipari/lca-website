@@ -260,4 +260,20 @@ describe('the people who run the club, for a keeper', () => {
     expect(screen.queryByRole('button', { name: 'Add' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Add a person' })).toBeNull()
   })
+
+  it('shows a member who shares a full name with another with their email in parentheses, in the button and once chosen', async () => {
+    api.findClubPeopleCandidates.mockResolvedValue([
+      { id: 'm-same-1', full_name: 'Player Same', email: 'player.same@example.org' },
+      { id: 'm-same-2', full_name: 'Player Same', email: 'player.same.two@example.org' },
+      { id: 'm-four', full_name: 'Player Four' },
+    ])
+    render(<Host start={[]} />)
+    type('Name', 'player')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Player Same (player.same@example.org)' })).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Player Same (player.same.two@example.org)' }).textContent).toBe('Player Same (player.same.two@example.org)')
+    expect(screen.getByRole('button', { name: 'Player Four' }).textContent).toBe('Player Four')
+    fireEvent.click(screen.getByRole('button', { name: 'Player Same (player.same@example.org)' }))
+    expect(searchSaid()).toBe('Player Same (player.same@example.org) chosen.')
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Player Same')
+  })
 })

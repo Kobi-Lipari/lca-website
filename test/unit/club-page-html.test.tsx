@@ -154,9 +154,9 @@ describe('the files', () => {
     }
     for (const file of [HTML, ROUTE]) expect(codeOf(file), file).not.toContain('club_officers')
     const shared = codeOf(SHARED)
-    expect(shared.match(/club_officers/g)).toHaveLength(1)
-    expect(shared).toContain('const people = CLUB_PAGES_ON\n    ? ((await db')
-    expect(shared).toContain('`SELECT co.role, m.full_name FROM club_officers co JOIN members m ON m.id = co.member_id')
+    expect(shared).not.toContain('club_officers')
+    expect(shared).toContain('const people = CLUB_PAGES_ON\n    ? (await listPublicClubPeople(db, club.id)).map((p) => ({ role: p.role, name: p.full_name }))')
+    expect(codeOf('functions/utils/clubs/memberView.ts')).toContain('`SELECT co.role, m.full_name FROM club_officers co JOIN members m ON m.id = co.member_id')
     expect(codeOf(HTML)).not.toMatch(/registrations|members/)
     for (const file of [HTML, ROUTE]) expect(codeOf(file), file).not.toMatch(/[Cc]ookie|Authorization|requireClubRep|utils\/auth/)
   })

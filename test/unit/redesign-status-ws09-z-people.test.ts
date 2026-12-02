@@ -102,8 +102,8 @@ const markedIn = (file: string) => read(file).split('\n').filter((l) => l.includ
 
 /** Each new test with the count of its written cases, which its run gives too. */
 const NEW_TESTS: Record<string, number> = {
-  'test/integration/club-people.test.ts': 23,
-  'test/unit/club-people-panel.test.tsx': 12,
+  'test/integration/club-people.test.ts': 24,
+  'test/unit/club-people-panel.test.tsx': 13,
   'test/unit/club-page-people.test.tsx': 4,
   'test/unit/my-region-club-people.test.tsx': 2,
   'test/unit/audit-log-club-people-label.test.tsx': 2,
@@ -126,7 +126,6 @@ const REWORDED: Record<string, number> = {
 /** The closed record tests with a pin moved by this change, and how many lines each marks. */
 const MOVED: Record<string, number> = {
   'test/unit/redesign-status-ws09-step1.test.ts': 1,
-  'test/unit/redesign-status-ws09-step20.test.ts': 1,
   'test/unit/redesign-status-ws09-step21.test.ts': 1,
   'test/unit/redesign-status-ws09-step22.test.ts': 2,
   'test/unit/redesign-status-ws09-step26.test.ts': 2,
@@ -194,7 +193,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the parts against the files
     const endpoints = sub(block, '  - The officers\' endpoints')
     expect(endpoints).not.toBe('')
     for (const piece of [
-      'no longer answer 410', '`id`, `member_id`, `role` and `full_name`', '`requireClubView`', '`?find=`', 'up to 10 members', '`{ id, full_name }` alone', '`no-store`', '2 to 100 characters',
+      'no longer answer 410', '`id`, `member_id`, `role` and `full_name`', '`requireClubView`', '`?find=`', 'up to 10 members', '`{ id, full_name }`, ordered', '`no-store`', '2 to 100 characters',
       'an observer gets 403', 'walk-in rows and a guardian\'s child profiles are left out', '300 finds an hour', '`limit()`', '429 and 503 in words', 'the region\'s representative too',
       'in one statement', '"Choose a person and write their role."', '"The role must be 60 characters or fewer."', '"That person was not found. Search for them by name and choose them again."',
       '"That person already runs this club. Remove them first to change their role."', '"Club not found"', '"That person is not listed for this club. Reload the page."', '`officer_add` and `officer_remove`',
@@ -226,7 +225,9 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the parts against the files
     for (const piece of ['`people`', '`[{ role, name }]`', 'never an email or a member\'s id', 'even when empty', 'keeps `officers: []`', '`src/App.tsx`']) expect(page, piece).toContain(piece)
     expect(read('domain/contracts/clubPage.ts')).toContain('people: z.array(z.strictObject({ role: z.string(), name: z.string() })).optional(),')
     const answerCode = read('functions/utils/clubs/pageAnswer.ts')
-    expect(answerCode.match(/FROM club_officers/g)).toHaveLength(1)
+    expect(answerCode).not.toMatch(/FROM club_officers/)
+    expect(answerCode).toContain('await listPublicClubPeople(db, club.id)')
+    expect(read('functions/utils/clubs/memberView.ts').match(/export async function listPublicClubPeople/g)).toHaveLength(1)
     expect(answerCode).toContain('...(people ? { people } : {}),')
     expect(read('functions/api/clubs/[id].ts')).toContain('officers')
     const drawn = sub(block, '  - The new club page,')
@@ -247,11 +248,11 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the parts against the files
     ]) expect(panel, piece).toContain(piece)
     const words = read('src/areas/clubs/clubPeople.ts')
     for (const sentence of [
-      'The people listed here show on the club\\\'s page with their role. Their email address is never shown.',
+      'The people listed here show on the club\\\'s page with their role. Their email address is never shown on the club\\\'s page.',
       'No one is listed yet. Add the people who run this club, such as its president or its coach.',
     ]) {
       expect(words, sentence).toContain(sentence)
-      expect(panel, sentence).toContain(sentence.replace('\\\'', '\''))
+      expect(panel, sentence).toContain(sentence.replaceAll('\\\'', '\''))
     }
     expect(read('src/areas/clubs/api.ts')).toContain('export async function findClubPeopleCandidates(')
     const admin = read('src/pages/AdminClubPage.tsx')
@@ -363,7 +364,21 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the Status and PR lines and
   })
 
   it('tags its decision, deviations, verify item and follow-ups', () => {
-    expect(tagged(decisions).map(head)).toEqual(['The people who run a club stay, kept by the three keepers, chosen from members by name (WS09 checkpoint Z: people).'])
+    expect(tagged(decisions).map(head)).toEqual([
+      'The people who run a club stay, kept by the three keepers, chosen from members by name (WS09 checkpoint Z: people).',
+      'Members who share a full name are told apart by their email, on the keepers\' pages alone (WS09 checkpoint Z: people).',
+    ])
+    const sameName = tagged(decisions)[1]
+    for (const piece of ['Tuesday, December 1, 2026', 'in parentheses', 'on the keepers\' pages only', 'the public club page shows the name alone', 'greyed-out Remove', 'every other view-only page']) {
+      expect(sameName, piece).toContain(piece)
+    }
+    expect(read('functions/api/admin/clubs/[id]/officers.ts')).toContain('THEN m.email END AS email')
+    expect(read('functions/api/admin/clubs/[id]/officers.ts')).toContain('AND t.guardian_id IS NULL AND t.id != ?) > 1')
+    expect(sub(block, '  - The officers\' endpoints')).toContain('The searching keeper\'s own account is never counted as a twin')
+    expect(sub(block, '  - The new club page\'s answer')).toContain('A row whose member is a child\'s profile or a walk-in row is left out of `people`')
+    expect(read('functions/utils/clubs/memberView.ts')).toContain('WHERE co.club_id = ? AND m.guardian_id IS NULL AND m.role != \'guest\'')
+    expect(bullet(section, '- **K\'s switch-on note for newClubs.**')).toContain('A keeper can list any member among the people who run a club on its public page, and the person is not told')
+    expect(read('src/areas/clubs/components/ClubPeoplePanel.tsx')).toContain('`${member.full_name} (${member.email})`')
     expect(tagged(deviations).map(head)).toEqual([
       'The brief\'s YourClubPage (WS09 checkpoint Z: people).', 'The page contract is in clubPage.ts (WS09 checkpoint Z: people).', 'Guests and children refused (WS09 checkpoint Z: people).',
       'No contracts for the officers endpoints (WS09 checkpoint Z: people).', 'The audit labels read the switches directly (WS09 checkpoint Z: people).', 'The search is bounded (WS09 checkpoint Z: people).',
@@ -372,10 +387,10 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the Status and PR lines and
     expect(tagged(verify).map(head)).toEqual(['Which answer the new club page reads (WS09 checkpoint Z: people).'])
     expect(tagged(followUps).map(head)).toEqual([
       'A child\'s removal can still fail on an audit row (WS09 checkpoint Z: people).', 'The new club form\'s sentence (WS09 checkpoint Z: people).',
-      'Members who share a full name look alike in the search (WS09 checkpoint Z: people).', 'The search\'s case-blind match covers A to Z only (WS09 checkpoint Z: people).',
+      'The search\'s case-blind match covers A to Z only (WS09 checkpoint Z: people).', 'A second account can still match a name (WS09 checkpoint Z: people).',
     ])
     const followUpEntries = tagged(followUps).join('\n')
-    for (const piece of ['decision 95', '`src/pages/AdminPage.tsx`', 'A choice put to the owner', 'A to Z alone']) expect(followUpEntries, piece).toContain(piece)
+    for (const piece of ['decision 95', '`src/pages/AdminPage.tsx`', 'A to Z alone', 'mask the address', 'count only accounts older than the search']) expect(followUpEntries, piece).toContain(piece)
     // The aside's two follow-ups stay last, as its own record test holds them, so these four stand just before them.
     expect(entries(followUps).at(-6)?.startsWith('- **A child\'s removal can still fail')).toBe(true)
     expect(tagged(verify).join('\n')).toContain('`src/pages/ClubDetailPage.tsx`')

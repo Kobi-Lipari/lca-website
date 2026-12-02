@@ -65,6 +65,23 @@ export async function listClubPeople(db: D1Database, clubId: string): Promise<Cl
   return results ?? []
 }
 
+/**
+ * The people who run a club as its public page may name them: role and full
+ * name alone, in the order they were added. A child's profile and a walk-in
+ * row are left out, so a row added from a roster before the club pages were
+ * on never puts a child's name on a public page (decision 19).
+ */
+export async function listPublicClubPeople(db: D1Database, clubId: string): Promise<Array<{ role: string; full_name: string }>> {
+  const { results } = await db
+    .prepare(
+      `SELECT co.role, m.full_name FROM club_officers co JOIN members m ON m.id = co.member_id
+        WHERE co.club_id = ? AND m.guardian_id IS NULL AND m.role != 'guest' ORDER BY co.created_at, co.rowid`,
+    )
+    .bind(clubId)
+    .all<{ role: string; full_name: string }>()
+  return results ?? []
+}
+
 /** The officer rows without their email, every other key kept in its order. */
 export function officersWithoutEmail<T extends Record<string, unknown>>(rows: T[]): Array<Omit<T, 'email'>> {
   return rows.map((row) => {

@@ -38,6 +38,7 @@
 // order they were added; with it unset it carries none of them and reads
 // none.
 import { clubToldLine } from './authorLine'
+import { listPublicClubPeople } from './memberView'
 import { CLUB_PAGES_ON } from './pages'
 import { nearestClubs } from './nearest'
 import { relayKind } from './relay'
@@ -180,14 +181,10 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
     .all<{ id: string; title: string; excerpt: string; news_date: string }>()
 
   // The people who run the club (decision 19), only while CLUB_PAGES_ON is set: role and name, never an email or an id.
+  // A row whose member is a child's profile or a walk-in row is left out (listPublicClubPeople), so a row added from
+  // a roster before the club pages were on never puts a child's name on a public page; the keepers' list still shows it.
   const people = CLUB_PAGES_ON
-    ? ((await db
-      .prepare(
-        `SELECT co.role, m.full_name FROM club_officers co JOIN members m ON m.id = co.member_id
-          WHERE co.club_id = ? ORDER BY co.created_at, co.rowid`,
-      )
-      .bind(club.id)
-      .all<{ role: string; full_name: string }>()).results ?? []).map((p) => ({ role: p.role, name: p.full_name }))
+    ? (await listPublicClubPeople(db, club.id)).map((p) => ({ role: p.role, name: p.full_name }))
     : null
 
   const told = clubToldLine(club)
