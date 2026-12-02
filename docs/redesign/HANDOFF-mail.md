@@ -14,10 +14,11 @@ Written on Monday, November 30, 2026, finished on Monday, November 30, 2026 at a
 
 As of Tuesday, December 1, 2026, about 4:50 PM CST.
 
-- `main` is `f937aca` and live. Merged today: 158 (clubs, migration 0071), 166 (the newsletter's send test month), 159 (clubs), 162 (clubs words), 168 (step 25's record test gets 30 seconds, `236c06d`) and 165 (sending later, `f937aca`; 167 closed with it). Decision 93.
+- `main` is `a475a73` and live (the clubs stream's 161, tests only, merged at 6:13 PM CST on Tuesday, December 1, 2026; its probes answered 401, 400 and 204). Before that `main` was `f937aca`. Merged today: 158 (clubs, migration 0071), 166 (the newsletter's send test month), 159 (clubs), 162 (clubs words), 168 (step 25's record test gets 30 seconds, `236c06d`) and 165 (sending later, `f937aca`; 167 closed with it). Decision 93.
 - Sending later is live. The switch `mailLater` is on. Migration 0074 is applied and the worker deploy is green.
 - Open, mail stream: none.
-- Open, clubs stream: 160 (the rework of step 37 comes first) and 161 (temporary folders). 161 merges next.
+- Open, clubs stream: 160 (the rework of step 37 comes first; it shows its pictures before any merge). Migration 0075 is held for Delete member (decision 95); the clubs stream takes 0076 or later.
+- Delete member: the build brief is `briefs/member-delete-build.md`, for a standalone run away from the cloud machines before Thursday, December 10, 2026.
 - Every pull request's text gets a tool footer added on GitHub. Only the GitHub editor removes it, by hand. 165, 166, 167 and 168 still carry it; it was removed by hand from 158, 159 and 162.
 - Live on the site: every email goes through Amazon SES (152); the Newsletter page with its own Send (155); a send can be widened to past members and typed addresses (163); "Who gets it" in its own window and the button "Review and send" (164); two-factor sign-in on the mail tools asked of LCA admins only (157); the clubs work of 158, 159 and 162. Resend stays in the code as the fallback until checkpoint O.
 - As of Saturday, November 28, 2026, the first real newsletter had not been sent. The checks before it are under "Steps done by hand".
