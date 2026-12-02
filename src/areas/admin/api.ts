@@ -782,8 +782,10 @@ export async function adminEndImpersonation(
 
 export interface ApiAuditEntry {
   id: string
-  actor_id: string
-  actor_email: string
+  /** Empty once the member who acted is deleted; actor_label then holds their name. */
+  actor_id: string | null
+  actor_email: string | null
+  actor_label?: string | null
   action: string
   target_member_id: string | null
   target_label: string | null

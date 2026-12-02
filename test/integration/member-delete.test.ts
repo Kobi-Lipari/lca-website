@@ -1,0 +1,629 @@
+// test/integration/member-delete.test.ts
+//
+// DELETE /api/admin/members/[id] made safe (decision 95): one all-or-nothing
+// batch led by a guard, a 409 with the list of what stands in the way, the
+// admin's choices sent back with a fingerprint, and "Turn off their account
+// instead" for a member who has played.
+// - a member with nothing in the way is deleted by a DELETE with no body,
+//   with one activity line naming no address;
+// - a member with something in the way gets 409 with the list, named, and
+//   nothing changes; games and a payment in progress refuse the delete;
+// - choices: an event given to a new owner or deleted, a child given a new
+//   guardian; an event with entries cannot be deleted, an owner who is not
+//   an LCA admin or the event's director is refused, more than 100 choices
+//   go in one statement's JSON;
+// - what stays: completed and failed payments with payer_name, activity log
+//   lines with actor_label, replies on other people's tickets; what goes:
+//   entries (the place is freed), own tickets and the member's own rows;
+// - the guard: a stale fingerprint and a member already gone change nothing;
+// - who: not your own account, not a non-admin, not without a second factor;
+//   a child's profile and a guest have no sign-in to remove;
+// - migration 0075 not yet applied answers "Try again in a few minutes."
+// - from the first review: a checkout started and left is kept, not a
+//   blocker; two choices for one event or child are refused; a child's
+//   profile or a walk-in is never a guardian; a child holding the member's
+//   address takes the new guardian's; each kept tournament payment's event
+//   is recorded; more than 100 children say so first; a walk-in turned off
+//   stays a walk-in.
+// Every person, address, club and event is made up.
+import { env } from 'cloudflare:test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
+import { MEMBER_DELETE_WORDS, type MemberDeleteBlockers } from '../../domain/membership/memberDelete'
+import { laggingDb } from './clubTables'
+import { seedAdmin, seedMember, seedRegistration, seedSeat, seedTournament, seedTournamentDirector } from './factories'
+import { invoke, resetHarness } from './harness'
+
+let signIns: string[] = []
+let underneath: typeof fetch
+let seq = 0
+
+beforeEach(() => {
+  resetHarness()
+  signIns = []
+  underneath = globalThis.fetch
+  // The sign-in service's account delete answers as it does for an account it holds, and each call is counted.
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input as RequestInfo, init)
+    const url = new URL(request.url)
+    if (url.origin === 'https://test-supabase.local' && url.pathname.startsWith('/auth/v1/admin/users/') && request.method === 'DELETE') {
+      signIns.push(decodeURIComponent(url.pathname.split('/').pop() ?? ''))
+      return Response.json({})
+    }
+    return underneath(input, init)
+  }) as typeof fetch
+})
+afterEach(() => {
+  globalThis.fetch = underneath
+  vi.restoreAllMocks()
+})
+
+interface Refusal { error: string; blockers?: MemberDeleteBlockers; fingerprint?: string }
+
+const remove = (as: string, id: string, body?: unknown, db?: D1Database) =>
+  invoke(memberDelete, { method: 'DELETE', as, params: { id }, body, env: db ? { DB: db } : undefined })
+const exists = async (id: string) => (await env.DB.prepare('SELECT id FROM members WHERE id = ?').bind(id).first()) !== null
+const one = <T = Record<string, unknown>>(sql: string, ...binds: unknown[]) => env.DB.prepare(sql).bind(...binds).first<T>()
+const n = async (sql: string, ...binds: unknown[]) => (await one<{ n: number }>(sql, ...binds))!.n
+const linesFor = (label: string) => env.DB.prepare("SELECT * FROM admin_audit_log WHERE action IN ('member_delete', 'member_turn_off') AND target_label = ?").bind(label).all()
+
+/** A member with a name and address of their own. */
+async function person(name: string, role = 'member'): Promise<string> {
+  const k = ++seq
+  return seedMember({ fullName: name, email: `person.${k}@example.org`, role })
+}
+
+/** Every row that names the member, by table, so a refusal can be shown to change nothing. */
+async function snapshot(id: string): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {}
+  for (const [key, sql] of Object.entries({
+    member: 'SELECT COUNT(*) AS n FROM members WHERE id = ?1',
+    children: 'SELECT COUNT(*) AS n FROM members WHERE guardian_id = ?1',
+    events: 'SELECT COUNT(*) AS n FROM tournaments WHERE created_by = ?1',
+    entries: 'SELECT COUNT(*) AS n FROM registrations WHERE member_id = ?1',
+    payments: 'SELECT COUNT(*) AS n FROM payments WHERE member_id = ?1',
+    games: 'SELECT COUNT(*) AS n FROM tournament_games WHERE white_member_id = ?1 OR black_member_id = ?1',
+    acted: 'SELECT COUNT(*) AS n FROM admin_audit_log WHERE actor_id = ?1',
+    about: 'SELECT COUNT(*) AS n FROM admin_audit_log WHERE target_member_id = ?1',
+    tickets: 'SELECT COUNT(*) AS n FROM support_tickets WHERE member_id = ?1',
+    replies: 'SELECT COUNT(*) AS n FROM support_messages WHERE sender_id = ?1',
+    ratings: 'SELECT COUNT(*) AS n FROM uscf_rating_history WHERE member_id = ?1',
+    seats: 'SELECT COUNT(*) AS n FROM board_seat_assignments WHERE member_id = ?1',
+    directing: 'SELECT COUNT(*) AS n FROM tournament_directors WHERE member_id = ?1',
+    deletes: "SELECT COUNT(*) AS n FROM admin_audit_log WHERE action IN ('member_delete', 'member_turn_off') AND ?1 IS NOT NULL",
+  })) counts[key] = await n(sql, id)
+  return counts
+}
+
+async function game(event: string, white: string | null, black: string | null): Promise<void> {
+  const k = ++seq
+  await env.DB.prepare("INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result) VALUES (?, ?, 1, ?, 'Open', ?, ?, '1-0')")
+    .bind(`game-${k}`, event, k, white, black).run()
+}
+async function payment(member: string, status: 'pending' | 'completed' | 'failed', reference = 'example-reference', type = 'membership'): Promise<string> {
+  const id = `pay-${++seq}`
+  await env.DB.prepare('INSERT INTO payments (id, member_id, amount, type, reference_id, status) VALUES (?, ?, 25, ?, ?, ?)').bind(id, member, type, reference, status).run()
+  return id
+}
+/** A checkout started now and not yet finished: a pending payment with its checkout session. */
+async function openCheckout(member: string): Promise<string> {
+  const id = await payment(member, 'pending')
+  await env.DB.prepare('UPDATE payments SET stripe_session_id = ? WHERE id = ?').bind(`cs_example_${seq}`, id).run()
+  return id
+}
+async function logLine(actor: string, words: string, when = '2026-11-20 18:00:00'): Promise<string> {
+  const id = `aud-example-${++seq}`
+  await env.DB.prepare("INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label, created_at) VALUES (?, ?, 'person@example.org', 'club_edit', ?, ?)")
+    .bind(id, actor, words, when).run()
+  return id
+}
+async function child(guardian: string, name: string): Promise<string> {
+  const id = `child-example-${++seq}`
+  await env.DB.prepare("INSERT INTO members (id, email, full_name, guardian_id) VALUES (?, 'family@example.org', ?, ?)").bind(id, name, guardian).run()
+  return id
+}
+
+describe('a member with nothing in the way', () => {
+  it('is deleted by a DELETE with no body, with one activity line naming no address', async () => {
+    const admin = await seedAdmin()
+    // An id like the sign-in service's own, which its client asks for.
+    const leaving = await seedMember({ id: crypto.randomUUID(), fullName: 'Player One', email: 'player.one@example.org', role: 'club_rep' })
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(200)
+    expect(await res.response.text()).toBe('{"success":true,"authDeleted":true}')
+    expect(await exists(leaving)).toBe(false)
+    expect(signIns).toEqual([leaving])
+    const lines = (await linesFor('Player One')).results as Array<Record<string, string | null>>
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({ actor_id: admin, action: 'member_delete', target_member_id: null, target_label: 'Player One' })
+    const detail = JSON.parse(lines[0].detail as string) as Record<string, unknown>
+    expect(detail).toMatchObject({ member_id: leaving, role: 'club_rep', events: [], children: [] })
+    expect(detail.counts).toMatchObject({ games: 0, entries: 0, payments_kept: 0 })
+    expect(lines[0].detail).not.toContain('@')
+  })
+})
+
+describe('a member with something in the way', () => {
+  it('gets 409 with the list, each item named, and nothing changes', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Two')
+    const event = await seedTournament({ name: 'Sample Winter Open', date: '2026-12-12', createdBy: leaving })
+    const kid = await child(leaving, 'Player Three')
+    await logLine(leaving, 'Example Chess Club')
+    const played = await seedTournament({ name: 'Sample Fall Swiss', date: '2026-10-10' })
+    await seedRegistration({ tournamentId: played, memberId: leaving })
+    const before = await snapshot(leaving)
+
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(409)
+    const body = await res.json<Refusal>()
+    expect(body.error).toBe(MEMBER_DELETE_WORDS.needsChoice)
+    expect(typeof body.fingerprint).toBe('string')
+    const b = body.blockers!
+    expect(b.member).toEqual({ id: leaving, fullName: 'Player Two', role: 'member' })
+    expect(b.events).toEqual({ count: 1, items: [{ id: event, name: 'Sample Winter Open', date: '2026-12-12', empty: true, directors: [] }] })
+    expect(b.owners.map((o) => o.id)).toContain(admin)
+    expect(b.children).toEqual({ count: 1, items: [{ id: kid, fullName: 'Player Three' }] })
+    expect(b.logLines.count).toBe(1)
+    expect(b.logLines.items[0]).toMatchObject({ action: 'club_edit', date: '2026-11-20 18:00:00', words: 'Example Chess Club' })
+    expect(b.registrations).toMatchObject({ count: 1, items: [{ name: 'Sample Fall Swiss', date: '2026-10-10' }] })
+    expect(b.games.count).toBe(0)
+    expect(b.pendingPayments).toBe(0)
+    expect(await snapshot(leaving)).toEqual(before)
+    expect(signIns).toEqual([])
+  })
+
+  it('names at most 20 of a kind and counts the rest', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Four')
+    for (let i = 0; i < 23; i++) await seedTournament({ name: `Sample Open ${i}`, date: '2026-12-12', createdBy: leaving })
+    const body = await (await remove(admin, leaving)).json<Refusal>()
+    expect(body.blockers!.events.count).toBe(23)
+    expect(body.blockers!.events.items).toHaveLength(20)
+  })
+
+  it('refuses a member who has played, even with choices, and offers to turn the account off', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Five')
+    const opponent = await person('Player Six')
+    const event = await seedTournament({ name: 'Sample Spring Swiss', date: '2026-04-11' })
+    await game(event, opponent, leaving)
+    const before = await snapshot(leaving)
+    const first = await remove(admin, leaving)
+    expect(first.status).toBe(409)
+    const body = await first.json<Refusal>()
+    expect(body.error).toBe(MEMBER_DELETE_WORDS.games)
+    expect(body.blockers!.games).toEqual({ count: 1, items: [{ id: event, name: 'Sample Spring Swiss', date: '2026-04-11', games: 1 }] })
+    const second = await remove(admin, leaving, { fingerprint: body.fingerprint, choices: {} })
+    expect(second.status).toBe(409)
+    expect((await second.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.games)
+    expect(await snapshot(leaving)).toEqual(before)
+  })
+
+  it('refuses while a payment is in progress, with no choice', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Seven')
+    await openCheckout(leaving)
+    const before = await snapshot(leaving)
+    const first = await remove(admin, leaving)
+    expect(first.status).toBe(409)
+    const body = await first.json<Refusal>()
+    expect(body.error).toBe('Nothing was changed. A payment is still in progress. Try again later.')
+    expect(body.blockers!.pendingPayments).toBe(1)
+    const second = await remove(admin, leaving, { fingerprint: body.fingerprint, choices: {} })
+    expect((await second.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.pending)
+    expect(await snapshot(leaving)).toEqual(before)
+  })
+})
+
+describe('the choices', () => {
+  it('gives one event to another LCA admin and one to its director, and deletes an empty one with the rows under it', async () => {
+    const admin = await seedAdmin()
+    const other = await person('Player Eight', 'lca_admin')
+    const director = await person('Player Nine')
+    const leaving = await person('Player Ten')
+    const given = await seedTournament({ name: 'Sample Given Open', date: '2026-12-12', createdBy: leaving })
+    const directed = await seedTournament({ name: 'Sample Directed Open', date: '2026-12-19', createdBy: leaving })
+    await seedTournamentDirector(directed, director)
+    const gone = await seedTournament({ name: 'Sample Empty Open', date: '2027-01-09', createdBy: leaving })
+    await seedTournamentDirector(gone, director)
+    const { fingerprint, blockers } = await (await remove(admin, leaving)).json<Refusal>()
+    expect(blockers!.events.items.find((e) => e.id === directed)!.directors).toEqual([{ id: director, fullName: 'Player Nine' }])
+    const res = await remove(admin, leaving, {
+      fingerprint,
+      choices: { events: [{ id: given, action: 'give', to: other }, { id: directed, action: 'give', to: director }, { id: gone, action: 'delete' }] },
+    })
+    expect(res.status).toBe(200)
+    expect(await exists(leaving)).toBe(false)
+    expect(await one('SELECT created_by FROM tournaments WHERE id = ?', given)).toEqual({ created_by: other })
+    expect(await one('SELECT created_by FROM tournaments WHERE id = ?', directed)).toEqual({ created_by: director })
+    expect(await one('SELECT id FROM tournaments WHERE id = ?', gone)).toBeNull()
+    expect(await n('SELECT COUNT(*) AS n FROM tournament_directors WHERE tournament_id = ?', gone)).toBe(0)
+    expect(await n('SELECT COUNT(*) AS n FROM tournament_sections WHERE tournament_id = ?', gone)).toBe(0)
+    const detail = JSON.parse(((await linesFor('Player Ten')).results[0] as { detail: string }).detail) as { events: unknown[] }
+    expect(detail.events).toEqual(expect.arrayContaining([{ id: given, to: other }, { id: directed, to: director }, { id: gone, to: 'deleted' }]))
+  })
+
+  it('gives an event with no choice of its own to the admin doing the delete', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Eleven')
+    const event = await seedTournament({ name: 'Sample Default Open', date: '2026-12-12', createdBy: leaving })
+    const { fingerprint } = await (await remove(admin, leaving)).json<Refusal>()
+    expect((await remove(admin, leaving, { fingerprint, choices: {} })).status).toBe(200)
+    expect(await one('SELECT created_by FROM tournaments WHERE id = ?', event)).toEqual({ created_by: admin })
+  })
+
+  it('cannot delete an event with entries, and changes nothing', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twelve')
+    const player = await person('Player Thirteen')
+    const event = await seedTournament({ name: 'Sample Busy Open', date: '2026-12-12', createdBy: leaving })
+    await seedRegistration({ tournamentId: event, memberId: player })
+    const first = await (await remove(admin, leaving)).json<Refusal>()
+    expect(first.blockers!.events.items[0].empty).toBe(false)
+    const before = await snapshot(leaving)
+    const res = await remove(admin, leaving, { fingerprint: first.fingerprint, choices: { events: [{ id: event, action: 'delete' }] } })
+    expect(res.status).toBe(409)
+    expect((await res.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.notEmpty)
+    expect(await snapshot(leaving)).toEqual(before)
+    expect(await one('SELECT id FROM tournaments WHERE id = ?', event)).toEqual({ id: event })
+  })
+
+  it('refuses an event given to a member who is neither an LCA admin nor its director', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Fourteen')
+    const plain = await person('Player Fifteen')
+    const event = await seedTournament({ name: 'Sample Owner Open', date: '2026-12-12', createdBy: leaving })
+    const first = await (await remove(admin, leaving)).json<Refusal>()
+    const before = await snapshot(leaving)
+    for (const to of [plain, leaving, 'no-such-member']) {
+      const res = await remove(admin, leaving, { fingerprint: first.fingerprint, choices: { events: [{ id: event, action: 'give', to }] } })
+      expect(res.status, to).toBe(409)
+      expect((await res.json<Refusal>()).error, to).toBe(MEMBER_DELETE_WORDS.owner)
+    }
+    expect(await snapshot(leaving)).toEqual(before)
+  })
+
+  it('gives each child account a new guardian, and refuses until each has one', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Sixteen')
+    const keeper = await person('Player Seventeen')
+    const first = await child(leaving, 'Player Eighteen')
+    const second = await child(leaving, 'Player Nineteen')
+    const { fingerprint } = await (await remove(admin, leaving)).json<Refusal>()
+    const before = await snapshot(leaving)
+    for (const children of [[], [{ id: first, guardian: keeper }], [{ id: first, guardian: keeper }, { id: second, guardian: leaving }], [{ id: first, guardian: keeper }, { id: second, guardian: second }]]) {
+      const res = await remove(admin, leaving, { fingerprint, choices: { children } })
+      expect(res.status).toBe(409)
+      expect((await res.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.guardian)
+    }
+    expect(await snapshot(leaving)).toEqual(before)
+    const res = await remove(admin, leaving, { fingerprint, choices: { children: [{ id: first, guardian: keeper }, { id: second, guardian: admin }] } })
+    expect(res.status).toBe(200)
+    expect(await one('SELECT guardian_id FROM members WHERE id = ?', first)).toEqual({ guardian_id: keeper })
+    expect(await one('SELECT guardian_id FROM members WHERE id = ?', second)).toEqual({ guardian_id: admin })
+  })
+
+  it('takes more than 100 choices in one go', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty')
+    const events: string[] = []
+    for (let i = 0; i < 120; i++) events.push(await seedTournament({ name: `Sample Many Open ${i}`, date: '2026-12-12', createdBy: leaving }))
+    const { fingerprint } = await (await remove(admin, leaving)).json<Refusal>()
+    const choices = { events: events.map((id, i) => (i % 2 ? { id, action: 'delete' } : { id, action: 'give', to: admin })) }
+    const res = await remove(admin, leaving, { fingerprint, choices })
+    expect(res.status).toBe(200)
+    expect(await n('SELECT COUNT(*) AS n FROM tournaments WHERE created_by = ?', admin)).toBe(60)
+    expect(await n(`SELECT COUNT(*) AS n FROM tournaments WHERE name LIKE 'Sample Many Open %'`)).toBe(60)
+  })
+})
+
+describe('what stays and what goes', () => {
+  it('keeps completed and failed payments with the payer\'s name and no member, and removes entries, freeing the place', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty One')
+    const event = await seedTournament({ name: 'Sample Full Open', date: '2027-02-13', maxPlayers: 1 })
+    const entry = await seedRegistration({ tournamentId: event, memberId: leaving })
+    const paid = await payment(leaving, 'completed', entry)
+    const failed = await payment(leaving, 'failed')
+    expect(await n('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', event)).toBe(1)
+    expect((await remove(admin, leaving)).status).toBe(200)
+    expect(await one('SELECT member_id, payer_name, status, reference_id FROM payments WHERE id = ?', paid)).toEqual({ member_id: null, payer_name: 'Player Twenty One', status: 'completed', reference_id: entry })
+    expect(await one('SELECT member_id, payer_name FROM payments WHERE id = ?', failed)).toEqual({ member_id: null, payer_name: 'Player Twenty One' })
+    expect(await n('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', event)).toBe(0)
+  })
+
+  it('keeps the activity log lines the member wrote, with their name and no address, and clears lines about them', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty Two')
+    const line = await logLine(leaving, 'Example Chess Club')
+    await env.DB.prepare("INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_member_id, target_label) VALUES ('aud-about-example', ?, 'admin@example.org', 'role_change', ?, 'Player Twenty Two')").bind(admin, leaving).run()
+    expect((await remove(admin, leaving)).status).toBe(200)
+    expect(await one('SELECT actor_id, actor_email, actor_label, target_label, created_at FROM admin_audit_log WHERE id = ?', line))
+      .toEqual({ actor_id: null, actor_email: null, actor_label: 'Player Twenty Two', target_label: 'Example Chess Club', created_at: '2026-11-20 18:00:00' })
+    expect(await one("SELECT target_member_id, target_label FROM admin_audit_log WHERE id = 'aud-about-example'")).toEqual({ target_member_id: null, target_label: 'Player Twenty Two' })
+  })
+
+  it('keeps the member\'s replies on other people\'s tickets and removes their own tickets and the messages on them', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty Three')
+    const asker = await person('Player Twenty Four')
+    const k = ++seq
+    await env.DB.prepare("INSERT INTO support_tickets (id, member_id, name, email, subject) VALUES (?, ?, 'Player Twenty Four', 'asker@example.org', 'A question')").bind(`ticket-other-${k}`, asker).run()
+    await env.DB.prepare("INSERT INTO support_tickets (id, member_id, name, email, subject) VALUES (?, ?, 'Player Twenty Three', 'own@example.org', 'My question')").bind(`ticket-own-${k}`, leaving).run()
+    await env.DB.prepare("INSERT INTO support_messages (id, ticket_id, sender_id, sender_type, body) VALUES (?, ?, ?, 'admin', 'Here is the answer.')").bind(`msg-reply-${k}`, `ticket-other-${k}`, leaving).run()
+    await env.DB.prepare("INSERT INTO support_messages (id, ticket_id, sender_id, sender_type, body, is_note, logged_by) VALUES (?, ?, ?, 'admin', 'A note.', 1, ?)").bind(`msg-note-${k}`, `ticket-other-${k}`, admin, leaving).run()
+    await env.DB.prepare("INSERT INTO support_messages (id, ticket_id, sender_id, sender_type, body) VALUES (?, ?, ?, 'member', 'My words.')").bind(`msg-own-${k}`, `ticket-own-${k}`, leaving).run()
+    const { blockers } = await (await remove(admin, leaving, undefined)).json<Refusal>().catch(() => ({ blockers: undefined }))
+    expect(blockers).toBeUndefined()
+    expect(await one('SELECT sender_id, body FROM support_messages WHERE id = ?', `msg-reply-${k}`)).toEqual({ sender_id: null, body: 'Here is the answer.' })
+    expect(await one('SELECT logged_by, body FROM support_messages WHERE id = ?', `msg-note-${k}`)).toEqual({ logged_by: null, body: 'A note.' })
+    expect(await one('SELECT id FROM support_tickets WHERE id = ?', `ticket-own-${k}`)).toBeNull()
+    expect(await one('SELECT id FROM support_messages WHERE id = ?', `msg-own-${k}`)).toBeNull()
+    expect(await exists(leaving)).toBe(false)
+  })
+
+  it('removes the member\'s own rows that have no choice: rating history, seats, director rows and reminders', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty Five')
+    const event = await seedTournament({ name: 'Sample Rows Open', date: '2027-03-13' })
+    await seedTournamentDirector(event, leaving)
+    await seedSeat({ slug: `sample-seat-${++seq}` }, [leaving])
+    await env.DB.prepare("INSERT INTO uscf_rating_history (member_id, rating_system, rating) VALUES (?, 'R', 1500)").bind(leaving).run()
+    await env.DB.prepare("INSERT INTO scan_usage (member_id, day, count) VALUES (?, '2026-11-30', 2)").bind(leaving).run()
+    expect((await remove(admin, leaving)).status).toBe(200)
+    for (const table of ['uscf_rating_history', 'scan_usage', 'board_seat_assignments', 'tournament_directors']) {
+      expect(await n(`SELECT COUNT(*) AS n FROM ${table} WHERE member_id = ?`, leaving), table).toBe(0)
+    }
+  })
+})
+
+describe('the guard', () => {
+  it('refuses a stale fingerprint with "Nothing was changed." and answers the list read again', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty Six')
+    await seedTournament({ name: 'Sample Stale Open', date: '2026-12-12', createdBy: leaving })
+    const first = await (await remove(admin, leaving)).json<Refusal>()
+    await env.DB.prepare("INSERT INTO uscf_rating_history (member_id, rating_system, rating) VALUES (?, 'R', 1400)").bind(leaving).run()
+    const before = await snapshot(leaving)
+    const res = await remove(admin, leaving, { fingerprint: first.fingerprint, choices: {} })
+    expect(res.status).toBe(409)
+    const body = await res.json<Refusal>()
+    expect(body.error).toBe(MEMBER_DELETE_WORDS.changed)
+    expect(body.error.startsWith('Nothing was changed.')).toBe(true)
+    expect(body.fingerprint).not.toBe(first.fingerprint)
+    expect(body.blockers!.counts.ratingHistory).toBe(1)
+    expect(await snapshot(leaving)).toEqual(before)
+  })
+
+  it('stops the batch when a row lands between the read and the write', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty Seven')
+    const opponent = await person('Player Twenty Eight')
+    const event = await seedTournament({ name: 'Sample Race Open', date: '2026-12-12' })
+    const db = env.DB
+    // A game is written just before the batch runs, after every read.
+    const racing = {
+      prepare: (sql: string) => db.prepare(sql),
+      batch: async (statements: D1PreparedStatement[]) => {
+        await game(event, leaving, opponent)
+        return db.batch(statements)
+      },
+    } as unknown as D1Database
+    const res = await remove(admin, leaving, undefined, racing)
+    expect(res.status).toBe(409)
+    expect((await res.json<Refusal>()).error).toMatch(/^Nothing was changed\./)
+    expect(await exists(leaving)).toBe(true)
+    expect(await n("SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = 'member_delete' AND target_label = 'Player Twenty Seven'")).toBe(0)
+  })
+
+  it('refuses a member already gone when the batch runs, and writes no line', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty Nine')
+    const db = env.DB
+    const racing = {
+      prepare: (sql: string) => db.prepare(sql),
+      batch: async (statements: D1PreparedStatement[]) => {
+        await db.prepare('DELETE FROM members WHERE id = ?').bind(leaving).run()
+        return db.batch(statements)
+      },
+    } as unknown as D1Database
+    const res = await remove(admin, leaving, undefined, racing)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: MEMBER_DELETE_WORDS.gone })
+    expect(await n("SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = 'member_delete' AND target_label = 'Player Twenty Nine'")).toBe(0)
+    expect(signIns).toEqual([])
+  })
+})
+
+describe('who may delete, and the sign-in', () => {
+  it('refuses the admin\'s own account', async () => {
+    const admin = await seedAdmin()
+    const res = await remove(admin, admin)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: MEMBER_DELETE_WORDS.ownAccount })
+    expect(await exists(admin)).toBe(true)
+  })
+
+  it('refuses a non-admin and an admin without a second factor', async () => {
+    const leaving = await person('Player Thirty')
+    const plain = await person('Player Thirty One')
+    const admin = await seedAdmin()
+    expect((await remove(plain, leaving)).status).toBe(403)
+    expect((await invoke(memberDelete, { method: 'DELETE', as: admin, aal: 'aal1', params: { id: leaving } })).status).toBe(403)
+    expect(await exists(leaving)).toBe(true)
+  })
+
+  it('skips the sign-in for a child\'s profile and for a guest, and answers authDeleted true', async () => {
+    const admin = await seedAdmin()
+    const guardian = await person('Player Thirty Two')
+    const kid = await child(guardian, 'Player Thirty Three')
+    const guest = await person('Player Thirty Four', 'guest')
+    for (const id of [kid, guest]) {
+      const res = await remove(admin, id)
+      expect(res.status, id).toBe(200)
+      expect(await res.response.text(), id).toBe('{"success":true,"authDeleted":true}')
+    }
+    expect(signIns).toEqual([])
+  })
+
+  it('answers "Try again in a few minutes." before migration 0075 has run, for a delete that needs its columns', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Thirty Five')
+    await payment(leaving, 'completed')
+    const before = await snapshot(leaving)
+    for (const name of ['payer_name', 'actor_label']) {
+      const res = await remove(admin, leaving, undefined, laggingDb({ name, kind: 'column' }))
+      expect(res.status, name).toBe(409)
+      expect(await res.json(), name).toEqual({ error: 'Nothing was changed. Try again in a few minutes.' })
+    }
+    expect(await snapshot(leaving)).toEqual(before)
+    // A member with nothing to keep is deleted as before.
+    const plain = await person('Player Thirty Six')
+    expect((await remove(admin, plain, undefined, laggingDb({ name: 'payer_name', kind: 'column' }))).status).toBe(200)
+    expect(await exists(plain)).toBe(false)
+  })
+})
+
+describe('Turn off their account instead', () => {
+  it('keeps the name on results, ends the seats, removes the roles, writes its line and removes the sign-in', async () => {
+    const admin = await seedAdmin()
+    const leaving = await seedMember({ id: crypto.randomUUID(), fullName: 'Player Thirty Seven', email: 'player.thirty.seven@example.org', role: 'tournament_director' })
+    const opponent = await person('Player Thirty Eight')
+    const event = await seedTournament({ name: 'Sample Results Open', date: '2026-09-12' })
+    await game(event, leaving, opponent)
+    await seedTournamentDirector(event, leaving)
+    await seedSeat({ slug: `sample-turn-off-${++seq}` }, [leaving])
+    const club = `club-example-${seq}`
+    await env.DB.prepare("INSERT INTO clubs (id, name, city) VALUES (?, 'Example Chess Club', 'Example City')").bind(club).run()
+    await env.DB.prepare("INSERT INTO club_officers (id, club_id, member_id, role) VALUES (?, ?, ?, 'President')").bind(`officer-${seq}`, club, leaving).run()
+    const first = await (await remove(admin, leaving)).json<Refusal>()
+    expect(first.error).toBe(MEMBER_DELETE_WORDS.games)
+
+    const stale = await remove(admin, leaving, { fingerprint: 'not the list', turnOff: true })
+    expect(stale.status).toBe(409)
+    expect((await stale.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.changed)
+
+    const res = await remove(admin, leaving, { fingerprint: first.fingerprint, turnOff: true })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ success: true, turnedOff: true, authDeleted: true })
+    expect(await one('SELECT full_name, role FROM members WHERE id = ?', leaving)).toEqual({ full_name: 'Player Thirty Seven', role: 'member' })
+    expect(await n('SELECT COUNT(*) AS n FROM tournament_games WHERE white_member_id = ?', leaving)).toBe(1)
+    expect(await n('SELECT COUNT(*) AS n FROM board_seat_assignments WHERE member_id = ? AND ended_at IS NULL', leaving)).toBe(0)
+    expect(await n('SELECT COUNT(*) AS n FROM board_seat_assignments WHERE member_id = ? AND ended_at IS NOT NULL', leaving)).toBe(1)
+    expect(await n('SELECT COUNT(*) AS n FROM tournament_directors WHERE member_id = ?', leaving)).toBe(0)
+    expect(await n('SELECT COUNT(*) AS n FROM club_officers WHERE member_id = ?', leaving)).toBe(0)
+    const lines = (await linesFor('Player Thirty Seven')).results as Array<Record<string, string | null>>
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({ action: 'member_turn_off', actor_id: admin, target_member_id: leaving })
+    expect(lines[0].detail).not.toContain('@')
+    expect(signIns).toEqual([leaving])
+  })
+})
+
+describe('what the first review found', () => {
+  it('keeps a checkout started and left, or one more than a day old, as a record; only an open checkout refuses', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Forty')
+    const left = await payment(leaving, 'pending')
+    const old = await openCheckout(leaving)
+    await env.DB.prepare("UPDATE payments SET created_at = datetime('now', '-2 days') WHERE id = ?").bind(old).run()
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(200)
+    for (const id of [left, old]) {
+      expect(await one('SELECT member_id, payer_name, status FROM payments WHERE id = ?', id)).toEqual({ member_id: null, payer_name: 'Player Forty', status: 'pending' })
+    }
+    const detail = JSON.parse(((await linesFor('Player Forty')).results[0] as { detail: string }).detail) as { counts: Record<string, number> }
+    expect(detail.counts.payments_kept).toBe(2)
+  })
+
+  it('refuses two choices for the same event, or the same child, as a request it cannot read', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Forty One')
+    const player = await person('Player Forty Two')
+    const event = await seedTournament({ name: 'Sample Twice Open', date: '2026-12-12', createdBy: leaving })
+    await seedRegistration({ tournamentId: event, memberId: player })
+    const kid = await child(leaving, 'Player Forty Three')
+    const { fingerprint } = await (await remove(admin, leaving)).json<Refusal>()
+    const before = await snapshot(leaving)
+    for (const choices of [
+      { events: [{ id: event, action: 'give', to: admin }, { id: event, action: 'delete' }], children: [{ id: kid, guardian: admin }] },
+      { events: [{ id: event, action: 'give', to: admin }], children: [{ id: kid, guardian: admin }, { id: kid, guardian: player }] },
+    ]) {
+      const res = await remove(admin, leaving, { fingerprint, choices })
+      expect(res.status).toBe(400)
+    }
+    expect((await remove(admin, leaving, { fingerprint, turnOff: 'yes' })).status).toBe(400)
+    expect(await snapshot(leaving)).toEqual(before)
+    expect(await one('SELECT id FROM tournaments WHERE id = ?', event)).toEqual({ id: event })
+  })
+
+  it('refuses a child\'s profile or a walk-in as a new guardian', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Forty Four')
+    const first = await child(leaving, 'Player Forty Five')
+    const second = await child(leaving, 'Player Forty Six')
+    const guest = await person('Player Forty Seven', 'guest')
+    const { fingerprint } = await (await remove(admin, leaving)).json<Refusal>()
+    const before = await snapshot(leaving)
+    for (const guardian of [second, guest]) {
+      const res = await remove(admin, leaving, { fingerprint, choices: { children: [{ id: first, guardian }, { id: second, guardian: admin }] } })
+      expect(res.status, guardian).toBe(409)
+      expect((await res.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.guardian)
+    }
+    expect(await snapshot(leaving)).toEqual(before)
+  })
+
+  it('gives a child that held the member\'s address the new guardian\'s, and leaves a child with its own address as it was', async () => {
+    const admin = await seedAdmin()
+    const leaving = await seedMember({ fullName: 'Player Forty Eight', email: 'Family@Example.org', role: 'member' })
+    const keeper = await seedMember({ fullName: 'Player Forty Nine', email: 'keeper.family@example.org', role: 'member' })
+    const shared = await child(leaving, 'Player Fifty')
+    const own = await child(leaving, 'Player Fifty One')
+    await env.DB.prepare("UPDATE members SET email = 'own.address@example.org' WHERE id = ?").bind(own).run()
+    const { fingerprint } = await (await remove(admin, leaving)).json<Refusal>()
+    const res = await remove(admin, leaving, { fingerprint, choices: { children: [{ id: shared, guardian: keeper }, { id: own, guardian: keeper }] } })
+    expect(res.status).toBe(200)
+    expect(await one('SELECT guardian_id, email FROM members WHERE id = ?', shared)).toEqual({ guardian_id: keeper, email: 'keeper.family@example.org' })
+    expect(await one('SELECT guardian_id, email FROM members WHERE id = ?', own)).toEqual({ guardian_id: keeper, email: 'own.address@example.org' })
+  })
+
+  it('records the event of each tournament payment it keeps, since the entry it names goes', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Fifty Two')
+    const event = await seedTournament({ name: 'Sample Paid Open', date: '2026-12-12' })
+    const entry = await seedRegistration({ tournamentId: event, memberId: leaving })
+    const paid = await payment(leaving, 'completed', entry, 'tournament')
+    expect((await remove(admin, leaving)).status).toBe(200)
+    expect(await one('SELECT id FROM registrations WHERE id = ?', entry)).toBeNull()
+    const detail = JSON.parse(((await linesFor('Player Fifty Two')).results[0] as { detail: string }).detail) as { event_payments: unknown[] }
+    expect(detail.event_payments).toEqual([{ payment_id: paid, event_id: event }])
+  })
+
+  it('with more child accounts than the list can name, says so before asking for guardians', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Fifty Three')
+    for (let i = 0; i < 101; i++) await child(leaving, `Player Many ${i}`)
+    const first = await (await remove(admin, leaving)).json<Refusal>()
+    expect(first.blockers!.children).toMatchObject({ count: 101 })
+    expect(first.blockers!.children.items).toHaveLength(100)
+    const children = first.blockers!.children.items.map((k) => ({ id: k.id, guardian: admin }))
+    const res = await remove(admin, leaving, { fingerprint: first.fingerprint, choices: { children } })
+    expect(res.status).toBe(409)
+    expect((await res.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.tooMany)
+    expect(await exists(leaving)).toBe(true)
+  })
+
+  it('turns off a walk-in who has played without making them a member', async () => {
+    const admin = await seedAdmin()
+    const walkIn = await person('Player Fifty Four', 'guest')
+    const opponent = await person('Player Fifty Five')
+    const event = await seedTournament({ name: 'Sample Walk-in Open', date: '2026-09-12' })
+    await game(event, walkIn, opponent)
+    const { fingerprint } = await (await remove(admin, walkIn)).json<Refusal>()
+    const res = await remove(admin, walkIn, { fingerprint, turnOff: true })
+    expect(res.status).toBe(200)
+    expect(await one('SELECT role FROM members WHERE id = ?', walkIn)).toEqual({ role: 'guest' })
+    expect(signIns).toEqual([])
+  })
+})

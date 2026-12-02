@@ -300,7 +300,7 @@ export function AuditLogPanel() {
               className: 'bg-muted text-muted-foreground',
             }
             const Icon = meta.icon
-            const detail = describeDetail(entry)
+            const detail = describeDetail(entry) ?? memberDetail(entry)
 
             return (
               <div
@@ -322,7 +322,7 @@ export function AuditLogPanel() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    by <span className="font-medium">{entry.actor_email}</span>
+                    by <span className="font-medium">{entry.actor_email ?? entry.actor_label ?? 'a deleted member'}</span>
                     {detail && <> · {detail}</>}
                   </p>
                 </div>
@@ -346,9 +346,31 @@ export function AuditLogPanel() {
  * are today's.
  */
 function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
-  const meta = ACTION_META[action]
+  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action]
   if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
   if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
   if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }
   return meta
+}
+
+/**
+ * The admin's member delete and "Turn off their account instead" (decision
+ * 95), kept apart from ACTION_META so the rows above keep their lines.
+ */
+const MEMBER_ACTION_META: typeof ACTION_META = {
+  member_delete: { label: 'Deleted member', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
+  member_turn_off: { label: 'Turned off account', icon: UserMinus, className: 'bg-muted text-muted-foreground' },
+}
+
+/** The detail of a member delete or turn off: the role they had. */
+function memberDetail(entry: ApiAuditEntry): string | null {
+  if (entry.action !== 'member_delete' && entry.action !== 'member_turn_off') return null
+  let parsed: Record<string, unknown>
+  try {
+    parsed = JSON.parse(entry.detail ?? '{}') as Record<string, unknown>
+  } catch {
+    return null
+  }
+  // A turn off leaves the role Member, so both read the role they had.
+  return `Was ${roleLabel(parsed.role)}`
 }

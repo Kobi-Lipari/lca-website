@@ -3,20 +3,19 @@
 // DELETE /api/admin/members/[id] for a member who approved a representative's
 // club event through POST /api/admin/tournaments/[id]/approval (WS09
 // checkpoint V's review), with REGION_EVENTS_ON set through a getter on its
-// own module:
-// - the approve writes a row in the activity log, whose actor_id names the
-//   LCA admin with no delete action, so the admin's delete fails exactly as
-//   it does on main for any member the activity log names: the handler
-//   throws "FOREIGN KEY constraint failed" (a 500 in the runtime) and the
-//   member stays; the clear of approved_by is in the same batch as the
-//   member's delete, so the event still names its approver;
+// own module. Changed when the member delete was made safe (decision 95):
+// - the approve writes a row in the activity log naming the LCA admin as the
+//   one who acted; the delete keeps that row with the admin's name in
+//   actor_label and no id or address, clears approved_by and keeps
+//   approved_at, all in one batch;
 // - a member the activity log does not name, approver or not, is deleted,
 //   approved_by is cleared and approved_at kept;
-// - a member with a row in the activity log and no approval meets the same
-//   failure, which is main's answer for them;
-// - and, main's behaviour today and a known fault, the rows the delete
-//   removes one statement at a time before that batch stay removed: such a
-//   member keeps their account and loses their entry.
+// - a member with a row in the activity log and no approval is deleted the
+//   same way, and the row stays with their name;
+// - and the delete is all or nothing: a member with an entry who has also
+//   played is refused with 409, and keeps both their account and the entry
+//   (on main before this change, the entry was removed one statement at a
+//   time before the batch failed).
 // The mail switches are set here through getters as well, at today's values,
 // so the approve's email goes the same way whatever they ship as. Every club,
 // person, address and event is made up.
@@ -87,7 +86,7 @@ async function draft(): Promise<string> {
 }
 
 describe('the member delete of an LCA admin who approved through the endpoint', () => {
-  it('fails as main fails for any member the activity log names, the member stays, and the event still names its approver', async () => {
+  it('deletes an approver the activity log names: the line stays with their name, approved_by is cleared and approved_at kept', async () => {
     const deleter = await seedAdmin()
     const approver = await seedMember({ role: 'lca_admin', fullName: 'Player Two', email: 'player.two@example.org' })
     const event = await draft()
@@ -96,9 +95,12 @@ describe('the member delete of an LCA admin who approved through the endpoint', 
     expect(logged?.n).toBe(1)
     expect(await approverOf(event)).toEqual({ approved_by: approver, approved: 1 })
 
-    await expect(remove(deleter, approver)).rejects.toThrow(/FOREIGN KEY constraint failed/)
-    expect(await exists(approver)).toBe(true)
-    expect(await approverOf(event)).toEqual({ approved_by: approver, approved: 1 })
+    const res = await remove(deleter, approver)
+    expect(res.status).toBe(200)
+    expect(await exists(approver)).toBe(false)
+    expect(await approverOf(event)).toEqual({ approved_by: null, approved: 1 })
+    expect(await env.DB.prepare("SELECT actor_id, actor_email, actor_label FROM admin_audit_log WHERE action = 'tournament_approved' AND target_label LIKE 'Example Winter Open%' AND actor_label = 'Player Two'").first())
+      .toEqual({ actor_id: null, actor_email: null, actor_label: 'Player Two' })
   })
 
   it('deletes an approver the activity log does not name: approved_by is cleared and approved_at kept', async () => {
@@ -113,21 +115,23 @@ describe('the member delete of an LCA admin who approved through the endpoint', 
   })
 })
 
-describe('main\'s answer for a member the activity log names', () => {
-  it('throws "FOREIGN KEY constraint failed" from the batch, a 500 in the runtime, and keeps the member', async () => {
+describe('a member the activity log names, since the delete was made safe', () => {
+  it('deletes them in one step and keeps the activity line with their name and no address', async () => {
     const deleter = await seedAdmin()
     const actor = await seedMember({ role: 'club_rep', fullName: 'Player Four', email: 'player.four@example.org' })
     await env.DB.prepare(
       "INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label) VALUES ('aud-example-1', ?, 'player.four@example.org', 'club_edit', 'Example Chess Club')",
     ).bind(actor).run()
-    await expect(remove(deleter, actor)).rejects.toThrow(/FOREIGN KEY constraint failed/)
-    expect(await exists(actor)).toBe(true)
+    expect((await remove(deleter, actor)).status).toBe(200)
+    expect(await exists(actor)).toBe(false)
+    expect(await env.DB.prepare("SELECT actor_id, actor_email, actor_label, target_label FROM admin_audit_log WHERE id = 'aud-example-1'").first())
+      .toEqual({ actor_id: null, actor_email: null, actor_label: 'Player Four', target_label: 'Example Chess Club' })
   })
 
-  // main's behaviour today and a known fault, not this checkpoint's: the rows the delete removes one statement at a
-  // time go before the batch that fails, so the member stays and their entry is gone. The workstream that puts the
-  // whole delete in one batch, or checks the references first, changes this case to find the entry kept.
-  it('removes the member\'s entry before the batch fails, so the member stays and the entry is gone (a known fault of main\'s delete)', async () => {
+  // On main before this change, the rows the delete removed one statement at a time went before the batch that failed,
+  // so the member stayed and their entry was gone. Now the delete is one batch: a member who has played is refused, and
+  // keeps both the account and the entry.
+  it('refuses a member with an entry who has also played, and keeps the member and the entry', async () => {
     const deleter = await seedAdmin()
     const actor = await seedMember({ fullName: 'Player Five', email: 'player.five@example.org' })
     const event = await seedTournament({ name: 'Example Spring Swiss', date: '2027-03-13' })
@@ -135,8 +139,12 @@ describe('main\'s answer for a member the activity log names', () => {
     await env.DB.prepare(
       "INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label) VALUES ('aud-example-2', ?, 'player.five@example.org', 'club_edit', 'Example Chess Club')",
     ).bind(actor).run()
-    await expect(remove(deleter, actor)).rejects.toThrow(/FOREIGN KEY constraint failed/)
+    await env.DB.prepare("INSERT INTO tournament_games (id, tournament_id, round, board, section, white_member_id, black_member_id, result) VALUES ('game-example-2', ?, 1, 1, 'Open', ?, NULL, '1-0')").bind(event, actor).run()
+    const res = await remove(deleter, actor)
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: string }).error).toMatch(/^Nothing was changed\./)
     expect(await exists(actor)).toBe(true)
-    expect(await env.DB.prepare('SELECT id FROM registrations WHERE id = ?').bind(entry).first()).toBeNull()
+    expect(await env.DB.prepare('SELECT id FROM registrations WHERE id = ?').bind(entry).first()).toEqual({ id: entry })
+    expect(await env.DB.prepare("SELECT actor_id FROM admin_audit_log WHERE id = 'aud-example-2'").first()).toEqual({ actor_id: actor })
   })
 })

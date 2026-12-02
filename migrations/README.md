@@ -54,8 +54,8 @@ To change the schema:
    club pages `0066`, the club pages seed `0067`, the automation runs `0068`,
    the club check marks `0069`, the club event approval `0070`, the rate
    limits `0071`, the regions by seat `0072`, the seat listing `0073`, sending
-   later `0074`; `0075` is next), adds a header and writes it here as
-   `0075_club_notes.sql`. Commit it
+   later `0074`, the member delete `0075`; `0076` is next), adds a header and
+   writes it here as `0076_club_notes.sql`. Commit it
    together with the new snapshot in `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -76,12 +76,12 @@ wrangler applies each file it has not run by its name, so a database that ran
 `0072` first runs `0071` after it, and one that ran `0073` as well runs `0071`
 after both, without the gap or the order mattering. `0073`, the seat listing,
 is the mail work's, and so is `0074`, sending later. The number 0074 was
-agreed with the clubs stream on Tuesday, December 1, 2026. The clubs work's
-next file, `0075`, is made with `--number` as well, like each of its files
-after it, once the two streams have agreed it, since it lies past `0071`; the
-mail work's next files are numbered from `0075` too, so the two streams agree
-a number before either
-takes one.
+agreed with the clubs stream on Tuesday, December 1, 2026. `0075`, the member
+delete, was held for that change by decision 95, so the clubs work takes
+`0076` or later. The clubs work's next file, `0076`, is made with `--number`
+as well, like each of its files after it, once the two streams have agreed
+it, since it lies past `0071`; the mail work's next files are numbered from
+`0076` too, so the two streams agree a number before either takes one.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

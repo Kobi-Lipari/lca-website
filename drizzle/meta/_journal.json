@@ -141,6 +141,13 @@
       "when": 1796144504709,
       "tag": "0019_send_later",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796193845429,
+      "tag": "0020_member_delete",
+      "breakpoints": true
     }
   ]
 }
