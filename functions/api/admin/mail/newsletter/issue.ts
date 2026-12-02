@@ -64,6 +64,7 @@ import type { NewsletterLater } from '../../../../../domain/contracts/newsletter
 import { holdsPresidentSeat } from '../../../../utils/admin/presidentSeat'
 import { isResponse, requireListMailer, type AuthedMember } from '../../../../utils/auth'
 import { cleanedLetter, openIssue, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
+import { NO_SENDER_HELD_WORDS, listHasSender } from '../../../../../domain/mail/letterKinds'
 import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
 import { letterLater, sendFacts, type LetterLater } from '../../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_PAGE_ON } from '../../../../utils/mail/switches'
@@ -74,13 +75,14 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 /**
  * Where a letter's time stands, from its row alone (rule 19), so a worker that stopped cannot leave a letter looking
  * scheduled for ever: from NOT_SENT_YET_MINUTES past its time "not sent yet", with the reason the worker wrote or the
- * page's own words; from GIVE_UP_HOURS past it a draft, with the reason the worker would write, which may be saved again.
+ * page's own words; from GIVE_UP_HOURS past it a draft, with the reason the worker would write, which may be saved again:
+ * for a list with no sender written, the cause it waited on (NO_SENDER_HELD_WORDS), as the worker writes it.
  */
-function standingOf(later: LetterLater | null, nowMs: number): Pick<NewsletterLater, 'status' | 'schedule' | 'heldReason'> {
+function standingOf(listId: string, later: LetterLater | null, nowMs: number): Pick<NewsletterLater, 'status' | 'schedule' | 'heldReason'> {
   const heldReason = later?.heldReason ?? null
   if (!later?.sendAt || !later.scheduledAt) return { status: 'draft', schedule: null, heldReason }
   const standing = timeStanding(later.sendAt, nowMs)
-  if (standing === 'too_late') return { status: 'draft', schedule: null, heldReason: HELD_WORDS.tooLate }
+  if (standing === 'too_late') return { status: 'draft', schedule: null, heldReason: listHasSender(listId) ? HELD_WORDS.tooLate : NO_SENDER_HELD_WORDS }
   const schedule = { sendAt: later.sendAt, scheduledBy: later.scheduledByName, scheduledAt: later.scheduledAt }
   if (standing === 'not_sent_yet') return { status: 'not_sent_yet', schedule, heldReason: heldReason ?? WAITING_WORDS.notPickedUp }
   return { status: 'scheduled', schedule, heldReason }
@@ -94,7 +96,7 @@ async function laterOf(db: D1Database, listId: string, authed: AuthedMember, ope
   // Rule 22: even how many typed addresses there are is told to everyone who may send, but which only to these two.
   const seesExtras = choice !== null && choice.extras.length > 0 && (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id)))
   return {
-    ...standingOf(later, Date.now()),
+    ...standingOf(listId, later, Date.now()),
     choice: choice ? { alsoEnded: choice.alsoEnded, extraEmails: seesExtras || choice.extras.length === 0 ? [...choice.extras] : null, extraCount: choice.extras.length } : null,
     ...facts,
   }

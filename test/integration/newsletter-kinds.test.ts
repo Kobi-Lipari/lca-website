@@ -41,7 +41,7 @@ import {
   UNKNOWN_KIND_WORDS,
 } from '../../domain/mail/letterKinds'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
-import { GIVE_UP_HOURS } from '../../domain/mail/sendLater'
+import { GIVE_UP_HOURS, HELD_WORDS } from '../../domain/mail/sendLater'
 import type { Env } from '../../functions/types'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
@@ -531,6 +531,24 @@ describe('(f) the worker: a phase for each list whose switch is on', () => {
     expect(logged).toHaveLength(1)
     expect(JSON.parse(logged[0].detail)).toMatchObject({ list: TOURNAMENTS_LIST_ID, reason: NO_SENDER_HELD_WORDS })
     expect((await runs()).map((r) => r.job)).toEqual([TOURNAMENT_LATER_JOB, TOURNAMENT_LATER_JOB])
+  })
+
+  it('the page reads a letter past the give-up time in the worker\'s own words, before the worker has run: the cause for a list with no sender, the newsletter\'s as before', async () => {
+    flags.tournamentsOn = true
+    const { admin } = await people()
+    const late = GIVE_UP_HOURS * 60 + 1
+    await dueLetter(admin, 'tournament', late)
+    await dueLetter(admin, 'newsletter', late)
+    const later = async (kind?: string) => {
+      const res = await invoke(issueGet, { as: admin, path: at(`${NEWSLETTER}/issue`, kind) })
+      expect(res.status).toBe(200)
+      return (await res.json<{ later: { status: string; heldReason: string | null } }>()).later
+    }
+    expect(await later('tournament')).toMatchObject({ status: 'draft', heldReason: NO_SENDER_HELD_WORDS })
+    expect(await later()).toMatchObject({ status: 'draft', heldReason: HELD_WORDS.tooLate })
+    // The worker, run now, writes the same words the page read.
+    await fiveMinuteRun()
+    expect((await env.DB.prepare(`SELECT held_reason FROM newsletter_issues WHERE list_id = ?`).bind(TOURNAMENTS_LIST_ID).first<{ held_reason: string }>())!.held_reason).toBe(NO_SENDER_HELD_WORDS)
   })
 
   it('a newsletter hold\'s activity row names its list too', async () => {
