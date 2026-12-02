@@ -236,7 +236,7 @@ describe('the Status and PR lines, the moved pins and the follow-ups', () => {
     const e1 = sub(bullet(review, '- **Beyond the review.**'), '  - E1, ')
     for (const file of ['test/unit/db-generate-guard.test.ts', 'test/unit/la-places.test.ts', 'test/unit/la-places-edges.test.ts', 'test/unit/la-points-rules.test.ts']) {
       expect(e1, file).toContain(`\`${file}\``)
-      expect(read(file), file).toMatch(/afterAll\(\(\) => \{\n {2}for \(const dir of TEMP_FOLDERS\.splice\(0\)\) rmSync\(dir, \{ recursive: true, force: true \}\)\n\}\)/)
+      expect(read(file), file).toMatch(/afterAll\(\(\) => \{\n {2}for \(const dir of TEMP_FOLDERS\.splice\(0\)\) rmSync\(dir, \{ recursive: true, force: true \}\)\n\}(?:, 60_000)?\)/) // moved by the step 37 rework: main gave db-generate-guard's afterAll a time limit
     }
   })
 })

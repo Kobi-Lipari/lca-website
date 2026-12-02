@@ -186,7 +186,8 @@ describe('REDESIGN_STATUS.md, checkpoint W taking main in a fourth time: the par
       expect(text, file).not.toContain('seedSeat')
     }
     if (latest) expect(read('test/integration/factories.ts')).toContain('isListed?: boolean')
-    if (latest) expect(migrations().at(-1)).toBe('0073_seat_listing.sql')
+    // A later migration (sending later's 0074) moves the newest on, so it is read from the baseline test that holds it.
+    if (latest) expect(migrations().at(-1)).toBe(baselineNewest())
   })
 
   it('says what the merged tree asked, and names the moved pin by its file and its count, against its file', () => {

@@ -5,7 +5,9 @@
 // column holds): a list's open letter, its save, the start of a new one and
 // the last ones. The four methods under functions/api/admin/mail/newsletter/
 // call these behind requireListMailer and MAIL_PAGE_ON, and so, since page
-// step 6, does the test of the stored letter (letterToTest), which only reads.
+// step 6, does the test of the stored letter (letterToTest), which only reads,
+// and the page's real Send, which reads its letter with letterToTest too and
+// is held to sendGap before functions/utils/mail/lists.ts marks and copies it.
 //
 // - One open letter for a list: campaign_id and set_aside_at both empty,
 //   held by the unique index newsletter_issues_one_open, and each insert
@@ -24,18 +26,19 @@
 //   in place, as the new letter, its version moved. A start whose letter was
 //   sent or set aside after it was read writes nothing and is answered with
 //   who did it and when, as a save is, and never with an error.
+// - Sending later (ws16-sending-next.md, Part 1), while MAIL_LATER_ON is set:
+//   a save is refused inside its own UPDATE from 10 minutes before a
+//   scheduled letter's time (rule 8) until 6 hours after it (rule 19); a start is refused inside each of its
+//   statements while a letter holds a time or a newsletter is sending (rule
+//   5); and a start writes the hash of the words it wrote (rule 13). The
+//   schedule's own writes are in ./schedule.ts.
 // Nothing here sends anything, and no table but newsletter_issues is
 // written. A save writes no activity row: the letter's own row says who
 // saved it last and when.
 import { LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, defaultSubject, type StarterId } from '../../../domain/mail/letter'
+import { CLOSE_MODIFIER, GIVE_UP_MODIFIER, dropEditorForm, holdsTimeSql, sendAtWords, wordsHash } from '../../../domain/mail/sendLater'
 import { cleanLetterHtml } from './letterClean'
-
-/**
- * The answer of each of the page's four methods while MAIL_PAGE_ON is unset, given before the request, the session or
- * the database is read, and of a letter or a send that is not the list's, whether or not it is another's: the
- * newsletter tab's own 404, under the page's name.
- */
-export { newsletterNotFound as pageNotFound } from './newsletterAnswers'
+import { MAIL_LATER_ON } from './switches'
 
 /** The most UTF-8 bytes a letter sent to be saved may hold before it is cleaned: three times the cap, to bound the work. */
 export const LETTER_INPUT_MAX_BYTES = 3 * LETTER_MAX_BYTES
@@ -56,6 +59,23 @@ export const SET_ASIDE_SINCE_READ = 'A new letter took this one\'s place after y
 export const CHANGED_WHILE_STARTING = 'Someone saved the newsletter\'s letter just now, so no new letter was started. Look at their letter, then try again.'
 /** A start refused, with nothing written: the letter it read was sent before it could write. */
 export const SENT_WHILE_STARTING = 'The newsletter\'s letter was sent just now, so no new letter was started. Try again to start the next one.'
+/** A start refused, with nothing written, while a newsletter on the list is still sending (decision 56, answer 3). */
+export const SENDING_WHILE_STARTING = 'A newsletter is still sending, so no new letter was started. Try again once it has gone.'
+
+/** A start refused, with nothing written, while the newsletter's letter is scheduled: who scheduled it and for when (decision 56, answer 3). */
+export function scheduledWhileStarting(sendAt: string, by: string | null): string {
+  const when = sendAtWords(sendAt)?.when
+  const what = when ? `for ${when}` : 'to go later'
+  const lead = by ? `${by} scheduled the newsletter's letter ${what}` : `The newsletter's letter is scheduled ${what}`
+  return `${lead}, so no new letter was started. To start another, choose "Do not send it" on that letter first.`
+}
+
+/** A save refused, with nothing written, once the scheduled letter has closed for changes (rule 8). */
+export function closedForChanges(sendAt: string): string {
+  const words = sendAtWords(sendAt)
+  if (!words) return 'This letter has closed for changes before its time, so your words were not saved. To change it, change the time or choose "Do not send it".'
+  return `This letter goes on ${words.when} and closed for changes at ${words.closes}, so your words were not saved. To change it, change the time or choose "Do not send it".`
+}
 
 /** One letter, as the contracts give it (newsletterLetterSchema). */
 export interface Letter {
@@ -76,9 +96,13 @@ export interface OpenIssue {
   lastSavedAt: string
 }
 
-/** Why a write changed nothing, who made the change it lost to, by name, and when. */
+/**
+ * Why a write changed nothing, who made the change it lost to, by name, and when. Since sending later: 'scheduled' when
+ * the newsletter's letter holds a time (who gave it, and when), 'sending' while a newsletter on the list is sending (who
+ * sent it, and when), and 'closed' for a save once a scheduled letter has closed for changes (who scheduled it, and when).
+ */
 export interface Refusal {
-  reason: 'changed' | 'sent' | 'set_aside'
+  reason: 'changed' | 'sent' | 'set_aside' | 'scheduled' | 'sending' | 'closed'
   changedBy: string | null
   changedAt: string
 }
@@ -105,6 +129,11 @@ interface LetterRow {
 const LETTER_COLUMNS = 'i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.created_at, i.updated_at, m.full_name AS saved_by'
 /** A list's open letter, as the unique index holds it. */
 const OPEN = 'i.campaign_id IS NULL AND i.set_aside_at IS NULL'
+/**
+ * The six columns of a letter's time emptied, whatever MAIL_LATER_ON says: a letter set aside, or reused as a new one,
+ * keeps no time and no choice of who gets it, so no shelved row ever counts as scheduled.
+ */
+const NO_TIME = 'send_at = NULL, scheduled_by = NULL, scheduled_at = NULL, link_check = NULL, held_reason = NULL, send_choice = NULL'
 /** A saved template, shown or removed: a row with a name of its own, which no letter has. */
 const NOT_TEMPLATE = 'i.pinned_name IS NULL'
 /** A saved template the chooser lists: named, and not removed. */
@@ -157,13 +186,8 @@ export function startsWithSmallHeading(cleaned: string): boolean {
  */
 function untouchedStarter(body: string): boolean {
   if (/<(?![a-z/])/.test(body)) return false
-  const asStarted = (html: string) =>
-    html
-      .replace(/<br>/g, '')
-      .replace(/(<\/?[a-z][a-z0-9]*(?: [^<>]*)?>)[ \t\n\f\r]+(?=<\/?[a-z])/g, '$1')
-      .replace(/<p><\/p>/g, '')
-  const form = asStarted(body)
-  return STARTER_IDS.some((id) => form === asStarted(starterLetter(id)))
+  const form = dropEditorForm(body)
+  return STARTER_IDS.some((id) => form === dropEditorForm(starterLetter(id)))
 }
 
 /**
@@ -218,7 +242,7 @@ export function startRefusalWords(reason: Refusal['reason']): string {
 }
 
 /** A letter's state as a write that changed nothing reads it: its last write, its send or its setting aside, and who did each. */
-interface StateRow {
+export interface StateRow {
   version: number
   updated_at: string
   campaign_id: string | null
@@ -226,23 +250,70 @@ interface StateRow {
   saved_by: string | null
   sent_at: string | null
   sent_by: string | null
+  /** Read by letterStateStatement alone: the letter's time, when it was given and by whom, and 1 while it is closed for changes. */
+  send_at?: string | null
+  scheduled_at?: string | null
+  scheduled_by_name?: string | null
+  closed?: number
 }
 
-/** One letter of a list by its id, as StateRow, with its last writer's name and its send's maker and time; nothing for a letter not the list's. */
-const stateStatement = (db: D1Database, id: string, listId: string) =>
+/**
+ * One letter of a list by its id, as StateRow, with its last writer's name and its send's maker and time, and its
+ * schedule; nothing for a letter not the list's. A save, a start, the schedule's writes and the page's send
+ * (createLetterCampaign) each read it in their own batch.
+ */
+export const letterStateStatement = (db: D1Database, id: string, listId: string) =>
   db
     .prepare(
-      `SELECT i.version, i.updated_at, i.campaign_id, i.set_aside_at, m.full_name AS saved_by, c.created_at AS sent_at, s.full_name AS sent_by
+      `SELECT i.version, i.updated_at, i.campaign_id, i.set_aside_at, m.full_name AS saved_by, c.created_at AS sent_at, s.full_name AS sent_by,
+              i.send_at, i.scheduled_at, k.full_name AS scheduled_by_name,
+              (i.send_at IS NOT NULL AND i.send_at <= datetime('now', ?3) AND i.send_at >= datetime('now', ?4)) AS closed
          FROM newsletter_issues i
          LEFT JOIN members m ON m.id = i.updated_by
          LEFT JOIN email_campaigns c ON c.id = i.campaign_id
          LEFT JOIN members s ON s.id = c.created_by
+         LEFT JOIN members k ON k.id = i.scheduled_by
         WHERE i.id = ?1 AND i.list_id = ?2`,
     )
-    .bind(id, listId)
+    .bind(id, listId, CLOSE_MODIFIER, GIVE_UP_MODIFIER)
+
+/** What keeps a list from a new letter or a time (decision 56, answer 3): its letter that holds a time, or a send that is sending. */
+export interface BusyRow {
+  kind: 'scheduled' | 'sending'
+  send_at: string | null
+  at: string
+  by_name: string | null
+}
 
 /**
- * The letter a test names, read as it is stored, when it is the list's open letter at the version given; else why not,
+ * The list's letter that holds a time, unsent and not set aside, with who gave it and when, and the list's sends that are sending, with
+ * who made each and when: the scheduled letter first. A start, the schedule's writes and Group email's plain newsletter
+ * read it in the batch that wrote nothing, to say why.
+ */
+export const busyStatement = (db: D1Database, listId: string) =>
+  db
+    .prepare(
+      `SELECT kind, send_at, at, by_name FROM (
+         SELECT 'scheduled' AS kind, i.send_at AS send_at, COALESCE(i.scheduled_at, i.updated_at) AS at, k.full_name AS by_name, 0 AS ord
+           FROM newsletter_issues i LEFT JOIN members k ON k.id = i.scheduled_by
+          WHERE i.list_id = ?1 AND ${holdsTimeSql('i.send_at')} AND i.campaign_id IS NULL AND i.set_aside_at IS NULL
+         UNION ALL
+         SELECT 'sending', NULL, c.created_at, s.full_name, 1
+           FROM email_campaigns c LEFT JOIN members s ON s.id = c.created_by
+          WHERE c.list_id = ?1 AND c.status = 'sending'
+       ) ORDER BY ord, at LIMIT 1`,
+    )
+    .bind(listId)
+
+/** A busy row as the refusal of a write that lost to it, in the 409's own shape, and its words for a start. */
+export function busyRefusal(row: BusyRow): { refused: Refusal; words: string } {
+  const refused: Refusal = { reason: row.kind, changedBy: nameOf(row.by_name), changedAt: row.at }
+  const words = row.kind === 'scheduled' && row.send_at ? scheduledWhileStarting(row.send_at, refused.changedBy) : SENDING_WHILE_STARTING
+  return { refused, words }
+}
+
+/**
+ * The letter a test or a send names, read as it is stored, when it is the list's open letter at the version given; else why not,
  * in the refusal a save at that version gets (refusalOf): sent, set aside, or written to since; or not found for a
  * letter that is not the list's, whether or not it is another's. One query, and nothing written.
  */
@@ -268,8 +339,22 @@ export function bodyHasWords(bodyHtml: string): boolean {
   return bodyHtml.replace(/<\/?(?:p|br|strong|em|h2|h3|ul|ol|li|hr|a)(?: [^<>]*)?>/g, ' ').replace(/&nbsp;|&#160;|&#xa0;/gi, ' ').trim() !== ''
 }
 
+/**
+ * What a letter lacks before the page's real Send, or null when it lacks nothing: a subject, and words a person wrote.
+ * A starter's headings left untouched (untouchedStarter) are not words a person wrote, so such a letter is refused as
+ * one with no words, where a test of it is not. Where the send and the page read it the same way,
+ * src/areas/admin/newsletter/useIssue.ts keeps the page's copy.
+ */
+export function sendGap(letter: Pick<Letter, 'subject' | 'bodyHtml'>): 'subject' | 'words' | 'both' | null {
+  const noSubject = letter.subject.trim() === ''
+  const words = bodyHasWords(letter.bodyHtml) && !untouchedStarter(letter.bodyHtml)
+  if (noSubject && !words) return 'both'
+  if (noSubject) return 'subject'
+  return words ? null : 'words'
+}
+
 /** Why a write to a letter changed nothing, as the letter now stands: it was sent, it was set aside, or it was written to since it was read. */
-function refusalOf(row: StateRow): Refusal {
+export function refusalOf(row: StateRow): Refusal {
   if (row.campaign_id !== null) return { reason: 'sent', changedBy: nameOf(row.sent_by), changedAt: row.sent_at ?? row.updated_at }
   if (row.set_aside_at !== null) return { reason: 'set_aside', changedBy: nameOf(row.saved_by), changedAt: row.set_aside_at }
   return { reason: 'changed', changedBy: nameOf(row.saved_by), changedAt: row.updated_at }
@@ -293,6 +378,7 @@ export interface SaveArgs {
 export type SaveResult =
   | { saved: { id: string; version: number; savedAt: string } }
   | { refused: Refusal }
+  | { closed: Refusal & { words: string } }
   | { notFound: true }
 
 /**
@@ -323,19 +409,27 @@ export async function saveIssue(db: D1Database, args: SaveArgs): Promise<SaveRes
     return { refused: { reason: 'changed', changedBy: nameOf(row.saved_by), changedAt: row.updated_at } }
   }
 
+  // Rule 8: while MAIL_LATER_ON is set, a scheduled letter closes for changes CLOSE_MINUTES before its time, here in the
+  // UPDATE's own WHERE, so no save can land between a read and the send. From GIVE_UP_HOURS past its time it is a draft
+  // again (rule 19), which may be saved whether or not the worker has run: the worker never sends it.
   const [update, read] = await db.batch([
     db
       .prepare(
         `UPDATE newsletter_issues
             SET month_label = ?4, subject = ?5, preheader = ?6, body_html = ?7, version = version + 1, updated_by = ?8, updated_at = datetime('now')
-          WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL`,
+          WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
+            AND (?9 = 0 OR send_at IS NULL OR send_at > datetime('now', ?10) OR send_at < datetime('now', ?11))`,
       )
-      .bind(args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by),
-    stateStatement(db, args.id, args.listId),
+      .bind(args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, MAIL_LATER_ON ? 1 : 0, CLOSE_MODIFIER, GIVE_UP_MODIFIER),
+    letterStateStatement(db, args.id, args.listId),
   ])
   const row = (read.results as StateRow[])[0]
   if (!row) return { notFound: true }
   if (update.meta.changes === 1) return { saved: { id: args.id, version: row.version, savedAt: row.updated_at } }
+  if (row.campaign_id === null && row.set_aside_at === null && row.version === args.version && row.closed === 1 && row.send_at) {
+    const refused: Refusal = { reason: 'closed', changedBy: nameOf(row.scheduled_by_name), changedAt: row.scheduled_at ?? row.updated_at }
+    return { closed: { ...refused, words: closedForChanges(row.send_at) } }
+  }
   return { refused: refusalOf(row) }
 }
 
@@ -354,6 +448,7 @@ export interface StartArgs {
 export type StartResult =
   | { started: OpenIssue }
   | { refused: Refusal }
+  | { busy: { refused: Refusal; words: string } }
   | { letterRefused: LetterRefusal }
   | { notFound: true }
 
@@ -391,6 +486,12 @@ async function sourceWords(db: D1Database, listId: string, from: StartFrom): Pro
  * nothing, the start is refused with who and when, nothing written: 'changed' when someone wrote to the open letter, or
  * made one, after it was read, and 'sent' or 'set_aside' when the letter read was sent or set aside since and nothing
  * took its place. The new letter's month is the one given, its subject that month's, and its preview line empty.
+ *
+ * Sending later (rule 5), while MAIL_LATER_ON is set: each of the three statements also requires, in its own WHERE,
+ * that no letter of the list holds a time and that no send on the list is sending, so a scheduled letter is never set
+ * aside, reused or shelved, and a start against it changes no row; it is answered 'scheduled' or 'sending' in words
+ * (busyStatement). A start writes the hash of the words it wrote into started_words_hash (rule 13). Whatever the
+ * switch, the letter it sets aside or reuses keeps no time (NO_TIME), and a letter set aside never counts as holding one.
  */
 export async function startIssue(db: D1Database, args: StartArgs): Promise<StartResult> {
   const words = await sourceWords(db, args.listId, args.from)
@@ -399,17 +500,24 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   if ('refused' in letter) return { letterRefused: letter.refused }
 
   const subject = defaultSubject(args.monthLabel)
+  const hash = await wordsHash(letter.cleaned)
+  const later = MAIL_LATER_ON ? 1 : 0
   const open = await openIssue(db, args.listId)
+  /** Rule 5, written into each statement: no letter of the list (bound at ?list) holds a time and no send on it is sending. */
+  const free = (list: string, laterAt: string) =>
+    `(${laterAt} = 0 OR (NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.list_id = ${list} AND ${holdsTimeSql('j.send_at')} AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)
+                        AND NOT EXISTS (SELECT 1 FROM email_campaigns c WHERE c.list_id = ${list} AND c.status = 'sending')))`
   /** The new letter, made only while the list has no open letter and, when it takes the place of `replaces`, only once that one is set aside. */
   const insert = (replaces: string | null) =>
     db
       .prepare(
-        `INSERT INTO newsletter_issues (id, list_id, month_label, subject, preheader, body_html, version, created_by, updated_by)
-         SELECT lower(hex(randomblob(16))), ?1, ?2, ?3, '', ?4, 1, ?5, ?5
+        `INSERT INTO newsletter_issues (id, list_id, month_label, subject, preheader, body_html, version, created_by, updated_by, started_words_hash)
+         SELECT lower(hex(randomblob(16))), ?1, ?2, ?3, '', ?4, 1, ?5, ?5, ?7
           WHERE NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.list_id = ?1 AND ${OPEN})
-            AND (?6 IS NULL OR EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.id = ?6 AND i.set_aside_at IS NOT NULL))`,
+            AND (?6 IS NULL OR EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.id = ?6 AND i.set_aside_at IS NOT NULL))
+            AND ${free('?1', '?8')}`,
       )
-      .bind(args.listId, args.monthLabel, subject, letter.cleaned, args.by, replaces)
+      .bind(args.listId, args.monthLabel, subject, letter.cleaned, args.by, replaces, hash, later)
 
   let statements: D1PreparedStatement[]
   if (open === null) {
@@ -419,10 +527,11 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
       db
         .prepare(
           `UPDATE newsletter_issues
-              SET set_aside_at = datetime('now'), version = version + 1, updated_by = ?4, updated_at = datetime('now')
-            WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL`,
+              SET set_aside_at = datetime('now'), version = version + 1, updated_by = ?4, updated_at = datetime('now'), ${NO_TIME}
+            WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
+              AND ${free('?2', '?5')}`,
         )
-        .bind(open.letter.id, args.listId, open.letter.version, args.by),
+        .bind(open.letter.id, args.listId, open.letter.version, args.by, later),
       insert(open.letter.id),
     ]
   } else {
@@ -430,26 +539,31 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
       db
         .prepare(
           `UPDATE newsletter_issues
-              SET month_label = ?4, subject = ?5, preheader = '', body_html = ?6, version = version + 1,
+              SET month_label = ?4, subject = ?5, preheader = '', body_html = ?6, version = version + 1, started_words_hash = ?8, ${NO_TIME},
                   created_by = ?7, created_at = datetime('now'), updated_by = ?7, updated_at = datetime('now')
-            WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL`,
+            WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
+              AND ${free('?2', '?9')}`,
         )
-        .bind(open.letter.id, args.listId, open.letter.version, args.monthLabel, subject, letter.cleaned, args.by),
+        .bind(open.letter.id, args.listId, open.letter.version, args.monthLabel, subject, letter.cleaned, args.by, hash, later),
     ]
   }
 
-  const reads = [openStatement(db, args.listId)]
-  if (open !== null) reads.push(stateStatement(db, open.letter.id, args.listId))
+  const reads = [openStatement(db, args.listId), busyStatement(db, args.listId)]
+  if (open !== null) reads.push(letterStateStatement(db, open.letter.id, args.listId))
   const results = await db.batch([...statements, ...reads])
   const wrote = results[statements.length - 1]?.meta.changes === 1
   const now = (results[statements.length]?.results as LetterRow[] | undefined)?.[0]
   if (now && wrote) return { started: openOf(now) }
+  const busy = (results[statements.length + 1]?.results as BusyRow[] | undefined)?.[0]
+  const read = open === null ? undefined : (results[statements.length + 2]?.results as StateRow[] | undefined)?.[0]
+  // A letter given a time is named first; a send that is sending is named unless it is the very letter read, which is
+  // answered as sent, in its own words, as before.
+  if (!wrote && later === 1 && busy && (busy.kind === 'scheduled' || !read || read.campaign_id === null)) return { busy: busyRefusal(busy) }
   if (now) return { refused: { reason: 'changed', changedBy: nameOf(now.saved_by), changedAt: now.updated_at } }
   // Nothing was written and the list has no open letter: the letter read was sent, or set aside, after it was read, and
   // nothing took its place, so the start is refused with who did that and when, as a save to that letter would be.
   // Not found answers only what cannot happen, since the batch is one transaction and no row is ever deleted: no letter
   // read and none made, or the letter read gone. It is never an error.
-  const read = open === null ? undefined : (results[statements.length + 1]?.results as StateRow[] | undefined)?.[0]
   return read ? { refused: refusalOf(read) } : { notFound: true }
 }
 

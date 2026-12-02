@@ -12,9 +12,9 @@
 // Admin's roles, the President seat's holder, and the media manager on the
 // server's answer, which it hands down; an LCA Observer without either seat
 // reads why here, and an officer without the seat is sent to Admin. Nobody here sees a "View only" badge. A media
-// manager signed in without a second factor, whom the server would refuse,
-// is told so in the newsletter tab's own words, with the way to set it up,
-// and no call is made.
+// manager or president whom mediaManagerMayCall or presidentMayCall refuses
+// (only while their constant is set; both ship unset) is told so in the
+// newsletter tab's own words, with the way to set it up, and no call is made.
 //
 // The page: the head with the saved line (NewsletterHead), From and
 // Subject, the tools and the letter (LetterEditor), the size controls, at
@@ -36,8 +36,10 @@
 // Step 2, "Send a test to me" (page step 6), saves the words on the page
 // first by the chooser's own path, then asks for a test of the stored letter
 // to the person's own address, and the bar's status line says what came of
-// it in words. Step 3, Send, is drawn and not yet available, and a press on
-// it says why there. Saving, starting and the test are useIssue's. Help, in
+// it in words. Step 3, Send, sends the saved letter to the newsletter list
+// after one plain question (useSend.ts and SendQuestion.tsx); while it
+// cannot send, it is drawn quiet and a press on it says why there. Saving,
+// starting and the test are useIssue's. Help, in
 // the head once the letter is on the page, opens a walkthrough of the page
 // in six steps (HelpWalkthrough.tsx).
 //
@@ -54,6 +56,22 @@
 // place, which the page draws by the browser's own media query
 // (useTabletScreen), as the site's header does.
 //
+// Sending later (ws16-sending-next.md, Part 1; K's decisions 51, 56, 88 and
+// 91), with mailLater on and the server's own switch giving the letter's time
+// in its read: the Send's question has "Schedule it" beside its last button
+// (SendQuestion.tsx), filled with the next date in the same place in the
+// month as the last newsletter sent. A letter given a time reads so in the
+// head, for when and by whom, with when it closes for changes (LaterLine,
+// SendLater.tsx), and Send's own box holds its button, whose three choices
+// change the day or time, send it now through the same question, or "Do not
+// send it" (FootBar.tsx). Everyone who may send sees it and may write on it
+// until it closes, 10 minutes before its time; from then the words on the
+// page are not saved, and the head says so. Past its time the page reads the
+// letter again every minute, so the send is followed when the site makes it.
+// While it holds a time, the chooser says so and starts nothing. A media
+// manager on a letter whose stored choice holds typed addresses sees how many
+// and never which, and sends to them as stored (keepStoredExtras).
+//
 // Make bigger fills the window with the letter: the page itself, its head
 // then the letter's top with "Show the email", is the dialog, so the saved
 // line in the head is one element whatever the letter's size.
@@ -61,28 +79,65 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { defaultSubject } from '@domain/mail/letter'
-import { TEST_NO_WORDS, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
+import {
+  ALREADY_SENDING,
+  NOBODY_ON_THE_LIST,
+  SEND_CHANGED,
+  SEND_NO_SUBJECT,
+  SEND_NO_SUBJECT_OR_WORDS,
+  SEND_NO_WORDS,
+  TEST_NO_WORDS,
+  WAITS_FOR_SES,
+} from '@domain/mail/newsletterWords'
 import { LIST_MAILERS_ONLY } from '@domain/mail/senders'
 import { useAuth } from '@/contexts/auth-context'
-import { holdsPresidentSeat, presidentMayCall } from '@/areas/admin/roles'
+import { holdsPresidentSeat, mediaManagerMayCall, presidentMayCall } from '@/areas/admin/roles'
 import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { CountCard } from '@/areas/admin/newsletter/CountCard'
-import { FootBar, type BarSaid, type FocusCarry, type FocusHold } from '@/areas/admin/newsletter/FootBar'
+import { addedLine } from '@/areas/admin/newsletter/countLine'
+import { WhoGetsIt } from '@/areas/admin/newsletter/WhoGetsIt'
+import { FootBar, SheetSendRow, type BarSaid, type FocusCarry, type FocusHold, type ScheduledView } from '@/areas/admin/newsletter/FootBar'
+import { ChangeTime, LaterLine } from '@/areas/admin/newsletter/SendLater'
+import {
+  CLOSED_SEND_NOW,
+  STOPPED_SAID,
+  boxesOf,
+  chooserScheduled,
+  clockWords,
+  dayWords,
+  keptLine,
+  phaseAt,
+  scheduledSaid,
+  suggestedTime,
+  todayCentral,
+} from '@/areas/admin/newsletter/laterWords'
 import { FromSubjectRow } from '@/areas/admin/newsletter/FromSubjectRow'
 import { LetterEditor } from '@/areas/admin/newsletter/LetterEditor'
-import { MoreOptions, type ReachRead } from '@/areas/admin/newsletter/MoreOptions'
+import { MoreOptions } from '@/areas/admin/newsletter/MoreOptions'
 import { NewsletterHead, SavedLineNotice, type SavedLineProps } from '@/areas/admin/newsletter/NewsletterHead'
 import { EmailSheet, SidePreview, type PreviewView } from '@/areas/admin/newsletter/SidePreview'
 import { TemplateChooser, type ChooserBusy, type Choice } from '@/areas/admin/newsletter/TemplateChooser'
-import { holdsWords, useIssue, type Issue, type LetterDraft, type SavedFirst, type StartOutcome, type TestOutcome } from '@/areas/admin/newsletter/useIssue'
+import { holdsWords, useIssue, type Issue, type LetterDraft, type SavedFirst, type ScheduleOutcome, type SendNamed, type StartOutcome, type TestOutcome } from '@/areas/admin/newsletter/useIssue'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { HelpWalkthrough } from '@/areas/admin/newsletter/HelpWalkthrough'
-import { getNewsletter } from '@/lib/api'
+import { sentWords, useNewsletterSend, type NewsletterSend } from '@/areas/admin/newsletter/useSend'
+import { SendQuestion, type SendAsking, type SendChoice, type SendQuestionWords } from '@/areas/admin/newsletter/SendQuestion'
+import { ApiError, sendNewsletterIssue, stopNewsletter } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
-/** The newsletter tab's own words for a media manager signed in without a second factor (src/pages/AdminEmailPage.tsx). */
+/** The newsletter tab's own words for a sender asked for a second factor, read only while a constant is set (src/pages/AdminEmailPage.tsx). */
 const SECOND_FACTOR_LINE = 'Set up two-factor sign-in to send group email.'
+
+/** How far the server's clock may stand behind this browser's before a send it made after a press reads as older. */
+const CLOCK_ALLOWANCE_MS = 60_000
+
+/** Whether a send's row, stored as "2026-11-16 08:05:00" in UTC, was made at or after a press, within the allowance. */
+function madeSince(createdAt: string, pressedAt: number) {
+  const made = Date.parse(`${createdAt.replace(' ', 'T')}Z`)
+  return Number.isFinite(made) && made >= pressedAt - CLOCK_ALLOWANCE_MS
+}
 
 /** How long the side preview waits after the last change before it draws the letter again. */
 const PREVIEW_PAUSE_MS = 400
@@ -172,6 +227,9 @@ const TEST_CHANGED = 'No test was sent: someone else has changed, replaced or se
 /** The test's words for a test that could not be asked for, or got no answer the page can read. */
 const TEST_FAILED = 'The test could not be sent. Try again in a moment.'
 
+/** What Send, drawn and not yet available, says on a press: Help's own sentence for card 6, true whichever service sends. */
+const SEND_NOT_HERE_YET = 'Sending to members from this page is not available yet.'
+
 /**
  * Why no test was sent when the words on the page could not be saved first, by saveFirst's answer, in the chooser's
  * own words for the same answers; the saved line says the rest, as it does for any save.
@@ -185,6 +243,103 @@ const TEST_NOT_SAVED: Record<Exclude<SavedFirst, 'saved'>, string> = {
   waiting: 'Your words are still being saved, so no test was sent. Try again in a moment.',
   changed: TEST_CHANGED,
   unchecked: TEST_FAILED,
+}
+
+/** Nothing was sent since someone else moved the letter: the server's own words. The head's line says who and when. */
+const SEND_CHANGED_HERE = SEND_CHANGED
+
+/** The page's Send could not be made, for a reason the page cannot name. */
+const SEND_FAILED = 'The newsletter could not be sent. Try again in a moment.'
+
+/** Why nothing was sent when the words on the page could not be saved first, made as TEST_NOT_SAVED is. */
+const SEND_NOT_SAVED: Record<Exclude<SavedFirst, 'saved'>, string> = {
+  failed: 'Your words could not be saved, so nothing was sent. Try again in a moment.',
+  refused: 'Your words could not be saved, so nothing was sent.',
+  conflict: 'Your words could not be saved, so nothing was sent.',
+  stopped: 'Your words here are not saved, so nothing was sent. Copy anything you want to keep first.',
+  'changed-before': SEND_CHANGED_HERE,
+  waiting: 'Your words are still being saved, so nothing was sent. Try again in a moment.',
+  changed: SEND_CHANGED_HERE,
+  unchecked: SEND_FAILED,
+}
+
+/** What the letter lacks, in the server's own words for the same answer. */
+const SEND_GAP = { subject: SEND_NO_SUBJECT, words: SEND_NO_WORDS, both: SEND_NO_SUBJECT_OR_WORDS } as const
+
+/** The count, read again just before the question, could not be read. */
+const SEND_COUNT_UNREAD = 'The number of people who will get it could not be read, so nothing was sent. Try again in a moment.'
+/** The Send question's own words when a count for its choice could not be read: nothing was pressed yet, and Count again is beside it. */
+const QUESTION_COUNT_UNREAD = 'The number of people who will get it could not be read. Press Count again in a moment.'
+
+/** The list alone: nobody added for one send. */
+const NO_ONE_ADDED: SendChoice = { alsoEnded: false, extraEmails: [] }
+const widens = (choice: SendChoice) => choice.alsoEnded || choice.extraEmails.length > 0
+
+/** Stop's question, in the Group email tab's own words for it (AdminEmailPage.tsx), split into a title and a description. */
+const STOP_QUESTION: SendQuestionWords = {
+  title: 'Stop the newsletter?',
+  description: 'Addresses not yet reached won\'t get it.',
+  no: 'Keep sending',
+  yes: 'Stop sending',
+}
+/** Stop's question is about the send on its way, not a count: it is open while this is not null. */
+const STOP_ASKING: SendAsking = { willGet: 0, subject: '' }
+
+/** What the Send's question is asked for: the Send's own, opened on Day and Time ("Schedule it again"), or "Send now". */
+type AskMode = 'send' | 'schedule' | 'now'
+
+/** How often the page reads the clock while a letter holds a time, so its words change as it closes and at its time. */
+const LATER_TICK_MS = 15_000
+/** How often the page reads the letter again once its time has come, until the send is made or it is held. */
+const LATER_READ_MS = 60_000
+
+/** Why no time was given, changed or taken away, in words, for an answer the server did not word itself. */
+const SCHEDULE_FAILED = 'The time could not be changed. Try again in a moment.'
+const SCHEDULE_CHANGED = 'The time was not changed: someone else has changed, replaced or sent this letter. See who and when at the top of the page.'
+const SCHEDULE_MOVED = 'The time was not changed, since your words changed as it went. Try again.'
+const SCHEDULE_EMPTY = 'Write the letter first: there is nothing to schedule yet.'
+
+/** Why no time was given when the words on the page could not be saved first, made as SEND_NOT_SAVED is. */
+const SCHEDULE_NOT_SAVED: Record<Exclude<SavedFirst, 'saved'>, string> = {
+  failed: 'Your words could not be saved, so the time was not changed. Try again in a moment.',
+  refused: 'Your words could not be saved, so the time was not changed.',
+  conflict: 'Your words could not be saved, so the time was not changed.',
+  stopped: 'Your words here are not saved, so the time was not changed. Copy anything you want to keep first.',
+  'changed-before': SCHEDULE_CHANGED,
+  waiting: 'Your words are still being saved, so the time was not changed. Try again in a moment.',
+  changed: SCHEDULE_CHANGED,
+  unchecked: SCHEDULE_FAILED,
+}
+
+/** A time that did not happen, in words, for the bar; null when it happened. */
+function scheduleFailedWords(outcome: Exclude<ScheduleOutcome, { kind: 'scheduled' } | { kind: 'gone' }>): string {
+  switch (outcome.kind) {
+    case 'not-saved':
+      return SCHEDULE_NOT_SAVED[outcome.first]
+    case 'empty':
+      return SCHEDULE_EMPTY
+    case 'conflict':
+      return SCHEDULE_CHANGED
+    case 'moved':
+      return SCHEDULE_MOVED
+    case 'refused':
+      return outcome.words !== '' ? outcome.words : SCHEDULE_FAILED
+  }
+}
+
+/**
+ * The time now, read again every LATER_TICK_MS while `active`, so the page's words follow a letter's time; `mark` sets it
+ * afresh at a press, as the Send's question opens, so the date it offers is read from that moment.
+ */
+function useLaterClock(active: boolean): { now: number; mark: () => void } {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!active) return
+    const timer = window.setInterval(() => setNow(Date.now()), LATER_TICK_MS)
+    return () => window.clearInterval(timer)
+  }, [active])
+  const mark = useCallback(() => setNow(Date.now()), [])
+  return { now, mark }
 }
 
 /** What the bar's status line says of a test, in words, or null for a letter that has left the page. */
@@ -365,37 +520,22 @@ export function AdminNewsletterPage() {
     )
   }
   if (!asThemselves && !answer.mediaManager) return <Navigate to="/admin" replace />
-  const mayCall = role === 'lca_admin' || (president ? presidentMayCall(assuranceLevel) : answer.secondFactor)
+  const mayCall = role === 'lca_admin' || (president ? presidentMayCall(assuranceLevel) : mediaManagerMayCall(answer.secondFactor))
   return <NewsletterDesk mayCall={mayCall} />
 }
 
 /** The page once the person is let in: the letter's state, the count, and how the side is shown, kept as letters come and go. */
 function NewsletterDesk({ mayCall }: { mayCall: boolean }) {
   const issue = useIssue(mayCall)
-  // The count, read once as the page opens, from the call Group email's newsletter tab makes: the addresses the
-  // newsletter goes to, for the count card and Send, and those left out, for More options.
-  const [reach, setReach] = useState<ReachRead>(null)
+  // The count, from the call Group email's newsletter tab makes: the addresses the newsletter goes to, for the count
+  // card and Send, and those left out, for More options. It is read once as the page opens; with the page's own Send
+  // on, it is read again every few seconds while a newsletter is sending (useSend.ts).
+  const send = useNewsletterSend(mayCall)
   const [view, setView] = useState<PreviewView>('phone')
   const [previewHidden, setPreviewHidden] = useState(false)
   const [replaced, setReplaced] = useState(false)
   /** Takes the focus once, when the line is first drawn, and not again on a later draw. */
   const focusWhenDrawn = useCallback((node: HTMLElement | null) => node?.focus(), [])
-
-  useEffect(() => {
-    if (!mayCall) return
-    let gone = false
-    getNewsletter().then(
-      ({ summary }) => {
-        if (!gone) setReach({ willGet: summary.willGet, addresses: summary.addresses, turnedOff: summary.turnedOff, stoppedAll: summary.stoppedAll, doNotSend: summary.doNotSend })
-      },
-      () => {
-        if (!gone) setReach('failed')
-      },
-    )
-    return () => {
-      gone = true
-    }
-  }, [mayCall])
 
   if (!mayCall || issue.status !== 'ready') {
     return (
@@ -439,7 +579,7 @@ function NewsletterDesk({ mayCall }: { mayCall: boolean }) {
     <NewsletterLetter
       key={issue.letterKey}
       issue={issue}
-      reach={reach}
+      send={send}
       view={view}
       onView={setView}
       previewHidden={previewHidden}
@@ -455,9 +595,29 @@ function NewsletterDesk({ mayCall }: { mayCall: boolean }) {
   )
 }
 
+/**
+ * The chooser's words while the letter on the page holds a time (decision 56, answer 3): a new letter is not started,
+ * and the scheduled letter is offered instead, by going back to it.
+ */
+function ChooserScheduled({ words, onBack }: { words: string; onBack: () => void }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1" data-slot="chooser-scheduled">
+      <p className="text-[15px] text-ink">{words}</p>
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex min-h-11 items-center rounded-md px-2 text-[15px] font-semibold text-ink underline underline-offset-3 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-focus"
+      >
+        Back to the scheduled letter
+      </button>
+    </div>
+  )
+}
+
 interface NewsletterLetterProps {
   issue: Issue
-  reach: ReachRead
+  /** The count and the state of the page's own Send (useSend.ts). */
+  send: NewsletterSend
   view: PreviewView
   onView: (view: PreviewView) => void
   previewHidden: boolean
@@ -469,7 +629,10 @@ interface NewsletterLetterProps {
 }
 
 /** One letter on the page, drawn afresh each time a letter takes the place of the one before. */
-function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreviewHidden, autoFocus, onShowTheirs, onStarting }: NewsletterLetterProps) {
+function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewHidden, autoFocus, onShowTheirs, onStarting }: NewsletterLetterProps) {
+  const reach = send.reach
+  // Whether the bar offers Send: switched on and not waiting for the move to Amazon. Help's step 6 says the same.
+  const barSends = send.state !== 'off' && send.state !== 'waits'
   const [month, setMonth] = useState(issue.letter.monthLabel)
   const [subject, setSubject] = useState(issue.letter.subject)
   const [preheader, setPreheader] = useState(issue.letter.preheader)
@@ -489,6 +652,49 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
   // "Send a test to me" while it is on its way, and what the bar's status line says; empty whenever a letter is drawn.
   const [testing, setTesting] = useState(false)
   const [barSaid, setBarSaid] = useState<BarSaid | null>(null)
+  // Send's question, with the letter it names, and whether a press is being made: one press at a time, however fast
+  // the presses come, and the control it came from, which takes the focus back as the question closes. The question
+  // keeps the choice it was asked with, so its words, its number and the send name the same people.
+  const [sendAsking, setSendAsking] = useState<(SendAsking & { named: SendNamed; choice: SendChoice; mode: AskMode }) | null>(null)
+  // Sending later: a time on its way from the question, the change window, and a choice of the scheduled button at work.
+  const [scheduling, setScheduling] = useState(false)
+  const [scheduleError, setScheduleError] = useState<string | null>(null)
+  const [changing, setChanging] = useState<{ day: string; time: string } | null>(null)
+  const [changePosting, setChangePosting] = useState(false)
+  const [changeError, setChangeError] = useState<string | null>(null)
+  const [laterBusy, setLaterBusy] = useState(false)
+  const [heldBackNote, setHeldBackNote] = useState(false)
+  const changedFrom = useRef<HTMLElement | null>(null)
+  // Help opened by its own button adds its part on sending later; opened by itself the first time, it is as it was.
+  const [helpAsked, setHelpAsked] = useState(false)
+  // Sending later, with mailLater on and the server giving the letter's time in its read; null otherwise.
+  const laterOn = FEATURES.mailLater && FEATURES.mailPageSend
+  const later = laterOn ? issue.later : null
+  const timed = later && later.status !== 'draft' ? later.schedule : null
+  const { now, mark: markNow } = useLaterClock(timed !== null)
+  const { role, seats } = useAuth()
+  // Rule 22: typed addresses are shown only to an LCA admin or the President seat's holder; anyone else sees how many.
+  const stored = later?.choice ?? null
+  const keptCount = stored && stored.extraEmails === null ? stored.extraCount : 0
+  // With mailSendWiden on: who the one send adds to the list, the count for it being read again, and why it could not be.
+  const sendChoice = useRef<SendChoice>({ alsoEnded: false, extraEmails: [] })
+  const countAsk = useRef(0)
+  const [countReading, setCountReading] = useState(false)
+  const [countError, setCountError] = useState<string | null>(null)
+  // Decision 86: "Who gets it", opened from "Add people", holds the choice apart from the Send. The page keeps it while
+  // open, with the total the server read for it, and clears it once a send is made or a fresh letter is started; it is
+  // never saved anywhere.
+  const [whoOpen, setWhoOpen] = useState(false)
+  // A letter whose choice is stored with its time, or kept after "Do not send it", opens on that choice (rule 21);
+  // typed addresses the person is not shown are kept by count alone (keptCount), never in the choice.
+  const [whoChoice, setWhoChoice] = useState<SendChoice>(() => (stored ? { alsoEnded: stored.alsoEnded, extraEmails: stored.extraEmails ?? [] } : NO_ONE_ADDED))
+  const [whoTotal, setWhoTotal] = useState<number | null>(null)
+  // The box for extra addresses is drawn only for someone the server lets add them: an LCA admin or the president.
+  const mayAddAddresses = role === 'lca_admin' || holdsPresidentSeat(seats)
+  const pressing = useRef(false)
+  const posting = useRef(false)
+  const askedFrom = useRef<HTMLElement | null>(null)
+  const [stopAsking, setStopAsking] = useState(false)
   // The first step's cue plays once only, as the page opens on its first letter when that letter holds no words, from
   // the moment the letter is drawn until something is written. It is held while Help is open: Help opening by itself
   // turns on in the same update as `drawn`, so the cue first plays as Help closes, if the letter still holds no words
@@ -500,7 +706,7 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
   const helpButton = useRef<HTMLButtonElement>(null)
   // Under 768 pixels the phone's bar, "See the email" in it, and More options at the page's end.
   const phone = !useTabletScreen()
-  const wide = useWideScreen()
+  const wideScreen = useWideScreen()
   const carry = useFocusCarry()
   const desk = useRef<HTMLDivElement>(null)
   const side = useRef<HTMLDivElement>(null)
@@ -516,6 +722,28 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
   const words: LetterDraft = { monthLabel: month, subject, preheader, bodyHtml: body }
 
   useEffect(() => () => window.clearTimeout(previewPause.current), [])
+
+  // A letter drawn with a stored choice that adds anyone: its total is read once, as "Who gets it" reads one.
+  const [readStoredTotal] = useState(() => FEATURES.mailSendWiden && laterOn && stored !== null && (stored.alsoEnded || stored.extraCount > 0))
+  useEffect(() => {
+    if (readStoredTotal) void whoChanged(whoChoice)
+    // Once, as the letter is drawn; later choices are read as they are made.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readStoredTotal])
+
+  // From a letter's time until it is sent or held, the page reads it again every minute, and the count with it, so the
+  // send the site makes is followed here, and a letter not sent yet says why (rule 19).
+  const { refreshLater } = issue
+  const { reread } = send
+  const due = timed !== null && (later?.status === 'not_sent_yet' || phaseAt(timed.sendAt, now) === 'due')
+  useEffect(() => {
+    if (!due) return
+    const timer = window.setInterval(() => {
+      void refreshLater()
+      void reread()
+    }, LATER_READ_MS)
+    return () => window.clearInterval(timer)
+  }, [due, refreshLater, reread])
   useEffect(() => {
     live.current = true
     return () => {
@@ -535,6 +763,27 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
     const later = window.setTimeout(sayStarted, STARTED_PAUSE_MS)
     return () => window.clearTimeout(later)
   }, [startedFrom, sayStarted, carry])
+
+  // After a send, this letter is drawn afresh with the one the server now holds open: the focus goes at once to Send's
+  // step, and the line the send left (who it goes to) is said STARTED_PAUSE_MS later, once, for the reason given above.
+  // A line said later, as the send ends or stops, goes in the status line with no pause, the focus left where it is. A
+  // line already said, or one this page never saw begin (a second person opening the page while a send is on its way),
+  // is said by no letter.
+  const { said: sendSaid, markSaid } = send
+  const [saidAtDraw] = useState(() => (send.said?.fresh ? send.said.seq : null))
+  useEffect(() => {
+    if (sendSaid === null || !sendSaid.fresh) return
+    const drawnWith = sendSaid.seq === saidAtDraw
+    if (drawnWith) carry.find('send')?.focus()
+    const later = window.setTimeout(
+      () => {
+        setBarSaid({ tone: sendSaid.tone, words: sendSaid.words })
+        markSaid()
+      },
+      drawnWith ? STARTED_PAUSE_MS : 0,
+    )
+    return () => window.clearTimeout(later)
+  }, [sendSaid, saidAtDraw, markSaid, carry])
 
   /** The words on the page changed: the letter saves after its pause, and the side draws it again after a shorter one. */
   function changed(next: Partial<LetterDraft>) {
@@ -634,6 +883,8 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
    */
   async function use(choice: Choice) {
     if (busy !== null || asking !== null) return
+    // A letter that holds a time is never set aside: the chooser says so and starts nothing (decision 56, answer 3).
+    if (timed) return setSaid(chooserScheduled(timed.sendAt))
     setSaid('')
     if (!(await heldFirst())) return
     if (holdsWords(words)) setAsking(choice)
@@ -679,9 +930,300 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
     setBarSaid(testSaid(outcome))
   }
 
-  /** Send, drawn and not yet available, says why on a press, in the newsletter tab's own words for its Send. */
+  /** Send drawn quiet says why on a press: switched off, that it is not here yet; on, while the newsletter goes through Resend, why it waits. */
   function sendNotYet() {
-    setBarSaid({ tone: 'note', words: WAITS_FOR_SES })
+    setBarSaid({ tone: 'note', words: send.state === 'waits' ? WAITS_FOR_SES : SEND_NOT_HERE_YET })
+  }
+
+  /** Send did not ask: why, in words, with nothing sent and the focus left on Send. */
+  function sendHeld(words: string, tone: BarSaid['tone'] = 'not-sent') {
+    pressing.current = false
+    send.setLocal(null)
+    setBarSaid({ tone, words })
+  }
+
+  /**
+   * Send, switched on: the letter is saved and checked first, then the count is read again, and only then is the
+   * question asked, with the count just read. Each reason not to ask is said in words, and nothing is sent.
+   */
+  async function sendPress(from?: HTMLElement | null, mode: AskMode = 'send') {
+    if (pressing.current || (send.state !== 'ready' && send.state !== 'unknown')) return
+    pressing.current = true
+    askedFrom.current = from ?? carry.find('send')
+    send.setLocal('preparing')
+    setBarSaid({ tone: 'note', words: 'Checking the letter...' })
+    // "Send now" in the last 10 minutes with words typed since it closed: those cannot be saved, so the letter as stored
+    // is named, and the question says why (rule 8).
+    const closedNow = mode === 'now' && issue.heldBack()
+    setHeldBackNote(closedNow)
+    const ready = closedNow
+      ? issue.prepareStored()
+      : await issue.prepareSend(() => setBarSaid({ tone: 'note', words: 'Saving your words first...' }), () => live.current)
+    if (!live.current) return
+    if ('notSaved' in ready) return sendHeld(SEND_NOT_SAVED[ready.notSaved])
+    if ('empty' in ready) return sendHeld(SEND_NO_WORDS)
+    if ('gap' in ready) return sendHeld(SEND_GAP[ready.gap])
+    const fresh = await send.reread()
+    if (!live.current) return
+    if (fresh === null) return sendHeld(SEND_COUNT_UNREAD)
+    if (fresh.sendsThrough === 'resend') return sendHeld(WAITS_FOR_SES, 'note')
+    if (fresh.summary.recent.some((row) => row.status === 'sending')) return sendHeld(ALREADY_SENDING)
+    if (fresh.summary.willGet === 0) return sendHeld(NOBODY_ON_THE_LIST)
+    // Sending later: the warnings and who a letter given a time goes to are read again now, for the words just saved.
+    // A letter started or first saved here has not had its time read: it is read now, so "Schedule it" is offered.
+    if (later || (laterOn && issue.laterUnread())) await issue.refreshLater()
+    if (!live.current) return
+    // The question asks with the number for the choice "Who gets it" holds, read again now by the code the send uses.
+    // "Send now" asks for the choice stored with the time, which the server reads for itself (rule 21).
+    let willGet = fresh.summary.willGet
+    const keptNow = issue.later?.choice ?? null
+    const chosen = mode === 'now' ? (keptNow ? { alsoEnded: keptNow.alsoEnded, extraEmails: keptNow.extraEmails ?? [] } : NO_ONE_ADDED) : FEATURES.mailSendWiden ? whoChoice : NO_ONE_ADDED
+    const countBody = mode === 'now' ? {} : chosenBody(chosen)
+    if (mode === 'now' ? keptNow !== null && (keptNow.alsoEnded || keptNow.extraCount > 0) : widens(chosen) || keptCount > 0) {
+      try {
+        const answer = await sendNewsletterIssue({ ...ready.named, ...countBody, countOnly: true })
+        if (!live.current) return
+        if (!('count' in answer)) return sendHeld(SEND_COUNT_UNREAD)
+        willGet = answer.count
+        // The card takes the number just read as well, so it matches the question after "Not now".
+        setWhoTotal(willGet)
+      } catch {
+        if (!live.current) return
+        return sendHeld(SEND_COUNT_UNREAD)
+      }
+    }
+    send.setLocal('asking')
+    setBarSaid(null)
+    sendChoice.current = chosen
+    countAsk.current += 1
+    setCountReading(false)
+    setCountError(null)
+    setScheduleError(null)
+    markNow()
+    setSendAsking({ named: ready.named, subject: ready.subject, willGet, choice: chosen, mode })
+  }
+
+  /**
+   * Who the one send adds to the list, as the request names it: past members, and the typed addresses, or, for a person
+   * who is not shown the typed addresses kept with the letter, those kept ones by the server's own read (decision 91).
+   */
+  function chosenBody(choice: SendChoice): Pick<SendNamed, 'alsoEnded' | 'extraEmails' | 'keepStoredExtras'> {
+    if (keptCount > 0) return { alsoEnded: choice.alsoEnded, keepStoredExtras: true }
+    return { alsoEnded: choice.alsoEnded, extraEmails: choice.extraEmails }
+  }
+
+  /**
+   * "Who gets it" changed its choice: the number for it is read from the server, by the code the send uses, and Done
+   * waits until it answers. Only the last change's answer is kept. The list alone needs no read: the card's own count is it.
+   */
+  async function whoChanged(choice: SendChoice) {
+    setWhoChoice(choice)
+    countAsk.current += 1
+    const mine = countAsk.current
+    setCountError(null)
+    setWhoTotal(null)
+    const named = issue.named()
+    if ((!widens(choice) && keptCount === 0) || named === null) {
+      setCountReading(false)
+      return
+    }
+    setCountReading(true)
+    try {
+      const answer = await sendNewsletterIssue({ ...named, ...(timed ? {} : chosenBody(choice)), countOnly: true })
+      if (mine !== countAsk.current || !live.current) return
+      setCountReading(false)
+      if ('count' in answer) setWhoTotal(answer.count)
+      else setCountError(QUESTION_COUNT_UNREAD)
+    } catch (error) {
+      if (mine !== countAsk.current || !live.current) return
+      setCountReading(false)
+      setCountError(error instanceof ApiError && error.message !== '' ? error.message : QUESTION_COUNT_UNREAD)
+    }
+  }
+
+  /**
+   * "Change" in the question (decision 86): the question closes as "Not now" does, nothing sent, and "Who gets it" opens
+   * with the choice as it stands. The choice is changed there and only there.
+   */
+  function sendChange() {
+    sendAnswer(false)
+    setWhoOpen(true)
+  }
+
+  /** Send's question answered. "Not now" closes it with nothing sent; "Send" sends the letter it names, once. */
+  function sendAnswer(yes: boolean) {
+    if (!yes) {
+      pressing.current = false
+      setSendAsking(null)
+      send.setLocal(null)
+      return
+    }
+    if (sendAsking === null || posting.current || countReading || countError !== null) return
+    posting.current = true
+    countAsk.current += 1
+    // "Send now" names the letter alone: who it goes to is the choice stored with its time (rule 21).
+    if (sendAsking.mode === 'now') return void sendNamed(sendAsking)
+    const { alsoEnded, extraEmails } = sendChoice.current
+    const widened = alsoEnded || extraEmails.length > 0 || keptCount > 0
+    // Untouched, the request is exactly the one before decision 85: the letter's id and version alone.
+    void sendNamed(widened ? { ...sendAsking, named: { ...sendAsking.named, ...chosenBody(sendChoice.current) } } : sendAsking)
+  }
+
+  /**
+   * "Schedule for ..." in the question (decision 88): the time given for the choice the question was asked with, the
+   * typed addresses only from someone who may type them (anyone else's stored ones are kept by the server). Done, the
+   * question closes and the bar says when; refused in the server's words, the question stays open and says why.
+   */
+  async function scheduleFromQuestion(day: string, time: string) {
+    if (sendAsking === null || scheduling) return
+    const choice = sendAsking.choice
+    setScheduling(true)
+    setScheduleError(null)
+    const asked = mayAddAddresses ? { day, time, alsoEnded: choice.alsoEnded, extraEmails: choice.extraEmails } : { day, time, alsoEnded: choice.alsoEnded }
+    const outcome = await issue.schedule(asked, () => live.current)
+    if (outcome.kind === 'gone' || !live.current) return
+    setScheduling(false)
+    if (outcome.kind === 'refused' && outcome.words !== '') return setScheduleError(outcome.words)
+    pressing.current = false
+    setSendAsking(null)
+    send.setLocal(null)
+    if (outcome.kind === 'scheduled') setBarSaid(outcome.schedule ? { tone: 'sent', words: scheduledSaid(outcome.schedule.sendAt, false) } : null)
+    else setBarSaid({ tone: 'not-sent', words: scheduleFailedWords(outcome) })
+  }
+
+  /** "Change the day or time", from the scheduled button: the window filled with the letter's time. */
+  function openChange(from: HTMLElement) {
+    if (!timed) return
+    changedFrom.current = from
+    markNow()
+    setChangeError(null)
+    setChanging(boxesOf(timed.sendAt) ?? { day: '', time: '' })
+  }
+
+  /** The new time saved, for the choice stored with it; refused in the server's words, the window says why and stays. */
+  async function saveChange(day: string, time: string) {
+    if (changePosting) return
+    setChangePosting(true)
+    setChangeError(null)
+    const outcome = await issue.schedule({ day, time }, () => live.current)
+    if (outcome.kind === 'gone' || !live.current) return
+    setChangePosting(false)
+    if (outcome.kind === 'refused') return setChangeError(outcome.words !== '' ? outcome.words : SCHEDULE_FAILED)
+    setChanging(null)
+    if (outcome.kind === 'scheduled') setBarSaid(outcome.schedule ? { tone: 'sent', words: scheduledSaid(outcome.schedule.sendAt, true) } : null)
+    else setBarSaid({ tone: 'not-sent', words: scheduleFailedWords(outcome) })
+  }
+
+  /**
+   * "Do not send it": the time taken away and the letter a draft again, nothing deleted, so no question is asked. The
+   * focus is on the scheduled button as it goes, so it passes to the Send drawn in its place.
+   */
+  async function stopSchedule() {
+    if (laterBusy) return
+    setLaterBusy(true)
+    const outcome = await issue.schedule({ stop: true }, () => live.current)
+    if (outcome.kind === 'gone' || !live.current) return
+    setLaterBusy(false)
+    setBarSaid(outcome.kind === 'scheduled' ? { tone: 'note', words: STOPPED_SAID } : { tone: 'not-sent', words: scheduleFailedWords(outcome) })
+  }
+
+  /**
+   * The send is on its way: who it goes to, said once, and the bar follows it from here. Send stays held until the count
+   * is read again, so the next control drawn in its place is Stop sending, never the fresh letter's Send.
+   */
+  function sendStarted(subject: string, total: number, pressedAt: number) {
+    setSendAsking(null)
+    // Once sent, the choice "Who gets it" held is cleared. A fresh letter needs no clear of its own: this part is drawn
+    // again under a new key (letterKey) for it, so its choice starts empty.
+    setWhoOpen(false)
+    setWhoChoice(NO_ONE_ADDED)
+    setWhoTotal(null)
+    send.setLocal('started')
+    send.say(`“${subject}” is sending to ${total.toLocaleString('en-US')} ${total === 1 ? 'person' : 'people'}. It goes on if you close this page.`, 'note')
+    // A short list can end before any read sees it sending: the first read that answers then says how it ended.
+    send.started((row) => row.subject === subject && madeSince(row.createdAt, pressedAt))
+    // A failed read keeps 'started'; the hook reads again until one answers.
+    void send.reread().then((answer) => {
+      if (answer) send.setLocal(null)
+    })
+  }
+
+  async function sendNamed(asked: SendAsking & { named: SendNamed }) {
+    const pressedAt = Date.now()
+    send.setLocal('posting')
+    const outcome = await issue.sendLetter(asked.named, () => live.current)
+    if (outcome.kind === 'gone') return
+    // A send that went is followed even once its letter has left the page: the send's line is the desk's, not the letter's.
+    if (outcome.kind !== 'sent' && !live.current) return
+    if (outcome.kind === 'sent') {
+      posting.current = false
+      pressing.current = false
+      sendStarted(asked.subject, outcome.total, pressedAt)
+      return
+    }
+    let words = SEND_FAILED
+    if (outcome.kind === 'conflict') words = SEND_CHANGED_HERE
+    else if (outcome.kind === 'moved') words = 'Nothing was sent, since your words changed as it went. Press Send again.'
+    else if (outcome.status !== undefined && outcome.words !== '') words = outcome.words
+    else {
+      // No answer came. The letter moves on when it is sent, but also when someone else starts a fresh one, so it went
+      // only if the count read again shows a send going (none was at the press) or one of its subject made since the
+      // press; else nothing is claimed. A short list goes in one go, so its send may have ended by the read.
+      const moved = await issue.afterNoAnswer()
+      if (moved === true) {
+        const fresh = await send.reread()
+        posting.current = false
+        pressing.current = false
+        send.setLocal(null)
+        const going = fresh?.summary.recent.find((row) => row.status === 'sending') ?? null
+        const ended = going ? null : (fresh?.summary.recent.find((row) => row.subject === asked.subject && madeSince(row.createdAt, pressedAt)) ?? null)
+        if (ended) {
+          setSendAsking(null)
+          send.say(sentWords(ended), ended.sentCount > 0 ? 'sent' : 'not-sent')
+        } else if (going) sendStarted(going.subject, going.totalRecipients, pressedAt)
+        else {
+          setSendAsking(null)
+          setBarSaid(null)
+        }
+        return
+      }
+      if (!live.current) return
+      // Neither answered: nothing is said that claims the letter did or did not go.
+      if (moved === null) words = ''
+    }
+    // Refused: the question closes, its focus going back to Send, and the bar says why.
+    posting.current = false
+    pressing.current = false
+    setSendAsking(null)
+    send.setLocal(null)
+    setBarSaid(words === '' ? null : { tone: 'not-sent', words })
+  }
+
+  /**
+   * Stop's question answered. "Keep sending" or Escape leaves the send going. "Stop sending" stops it, then the count is
+   * read again and the bar says how many were sent; when nothing was sending by then, it says so and the read ends in
+   * the send's own end line. Stop and the Send drawn in its place both hold the carry's 'send', so the focus goes
+   * from one to the other. A phone's bar draws no Send in Stop's place, so there the focus goes to "See the email",
+   * where the email's own Send is, unless the person has put it somewhere else meanwhile.
+   */
+  async function stopAnswer(yes: boolean) {
+    setStopAsking(false)
+    if (!yes || send.state !== 'sending') return
+    send.setLocal('stopping')
+    try {
+      await stopNewsletter()
+      await send.afterStop()
+    } catch (error) {
+      if (error instanceof ApiError && error.message !== '') send.say(error.message, 'note')
+      await send.reread()
+    }
+    send.setLocal(null)
+    if (phone) {
+      setTimeout(() => {
+        const at = document.activeElement
+        if (at === null || at === document.body || !at.isConnected) carry.find('see')?.focus()
+      }, 0)
+    }
   }
 
   const moreOptions = (place: 'bar' | 'end') => (
@@ -696,6 +1238,52 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
     />
   )
   const count = reach === null || reach === 'failed' ? reach : reach.willGet
+  // With people added in "Who gets it", or a stored choice that adds any, the card and the bar read the total for the
+  // choice; while it is read, no number.
+  const wide = widens(whoChoice) || keptCount > 0
+  const chosenCount = FEATURES.mailSendWiden && wide ? (whoTotal ?? (countReading ? null : 'failed')) : count
+  // The gold step reads "Review and send" whenever the page's own Send works with mailSendWiden on (decision 86).
+  const review = FEATURES.mailSendWiden && send.state !== 'off' && send.state !== 'waits'
+  // "Add people" needs the page's own Send working, the list's own number and a letter the server holds, which the read
+  // for a choice names. While Send gets ready to ask, it opens nothing, so the choice cannot change under the question.
+  // While the letter holds a time who it goes to is the time's (rule 21), so it is not offered.
+  const mayAdd = review && typeof count === 'number' && issue.state === 'draft' && timed === null
+  /** Who the choice adds to the list, in the card's short line: typed addresses kept and not shown by count alone. */
+  const lineFor = (listCount: number, choice: SendChoice) => (keptCount > 0 ? keptLine(listCount, choice.alsoEnded, keptCount, false) : addedLine(listCount, choice))
+  const addCard = mayAdd
+    ? {
+        onAdd: () => {
+          if (send.state !== 'preparing') setWhoOpen(true)
+        },
+        line: lineFor(count, whoChoice),
+      }
+    : undefined
+  // The question's summary is of the choice it was asked with; for the list alone, with the number read just before it.
+  // "Send now" names the choice stored with the time, the typed addresses by count to anyone not shown them.
+  const askedChoice = sendAsking?.choice ?? whoChoice
+  const askedLine =
+    typeof count === 'number'
+      ? sendAsking?.mode === 'now' && stored
+        ? keptLine(count, stored.alsoEnded, stored.extraCount, stored.extraEmails !== null)
+        : (lineFor(count, askedChoice) ?? `${(sendAsking?.willGet ?? count).toLocaleString('en-US')} on the LCA newsletter list`)
+      : ''
+  // Sending later's pieces: the date offered, the button in Send's box, and the head's line.
+  const offered = later && !timed ? suggestedTime(later.lastSentAt, now) : null
+  const timedWords = timed ? boxesOf(timed.sendAt) : null
+  const scheduledView: ScheduledView | null =
+    timed && later
+      ? {
+          sendAt: timed.sendAt,
+          status: later.status === 'not_sent_yet' ? 'not_sent_yet' : 'scheduled',
+          scheduledBy: timed.scheduledBy,
+          scheduledAt: timed.scheduledAt,
+          busy: laterBusy || changePosting || send.state === 'preparing' || send.state === 'posting' || send.state === 'started',
+          onChangeTime: openChange,
+          onSendNow: (from) => void sendPress(from, 'now'),
+          onStop: () => void stopSchedule(),
+        }
+      : null
+  const storedWho = typeof count === 'number' ? keptLine(count, stored?.alsoEnded ?? false, stored?.extraCount ?? 0, stored?.extraEmails !== null) : 'the LCA newsletter list'
 
   const saved: SavedLineProps = { line: issue.line, onTryAgain: issue.saveNow, onShowTheirs }
   return (
@@ -717,9 +1305,14 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
         sheetOpen={sheetOpen}
         phone={phone}
         seeRef={carry.hold('see')}
-        onHelp={() => setHelpOpen(true)}
+        onHelp={() => {
+          setHelpAsked(true)
+          setHelpOpen(true)
+        }}
         helpOpen={helpOpen}
         helpRef={helpButton}
+        scheduled={timed !== null}
+        later={later ? <LaterLine later={later} nowMs={now} onScheduleAgain={() => void sendPress(carry.find('send'), 'schedule')} /> : undefined}
       />
       <div
         className={cn(
@@ -770,7 +1363,7 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
         {/* The email at the side, from 1024 pixels up; under it, the email is the sheet's, and while the letter fills the window, put away. */}
         <div ref={side} hidden={bigger} className="mt-8 flex min-h-0 flex-col max-lg:hidden lg:mt-0">
           <SidePreview letter={preview} view={view} onView={onView} hidden={previewHidden} onHidden={onPreviewHidden}>
-            <CountCard count={count} />
+            <CountCard count={chosenCount} add={addCard} />
           </SidePreview>
         </div>
       </div>
@@ -790,11 +1383,31 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
           </>
         }
         returnFocus={() => [opener.current, carry.find('see'), ...(side.current?.querySelectorAll<HTMLElement>('button') ?? [])]}
+        // On a phone with the page's own Send on, the sheet's foot holds the bar's test and Send too; switched off, while
+        // the newsletter goes through Resend, or on a tablet, the foot is "Back to writing" alone, as before.
+        sends={
+          phone && send.state !== 'off' && send.state !== 'waits' ? (
+            <SheetSendRow
+              send={{ state: send.state, sending: send.sending }}
+              count={chosenCount}
+              testing={testing}
+              onTest={() => void sendTest()}
+              onSend={() => void sendPress(carry.find('sheet-send'))}
+              onStop={() => {
+                if (send.state === 'sending') setStopAsking(true)
+              }}
+              carry={carry}
+              add={addCard}
+              review={review}
+              scheduled={scheduledView}
+            />
+          ) : undefined
+        }
       />
       <FootBar
         phone={phone}
         bigger={bigger}
-        count={count}
+        count={chosenCount}
         moreOptions={!phone && moreOptions('bar')}
         onSeeEmail={openSheet}
         sheetOpen={sheetOpen}
@@ -805,8 +1418,93 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
         onTest={() => void sendTest()}
         testing={testing}
         onSendNotYet={sendNotYet}
+        // Switched off, or while the newsletter goes through Resend, Send keeps saying why on a press and sends nothing.
+        onSend={send.state === 'off' || send.state === 'waits' ? undefined : () => void sendPress()}
+        send={{ state: send.state, sending: send.sending }}
+        // Stop is drawn only while switched on and a send is on its way; it asks first.
+        onStop={() => {
+          if (send.state === 'sending') setStopAsking(true)
+        }}
         said={barSaid}
+        review={review}
+        scheduled={scheduledView}
       />
+      <SendQuestion
+        asking={stopAsking ? STOP_ASKING : null}
+        posting={false}
+        onAnswer={(yes) => void stopAnswer(yes)}
+        // Back to the Stop that asked: the sheet's while the email sheet is open, else the bar's.
+        returnTo={() => (sheetOpen ? carry.find('sheet-send') : null) ?? carry.find('send')}
+        words={STOP_QUESTION}
+      />
+      <SendQuestion
+        asking={sendAsking}
+        posting={send.state === 'posting'}
+        onAnswer={sendAnswer}
+        // Back to the control that asked; once that is gone, the sheet's own while the email sheet is open, as Stop's question.
+        returnTo={() => (askedFrom.current?.isConnected ? askedFrom.current : ((sheetOpen ? carry.find('sheet-send') : null) ?? carry.find('send')))}
+        review={
+          review && typeof count === 'number'
+            ? {
+                summary: askedLine,
+                choice: askedChoice,
+                reading: countReading,
+                error: countError,
+                onChange: sendAsking?.mode === 'now' ? undefined : sendChange,
+              }
+            : undefined
+        }
+        later={
+          later && sendAsking
+            ? {
+                mode: sendAsking.mode,
+                warnings: { sameWords: later.sameAsLastSent, sameStart: later.sameAsStarted, recent: later.sentInLast12Hours },
+                suggestion: offered ? { day: offered.day, time: offered.time, skipped: offered.clockSkipped } : null,
+                minDay: todayCentral(now),
+                insteadOf: sendAsking.mode === 'now' && timedWords ? `${clockWords(timedWords.time) ?? ''} on ${dayWords(timedWords.day, false) ?? ''}` : undefined,
+                note: sendAsking.mode === 'now' && heldBackNote ? CLOSED_SEND_NOW : undefined,
+                scheduling,
+                error: scheduleError,
+                onSchedule: (day, time) => void scheduleFromQuestion(day, time),
+              }
+            : undefined
+        }
+      />
+      {later && (
+        <ChangeTime
+          asking={changing}
+          who={storedWho}
+          minDay={todayCentral(now)}
+          posting={changePosting}
+          error={changeError}
+          onSave={(day, time) => void saveChange(day, time)}
+          onClose={() => setChanging(null)}
+          returnTo={() => (changedFrom.current?.isConnected ? changedFrom.current : carry.find('send'))}
+        />
+      )}
+      {mayAdd && (
+        <WhoGetsIt
+          open={whoOpen}
+          choice={whoChoice}
+          listCount={count}
+          total={wide ? whoTotal : count}
+          reading={countReading}
+          error={countError}
+          extras={mayAddAddresses}
+          kept={keptCount}
+          onChange={(choice) => void whoChanged(choice)}
+          onDone={() => setWhoOpen(false)}
+          // Back to the "Add people" that opened it: the email sheet's while the sheet is open on a phone, else the side's
+          // where the side is shown (1024 pixels up, the letter not filling the window). Where neither is shown, as on a
+          // tablet after the question's Change, back to the gold step.
+          returnTo={() =>
+            (sheetOpen ? document.querySelector<HTMLElement>('[data-slot="email-sheet-foot"] [data-slot="add-people"]') : null) ??
+            (!bigger && window.matchMedia?.('(min-width: 1024px)').matches ? side.current?.querySelector<HTMLElement>('[data-slot="add-people"]') : null) ??
+            (sheetOpen ? carry.find('sheet-send') : null) ??
+            carry.find('send')
+          }
+        />
+      )}
       {/*
         The chooser, drawn in a layer of its own over the page. It comes after the bar here, so that as the window crosses
         768 pixels while it is open, the first step drawn in the bar's new form is on the page by the time the chooser
@@ -820,14 +1518,44 @@ function NewsletterLetter({ issue, reach, view, onView, previewHidden, onPreview
         onUse={(choice) => void use(choice)}
         busy={busy}
         said={said}
-        notice={<SavedLineNotice line={issue.line} />}
+        notice={
+          <>
+            <SavedLineNotice line={issue.line} />
+            {timed && (
+              <ChooserScheduled
+                words={chooserScheduled(timed.sendAt)}
+                onBack={() => {
+                  setSaid('')
+                  setChooserOpen(false)
+                }}
+              />
+            )}
+          </>
+        }
         asking={asking}
         onAnswer={answer}
         letterBody={words.bodyHtml}
         letterHasWords={holdsWords({ monthLabel: '', subject: '', preheader: '', bodyHtml: words.bodyHtml })}
       />
-      {/* Help's walkthrough. Send on the bar is drawn quiet and sends nothing yet, so Help does not tell a person to send. */}
-      {helpOpen && <HelpWalkthrough width={wide ? 'desk' : phone ? 'phone' : 'tablet'} sendReady={false} onClose={() => setHelpOpen(false)} opener={() => helpButton.current} notice={<SavedLineNotice line={issue.line} />} />}
+      {/*
+        Help's walkthrough. It tells a person to send whenever the bar offers Send: switched on, and not waiting for the
+        move to Amazon, including while the count is still being read. Switched off, Send is drawn quiet and the phone's
+        sheet holds no Send, so step 6 reads as before.
+      */}
+      {helpOpen && (
+        <HelpWalkthrough
+          width={wideScreen ? 'desk' : phone ? 'phone' : 'tablet'}
+          sendReady={barSends} phoneSends={barSends}
+          sendsLater={helpAsked && later !== null && barSends}
+          scheduled={timed !== null}
+          onClose={() => {
+            setHelpOpen(false)
+            setHelpAsked(false)
+          }}
+          opener={() => helpButton.current}
+          notice={<SavedLineNotice line={issue.line} />}
+        />
+      )}
     </div>
   )
 }

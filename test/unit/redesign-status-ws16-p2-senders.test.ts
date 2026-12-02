@@ -87,7 +87,8 @@ const EMAIL = 'src/pages/AdminEmailPage.tsx'
 const NEWSLETTER = 'src/pages/AdminNewsletterPage.tsx'
 
 /** The latest migration: `0072` on main at `992b145`, which this change was built on and adds none to; the seat listing's `0073` came after. */
-const LATEST_MIGRATION = '0073'
+// The block added none; the latest is a later change's own, sending later's 0074.
+const LATEST_MIGRATION = '0074'
 
 /** A string a source file exports by name, read from its `export const NAME = '...'`. */
 const exportedWords = (file: string, name: string) => new RegExp(`export const ${name} = '((?:[^'\\\\\\n]|\\\\.)*)'`).exec(read(file))?.[1] ?? ''
@@ -162,9 +163,14 @@ describe('REDESIGN_STATUS.md, WS16 part two: who may send, its place and its par
 })
 
 describe('REDESIGN_STATUS.md, WS16 part two: who may send, true to the code', () => {
-  it("is right about the president's second factor: one constant, set, in domain/mail/senders.ts", () => {
-    expect(read(SENDERS)).toMatch(/^export const PRESIDENT_NEEDS_SECOND_FACTOR = true$/m)
+  it("is right about the president's second factor: one constant in domain/mail/senders.ts, unset since decision 82", () => {
+    // K's decision 82 turned the constant off; the block for two-factor sign-in for LCA admins only records it, and
+    // this block keeps its words with one dated sentence after them.
+    expect(read(SENDERS)).toMatch(/^export const PRESIDENT_NEEDS_SECOND_FACTOR = false$/m)
     expect(block).toContain(`while \`PRESIDENT_NEEDS_SECOND_FACTOR\` in \`${SENDERS}\` is set, as it is`)
+    expect(block).toContain(
+      "Changed on Wednesday, November 25, 2026, by K's decision 82, as the block for two-factor sign-in for LCA admins only records: the President seat's holder no longer needs a second factor to send, since `PRESIDENT_NEEDS_SECOND_FACTOR` now ships unset.",
+    )
     // The guards and the pages read the same constant, so both answer the same.
     expect(read(AUTH)).toMatch(/import \{[^}]*\bPRESIDENT_NEEDS_SECOND_FACTOR\b[^}]*\} from '[^']*\/domain\/mail\/senders'/)
     expect(read(ROLES)).toMatch(/import \{[^}]*\bPRESIDENT_NEEDS_SECOND_FACTOR\b[^}]*\} from '@domain\/mail\/senders'/)
@@ -191,7 +197,14 @@ describe('REDESIGN_STATUS.md, WS16 part two: who may send, true to the code', ()
     for (const name of ['requireMailer', 'requireListMailer']) {
       const body = guard(name)
       expect(body, name).not.toBe('')
-      expect(body, name).toContain('holdsPresidentSeat(env.DB, authed.member.id)')
+      // Since sending later, requireListMailer asks the one rule of functions/utils/mail/listMailers.ts, which makes the
+      // president's read, so the worker asks the same (ws16-sending-next.md, rule 20).
+      if (name === 'requireListMailer') {
+        expect(body, name).toContain('listMailerStanding(env.DB, authed.member, MAIL_LISTS_ON)')
+        expect(read('functions/utils/mail/listMailers.ts')).toContain('holdsPresidentSeat(db, member.id)')
+      } else {
+        expect(body, name).toContain('holdsPresidentSeat(env.DB, authed.member.id)')
+      }
       expect(body, name).toContain('LIST_MAILERS_ONLY')
       expect(block).toContain(`\`${name}\``)
     }

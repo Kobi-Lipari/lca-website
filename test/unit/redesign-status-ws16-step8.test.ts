@@ -215,7 +215,9 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the Status line', () => {
     expect(latestStep).toBeGreaterThanOrEqual(8)
     // Once checkpoint M merged, the tail says so as well, while this step is still the latest, and once the switch-on change
     // is made, that it switches them on.
-    if (latestStep === 8) expect([TAIL, 'steps 1 to 8 are built and merged, switched off.', 'steps 1 to 8 are built and merged, switched on by the switch-on change.']).toContain(tail)
+    if (latestStep === 8) expect([TAIL, 'steps 1 to 8 are built and merged, switched off.', 'steps 1 to 8 are built and merged, switched on by the switch-on change.',
+      // Since checkpoint M, the line also says what merged after it and that checkpoint Q waits in a draft pull request.
+      'steps 1 to 8 are built and merged, switched on by the switch-on change. Since then the page half has merged to pull request 164 and checkpoint Q, sending later, is built and waits in draft pull request 165; checkpoints N and O are not built.']).toContain(tail)
     expect(tail).toMatch(/\bbuilt\b/)
     expect(tail.endsWith('.')).toBe(true)
   })
@@ -653,6 +655,19 @@ describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
     // The later gate's figures are written when it runs: no sentence stands for them now.
     for (const text of [on, cut]) expect(text).not.toMatch(/\b\d[\d,]*\s+(?:tests?|passed|files|cases)\b|\btests in \d|files in `dist/)
     expect(cut).toContain('`npm run lint`, `npm run build`, `npm run typecheck:functions`, `npm run check:bundle` and `npm run test:all`')
+  })
+
+  it('holds the cutover change\'s one line, once, right after the switch-on\'s, with its day and what it carries', () => {
+    const lines = checkpoint.split('\n')
+    const cutover = lines.filter((l) => l.startsWith('- **Amazon SES sends (WS16 step 8).**'))
+    expect(cutover).toHaveLength(1)
+    const line = cutover[0]
+    expect(lines[lines.indexOf(line) - 1].startsWith('- **Switched on (WS16 step 8).**')).toBe(true)
+    expect(line).toMatch(/^- \*\*Amazon SES sends \(WS16 step 8\)\.\*\* On (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Z][a-z]+ \d{1,2}, 2026, /)
+    for (const piece of [
+      'the cutover change, a pull request of its own', '`MAIL_SENDER` to `\'ses\'`', '`WORKERS_PLAN` `\'paid\'`', 'its merge is K\'s',
+      '"Sending to members from this page is not available yet."', 'The way back is the same line back to `\'resend\'`.',
+    ]) expect(line, piece).toContain(piece)
   })
 
   it('gives the pull request\'s text: plain, what the checkpoint is, what the merge does with every switch off, what K runs before the preview and what comes after, with no tool and no line on how it was written', () => {

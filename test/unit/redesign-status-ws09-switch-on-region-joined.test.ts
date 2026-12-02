@@ -83,7 +83,9 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents with main taken in'
     expect(quoted.at(-1)).toBe('\'regionEvents\'')
     if (latest) expect(joined).toContain(`\`${spec[0]}\``)
     else expect(namesIn(spec[0]).filter((n) => quoted.includes(n))).toEqual(quoted)
-    // The other file as the block says it: the mail work's list empty, and one name of WS09 still held off.
+    // The other file as the block says it: the mail work's list empty, and one name of WS09 still held off. It follows
+    // the source: mailSendWiden shipped on, so the list stays empty (the block "WS16 part two: the Send can reach
+    // members whose membership has ended, and extra addresses").
     const features = read('test/unit/features.test.ts')
     expect(features).toMatch(/^const WS16 = \[\] as const$/m)
     if (latest) expect(features).toMatch(/^const WS09 = \['newClubs'\] as const$/m)

@@ -112,7 +112,8 @@ describe('drizzle/meta', () => {
   it('records the change as the journal\'s nineteenth entry, with its snapshot, and the file is drizzle-kit\'s, its header naming the staged file', () => {
     const journal = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/_journal.json'), 'utf8')) as { entries: Array<{ idx: number; tag: string; when: number }> }
     // Since checkpoint X took checkpoint W in a third time: main's seat listing is entry 17, and the rate limits are staged after it as 18.
-    expect(journal.entries).toHaveLength(19)
+    // Since sending later joined, staged after it as 19.
+    expect(journal.entries).toHaveLength(20)
     expect(journal.entries[18]).toMatchObject({ idx: 18, tag: '0018_rate_limits' })
     expect(journal.entries[18].when).toBeGreaterThan(journal.entries[17].when)
     expect(existsSync(join(ROOT, 'drizzle/meta/0018_snapshot.json'))).toBe(true)

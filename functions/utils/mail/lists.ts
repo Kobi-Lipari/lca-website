@@ -4,15 +4,19 @@
 // preferences endpoint (functions/api/mail/preferences/[token].ts) and the
 // newsletter's send read the same rule. The lists' ids are in
 // domain/mail/lists.ts. The newsletter's own reads and writes are here too
-// (WS16 step 4): its counts and recent sends, the one batch that makes a
-// send, and the stop. Every statement uses the audience clause at most
+// (WS16 step 4): its counts and recent sends, the batch that makes a send
+// (and, since page step 6, the batch that makes the send of the page's
+// stored letter, sharing its three audience statements), and the stop. Every statement uses the audience clause at most
 // once, in a subquery of its own, and binds a few values whatever the
 // list's size.
 //
 // The newsletter's audience is K's rule (decision 28 of the WS16 plan, D38
 // and Q40): every address on an account with an active membership, once.
-// "You need to be active to get the newsletter": the list is not widened to
-// lapsed members or to every account unless K says so. A member row counts
+// "You need to be active to get the newsletter": the list itself is not
+// widened. Since decision 85 the person sending may widen one send, to
+// past members (since decision 86 every account whose membership is not
+// active now) and to addresses typed in (SendChoice below); every such
+// address meets the same three marks. A member row counts
 // when its membership_status is 'active', its role is not 'guest' (a
 // walk-in placeholder) and its email is a list address as isListAddress in
 // domain/mail/address.ts reads one, here written as clauses from that
@@ -26,7 +30,10 @@
 
 import { EXAMPLE_DOMAINS, RESERVED_TOP_LEVEL_NAMES, SITE_DOMAIN } from '../../../domain/mail/address'
 import { NEWSLETTER_LIST_ID, type Choice } from '../../../domain/mail/lists'
+import { holdsTimeSql } from '../../../domain/mail/sendLater'
 import { STOPPED_WORDS } from '../admin/campaigns'
+import { auditId } from '../admin/auditId'
+import { letterStateStatement, refusalOf, type Refusal, type StateRow } from './issues'
 
 /**
  * The code points JavaScript's trim() takes off each end, which normalizeAddress trims and isSendableAddress's \s
@@ -87,8 +94,20 @@ export function listAddressSql(address: string): string {
   ].join(' AND ')
 }
 
+/** The member rows of the membership statuses given, by their own columns: one of them, no walk-in, a list address. */
+const memberOf = (...statuses: readonly ('active' | 'expired' | 'none')[]) =>
+  `m.membership_status IN (${statuses.map((s) => `'${s}'`).join(', ')}) AND m.role <> 'guest' AND m.email IS NOT NULL AND ${listAddressSql(MEMBER_ADDRESS)}`
+
 /** The member rows the newsletter goes to, by their own columns: an active membership, no walk-in, a list address. */
-const NEWSLETTER_MEMBER = `m.membership_status = 'active' AND m.role <> 'guest' AND m.email IS NOT NULL AND ${listAddressSql(MEMBER_ADDRESS)}`
+const NEWSLETTER_MEMBER = memberOf('active')
+
+/**
+ * The member rows a widened send adds when asked, the past members: since decision 86 every account whose membership
+ * is not active now, which the members table keeps as 'expired' (a membership that has ended, Group email's
+ * "Expired") or 'none' (an account with no membership here, often a member on an older system; migration 0057, which
+ * also turns any 'pending' into 'none'). Decision 85 took 'expired' alone. The same other rules; no cut-off in months.
+ */
+const ENDED_MEMBER = memberOf('expired', 'none')
 
 /**
  * The newsletter's audience as a query of one column, address: every address on an account with an active
@@ -118,11 +137,44 @@ const OUT: Choice = 'out'
 /** Each list's audience, as a query of one column, address. The newsletter's alone in part one. */
 const AUDIENCES: Readonly<Record<string, string>> = { [NEWSLETTER_LIST_ID]: NEWSLETTER_AUDIENCE_SQL }
 
-function audienceOf(listId: string): string {
+/**
+ * Who one send of the newsletter reaches beyond its list (decision 85): the past members, when `alsoEnded` (the name
+ * kept from decision 85; since decision 86 it takes in 'expired' and 'none', ENDED_MEMBER above), and `extras`, addresses typed in, already trimmed, lowercased and once each (typedAddresses in
+ * ../admin/campaigns). The list alone is LIST_ALONE, and every statement and bind is then the send's as it was.
+ */
+export interface SendChoice {
+  alsoEnded: boolean
+  extras: readonly string[]
+  /**
+   * Sending later (K's decision 91): the member id of the LCA admin or President seat's holder who added `extras`, kept
+   * with a letter's stored choice so the addresses are judged by that person at sending, not by whoever gave the time
+   * last. Null or left out when there are none, or for a choice stored before it was kept, which then counts as not
+   * allowed. The audience never reads it.
+   */
+  extrasBy?: string | null
+}
+
+export const LIST_ALONE: SendChoice = { alsoEnded: false, extras: [] }
+
+const widened = (choice: SendChoice) => choice.alsoEnded || choice.extras.length > 0
+
+/**
+ * A list's audience for a choice, as a query of one column, address. The list alone is the list's own query. Widened,
+ * the member rows of the list and, when asked, the past members' (ENDED_MEMBER), and the typed addresses, which come in
+ * as one JSON array bound at `param` so that 200 of them bind one value, each held to the rule of a list address as a
+ * member's is; once each.
+ */
+function audienceOf(listId: string, choice: SendChoice = LIST_ALONE, param = ''): string {
   const audience = AUDIENCES[listId]
   if (audience === undefined) throw new Error('No audience is written for this list.')
-  return audience
+  if (!widened(choice)) return audience
+  const members = choice.alsoEnded ? `(${NEWSLETTER_MEMBER}) OR (${ENDED_MEMBER})` : NEWSLETTER_MEMBER
+  const typed = choice.extras.length > 0 ? ` UNION SELECT e.value AS address FROM json_each(${param}) e WHERE ${listAddressSql('e.value')}` : ''
+  return `SELECT DISTINCT ${MEMBER_ADDRESS} AS address FROM members m WHERE ${members}${typed}`
 }
+
+/** The typed addresses bound for audienceOf's `param`, when there are any. */
+const extrasBind = (choice: SendChoice): string[] => (choice.extras.length > 0 ? [JSON.stringify(choice.extras)] : [])
 
 /**
  * The words an untried row of a stopped newsletter is failed with, which the history shows. Since WS16 step 7 they are
@@ -145,11 +197,14 @@ export interface NewsletterCounts {
   willGet: number
 }
 
-/** The newsletter's counts now. One query. */
-export async function newsletterCounts(db: D1Database): Promise<NewsletterCounts> {
+/**
+ * The newsletter's counts now, for the list alone or, with `choice`, for one widened send, by the audience the send's
+ * own statements read and the same three marks they leave out, so willGet is the number that send makes. One query.
+ */
+export async function newsletterCounts(db: D1Database, choice: SendChoice = LIST_ALONE): Promise<NewsletterCounts> {
   const row = await db
     .prepare(
-      `WITH audience(address) AS (${NEWSLETTER_AUDIENCE_SQL}),
+      `WITH audience(address) AS (${audienceOf(NEWSLETTER_LIST_ID, choice, '?3')}),
             marks AS (
               SELECT EXISTS (SELECT 1 FROM mail_contacts c JOIN mail_list_choices ch ON ch.contact_id = c.id
                               WHERE c.address = a.address AND ch.list_id = ?1 AND ch.choice = ?2) AS turned_off,
@@ -163,7 +218,7 @@ export async function newsletterCounts(db: D1Database): Promise<NewsletterCounts
               COALESCE(SUM(turned_off = 0 AND stopped_all = 0 AND dead = 0), 0) AS will_get
          FROM marks`,
     )
-    .bind(NEWSLETTER_LIST_ID, OUT)
+    .bind(NEWSLETTER_LIST_ID, OUT, ...extrasBind(choice))
     .first<{ addresses: number; turned_off: number; stopped_all: number; dead: number; will_get: number }>()
   return {
     addresses: row?.addresses ?? 0,
@@ -253,25 +308,52 @@ export async function newsletterSummary(db: D1Database): Promise<NewsletterCount
  */
 export async function createListCampaign(
   db: D1Database,
-  args: { listId: string; subject: string; bodyHtml: string; createdBy: string; linkCheck: string },
+  args: { listId: string; subject: string; bodyHtml: string; createdBy: string; linkCheck: string; notWhileScheduled?: boolean },
 ): Promise<{ campaignId: string; totalRecipients: number } | null> {
-  const audience = audienceOf(args.listId)
   const campaignId = `campaign-${Date.now().toString(36)}`
-  const made = 'EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1 AND list_id = ?2)'
+  // With notWhileScheduled (Group email's tab while MAIL_LATER_ON is set, rule 7), the insert also requires that no
+  // letter of the list holds a time, in the same statement, so the tab and a scheduled letter never both go. Without
+  // it the statement is today's and names no letter.
+  const scheduled = args.notWhileScheduled
+    ? `
+            AND NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.list_id = ?2 AND ${holdsTimeSql('i.send_at')} AND i.campaign_id IS NULL AND i.set_aside_at IS NULL)`
+    : ''
   const results = await db.batch([
     db
       .prepare(
         `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status, list_id)
          SELECT ?1, ?3, ?4, ?5, 0, ?6, 'sending', ?2
-          WHERE NOT EXISTS (SELECT 1 FROM email_campaigns WHERE list_id = ?2 AND status = 'sending')`,
+          WHERE NOT EXISTS (SELECT 1 FROM email_campaigns WHERE list_id = ?2 AND status = 'sending')${scheduled}`,
       )
       .bind(campaignId, args.listId, args.subject, args.bodyHtml, JSON.stringify({ list: args.listId, linkCheck: args.linkCheck }), args.createdBy),
+    ...audienceStatements(db, campaignId, args.listId),
+  ])
+  if (!results[0]?.meta.changes) return null
+  return { campaignId, totalRecipients: results[2]?.meta.changes ?? 0 }
+}
+
+/**
+ * The three statements of a send after its campaign row, shared by the tab's send (createListCampaign) and the page's
+ * (createLetterCampaign): a contact for every address of the audience that has none yet, a recipient row for each
+ * contact the send may reach, and the campaign's total, counted from its rows. Each writes only when the campaign row
+ * `campaignId` exists on the list, so a batch whose first statements made nothing writes nothing here.
+ */
+function audienceStatements(
+  db: D1Database,
+  campaignId: string,
+  listId: string,
+  choice: SendChoice = LIST_ALONE,
+): [D1PreparedStatement, D1PreparedStatement, D1PreparedStatement] {
+  const made = 'EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1 AND list_id = ?2)'
+  const typed = extrasBind(choice)
+  return [
+    // A typed address that is no member gets its contact here, as a test's address does, so its links work.
     db
       .prepare(
         `INSERT OR IGNORE INTO mail_contacts (id, address)
-         SELECT lower(hex(randomblob(16))), a.address FROM (${audience}) a WHERE ${made}`,
+         SELECT lower(hex(randomblob(16))), a.address FROM (${audienceOf(listId, choice, '?3')}) a WHERE ${made}`,
       )
-      .bind(campaignId, args.listId),
+      .bind(campaignId, listId, ...typed),
     // OR IGNORE: a second press in the same millisecond carries the same campaign id and finds the rows already there.
     db
       .prepare(
@@ -279,19 +361,169 @@ export async function createListCampaign(
          SELECT 'rcpt-' || ?1 || '-' || c.id, ?1, NULL, c.address, c.id
            FROM mail_contacts c
           WHERE ${made}
-            AND c.address IN (${audience})
+            AND c.address IN (${audienceOf(listId, choice, '?4')})
             AND NOT EXISTS (SELECT 1 FROM mail_list_choices ch WHERE ch.contact_id = c.id AND ch.list_id = ?2 AND ch.choice = ?3)
             AND c.optional_off_at IS NULL
             AND NOT EXISTS (SELECT 1 FROM mail_do_not_send d WHERE d.address = c.address)
           ORDER BY c.address`,
       )
-      .bind(campaignId, args.listId, OUT),
+      .bind(campaignId, listId, OUT, ...typed),
     db
       .prepare(`UPDATE email_campaigns SET total_recipients = (SELECT COUNT(*) FROM email_campaign_recipients WHERE campaign_id = ?1) WHERE id = ?1 AND list_id = ?2`)
-      .bind(campaignId, args.listId),
-  ])
-  if (!results[0]?.meta.changes) return null
-  return { campaignId, totalRecipients: results[2]?.meta.changes ?? 0 }
+      .bind(campaignId, listId),
+  ]
+}
+
+/**
+ * How many of a widened send's rows came by each way: the list, a past member ('expired' or, since decision 86,
+ * 'none'; the key `ended` kept so that rows already kept read the same), typed in.
+ */
+export interface SendReach {
+  list: number
+  ended: number
+  typedIn: number
+}
+
+/**
+ * The statement a widened send runs after its total: its numbers by each way, counted from its own rows, kept in
+ * filter_json as `reach`. A row counts for the list when an active membership holds its address, for a past
+ * member when asked and one holds it (ENDED_MEMBER), and as typed in otherwise. No address is kept.
+ */
+function reachStatement(db: D1Database, campaignId: string, listId: string, choice: SendChoice): D1PreparedStatement {
+  const rows = 'SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = ?1'
+  const onList = inNewsletterAudienceSql('r.email')
+  const ended = `(?3 = 1 AND EXISTS (SELECT 1 FROM members m WHERE ${MEMBER_ADDRESS} = r.email AND ${ENDED_MEMBER}))`
+  return db
+    .prepare(
+      `UPDATE email_campaigns
+          SET filter_json = json_set(filter_json, '$.reach', json_object(
+                'list', (${rows} AND ${onList}),
+                'ended', (${rows} AND NOT ${onList} AND ${ended}),
+                'typedIn', (${rows} AND NOT ${onList} AND NOT ${ended})))
+        WHERE id = ?1 AND list_id = ?2`,
+    )
+    .bind(campaignId, listId, choice.alsoEnded ? 1 : 0)
+}
+
+/** What the page's send made, or why it made nothing. */
+export type LetterCampaignResult =
+  | { made: { campaignId: string; totalRecipients: number; reach?: SendReach } }
+  | { refused: Refusal }
+  | { sending: true }
+  | { notDue: true }
+  | { notFound: true }
+
+/**
+ * What only the scheduled-jobs worker passes to createLetterCampaign (ws16-sending-next.md, rules 2, 4 and 24): the
+ * letter's time as it read it, which the mark then requires to be set, to be that time and to have come; and the
+ * activity row of the send, in the name of the person who scheduled it, written in the same batch only when the mark
+ * took. Its detail gains the campaign's id and count, the list and the time.
+ */
+export interface DueMark {
+  sendAt: string
+  /** The scheduler's account: its id and its address, which the activity log always holds. */
+  actor: { id: string; email: string }
+  detail: Record<string, unknown>
+}
+
+/**
+ * Makes the send of a list's stored letter, from the newsletter's own page, in one db.batch, which D1 runs as one
+ * transaction:
+ * - first the mark: the letter's campaign_id is set to this send's id and its version moved by one, only while it is
+ *   the list's open letter at the version given, not a template, no send on the list is sending and no campaign has
+ *   this id. This is the only gate, so two presses, two tabs, a save or a start at the same moment leave one mark;
+ * - the campaign row, copied from the letter that carries this mark, so what goes out is exactly the letter at that
+ *   version: its subject and words, and in filter_json the list, the link key's check, its look, month and preview
+ *   line; status 'sending';
+ * - the three statements of the audience, as the tab's send makes them;
+ * - with `due` (the worker's alone), the activity row of the send, written only when the campaign exists;
+ * - then three reads, which say why the mark was not made: the letter as it now stands, a send on the list that is
+ *   sending, and, with `due`, whether the letter's time is set and has come.
+ * The id is `campaign-`, the time in base 36, `-` and 8 random hex characters, so two sends in one millisecond carry
+ * different ids. updated_by and updated_at are left as they are.
+ *
+ * Sending later (ws16-sending-next.md, Part 1). The mark empties the letter's time and everything kept with it, send_at,
+ * scheduled_by, scheduled_at, link_check, held_reason and send_choice, in the same statement (rule 3), so a person's Send
+ * and the worker never both send: the second mark finds no open letter, and typed addresses do not stay on a sent row.
+ * With `due` the mark also requires the time read to be the letter's, and to have come (rule 2); when only that failed
+ * the answer is notDue, never sending. A send made by the schedule carries its time in filter_json as `sendAt`, so the
+ * next suggested date reads the time asked for and not the time it went (rule 24). Who it goes to is the caller's: the
+ * letter's stored choice, read on the server (rule 21).
+ */
+export async function createLetterCampaign(
+  db: D1Database,
+  args: { listId: string; issueId: string; version: number; createdBy: string; linkCheck: string; choice?: SendChoice; due?: DueMark },
+): Promise<LetterCampaignResult> {
+  const choice = args.choice ?? LIST_ALONE
+  const wide = widened(choice)
+  const due = args.due ?? null
+  const random = crypto.getRandomValues(new Uint8Array(4))
+  const campaignId = `campaign-${Date.now().toString(36)}-${Array.from(random, (b) => b.toString(16).padStart(2, '0')).join('')}`
+  const scheduledLook = due ? `, 'sendAt', ?6` : ''
+  const statements: D1PreparedStatement[] = [
+    db
+      .prepare(
+        `UPDATE newsletter_issues
+            SET campaign_id = ?1, version = version + 1,
+                send_at = NULL, scheduled_by = NULL, scheduled_at = NULL, link_check = NULL, held_reason = NULL, send_choice = NULL
+          WHERE id = ?3 AND list_id = ?2 AND version = ?4 AND campaign_id IS NULL AND set_aside_at IS NULL AND pinned_name IS NULL
+            AND NOT EXISTS (SELECT 1 FROM email_campaigns WHERE list_id = ?2 AND status = 'sending')
+            AND NOT EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1)
+            AND (?5 IS NULL OR (send_at IS NOT NULL AND send_at = ?5 AND send_at <= datetime('now')))`,
+      )
+      .bind(campaignId, args.listId, args.issueId, args.version, due?.sendAt ?? null),
+    db
+      .prepare(
+        `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status, list_id)
+         SELECT ?1, i.subject, i.body_html, json_object('list', ?2, 'linkCheck', ?3, 'look', 'navy', 'month', i.month_label, 'preheader', i.preheader${scheduledLook}), 0, ?4, 'sending', ?2
+           FROM newsletter_issues i
+          WHERE i.id = ?5 AND i.list_id = ?2 AND i.campaign_id = ?1`,
+      )
+      .bind(campaignId, args.listId, args.linkCheck, args.createdBy, args.issueId, ...(due ? [due.sendAt] : [])),
+    ...audienceStatements(db, campaignId, args.listId, choice),
+  ]
+  if (wide) statements.push(reachStatement(db, campaignId, args.listId, choice))
+  if (due) statements.push(dueLogStatement(db, campaignId, args.listId, due, wide))
+  const read = statements.length
+  statements.push(
+    letterStateStatement(db, args.issueId, args.listId),
+    db.prepare(`SELECT id FROM email_campaigns WHERE list_id = ?1 AND status = 'sending' AND id <> ?2 LIMIT 1`).bind(args.listId, campaignId),
+    db.prepare(`SELECT (send_at IS NOT NULL AND send_at <= datetime('now')) AS due FROM newsletter_issues WHERE id = ?1 AND list_id = ?2`).bind(args.issueId, args.listId),
+  )
+  const results = await db.batch(statements)
+  if (results[0]?.meta.changes === 1) {
+    const totalRecipients = results[3]?.meta.changes ?? 0
+    if (!wide) return { made: { campaignId, totalRecipients } }
+    const kept = await db.prepare(`SELECT json_extract(filter_json, '$.reach') AS reach FROM email_campaigns WHERE id = ?1`).bind(campaignId).first<{ reach: string | null }>()
+    const reach = kept?.reach ? (JSON.parse(kept.reach) as SendReach) : { list: 0, ended: 0, typedIn: 0 }
+    return { made: { campaignId, totalRecipients, reach } }
+  }
+  const row = (results[read]?.results as StateRow[] | undefined)?.[0]
+  if (!row) return { notFound: true }
+  if (row.campaign_id !== null || row.set_aside_at !== null || row.version !== args.version) return { refused: refusalOf(row) }
+  const another = (results[read + 1]?.results as unknown[] | undefined)?.length ?? 0
+  const dueNow = (results[read + 2]?.results as Array<{ due: number }> | undefined)?.[0]?.due === 1
+  if (due && another === 0 && (!dueNow || row.send_at !== due.sendAt)) return { notDue: true }
+  return { sending: true }
+}
+
+/**
+ * The activity row of a send made by the schedule (rule 4): today's group_email_sent, in the name of the person who
+ * scheduled it, with the campaign's id and count, the list and the time beside the caller's detail, and, for a widened
+ * send, its reach as a hand Send records it; written only when the campaign `campaignId` exists, so in the mark's own
+ * batch the row exists exactly when the mark took. The reach statement runs before it in the same batch.
+ */
+function dueLogStatement(db: D1Database, campaignId: string, listId: string, due: DueMark, wide: boolean): D1PreparedStatement {
+  const reach = wide ? `, '$.reach', json(json_extract(c.filter_json, '$.reach'))` : ''
+  return db
+    .prepare(
+      `INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_member_id, target_label, detail)
+       SELECT ?1, ?2, ?3, 'group_email_sent', NULL, c.subject,
+              json_set(?4, '$.campaign_id', c.id, '$.recipients', c.total_recipients, '$.list', c.list_id, '$.sendAt', ?6${reach})
+         FROM email_campaigns c
+        WHERE c.id = ?5 AND c.list_id = ?7`,
+    )
+    .bind(auditId(), due.actor.id, due.actor.email, JSON.stringify(due.detail), campaignId, due.sendAt, listId)
 }
 
 /** The send on a list that is sending now, if any: its id and its subject. One query. */

@@ -26,9 +26,10 @@ export interface EmailMessage {
    * Where replies go. Defaults to DEFAULT_REPLY_TO below.
    *
    * This matters more than it looks: mail is SENT from an @louisianachess.org
-   * address (Resend authenticates that domain via SPF/DKIM), but no mailbox at
-   * that domain exists any more. Without reply_to, every reply to every email
-   * this site sends lands in a black hole.
+   * address (the mail service that sends authenticates that domain with SPF
+   * and DKIM), but no mailbox at that domain exists any more. Without
+   * reply_to, every reply to every email this site sends lands in a black
+   * hole.
    */
   replyTo?: string
 }
@@ -510,5 +511,36 @@ export function memberFollowUpStaffEmail(data: {
       footerNote: `Replying to this email goes straight to ${escapeHtml(data.name)}.`,
     }),
     text: `${data.name} replied${ref ? ` (${ref})` : ''} on "${data.subject}":\n\n${data.body}\n\nOpen: ${url}`,
+  }
+}
+
+/**
+ * To each person who may send the newsletter, when a scheduled newsletter was held and is a draft again (sending later,
+ * K's decision 90, choice 6): which letter, by its month; when it was due, in Central, its weekday named; why, in the
+ * held reason's own one sentence; and that it is back as a draft on the Newsletter page, with the page's link.
+ */
+export function newsletterHeldEmail(data: {
+  siteUrl: string
+  month: string
+  /** When it was due, in words, as sendAtWords gives it: "Monday, January 4, 2027 at 9:00 AM". */
+  due: string
+  /** The held reason, one sentence. */
+  reason: string
+}): EmailMessage {
+  const url = `${data.siteUrl}/admin/newsletter`
+  const which = data.month.trim() === '' ? 'The newsletter' : `The newsletter for ${data.month}`
+  const back = 'It is back as a draft on the Newsletter page, where it can be changed and scheduled again.'
+  return {
+    to: '',
+    subject: 'The newsletter was not sent',
+    html: renderEmail({
+      siteUrl: data.siteUrl,
+      heading: 'The newsletter was not sent',
+      preheader: data.reason,
+      body: p(`${escapeHtml(which)} was due on ${escapeHtml(data.due)}.`) + p(escapeHtml(data.reason)) + p(back),
+      cta: { label: 'Open the Newsletter page', url },
+      footerNote: 'Sent to each person who may send the LCA newsletter.',
+    }),
+    text: `${which} was due on ${data.due}.\n\n${data.reason}\n\n${back}\n\nOpen the Newsletter page: ${url}`,
   }
 }

@@ -140,7 +140,8 @@ describe('REDESIGN_STATUS.md, the thirty-eighth step of WS09: the block and the 
     expect(status).toContain('\n## WS09: Clubs as living listings\n')
     expect(statusLine).toContain('and checkpoint Z, WS09 steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request, to be opened once its review\'s fixes are in, and K\'s word, merging after 159: WS09 step 37, players are not tied to clubs, takes') // moved by WS09 checkpoint Z's review: the checkpoint is reviewed
     expect(statusLine).toContain('and WS09 step 38, the browser matrix and the switch-on notes, reads both clubs pages in every look')
-    expect(statusLine).toContain('while step 36, club photos, waits for K\'s preview bucket as a checkpoint of its own; steps 1 to 14')
+    // moved by the step 37 rework: main's later clauses (the Help button, the merges) now stand between this clause and the tail
+    expect(statusLine).toContain('while step 36, club photos, waits for K\'s preview bucket as a checkpoint of its own; ')
     expect(statusLine).not.toContain('checkpoint Z has begun')
     expect(statusLine).toContain('waits in draft pull request 154 for K\'s word')
     expect(statusLine).toContain('waits in draft pull request 158 for K\'s word')

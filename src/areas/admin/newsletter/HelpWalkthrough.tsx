@@ -9,13 +9,20 @@
 // draws step 3 ("Subject", then "The line people see in their inbox. Click it
 // to change it."). Where a part is drawn differently by the window's width,
 // the card points at what is there: under 1024 pixels there is no side, so
-// step 5 points at "See the email"; under 768 there is no test button, so
-// step 6 does too.
+// step 5 points at "See the email"; under 768 there is no test button on
+// the bar, so step 6 does too.
 //
-// Help never says what the page cannot do today. While Send on the bar is
-// drawn quiet, step 6 does not tell a person to send: it says sending to
-// members from this page is not available yet. "Then send." comes back by
-// the one condition in helpSteps once Send is wired.
+// Help never says what the page cannot do. While Send on the bar is drawn
+// quiet, step 6 does not tell a person to send: it says sending to members
+// from this page is not available yet. "Then send." is said only while a
+// press on Send sends (`sendReady`). On a phone, step 6 says only that a test
+// is sent from a computer or a tablet, unless the email's sheet there holds
+// the test and Send (`phoneSends`): it then says what the computer's says.
+//
+// Sending later (with mailLater on): Help opened from its button gains a
+// seventh card, "Send it later", pointing at Send's place on the bar (on a
+// phone, at "See the email", whose sheet holds it). The walkthrough that
+// opens by itself the first time is the six cards as they were.
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
@@ -24,7 +31,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 export type HelpWidth = 'desk' | 'tablet' | 'phone'
 
 /** What a card points at, found on the page by the page itself. */
-export type HelpTarget = 'pick' | 'from' | 'subject' | 'letter' | 'side' | 'see' | 'send'
+export type HelpTarget = 'pick' | 'from' | 'subject' | 'letter' | 'side' | 'see' | 'send' | 'later'
 
 export interface HelpStep {
   target: HelpTarget
@@ -41,23 +48,42 @@ function offFront(sentence: string, name: string): string {
 }
 
 /**
- * The six cards, in order, for the page's form at this width. `sendReady` is whether Send on the bar sends: the one
- * place "Then send." is said or left out.
+ * Help's part on sending later, after the six, in K's Help rule: plain and practical for a first-time use, and since the
+ * card points at the button (on a phone, "See the email", whose sheet holds it), it does not say where it is.
  */
-function helpSteps(width: HelpWidth, sendReady: boolean): HelpStep[] {
+function laterStep(width: HelpWidth, scheduled: boolean): HelpStep {
+  const target = width === 'phone' ? 'see' : 'later'
+  // On a letter that already holds a time the card points at its button, so it says what the button does, not where.
+  if (scheduled) return { target, title: 'Send it later', words: ['This letter is scheduled. Change the day or time, send it now, or choose "Do not send it".'] }
+  return {
+    target,
+    title: 'Send it later',
+    words: [
+      'Press Review and send, then Schedule it, and pick a day and a time. The time is Central time.',
+      'Until then the letter can still be changed and tested. It closes for changes 10 minutes before its time.',
+      'Once it is scheduled, the same button changes the day or time, sends it now, or stops it with "Do not send it".',
+    ],
+  }
+}
+
+/**
+ * The six cards, in order, for the page's form at this width. `sendReady` is whether Send on the bar sends: the one
+ * place "Then send." is said or left out. `phoneSends` is whether the email's sheet on a phone holds the test and Send:
+ * step 6 there then says what the computer's says.
+ */
+function helpSteps(width: HelpWidth, sendReady: boolean, phoneSends: boolean, sendsLater = false, scheduled = false): HelpStep[] {
   const pick = 'Pick a template to start from'
   const side = width === 'desk' ? 'What members will get' : 'See the email'
-  const step6: HelpStep =
-    width === 'phone'
-      ? // Its own title, so Next from step 5, which lights the same button, is seen to move on.
-        { target: 'see', title: 'Send a test', words: ['Send yourself a test from a computer or a tablet.'] }
-      : {
-          target: 'send',
-          title: 'Send a test to me',
-          words: sendReady
-            ? ['Send a test to yourself first. Then send.']
-            : ['Send a test to yourself first.', 'Sending to members from this page is not available yet.'],
-        }
+  // Its own title, so Next from step 5, which lights the same button, is seen to move on.
+  const phoneStep6: HelpStep = { target: 'see', title: 'Send a test', words: ['Send yourself a test from a computer or a tablet.'] }
+  const deskStep6: HelpStep = {
+    target: 'send',
+    title: 'Send a test to me',
+    words: sendReady
+      ? ['Send a test to yourself first. Then send.']
+      : ['Send a test to yourself first.', 'Sending to members from this page is not available yet.'],
+  }
+  const step6: HelpStep = width !== 'phone' ? deskStep6 : phoneSends ? { ...phoneStep6, words: deskStep6.words } : phoneStep6
   return [
     {
       target: 'pick',
@@ -84,6 +110,7 @@ function helpSteps(width: HelpWidth, sendReady: boolean): HelpStep[] {
       words: [width === 'desk' ? 'The side shows what members will get. It changes as you type.' : 'Shows what members will get. It changes as you type.'],
     },
     step6,
+    ...(sendsLater ? [laterStep(width, scheduled)] : []),
   ]
 }
 
@@ -92,6 +119,12 @@ export interface HelpWalkthroughProps {
   width: HelpWidth
   /** Whether Send on the bar sends (helpSteps). */
   sendReady: boolean
+  /** Whether the email's sheet on a phone holds the test and Send (helpSteps); false, as before, when left out. */
+  phoneSends?: boolean
+  /** With mailLater on and Help opened from its button: the card on sending later, after the six. */
+  sendsLater?: boolean
+  /** The letter already holds a time: that card says what its button does. */
+  scheduled?: boolean
   /** Skip, Escape, a press on the dim and Done on the last step each close it. */
   onClose: () => void
   /** Help, which takes the focus back as it closes, however it was opened. */
@@ -168,6 +201,8 @@ function findTarget(target: HelpTarget): HTMLElement[] {
       return one(drawn(named('See the email')))
     case 'send':
       return ['-2-words', '-3-words'].flatMap((end) => one(drawn([bar?.querySelector(`button[aria-labelledby$="${end}"]`)?.parentElement])))
+    case 'later':
+      return one(drawn([bar?.querySelector('button[aria-labelledby$="-3-words"]')?.parentElement]))
   }
 }
 
@@ -314,11 +349,11 @@ function placeCard(card: HTMLElement, box: Box | null, bring?: (by: number) => b
  * underlined), Back (outlined, from step 2) and Next (navy; "Done" on the last step) are the card's only buttons, as
  * the board draws them: there is no separate Close.
  */
-export function HelpWalkthrough({ width, sendReady, onClose, opener, notice }: HelpWalkthroughProps) {
+export function HelpWalkthrough({ width, sendReady, phoneSends = false, sendsLater = false, scheduled = false, onClose, opener, notice }: HelpWalkthroughProps) {
   const [at, setAt] = useState(0)
   const card = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const steps = helpSteps(width, sendReady)
+  const steps = helpSteps(width, sendReady, phoneSends, sendsLater, scheduled)
   const step = steps[at]
   const last = at === steps.length - 1
   const where = `${at + 1} of ${steps.length}`

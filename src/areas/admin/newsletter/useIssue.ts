@@ -71,6 +71,25 @@
 //   router can hold no move back: it saves the same way, and after a refusal
 //   keeps nothing.
 //
+// - Sending later (ws16-sending-next.md, Part 1), while the server's switch
+//   for it is on: the read's `later` (the letter's time, who gave it, why a
+//   letter given a time was not sent, who it goes to) is handed to the page
+//   with each letter. schedule gives the letter a time, changes it or takes
+//   it away ("Do not send it"), held to the version the page knows, after
+//   the words on the page are saved, as a test is; refreshLater reads it
+//   again, taking a version the schedule moved when the words are still the
+//   page's. From 10 minutes before its time the letter is closed for changes
+//   (rule 8): no save is tried, the words stay on the page, and the saved
+//   line says they are not saved; a save the server refuses as closed is
+//   said the same way, in its words. Changing the time or "Do not send it"
+//   opens it again, and words held back are saved then. A letter started or
+//   first saved here comes with no `later` (a start's answer gives none), so
+//   the page reads it once before the Send's question (laterUnread). A save
+//   refused because someone else gave the letter a time, its words still
+//   the ones this page saved, takes the new version and saves again. A
+//   letter the schedule sent while words on the page were not saved is said
+//   as sent, the words kept to copy.
+//
 // The keeper below holds all of it between draws, apart from React's state,
 // so a save never waits on a draw; the hook hands React what it reports.
 
@@ -80,12 +99,17 @@ import { STARTERS, STARTER_IDS, defaultSubject, monthLabel, type StarterId } fro
 import {
   getNewsletterIssue,
   saveNewsletterIssue,
+  scheduleNewsletterIssue,
+  sendNewsletterIssue,
   sendNewsletterIssueTest,
   startNewsletterIssue,
   type ApiNewsletterIssue,
   type ApiNewsletterIssueRefused,
+  type ApiNewsletterLater,
+  type ApiNewsletterSchedule,
 } from '@/lib/api'
 import { ApiError, authHeaders } from '@/lib/http'
+import { CLOSED_NOT_SAVED, closedForSaving } from './laterWords'
 
 /** The words of a letter the page holds: its month, subject, inbox preview line and body. */
 export interface LetterDraft {
@@ -107,8 +131,10 @@ export type SaveLine =
   /** A save the server answered 401: the sign-in has ended, so trying again from this page can only fail. */
   | { kind: 'signed-out' }
   | { kind: 'refused'; words: string }
-  | { kind: 'conflict'; reason: 'changed' | 'sent' | 'set_aside'; by: string | null; at: string; readFailures: number }
+  | { kind: 'conflict'; reason: ApiNewsletterIssueRefused['reason']; by: string | null; at: string; readFailures: number }
   | { kind: 'started'; from: string }
+  /** Sending later (rule 8): the letter is closed for changes, so the words on the page are not saved; why, in words. */
+  | { kind: 'closed'; words: string }
 
 /**
  * Where a new letter's words come from: a blank letter or one of LCA's starters by its id, a past letter, a past send,
@@ -168,6 +194,62 @@ export type TestOutcome =
   | { kind: 'refused'; words: string }
   | { kind: 'gone' }
 
+/**
+ * What the page's Send finds before it asks its question: the stored letter named, with its subject; nothing to ask,
+ * since the words on the page could not be saved first (`notSaved`, saveFirst's answer), the server holds no letter yet,
+ * or the letter lacks a subject, words a person wrote, or both (`gap`, sendGap's answer).
+ */
+export type SendReady =
+  | { named: { issueId: string; version: number }; subject: string }
+  | { notSaved: Exclude<SavedFirst, 'saved'> }
+  | { empty: true }
+  | { gap: 'subject' | 'words' | 'both' }
+
+/**
+ * The letter a Send names, by id and version, and who the one send adds to the list (decision 85); left out, the list
+ * alone. `keepStoredExtras` sends a draft to the typed addresses kept with its stored choice (decision 91), for the
+ * media manager, who sees how many and not which.
+ */
+export interface SendNamed {
+  issueId: string
+  version: number
+  alsoEnded?: boolean
+  extraEmails?: string[]
+  keepStoredExtras?: boolean
+}
+
+/** What a time asks for: a Central day and time, with who it goes to (each left out keeps what is stored); or "Do not send it". */
+export type ScheduleAsk = { day: string; time: string; alsoEnded?: boolean; extraEmails?: string[] } | { stop: true }
+
+/**
+ * What a time given, changed or taken away came to: done, with the letter's time now (null once "Do not send it" took
+ * it); nothing done, since the words on the page could not be saved first or the server holds no letter yet; refused
+ * with 409, someone else having changed, sent or replaced the letter ('conflict', the saved line then saying who and
+ * when), or the page's own save having moved it ('moved'); refused in the server's own words; or, the letter having
+ * left the page meanwhile, nothing to say ('gone').
+ */
+export type ScheduleOutcome =
+  | { kind: 'scheduled'; schedule: ApiNewsletterSchedule | null }
+  | { kind: 'not-saved'; first: Exclude<SavedFirst, 'saved'> }
+  | { kind: 'empty' }
+  | { kind: 'conflict' }
+  | { kind: 'moved' }
+  | { kind: 'refused'; words: string }
+  | { kind: 'gone' }
+
+/**
+ * What the page's Send came to: sent, with the send's id and the number it goes to; refused with 409, someone else
+ * having changed, replaced or sent the letter ('conflict'), or the page's own save having moved it ('moved'); refused
+ * in the server's own words with its status, '' and no status for no answer; or, the letter having left the page
+ * meanwhile, nothing to say ('gone').
+ */
+export type SendOutcome =
+  | { kind: 'sent'; campaignId: string; total: number }
+  | { kind: 'conflict' }
+  | { kind: 'moved' }
+  | { kind: 'refused'; words: string; status: number | undefined }
+  | { kind: 'gone' }
+
 export interface Issue {
   /** 'loading' until the first read answers, 'failed' when it could not be read, 'ready' after. */
   status: 'loading' | 'failed' | 'ready'
@@ -208,10 +290,39 @@ export interface Issue {
    * the version the page then holds; `onPage` says whether the letter is still on the page, as for saveFirst.
    */
   sendTest: (onPage?: () => boolean) => Promise<TestOutcome>
+  /** Before the page's Send asks its question: saves first, then names the stored letter, or says why it cannot go. */
+  prepareSend: (onSaving?: () => void, onPage?: () => boolean) => Promise<SendReady>
+  /** The page's Send of the letter `named` names, once the question is answered, widened as the question chose. */
+  sendLetter: (named: SendNamed, onPage?: () => boolean) => Promise<SendOutcome>
+  /**
+   * After a Send that got no answer: puts the open letter on the page when it is no longer the one held, answering true;
+   * false while it is still the one held; null when the letter could not be read, so it is not known whether it went.
+   */
+  afterNoAnswer: () => Promise<boolean | null>
   /** The name of the choice the letter on the page was started from, until the page has drawn it and said so; else null. */
   startedFrom: string | null
   /** Once the letter a start put on the page is drawn: the saved line says which choice it was started from, once. */
   sayStarted: () => void
+  /**
+   * The letter the server holds, by its id and the version the page knows, or null before its first save. "Who gets it"
+   * names it to have the number for a choice read (decision 86); that read checks nothing of the letter.
+   */
+  named: () => { issueId: string; version: number } | null
+  /** Sending later, as the last read gave it, kept as the page changes it; null while the server says nothing of it. */
+  later: ApiNewsletterLater | null
+  /**
+   * Gives the letter a time, changes it, or takes it away, at the version the page knows, once the words on the page are
+   * saved; while the letter is closed for changes, without saving them, since a save is refused then.
+   */
+  schedule: (asked: ScheduleAsk, onPage?: () => boolean) => Promise<ScheduleOutcome>
+  /** Reads the letter's time and what is kept with it again; a letter that has left the server's open place is put on the page. */
+  refreshLater: () => Promise<void>
+  /** The letter on the page was started or first saved here, and its time has not been read since. */
+  laterUnread: () => boolean
+  /** The letter is closed for changes and holds words typed since that are not saved (rule 8). */
+  heldBack: () => boolean
+  /** "Send now" while closed with words held back: the stored letter named, nothing saved first (SendReady's form). */
+  prepareStored: () => SendReady
 }
 
 /** The pause after the last change before a save, about two seconds. */
@@ -296,13 +407,31 @@ function untouchedStarter(body: string): boolean {
  */
 export function holdsWords(draft: LetterDraft): boolean {
   const letter = trimmed(draft)
-  const words = letter.bodyHtml
+  if (wordsIn(letter.bodyHtml) !== '' && !untouchedStarter(letter.bodyHtml)) return true
+  if (letter.preheader !== '') return true
+  return letter.subject !== '' && letter.subject !== defaultSubject(letter.monthLabel)
+}
+
+/** A body's words once its tags and its spaces that are not words are taken out: the server's bodyHasWords reads the same. */
+function wordsIn(body: string): string {
+  return body
     .replace(/<\/?(?:p|br|strong|em|h2|h3|ul|ol|li|hr|a)(?: [^<>]*)?>/g, ' ')
     .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ')
     .trim()
-  if (words !== '' && !untouchedStarter(letter.bodyHtml)) return true
-  if (letter.preheader !== '') return true
-  return letter.subject !== '' && letter.subject !== defaultSubject(letter.monthLabel)
+}
+
+/**
+ * What a letter lacks before the page's Send asks its question: a subject, words a person wrote, or both; null when it
+ * has both. Words are what holdsWords reads in a body, headings among them, unless the body is one of LCA's starters
+ * untouched, so a starter's headings alone never go to the list. It is the page's copy of the server's sendGap in
+ * functions/utils/mail/issues.ts, which refuses the same letters; test/unit/admin-newsletter-send-gap.test.tsx holds it.
+ */
+export function sendGap(draft: LetterDraft): 'subject' | 'words' | 'both' | null {
+  const noSubject = draft.subject.trim() === ''
+  const noWords = wordsIn(draft.bodyHtml) === '' || untouchedStarter(draft.bodyHtml)
+  if (noSubject && noWords) return 'both'
+  if (noSubject) return 'subject'
+  return noWords ? 'words' : null
 }
 
 /** A stored letter's words, as the page holds them. */
@@ -324,6 +453,7 @@ interface Report {
   line: (line: SaveLine | ((now: SaveLine) => SaveLine)) => void
   status: (status: Issue['status'], error: string) => void
   started: (from: string | null) => void
+  later: (later: ApiNewsletterLater | null) => void
 }
 
 /** The letter between draws: what is on the page, what the server holds, and the one save at a time. */
@@ -377,6 +507,26 @@ function createKeeper(report: Report) {
   let forcing = false
   /** The name of the choice the letter on the page was started from, until the page has said it on the saved line. */
   let startedWords: string | null = null
+  /** Sending later, as the last read gave it and the page's own writes since have left it. */
+  let later: ApiNewsletterLater | null = null
+  /** The server refused a save as closed for changes, until the time changes or is taken away. */
+  let closedWords: string | null = null
+  /** The letter was started or first saved here, and no read has given its time since. */
+  let laterUnread = false
+
+  /** Why no save is tried now, in words, or null: the letter is closed for changes (rule 8). */
+  function closedNow(): string | null {
+    if (closedWords !== null) return closedWords
+    const at = later && later.status !== 'draft' ? later.schedule?.sendAt : undefined
+    return at && closedForSaving(at, Date.now()) ? CLOSED_NOT_SAVED : null
+  }
+
+  function takeLater(next: ApiNewsletterLater | null) {
+    later = next
+    laterUnread = false
+    if (!next || next.status === 'draft') closedWords = null
+    report.later(next)
+  }
 
   /** A save, or the read that checks one, has answered: whoever waits for it looks again. */
   function landed() {
@@ -394,7 +544,8 @@ function createKeeper(report: Report) {
    * A line that says a save failed, or that one is on its way, goes back to the last save once there is nothing left to
    * save; it is called only while no save is on its way.
    */
-  const settled = (now: SaveLine): SaveLine => (now.kind === 'failed' || now.kind === 'signed-out' || now.kind === 'refused' || now.kind === 'saving' ? lastSave() : now)
+  const settled = (now: SaveLine): SaveLine =>
+    now.kind === 'failed' || now.kind === 'signed-out' || now.kind === 'refused' || now.kind === 'saving' || now.kind === 'closed' ? lastSave() : now
 
   function stopPause() {
     window.clearTimeout(pause)
@@ -437,6 +588,10 @@ function createKeeper(report: Report) {
     startedWords = started
     era += 1
     held += 1
+    closedWords = null
+    takeLater(answer.later ?? null)
+    // A start's answer gives no time: the letter it made is read for one before the Send's question.
+    laterUnread = started !== null && answer.later === undefined
     report.letter(current)
     report.state(issue ? 'draft' : 'none')
     report.line(started === null ? lastSave() : { kind: 'idle' })
@@ -518,12 +673,34 @@ function createKeeper(report: Report) {
       say({ kind: 'refused', words: refused.words })
       return
     }
+    // Rule 8: from 10 minutes before its time the server refuses every save, so none is tried; the words stay here.
+    const closed = closedNow()
+    if (closed !== null) {
+      lastOutcome = 'refused'
+      say({ kind: 'closed', words: closed })
+      return
+    }
     inFlight = true
     forcing = force
     say({ kind: 'saving' })
     saveNewsletterIssue({ id, version, ...sent }).then(
       (answer) => {
         if ('refused' in answer) {
+          // Closed for changes as it went (rule 8): the words stay on the page, said not saved in the server's words.
+          if (answer.refused.reason === 'closed') {
+            inFlight = false
+            forcing = false
+            closedWords = CLOSED_NOT_SAVED
+            lastOutcome = 'refused'
+            say({ kind: 'closed', words: CLOSED_NOT_SAVED })
+            landed()
+            return
+          }
+          // A time given by someone else moves the version and not a word: read, and saved again over it (checkTime).
+          if (answer.refused.reason === 'changed' && unanswered.length === 0 && later !== null) {
+            checkTime(answer.refused)
+            return
+          }
           // A letter written since the version the page knows may be one of the page's own saves it never heard back about.
           if (answer.refused.reason === 'changed' && unanswered.length > 0) {
             check(answer.refused)
@@ -537,6 +714,7 @@ function createKeeper(report: Report) {
         }
         inFlight = false
         forcing = false
+        if (id === null) laterUnread = true
         // What was sent is what the page holds; the cleaner's own form, when it differs, is the server's to keep. A save
         // at the version the page knew means none of its unanswered saves was stored after it, so none is left to wonder about.
         id = answer.saved.id
@@ -588,6 +766,7 @@ function createKeeper(report: Report) {
     unanswered = []
     lastOutcome = 'saved'
     held += 1
+    if (answer.later !== undefined) takeLater(answer.later)
     report.state('draft')
     report.line(lastSave())
     return true
@@ -637,6 +816,41 @@ function createKeeper(report: Report) {
         if (at !== era || stopped) return landed()
         if (refusal) refuse(refusal)
         else goOn()
+        landed()
+      },
+    )
+  }
+
+  /**
+   * After a save's 409 'changed' with none of the page's own saves unanswered, while the server gives the letter's time:
+   * reads the letter, and when it is this letter at a newer version holding exactly the words this page stored, the
+   * change was a time given, changed or taken away by someone else, so the page takes the version and the time and
+   * saves its words again. Anything else is the refusal, said as it came.
+   */
+  function checkTime(refusal: ApiNewsletterIssueRefused) {
+    const at = era
+    getNewsletterIssue().then(
+      (answer) => {
+        inFlight = false
+        forcing = false
+        if (at !== era || stopped) return landed()
+        const issue = answer.issue
+        if (issue && issue.id === id && issue.version !== version && same(trimmed(wordsOf(issue)), stored)) {
+          version = issue.version
+          savedAt = answer.lastSavedAt
+          held += 1
+          takeLater(answer.later ?? null)
+          startSave()
+          return landed()
+        }
+        refuse(refusal)
+        landed()
+      },
+      () => {
+        inFlight = false
+        forcing = false
+        if (at !== era || stopped) return landed()
+        refuse(refusal)
         landed()
       },
     )
@@ -776,6 +990,8 @@ function createKeeper(report: Report) {
       const answer = await startNewsletterIssue({ from, monthLabel: month.trim() })
       if (at !== era) return { kind: 'failed', words: '' }
       if ('refused' in answer) {
+        // Another newsletter still sending changed nothing of this letter: said in the server's words, the saving going on.
+        if (answer.refused.reason === 'sending') return { kind: 'failed', words: answer.refused.error }
         refuse(answer.refused)
         return { kind: 'refused' }
       }
@@ -823,6 +1039,71 @@ function createKeeper(report: Report) {
       if (at !== era) return { kind: 'gone' }
       return { kind: 'refused', words: error instanceof ApiError ? error.message : '' }
     }
+  }
+
+  /**
+   * Before the page's Send asks its question: the words on the page saved first by saveFirst, as for a test; then the
+   * letter the server holds named by its id and version, unless there is none yet ('empty') or it lacks a subject or
+   * words a person wrote (`gap`, by sendGap). Nothing is sent here.
+   */
+  async function prepareSend(onSaving?: () => void, onPage: () => boolean = () => true): Promise<SendReady> {
+    const first = await saveFirst(onSaving, onPage)
+    if (first !== 'saved') return { notSaved: first }
+    if (id === null) return { empty: true }
+    const gap = sendGap(stored)
+    if (gap !== null) return { gap }
+    return { named: { issueId: id, version }, subject: stored.subject }
+  }
+
+  /**
+   * The page's Send, once the question is answered: one request to send the letter `named` names to the newsletter
+   * list. Sent, the letter is the server's sent one, so the letter it now holds open is read and put on the page, a
+   * blank one when that read fails. A 409 is the page's own doing while its save is on its way or moved the letter
+   * ('moved'); else someone else changed, replaced or sent it, and the saving stops, as after a test's 409. Any other
+   * refusal, or none, changes nothing. An answer for a letter that has left the page meanwhile is set aside ('gone').
+   * Words typed since the letter was named and not yet saved send nothing ('moved'), so they are kept for their save.
+   */
+  async function sendLetter(named: SendNamed, onPage: () => boolean = () => true): Promise<SendOutcome> {
+    // While closed for changes, words typed since cannot be saved: the letter as stored is what goes (rule 8).
+    if (inFlight || (closedNow() === null && (pause !== undefined || !same(trimmed(current), stored)))) return { kind: 'moved' }
+    const at = era
+    try {
+      const answer = await sendNewsletterIssue(named)
+      if (at !== era || !onPage()) return { kind: 'gone' }
+      if ('refused' in answer) {
+        if (inFlight || id !== named.issueId || version !== named.version) return { kind: 'moved' }
+        if (!stopped) refuse(answer.refused)
+        return { kind: 'conflict' }
+      }
+      // A count is answered only to a count-only request, which a send never makes.
+      if (!('sent' in answer)) return { kind: 'refused', words: '', status: undefined }
+      try {
+        accept(await getNewsletterIssue())
+      } catch {
+        accept({ issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null })
+      }
+      return { kind: 'sent', campaignId: answer.sent.campaignId, total: answer.sent.totalRecipients }
+    } catch (error) {
+      if (at !== era || !onPage()) return { kind: 'gone' }
+      return { kind: 'refused', words: error instanceof ApiError ? error.message : '', status: error instanceof ApiError ? error.status : undefined }
+    }
+  }
+
+  /**
+   * After a Send that got no answer: reads the open letter, and when it is no longer the one the page holds, as after a
+   * send that went, puts it on the page and answers true; else false, the page's letter left as it is. The letter's mark
+   * is the server's one gate on a send, so this read is what says whether it went; when it fails, null.
+   */
+  async function afterNoAnswer(): Promise<boolean | null> {
+    let answer: Awaited<ReturnType<typeof getNewsletterIssue>>
+    try {
+      answer = await getNewsletterIssue()
+    } catch {
+      return null
+    }
+    if ((answer.issue?.id ?? null) === id) return false
+    accept(answer)
+    return true
   }
 
   /** Says once on the saved line which choice the letter on the page was started from, unless the line has moved on. */
@@ -875,7 +1156,7 @@ function createKeeper(report: Report) {
     }
     const onPageHide = () => {
       stopPause()
-      if (!ready || stopped || !headers) return
+      if (!ready || stopped || !headers || closedNow() !== null) return
       const sent = trimmed(current)
       if (same(sent, stored) || refusedAgain(sent)) return
       const body = { id, version, ...sent }
@@ -911,12 +1192,106 @@ function createKeeper(report: Report) {
     }
   }
 
-  return { read, edit, startSave, showTheirs, reload, watchLeaving, saveFirst, start, sendTest, sayStarted }
+  const named = () => (id === null ? null : { issueId: id, version })
+
+  /**
+   * Reads the letter again for its time and what is kept with it. The same letter, its words still the ones the page
+   * knows the server holds and no save on its way, takes the version the read gives, which a time given, changed or
+   * taken away, or a hold, moves without a word changed; words someone else saved are left for the next save to meet,
+   * as ever. A letter no longer the open one (the schedule sent it, or a new one took its place) is put on the page in
+   * place of this one, unless the page holds words the server may not have.
+   */
+  async function refreshLater(): Promise<void> {
+    if (!ready) return
+    const at = era
+    let answer: ApiNewsletterIssue
+    try {
+      answer = await getNewsletterIssue()
+    } catch {
+      return
+    }
+    if (at !== era || stopped) return
+    const issue = answer.issue
+    if (issue && issue.id === id) {
+      if (!inFlight && issue.version !== version && same(trimmed(wordsOf(issue)), stored)) {
+        version = issue.version
+        savedAt = answer.lastSavedAt
+        held += 1
+      }
+      takeLater(answer.later ?? null)
+      return
+    }
+    if (!unsaved()) return accept(answer)
+    // The letter left the open place while the page holds words the server may not: sent by the schedule when it held a
+    // time. Its time is cleared, the saving stops and the line says it was sent, the words kept on the page to copy.
+    const was = later?.schedule ?? null
+    takeLater(null)
+    if (was) refuse({ error: '', reason: 'sent', changedBy: was.scheduledBy, changedAt: was.sendAt })
+  }
+
+  /** The letter is closed for changes and holds words typed since that are not saved. */
+  const heldBack = () => ready && closedNow() !== null && !same(trimmed(current), stored)
+
+  /** "Send now" while closed with words held back: the letter as stored, named, with nothing saved first. */
+  function prepareStored(): SendReady {
+    if (id === null) return { empty: true }
+    const gap = sendGap(stored)
+    if (gap !== null) return { gap }
+    return { named: { issueId: id, version }, subject: stored.subject }
+  }
+
+  /**
+   * A time given or changed (with who it goes to), or taken away, by one request at the version the page knows. The
+   * words on the page are saved first by saveFirst, the test's own path, so the letter that waits is the one on the
+   * page; while it is closed for changes nothing is saved, and the time is changed for the letter as the server holds
+   * it. A 409 for another newsletter still sending changes nothing of the letter and is said in the server's words; any
+   * other 409 is the page's own doing while its save is on its way or moved the letter ('moved'), else someone else's,
+   * and the saving stops, as after a test's 409. Done, the page takes the new version and time, saves words held back
+   * while it was closed, and reads the rest (who it goes to, the warnings) again.
+   */
+  async function schedule(asked: ScheduleAsk, onPage: () => boolean = () => true): Promise<ScheduleOutcome> {
+    if (closedNow() === null) {
+      const first = await saveFirst(undefined, onPage)
+      if (!onPage()) return { kind: 'gone' }
+      if (first !== 'saved') return { kind: 'not-saved', first }
+    } else if (inFlight) return { kind: 'moved' }
+    if (id === null) return { kind: 'empty' }
+    const asking = { issueId: id, version }
+    const at = era
+    try {
+      const answer = await scheduleNewsletterIssue({ ...asking, ...asked })
+      if (at !== era || !onPage()) return { kind: 'gone' }
+      if ('refused' in answer) {
+        if (answer.refused.reason === 'sending') return { kind: 'refused', words: answer.refused.error }
+        if (inFlight || id !== asking.issueId || version !== asking.version) return { kind: 'moved' }
+        if (!stopped) refuse(answer.refused)
+        return { kind: 'conflict' }
+      }
+      version = answer.scheduled.version
+      held += 1
+      const time = answer.scheduled.schedule
+      closedWords = null
+      const was = later ?? { status: 'draft', schedule: null, heldReason: null, choice: null, sameAsLastSent: false, sameAsStarted: false, sentInLast12Hours: false, lastSentAt: null }
+      takeLater({ ...was, status: time ? 'scheduled' : 'draft', schedule: time, heldReason: null })
+      // Words held back while it was closed go now that it is open again.
+      if (!stopped && closedNow() === null && !same(trimmed(current), stored)) startSave()
+      void refreshLater()
+      return { kind: 'scheduled', schedule: time }
+    } catch (error) {
+      if (at !== era || !onPage()) return { kind: 'gone' }
+      return { kind: 'refused', words: error instanceof ApiError ? error.message : '' }
+    }
+  }
+
+  return {
+    read, edit, startSave, showTheirs, reload, watchLeaving, saveFirst, start, sendTest, prepareSend, sendLetter, afterNoAnswer, sayStarted, named, schedule,
+    refreshLater, laterUnread: () => laterUnread, heldBack, prepareStored,
+  }
 }
 
 /**
- * The page's letter. `enabled` is false for anyone the server would refuse, a media manager with no second factor
- * among them, so no call is made that would be refused.
+ * The page's letter. `enabled` is false for anyone the server would refuse (a media manager with no second factor
+ * among them only while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set), so no call is made that would be refused.
  */
 export function useIssue(enabled: boolean): Issue {
   const [status, setStatus] = useState<Issue['status']>('loading')
@@ -926,6 +1301,7 @@ export function useIssue(enabled: boolean): Issue {
   const [state, setState] = useState<Issue['state']>('none')
   const [line, setLine] = useState<SaveLine>({ kind: 'idle' })
   const [startedFrom, setStartedFrom] = useState<string | null>(null)
+  const [later, setLater] = useState<ApiNewsletterLater | null>(null)
   const [keeper] = useState(() =>
     createKeeper({
       letter: (draft) => {
@@ -939,6 +1315,7 @@ export function useIssue(enabled: boolean): Issue {
         setLoadError(error)
       },
       started: setStartedFrom,
+      later: setLater,
     }),
   )
 
@@ -949,5 +1326,8 @@ export function useIssue(enabled: boolean): Issue {
     status, loadError, letter, letterKey, state, line,
     edit: keeper.edit, saveNow: keeper.startSave, showTheirs: keeper.showTheirs, reload: keeper.reload,
     saveFirst: keeper.saveFirst, start: keeper.start, sendTest: keeper.sendTest, startedFrom, sayStarted: keeper.sayStarted,
+    prepareSend: keeper.prepareSend, sendLetter: keeper.sendLetter, afterNoAnswer: keeper.afterNoAnswer, named: keeper.named,
+    later, schedule: keeper.schedule, refreshLater: keeper.refreshLater, laterUnread: keeper.laterUnread, heldBack: keeper.heldBack,
+    prepareStored: keeper.prepareStored,
   }
 }

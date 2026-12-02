@@ -137,7 +137,8 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the block', () =>
     expect(statusLine).toContain('holds checkpoints X and W and `main` at `85f20ec`, and waits in draft pull request 159 for K\'s word, merging after 158, which merges after 154')
     expect(statusLine).not.toContain('waits for its own draft pull request, which is opened after its review\'s fixes')
     expect(statusLine).toContain('and checkpoint Z, WS09 steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`') // moved by WS09 step 38, which builds the checkpoint's last step
-    expect(statusLine).toContain('while step 36, club photos, waits for K\'s preview bucket as a checkpoint of its own; steps 1 to 14')
+    // moved by the step 37 rework: main's later clauses (the Help button, the merges) now stand between this clause and the tail
+    expect(statusLine).toContain('while step 36, club photos, waits for K\'s preview bucket as a checkpoint of its own; ')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
     if (latest) expect(tail).toContain('step 35, checkpoint Y\'s review and its fixes, step 37, K\'s answers')
     expect(tail).toMatch(/\bbuilt\.$/)

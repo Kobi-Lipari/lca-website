@@ -14,7 +14,12 @@
 //   without their words;
 // - since page step 6, the second form of POST
 //   /api/admin/mail/newsletter/test, a test of the stored letter to the
-//   signed-in account's own address, taken only while MAIL_PAGE_ON is set.
+//   signed-in account's own address, taken only while MAIL_PAGE_ON is set;
+// - since sending later (ws16-sending-next.md, Part 1), POST and DELETE
+//   /api/admin/mail/newsletter/issue/schedule, which give the open letter a
+//   Central day and time or take it away ("Do not send it"), and the
+//   schedule in GET .../issue's `later`, each only while MAIL_LATER_ON is
+//   set.
 // The newsletter tab's own contracts are in ./mail.ts, and these are not
 // among them, since the page and the tab are switched apart.
 //
@@ -33,7 +38,9 @@ export const PREHEADER_MAX = 150
 
 /**
  * The most characters an id a request names may hold. A letter's id is 32 hex characters, and a send's is "campaign-"
- * and the time in base 36, 17 characters, as every send has been made; so an id of megabytes never reaches the database.
+ * and the time in base 36, 17 characters, as every send from Group email's tab is made; a send made from the
+ * newsletter's own page has "campaign-", the time in base 36, "-" and 8 hex characters, 26 in all. So an id of
+ * megabytes never reaches the database.
  */
 export const REQUEST_ID_MAX = 64
 
@@ -93,15 +100,58 @@ export const newsletterLetterSchema = z.strictObject({
 })
 
 /**
+ * A letter's time, as the server keeps it: send_at in UTC, in the form of the table's other times, which the page reads
+ * in Central; who gave it, by name (null once that account is gone); and when.
+ */
+export const newsletterScheduleSchema = z.strictObject({
+  sendAt: storedTimestampSchema,
+  scheduledBy: z.string().nullable(),
+  scheduledAt: storedTimestampSchema,
+})
+
+/**
+ * Who a letter given a time goes to, as stored on it (rule 21): past members too or not, and the typed addresses, which
+ * only an LCA admin or the President seat's holder is given (rule 22); anyone else gets null and the count alone.
+ */
+export const newsletterStoredChoiceSchema = z.strictObject({
+  alsoEnded: z.boolean(),
+  extraEmails: z.array(z.string()).nullable(),
+  extraCount: z.number().int().min(0),
+})
+
+/**
+ * Sending later, in GET .../issue while MAIL_LATER_ON is set and a letter is open: where it stands, read from its row at
+ * the request (rule 19): 'scheduled', 'not_sent_yet' from 15 minutes past its time, and 'draft' for a letter with no time
+ * or more than 6 hours past it, whether or not the worker has run; its time, or null for a draft; why a letter given a
+ * time was not sent, or null; who it goes to, when that is stored, or null; and the facts the Send's question warns with
+ * (rule 16): the words are the same as the last newsletter that reached anyone, the words are still the ones the letter
+ * was given (its own Start's, a built-in starter untouched, or none), which the worker would hold as unchanged (rules 13
+ * to 15), and another newsletter reached people in the last 12 hours; and the time of that last newsletter, as the table keeps its times (the time asked for when
+ * the schedule sent it, else when it was made), from which the page offers the next date, or null when none has gone.
+ */
+export const newsletterLaterSchema = z.strictObject({
+  status: z.enum(['draft', 'scheduled', 'not_sent_yet']),
+  schedule: newsletterScheduleSchema.nullable(),
+  heldReason: z.string().nullable(),
+  choice: newsletterStoredChoiceSchema.nullable(),
+  sameAsLastSent: z.boolean(),
+  sameAsStarted: z.boolean(),
+  sentInLast12Hours: z.boolean(),
+  lastSentAt: storedTimestampSchema.nullable(),
+})
+
+/**
  * GET /api/admin/mail/newsletter/issue, and POST .../issue/start's 201: the open letter, or null when there is none;
  * its state in a word, 'draft' for an open letter and 'none' without one; and the name of the person who wrote to it
- * last and when, the name read from their account at each read, null once that account is gone.
+ * last and when, the name read from their account at each read, null once that account is gone. While MAIL_LATER_ON is
+ * set and a letter is open, GET adds `later`.
  */
 export const newsletterIssueResponseSchema = z.strictObject({
   issue: newsletterLetterSchema.nullable(),
   state: z.enum(['none', 'draft']),
   lastSavedBy: z.string().nullable(),
   lastSavedAt: storedTimestampSchema.nullable(),
+  later: newsletterLaterSchema.optional(),
 })
 
 /**
@@ -133,11 +183,14 @@ export const newsletterIssueSavedResponseSchema = z.strictObject({
  * PUT /api/admin/mail/newsletter/issue's 409, a save that wrote nothing, and POST .../issue/start's, a start that wrote
  * nothing: why, 'changed' when someone wrote to the letter after the page read it (two first saves at once among them),
  * 'sent' or 'set_aside' when it was sent or a new letter took its place meanwhile; who did it, by name, null once their
- * account is gone; and when. The words the page sent stay on the page; nothing of them is in the answer.
+ * account is gone; and when. The words the page sent stay on the page; nothing of them is in the answer. Since sending
+ * later: 'scheduled' (a start while the letter holds a time: who gave it, and when), 'sending' (a start or a time while a
+ * newsletter is sending: who sent it, and when) and 'closed' (a save once a scheduled letter has closed for changes: who
+ * scheduled it, and when).
  */
 export const newsletterIssueRefusedSchema = z.strictObject({
   error: z.string(),
-  reason: z.enum(['changed', 'sent', 'set_aside']),
+  reason: z.enum(['changed', 'sent', 'set_aside', 'scheduled', 'sending', 'closed']),
   changedBy: z.string().nullable(),
   changedAt: storedTimestampSchema,
 })
@@ -294,6 +347,80 @@ export const newsletterTestLetterResponseSchema = z.strictObject({
   to: z.string(),
 })
 
+/** The words for a letter to send that is not one the server can name. */
+const SEND_LETTER_WORDS = 'Name the letter to send.'
+
+/** The words for each of the widened send's fields when it is of the wrong kind. */
+const SEND_ENDED_WORDS = 'Say yes or no to members whose membership has ended.'
+const SEND_EXTRAS_WORDS = 'Give the extra addresses as a list.'
+const SEND_COUNT_WORDS = 'Say yes or no to counting only.'
+const SEND_KEEP_WORDS = 'Say yes or no to keeping the extra addresses.'
+
+/**
+ * POST /api/admin/mail/newsletter/issue/send, the real Send from the newsletter's own page, taken only while
+ * MAIL_PAGE_SEND_ON is set: the stored letter by its id and the version the page holds, and nothing typed. The words
+ * sent are the stored letter's at that version; a `subject`, `bodyHtml` or `to` beside the two passes through and is
+ * never read. Its 201 is the newsletter send's own (newsletterResponseSchema in ./mail); its 409 for a letter changed,
+ * sent or set aside since that version is the save's (newsletterIssueRefusedSchema); the rest are the shared error
+ * bodies, each in words.
+ *
+ * Since decision 85 one send may be widened: `alsoEnded` adds the past members (decision 85 took a membership that
+ * has ended; since decision 86 also an account that never had a membership here; the field's name is kept), and
+ * `extraEmails` adds addresses typed or pasted in, checked as Group email checks its own (at most 200, each an
+ * address). With `countOnly` the handler writes nothing and answers newsletterSendCountResponseSchema: how many the
+ * send would reach for that choice, counted by the code the send uses. Left out, false or empty, the send is the list's
+ * alone, as before.
+ *
+ * Sending later (K's decision 91): `keepStoredExtras`, on a draft, sends to the typed addresses kept with the letter's
+ * choice, which the server reads from the letter and never from the body, so the media manager, who sees how many and
+ * not which, may send to them. Sent together with `extraEmails` it is refused (400).
+ */
+export const newsletterSendRequestSchema = z.looseObject({
+  issueId: z.string({ error: SEND_LETTER_WORDS }).min(1, SEND_LETTER_WORDS).max(REQUEST_ID_MAX, SEND_LETTER_WORDS),
+  version: z.number({ error: VERSION_WORDS }).int(VERSION_WORDS).min(1, VERSION_WORDS),
+  alsoEnded: z.boolean({ error: SEND_ENDED_WORDS }).optional(),
+  extraEmails: z.array(z.string({ error: SEND_EXTRAS_WORDS }), { error: SEND_EXTRAS_WORDS }).optional(),
+  countOnly: z.boolean({ error: SEND_COUNT_WORDS }).optional(),
+  keepStoredExtras: z.boolean({ error: SEND_KEEP_WORDS }).optional(),
+})
+
+/** The words for a schedule's day and time when they are not text. */
+const SCHEDULE_DAY_WORDS = 'Pick a day.'
+const SCHEDULE_TIME_WORDS = 'Pick a time.'
+
+/**
+ * POST /api/admin/mail/newsletter/issue/schedule, taken only while MAIL_LATER_ON is set: the open letter by its id and
+ * the version the page read, a Central day "YYYY-MM-DD" and time "HH:MM" on the 24-hour clock (refused in words by the
+ * server when they are not in that form, name no such day or hour, or have passed), and who it goes to: `alsoEnded` and
+ * `extraEmails` as the Send takes them. Left out, each keeps what the letter has stored; `extraEmails` only from an LCA
+ * admin or the President seat's holder.
+ */
+export const newsletterScheduleRequestSchema = z.looseObject({
+  issueId: z.string({ error: SEND_LETTER_WORDS }).min(1, SEND_LETTER_WORDS).max(REQUEST_ID_MAX, SEND_LETTER_WORDS),
+  version: z.number({ error: VERSION_WORDS }).int(VERSION_WORDS).min(1, VERSION_WORDS),
+  day: z.string({ error: SCHEDULE_DAY_WORDS }).max(20, SCHEDULE_DAY_WORDS),
+  time: z.string({ error: SCHEDULE_TIME_WORDS }).max(20, SCHEDULE_TIME_WORDS),
+  alsoEnded: z.boolean({ error: SEND_ENDED_WORDS }).optional(),
+  extraEmails: z.array(z.string({ error: SEND_EXTRAS_WORDS }), { error: SEND_EXTRAS_WORDS }).optional(),
+})
+
+/** DELETE /api/admin/mail/newsletter/issue/schedule, "Do not send it": the letter by its id and the version the page read. */
+export const newsletterUnscheduleRequestSchema = z.looseObject({
+  issueId: z.string({ error: SEND_LETTER_WORDS }).min(1, SEND_LETTER_WORDS).max(REQUEST_ID_MAX, SEND_LETTER_WORDS),
+  version: z.number({ error: VERSION_WORDS }).int(VERSION_WORDS).min(1, VERSION_WORDS),
+})
+
+/** The 200 of a time given or taken away: the letter's new version and its time, null once "Do not send it" took it. */
+export const newsletterScheduleResponseSchema = z.strictObject({
+  version: versionSchema,
+  schedule: newsletterScheduleSchema.nullable(),
+})
+
+/** The count-only answer of the Send: how many would get the newsletter for the choice asked about. */
+export const newsletterSendCountResponseSchema = z.strictObject({
+  willGet: z.number().int().min(0),
+})
+
 export type NewsletterLetter = z.infer<typeof newsletterLetterSchema>
 export type NewsletterIssueResponse = z.infer<typeof newsletterIssueResponseSchema>
 export type NewsletterIssueSaveRequest = z.infer<typeof newsletterIssueSaveRequestSchema>
@@ -312,3 +439,11 @@ export type NewsletterTemplateSavedResponse = z.infer<typeof newsletterTemplateS
 export type NewsletterTemplateRemovedResponse = z.infer<typeof newsletterTemplateRemovedResponseSchema>
 export type NewsletterTemplateChanged = z.infer<typeof newsletterTemplateChangedSchema>
 export type NewsletterTestLetterResponse = z.infer<typeof newsletterTestLetterResponseSchema>
+export type NewsletterSendRequest = z.infer<typeof newsletterSendRequestSchema>
+export type NewsletterSendCountResponse = z.infer<typeof newsletterSendCountResponseSchema>
+export type NewsletterSchedule = z.infer<typeof newsletterScheduleSchema>
+export type NewsletterStoredChoice = z.infer<typeof newsletterStoredChoiceSchema>
+export type NewsletterLater = z.infer<typeof newsletterLaterSchema>
+export type NewsletterScheduleRequest = z.infer<typeof newsletterScheduleRequestSchema>
+export type NewsletterUnscheduleRequest = z.infer<typeof newsletterUnscheduleRequestSchema>
+export type NewsletterScheduleResponse = z.infer<typeof newsletterScheduleResponseSchema>

@@ -23,12 +23,12 @@
 //   header, and ApiError for a failed or unreadable answer
 // - a bundle of the barrel has no circular-import warning and no zod
 //   (npm run check:bundle proves the same on the whole site build)
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import ts from 'typescript'
 import { build } from 'vite'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { findZod } from '../../scripts/check-bundle'
 
 const session = vi.hoisted(() => ({ token: null as string | null }))
@@ -351,7 +351,7 @@ describe('calls through the barrel send what they sent before', () => {
     expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/clubs/*/rep-requests', '/api/admin/clubs/*/rep-requests/*']))
     expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests')).sort()).toEqual([
       '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
-      '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
+      '/api/admin/mail/newsletter/issue/schedule', '/api/admin/mail/newsletter/issue/send', '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
       '/api/admin/tournaments/*/approval', '/api/clubs/*/page', '/api/clubs/confirm/*', '/api/mail/preferences/*', '/api/mail/unsubscribe/*', '/api/me/media-manager', '/api/me/payout-request', '/api/me/tournament-creation', '/api/workspace/region',
     ])
     session.token = 'tok-5'
@@ -460,8 +460,15 @@ describe('calls through the barrel send what they sent before', () => {
 })
 
 describe('a bundle of the barrel', () => {
+  /** Every folder the case makes under the system's temporary folder, removed when it is done. */
+  const TEMP_FOLDERS: string[] = []
+  afterAll(() => {
+    for (const dir of TEMP_FOLDERS.splice(0)) rmSync(dir, { recursive: true, force: true })
+  }, 60_000)
+
   it('has no circular-import warning, no zod, and carries the calls of all eight areas', async () => {
     const work = mkdtempSync(join(tmpdir(), 'api-bundle-'))
+    TEMP_FOLDERS.push(work)
     const src = join(work, 'src')
     const out = join(work, 'assets')
     mkdirSync(src, { recursive: true })

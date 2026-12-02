@@ -2,11 +2,13 @@
 import { createClient } from '@supabase/supabase-js'
 import type { User } from '@supabase/supabase-js'
 
-import { LIST_MAILERS_ONLY, PRESIDENT_NEEDS_SECOND_FACTOR } from '../../domain/mail/senders'
+import { LIST_MAILERS_ONLY, MEDIA_MANAGER_NEEDS_SECOND_FACTOR, PRESIDENT_NEEDS_SECOND_FACTOR } from '../../domain/mail/senders'
 import type { Env, MemberRow } from '../types'
 import { holdsMediaManagerSeat } from './admin/mediaManager'
 import { getMemberById, upsertMemberFromAuth } from './admin/members'
+import { OBSERVER_ROLES } from './admin/observerRoles'
 import { holdsPresidentSeat } from './admin/presidentSeat'
+import { listMailerStanding } from './mail/listMailers'
 import { MAIL_LISTS_ON } from './mail/switches'
 import { errorResponse, jsonResponse } from './response'
 import { isMemberRole, type MemberRole } from './admin/permissions'
@@ -197,12 +199,16 @@ export function hasSecondFactor(request: Request): boolean {
 // Group email and the newsletter are not an observer's (the owner's
 // decision 79): requireMailer and requireListMailer admit an LCA admin, the
 // holder of the President seat whatever their role, and, on the newsletter
-// alone, the holder of the Media manager seat. No second factor is required
-// of an observer for the tools above: they cannot change roles, delete
-// accounts or send to the member lists.
+// alone, the holder of the Media manager seat. Only an LCA admin is asked for
+// a second factor there (the owner's decision 82); the president and the
+// media manager are asked only while PRESIDENT_NEEDS_SECOND_FACTOR or
+// MEDIA_MANAGER_NEEDS_SECOND_FACTOR (domain/mail/senders.ts) is set, and both
+// ship unset. No second factor is required of an observer for the tools
+// above: they cannot change roles, delete accounts or send to the member
+// lists.
 
-/** Roles with the admin panel in view-only mode. */
-export const OBSERVER_ROLES: MemberRole[] = ['lca_observer', 'lca_officer']
+/** Roles with the admin panel in view-only mode, written once in ./admin/observerRoles. */
+export { OBSERVER_ROLES }
 
 export function isObserver(member: { role: string }): boolean {
   return OBSERVER_ROLES.includes(member.role as MemberRole)
@@ -217,10 +223,11 @@ export function canUseMailing(member: { role: string }): boolean {
  * Group email's five campaign endpoints: an LCA admin with a second factor,
  * by requireAdmin as before (the session verified twice, no seat read), and
  * the holder of the President seat, whatever their role, read at each
- * request, with a second factor while PRESIDENT_NEEDS_SECOND_FACTOR is set.
- * An observer or officer without the seat gets LIST_MAILERS_ONLY; anyone
- * else 'Forbidden'. The Media manager seat counts only on the newsletter's
- * own endpoints, under requireListMailer.
+ * request, with a second factor while PRESIDENT_NEEDS_SECOND_FACTOR is set,
+ * which ships unset (the owner's decision 82). An observer or officer
+ * without the seat gets LIST_MAILERS_ONLY; anyone else 'Forbidden'. The
+ * Media manager seat counts only on the newsletter's own endpoints, under
+ * requireListMailer.
  */
 export async function requireMailer(
   request: Request,
@@ -241,20 +248,28 @@ export async function requireMailer(
  * of the President seat whatever their role (read at each request, with a
  * second factor while PRESIDENT_NEEDS_SECOND_FACTOR is set), and, while
  * MAIL_LISTS_ON is set, the media manager (WS16 step 6, sendsAsMediaManager
- * below), whatever their role, signed in with a second factor.
+ * below), whatever their role, with a second factor while
+ * MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set. Both constants ship unset (the
+ * owner's decision 82), so only an LCA admin is asked for one.
  *
  * With MAIL_LISTS_ON unset every answer is requireMailer's own and the
  * Media manager seat is not read: 401 signed out, the admin's and the
  * president's answers as there, LIST_MAILERS_ONLY for an observer or
  * officer without the President seat, and 'Forbidden' for anyone else. With
- * it set, the media manager without a second factor gets the 403 with
- * mfaRequired that requireAdmin gives, in words of its own, and anyone else
- * gets LIST_MAILERS_ONLY. An admin reads no seat; anyone else reads the
+ * it set, the media manager is admitted, except that while
+ * MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set and the session has no second
+ * factor they get the 403 with mfaRequired that requireAdmin gives, in words
+ * of its own; anyone else gets LIST_MAILERS_ONLY. Both constants are read
+ * here, at each call. An admin reads no seat; anyone else reads the
  * President seat first, in one statement. requireMailer, the guard of
  * today's five campaign endpoints, never counts the Media manager seat, so
  * the media manager reaches only WS16's own endpoints and never today's
  * typed-in addresses or hand-picked members; the newsletter's test goes to
  * their own account's address alone.
+ *
+ * Who may send is one function, listMailerStanding in ./mail/listMailers,
+ * which the scheduled-jobs worker asks too (ws16-sending-next.md, rule 20);
+ * this guard adds the session and the second factor.
  */
 export async function requireListMailer(
   request: Request,
@@ -262,23 +277,27 @@ export async function requireListMailer(
 ): Promise<AuthedMember | Response> {
   const authed = await requireAuthedMember(request, env)
   if (isResponse(authed)) return authed
-  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
-  if (await holdsPresidentSeat(env.DB, authed.member.id)) return presidentAdmitted(request, authed)
-  if (!MAIL_LISTS_ON) {
-    if (isObserver(authed.member)) return errorResponse(LIST_MAILERS_ONLY, 403)
-    return errorResponse('Forbidden', 403)
+  // The rule itself is listMailerStanding's (./mail/listMailers), which the scheduled-jobs worker asks too; the second
+  // factor is the guard's own, since only a session carries one.
+  switch (await listMailerStanding(env.DB, authed.member, MAIL_LISTS_ON)) {
+    case 'lca_admin':
+      return secondFactorMissing(request) ?? authed
+    case 'president':
+      return presidentAdmitted(request, authed)
+    case 'media_manager':
+      if (!MEDIA_MANAGER_NEEDS_SECOND_FACTOR || hasSecondFactor(request)) return authed
+      return jsonResponse({ error: MEDIA_MANAGER_SECOND_FACTOR, mfaRequired: true }, 403)
+    case 'list_mailers_only':
+      return errorResponse(LIST_MAILERS_ONLY, 403)
+    case 'forbidden':
+      return errorResponse('Forbidden', 403)
   }
-  if (await sendsAsMediaManager(env.DB, authed.member)) {
-    if (hasSecondFactor(request)) return authed
-    return jsonResponse({ error: MEDIA_MANAGER_SECOND_FACTOR, mfaRequired: true }, 403)
-  }
-  return errorResponse(LIST_MAILERS_ONLY, 403)
 }
 
 /** The 403 for anyone the two mail guards refuse but the second factor's, set in domain/mail/senders.ts. */
 export { LIST_MAILERS_ONLY }
 
-/** The 403 the media manager gets, with mfaRequired, when the session carries no second factor. */
+/** The 403 the media manager or the president gets, with mfaRequired, when their constant is set and the session carries no second factor; with both unset, as they ship, nobody gets it. */
 export const MEDIA_MANAGER_SECOND_FACTOR = 'Two-factor sign-in is required to send group email. Set it up in your account security settings.'
 
 /**
@@ -303,7 +322,8 @@ function presidentAdmitted(request: Request, authed: AuthedMember): AuthedMember
  * as the media manager while they hold it. An LCA admin sends as themselves,
  * so the rule answers no for them before the seat is read; requireListMailer
  * answers the president before it asks. The second factor is not read here:
- * the guard asks for it, and GET /api/me/media-manager answers it apart.
+ * the guard asks for it while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set, and
+ * GET /api/me/media-manager answers it apart.
  */
 export async function sendsAsMediaManager(db: D1Database, member: { id: string; role: string }): Promise<boolean> {
   if (member.role === 'lca_admin') return false
