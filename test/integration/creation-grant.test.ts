@@ -211,7 +211,8 @@ describe('creationGrant and creationPerson on the migrated database, CREATION_RO
     ['an LCA admin whose account names a club, set: no club beside the grant', 'lca_admin', true, false, true, 'admin', false],
     ['an LCA observer who holds the seat, set: the president', 'lca_observer', false, true, true, 'president', false],
     ['an LCA observer who holds the seat, unset: no grant, as today', 'lca_observer', false, true, false, 'none', false],
-    ['an LCA observer with no seat, set', 'lca_observer', false, false, true, 'none', false],
+    ['an LCA observer with no seat, set: a standing director (decision 18)', 'lca_observer', false, false, true, 'standing_director', false],
+    ['an LCA observer with no seat, unset: no grant, as today', 'lca_observer', false, false, false, 'none', false],
     ['an LCA officer who holds the seat, set: the president', 'lca_officer', false, true, true, 'president', false],
     ['an LCA officer with no seat, set: no other officer creates', 'lca_officer', false, false, true, 'none', false],
     ['an auditor, set', 'lca_auditor', false, false, true, 'none', false],
@@ -247,11 +248,18 @@ describe('creationGrant and creationPerson on the migrated database, CREATION_RO
     await env.DB.prepare("UPDATE members SET role = 'member' WHERE id = ?").bind(standing).run()
     expect(await creationGrant(env.DB, await memberRow(standing), true)).toBe('none')
 
-    const president = await seedMember({ role: 'lca_observer' })
+    const president = await seedMember({ role: 'lca_officer' })
     const term = await assign(president)
     expect(await creationGrant(env.DB, await memberRow(president), true)).toBe('president')
     await endTerm(term)
     expect(await creationGrant(env.DB, await memberRow(president), true)).toBe('none')
+
+    // An Observer whose term ends keeps the standing director's grant (decision 18).
+    const observer = await seedMember({ role: 'lca_observer' })
+    const observerTerm = await assign(observer)
+    expect(await creationGrant(env.DB, await memberRow(observer), true)).toBe('president')
+    await endTerm(observerTerm)
+    expect(await creationGrant(env.DB, await memberRow(observer), true)).toBe('standing_director')
 
     const club = await seedClub()
     const rep = await seedMember({ role: 'club_rep', clubId: club })
@@ -295,7 +303,7 @@ describe('creatorGrant: the grant an event\'s creator holds now', () => {
     await env.DB.prepare("UPDATE members SET role = 'member' WHERE id = ?").bind(standing).run()
     expect(await creatorGrant(env.DB, event, true)).toBe('none')
 
-    const president = await seedMember({ role: 'lca_observer' })
+    const president = await seedMember({ role: 'lca_officer' })
     const term = await assign(president)
     const own = await seedTournament({ isVisible: false })
     await setCreator(own, president)

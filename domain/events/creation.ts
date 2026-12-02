@@ -15,8 +15,9 @@ import type { TierFees } from './sections'
 /**
  * What a person creates with. The president is the member with a current
  * assignment to the President seat, whatever their role (the seat is the
- * grant); a standing director holds today's tournament_director role; a club
- * rep holds club_rep with a club. The president and the standing director
+ * grant); a standing director holds today's tournament_director role, or
+ * the lca_observer role, which creates as one (decision 18); a club rep holds
+ * club_rep with a club. The president and the standing director
  * count only once CREATION_ROLES_ON is set, and read as none until then. A
  * regional representative holds an active regional seat and no stronger
  * grant, and counts only once REGION_EVENTS_ON is set; the rules read the
