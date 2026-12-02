@@ -1,6 +1,6 @@
 // test/integration/media-manager-officer.test.ts
 //
-// Checkpoint M's review, K's decision 52 of Thursday, November 12, 2026: an
+// Checkpoint M's review, decision 52 of Thursday, November 12, 2026: an
 // LCA officer who holds the Media manager seat may send the newsletter, the
 // seat being what counts whatever the person's role, through the real
 // handlers, the real guard (requireListMailer and sendsAsMediaManager in

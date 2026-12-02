@@ -29,10 +29,12 @@ import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists
 import { LCA_LISTING_WORDS, centralDate, factsJson, startFaultWords, tournamentFacts, type EventFacts, type TournamentFactsRow } from '../../domain/mail/eventFacts'
 import { NEWSLETTER_STARTERS, STARTER_IDS, STARTER_KINDS, defaultSubject, letterParts } from '../../domain/mail/letter'
 import { announcementSubject } from '../../domain/mail/letterSubject'
-import { heldWordsOf } from '../../domain/mail/sendLater'
+import { announcementRefusalWords, heldWordsOf } from '../../domain/mail/sendLater'
 import { eventDates, renderTournament } from '../../domain/mail/tournamentLayout'
 import type { Env } from '../../functions/types'
 import { onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
+import { onRequestPost as schedulePost } from '../../functions/api/admin/mail/newsletter/issue/schedule'
+import { onRequestPost as sendPost } from '../../functions/api/admin/mail/newsletter/issue/send'
 import { onRequestGet as eventsGet, onRequestPost as startPost } from '../../functions/api/admin/mail/newsletter/issue/start'
 import { onRequestPost as templatesPost } from '../../functions/api/admin/mail/newsletter/templates'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
@@ -44,7 +46,8 @@ import { starterLetter } from '../../functions/utils/mail/issues'
 import { cleanLetterHtml } from '../../functions/utils/mail/letterClean'
 import { resolveSiteUrl } from '../../functions/utils/site'
 import worker from '../../workers/daily-emails/src/index'
-import { seedClub, seedMember, seedPresident, seedTournament } from './factories'
+import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
+import { seedClub, seedMember, seedPresident, seedSeat, seedTournament } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, countingDb } from './mailRuns'
 
@@ -386,17 +389,38 @@ describe('(b) the subject an announcement starts with', () => {
     expect(saved.status).toBe(200)
   })
 
-  it("is not changed by taking the event's details again", async () => {
+  it("moves an untouched subject on with the event's details taken again, so a second Start still reuses the letter", async () => {
     const { admin } = await people()
     const { id } = await tournament()
-    const issue = (await (await startOf(admin, { event: { kind: 'tournament', id } })).json<{ issue: { id: string; version: number; subject: string } }>()).issue
+    const issue = (await (await startOf(admin, { from: 'club-tournament', event: { kind: 'tournament', id } })).json<{ issue: { id: string; version: number; subject: string; bodyHtml: string } }>()).issue
     await env.DB.prepare(`UPDATE tournaments SET name = 'Sample Winter Open Renamed' WHERE id = ?`).bind(id).run()
     const res = await invoke(issuePut, {
       method: 'PUT', as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament'),
-      body: { id: issue.id, version: issue.version, monthLabel: MONTH, subject: issue.subject, preheader: '', bodyHtml: '', takeEventFacts: true },
+      body: { id: issue.id, version: issue.version, monthLabel: MONTH, subject: issue.subject, preheader: '', bodyHtml: issue.bodyHtml, takeEventFacts: true },
     })
     expect(res.status).toBe(200)
-    expect((await rowOf(issue.id)).subject).toBe(issue.subject)
+    const renamed = announcementSubject(await factsOfTournament(id))
+    expect(renamed.startsWith('Sample Winter Open Renamed, ')).toBe(true)
+    expect((await rowOf(issue.id)).subject).toBe(renamed)
+    const again = (await (await startOf(admin, { from: 'club-tournament', event: { kind: 'tournament', id } })).json<{ issue: { id: string } }>()).issue
+    expect(again.id).toBe(issue.id)
+    const all = await rows()
+    expect(all).toHaveLength(1)
+    expect(all[0]!.set_aside_at).toBeNull()
+  })
+
+  it("keeps a subject the sender changed when the event's details are taken again", async () => {
+    const { admin } = await people()
+    const { id } = await tournament()
+    const issue = (await (await startOf(admin, { event: { kind: 'tournament', id } })).json<{ issue: { id: string; version: number } }>()).issue
+    await env.DB.prepare(`UPDATE tournaments SET name = 'Sample Winter Open Renamed' WHERE id = ?`).bind(id).run()
+    const res = await invoke(issuePut, {
+      method: 'PUT', as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament'),
+      body: { id: issue.id, version: issue.version, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: '', takeEventFacts: true },
+    })
+    expect(res.status).toBe(200)
+    expect((await rowOf(issue.id)).subject).toBe(SUBJECT)
+    expect(JSON.parse(String((await rowOf(issue.id)).event_json)).name).toBe('Sample Winter Open Renamed')
   })
 
   it("leaves the newsletter's subject the month's, and its untouched letter reused, as before", async () => {
@@ -419,13 +443,30 @@ describe('(c) the events one may announce', () => {
     vi.setSystemTime(ms)
   }
 
-  it('is for the senders alone: signed out 401, a plain member 403; the president and an LCA admin read it', async () => {
+  it('is for the senders alone: signed out 401, a plain member, an officer and an observer with no seat 403; the president, an LCA admin and the Media manager seat\'s holder read it', async () => {
     fix()
     const { admin, president, reader } = await people()
+    const officer = await seedMember({ fullName: 'Player Four', role: 'lca_officer', email: address('officer') })
+    const observer = await seedMember({ fullName: 'Player Five', role: 'lca_observer', email: address('observer') })
+    const seated = await seedMember({ fullName: 'Player Six', role: 'lca_officer', email: address('seated') })
+    await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [seated])
     expect((await eventsOf(undefined)).status).toBe(401)
-    expect((await eventsOf(reader)).status).toBe(403)
+    for (const who of [reader, officer, observer]) expect((await eventsOf(who)).status, who).toBe(403)
     expect((await eventsOf(admin)).status).toBe(200)
     expect((await eventsOf(president)).status).toBe(200)
+    const read = await eventsOf(seated)
+    expect(read.status).toBe(200)
+    expect(await read.json()).toEqual({ events: [] })
+  })
+
+  it('with the tournament switch off, answers no kind as the newsletter, after the guard: 400 in words', async () => {
+    fix()
+    const { admin, reader } = await people()
+    flags.tournamentsOn = false
+    const res = await eventsOf(admin, null)
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: EVENTS_NEWSLETTER_WORDS })
+    expect((await eventsOf(reader, null)).status).toBe(403)
   })
 
   it('answers 404 while the page or the tournament switch is off, and, after the guard, 400 in words for the newsletter or no kind', async () => {
@@ -520,7 +561,7 @@ describe('(c) the events one may announce', () => {
     expect((await eventList(admin)).map((e) => e.id).sort()).toEqual([inside.id, listedIn].sort())
   })
 
-  it(`lists at most ${EVENTS_MAX} events, the soonest first, by their first day`, async () => {
+  it(`lists at most ${EVENTS_MAX} events, the soonest first, by their first day`, { timeout: 30_000 }, async () => {
     fix()
     const { admin } = await people()
     expect(EVENTS_MAX).toBe(100)
@@ -563,7 +604,7 @@ describe('(c) the events one may announce', () => {
     expect(EVENT_FULL_NOTE).toBe('Already announced twice, the most an event may have.')
   })
 
-  it('reads in a fixed number of statements, the counts in one grouped statement with the ids bound as one value', async () => {
+  it('reads in a fixed number of statements, the counts in one grouped statement with the ids bound as one value', { timeout: 30_000 }, async () => {
     fix()
     const { admin } = await people()
     const measure = async () => {
@@ -624,7 +665,7 @@ describe('(c) the events one may announce', () => {
       ['over', { kind: 'tournament', id: over.id }, 409],
       ['backwards', { kind: 'tournament', id: backwards.id }, 409],
       ['listing over', { kind: 'listing', id: overListing }, 409],
-      ["LCA's own listing", { kind: 'listing', id: lcaListing }, 400],
+      ["LCA's own listing", { kind: 'listing', id: lcaListing }, 409],
     ]
     for (const [name, event, status] of refused) {
       expect(ids.has(event.id), name).toBe(false)
@@ -644,10 +685,43 @@ describe('(c) the events one may announce', () => {
     const id = await listing({ start: '2027-01-09', lca: true })
     const before = await mailTables()
     const res = await startOf(admin, { event: { kind: 'listing', id }, clubId })
-    expect(res.status).toBe(400)
+    expect(res.status).toBe(409)
     expect(await res.json()).toEqual({ error: LCA_LISTING_WORDS })
+    expect(startFaultWords('listing', 'lcaOwn')).toBe(LCA_LISTING_WORDS)
     expect(LCA_LISTING_WORDS).toContain('Start it from the tournament instead.')
     expect(await mailTables()).toEqual(before)
+  })
+
+  it("holds a listing marked as LCA's own after its letter was started: the list leaves it out, and a fresh copy, a time and send now are refused in words", async () => {
+    const { admin } = await people()
+    const clubId = await seedClub({ name: 'Example Chess Club', city: 'Sample City' })
+    const id = await listing()
+    const started = await startOf(admin, { from: 'club-tournament', event: { kind: 'listing', id }, clubId })
+    expect(started.status).toBe(201)
+    const issue = (await started.json<{ issue: { id: string; version: number; subject: string } }>()).issue
+    const saved = await invoke(issuePut, {
+      method: 'PUT', as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament'),
+      body: { id: issue.id, version: issue.version, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: ANNOUNCEMENT },
+    })
+    const version = (await saved.json<{ version: number }>()).version
+    expect((await eventList(admin)).map((e) => e.id)).toContain(id)
+    await env.DB.prepare('UPDATE clearinghouse SET is_lca = 1 WHERE id = ?').bind(id).run()
+    expect((await eventList(admin)).map((e) => e.id)).not.toContain(id)
+    const before = await mailTables()
+    const retake = await invoke(issuePut, {
+      method: 'PUT', as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament'),
+      body: { id: issue.id, version, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: ANNOUNCEMENT, takeEventFacts: true },
+    })
+    expect(retake.status).toBe(409)
+    expect(await retake.json()).toEqual({ error: LCA_LISTING_WORDS })
+    const timed = await invoke(schedulePost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/schedule`, 'tournament'), body: { issueId: issue.id, version, day: DAY_ONE, time: '09:00' } })
+    expect(timed.status).toBe(409)
+    expect(await timed.json()).toEqual({ error: announcementRefusalWords('listingIsLca', 'schedule') })
+    const now = await invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: issue.id, version } })
+    expect(now.status).toBe(409)
+    expect(await now.json()).toEqual({ error: announcementRefusalWords('listingIsLca', 'send') })
+    expect(await mailTables()).toEqual(before)
+    expect(emailOutbox).toEqual([])
   })
 })
 

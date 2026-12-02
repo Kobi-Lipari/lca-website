@@ -24,7 +24,7 @@
 // set before every case, with the module's other constants set beside them.
 // Every name and word here is made up.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts, errorBodySchema, fieldErrorBodySchema, newsletterIssueRefusedSchema, newsletterTemplateChangedSchema } from '../../../domain/contracts'
 import { NEWSLETTER_LIST_ID } from '../../../domain/mail/lists'
 import { SEND_CHANGED } from '../../../domain/mail/newsletterWords'
@@ -217,9 +217,17 @@ describe('POST /api/admin/mail/newsletter/issue/start', () => {
 })
 
 describe('GET /api/admin/mail/newsletter/issue/start?kind=tournament', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('answers the events one may announce to its contract, and the newsletter with the error body', async () => {
+    // The clock is fixed, so the events stay inside the read's 180 days whatever day the suite runs: noon in Central on
+    // Monday, January 4, 2027.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.UTC(2027, 0, 4, 18, 0))
     const admin = await seedAdmin()
-    const year = new Date().getUTCFullYear() + 1
+    const year = 2027
     const clubId = await seedClub({ name: 'Example Chess Club', city: 'Sample City' })
     const id = await seedTournament({ name: 'Sample Winter Open', date: `${year}-01-09`, clubId })
     await env.DB.prepare(`UPDATE tournaments SET location = 'Sample City' WHERE id = ?`).bind(id).run()

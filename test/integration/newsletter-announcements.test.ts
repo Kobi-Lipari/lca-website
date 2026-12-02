@@ -689,11 +689,13 @@ describe('(e) the lasting causes of an announcement', () => {
       const bare = await invoke(issuePut, { method: 'PUT', as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament'), body: { id: null, version: 0, monthLabel: MONTH, subject: SUBJECT, preheader: '', bodyHtml: ANNOUNCEMENT } })
       return bare.json<{ id: string; version: number }>()
     }
-    if (cause === 'noClub' || cause === 'listingGone') {
+    if (cause === 'noClub' || cause === 'listingGone' || cause === 'listingIsLca') {
       const clubId = await seedClub({ name: 'Example Chess Club' })
       const listed = await listing()
       const letter = await written(admin, { kind: 'listing', id: listed }, clubId)
       if (cause === 'noClub') await env.DB.prepare('DELETE FROM clubs WHERE id = ?').bind(clubId).run()
+      // Change D: a listing marked as one of LCA's own events after its letter was started.
+      else if (cause === 'listingIsLca') await env.DB.prepare('UPDATE clearinghouse SET is_lca = 1 WHERE id = ?').bind(listed).run()
       else await env.DB.prepare('DELETE FROM clearinghouse WHERE id = ?').bind(listed).run()
       return letter
     }

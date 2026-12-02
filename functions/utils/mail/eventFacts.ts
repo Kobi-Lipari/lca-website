@@ -32,7 +32,6 @@ import {
   NEWSLETTER_NO_EVENT_WORDS,
   NO_EVENT_CHOSEN_WORDS,
   EVENT_UNUSABLE_WORDS,
-  LCA_LISTING_WORDS,
   centralDate,
   eventFault,
   factsDiffer,
@@ -51,14 +50,10 @@ import {
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import type { AnnouncementCause } from '../../../domain/mail/sendLater'
 
-/**
- * The event's facts as its row stands now, and why it cannot be announced; facts null only when the row is gone. Since
- * change D, `lcaOwn` is set for a partner listing that is one of LCA's own events (is_lca 1), which a Start refuses.
- */
+/** The event's facts as its row stands now, and why it cannot be announced; facts null only when the row is gone. */
 export interface LiveEvent {
   facts: EventFacts | null
   fault: EventFault | null
-  lcaOwn?: boolean
 }
 
 interface TournamentLiveRow extends TournamentFactsRow {
@@ -76,7 +71,8 @@ interface ListingLiveRow extends ListingFactsRow {
 /**
  * The event's facts read now, one query: a tournament with its own club, or a partner listing with the club `clubId`
  * names (none when it is gone). The fault, in this order: gone; then eventFault's, shared since change D with the list
- * of events to announce: waiting for LCA's approval; hidden; over on `onDay`.
+ * of events to announce: waiting for LCA's approval and hidden for a tournament, one of LCA's own events for a partner
+ * listing; over on `onDay`.
  */
 export async function liveEvent(db: D1Database, kind: EventKind, id: string, clubId: string | null, onDay: string): Promise<LiveEvent> {
   if (kind === 'tournament') {
@@ -105,7 +101,7 @@ export async function liveEvent(db: D1Database, kind: EventKind, id: string, clu
   if (!row) return { facts: null, fault: 'gone' }
   const club = row.chosen_club_id === null ? null : { id: row.chosen_club_id, name: row.chosen_club_name ?? '' }
   const facts = listingFacts(row, club)
-  return { facts, fault: eventFault(facts, null, onDay), lcaOwn: row.is_lca === 1 }
+  return { facts, fault: eventFault(facts, row, onDay) }
 }
 
 /** How many letters for the event were marked for sending: each counts once marked, whether or not every address took it. */
@@ -140,8 +136,7 @@ export interface AnnouncementAsked {
 /**
  * What a Start writes about the club and the event, or why it is refused, nothing written: the newsletter takes
  * neither (columns null); an announcement needs an event. A club event takes its own club (another is refused), one of
- * LCA's own events takes none, and a partner listing needs a club that exists and, since change D, must not be one of
- * LCA's own events (is_lca 1), which is started from its tournament. Then the event must be announceable
+ * LCA's own events takes none, and a partner listing needs a club that exists. Then the event must be announceable
  * today in Central time, and have fewer than MAX_ANNOUNCEMENTS marked letters (decision 96 (7)).
  */
 export async function announcementToStart(
@@ -163,8 +158,6 @@ export async function announcementToStart(
   }
   const live = await liveEvent(db, kind, id, asked.clubId ?? null, centralDate(nowMs))
   if (live.facts === null) return { refused: { status: 409, error: startFaultWords(kind, 'gone') } }
-  // Change D: one of LCA's own events listed among the partners' is announced from its tournament, as the list offers it.
-  if (live.lcaOwn === true) return { refused: { status: 400, error: LCA_LISTING_WORDS } }
   if (kind === 'tournament' && asked.clubId !== undefined) {
     if (live.facts.clubId === null) return { refused: { status: 400, error: LCA_EVENT_NO_CLUB_WORDS } }
     if (asked.clubId !== live.facts.clubId) return { refused: { status: 400, error: CLUB_MISMATCH_WORDS } }
@@ -224,6 +217,7 @@ export async function announcementState(db: D1Database, letter: LetterEventRow, 
   if (live.fault === 'gone') return { cause: letter.event_kind === 'listing' ? 'listingGone' : 'eventGone', factsChanged }
   if (live.fault === 'awaitingApproval') return { cause: 'eventAwaitingApproval', factsChanged }
   if (live.fault === 'hidden') return { cause: 'eventHidden', factsChanged }
+  if (live.fault === 'lcaOwn') return { cause: 'listingIsLca', factsChanged }
   if (live.fault === 'past') return { cause: 'eventPast', factsChanged }
   // Change C: a stored copy the look cannot draw holds the letter in its own words, after the event's own faults, so a
   // letter whose event is gone or over is told that first.

@@ -198,8 +198,8 @@ describe('the words', () => {
   })
 
   it("gives an announcement's own causes plain words, each a sentence that says it was not sent", () => {
-    // eventUnusable since WS16 part 3, change C: stored facts the look cannot draw.
-    expect(Object.keys(ANNOUNCEMENT_HELD_WORDS)).toEqual(['noEvent', 'eventUnusable', 'noClub', 'eventGone', 'listingGone', 'eventHidden', 'eventAwaitingApproval', 'eventPast', 'eventChanged', 'eventFull'])
+    // eventUnusable since WS16 part 3, change C: stored facts the look cannot draw; listingIsLca since change D.
+    expect(Object.keys(ANNOUNCEMENT_HELD_WORDS)).toEqual(['noEvent', 'eventUnusable', 'noClub', 'eventGone', 'listingGone', 'listingIsLca', 'eventHidden', 'eventAwaitingApproval', 'eventPast', 'eventChanged', 'eventFull'])
     for (const words of Object.values(ANNOUNCEMENT_HELD_WORDS)) {
       expect(words.startsWith('Not sent: ')).toBe(true)
       expect(words).not.toMatch(/\bwe\b|[\u2013\u2014]/i)

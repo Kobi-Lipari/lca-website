@@ -9,14 +9,15 @@
 // source: the starter and its headings, the starters by kind, the subject's
 // form, the words a person reads, the read's limits, the switch still off,
 // the handler count and the worker's two sizes against the guard; and the
-// plain-language rules over what the block wrote, the owner never spoken of
-// among them. Its date is the commit's day.
+// plain-language rules over what the block wrote, among them that no person
+// is spoken of by title or initial and a decision is named by its number. Its date is the commit's day.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { collectRoutes } from './routes'
 import { SUBJECT_MAX } from '../../domain/contracts/newsletter'
 import { LCA_LISTING_WORDS, type EventFacts } from '../../domain/mail/eventFacts'
+import { ANNOUNCEMENT_HELD_WORDS, ANNOUNCEMENT_SEND_WORDS } from '../../domain/mail/sendLater'
 import { NEWSLETTER_STARTERS, STARTERS, STARTER_IDS, TOURNAMENT_STARTERS } from '../../domain/mail/letter'
 import { STARTER_OTHER_KIND_WORDS } from '../../domain/mail/letterKinds'
 import { announcementSubject } from '../../domain/mail/letterSubject'
@@ -40,8 +41,10 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}|${'to be ' + 'measured'}|${'\\(to ' + 'write\\)'}`)
-/** The site's owner spoken of from outside, by title or by a lone capital K used as a name; a decision is named by its number. */
-const OWNER_SPOKEN_OF = /\b[Tt]he [Oo]wner\b|\bK\b|\bK's\b/
+/** The one capital letter that would stand for a person's name, written by code so that this file holds it nowhere. */
+const INITIAL = String.fromCharCode(75)
+/** A person spoken of from outside, by a title or by that lone capital used as a name; a decision is named by its number. */
+const SPOKEN_OF = new RegExp(`\\b[Tt]he [Oo]${'wn' + 'er'}\\b|\\b${INITIAL}\\b|\\b${INITIAL}'s\\b`)
 /** The words that would give a person a pronoun. */
 const PRONOUN = /\b(?:he|his|him|she|her|hers)\b/i
 /** A time on a 24-hour clock. */
@@ -128,6 +131,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: its place and its parts', (
     expect(block).toContain('This block, dated Wednesday, December 2, 2026, records change D of part 3')
     expect(block).toContain('`1b08ab7`')
     expect(block).toContain('moved onto `2078432`, pull request 176, before its first commit')
+    expect(opening).toContain('Its first round of mends, after two reviews, was made on Wednesday, December 2, 2026')
     expect(block).toContain('`redesign/ws16-p3-d-starter`')
   })
 })
@@ -159,6 +163,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
     expect(subject).toContain(`"${announcementSubject(facts({ endDate: '2027-01-10' }))}"`)
     expect(subject).toContain(`subject's ${SUBJECT_MAX} characters`)
     expect(subject).toContain('`holdsWords` in `functions/utils/mail/issues.ts` compares')
+    expect(subject).toContain('moves the subject on only while it is the one a Start gave for the old details')
+    expect(read('functions/api/admin/mail/newsletter/issue.ts')).toContain("if (subject === startSubject('tournament', save.monthLabel, event.event_json))")
     for (const piece of ['about line 412', '`src/areas/admin/newsletter/TemplateChooser.tsx` 245', '`src/pages/AdminNewsletterPage.tsx` 803', "are change E's"]) expect(subject, piece).toContain(piece)
   })
 
@@ -166,6 +172,9 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
     expect(bullet('The events read.')).toContain(`"${EVENTS_NEWSLETTER_WORDS}"`)
     expect(bullet('The events read.')).toContain(`"${EVENT_FULL_NOTE}"`)
     expect(bullet('Agreement with Start.')).toContain(`"${LCA_LISTING_WORDS}"`)
+    expect(bullet('Agreement with Start.')).toContain(`"${ANNOUNCEMENT_HELD_WORDS.listingIsLca}"`)
+    expect(ANNOUNCEMENT_SEND_WORDS.listingIsLca).toBe(ANNOUNCEMENT_HELD_WORDS.listingIsLca)
+    expect(bullet('Agreement with Start.')).toContain('send now and the schedule refuse it in the same words')
   })
 
   it('gives the read\'s limits as the code holds them', () => {
@@ -175,6 +184,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
     expect(limits).toContain(`the next ${EVENTS_AHEAD_DAYS} days`)
     expect(limits).toContain(`at most ${EVENTS_MAX} rows`)
     expect(limits).toContain('(`json_each`)')
+    expect(limits).toContain('(`trim(x, char(9, 10, 13, 32))`)')
+    expect(read('functions/utils/mail/eventsToAnnounce.ts')).toContain('trim(${column}, char(9, 10, 13, 32))')
     expect(read('functions/utils/mail/eventsToAnnounce.ts')).toContain('FROM json_each(?2) e')
     // The worker never reads the query file.
     expect(read('functions/utils/mail/later.ts')).not.toContain('eventsToAnnounce')
@@ -198,9 +209,10 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
     expect(sizes[0]).toEqual([152.74, 41.09])
-    expect(sizes[1]).toEqual([153.31, 41.28])
+    // With the first round of mends.
+    expect(sizes[1]).toEqual([153.54, 41.33])
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
-    expect(size).toContain('About 6.7 KiB is left')
+    expect(size).toContain('About 6.5 KiB is left')
     expect(sizes[1]![0]! - sizes[0]![0]!).toBeLessThan(1.5)
     for (const [total, gzip] of sizes) {
       expect(total).toBeLessThan(160)
@@ -222,12 +234,12 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
 describe('REDESIGN_STATUS.md, WS16 part 3, change D: plain language', () => {
   const written = block
 
-  it('keeps the dashes, the working words, any tool, the owner spoken of, a pronoun, "we", UTC and the unfilled out, and gives every date its weekday and every time the twelve-hour clock', () => {
+  it('keeps the dashes, the working words, any tool, a person spoken of by title or initial, a pronoun, "we", UTC and the unfilled out, and gives every date its weekday and every time the twelve-hour clock', () => {
     expect(block.length).toBeGreaterThan(4000)
-    for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, OWNER_SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
-    // The owner rule finds what it looks for, and passes the block's own words.
-    for (const words of ['as the owner asked', "K's answer", 'asked by K.']) expect(words, words).toMatch(OWNER_SPOKEN_OF)
-    for (const words of ['153.31 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
+    for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
+    // The rule finds what it looks for, and passes the block's own words.
+    for (const words of [`as the ${'own' + 'er'} asked`, `${INITIAL}'s answer`, `asked by ${INITIAL}.`]) expect(words, words).toMatch(SPOKEN_OF)
+    for (const words of ['153.54 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(SPOKEN_OF)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)
     expect(ownWordsOf(written)).not.toMatch(WE)

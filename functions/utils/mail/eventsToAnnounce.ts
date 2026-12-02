@@ -7,9 +7,11 @@
 //
 // - Each is judged by the same pure rule a Start uses (mayAnnounce in
 //   domain/mail/eventFacts.ts): its facts built by tournamentFacts or
-//   listingFacts, so its days are normalised as a Start's are; visible and
-//   approved; its last day today or later in Central time; facts the look
-//   can draw. SQL selects a coarse window, the rule filters it in code, and
+//   listingFacts, so its days are normalised as a Start's are; a tournament
+//   visible and approved, a listing not one of LCA's own; its last day today
+//   or later in Central time; facts the look can draw. The SQL's own filters
+//   (visible, not LCA's own, the days, trimmed as the facts trim) are only a
+//   coarse window. SQL selects a coarse window, the rule filters it in code, and
 //   only then is the list cut to EVENTS_MAX, so the list never offers an
 //   event a Start would refuse for its own row. Whether the list is busy is
 //   the Start's alone to say.
@@ -32,6 +34,7 @@ import {
   type EventKind,
   type EventShowing,
   type ListingFactsRow,
+  type ListingShowing,
   type TournamentFactsRow,
 } from '../../../domain/mail/eventFacts'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
@@ -75,9 +78,11 @@ function dayAfter(day: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
 
+/** A column trimmed of the spaces, tabs and line breaks the facts trim, as SQL reads it. */
+const trimmed = (column: string) => `trim(${column}, char(9, 10, 13, 32))`
 /** A row's first and last days as SQL reads them, cut to the day: the coarse window the rule then checks. */
-const firstDay = (column: string) => `substr(trim(${column}), 1, 10)`
-const lastDay = (start: string, end: string) => `substr(trim(COALESCE(NULLIF(trim(${end}), ''), ${start})), 1, 10)`
+const firstDay = (column: string) => `substr(${trimmed(column)}, 1, 10)`
+const lastDay = (start: string, end: string) => `substr(${trimmed(`COALESCE(NULLIF(${trimmed(end)}, ''), ${start})`)}, 1, 10)`
 
 /**
  * The events one may announce on the Central day of `nowMs`, soonest first, at most EVENTS_MAX, with their counts.
@@ -100,19 +105,19 @@ export async function eventsToAnnounce(db: D1Database, nowMs: number = Date.now(
       .all<TournamentFactsRow & EventShowing>(),
     db
       .prepare(
-        `SELECT h.id, h.name, h.start_date, h.end_date, h.organizer, h.city, h.state, h.venue, h.link
+        `SELECT h.id, h.name, h.start_date, h.end_date, h.organizer, h.city, h.state, h.venue, h.link, h.is_lca
            FROM clearinghouse h
           WHERE COALESCE(h.is_lca, 0) = 0 AND ${lastDay('h.start_date', 'h.end_date')} >= ?1 AND ${firstDay('h.start_date')} <= ?2
           ORDER BY ${firstDay('h.start_date')}, h.id
           LIMIT ?3`,
       )
       .bind(today, last, ROWS_READ)
-      .all<ListingFactsRow>(),
+      .all<ListingFactsRow & ListingShowing>(),
   ])
 
-  const read: Array<{ event: EventFacts; showing: EventShowing | null }> = [
+  const read: Array<{ event: EventFacts; showing: EventShowing | ListingShowing }> = [
     ...tournaments.results.map((row) => ({ event: tournamentFacts(row), showing: row })),
-    ...listings.results.map((row) => ({ event: listingFacts(row, null), showing: null })),
+    ...listings.results.map((row) => ({ event: listingFacts(row, null), showing: row })),
   ]
   const facts = read
     .filter(({ event, showing }) => mayAnnounce(event, showing, today) && event.startDate <= last)

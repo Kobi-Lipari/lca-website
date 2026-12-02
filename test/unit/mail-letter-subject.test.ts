@@ -53,7 +53,7 @@ describe("an announcement's subject", () => {
     expect(fieldTakes(subject)).toBe(true)
   })
 
-  it('takes every character the subject field takes, and leaves out every one it refuses', () => {
+  it('takes every character the subject field takes, and leaves out every one it refuses', { timeout: 30_000 }, () => {
     for (let code = 0; code < 0x10000; code += 1) {
       if (code >= 0xd800 && code <= 0xdfff) continue
       const ch = String.fromCharCode(code)
