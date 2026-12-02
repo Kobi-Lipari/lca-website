@@ -33,6 +33,19 @@
 // address alone: 400 in words for a kind not known, and 404 for
 // 'tournament' while MAIL_TOURNAMENTS_ON is unset.
 // A start sets aside, and is refused by, its own kind's letters alone.
+//
+// Since WS16 part 3, change B (decision 96), a club tournament announcement
+// is started for an event: the body's `event` ({ kind: 'tournament' or
+// 'listing', id }) and, for a partner listing, its `clubId`, checked by
+// announcementToStart (functions/utils/mail/eventFacts.ts) before anything
+// is written and refused in plain words, 400 or 409: no event; a club event
+// started with another club; one of LCA's own events started with a club;
+// a listing with no club, or a club that does not exist; an event gone,
+// hidden, waiting for LCA's approval or over; or one that already had two
+// announcements. The club and the event's facts are written on the new
+// letter in the statement that makes it. The newsletter refuses both with a
+// 400. A Start from a past announcement takes them from the body, never
+// from the letter it copies.
 import type { Env } from '../../../../../types'
 import {
   newsletterIssueStartRequestSchema,
@@ -41,6 +54,7 @@ import {
   type NewsletterIssueStartRequest,
 } from '../../../../../../domain/contracts/newsletter'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
+import { announcementToStart } from '../../../../../utils/mail/eventFacts'
 import { startIssue, startRefusalWords, type StartFrom } from '../../../../../utils/mail/issues'
 import { letterListOf, pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
 import { MAIL_PAGE_ON } from '../../../../../utils/mail/switches'
@@ -66,11 +80,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const start = await parseBody(context.request, newsletterIssueStartRequestSchema)
   if (start instanceof Response) return start
 
+  const event = await announcementToStart(context.env.DB, listId, { event: start.event, clubId: start.clubId })
+  if ('refused' in event) return errorResponse(event.refused.error, event.refused.status)
+
   const result = await startIssue(context.env.DB, {
     listId,
     from: sourceOf(start.from),
     monthLabel: start.monthLabel,
     by: authed.member.id,
+    announcement: event.columns,
   })
   if ('notFound' in result) return pageNotFound()
   if ('letterRefused' in result) return errorResponse(result.letterRefused.error, result.letterRefused.status)

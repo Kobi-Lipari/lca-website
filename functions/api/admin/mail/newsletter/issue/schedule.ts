@@ -52,8 +52,14 @@
 // POST then refuses a list with no sender written (LCA tournament email's
 // comes with change C), 409 in NO_SENDER_SCHEDULE_WORDS's words, just after the body
 // is read, with nothing written; DELETE takes a time away on any list.
+// Since WS16 part 3, change B, POST refuses a club tournament announcement
+// 409, nothing written, for the lasting causes the worker would hold it for
+// (announcementCauseOf in functions/utils/mail/eventFacts.ts), judged at the
+// time asked for in Central time, in ANNOUNCEMENT_HELD_WORDS' words with
+// "Not scheduled" for "Not sent".
 import type { Env } from '../../../../../types'
-import { centralDayTime, centralInstant, timeRefusalWords } from '../../../../../../domain/mail/sendLater'
+import { announcementRefusalWords, centralDayTime, centralInstant, timeRefusalWords } from '../../../../../../domain/mail/sendLater'
+import { announcementCauseOf } from '../../../../../utils/mail/eventFacts'
 import {
   newsletterScheduleRequestSchema,
   newsletterUnscheduleRequestSchema,
@@ -129,6 +135,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const later = await letterLater(db, listId, asked.issueId)
   if ('refused' in read) return refusedResponse(scheduleRefusal(read.refused, later?.scheduledAt, later?.scheduledByName))
   if (!later) return pageNotFound()
+
+  // Change B: a club tournament announcement's own lasting causes, judged at the time asked for in Central time, so a
+  // letter set to go after its event is over is refused; in the worker's words, nothing saved.
+  const cause = await announcementCauseOf(db, listId, asked.issueId, at.ms)
+  if (cause) return errorResponse(announcementRefusalWords(cause, 'schedule'), 409)
 
   // Rule 22: typed addresses are added, altered or emptied only by an LCA admin or the President seat's holder. K's
   // decision 91: anyone the guard lets in may give a time to a letter that holds them; the stored choice keeps who added

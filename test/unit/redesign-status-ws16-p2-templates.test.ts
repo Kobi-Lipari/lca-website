@@ -245,9 +245,10 @@ describe("REDESIGN_STATUS.md, WS16 part two: saved templates and the tutorial's 
     expect(named).not.toBeNull()
     const numbered = readdirSync(join(ROOT, 'migrations')).filter((file) => /^\d{4}_.+\.sql$/.test(file)).sort()
     expect(numbered.length).toBeGreaterThan(0)
-    // The files after the one the block names are the later changes' own: the seat listing's 0073 and sending later's 0074.
+    // The files after the one the block names are the later changes' own: the seat listing's 0073, sending later's 0074 and
+    // WS16 part 3 change B's 0076.
     const later = numbered.filter((file) => file.slice(0, 4) > (named?.[1] ?? '9999'))
-    expect(later).toEqual(['0073_seat_listing.sql', '0074_send_later.sql'])
+    expect(later).toEqual(['0073_seat_listing.sql', '0074_send_later.sql', '0076_ws16_club_event.sql'])
     expect(numbered.some((file) => file.slice(0, 4) === named?.[1])).toBe(true)
   })
 

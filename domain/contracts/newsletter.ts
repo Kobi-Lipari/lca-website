@@ -28,6 +28,7 @@
 // named here passes through and is ignored; a new letter's source that
 // names both a past letter and a send is refused rather than read as one.
 import { z } from 'zod'
+import { EVENT_KINDS } from '../mail/eventFacts'
 import { STARTER_IDS, TEMPLATE_NAME_MAX, templateNameAsStored } from '../mail/letter'
 import { idSchema, storedTimestampSchema } from './common'
 
@@ -141,6 +142,22 @@ export const newsletterLaterSchema = z.strictObject({
 })
 
 /**
+ * A club tournament announcement's club and event (WS16 part 3, change B), in GET .../issue?kind=tournament while a
+ * letter is open: the club's id and name, read now (none for one of LCA's own events, or once the club is gone); the
+ * event's facts copied at Start (domain/mail/eventFacts.ts), or null for a letter that carries none; whether the live
+ * facts now differ from that copy, with the words the page shows then (FACTS_CHANGED_WORDS), else null; and the lasting
+ * cause that would hold it now other than changed facts (ANNOUNCEMENT_HELD_WORDS' keys), or null.
+ */
+export const newsletterAnnouncementSchema = z.strictObject({
+  clubId: z.string().nullable(),
+  clubName: z.string().nullable(),
+  event: z.record(z.string(), z.unknown()).nullable(),
+  factsChanged: z.boolean(),
+  factsChangedWords: z.string().nullable(),
+  eventFault: z.string().nullable(),
+})
+
+/**
  * GET /api/admin/mail/newsletter/issue, and POST .../issue/start's 201: the open letter, or null when there is none;
  * its state in a word, 'draft' for an open letter and 'none' without one; and the name of the person who wrote to it
  * last and when, the name read from their account at each read, null once that account is gone. While MAIL_LATER_ON is
@@ -152,6 +169,7 @@ export const newsletterIssueResponseSchema = z.strictObject({
   lastSavedBy: z.string().nullable(),
   lastSavedAt: storedTimestampSchema.nullable(),
   later: newsletterLaterSchema.optional(),
+  announcement: newsletterAnnouncementSchema.optional(),
 })
 
 /**
@@ -166,6 +184,8 @@ export const newsletterIssueSaveRequestSchema = z.looseObject({
   subject: subjectSchema,
   preheader: preheaderSchema,
   bodyHtml: z.string({ error: 'Add the letter as HTML.' }),
+  /** A club tournament announcement only (change B): true copies its event's live facts again, as a Start would. */
+  takeEventFacts: z.boolean({ error: 'Say whether to take the event\'s new details.' }).optional(),
 })
 
 /**
@@ -211,10 +231,21 @@ const startFromSchema = z
   )
   .refine((from) => typeof from === 'string' || sourcesNamed(from) === 1, CHOOSE_WORDS)
 
-/** POST /api/admin/mail/newsletter/issue/start's body: where the words come from, and the month the new letter is for. */
+const EVENT_WORDS = 'Name the event by its kind, tournament or listing, and its id.'
+const CLUB_WORDS = 'Name the club by its id.'
+/** The longest event id a Start takes: a partner listing's id is made from its whole name and its start date. */
+const EVENT_ID_MAX = 300
+
+/**
+ * POST /api/admin/mail/newsletter/issue/start's body: where the words come from, and the month the new letter is for;
+ * since WS16 part 3, change B, for a club tournament announcement (?kind=tournament) alone, the event it is about and,
+ * for a partner listing, the club it is for. The newsletter refuses both in words.
+ */
 export const newsletterIssueStartRequestSchema = z.looseObject({
   from: startFromSchema,
   monthLabel: monthLabelSchema,
+  event: z.strictObject({ kind: z.enum(EVENT_KINDS, { error: EVENT_WORDS }), id: z.string({ error: EVENT_WORDS }).min(1, EVENT_WORDS).max(EVENT_ID_MAX, EVENT_WORDS) }, { error: EVENT_WORDS }).optional(),
+  clubId: z.string({ error: CLUB_WORDS }).min(1, CLUB_WORDS).max(REQUEST_ID_MAX, CLUB_WORDS).optional(),
 })
 
 /**
@@ -444,6 +475,7 @@ export type NewsletterSendCountResponse = z.infer<typeof newsletterSendCountResp
 export type NewsletterSchedule = z.infer<typeof newsletterScheduleSchema>
 export type NewsletterStoredChoice = z.infer<typeof newsletterStoredChoiceSchema>
 export type NewsletterLater = z.infer<typeof newsletterLaterSchema>
+export type NewsletterAnnouncement = z.infer<typeof newsletterAnnouncementSchema>
 export type NewsletterScheduleRequest = z.infer<typeof newsletterScheduleRequestSchema>
 export type NewsletterUnscheduleRequest = z.infer<typeof newsletterUnscheduleRequestSchema>
 export type NewsletterScheduleResponse = z.infer<typeof newsletterScheduleResponseSchema>

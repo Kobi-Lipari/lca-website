@@ -52,6 +52,17 @@
 // asked right after the page's 404 and before the guard, reading the
 // address alone: 400 in words for a kind not known, and 404 for
 // 'tournament' while MAIL_TOURNAMENTS_ON is unset.
+//
+// Since WS16 part 3, change B (decision 96), a club tournament announcement
+// (?kind=tournament): GET adds `announcement`, the club's id and name, the
+// event's facts copied at Start, and, when the live facts now differ, the
+// flag and words the page shows (FACTS_CHANGED_WORDS), with the lasting
+// cause that would hold it now. A save never changes the club or the facts;
+// PUT with takeEventFacts: true copies the event's live facts again, with
+// the same checks as Start, in the save's own statement, moving the version
+// once, and refuses in plain words, nothing saved: 400 for the newsletter,
+// 409 for a letter with no event, an event that cannot be announced or one
+// that already had two announcements.
 import type { Env } from '../../../../types'
 import { HELD_WORDS, WAITING_WORDS, timeStanding } from '../../../../../domain/mail/sendLater'
 import {
@@ -66,6 +77,10 @@ import { isResponse, requireListMailer, type AuthedMember } from '../../../../ut
 import { cleanedLetter, openIssue, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
 import { NO_SENDER_HELD_WORDS, listHasSender } from '../../../../../domain/mail/letterKinds'
 import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { announcementRetaken, announcementState, letterEvent } from '../../../../utils/mail/eventFacts'
+import { FACTS_CHANGED_WORDS, NEWSLETTER_NO_EVENT_WORDS, NO_EVENT_ON_LETTER_WORDS, centralDate, storedFacts } from '../../../../../domain/mail/eventFacts'
+import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
+import type { NewsletterAnnouncement } from '../../../../../domain/contracts/newsletter'
 import { letterLater, sendFacts, type LetterLater } from '../../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
@@ -102,6 +117,21 @@ async function laterOf(db: D1Database, listId: string, authed: AuthedMember, ope
   }
 }
 
+/** What GET adds about an announcement's club and event, read at the request (change B). */
+async function announcementOf(db: D1Database, listId: string, id: string): Promise<NewsletterAnnouncement | null> {
+  const letter = await letterEvent(db, listId, id)
+  if (!letter) return null
+  const state = await announcementState(db, letter, centralDate(Date.now()))
+  return {
+    clubId: letter.club_id,
+    clubName: letter.club_name,
+    event: storedFacts(letter.event_json),
+    factsChanged: state.factsChanged,
+    factsChangedWords: state.factsChanged ? FACTS_CHANGED_WORDS : null,
+    eventFault: state.cause === 'eventChanged' ? null : state.cause,
+  }
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
   const listId = letterListOf(context.request)
@@ -114,6 +144,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     ? { issue: open.letter, state: 'draft', lastSavedBy: open.lastSavedBy, lastSavedAt: open.lastSavedAt }
     : { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }
   if (open && MAIL_LATER_ON) body.later = await laterOf(context.env.DB, listId, authed, open)
+  if (open && listId === TOURNAMENTS_LIST_ID) {
+    const announcement = await announcementOf(context.env.DB, listId, open.letter.id)
+    if (announcement) body.announcement = announcement
+  }
   return jsonResponse(body)
 }
 
@@ -130,6 +164,19 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   const letter = await cleanedLetter(save.bodyHtml)
   if ('refused' in letter) return errorResponse(letter.refused.error, letter.refused.status)
 
+  // Change B: the event's details taken again, checked as a Start checks them, before anything is written.
+  let retaken: { clubId: string | null; eventJson: string } | undefined
+  if (save.takeEventFacts === true) {
+    if (listId !== TOURNAMENTS_LIST_ID) return errorResponse(NEWSLETTER_NO_EVENT_WORDS, 400)
+    if (save.id === null) return errorResponse(NO_EVENT_ON_LETTER_WORDS, 409)
+    const event = await letterEvent(context.env.DB, listId, save.id)
+    if (!event) return pageNotFound()
+    const checked = await announcementRetaken(context.env.DB, event)
+    if (checked === null) return errorResponse(NO_EVENT_ON_LETTER_WORDS, 409)
+    if ('refused' in checked) return errorResponse(checked.refused.error, checked.refused.status)
+    retaken = { clubId: checked.columns.clubId, eventJson: checked.columns.eventJson }
+  }
+
   const result = await saveIssue(context.env.DB, {
     listId,
     id: save.id,
@@ -139,6 +186,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
     preheader: save.preheader,
     bodyHtml: letter.cleaned,
     by: authed.member.id,
+    retaken,
   })
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) {
