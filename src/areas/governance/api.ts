@@ -49,6 +49,23 @@ export async function adminRemoveOfficerPhoto(target: { member?: string; seat?: 
   await handleResponse(response)
 }
 
+/** A seat holder puts up their own photo for the Board page (already cropped square); answers its new address. */
+export async function uploadMyBoardPhoto(blob: Blob): Promise<{ photoUrl: string }> {
+  const headers = await authHeaders()
+  const response = await fetch('/api/board/my-seats', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'image/jpeg' },
+    body: blob,
+  })
+  return handleResponse(response)
+}
+
+/** A seat holder takes their own photo off the Board page. */
+export async function removeMyBoardPhoto(): Promise<void> {
+  const response = await fetch('/api/board/my-seats', { method: 'DELETE', headers: await authHeaders() })
+  await handleResponse(response)
+}
+
 export async function getBoardSeats(): Promise<ApiBoardSeat[]> {
   const response = await fetch('/api/board/seats')
   const data = await handleResponse<{ seats: ApiBoardSeat[] }>(response)

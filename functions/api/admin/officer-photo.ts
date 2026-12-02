@@ -4,12 +4,20 @@
 //   POST   ?member=<id> or ?seat=<id>   body: the JPEG (already square, from the browser)
 //   DELETE ?member=<id> or ?seat=<id>   removes it
 // A linked seat's photo belongs to the member holding it (it follows them
-// to another seat); a seat with no member linked keeps its own.
+// to another seat); a seat with no member linked keeps its own. The checks,
+// the key and where it is recorded are in ../../utils/admin/officerPhoto.ts,
+// shared with a seat holder's own upload (functions/api/board/my-seats.ts).
 import type { Env } from '../../types'
 import { isResponse, requireAdmin } from '../../utils/auth'
+import { readOfficerPhoto, removeOfficerPhoto, saveOfficerPhoto, OFFICER_PHOTO_PROBLEM_STATUS, type OfficerPhotoProblem } from '../../utils/admin/officerPhoto'
 import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
 
-const MAX_BYTES = 2 * 1024 * 1024
+/** This handler's words for each problem with an upload, as it has always answered. */
+const PROBLEM: Record<OfficerPhotoProblem, string> = {
+  not_image: 'Expected an image upload',
+  empty: 'Empty upload',
+  too_large: 'Image too large',
+}
 
 function target(request: Request): { kind: 'member' | 'seat'; id: string } | null {
   const url = new URL(request.url)
@@ -33,18 +41,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const exists = await context.env.DB.prepare(`SELECT id FROM ${tableOf(t.kind)} WHERE id = ?`).bind(t.id).first()
   if (!exists) return errorResponse('Not found', 404)
 
-  if (!(context.request.headers.get('content-type') ?? '').startsWith('image/')) {
-    return errorResponse('Expected an image upload', 400)
-  }
-  const body = await context.request.arrayBuffer()
-  if (body.byteLength === 0) return errorResponse('Empty upload', 400)
-  if (body.byteLength > MAX_BYTES) return errorResponse('Image too large', 413)
+  const upload = await readOfficerPhoto(context.request)
+  if ('problem' in upload) return errorResponse(PROBLEM[upload.problem], OFFICER_PHOTO_PROBLEM_STATUS[upload.problem])
 
-  const key = `${t.kind}-${t.id}`
-  await context.env.CLUB_LOGOS.put(`officers/${key}.jpg`, body, { httpMetadata: { contentType: 'image/jpeg' } })
-  // A new URL per upload, so caches never show the old photo.
-  const photoUrl = `/api/officer-photos/${key}?v=${Date.now()}`
-  await context.env.DB.prepare(`UPDATE ${tableOf(t.kind)} SET photo_url = ? WHERE id = ?`).bind(photoUrl, t.id).run()
+  const photoUrl = await saveOfficerPhoto(context.env, t.kind, t.id, upload.body)
   return jsonResponse({ photoUrl })
 }
 
@@ -53,7 +53,6 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   if (isResponse(auth)) return auth
   const t = target(context.request)
   if (!t) return errorResponse('member or seat is required', 400)
-  await context.env.CLUB_LOGOS.delete(`officers/${t.kind}-${t.id}.jpg`)
-  await context.env.DB.prepare(`UPDATE ${tableOf(t.kind)} SET photo_url = NULL WHERE id = ?`).bind(t.id).run()
+  await removeOfficerPhoto(context.env, t.kind, t.id)
   return jsonResponse({ success: true })
 }

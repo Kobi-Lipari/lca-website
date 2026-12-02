@@ -229,12 +229,18 @@ const SWITCHES = {
   // with its constant in functions/utils/clubs/pages.ts, in the order
   // test/unit/club-pages-switch.test.ts holds: clubEmailHidden first, then
   // clubKeepers, then regionEvents, then newClubs with newLook on.
+  // boardPhotosSelf, last, stands apart from that order: it is turned on with
+  // its own constant in functions/utils/boardPhotos.ts, which
+  // test/unit/board-photos-switch.test.ts holds equal to it.
 
   /** The one club editor, Your club's page, My region and the monthly check, for the people who keep club listings. On, together with CLUB_KEEPERS_ON. */
   clubKeepers: true,
 
   /** Regional representatives create and run their clubs' events, which wait for an LCA admin's approval before they list. On, together with REGION_EVENTS_ON. */
   regionEvents: true,
+
+  /** A box on My Profile where a person who holds a seat listed on the Board page puts up or removes their own photo there (decision 19). Off until checked on a preview; turned on with BOARD_PHOTOS_SELF_ON, in the same change. */
+  boardPhotosSelf: false,
 
   // Redesign, mail. mailLists is on since the switch-on change, mailPage
   // since the page's own switch-on change, and mailPageSend since the Send's

@@ -1,10 +1,115 @@
 // functions/api/board/my-seats.ts
+//
+// GET: the seats the signed-in member holds now, and the clubs those seats
+// give them.
+//
+// POST and DELETE (decision 19, while BOARD_PHOTOS_SELF_ON is set): the
+// member's own picture for the Board page. POST takes the JPEG the browser
+// has already cut square, as an LCA admin's upload does, and only a member
+// with a current term on an active seat the Board page lists may send one;
+// anyone else gets a 403 in words. Beyond the admin upload's checks it
+// refuses a stated length over the limit before reading the body, and a body
+// whose first bytes are not a JPEG's. DELETE takes down the caller's own
+// picture, seat or no seat, so a former holder can remove theirs; with no
+// picture it answers the same and touches nothing. The picture is the
+// member's, as the admin's ?member= upload makes it, so a member with two
+// such seats has one picture, shown on each. The checks, the key in the
+// CLUB_LOGOS bucket and the column it is recorded in are the admin upload's
+// own (../../utils/admin/officerPhoto.ts), so an LCA admin can still replace
+// or remove it there. Each change is written to the audit log with the
+// member as actor and target. While the constant is unset both answer 404
+// and nothing is read or written.
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { getRegionalClubIds } from '../../utils/admin/permissions'
-import { handleOptions, jsonResponse } from '../../utils/response'
+import { recordAdminAction } from '../../utils/admin/audit'
+import {
+  holdsListedSeat,
+  looksLikeJpeg,
+  readOfficerPhoto,
+  removeOfficerPhoto,
+  saveOfficerPhoto,
+  OFFICER_PHOTO_MAX_BYTES,
+  OFFICER_PHOTO_PROBLEM_STATUS,
+  type OfficerPhotoProblem,
+} from '../../utils/admin/officerPhoto'
+import { BOARD_PHOTOS_SELF_ON } from '../../utils/boardPhotos'
+import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
+import type { BoardPhotoRemovedResponse, BoardPhotoSavedResponse } from '../../../domain/contracts/board'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+/** The 403 for a member with no current term on a seat the Board page lists. */
+export const BOARD_PHOTO_SEAT_ONLY = 'Only a member who holds a seat listed on the Board page can put up a photo there. Ask an LCA admin if you need help.'
+
+/** The member's words for each problem with an upload; the statuses are the admin upload's. */
+const PROBLEM: Record<OfficerPhotoProblem, string> = {
+  not_image: 'Choose a picture file, such as a JPEG or PNG.',
+  empty: 'That file is empty. Choose a picture file.',
+  too_large: 'That picture is larger than 2 MB. Choose a smaller one.',
+}
+
+/**
+ * The signed-in seat holder, or the answer to return: 404 while the switch is
+ * unset, 401 signed out, 403 without a listed seat, and 400 for an account id
+ * the photo's key cannot carry (the admin upload refuses the same).
+ */
+async function seatHolder(request: Request, env: Env) {
+  if (!BOARD_PHOTOS_SELF_ON) return errorResponse('Not found', 404)
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  if (!(await holdsListedSeat(env.DB, authed.member.id))) return errorResponse(BOARD_PHOTO_SEAT_ONLY, 403)
+  if (!/^[A-Za-z0-9_-]+$/.test(authed.member.id)) {
+    return errorResponse('Your photo cannot be saved for this account. Ask an LCA admin for help.', 400)
+  }
+  return authed.member
+}
+
+const refuse = (problem: OfficerPhotoProblem) => errorResponse(PROBLEM[problem], OFFICER_PHOTO_PROBLEM_STATUS[problem])
+
+export const onRequestPost: PagesFunction<Env> = async (context) => {
+  const member = await seatHolder(context.request, context.env)
+  if (isResponse(member)) return member
+
+  // A stated length over the limit is refused before a byte of the body is read.
+  const stated = Number(context.request.headers.get('content-length'))
+  if (Number.isFinite(stated) && stated > OFFICER_PHOTO_MAX_BYTES) return refuse('too_large')
+
+  const upload = await readOfficerPhoto(context.request)
+  if ('problem' in upload) return refuse(upload.problem)
+  // The box always sends a JPEG from its square crop, so anything else is refused here.
+  if (!looksLikeJpeg(upload.body)) return refuse('not_image')
+
+  const photoUrl = await saveOfficerPhoto(context.env, 'member', member.id, upload.body)
+  await recordAdminAction(context.env.DB, member, {
+    action: 'board_photo_self_added',
+    targetMemberId: member.id,
+    targetLabel: member.full_name,
+  })
+  const answer: BoardPhotoSavedResponse = { photoUrl }
+  return jsonResponse(answer)
+}
+
+export const onRequestDelete: PagesFunction<Env> = async (context) => {
+  if (!BOARD_PHOTOS_SELF_ON) return errorResponse('Not found', 404)
+  const authed = await requireAuthedMember(context.request, context.env)
+  if (isResponse(authed)) return authed
+  const member = authed.member
+
+  // The caller's own photo alone, read from their own row. With none there is
+  // nothing to take down: the same answer, no bucket call and no audit row.
+  const row = await context.env.DB.prepare('SELECT photo_url FROM members WHERE id = ?').bind(member.id).first<{ photo_url: string | null }>()
+  if (row?.photo_url) {
+    await removeOfficerPhoto(context.env, 'member', member.id)
+    await recordAdminAction(context.env.DB, member, {
+      action: 'board_photo_self_removed',
+      targetMemberId: member.id,
+      targetLabel: member.full_name,
+    })
+  }
+  const answer: BoardPhotoRemovedResponse = { success: true }
+  return jsonResponse(answer)
+}
 
 /**
  * The seats this member currently holds. Returns an empty array rather than

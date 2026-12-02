@@ -76,6 +76,11 @@ export type AdminAction =
   | 'seat_regions'
   // A retired seat brought back, open and with no holder.
   | 'seat_reactivate'
+  // A seat holder put up or removed their own picture for the Board page
+  // (decision 19, functions/api/board/my-seats.ts). The member is both the
+  // actor and the target; no seat, file name or picture is recorded.
+  | 'board_photo_self_added'
+  | 'board_photo_self_removed'
   // Member data leaving the site.
   | 'members_export'
   // Governance documents: bylaws, rules, amendments, minutes, treasurer's reports.
