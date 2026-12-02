@@ -6,9 +6,10 @@
 // the link rule it keeps a copy of, held equal to the app's; the JSON-LD
 // block's escaping; the body's sections, each only with something in it; and
 // the description of at most 155 characters. Then the files: the one answer
-// built in one place, its events through the listing rule, no email, officer
-// or roster named, no cookie read, the constant read at each call, and no
-// handler file added. Every club, place and address here is made up.
+// built in one place, its events through the listing rule, no email or
+// roster named and the people who run the club read by role and name alone
+// behind the constant (decision 19), no cookie read, the constant read at
+// each call, and no handler file added. Every club, place and address here is made up.
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
@@ -147,10 +148,15 @@ describe('the files', () => {
     for (const file of [ENDPOINT, ROUTE, 'functions/api/clubs/[id].ts']) expect(codeOf(file), file).not.toContain('club_slug_history')
   })
 
-  it('name no email, officer or roster, and read no cookie or sign-in', () => {
+  it('name no email or roster, read the people who run the club only by role and name behind CLUB_PAGES_ON (decision 19), and read no cookie or sign-in', () => {
     for (const file of [SHARED, HTML, ROUTE]) {
-      expect(codeOf(file), file).not.toMatch(/contact_email|club_officers|registrations r\.|CLUB_EMAIL_HIDDEN|mailto:/)
+      expect(codeOf(file), file).not.toMatch(/contact_email|registrations r\.|CLUB_EMAIL_HIDDEN|mailto:|m\.email/)
     }
+    for (const file of [HTML, ROUTE]) expect(codeOf(file), file).not.toContain('club_officers')
+    const shared = codeOf(SHARED)
+    expect(shared).not.toContain('club_officers')
+    expect(shared).toContain('const people = CLUB_PAGES_ON\n    ? (await listPublicClubPeople(db, club.id)).map((p) => ({ role: p.role, name: p.full_name }))')
+    expect(codeOf('functions/utils/clubs/memberView.ts')).toContain('`SELECT co.role, m.full_name FROM club_officers co JOIN members m ON m.id = co.member_id')
     expect(codeOf(HTML)).not.toMatch(/registrations|members/)
     for (const file of [HTML, ROUTE]) expect(codeOf(file), file).not.toMatch(/[Cc]ookie|Authorization|requireClubRep|utils\/auth/)
   })
@@ -163,6 +169,6 @@ describe('the files', () => {
     for (const file of [SHARED, HTML, 'domain/clubs/pageWords.ts']) expect(codeOf(file), file).not.toMatch(/onRequest/)
     // The route keeps today's code for the switch-off, line for line.
     expect(route).toContain('`SELECT name, city, meeting_schedule, location, description, image_url FROM clubs WHERE id = ?`')
-    expect(codeOf('functions/api/clubs/[id].ts')).not.toMatch(/clubs\/pages|CLUB_PAGES_ON/)
+    expect(codeOf('functions/api/clubs/[id].ts').replace(/^import \{ CLUB_PAGES_ON \} from .*$/m, '').replace('CLUB_PAGES_ON ? { results: [] } : ', '')).not.toMatch(/clubs\/pages|CLUB_PAGES_ON/) // WS09 step 37 reads it for the officers alone.
   })
 })

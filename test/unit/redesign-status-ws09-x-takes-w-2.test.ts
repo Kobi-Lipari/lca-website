@@ -231,8 +231,8 @@ describe('REDESIGN_STATUS.md, checkpoint X taking checkpoint W in with main: the
       'checkpoint X\'s Contact after Events, with no id', '`contact.goes_to`', '`relayKind` in `functions/utils/clubs/relay.ts`', 'Left for a later step',
     ]) expect(meet, piece).toContain(piece)
     const page = read(PAGE)
-    expect(page).toContain('export const SECTION_IDS: Record<DrawnSection, string> = { ...PAGE_SECTION_IDS, news: \'news\', contact: \'contact\' }')
-    expect(page.match(/^import .* from '@domain\/clubs\/pageWords'$/gm)).toEqual(['import { CONTACT_HEADING, PAGE_SECTION_IDS } from \'@domain/clubs/pageWords\''])
+    expect(page).toContain('export const SECTION_IDS: Record<DrawnSection, string> = { ...PAGE_SECTION_IDS, news: \'news\', people: PEOPLE_SECTION_ID, contact: \'contact\' }') // moved by the people rework (WS09 checkpoint Z)
+    expect(page.match(/^import .* from '@domain\/clubs\/pageWords'$/gm)).toEqual(['import { CONTACT_HEADING, PAGE_SECTION_IDS, PEOPLE_HEADING, PEOPLE_SECTION_ID } from \'@domain/clubs/pageWords\'']) // moved by the people rework (WS09 checkpoint Z)
     const written = read(WRITTEN)
     expect(written).toContain('...contactHtml()')
     expect(read('domain/contracts/clubPage.ts')).toContain('goes_to: z.enum(CONTACT_GOES_TO)')

@@ -231,7 +231,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the parts against the files', () => 
     const code = codeOf(TODAY)
     expect(code).toContain('return errorResponse(\'Club not found\', 404)')
     expect(code).toContain('club: publicClubAnswer(club, CLUB_EMAIL_HIDDEN),')
-    expect(code).not.toMatch(/clubs\/pages|CLUB_PAGES_ON/)
+    expect(code.replace(/^import \{ CLUB_PAGES_ON \} from .*$/m, '').replace('CLUB_PAGES_ON ? { results: [] } : ', '')).not.toMatch(/clubs\/pages|CLUB_PAGES_ON/) // WS09 step 37 reads it for the officers alone.
   })
 
   it('names the look, the branch, the merge, the database, a revert, what ships and what is owed', () => {
@@ -336,7 +336,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the map and the lists', () => {
   })
 
   it('records the step\'s deviations, verify items and follow-ups, each tagged, and adds no decision', () => {
-    expect(tagged(part(LISTS[0]))).toEqual([])
+    expect(tagged(part(LISTS[0])).filter((l) => !l.endsWith(' Recorded at the close, in WS09 step 38.'))).toEqual([]) // moved by WS09 step 38: the close records the step's decisions under its own tag
     expect(tagged(deviations).map(head)).toEqual([
       'The route keeps its name (WS09 step 23).', 'The share card with no logo (WS09 step 23).', 'No Contact in the written body yet (WS09 step 23).',
       'The tests in files of their own (WS09 step 23).',

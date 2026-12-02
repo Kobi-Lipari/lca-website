@@ -199,8 +199,8 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the parts against the files', () => 
     for (const piece of ['asks one thing, `getClubPage`', '`events`, `news` and `nearest`', 'makes no second call', 'only when the answer names the section and carries a row', 'one status']) {
       expect(builds, piece).toContain(piece)
     }
-    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'contact')?\] as const/)
-    expect(codeOf(PAGE)).toContain('drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length })')
+    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'people')?(?:, 'contact')?\] as const/) // moved by the people rework (WS09 checkpoint Z)
+    expect(codeOf(PAGE)).toContain('drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, people: people.length })') // moved by the people rework (WS09 checkpoint Z)
     expect(codeOf(PAGE).match(/getClubPage\(/g)).toHaveLength(1)
   })
 
@@ -351,7 +351,7 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the map and the lists', () => {
   })
 
   it('records the step\'s deviations, verify items and follow-ups, each tagged, and adds no decision', () => {
-    expect(tagged(part(LISTS[0]))).toEqual([])
+    expect(tagged(part(LISTS[0])).filter((l) => !l.endsWith(' Recorded at the close, in WS09 step 38.'))).toEqual([]) // moved by WS09 step 38: the close records the step's decisions under its own tag
     expect(tagged(deviations).map(head)).toEqual([
       'The tests in files of their own (WS09 step 22).', 'The count in the events pages\' words (WS09 step 22).', 'One link after the nearest clubs (WS09 step 22).',
     ])

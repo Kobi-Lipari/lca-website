@@ -456,6 +456,29 @@ export const adminClubResponseSchema = z.strictObject({
   repRequests: z.array(repRequestRowSchema).optional(),
 })
 
+/** One of the people who run a club, as the admin answers give them while CLUB_PAGES_ON is set: never an email. */
+export const clubPersonSchema = z.strictObject({
+  id: idSchema,
+  member_id: idSchema,
+  role: z.string(),
+  full_name: z.string(),
+})
+
+/**
+ * GET /api/admin/clubs/[id] while CLUB_PAGES_ON is set (WS09 step 37): the
+ * same answer without the roster, since a player is no longer tied to a
+ * club. The people who run the club stay (decision 19), as `officers`, with
+ * no email for anyone it admits. `rosterKeptBack` is still said to a person
+ * admitted by the region alone, as true, and to no one else.
+ */
+export const adminClubWithoutRosterResponseSchema = z.strictObject({
+  ...adminClubResponseSchema.omit({ officers: true, roster: true }).shape,
+  officers: z.array(clubPersonSchema),
+})
+
+/** GET /api/admin/clubs/[id] in either of its two shapes: today's, or the one without the roster while CLUB_PAGES_ON is set. */
+export const adminClubAnswerSchema = z.union([adminClubResponseSchema, adminClubWithoutRosterResponseSchema])
+
 /**
  * PATCH /api/admin/clubs/[id] (adminUpdateClub, and the club editor's
  * saveClubListing): the club as saved, and its places as saved when the

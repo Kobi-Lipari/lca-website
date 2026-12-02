@@ -12,7 +12,9 @@
 // where, then (WS09 step 22) the club's events and its news, each only with
 // a row to draw, the nearest clubs where the answer gives any, and the foot
 // line with Copy link, with Contact and its form (WS09 step 26) after the
-// club's news. Suggest an update (WS09 step 28) opens from two places only,
+// club's news. Between the news and Contact, the people who run the club
+// (decision 19), each by role and then name, only when the answer lists
+// someone, which it does only while CLUB_PAGES_ON is set. Suggest an update (WS09 step 28) opens from two places only,
 // the end of the "Last checked" line and beside Contact's heading, and the
 // focus goes back to the one that opened it. On a phone with the new chrome the club bar in the dock holds
 // Directions and Message the club. Photos comes with the step that builds
@@ -62,6 +64,7 @@ import { ClubCover } from '@/areas/clubs/components/ClubCover'
 import { ClubEvents } from '@/areas/clubs/components/ClubEvents'
 import { ClubFootLine } from '@/areas/clubs/components/ClubFootLine'
 import { ClubNews } from '@/areas/clubs/components/ClubNews'
+import { ClubPeople } from '@/areas/clubs/components/ClubPeople'
 import { ClubContact } from '@/areas/clubs/components/ContactRelayForm'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { NearbyClubs } from '@/areas/clubs/components/NearbyClubs'
@@ -190,7 +193,8 @@ export function ClubPageView({
   keeper: Keeper | null
   headingRef?: Ref<HTMLHeadingElement>
 }) {
-  const sections = drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length })
+  const people = answer.people ?? []
+  const sections = drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, people: people.length })
   const { club } = answer
   const pins = placePoints(answer.places)
   const link = pageLink(window.location.origin, club.slug)
@@ -262,6 +266,7 @@ export function ClubPageView({
         )}
         {sections.includes('events') && <ClubEvents id={SECTION_IDS.events} events={answer.events} />}
         {sections.includes('news') && <ClubNews id={SECTION_IDS.news} news={answer.news} />}
+        {sections.includes('people') && <ClubPeople id={SECTION_IDS.people} people={people} />}
         {sections.includes('contact') && (
           <ClubContact id={SECTION_IDS.contact} address={club.slug} region={club.region} goesTo={answer.contact.goes_to} suggest={suggestLink} />
         )}

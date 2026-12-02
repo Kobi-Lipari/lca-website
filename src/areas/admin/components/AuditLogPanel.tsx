@@ -294,7 +294,7 @@ export function AuditLogPanel() {
       ) : (
         <div className={`${ADMIN_SCROLL} rounded-xl border bg-card`}>
           {entries.map((entry) => {
-            const meta = ACTION_META[entry.action] ?? {
+            const meta = actionMeta(entry.action) ?? {
               label: entry.action,
               icon: ShieldAlert,
               className: 'bg-muted text-muted-foreground',
@@ -336,4 +336,19 @@ export function AuditLogPanel() {
       )}
     </div>
   )
+}
+
+/**
+ * Each action's label, icon and tint. With the club pages on (newClubs and
+ * newLook together, as clubPagesOn in src/areas/clubs/switches.ts reads them,
+ * which this area may not import), a club's officers are the people who run
+ * it (decision 19), so their two rows are named so; with them off the labels
+ * are today's.
+ */
+function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
+  const meta = ACTION_META[action]
+  if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
+  if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
+  if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }
+  return meta
 }

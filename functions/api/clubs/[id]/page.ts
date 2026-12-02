@@ -23,8 +23,10 @@
 // functions/utils/clubs/pageAnswer.ts (clubNamedBy and clubPageAnswer), which
 // the page the server writes before any script, functions/clubs/[id].ts,
 // reads too (WS09 step 23): a current slug, then an old slug, then a club's
-// id, and an answer of named columns with no email address, officer or
-// roster, its events the club's listed events through listedWhere.
+// id, and an answer of named columns with no email address or roster, its
+// events the club's listed events through listedWhere. With CLUB_PAGES_ON
+// set it also carries the people who run the club (decision 19), by role
+// and name alone.
 //
 // Headers: while the page is not public (both constants unset, or
 // CLUB_KEEPERS_ON alone) every answer, the 404s included, carries

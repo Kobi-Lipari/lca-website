@@ -13,8 +13,8 @@ import {
 const CLUB = { id: 'c-example', slug: 'example-chess-club', region: 'Bayou Region' }
 
 describe('the sections the page draws at this step', () => {
-  it('are About, When and where, Events, News and Contact, in the nav\'s order, Events and News only with a row, whatever else the answer names', () => {
-    expect([...DRAWN_SECTIONS]).toEqual(['about', 'when_and_where', 'events', 'news', 'contact'])
+  it('are About, When and where, Events, News, People who run the club and Contact, in the nav\'s order, Events and News only with a row, whatever else the answer names', () => {
+    expect([...DRAWN_SECTIONS]).toEqual(['about', 'when_and_where', 'events', 'news', 'people', 'contact'])
     expect(drawnSections(['about', 'when_and_where', 'events', 'news', 'photos', 'contact'])).toEqual(['about', 'when_and_where', 'contact'])
     expect(drawnSections(['about', 'when_and_where', 'events', 'news', 'photos', 'contact'], { events: 1, news: 2 })).toEqual(['about', 'when_and_where', 'events', 'news', 'contact'])
     // The answer's order is the answer's; the page keeps its own.
@@ -33,8 +33,15 @@ describe('the sections the page draws at this step', () => {
       expect(SECTION_LABELS[section].length).toBeGreaterThan(0)
       expect(SECTION_IDS[section]).toMatch(/^[a-z][a-z-]*$/)
     }
-    expect(SECTION_LABELS).toEqual({ about: 'About', when_and_where: 'When and where', events: 'Events', news: 'News', contact: 'Contact' })
-    expect(SECTION_IDS).toEqual({ about: 'about', when_and_where: 'when-and-where', events: 'events', news: 'news', contact: 'contact' })
+    expect(SECTION_LABELS).toEqual({ about: 'About', when_and_where: 'When and where', events: 'Events', news: 'News', people: 'People who run the club', contact: 'Contact' })
+    expect(SECTION_IDS).toEqual({ about: 'about', when_and_where: 'when-and-where', events: 'events', news: 'news', people: 'people', contact: 'contact' })
+  })
+
+  it('draw the people who run the club whenever the answer lists someone, before Contact, though the answer\'s sections never name them (decision 19)', () => {
+    expect(drawnSections(['about', 'contact'], { people: 2 })).toEqual(['about', 'people', 'contact'])
+    expect(drawnSections(['about', 'events', 'news', 'contact'], { events: 1, news: 1, people: 1 })).toEqual(['about', 'events', 'news', 'people', 'contact'])
+    expect(drawnSections(['about', 'people', 'contact'])).toEqual(['about', 'contact'])
+    expect(drawnSections(['about', 'contact'], { people: 0 })).toEqual(['about', 'contact'])
   })
 })
 
