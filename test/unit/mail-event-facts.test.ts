@@ -226,7 +226,7 @@ describe('the words', () => {
       expect(ANNOUNCEMENT_SEND_WORDS[cause], cause).not.toMatch(/schedule/i)
     }
     expect(ANNOUNCEMENT_SEND_WORDS.eventHidden).toBe('Not sent: its event is hidden on the site. Send it once the event shows.')
-    expect(ANNOUNCEMENT_SEND_WORDS.eventPast).toBe('Not sent: its event is already over.')
+    expect(ANNOUNCEMENT_SEND_WORDS.eventPast).toBe('Not sent: its event is already over. Nothing more can be sent for it.')
     expect(ANNOUNCEMENT_SEND_WORDS.noEvent).toBe('Not sent: it is not tied to an event. Start a new announcement and choose its event.')
   })
 

@@ -427,7 +427,7 @@ export const ANNOUNCEMENT_SEND_WORDS: Readonly<Record<AnnouncementCause, string>
   listingGone: 'Not sent: its listing is no longer on the calendar. If the dates changed, start a new announcement from the listing as it is now.',
   eventHidden: 'Not sent: its event is hidden on the site. Send it once the event shows.',
   eventAwaitingApproval: "Not sent: its event is still waiting for LCA's approval. Send it once the event is approved.",
-  eventPast: 'Not sent: its event is already over.',
+  eventPast: 'Not sent: its event is already over. Nothing more can be sent for it.',
   eventChanged: "Not sent: the event's details have changed since this letter was started. Check the letter, take the new details, then send it.",
   eventFull: 'Not sent: its event has already had two announcements, the most it may have. Nothing more can be sent for it.',
 }
