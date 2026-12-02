@@ -71,7 +71,7 @@ import {
   newsletterCounts,
 } from '../../functions/utils/mail/lists'
 import worker from '../../workers/daily-emails/src/index'
-import { seedMember, seedMailContact, seedPresident } from './factories'
+import { seedMember, seedMailContact, seedPresident, seedTournament } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 import { bindings } from './mailRuns'
 
@@ -327,7 +327,14 @@ describe('(c) the switch on: each kind its own letters', () => {
     const { admin } = await people()
     const news = await savedLetter(admin)
     const tour = await savedLetter(admin, 'tournament')
-    const started = await invoke(startPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/start`, 'tournament'), body: { from: 'blank', monthLabel: 'February 2027' } })
+    // Since change B an announcement is started for an event: one of LCA's own, with no club.
+    const event = await seedTournament({ name: 'Sample Winter Open', date: `${new Date().getUTCFullYear() + 1}-02-06`, clubId: null })
+    const started = await invoke(startPost, {
+      method: 'POST',
+      as: admin,
+      path: at(`${NEWSLETTER}/issue/start`, 'tournament'),
+      body: { from: 'blank', monthLabel: 'February 2027', event: { kind: 'tournament', id: event } },
+    })
     expect(started.status).toBe(201)
     expect((await rowOf(tour.id)).set_aside_at).not.toBeNull()
     expect((await rowOf(news.id)).set_aside_at).toBeNull()

@@ -396,6 +396,36 @@ export function heldWordsOf(kind: HeldWordsKind): Readonly<Record<HeldCause, str
 }
 
 /**
+ * Why a club tournament announcement was not sent and became a draft again, for causes of its own (WS16 part 3, change
+ * B, decision 90 (5)): it carries no event; its club is gone while its facts name one; its event cannot be announced
+ * (gone, a partner listing no longer on the calendar, hidden on the site, still waiting for LCA's approval, or over by
+ * the letter's time); its event's details differ from the copy taken at Start; or its event already had two
+ * announcements (decision 96 (7)). Kept beside TOURNAMENT_HELD_WORDS, so HELD_WORDS keeps its keys and words.
+ */
+export const ANNOUNCEMENT_HELD_WORDS = {
+  noEvent: 'Not sent: it is not tied to an event. Start a new announcement from its event.',
+  noClub: 'Not sent: its club no longer exists. Start a new announcement from its event.',
+  eventGone: 'Not sent: its event no longer exists.',
+  listingGone: 'Not sent: its listing is no longer on the calendar. If the dates changed, start a new announcement from the listing as it is now.',
+  eventHidden: 'Not sent: its event is hidden on the site. Schedule it again once the event shows.',
+  eventAwaitingApproval: "Not sent: its event is still waiting for LCA's approval. Schedule it again once the event is approved.",
+  eventPast: 'Not sent: its event is over by the time it was to go.',
+  eventChanged: "Not sent: the event's details have changed since this letter was started. Check the letter, take the new details, and schedule it again.",
+  eventFull: 'Not sent: its event has already had two announcements, the most it may have.',
+} as const
+
+export type AnnouncementCause = keyof typeof ANNOUNCEMENT_HELD_WORDS
+
+/** Any cause a scheduled letter is held for: the newsletter's and an announcement's own. */
+export type LaterCause = HeldCause | AnnouncementCause
+
+/** A send now or a time refused for an announcement's own cause, in the held words: "Not scheduled" for a time. */
+export function announcementRefusalWords(cause: AnnouncementCause, asked: 'send' | 'schedule'): string {
+  const words = ANNOUNCEMENT_HELD_WORDS[cause]
+  return asked === 'schedule' ? words.replace(/^Not sent: /, 'Not scheduled: ') : words
+}
+
+/**
  * Why a scheduled letter has not gone yet while waiting may mend it (rule 18): it stays scheduled and is tried again at
  * each five-minute run until GIVE_UP_HOURS after its time. `notPickedUp` is the page's own words for a letter
  * NOT_SENT_YET_MINUTES past its time with no reason written.

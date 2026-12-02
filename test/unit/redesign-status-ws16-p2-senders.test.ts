@@ -87,8 +87,8 @@ const EMAIL = 'src/pages/AdminEmailPage.tsx'
 const NEWSLETTER = 'src/pages/AdminNewsletterPage.tsx'
 
 /** The latest migration: `0072` on main at `992b145`, which this change was built on and adds none to; the seat listing's `0073` came after. */
-// The block added none; the latest is a later change's own, sending later's 0074.
-const LATEST_MIGRATION = '0074'
+// The block added none; the latest is a later change's own: sending later's 0074, then WS16 part 3 change B's 0076.
+const LATEST_MIGRATION = '0076'
 
 /** A string a source file exports by name, read from its `export const NAME = '...'`. */
 const exportedWords = (file: string, name: string) => new RegExp(`export const ${name} = '((?:[^'\\\\\\n]|\\\\.)*)'`).exec(read(file))?.[1] ?? ''

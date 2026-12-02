@@ -69,6 +69,10 @@
 // list with no sender written (LCA tournament email's comes with change C)
 // is refused 409 in NO_SENDER_WORDS's words, with nothing written and
 // nothing sent.
+// Since WS16 part 3, change B, a club tournament announcement is refused
+// 409, nothing written and nothing sent, for the lasting causes the worker
+// holds it for (announcementCauseOf in functions/utils/mail/eventFacts.ts),
+// judged today in Central time, in ANNOUNCEMENT_HELD_WORDS' words.
 import type { Env } from '../../../../../types'
 import { EMAIL_MAX_BYTES } from '../../../../../../domain/mail/newsletterLayout'
 import type { NewsletterResponse } from '../../../../../../domain/contracts/mail'
@@ -107,6 +111,8 @@ import {
   sendTooLong,
 } from '../../../../../utils/mail/newsletterAnswers'
 import { senderNow } from '../../../../../utils/mail/rules'
+import { announcementCauseOf } from '../../../../../utils/mail/eventFacts'
+import { announcementRefusalWords } from '../../../../../../domain/mail/sendLater'
 import { MAIL_LATER_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
 
@@ -196,6 +202,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if ('notFound' in read) return pageNotFound()
   if ('refused' in read) return changed(read.refused)
   const letter = read.letter
+
+  // Change B: a club tournament announcement's own lasting causes, judged today, refused as the worker would hold it.
+  const cause = await announcementCauseOf(db, listId, letter.id, Date.now())
+  if (cause) return errorResponse(announcementRefusalWords(cause, 'send'), 409)
 
   const gap = sendGap(letter)
   if (gap === 'both') return errorResponse(SEND_NO_SUBJECT_OR_WORDS, 400)

@@ -117,7 +117,8 @@ describe('migrations never silently delete rows through cascades', () => {
       { file: '0033_lca_auditor_role.sql', parent: 'members', lost: [...lost, 'board_seat_assignments'] },
       { file: '0040_lca_observer_role.sql', parent: 'members', lost: [...lost, 'board_seat_assignments'] },
     ])
-    expect(links()).toHaveLength(23)
+    // 0076 (WS16 part 3, change B) adds six SET NULL links: newsletter_issues' club and request, and the four of announce_requests.
+    expect(links()).toHaveLength(29)
   })
 
   it('lists the sections and schedules tables of 0052 as cascade children', () => {

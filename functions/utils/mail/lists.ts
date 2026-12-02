@@ -39,6 +39,7 @@
 import { EXAMPLE_DOMAINS, RESERVED_TOP_LEVEL_NAMES, SITE_DOMAIN } from '../../../domain/mail/address'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID, type Choice } from '../../../domain/mail/lists'
 import { holdsTimeSql } from '../../../domain/mail/sendLater'
+import { MAX_ANNOUNCEMENTS } from '../../../domain/mail/eventFacts'
 import { STOPPED_WORDS } from '../admin/campaigns'
 import { auditId } from '../admin/auditId'
 import { letterStateStatement, refusalOf, type Refusal, type StateRow } from './issues'
@@ -495,6 +496,14 @@ export interface DueMark {
  * the answer is notDue, never sending. A send made by the schedule carries its time in filter_json as `sendAt`, so the
  * next suggested date reads the time asked for and not the time it went (rule 24). Who it goes to is the caller's: the
  * letter's stored choice, read on the server (rule 21).
+ *
+ * A club tournament announcement (WS16 part 3, change B, decision 96), on LCA tournament email alone: the mark's WHERE
+ * also requires the letter's stored facts (event_json), its club when the facts name one, and fewer than
+ * MAX_ANNOUNCEMENTS letters for the same event already marked (each counts once marked, whether or not every address
+ * took it); and the campaign's filter_json, in the same INSERT ... SELECT, takes the look 'tournament' in place of
+ * 'navy', the club's name read from clubs there, and the stored facts as `event`, so nothing is read live during the
+ * send. lookOf does not know the look 'tournament' until change C, so listFault refuses such a campaign before anything
+ * is sent. The newsletter's two statements are as they were, byte for byte.
  */
 export async function createLetterCampaign(
   db: D1Database,
@@ -506,6 +515,19 @@ export async function createLetterCampaign(
   const random = crypto.getRandomValues(new Uint8Array(4))
   const campaignId = `campaign-${Date.now().toString(36)}-${Array.from(random, (b) => b.toString(16).padStart(2, '0')).join('')}`
   const scheduledLook = due ? `, 'sendAt', ?6` : ''
+  const announcement = args.listId === TOURNAMENTS_LIST_ID
+  // The announcement's own conditions (change B): its facts, its club when they name one, and the two-letter limit.
+  const announcementWhere = announcement
+    ? `
+            AND event_json IS NOT NULL AND event_kind IS NOT NULL AND event_id IS NOT NULL
+            AND (json_extract(event_json, '$.clubId') IS NULL OR club_id = json_extract(event_json, '$.clubId'))
+            AND (SELECT COUNT(*) FROM newsletter_issues s
+                  WHERE s.list_id = ?2 AND s.event_kind = newsletter_issues.event_kind AND s.event_id = newsletter_issues.event_id
+                    AND s.campaign_id IS NOT NULL) < ${MAX_ANNOUNCEMENTS}`
+    : ''
+  const look = announcement
+    ? `'look', 'tournament', 'month', i.month_label, 'preheader', i.preheader, 'club', (SELECT k.name FROM clubs k WHERE k.id = i.club_id), 'event', json(i.event_json)`
+    : `'look', 'navy', 'month', i.month_label, 'preheader', i.preheader`
   const statements: D1PreparedStatement[] = [
     db
       .prepare(
@@ -515,13 +537,13 @@ export async function createLetterCampaign(
           WHERE id = ?3 AND list_id = ?2 AND version = ?4 AND campaign_id IS NULL AND set_aside_at IS NULL AND pinned_name IS NULL
             AND NOT EXISTS (SELECT 1 FROM email_campaigns WHERE list_id = ?2 AND status = 'sending')
             AND NOT EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1)
-            AND (?5 IS NULL OR (send_at IS NOT NULL AND send_at = ?5 AND send_at <= datetime('now')))`,
+            AND (?5 IS NULL OR (send_at IS NOT NULL AND send_at = ?5 AND send_at <= datetime('now')))${announcementWhere}`,
       )
       .bind(campaignId, args.listId, args.issueId, args.version, due?.sendAt ?? null),
     db
       .prepare(
         `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status, list_id)
-         SELECT ?1, i.subject, i.body_html, json_object('list', ?2, 'linkCheck', ?3, 'look', 'navy', 'month', i.month_label, 'preheader', i.preheader${scheduledLook}), 0, ?4, 'sending', ?2
+         SELECT ?1, i.subject, i.body_html, json_object('list', ?2, 'linkCheck', ?3, ${look}${scheduledLook}), 0, ?4, 'sending', ?2
            FROM newsletter_issues i
           WHERE i.id = ?5 AND i.list_id = ?2 AND i.campaign_id = ?1`,
       )
