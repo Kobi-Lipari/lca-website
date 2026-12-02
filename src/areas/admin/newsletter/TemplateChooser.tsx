@@ -2,15 +2,15 @@
 //
 // The chooser of templates and past newsletters on the newsletter's own page
 // (board Newsletter-Page-4, P12, its figure "After pressing Pick a template
-// to start from"; K's decisions 26, 27, 40 and 47), WS16 part two, page step
+// to start from"; decisions 26, 27, 40 and 47), WS16 part two, page step
 // 5, second part, and the question before a letter that holds words is
 // replaced.
 //
 // The chooser, a dialog named by its head, "Pick a template to start from",
 // with a Close button:
 // - "Blank letter", first, with the board's line under its name;
-// - "Pinned templates": LCA's three starters, in the order of STARTER_IDS
-//   (domain/mail/letter.ts), each with the board's line, then the templates
+// - "Pinned templates": LCA's three starters, in the order of
+//   NEWSLETTER_STARTERS (domain/mail/letter.ts, since change D), each with the board's line, then the templates
 //   writers saved, newest first, shared by everyone who may open the page and
 //   read each time the chooser opens, each with "Saved <day> by <first name>";
 //   a read that fails says so, with Try again; under them "Save this letter as
@@ -42,7 +42,7 @@
 // newsletter"), a past row's with its line, and with its place among them
 // where two rows still read alike, and the board's small drawing of it,
 // hidden from a screen reader. The board's two lines under the chooser
-// explain a control, so they are Help's (K's decision 40); the board's two
+// explain a control, so they are Help's (decision 40); the board's two
 // tournament templates are the tournament send-outs'.
 //
 // From 768 pixels up, where it fits, it opens upward from the first step,
@@ -72,7 +72,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, defaultSubject, templateNameAsStored, type StarterId } from '@domain/mail/letter'
+import { NEWSLETTER_STARTERS, STARTERS, TEMPLATE_NAME_MAX, defaultSubject, templateNameAsStored, type StarterId } from '@domain/mail/letter'
 import { getLastNewsletters, getNewsletterTemplates, removeNewsletterTemplate, renameNewsletterTemplate, saveNewsletterTemplate, type ApiLastNewsletter, type ApiNewsletterTemplate } from '@/lib/api'
 import { ApiError } from '@/lib/http'
 import { formatDate, formatTime } from '@/lib/format'
@@ -135,6 +135,8 @@ const STARTER_LINES: Record<StarterId, string> = {
   monthly: 'The usual six headings',
   'results-and-thanks': 'After a tournament weekend',
   'short-notice': 'A few lines, no sections',
+  // Change D: the tournament kind's own, as board Newsletter-Page-4 writes it; shown once its chooser is built (change E).
+  'club-tournament': "For a club's event",
 }
 
 /** The board's small drawing of each choice (.cx-mini), piece by piece: the band, a heading, a line, a short last line. */
@@ -144,6 +146,7 @@ const DRAWINGS: Record<StarterId | 'past', readonly Piece[]> = {
   monthly: ['band', 'heading', 'line', 'heading', 'line', 'heading', 'short'],
   'results-and-thanks': ['band', 'heading', 'line', 'line', 'line', 'short'],
   'short-notice': ['first', 'line', 'short'],
+  'club-tournament': ['band', 'heading', 'line', 'heading', 'line', 'heading', 'short'],
   past: ['band', 'heading', 'line', 'heading', 'line', 'short'],
 }
 const PIECE: Record<Piece, string> = {
@@ -807,7 +810,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
           Pinned templates
         </h3>
         <ul className={CHOICES}>
-          {STARTER_IDS.filter((id) => id !== 'blank').map((id) => choice(id))}
+          {NEWSLETTER_STARTERS.filter((id) => id !== 'blank').map((id) => choice(id))}
           {saved.state === 'ready' &&
             saved.templates.map((template) => {
               const it = savedChoice(template)

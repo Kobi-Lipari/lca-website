@@ -54,7 +54,7 @@ import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
 import { onRequestDelete as unschedule, onRequestPost as schedulePost } from '../../functions/api/admin/mail/newsletter/issue/schedule'
 import { onRequestPost as sendPost } from '../../functions/api/admin/mail/newsletter/issue/send'
-import { onRequestPost as startPost } from '../../functions/api/admin/mail/newsletter/issue/start'
+import { onRequestGet as eventsGet, onRequestPost as startPost } from '../../functions/api/admin/mail/newsletter/issue/start'
 import { onRequestGet as issuesGet } from '../../functions/api/admin/mail/newsletter/issues'
 import { onRequestPost as stopPost } from '../../functions/api/admin/mail/newsletter/stop'
 import {
@@ -220,6 +220,8 @@ function everyMethod(letter: { id: string; version: number }): Array<[string, Ha
     ['POST send', sendPost, 'POST', `${NEWSLETTER}/issue/send`, issue],
     ['POST send, count only', sendPost, 'POST', `${NEWSLETTER}/issue/send`, { ...issue, countOnly: true }],
     ['POST start', startPost, 'POST', `${NEWSLETTER}/issue/start`, { from: 'blank', monthLabel: MONTH }],
+    // Change D: the events one may announce, on the start's own handler.
+    ['GET start, the events', eventsGet, 'GET', `${NEWSLETTER}/issue/start`, undefined],
   ]
 }
 

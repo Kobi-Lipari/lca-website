@@ -20,10 +20,13 @@
 // - Since change C, isEventFacts is the strict check of a stored copy that
 //   lookOf and the layout share, so a campaign is drawn only from facts
 //   this deployment can draw.
+// - Since change D, eventFault and mayAnnounce are the one judgement of an
+//   event's own row that a Start and the list of events to announce share.
 // The live row is read by functions/utils/mail/eventFacts.ts. Pure, so the
 // site, the server and the worker can all read it.
 // test/unit/mail-event-facts.test.ts holds it.
 
+import { mayList, type ApprovalEvent } from '../events/approval'
 import { zonedParts } from '../format/date'
 
 /** The two kinds of event an announcement is about: a tournament on this site, or a partner listing. */
@@ -254,6 +257,30 @@ export function isPast(lastDay: string, onDay: string): boolean {
  */
 export type EventFault = 'gone' | 'hidden' | 'awaitingApproval' | 'past'
 
+/** How a tournament shows on the site, as its row holds it: visible, and its wait for LCA's approval. */
+export interface EventShowing extends ApprovalEvent {
+  is_visible: number
+}
+
+/**
+ * The one judgement of an event's own row (change D), that a Start (liveEvent, in functions/utils/mail/eventFacts.ts)
+ * and the list of events to announce both make, so the two agree: for a tournament, still waiting for LCA's approval,
+ * then hidden; for either kind, already over on the Central day `onDay`. Null when none of these holds. A partner
+ * listing has no `showing`. The facts are those tournamentFacts or listingFacts built, so their days are normalised.
+ */
+export function eventFault(facts: EventFacts, showing: EventShowing | null, onDay: string): Exclude<EventFault, 'gone'> | null {
+  if (showing !== null) {
+    if (!mayList(showing)) return 'awaitingApproval'
+    if (showing.is_visible !== 1) return 'hidden'
+  }
+  return isPast(facts.endDate, onDay) ? 'past' : null
+}
+
+/** Whether an event may be announced on `onDay` as its row stands: no fault (eventFault), and facts the look can draw. */
+export function mayAnnounce(facts: EventFacts, showing: EventShowing | null, onDay: string): boolean {
+  return eventFault(facts, showing, onDay) === null && isEventFacts(facts)
+}
+
 /** A Start's refusal of an event that cannot be announced, and of a fresh copy of its details asked for on the PUT. */
 export function startFaultWords(kind: EventKind, fault: EventFault): string {
   switch (fault) {
@@ -276,6 +303,8 @@ export const NEWSLETTER_NO_EVENT_WORDS = 'A newsletter is not about one event, s
 export const NO_EVENT_CHOSEN_WORDS = 'Choose the event this announcement is for. Nothing was saved.'
 /** The 400 for a partner listing started with no club. */
 export const LISTING_NEEDS_CLUB_WORDS = 'Choose the club this announcement is for. Nothing was saved.'
+/** The 400 for a partner listing that is one of LCA's own events (change D), which the list of events leaves out. */
+export const LCA_LISTING_WORDS = "This listing is one of LCA's own events. Start it from the tournament instead. Nothing was saved."
 /** The 400 for a club that does not exist. */
 export const CLUB_NOT_FOUND_WORDS = 'That club was not found. Nothing was saved.'
 /** The 400 for a club event started with another club. */

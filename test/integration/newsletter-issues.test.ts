@@ -34,7 +34,7 @@
 // Every name, address and word here is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { letterParts, LETTER_MAX_BYTES, STARTER_IDS, STARTERS, defaultSubject } from '../../domain/mail/letter'
+import { letterParts, LETTER_MAX_BYTES, NEWSLETTER_STARTERS, STARTER_IDS, STARTERS, defaultSubject } from '../../domain/mail/letter'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as newsletterGet } from '../../functions/api/admin/mail/newsletter'
 import { onRequestGet as issueGet, onRequestOptions as issueOptions, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
@@ -630,7 +630,8 @@ describe('(d) starting a letter', () => {
 
   it('starts from each of LCA\'s starters: its headings as the letter\'s parts, each over an empty paragraph, as the cleaner keeps them', async () => {
     const admin = await seedAdmin()
-    for (const id of STARTER_IDS) {
+    // The newsletter's own; the club tournament announcement's (change D) in newsletter-tournament-starter.test.ts.
+    for (const id of NEWSLETTER_STARTERS) {
       await env.DB.prepare('DELETE FROM newsletter_issues').run()
       const body = await (await start(admin, id)).json<{ issue: { bodyHtml: string } }>()
       const expected = STARTERS[id].headings.map((h) => `<h2>${h}</h2><p></p>`).join('')
@@ -733,7 +734,7 @@ describe('(d) starting a letter', () => {
 
   it('stores each starter as starterLetter writes it and the cleaner keeps it, the letter holdsWords knows, so starting it again reuses the row', async () => {
     const admin = await seedAdmin()
-    for (const id of STARTER_IDS) {
+    for (const id of NEWSLETTER_STARTERS) {
       await env.DB.prepare('DELETE FROM newsletter_issues').run()
       const made = await (await start(admin, id)).json<{ issue: { id: string } }>()
       const row = await rowOf(made.issue.id)

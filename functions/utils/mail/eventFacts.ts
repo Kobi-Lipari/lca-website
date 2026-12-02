@@ -21,7 +21,6 @@
 //
 // Nothing here writes anything.
 
-import { mayList } from '../../../domain/events/approval'
 import {
   CLUB_MISMATCH_WORDS,
   CLUB_NOT_FOUND_WORDS,
@@ -33,11 +32,12 @@ import {
   NEWSLETTER_NO_EVENT_WORDS,
   NO_EVENT_CHOSEN_WORDS,
   EVENT_UNUSABLE_WORDS,
+  LCA_LISTING_WORDS,
   centralDate,
+  eventFault,
   factsDiffer,
   factsJson,
   isEventFacts,
-  isPast,
   listingFacts,
   startFaultWords,
   storedFacts,
@@ -51,10 +51,14 @@ import {
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import type { AnnouncementCause } from '../../../domain/mail/sendLater'
 
-/** The event's facts as its row stands now, and why it cannot be announced; facts null only when the row is gone. */
+/**
+ * The event's facts as its row stands now, and why it cannot be announced; facts null only when the row is gone. Since
+ * change D, `lcaOwn` is set for a partner listing that is one of LCA's own events (is_lca 1), which a Start refuses.
+ */
 export interface LiveEvent {
   facts: EventFacts | null
   fault: EventFault | null
+  lcaOwn?: boolean
 }
 
 interface TournamentLiveRow extends TournamentFactsRow {
@@ -64,13 +68,15 @@ interface TournamentLiveRow extends TournamentFactsRow {
 }
 
 interface ListingLiveRow extends ListingFactsRow {
+  is_lca: number | null
   chosen_club_id: string | null
   chosen_club_name: string | null
 }
 
 /**
  * The event's facts read now, one query: a tournament with its own club, or a partner listing with the club `clubId`
- * names (none when it is gone). The fault, in this order: gone; waiting for LCA's approval; hidden; over on `onDay`.
+ * names (none when it is gone). The fault, in this order: gone; then eventFault's, shared since change D with the list
+ * of events to announce: waiting for LCA's approval; hidden; over on `onDay`.
  */
 export async function liveEvent(db: D1Database, kind: EventKind, id: string, clubId: string | null, onDay: string): Promise<LiveEvent> {
   if (kind === 'tournament') {
@@ -85,13 +91,11 @@ export async function liveEvent(db: D1Database, kind: EventKind, id: string, clu
       .first<TournamentLiveRow>()
     if (!row) return { facts: null, fault: 'gone' }
     const facts = tournamentFacts(row)
-    if (!mayList({ needs_lca_approval: row.needs_lca_approval, approved_at: row.approved_at })) return { facts, fault: 'awaitingApproval' }
-    if (row.is_visible !== 1) return { facts, fault: 'hidden' }
-    return { facts, fault: isPast(facts.endDate, onDay) ? 'past' : null }
+    return { facts, fault: eventFault(facts, row, onDay) }
   }
   const row = await db
     .prepare(
-      `SELECT h.id, h.name, h.start_date, h.end_date, h.organizer, h.city, h.state, h.venue, h.link,
+      `SELECT h.id, h.name, h.start_date, h.end_date, h.organizer, h.city, h.state, h.venue, h.link, h.is_lca,
               k.id AS chosen_club_id, k.name AS chosen_club_name
          FROM clearinghouse h LEFT JOIN clubs k ON k.id = ?2
         WHERE h.id = ?1`,
@@ -101,7 +105,7 @@ export async function liveEvent(db: D1Database, kind: EventKind, id: string, clu
   if (!row) return { facts: null, fault: 'gone' }
   const club = row.chosen_club_id === null ? null : { id: row.chosen_club_id, name: row.chosen_club_name ?? '' }
   const facts = listingFacts(row, club)
-  return { facts, fault: isPast(facts.endDate, onDay) ? 'past' : null }
+  return { facts, fault: eventFault(facts, null, onDay), lcaOwn: row.is_lca === 1 }
 }
 
 /** How many letters for the event were marked for sending: each counts once marked, whether or not every address took it. */
@@ -136,7 +140,8 @@ export interface AnnouncementAsked {
 /**
  * What a Start writes about the club and the event, or why it is refused, nothing written: the newsletter takes
  * neither (columns null); an announcement needs an event. A club event takes its own club (another is refused), one of
- * LCA's own events takes none, and a partner listing needs a club that exists. Then the event must be announceable
+ * LCA's own events takes none, and a partner listing needs a club that exists and, since change D, must not be one of
+ * LCA's own events (is_lca 1), which is started from its tournament. Then the event must be announceable
  * today in Central time, and have fewer than MAX_ANNOUNCEMENTS marked letters (decision 96 (7)).
  */
 export async function announcementToStart(
@@ -158,6 +163,8 @@ export async function announcementToStart(
   }
   const live = await liveEvent(db, kind, id, asked.clubId ?? null, centralDate(nowMs))
   if (live.facts === null) return { refused: { status: 409, error: startFaultWords(kind, 'gone') } }
+  // Change D: one of LCA's own events listed among the partners' is announced from its tournament, as the list offers it.
+  if (live.lcaOwn === true) return { refused: { status: 400, error: LCA_LISTING_WORDS } }
   if (kind === 'tournament' && asked.clubId !== undefined) {
     if (live.facts.clubId === null) return { refused: { status: 400, error: LCA_EVENT_NO_CLUB_WORDS } }
     if (asked.clubId !== live.facts.clubId) return { refused: { status: 400, error: CLUB_MISMATCH_WORDS } }

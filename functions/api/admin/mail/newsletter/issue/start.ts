@@ -46,15 +46,40 @@
 // letter in the statement that makes it. The newsletter refuses both with a
 // 400. A Start from a past announcement takes them from the body, never
 // from the letter it copies.
+//
+// Since WS16 part 3, change D, a starter belongs to a kind of letter
+// (STARTER_KINDS in domain/mail/letter.ts): the newsletter's four, and for
+// an announcement the blank letter and "Club tournament announcement". A
+// Start from a starter of the other kind is refused, 400 in words, nothing
+// written, before the event is checked. A Start's subject is the month's for
+// the newsletter, as before, and the event's name and dates for an
+// announcement (startSubject, domain/mail/letterSubject.ts), whatever the
+// source. A partner listing that is one of LCA's own events is refused, 400
+// in words: it is started from its tournament.
+//
+// GET /api/admin/mail/newsletter/issue/start?kind=tournament (change D)
+// lists the events one may start an announcement for (eventsToAnnounce,
+// functions/utils/mail/eventsToAnnounce.ts), for the people
+// requireListMailer admits. It is here, on the one fitting handler with no
+// GET, so no handler file is added. The same order as POST: the page's
+// 404; the kind (400 for a kind not known, 404 for 'tournament' while
+// MAIL_TOURNAMENTS_ON is unset); then the guard, as every method of the
+// newsletter's files answers it first; then 400 in words for the
+// newsletter or no kind, since only an announcement starts from an event.
+// It writes nothing.
 import type { Env } from '../../../../../types'
 import {
   newsletterIssueStartRequestSchema,
+  type NewsletterEventsResponse,
   type NewsletterIssueRefused,
   type NewsletterIssueResponse,
   type NewsletterIssueStartRequest,
 } from '../../../../../../domain/contracts/newsletter'
+import { STARTER_KINDS } from '../../../../../../domain/mail/letter'
+import { STARTER_OTHER_KIND_WORDS, kindOfList } from '../../../../../../domain/mail/letterKinds'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
 import { announcementToStart } from '../../../../../utils/mail/eventFacts'
+import { EVENTS_NEWSLETTER_WORDS, eventsToAnnounce } from '../../../../../utils/mail/eventsToAnnounce'
 import { startIssue, startRefusalWords, type StartFrom } from '../../../../../utils/mail/issues'
 import { letterListOf, pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
 import { MAIL_PAGE_ON } from '../../../../../utils/mail/switches'
@@ -70,6 +95,18 @@ function sourceOf(from: NewsletterIssueStartRequest['from']): StartFrom {
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
+  const authed = await requireListMailer(context.request, context.env)
+  if (isResponse(authed)) return authed
+  if (kindOfList(listId) !== 'tournament') return errorResponse(EVENTS_NEWSLETTER_WORDS, 400)
+
+  const body: NewsletterEventsResponse = { events: await eventsToAnnounce(context.env.DB) }
+  return jsonResponse(body)
+}
+
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
   const listId = letterListOf(context.request)
@@ -79,6 +116,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const start = await parseBody(context.request, newsletterIssueStartRequestSchema)
   if (start instanceof Response) return start
+  const kind = kindOfList(listId)
+  if (typeof start.from === 'string' && (kind === null || !STARTER_KINDS[start.from].includes(kind))) return errorResponse(STARTER_OTHER_KIND_WORDS, 400)
 
   const event = await announcementToStart(context.env.DB, listId, { event: start.event, clubId: start.clubId })
   if ('refused' in event) return errorResponse(event.refused.error, event.refused.status)

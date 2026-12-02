@@ -57,6 +57,9 @@ export function listHasSender(listId: string): boolean {
  */
 export const TOURNAMENT_FROM_PAGE_WORDS = 'Not sent: tournament announcements are sent from the Newsletter page, started from an event.'
 
+/** The 400 for a Start from a starter of the other kind of letter (change D): STARTER_KINDS in ./letter. */
+export const STARTER_OTHER_KIND_WORDS = 'This starter is for another kind of letter. Nothing was saved.'
+
 /** The 400 for a ?kind= that names no kind. */
 export const UNKNOWN_KIND_WORDS = 'Unknown kind of letter. Use newsletter or tournament.'
 

@@ -29,12 +29,15 @@
 // names both a past letter and a send is refused rather than read as one.
 import { z } from 'zod'
 import { EVENT_KINDS } from '../mail/eventFacts'
-import { STARTER_IDS, TEMPLATE_NAME_MAX, templateNameAsStored } from '../mail/letter'
+import { STARTER_IDS, SUBJECT_MAX, TEMPLATE_NAME_MAX, templateNameAsStored } from '../mail/letter'
 import { idSchema, storedTimestampSchema } from './common'
 
-/** The most characters a letter's month, subject and inbox preview line keep once trimmed. The subject's is the newsletter tab's. */
+/**
+ * The most characters a letter's month, subject and inbox preview line keep once trimmed. The subject's is the newsletter
+ * tab's, kept in domain/mail/letter.ts since change D so the worker reads it without this file.
+ */
 export const MONTH_LABEL_MAX = 40
-export const SUBJECT_MAX = 200
+export { SUBJECT_MAX }
 export const PREHEADER_MAX = 150
 
 /**
@@ -248,6 +251,34 @@ export const newsletterIssueStartRequestSchema = z.looseObject({
   clubId: z.string({ error: CLUB_WORDS }).min(1, CLUB_WORDS).max(REQUEST_ID_MAX, CLUB_WORDS).optional(),
 })
 
+/** A day as the events read writes it, "YYYY-MM-DD". */
+const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+/**
+ * GET /api/admin/mail/newsletter/issue/start?kind=tournament's answer (WS16 part 3, change D): the events one may start
+ * a club tournament announcement for, soonest first, at most 100, each with its public columns alone and how many
+ * announcements it had; one at two is not available, with a note in words.
+ */
+export const newsletterEventsResponseSchema = z.strictObject({
+  events: z
+    .array(
+      z.strictObject({
+        kind: z.enum(EVENT_KINDS),
+        id: z.string().min(1),
+        name: z.string().min(1),
+        startDate: daySchema,
+        endDate: daySchema,
+        city: z.string().nullable(),
+        clubId: z.string().nullable(),
+        clubName: z.string().nullable(),
+        announcements: z.number().int().nonnegative(),
+        available: z.boolean(),
+        note: z.string().nullable(),
+      }),
+    )
+    .max(100),
+})
+
 /**
  * One of the last newsletters, without its words: a letter sent or set aside, by its id and its send's, or a send on
  * the list that has no letter, by its send's alone. Its month ('' for a send with no letter), its subject, its state in
@@ -402,7 +433,7 @@ const SEND_KEEP_WORDS = 'Say yes or no to keeping the extra addresses.'
  * send would reach for that choice, counted by the code the send uses. Left out, false or empty, the send is the list's
  * alone, as before.
  *
- * Sending later (K's decision 91): `keepStoredExtras`, on a draft, sends to the typed addresses kept with the letter's
+ * Sending later (decision 91): `keepStoredExtras`, on a draft, sends to the typed addresses kept with the letter's
  * choice, which the server reads from the letter and never from the body, so the media manager, who sees how many and
  * not which, may send to them. Sent together with `extraEmails` it is refused (400).
  */
@@ -458,6 +489,7 @@ export type NewsletterIssueSaveRequest = z.infer<typeof newsletterIssueSaveReque
 export type NewsletterIssueSavedResponse = z.infer<typeof newsletterIssueSavedResponseSchema>
 export type NewsletterIssueRefused = z.infer<typeof newsletterIssueRefusedSchema>
 export type NewsletterIssueStartRequest = z.infer<typeof newsletterIssueStartRequestSchema>
+export type NewsletterEventsResponse = z.infer<typeof newsletterEventsResponseSchema>
 export type LastNewsletter = z.infer<typeof lastNewsletterSchema>
 export type NewsletterIssuesResponse = z.infer<typeof newsletterIssuesResponseSchema>
 export type NewsletterTestLetterRequest = z.infer<typeof newsletterTestLetterRequestSchema>

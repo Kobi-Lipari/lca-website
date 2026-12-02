@@ -7,6 +7,8 @@
 // - PUT /api/admin/mail/newsletter/issue, its body read through its request
 //   contract, its 200, its 409 for an old version, and its refusals;
 // - POST /api/admin/mail/newsletter/issue/start, its 201 and its 409;
+// - since WS16 part 3, change D, GET /api/admin/mail/newsletter/issue/start?kind=tournament,
+//   the events one may announce, and its 400 for the newsletter;
 // - GET /api/admin/mail/newsletter/issues, with a letter set aside, a sent
 //   letter and a send from the plain tab;
 // - since page step 6, POST /api/admin/mail/newsletter/test's second form, a
@@ -28,7 +30,7 @@ import { NEWSLETTER_LIST_ID } from '../../../domain/mail/lists'
 import { SEND_CHANGED } from '../../../domain/mail/newsletterWords'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../../functions/api/admin/mail/newsletter/issue'
 import { onRequestPost as sendPost } from '../../../functions/api/admin/mail/newsletter/issue/send'
-import { onRequestPost as startPost } from '../../../functions/api/admin/mail/newsletter/issue/start'
+import { onRequestGet as eventsGet, onRequestPost as startPost } from '../../../functions/api/admin/mail/newsletter/issue/start'
 import { onRequestGet as issuesGet } from '../../../functions/api/admin/mail/newsletter/issues'
 import {
   onRequestDelete as templatesDelete,
@@ -37,14 +39,17 @@ import {
   onRequestPut as templatesPut,
 } from '../../../functions/api/admin/mail/newsletter/templates'
 import { onRequestPost as testPost } from '../../../functions/api/admin/mail/newsletter/test'
-import { seedAdmin, seedMember } from '../factories'
+import { seedAdmin, seedClub, seedMember, seedTournament } from '../factories'
 import { emailOutbox, expectContract, invoke, resetHarness } from '../harness'
 
-const flags = vi.hoisted(() => ({ pageOn: true, sendOn: true, listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ tournamentsOn: true, pageOn: true, sendOn: true, listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
 vi.mock('../../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../functions/utils/mail/switches')>()
   return {
     ...real,
+    get MAIL_TOURNAMENTS_ON() {
+      return flags.tournamentsOn
+    },
     get MAIL_PAGE_ON() {
       return flags.pageOn
     },
@@ -69,6 +74,7 @@ vi.mock('../../../functions/utils/mail/switches', async (importOriginal) => {
 const read = contracts['admin/mail/newsletter/issue'].GET
 const save = contracts['admin/mail/newsletter/issue'].PUT
 const start = contracts['admin/mail/newsletter/issue/start'].POST
+const events = contracts['admin/mail/newsletter/issue/start'].GET
 const last = contracts['admin/mail/newsletter/issues'].GET
 const test = contracts['admin/mail/newsletter/test'].POST
 const send = contracts['admin/mail/newsletter/issue/send'].POST
@@ -99,6 +105,7 @@ function landsFirst(between: D1PreparedStatement): D1Database {
 
 beforeEach(async () => {
   resetHarness()
+  flags.tournamentsOn = true
   flags.pageOn = true
   flags.sendOn = true
   flags.listsOn = true
@@ -206,6 +213,27 @@ describe('POST /api/admin/mail/newsletter/issue/start', () => {
     const res = await invoke(startPost, { as: await seedAdmin(), method: 'POST', body: { from: { campaignId: 'campaign-nowhere' }, monthLabel: '' } })
     expect(res.status).toBe(404)
     expect(await expectContract(res, errorBodySchema)).toEqual({ error: 'Not found' })
+  })
+})
+
+describe('GET /api/admin/mail/newsletter/issue/start?kind=tournament', () => {
+  it('answers the events one may announce to its contract, and the newsletter with the error body', async () => {
+    const admin = await seedAdmin()
+    const year = new Date().getUTCFullYear() + 1
+    const clubId = await seedClub({ name: 'Example Chess Club', city: 'Sample City' })
+    const id = await seedTournament({ name: 'Sample Winter Open', date: `${year}-01-09`, clubId })
+    await env.DB.prepare(`UPDATE tournaments SET location = 'Sample City' WHERE id = ?`).bind(id).run()
+    await env.DB.prepare(
+      `INSERT INTO clearinghouse (id, name, start_date, end_date, organizer, city, state, link, is_lca) VALUES ('sample-spring-open', 'Sample Spring Open', ?1, '', 'Example Organizer', 'Sample City', 'LA', '', 0)`,
+    ).bind(`${year}-01-10`).run()
+    const res = await invoke(eventsGet, { as: admin, path: '/api/test?kind=tournament' })
+    expect(res.status).toBe(200)
+    const body = await expectContract(res, events.response)
+    expect(body.events.map((e) => e.id)).toEqual(expect.arrayContaining([id, 'sample-spring-open']))
+    const refused = await invoke(eventsGet, { as: admin, path: '/api/test?kind=newsletter' })
+    expect(refused.status).toBe(400)
+    expect(await expectContract(refused, errorBodySchema)).toEqual({ error: 'Only tournament announcements are started from an event.' })
+    await env.DB.prepare('DELETE FROM clearinghouse WHERE id = ?').bind('sample-spring-open').run()
   })
 })
 

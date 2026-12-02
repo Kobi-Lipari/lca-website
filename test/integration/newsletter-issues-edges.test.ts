@@ -31,7 +31,7 @@
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { newsletterIssueRefusedSchema, REQUEST_ID_MAX } from '../../domain/contracts/newsletter'
-import { defaultSubject, LETTER_MAX_BYTES, STARTER_IDS } from '../../domain/mail/letter'
+import { defaultSubject, LETTER_MAX_BYTES, NEWSLETTER_STARTERS } from '../../domain/mail/letter'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
 import { onRequestPost as startPost } from '../../functions/api/admin/mail/newsletter/issue/start'
@@ -856,7 +856,8 @@ describe('(e) each kind of person against a letter that holds words', () => {
 
   it('has no starter the page can start from that writes an address or a postal line into the letter', async () => {
     const admin = await seedAdmin()
-    for (const id of STARTER_IDS) {
+    // The newsletter's own; the club tournament announcement's (change D) in newsletter-tournament-starter.test.ts.
+    for (const id of NEWSLETTER_STARTERS) {
       await env.DB.prepare('DELETE FROM newsletter_issues').run()
       const body = await (await start(admin, id)).json<{ issue: { bodyHtml: string } }>()
       expect(body.issue.bodyHtml, id).not.toMatch(/\b(?:street|avenue|p\.?o\.? box|suite)\b|\b\d{5}(?:-\d{4})?\b/i)

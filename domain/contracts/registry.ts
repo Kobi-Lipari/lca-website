@@ -78,6 +78,7 @@ import {
   newsletterIssueSaveRequestSchema,
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
+  newsletterEventsResponseSchema,
   newsletterScheduleRequestSchema,
   newsletterScheduleResponseSchema,
   newsletterSendRequestSchema,
@@ -154,6 +155,7 @@ export const contracts = {
     PUT: { request: newsletterIssueSaveRequestSchema, response: newsletterIssueSavedResponseSchema },
   },
   'admin/mail/newsletter/issue/start': {
+    GET: { response: newsletterEventsResponseSchema },
     POST: { request: newsletterIssueStartRequestSchema, response: newsletterIssueResponseSchema },
   },
   'admin/mail/newsletter/issue/send': {

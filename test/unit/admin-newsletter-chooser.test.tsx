@@ -1062,7 +1062,8 @@ describe('the one rule for a letter that holds words', () => {
   it('is the server\'s own: the page and the server read every one of these letters alike, as a save sends it', () => {
     const trimmedOf = (draft: (typeof drafts)[number]) => ({ ...draft, monthLabel: draft.monthLabel.trim(), subject: draft.subject.trim(), preheader: draft.preheader.trim() })
     for (const draft of drafts) expect(holdsWords(draft), JSON.stringify(draft)).toBe(serverHoldsWords(trimmedOf(draft)))
-    expect(drafts.map((draft) => holdsWords(draft))).toEqual([false, false, false, false, true, true, true, true, true, true, false, false, false, false, false, true, true])
+    // Since change D, the club tournament announcement's starter, untouched, is one more letter that holds no words.
+    expect(drafts.map((draft) => holdsWords(draft))).toEqual([false, false, false, false, true, true, true, true, true, true, false, false, false, false, false, false, true, true])
   })
 })
 
