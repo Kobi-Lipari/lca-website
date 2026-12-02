@@ -278,7 +278,7 @@ describe('the Checks line and the plain-language rules', () => {
         const before = text.slice(Math.max(0, date.index - 12), date.index)
         expect(before, date[0]).toMatch(/(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Wed|Thu|Fri|Sat|Sun), $/)
       }
-      expect(text).not.toMatch(/\b\d{1,2}\s?(?:am|pm)\b/i)
+      expect(text).not.toMatch(/(?<!:)\b\d{1,2}\s?(?:am|pm)\b/i) // moved by the map circles (choice 12 of pull request 159)
     }
     for (const file of [SELF, 'test/a11y/global-setup.ts', 'test/unit/a11y-clubs-build.test.ts', 'domain/clubs/repRequest.ts', 'functions/utils/clubs/repRequests.ts', 'test/unit/ws09-map-names-real-tests.test.ts']) {
       expect(read(file), file).not.toMatch(DASHES)
