@@ -3,9 +3,14 @@
 // What the LCA newsletter's three admin endpoints share,
 // functions/api/admin/mail/newsletter.ts, newsletter/test.ts and
 // newsletter/stop.ts: the answer behind the guard while the newsletter is
-// switched off, and the refusals' words, each written once.
+// switched off, and the refusals' words, each written once. Since WS16
+// part 3, change A, also what all nine of the page's endpoints share to
+// serve either kind of letter: the list a request's ?kind= names, and the
+// refusal of a send on a list with no sender.
 
+import { LETTER_KIND_LISTS, NO_SENDER_WORDS, UNKNOWN_KIND_WORDS, listHasSender, parseLetterKind } from '../../../domain/mail/letterKinds'
 import { errorResponse } from '../response'
+import { MAIL_TOURNAMENTS_ON } from './switches'
 
 /**
  * The send's refusals and the test send's, word for word. WAITS_FOR_SES and ALREADY_SENDING are held in
@@ -39,3 +44,21 @@ export function newsletterNotFound(): Response {
  * holds no answer and the scheduled-jobs worker, which reads letters through it, takes in none of the answer helpers.
  */
 export const pageNotFound = newsletterNotFound
+
+/**
+ * The list a request's ?kind= names (domain/mail/letterKinds.ts), or the answer that refuses it: 400 in words for a
+ * kind not known, two named among it; 404 for a tournament announcement while MAIL_TOURNAMENTS_ON is unset, as the
+ * page's own 404, unless `evenSwitchedOff` (the stop alone, which then answers its own 404). No kind is the newsletter, so every request made before the kinds is answered as it was. Reads the
+ * address alone, never the body, the session or the database.
+ */
+export function letterListOf(request: Request, opts: { evenSwitchedOff?: boolean } = {}): string | Response {
+  const kind = parseLetterKind(new URL(request.url).searchParams.getAll('kind'))
+  if (kind === null) return errorResponse(UNKNOWN_KIND_WORDS, 400)
+  if (kind === 'tournament' && !MAIL_TOURNAMENTS_ON && opts.evenSwitchedOff !== true) return newsletterNotFound()
+  return LETTER_KIND_LISTS[kind]
+}
+
+/** The 409 for a send, a test or a time given on a list with no sender written, or null when the list has one. */
+export function noSenderRefusal(listId: string): Response | null {
+  return listHasSender(listId) ? null : errorResponse(NO_SENDER_WORDS, 409)
+}

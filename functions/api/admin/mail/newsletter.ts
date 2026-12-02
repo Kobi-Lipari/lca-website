@@ -25,25 +25,41 @@
 //   MAIL_LATER_ON is set it is also refused, 409 in words naming the time,
 //   while a letter on the newsletter page holds one (ws16-sending-next.md,
 //   rule 7), in createListCampaign's own insert.
+//
+// Since WS16 part 3, change A (decision 96), every method takes ?kind=: no
+// kind, or 'newsletter', is the LCA newsletter as before, and 'tournament'
+// a club tournament announcement on LCA tournament email, the same way on
+// that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
+// asked after the guard and the 404 above: 400 in words for a kind not
+// known, and 404 for 'tournament' while MAIL_TOURNAMENTS_ON is unset.
+// POST then refuses a list with no sender written, 409 in NO_SENDER_WORDS's
+// words, just after the body is read, with nothing written and nothing sent.
 import type { Env } from '../../../types'
 import { LIST_SENDERS } from '../../../../domain/mail/addresses'
-import { NEWSLETTER_LIST_ID } from '../../../../domain/mail/lists'
 import { newsletterRequestSchema, type NewsletterResponse, type NewsletterSummaryResponse } from '../../../../domain/contracts/mail'
 import { recordAdminAction } from '../../../utils/admin/audit'
 import { drainCampaign } from '../../../utils/admin/campaigns'
 import { isResponse, requireListMailer } from '../../../utils/auth'
 import { linkKeyCheck } from '../../../utils/mail/links'
-import { createListCampaign, newsletterCounts, newsletterSummary } from '../../../utils/mail/lists'
+import { createListCampaign, listCounts, listSummary } from '../../../utils/mail/lists'
 import { busyStatement, type BusyRow } from '../../../utils/mail/issues'
-import { ALREADY_SENDING, LINK_KEY_MISSING, NOBODY_ON_THE_LIST, WAITS_FOR_SES, newsletterNotFound } from '../../../utils/mail/newsletterAnswers'
+import {
+  ALREADY_SENDING,
+  LINK_KEY_MISSING,
+  NOBODY_ON_THE_LIST,
+  WAITS_FOR_SES,
+  letterListOf,
+  newsletterNotFound,
+  noSenderRefusal,
+} from '../../../utils/mail/newsletterAnswers'
 import { senderNow } from '../../../utils/mail/rules'
 import { tabWhileScheduled } from '../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_LISTS_ON } from '../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
 
-/** The newsletter's From line, its display name and its address, as LIST_SENDERS holds them. */
-function fromLine(): string {
-  const sender = LIST_SENDERS[NEWSLETTER_LIST_ID]
+/** A list's From line, its display name and its address, as LIST_SENDERS holds them; empty for a list with none yet. */
+function fromLine(listId: string): string {
+  const sender = LIST_SENDERS[listId]
   return sender ? `${sender.name} <${sender.from}>` : ''
 }
 
@@ -53,16 +69,18 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
   if (!MAIL_LISTS_ON) return newsletterNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
 
   const db = context.env.DB
-  const list = await db.prepare('SELECT id, name FROM mail_lists WHERE id = ?').bind(NEWSLETTER_LIST_ID).first<{ id: string; name: string }>()
+  const list = await db.prepare('SELECT id, name FROM mail_lists WHERE id = ?').bind(listId).first<{ id: string; name: string }>()
   if (!list) return newsletterNotFound()
 
   const body: NewsletterSummaryResponse = {
     list: { id: list.id, name: list.name },
-    from: fromLine(),
+    from: fromLine(listId),
     sendsThrough: senderNow(),
-    summary: await newsletterSummary(db),
+    summary: await listSummary(db, listId),
   }
   return jsonResponse(body)
 }
@@ -71,20 +89,24 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
   if (!MAIL_LISTS_ON) return newsletterNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
 
   const newsletter = await parseBody(context.request, newsletterRequestSchema)
   if (newsletter instanceof Response) return newsletter
+  const noSender = noSenderRefusal(listId)
+  if (noSender) return noSender
 
   if (senderNow() === 'resend') return errorResponse(WAITS_FOR_SES, 409)
   const secret = context.env.MAIL_LINK_SECRET
   if (!secret) return errorResponse(LINK_KEY_MISSING, 503)
 
   const db = context.env.DB
-  if ((await newsletterCounts(db)).willGet === 0) return errorResponse(NOBODY_ON_THE_LIST, 400)
+  if ((await listCounts(db, listId)).willGet === 0) return errorResponse(NOBODY_ON_THE_LIST, 400)
 
   const notWhileScheduled = MAIL_LATER_ON
   const made = await createListCampaign(db, {
-    listId: NEWSLETTER_LIST_ID,
+    listId,
     subject: newsletter.subject,
     bodyHtml: newsletter.bodyHtml,
     createdBy: authed.member.id,
@@ -92,7 +114,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     notWhileScheduled,
   })
   if (!made) {
-    const busy = notWhileScheduled ? await busyStatement(db, NEWSLETTER_LIST_ID).first<BusyRow>() : null
+    const busy = notWhileScheduled ? await busyStatement(db, listId).first<BusyRow>() : null
     if (busy?.kind === 'scheduled') return errorResponse(tabWhileScheduled(busy.send_at), 409)
     return errorResponse(ALREADY_SENDING, 409)
   }
@@ -100,7 +122,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   await recordAdminAction(db, authed.member, {
     action: 'group_email_sent',
     targetLabel: newsletter.subject,
-    detail: { campaign_id: made.campaignId, recipients: made.totalRecipients, list: NEWSLETTER_LIST_ID },
+    detail: { campaign_id: made.campaignId, recipients: made.totalRecipients, list: listId },
   })
 
   context.waitUntil(drainCampaign(context.env, made.campaignId))

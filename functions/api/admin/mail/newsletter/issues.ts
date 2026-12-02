@@ -14,12 +14,19 @@
 // send how many it went to, the count the newsletter tab already gives. No
 // reader's address and no other count. A saved template is never among them,
 // shown or removed (the templates endpoint beside this one lists those).
+//
+// Since WS16 part 3, change A (decision 96), every method takes ?kind=: no
+// kind, or 'newsletter', is the LCA newsletter as before, and 'tournament'
+// a club tournament announcement on LCA tournament email, the same way on
+// that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
+// asked right after the page's 404 and before the guard, reading the
+// address alone: 400 in words for a kind not known, and 404 for
+// 'tournament' while MAIL_TOURNAMENTS_ON is unset.
 import type { Env } from '../../../../types'
-import { NEWSLETTER_LIST_ID } from '../../../../../domain/mail/lists'
 import type { NewsletterIssuesResponse } from '../../../../../domain/contracts/newsletter'
 import { isResponse, requireListMailer } from '../../../../utils/auth'
 import { lastIssues } from '../../../../utils/mail/issues'
-import { pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
 import { MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { handleOptions, jsonResponse } from '../../../../utils/response'
 
@@ -27,9 +34,11 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
-  const body: NewsletterIssuesResponse = { issues: await lastIssues(context.env.DB, NEWSLETTER_LIST_ID) }
+  const body: NewsletterIssuesResponse = { issues: await lastIssues(context.env.DB, listId) }
   return jsonResponse(body)
 }

@@ -12,7 +12,11 @@
 //   an address on an account with an active membership (K's rule, written
 //   once in functions/utils/mail/lists.ts), whatever choice the person holds
 //   on it; any other list is listed when the person holds a choice on it
-//   (none in part one until WS16 step 11);
+//   (none in part one until WS16 step 11); since WS16 part 3, change A
+//   (decision 96), while MAIL_TOURNAMENTS_ON is set, LCA tournament email is
+//   listed as the newsletter is, for everyone in its audience (the same
+//   active members) or sent one, and still for anyone who holds a choice on
+//   it;
 // - a list is off when the person's choice on it is 'out', or, for a list
 //   that is not one of LCA's main mailers, while a spam report's mark stops
 //   it: the gate's own rule (complaintStops in functions/utils/mail/gate.ts);
@@ -38,10 +42,11 @@
 // contact that exists. Every answer carries Cache-Control: no-store.
 import type { Env } from '../../../types'
 import { maskAddress } from '../../../../domain/mail/address'
-import { NEWSLETTER_LIST_ID, type Choice, type ChoiceSource } from '../../../../domain/mail/lists'
+import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID, type Choice, type ChoiceSource } from '../../../../domain/mail/lists'
 import { backInSql, complaintStops } from '../../../utils/mail/gate'
 import { linkAnswer, linkNotWorking, linkOptions, noStore, openLink, tokenOf, type LinkContact } from '../../../utils/mail/linkAnswers'
-import { inNewsletterAudienceSql } from '../../../utils/mail/lists'
+import { inListAudienceSql, inNewsletterAudienceSql } from '../../../utils/mail/lists'
+import { MAIL_TOURNAMENTS_ON } from '../../../utils/mail/switches'
 import { parseBody } from '../../../utils/response'
 import { emailChoicesRequestSchema, type EmailChoicesResponse } from '../../../../domain/contracts/mail'
 
@@ -63,8 +68,20 @@ interface ListRow {
   back_in: number
 }
 
-/** The lists the GET shows for a contact: the newsletter while the address is in its audience or was sent one (a widened send's ended member or typed address), and every list the person holds a choice on. */
+/**
+ * The lists the GET shows for a contact: the newsletter while the address is in its audience or was sent one (a widened
+ * send's ended member or typed address), LCA tournament email the same way while MAIL_TOURNAMENTS_ON is set, and every
+ * list the person holds a choice on.
+ */
 async function listsShown(db: D1Database, contactId: string): Promise<ListRow[]> {
+  const sentOne = (list: string) =>
+    `EXISTS (SELECT 1 FROM email_campaign_recipients r JOIN email_campaigns e ON e.id = r.campaign_id WHERE r.contact_id = c.id AND e.list_id = ${list})`
+  // With the switch unset, LCA tournament email is listed as any other list is, by a choice held on it.
+  const tournaments = MAIL_TOURNAMENTS_ON
+    ? `
+              WHEN l.id = ?3
+                   THEN ${inListAudienceSql(TOURNAMENTS_LIST_ID, 'c.address')} OR ${sentOne('?3')} OR ch.contact_id IS NOT NULL`
+    : ''
   const { results } = await db
     .prepare(
       `SELECT l.id AS id, l.name AS name, l.main_mailer AS main_mailer, ch.choice AS choice, ch.source AS source,
@@ -75,12 +92,11 @@ async function listsShown(db: D1Database, contactId: string): Promise<ListRow[]>
         WHERE c.id = ?1
           AND CASE WHEN l.id = ?2
                    THEN ${inNewsletterAudienceSql('c.address')}
-                        OR EXISTS (SELECT 1 FROM email_campaign_recipients r JOIN email_campaigns e ON e.id = r.campaign_id
-                                    WHERE r.contact_id = c.id AND e.list_id = ?2)
+                        OR ${sentOne('?2')}${tournaments}
                    ELSE ch.contact_id IS NOT NULL END
         ORDER BY l.id = ?2 DESC, l.name, l.id`,
     )
-    .bind(contactId, NEWSLETTER_LIST_ID)
+    .bind(contactId, NEWSLETTER_LIST_ID, ...(MAIL_TOURNAMENTS_ON ? [TOURNAMENTS_LIST_ID] : []))
     .all<ListRow>()
   return results ?? []
 }

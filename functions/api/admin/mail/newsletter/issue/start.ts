@@ -24,8 +24,16 @@
 // 409 with reason 'scheduled' or 'sending' and nothing written, while the
 // newsletter's letter holds a time or a newsletter is sending, in words
 // naming who scheduled it and for when (ws16-sending-next.md, rule 5).
+//
+// Since WS16 part 3, change A (decision 96), it takes ?kind=: no
+// kind, or 'newsletter', is the LCA newsletter as before, and 'tournament'
+// a club tournament announcement on LCA tournament email, the same way on
+// that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
+// asked right after the page's 404 and before the guard, reading the
+// address alone: 400 in words for a kind not known, and 404 for
+// 'tournament' while MAIL_TOURNAMENTS_ON is unset.
+// A start sets aside, and is refused by, its own kind's letters alone.
 import type { Env } from '../../../../../types'
-import { NEWSLETTER_LIST_ID } from '../../../../../../domain/mail/lists'
 import {
   newsletterIssueStartRequestSchema,
   type NewsletterIssueRefused,
@@ -34,7 +42,7 @@ import {
 } from '../../../../../../domain/contracts/newsletter'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
 import { startIssue, startRefusalWords, type StartFrom } from '../../../../../utils/mail/issues'
-import { pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
+import { letterListOf, pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
 import { MAIL_PAGE_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
 
@@ -50,6 +58,8 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
@@ -57,7 +67,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (start instanceof Response) return start
 
   const result = await startIssue(context.env.DB, {
-    listId: NEWSLETTER_LIST_ID,
+    listId,
     from: sourceOf(start.from),
     monthLabel: start.monthLabel,
     by: authed.member.id,

@@ -44,8 +44,15 @@
 // with reason 'closed', in words naming the time, from 10 minutes before a
 // scheduled letter's time until 6 hours after it, inside saveIssue's own
 // UPDATE (rules 8 and 19).
+//
+// Since WS16 part 3, change A (decision 96), every method takes ?kind=: no
+// kind, or 'newsletter', is the LCA newsletter as before, and 'tournament'
+// a club tournament announcement on LCA tournament email, the same way on
+// that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
+// asked right after the page's 404 and before the guard, reading the
+// address alone: 400 in words for a kind not known, and 404 for
+// 'tournament' while MAIL_TOURNAMENTS_ON is unset.
 import type { Env } from '../../../../types'
-import { NEWSLETTER_LIST_ID } from '../../../../../domain/mail/lists'
 import { HELD_WORDS, WAITING_WORDS, timeStanding } from '../../../../../domain/mail/sendLater'
 import {
   newsletterIssueSaveRequestSchema,
@@ -57,7 +64,7 @@ import type { NewsletterLater } from '../../../../../domain/contracts/newsletter
 import { holdsPresidentSeat } from '../../../../utils/admin/presidentSeat'
 import { isResponse, requireListMailer, type AuthedMember } from '../../../../utils/auth'
 import { cleanedLetter, openIssue, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
-import { pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
 import { letterLater, sendFacts, type LetterLater } from '../../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
@@ -80,9 +87,9 @@ function standingOf(later: LetterLater | null, nowMs: number): Pick<NewsletterLa
 }
 
 /** What GET adds about sending the open letter later, read at the request. */
-async function laterOf(db: D1Database, authed: AuthedMember, open: OpenIssue): Promise<NewsletterLater> {
-  const later = await letterLater(db, NEWSLETTER_LIST_ID, open.letter.id)
-  const facts = await sendFacts(db, NEWSLETTER_LIST_ID, open.letter.bodyHtml, later?.startedWordsHash ?? null)
+async function laterOf(db: D1Database, listId: string, authed: AuthedMember, open: OpenIssue): Promise<NewsletterLater> {
+  const later = await letterLater(db, listId, open.letter.id)
+  const facts = await sendFacts(db, listId, open.letter.bodyHtml, later?.startedWordsHash ?? null)
   const choice = later?.choice ?? null
   // Rule 22: even how many typed addresses there are is told to everyone who may send, but which only to these two.
   const seesExtras = choice !== null && choice.extras.length > 0 && (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id)))
@@ -95,19 +102,23 @@ async function laterOf(db: D1Database, authed: AuthedMember, open: OpenIssue): P
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
-  const open = await openIssue(context.env.DB, NEWSLETTER_LIST_ID)
+  const open = await openIssue(context.env.DB, listId)
   const body: NewsletterIssueResponse = open
     ? { issue: open.letter, state: 'draft', lastSavedBy: open.lastSavedBy, lastSavedAt: open.lastSavedAt }
     : { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }
-  if (open && MAIL_LATER_ON) body.later = await laterOf(context.env.DB, authed, open)
+  if (open && MAIL_LATER_ON) body.later = await laterOf(context.env.DB, listId, authed, open)
   return jsonResponse(body)
 }
 
 export const onRequestPut: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
@@ -118,7 +129,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   if ('refused' in letter) return errorResponse(letter.refused.error, letter.refused.status)
 
   const result = await saveIssue(context.env.DB, {
-    listId: NEWSLETTER_LIST_ID,
+    listId,
     id: save.id,
     version: save.version,
     monthLabel: save.monthLabel,

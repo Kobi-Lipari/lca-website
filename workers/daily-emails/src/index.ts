@@ -65,7 +65,8 @@ import {
 import { recordRun } from '../../../functions/utils/admin/automations'
 import { sweepPendingCampaigns } from '../../../functions/utils/admin/campaigns'
 import { openLoopGate } from '../../../functions/utils/mail/gate'
-import { LATER_JOB, laterSwitchedOn, letterDue, sendDueLetter } from '../../../functions/utils/mail/later'
+import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
+import { laterJobOf, laterRunsFor, letterDue, sendDueLetter } from '../../../functions/utils/mail/later'
 import { dailyBudget } from '../../../functions/utils/mail/plan'
 import { engineRulesOn } from '../../../functions/utils/mail/rules'
 import { resolveSiteUrl } from '../../../functions/utils/site'
@@ -128,13 +129,15 @@ async function sweepCampaigns(env: Env): Promise<void> {
  * Sending the newsletter later (ws16-sending-next.md, rule 26): the newsletter whose time has come, held or marked for
  * sending by functions/utils/mail/later.ts, before the sweep, so the sweep in the same run starts the sending. A cheap
  * read first: with nothing due the phase returns at once and writes nothing, not even its run record, so only a run
- * that found a letter due is recorded (agreed with the clubs stream on Sunday, November 15, 2026).
+ * that found a letter due is recorded (agreed with the clubs stream on Sunday, November 15, 2026). Since WS16 part 3,
+ * change A, the same for each list the phase serves whose switch is on (laterRunsFor), each under its own job and in a
+ * phase of its own, so one list's failure or hold never stops the other's.
  */
-async function scheduledNewsletter(env: Env): Promise<void> {
-  if (!laterSwitchedOn() || !(await letterDue(env.DB))) return
-  const report = await recordRun(env.DB, LATER_JOB, () => sendDueLetter(env))
+async function scheduledLetter(env: Env, listId: string): Promise<void> {
+  if (!laterRunsFor(listId) || !(await letterDue(env.DB, listId))) return
+  const report = await recordRun(env.DB, laterJobOf(listId), () => sendDueLetter(env, listId))
   // One plain line, naming no person and no address.
-  console.log(`scheduled newsletter: ${report.detail ?? report.outcome}`)
+  console.log(`scheduled ${laterJobOf(listId)}: ${report.detail ?? report.outcome}`)
 }
 
 /**
@@ -394,7 +397,8 @@ async function ratingSnapshots(env: Env, opts: { limit?: number; stampUnanswered
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     if (controller.cron === SWEEP_CRON) {
-      await phase('scheduled newsletter', () => scheduledNewsletter(env))
+      await phase('scheduled newsletter', () => scheduledLetter(env, NEWSLETTER_LIST_ID))
+      await phase('scheduled tournament announcement', () => scheduledLetter(env, TOURNAMENTS_LIST_ID))
       await phase('campaign sweep', () => sweepCampaigns(env))
       return
     }
