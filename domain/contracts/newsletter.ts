@@ -428,8 +428,8 @@ const SEND_KEEP_WORDS = 'Say yes or no to keeping the extra addresses.'
  *
  * Since decision 85 one send may be widened: `alsoEnded` adds the past members (decision 85 took a membership that
  * has ended; since decision 86 also an account that never had a membership here; the field's name is kept), and
- * `extraEmails` adds addresses typed or pasted in, checked as Group email checks its own (at most 200, each an
- * address). With `countOnly` the handler writes nothing and answers newsletterSendCountResponseSchema: how many the
+ * `extraEmails` adds addresses typed or pasted in, checked as Group email checks its own (each an address), at most
+ * 1,000 (NEWSLETTER_MAX_EXTRA_EMAILS in domain/mail/typedAddresses.ts; Group email keeps 200). With `countOnly` the handler writes nothing and answers newsletterSendCountResponseSchema: how many the
  * send would reach for that choice, counted by the code the send uses. Left out, false or empty, the send is the list's
  * alone, as before.
  *

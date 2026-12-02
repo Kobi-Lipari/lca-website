@@ -222,7 +222,7 @@ describe('(c) the count', () => {
 
 describe('(d) the refusals', () => {
   it.each([
-    ['one over the limit', Array.from({ length: 201 }, (_, i) => `many-${i}@audience.test.lca`), 'At most 200 typed-in addresses per email'],
+    ['one over the limit', Array.from({ length: 1001 }, (_, i) => `many-${i}@audience.test.lca`), 'At most 1,000 typed-in addresses per email'],
     ['text that is no address', ['typed-four@audience.test.lca', 'not an address'], 'Not a valid email address: not an address'],
   ])('%s, in Group email words, with nothing written, for the count and the send', async (_name, extraEmails, words) => {
     const letter = await saved(await adminId())
@@ -233,6 +233,23 @@ describe('(d) the refusals', () => {
       expect(await res.json()).toEqual({ error: words })
     }
     expect(await tables()).toEqual(before)
+  })
+
+  it('takes 1,000 typed addresses, where Group email takes 200, and refuses 1,001 with the number written with a comma', async () => {
+    const letter = await saved(await adminId())
+    const thousand = Array.from({ length: 1000 }, (_, i) => `many-${i}@audience.test.lca`)
+    const count = async (extraEmails: string[]) => sendOf(await adminId(), { issueId: letter.id, version: letter.version, extraEmails, countOnly: true })
+    const alone = await (await sendOf(await adminId(), { issueId: letter.id, version: letter.version, countOnly: true })).json<{ willGet: number }>()
+    const taken = await count(thousand)
+    expect(taken.status).toBe(200)
+    expect((await taken.json<{ willGet: number }>()).willGet).toBe(alone.willGet + 1000)
+    const refused = await count([...thousand, 'many-1000@audience.test.lca'])
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toEqual({ error: 'At most 1,000 typed-in addresses per email' })
+    // One address typed twice, in another case, is one address: 1,000 once each and a repeat are taken.
+    expect((await count([...thousand, 'MANY-0@audience.test.lca '])).status).toBe(200)
+    // The 1,000 are bound as one JSON value, far under a statement's limit on one value.
+    expect(JSON.stringify(thousand).length).toBeLessThan(40_000)
   })
 
   it('refuses typed addresses from the media manager, for the count and the send, refuses an observer outright, and lets the president add them', async () => {

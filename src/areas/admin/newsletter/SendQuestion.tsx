@@ -29,12 +29,17 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { MarkedLine, ScheduleFields } from './ScheduleFields'
 import { SAME_AS_LAST, SAME_AS_LAST_LATER, SAME_AS_STARTED, SAME_AS_STARTED_LATER, SENT_RECENTLY, boxesRefusal, scheduleButtonWords } from './laterWords'
+import { NEWSLETTER_MAX_EXTRA_EMAILS, tooManyTypedWords } from '@domain/mail/typedAddresses'
+import { FEATURES } from '@/lib/features'
 
 /** The site's root, made inert while the question is open, as the chooser, Help and the email's sheet make it. */
 const SITE_ROOT_ID = 'root'
 
 /** Group email's own limit and check for typed-in addresses (functions/utils/admin/campaigns.ts, typedAddresses). */
 const MAX_EXTRA_EMAILS = 200
+
+/** The most addresses the box takes: the newsletter's own, which the server holds too, with mailExtrasThousand on; else Group email's. */
+const typedLimit = () => (FEATURES.mailExtrasThousand ? NEWSLETTER_MAX_EXTRA_EMAILS : MAX_EXTRA_EMAILS)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Who one send goes to besides the list: both off and empty is the list alone. */
@@ -203,7 +208,7 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
     const invalid = [...new Set(found)].filter((e) => !EMAIL_RE.test(e))
     if (invalid.length > 0) return setRefused(`Not a valid email address: ${invalid.slice(0, 3).join(', ')}`)
     const all = [...new Set([...choice.extraEmails, ...found])]
-    if (all.length > MAX_EXTRA_EMAILS) return setRefused(`At most ${MAX_EXTRA_EMAILS} typed-in addresses per email`)
+    if (all.length > typedLimit()) return setRefused(tooManyTypedWords(typedLimit()))
     setRefused(null)
     setTyped('')
     change({ ...choice, extraEmails: all })
@@ -233,7 +238,7 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
           Extra addresses
         </label>
         <p id={hintId} className="mt-1 text-[15px] text-ink">
-          Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most 200.
+          Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most {typedLimit().toLocaleString('en-US')}.
         </p>
         <textarea
           ref={box}

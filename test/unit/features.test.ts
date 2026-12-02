@@ -70,6 +70,9 @@ const WS09 = ['newClubs'] as const
  */
 const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 
+/** The newsletter's "Add people" taking 1,000 typed addresses where it took 200: on since it was added; the server takes 1,000 either way. */
+const TYPED_LIMIT = ['mailExtrasThousand'] as const
+
 describe('feature switches', () => {
   it.each(PHASE_0)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
@@ -101,6 +104,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(TYPED_LIMIT)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
   it.each(SHIPPED_ON)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -115,7 +124,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, and the Board page photo switch', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT]))
   })
 
   it('runs in node, the default test environment', () => {
