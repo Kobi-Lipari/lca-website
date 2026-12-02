@@ -62,6 +62,10 @@ Nothing here is urgent, and each stays as today with the switches on or off unti
 - `src/pages/AdminPage.tsx` too: the new club form's sentence "You'll add the description, meeting details, logo and officers on the next screen." changes with the club pages on, now to match the people who run the club (item 2 above).
 - `functions/api/admin/members.ts` and `functions/api/admin/members/export.ts` keep their club name join until that column goes.
 
+## Pace, in the owner's words
+
+On Wednesday, December 2, 2026: "Please don't wait on me next time you don't have anything to do and their is clearly productive and straight forward work to be done that doesn't need immediate input from me." So: when the work in hand is clear and needs no choice of the owner's, go on to it at once, in the order of "In hand", without asking for a go-ahead. Still stop for a merge into `main`, a choice that is the owner's, any production read or write, a switch, and anything that touches a secret. Where a build has open choices, build the recommended way, put the choices with its pull request, and go on.
+
 ## How the code is laid out
 
 - **Switches.** `FEATURES` in `src/lib/features.ts`: `newClubs`, `newLook`, `newNav` off; `clubKeepers`, `regionEvents`, `clubEmailHidden` on. Server constants in `functions/utils/clubs/pages.ts`: `CLUB_PAGES_ON` off; `CLUB_KEEPERS_ON` and `REGION_EVENTS_ON` on. `clubPagesOn()` in `src/areas/clubs/switches.ts` is `newClubs && newLook`. A test holds the order they go on in. No test line may pin another change's switch value.
