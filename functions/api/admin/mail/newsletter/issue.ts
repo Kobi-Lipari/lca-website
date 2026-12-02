@@ -62,7 +62,12 @@
 // the same checks as Start, in the save's own statement, moving the version
 // once, and refuses in plain words, nothing saved: 400 for the newsletter,
 // 409 for a letter with no event, an event that cannot be announced or one
-// that already had two announcements.
+// that already had two announcements. Since change D, the subject moves with
+// the details only while it is the one a Start gave for the old details
+// (startSubject, domain/mail/letterSubject.ts): the subject saved is then
+// the one a Start would give for the new details, so an untouched
+// announcement stays untouched; a subject a sender wrote is kept. The page
+// reads the letter again to see it (change E).
 import type { Env } from '../../../../types'
 import { HELD_WORDS, WAITING_WORDS, timeStanding } from '../../../../../domain/mail/sendLater'
 import {
@@ -80,6 +85,7 @@ import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAns
 import { announcementRetaken, announcementState, letterEvent } from '../../../../utils/mail/eventFacts'
 import { FACTS_CHANGED_WORDS, NEWSLETTER_NO_EVENT_WORDS, NO_EVENT_ON_LETTER_WORDS, centralDate, storedFacts } from '../../../../../domain/mail/eventFacts'
 import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
+import { startSubject } from '../../../../../domain/mail/letterSubject'
 import type { NewsletterAnnouncement } from '../../../../../domain/contracts/newsletter'
 import { letterLater, sendFacts, type LetterLater } from '../../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_PAGE_ON } from '../../../../utils/mail/switches'
@@ -166,6 +172,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
 
   // Change B: the event's details taken again, checked as a Start checks them, before anything is written.
   let retaken: { clubId: string | null; eventJson: string } | undefined
+  let subject = save.subject
   if (save.takeEventFacts === true) {
     if (listId !== TOURNAMENTS_LIST_ID) return errorResponse(NEWSLETTER_NO_EVENT_WORDS, 400)
     if (save.id === null) return errorResponse(NO_EVENT_ON_LETTER_WORDS, 409)
@@ -175,6 +182,8 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
     if (checked === null) return errorResponse(NO_EVENT_ON_LETTER_WORDS, 409)
     if ('refused' in checked) return errorResponse(checked.refused.error, checked.refused.status)
     retaken = { clubId: checked.columns.clubId, eventJson: checked.columns.eventJson }
+    // Change D: an untouched subject follows the event's new details; one a sender wrote is kept.
+    if (subject === startSubject('tournament', save.monthLabel, event.event_json)) subject = startSubject('tournament', save.monthLabel, retaken.eventJson)
   }
 
   const result = await saveIssue(context.env.DB, {
@@ -182,7 +191,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
     id: save.id,
     version: save.version,
     monthLabel: save.monthLabel,
-    subject: save.subject,
+    subject,
     preheader: save.preheader,
     bodyHtml: letter.cleaned,
     by: authed.member.id,

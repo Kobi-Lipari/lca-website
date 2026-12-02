@@ -16,6 +16,7 @@ import {
   LETTER_CLUB_GONE_WORDS,
   NO_EVENT_ON_LETTER_WORDS,
   centralDate,
+  eventFault,
   factsDiffer,
   factsJson,
   isPast,
@@ -172,6 +173,26 @@ describe('differ', () => {
   })
 })
 
+describe('the judgement of an event\'s row (change D)', () => {
+  const shown = { is_visible: 1, needs_lca_approval: 0, approved_at: null }
+
+  it('reads which rules apply from the facts\' kind, never from the shape of the row', () => {
+    const tournament = tournamentFacts(TOURNAMENT)
+    const listing = listingFacts(LISTING, null)
+    expect(eventFault(tournament, shown, '2027-01-04')).toBeNull()
+    expect(eventFault(tournament, { ...shown, is_visible: 0 }, '2027-01-04')).toBe('hidden')
+    expect(eventFault(tournament, { ...shown, needs_lca_approval: 1 }, '2027-01-04')).toBe('awaitingApproval')
+    // A tournament's row that also carries is_lca is still judged as a tournament.
+    expect(eventFault(tournament, { ...shown, is_lca: 1 } as never, '2027-01-04')).toBeNull()
+    expect(eventFault(listing, { is_lca: 1 }, '2027-01-04')).toBe('lcaOwn')
+    expect(eventFault(listing, { is_lca: 0 }, '2027-01-04')).toBeNull()
+    // A listing's row shaped like a tournament's is still judged as a listing: hidden and approval do not apply.
+    expect(eventFault(listing, { ...shown, is_visible: 0, needs_lca_approval: 1 } as never, '2027-01-04')).toBeNull()
+    expect(eventFault(listing, { is_lca: 0 }, '2027-03-07')).toBe('past')
+    expect(eventFault(tournament, shown, '2027-01-11')).toBe('past')
+  })
+})
+
 describe('the Central day', () => {
   it('reads an instant in Central time, never in UTC', () => {
     // 3:30 AM UTC on Saturday, January 9, 2027 is 9:30 PM on Friday, January 8, in Central time.
@@ -198,8 +219,8 @@ describe('the words', () => {
   })
 
   it("gives an announcement's own causes plain words, each a sentence that says it was not sent", () => {
-    // eventUnusable since WS16 part 3, change C: stored facts the look cannot draw.
-    expect(Object.keys(ANNOUNCEMENT_HELD_WORDS)).toEqual(['noEvent', 'eventUnusable', 'noClub', 'eventGone', 'listingGone', 'eventHidden', 'eventAwaitingApproval', 'eventPast', 'eventChanged', 'eventFull'])
+    // eventUnusable since WS16 part 3, change C: stored facts the look cannot draw; listingIsLca since change D.
+    expect(Object.keys(ANNOUNCEMENT_HELD_WORDS)).toEqual(['noEvent', 'eventUnusable', 'noClub', 'eventGone', 'listingGone', 'listingIsLca', 'eventHidden', 'eventAwaitingApproval', 'eventPast', 'eventChanged', 'eventFull'])
     for (const words of Object.values(ANNOUNCEMENT_HELD_WORDS)) {
       expect(words.startsWith('Not sent: ')).toBe(true)
       expect(words).not.toMatch(/\bwe\b|[\u2013\u2014]/i)

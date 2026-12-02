@@ -469,7 +469,7 @@ export async function saveNewsletterIssue(payload: {
  * domain/mail/letter.ts), a past letter, a past send or a saved template. The open letter is set aside, its words kept, when it holds any.
  */
 export async function startNewsletterIssue(payload: {
-  from: 'blank' | 'monthly' | 'results-and-thanks' | 'short-notice' | { issueId: string } | { campaignId: string } | { templateId: string }
+  from: 'blank' | 'monthly' | 'results-and-thanks' | 'short-notice' | 'club-tournament' | { issueId: string } | { campaignId: string } | { templateId: string }
   monthLabel: string
 }): Promise<{ started: ApiNewsletterIssue } | { refused: ApiNewsletterIssueRefused }> {
   const response = await fetch('/api/admin/mail/newsletter/issue/start', {

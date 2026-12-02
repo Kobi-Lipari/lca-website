@@ -20,10 +20,12 @@
 //   breaks nothing.
 // - STARTERS are LCA's ways to start a letter, as the approved board's
 //   chooser names them. They hold headings only, never a sentence that
-//   explains a control (K's decision 40); PART_PROMPTS are the board's own
-//   words for a letter's empty parts.
+//   explains a control (decision 40); PART_PROMPTS are the board's own
+//   words for a letter's empty parts. Since WS16 part 3, change D, each
+//   starter belongs to a kind of letter (STARTER_KINDS).
 // - defaultSubject and monthLabel give a new letter's subject and its month,
-//   and LETTER_MAX_BYTES is the most a saved letter may hold once cleaned.
+//   LETTER_MAX_BYTES is the most a saved letter may hold once cleaned, and
+//   SUBJECT_MAX the most characters a subject keeps.
 
 /**
  * The most a saved letter may hold: the UTF-8 bytes of its HTML once cleaned, the letter as it is stored and sent. It
@@ -35,6 +37,12 @@
  * any length.
  */
 export const LETTER_MAX_BYTES = 80000
+
+/**
+ * The most characters a letter's subject keeps once trimmed, the newsletter tab's. Kept here, with no import, so the
+ * subject an announcement starts with (./letterSubject.ts) is cut to it in the worker too; the contracts read it here.
+ */
+export const SUBJECT_MAX = 200
 
 /** One part of a letter: a worded h2 heading. */
 export interface LetterPart {
@@ -140,8 +148,11 @@ export function withAnchors(html: string, parts: readonly LetterPart[]): string 
   return out + html.slice(from)
 }
 
-/** LCA's ways to start a letter, in the chooser's order: the blank letter, then the starters the board pins. */
-export const STARTER_IDS = ['blank', 'monthly', 'results-and-thanks', 'short-notice'] as const
+/**
+ * LCA's ways to start a letter, in the chooser's order: the blank letter, then the starters the board pins, then, since
+ * WS16 part 3, change D, the club tournament announcement's (board Newsletter-Tournament-6).
+ */
+export const STARTER_IDS = ['blank', 'monthly', 'results-and-thanks', 'short-notice', 'club-tournament'] as const
 export type StarterId = (typeof STARTER_IDS)[number]
 
 /** One way to start a letter. */
@@ -154,7 +165,7 @@ export interface Starter {
 
 /**
  * The starters' names and headings. "Monthly newsletter" holds the usual six headings, the ones a new month starts
- * from (K's decision 26). The board names no heading for "Results and thanks" and draws one, so it holds one, in the
+ * from (decision 26). The board names no heading for "Results and thanks" and draws one, so it holds one, in the
  * words of its own name; "Short notice" is drawn as "A few lines, no sections", so it holds none. The blank letter is
  * the month's band and an empty page, and the band is the layout's, so it holds none either.
  */
@@ -166,7 +177,26 @@ export const STARTERS: Readonly<Record<StarterId, Starter>> = {
   },
   'results-and-thanks': { name: 'Results and thanks', headings: ['Results and thanks'] },
   'short-notice': { name: 'Short notice', headings: [] },
+  'club-tournament': { name: 'Club tournament announcement', headings: ['The details', 'Good to know', 'Who runs it'] },
 }
+
+/**
+ * The kinds of letter each starter starts (change D), as letterKinds.ts names them, written out here so this file keeps
+ * no import: the newsletter's four, in their order, and for a club tournament announcement the blank letter and its own.
+ * Start refuses a starter of another kind.
+ */
+export const STARTER_KINDS: Readonly<Record<StarterId, readonly ('newsletter' | 'tournament')[]>> = {
+  blank: ['newsletter', 'tournament'],
+  monthly: ['newsletter'],
+  'results-and-thanks': ['newsletter'],
+  'short-notice': ['newsletter'],
+  'club-tournament': ['tournament'],
+}
+
+/** The newsletter's starters, in the chooser's order. */
+export const NEWSLETTER_STARTERS: readonly StarterId[] = STARTER_IDS.filter((id) => STARTER_KINDS[id].includes('newsletter'))
+/** A club tournament announcement's starters, in the chooser's order. */
+export const TOURNAMENT_STARTERS: readonly StarterId[] = STARTER_IDS.filter((id) => STARTER_KINDS[id].includes('tournament'))
 
 /** The prompts the page shows in a letter's empty parts, in this order, word for word as the approved board draws a blank start. */
 export const PART_PROMPTS = ['Write your opening here', 'Add what is coming up', 'Add results or club news'] as const

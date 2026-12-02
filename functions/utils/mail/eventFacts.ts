@@ -21,7 +21,6 @@
 //
 // Nothing here writes anything.
 
-import { mayList } from '../../../domain/events/approval'
 import {
   CLUB_MISMATCH_WORDS,
   CLUB_NOT_FOUND_WORDS,
@@ -34,10 +33,10 @@ import {
   NO_EVENT_CHOSEN_WORDS,
   EVENT_UNUSABLE_WORDS,
   centralDate,
+  eventFault,
   factsDiffer,
   factsJson,
   isEventFacts,
-  isPast,
   listingFacts,
   startFaultWords,
   storedFacts,
@@ -64,13 +63,16 @@ interface TournamentLiveRow extends TournamentFactsRow {
 }
 
 interface ListingLiveRow extends ListingFactsRow {
+  is_lca: number | null
   chosen_club_id: string | null
   chosen_club_name: string | null
 }
 
 /**
  * The event's facts read now, one query: a tournament with its own club, or a partner listing with the club `clubId`
- * names (none when it is gone). The fault, in this order: gone; waiting for LCA's approval; hidden; over on `onDay`.
+ * names (none when it is gone). The fault, in this order: gone; then eventFault's, shared since change D with the list
+ * of events to announce: waiting for LCA's approval and hidden for a tournament, one of LCA's own events for a partner
+ * listing; over on `onDay`.
  */
 export async function liveEvent(db: D1Database, kind: EventKind, id: string, clubId: string | null, onDay: string): Promise<LiveEvent> {
   if (kind === 'tournament') {
@@ -85,13 +87,11 @@ export async function liveEvent(db: D1Database, kind: EventKind, id: string, clu
       .first<TournamentLiveRow>()
     if (!row) return { facts: null, fault: 'gone' }
     const facts = tournamentFacts(row)
-    if (!mayList({ needs_lca_approval: row.needs_lca_approval, approved_at: row.approved_at })) return { facts, fault: 'awaitingApproval' }
-    if (row.is_visible !== 1) return { facts, fault: 'hidden' }
-    return { facts, fault: isPast(facts.endDate, onDay) ? 'past' : null }
+    return { facts, fault: eventFault(facts, row, onDay) }
   }
   const row = await db
     .prepare(
-      `SELECT h.id, h.name, h.start_date, h.end_date, h.organizer, h.city, h.state, h.venue, h.link,
+      `SELECT h.id, h.name, h.start_date, h.end_date, h.organizer, h.city, h.state, h.venue, h.link, h.is_lca,
               k.id AS chosen_club_id, k.name AS chosen_club_name
          FROM clearinghouse h LEFT JOIN clubs k ON k.id = ?2
         WHERE h.id = ?1`,
@@ -101,7 +101,7 @@ export async function liveEvent(db: D1Database, kind: EventKind, id: string, clu
   if (!row) return { facts: null, fault: 'gone' }
   const club = row.chosen_club_id === null ? null : { id: row.chosen_club_id, name: row.chosen_club_name ?? '' }
   const facts = listingFacts(row, club)
-  return { facts, fault: isPast(facts.endDate, onDay) ? 'past' : null }
+  return { facts, fault: eventFault(facts, row, onDay) }
 }
 
 /** How many letters for the event were marked for sending: each counts once marked, whether or not every address took it. */
@@ -217,6 +217,7 @@ export async function announcementState(db: D1Database, letter: LetterEventRow, 
   if (live.fault === 'gone') return { cause: letter.event_kind === 'listing' ? 'listingGone' : 'eventGone', factsChanged }
   if (live.fault === 'awaitingApproval') return { cause: 'eventAwaitingApproval', factsChanged }
   if (live.fault === 'hidden') return { cause: 'eventHidden', factsChanged }
+  if (live.fault === 'lcaOwn') return { cause: 'listingIsLca', factsChanged }
   if (live.fault === 'past') return { cause: 'eventPast', factsChanged }
   // Change C: a stored copy the look cannot draw holds the letter in its own words, after the event's own faults, so a
   // letter whose event is gone or over is told that first.

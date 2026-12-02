@@ -20,10 +20,13 @@
 // - Since change C, isEventFacts is the strict check of a stored copy that
 //   lookOf and the layout share, so a campaign is drawn only from facts
 //   this deployment can draw.
+// - Since change D, eventFault and mayAnnounce are the one judgement of an
+//   event's own row that a Start and the list of events to announce share.
 // The live row is read by functions/utils/mail/eventFacts.ts. Pure, so the
 // site, the server and the worker can all read it.
 // test/unit/mail-event-facts.test.ts holds it.
 
+import { mayList, type ApprovalEvent } from '../events/approval'
 import { zonedParts } from '../format/date'
 
 /** The two kinds of event an announcement is about: a tournament on this site, or a partner listing. */
@@ -249,10 +252,47 @@ export function isPast(lastDay: string, onDay: string): boolean {
 /**
  * Why an event cannot be announced: its row is gone (a partner listing re-dated by the sync reads as gone, since its id
  * is made from its name and start date); it is hidden on the site (is_visible 0, the only way an event is withdrawn
- * short of deleting it: there is no "cancelled" status); it is a club event still waiting for LCA's approval; or it is
- * already over.
+ * short of deleting it: there is no "cancelled" status); it is a club event still waiting for LCA's approval; since
+ * change D, it is a partner listing that is one of LCA's own events (is_lca 1), announced from its tournament instead;
+ * or it is already over.
  */
-export type EventFault = 'gone' | 'hidden' | 'awaitingApproval' | 'past'
+export type EventFault = 'gone' | 'hidden' | 'awaitingApproval' | 'lcaOwn' | 'past'
+
+/** How a tournament shows on the site, as its row holds it: visible, and its wait for LCA's approval. */
+export interface EventShowing extends ApprovalEvent {
+  is_visible: number
+}
+
+/** What a partner listing's row says of whose it is: is_lca 1 for one of LCA's own events. */
+export interface ListingShowing {
+  is_lca: number | null
+}
+
+/**
+ * The one judgement of an event's own row (change D), that every reader of a live event makes (liveEvent, in
+ * functions/utils/mail/eventFacts.ts, for Start, a fresh copy of the details and the lasting causes; and the list of
+ * events to announce), so they agree: for a tournament, still waiting for LCA's approval, then hidden; for a partner
+ * listing, one of LCA's own events; for either kind, already over on the Central day `onDay`. Null when none of these
+ * holds. Which rules apply is read from the facts' kind: a tournament's `showing` is its row's EventShowing, a listing's
+ * its ListingShowing. The facts are those
+ * tournamentFacts or listingFacts built, so their days are normalised.
+ */
+export function eventFault(facts: EventFacts, showing: EventShowing | ListingShowing, onDay: string): Exclude<EventFault, 'gone'> | null {
+  // The kind of the facts says which rules apply, never the shape of the row a query read.
+  if (facts.kind === 'listing') {
+    if ((showing as ListingShowing).is_lca === 1) return 'lcaOwn'
+  } else {
+    const row = showing as EventShowing
+    if (!mayList(row)) return 'awaitingApproval'
+    if (row.is_visible !== 1) return 'hidden'
+  }
+  return isPast(facts.endDate, onDay) ? 'past' : null
+}
+
+/** Whether an event may be announced on `onDay` as its row stands: no fault (eventFault), and facts the look can draw. */
+export function mayAnnounce(facts: EventFacts, showing: EventShowing | ListingShowing, onDay: string): boolean {
+  return eventFault(facts, showing, onDay) === null && isEventFacts(facts)
+}
 
 /** A Start's refusal of an event that cannot be announced, and of a fresh copy of its details asked for on the PUT. */
 export function startFaultWords(kind: EventKind, fault: EventFault): string {
@@ -265,6 +305,8 @@ export function startFaultWords(kind: EventKind, fault: EventFault): string {
       return 'This event is hidden on the site. Nothing was saved.'
     case 'awaitingApproval':
       return "This event is still waiting for LCA's approval. Nothing was saved."
+    case 'lcaOwn':
+      return LCA_LISTING_WORDS
     case 'past':
       return 'This event is already over. Nothing was saved.'
   }
@@ -276,6 +318,8 @@ export const NEWSLETTER_NO_EVENT_WORDS = 'A newsletter is not about one event, s
 export const NO_EVENT_CHOSEN_WORDS = 'Choose the event this announcement is for. Nothing was saved.'
 /** The 400 for a partner listing started with no club. */
 export const LISTING_NEEDS_CLUB_WORDS = 'Choose the club this announcement is for. Nothing was saved.'
+/** The 409 for a partner listing that is one of LCA's own events (change D), which the list of events leaves out. */
+export const LCA_LISTING_WORDS = "This listing is one of LCA's own events. Start it from the tournament instead. Nothing was saved."
 /** The 400 for a club that does not exist. */
 export const CLUB_NOT_FOUND_WORDS = 'That club was not found. Nothing was saved.'
 /** The 400 for a club event started with another club. */
