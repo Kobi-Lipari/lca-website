@@ -13,6 +13,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       'Content-Type': object.httpMetadata?.contentType ?? 'image/jpeg',
       // The URL carries ?v=<upload time>, so a new upload is a new URL.
       'Cache-Control': 'public, max-age=31536000, immutable',
+      // Taken as the image it says it is, never sniffed as another type.
+      'X-Content-Type-Options': 'nosniff',
     },
   })
 }
