@@ -203,15 +203,13 @@ export interface AnnouncementState {
 
 /**
  * An announcement's lasting cause on the Central day `onDay` (the letter's own time at the schedule and the worker,
- * today at send now), in this order, or null: no stored facts or event; since change C, stored facts isEventFacts
- * refuses; no club, or not the club, the facts name;
- * the event cannot be announced; its live facts differ from the copy; it already had MAX_ANNOUNCEMENTS marked letters.
+ * today at send now), in this order, or null: no stored facts or event; no club, or not the club, the facts name;
+ * the event cannot be announced; since change C, a stored copy isEventFacts refuses; its live facts differ from the
+ * copy; it already had MAX_ANNOUNCEMENTS marked letters.
  */
 export async function announcementState(db: D1Database, letter: LetterEventRow, onDay: string): Promise<AnnouncementState> {
   const stored = storedFacts(letter.event_json)
   if (stored === null || !isEventKind(letter.event_kind) || letter.event_id === null) return { cause: 'noEvent', factsChanged: false }
-  // Change C: a stored copy the look cannot draw holds the letter in its own words, not as "no event".
-  if (!isEventFacts(stored)) return { cause: 'eventUnusable', factsChanged: false }
   const named = typeof stored.clubId === 'string' ? stored.clubId : null
   const live = await liveEvent(db, letter.event_kind, letter.event_id, letter.club_id, onDay)
   const factsChanged = live.facts !== null && factsDiffer(letter.event_json, live.facts)
@@ -220,6 +218,9 @@ export async function announcementState(db: D1Database, letter: LetterEventRow, 
   if (live.fault === 'awaitingApproval') return { cause: 'eventAwaitingApproval', factsChanged }
   if (live.fault === 'hidden') return { cause: 'eventHidden', factsChanged }
   if (live.fault === 'past') return { cause: 'eventPast', factsChanged }
+  // Change C: a stored copy the look cannot draw holds the letter in its own words, after the event's own faults, so a
+  // letter whose event is gone or over is told that first.
+  if (!isEventFacts(stored)) return { cause: 'eventUnusable', factsChanged }
   if (factsChanged) return { cause: 'eventChanged', factsChanged }
   if ((await markedCount(db, letter.event_kind, letter.event_id)) >= MAX_ANNOUNCEMENTS) return { cause: 'eventFull', factsChanged }
   return { cause: null, factsChanged }

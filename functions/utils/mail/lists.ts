@@ -10,7 +10,7 @@
 // once, in a subquery of its own, and binds a few values whatever the
 // list's size.
 //
-// The newsletter's audience is K's rule (decision 28 of the WS16 plan, D38
+// The newsletter's audience is the rule of decision 28 of the WS16 plan (D38
 // and Q40): every address on an account with an active membership, once.
 // "You need to be active to get the newsletter": the list itself is not
 // widened. Since decision 85 the person sending may widen one send, to
@@ -181,7 +181,7 @@ export interface SendChoice {
   alsoEnded: boolean
   extras: readonly string[]
   /**
-   * Sending later (K's decision 91): the member id of the LCA admin or President seat's holder who added `extras`, kept
+   * Sending later (decision 91): the member id of the LCA admin or President seat's holder who added `extras`, kept
    * with a letter's stored choice so the addresses are judged by that person at sending, not by whoever gave the time
    * last. Null or left out when there are none, or for a choice stored before it was kept, which then counts as not
    * allowed. The audience never reads it.
@@ -348,7 +348,7 @@ export function newsletterSummary(db: D1Database): Promise<NewsletterCounts & { 
  * - a contact for every address of the audience that has none yet, which puts the address on no list;
  * - a recipient row for each contact whose address is in the audience, has no 'out' on the list, has not stopped all
  *   optional mail and is not on the do-not-send list, in the order of the addresses. The recipients are the audience
- *   alone: a choice never adds an address to the newsletter (K's rule, decision 28), and a spam report's mark does not
+ *   alone: a choice never adds an address to the newsletter (the rule of decision 28), and a spam report's mark does not
  *   keep anyone off it, since both of LCA's lists are main mailers and a report made on the newsletter wrote an 'out';
  * - the campaign's total, counted from its rows.
  * Each statement after the first writes only when the first made the campaign. Answers null when it did not.

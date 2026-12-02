@@ -1041,6 +1041,52 @@ describe('(g) change C: the look, the sender and the switch on sending', () => {
     expect(emailOutbox.filter((e) => e.subject.startsWith('[TEST]'))).toEqual([])
   })
 
+  it('tells a letter whose stored copy cannot be used that its event is gone or over first, and the read reports its details changed truly', async () => {
+    const { admin } = await people()
+    const unusable = async () => {
+      const { id } = await tournament()
+      const letter = await written(admin, { kind: 'tournament', id })
+      const facts = JSON.parse(String((await rowOf(letter.id)).event_json))
+      await env.DB.prepare('UPDATE newsletter_issues SET event_json = ? WHERE id = ?').bind(JSON.stringify({ ...facts, endDate: '2000-01-01' }), letter.id).run()
+      return { id, letter }
+    }
+    const sendOf = (letter: { id: string; version: number }) =>
+      invoke(sendPost, { method: 'POST', as: admin, path: at(`${NEWSLETTER}/issue/send`, 'tournament'), body: { issueId: letter.id, version: letter.version } })
+
+    const first = await unusable()
+    const read = await (await invoke(issueGet, { as: admin, path: at(`${NEWSLETTER}/issue`, 'tournament') })).json<{ announcement: Row }>()
+    expect(read.announcement).toMatchObject({ eventFault: 'eventUnusable', factsChanged: true })
+    await goneTournament(first.id)
+    const gone = await sendOf(first.letter)
+    expect(gone.status).toBe(409)
+    expect(await gone.json()).toEqual({ error: ANNOUNCEMENT_SEND_WORDS.eventGone })
+    await env.DB.prepare(`UPDATE newsletter_issues SET set_aside_at = datetime('now') WHERE id = ?`).bind(first.letter.id).run()
+
+    const second = await unusable()
+    await env.DB.prepare(`UPDATE tournaments SET date = '2020-01-04', end_date = '2020-01-05' WHERE id = ?`).bind(second.id).run()
+    const over = await sendOf(second.letter)
+    expect(over.status).toBe(409)
+    expect(await over.json()).toEqual({ error: ANNOUNCEMENT_SEND_WORDS.eventPast })
+  })
+
+  it('does not end an announcement whose last day is today in Central while UTC is already tomorrow; it ends once Central passes midnight', async () => {
+    const { admin } = await people()
+    const { campaignId } = await marked(admin)
+    const filter = await filterOf(campaignId)
+    await setFilter(campaignId, JSON.stringify({ ...filter, event: { ...filter.event, startDate: '2027-01-09', endDate: '2027-01-09' } }))
+    flags.tournamentsOn = false
+    vi.useFakeTimers({ toFake: ['Date'] })
+    // 11:30 PM Central on Saturday, January 9, 2027 is already Sunday in UTC.
+    vi.setSystemTime(Date.UTC(2027, 0, 10, 5, 30))
+    expect(centralDate(Date.now())).toBe('2027-01-09')
+    expect(await refusedWith(campaignId)).toBe(TOURNAMENTS_OFF_WORDS)
+    // 12:01 AM Central on Sunday: the event is over, and the campaign ends.
+    vi.setSystemTime(Date.UTC(2027, 0, 10, 6, 1))
+    const count = (await recipients(campaignId)).length
+    expect(await processCampaign(bindings, campaignId)).toEqual({ sent: 0, failed: count, remaining: 0, done: true })
+    expect((await recipients(campaignId)).every((r) => r.error === EVENT_OVER_WORDS)).toBe(true)
+  })
+
   it('refuses at Start and at takeEventFacts an event whose details cannot be used: its last day before its first, or no name', async () => {
     const { admin } = await people()
     const backwards = await tournament()

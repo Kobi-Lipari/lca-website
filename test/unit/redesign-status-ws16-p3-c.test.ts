@@ -173,8 +173,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
     expect(sizes[0]).toEqual([137.21, 37.58])
-    // Measured by the full check on the final head, after the first round of mends.
-    expect(sizes[1]).toEqual([152.75, 41.09])
+    // Measured by the full check on the final head, after the second round of mends.
+    expect(sizes[1]).toEqual([152.74, 41.09])
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
     expect(size).toContain('about 7.2 KiB is left')
     for (const [total, gzip] of sizes) {
@@ -187,6 +187,10 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
     for (const piece of ['Change D', 'change E', 'pictures of the real page', 'change F', 'DKIM', 'a newsletter telling members']) expect(bullet('What it waits for.'), piece).toContain(piece)
     expect(bullet('Before the switch goes on.')).toContain('No campaign on LCA tournament email may be sending or pending')
     expect(bullet('Before the switch goes on.')).toContain('stop any first')
+    expect(bullet('Before the switch goes on.')).toContain('(`sweepCampaigns` 1)')
+    expect(read('functions/utils/mail/plan.ts')).toMatch(/sweepBatch: 20, sweepCampaigns: 1 \}/)
+    expect(bullet('The switch on sending.')).toContain('The first step inside `listFault`, whatever the switch')
+    expect(bullet('Judgement calls.')).toContain('catch all but one: a club set on the letter beside facts that name no club')
     for (const piece of ['stays off', "`git revert -m 1 <merge sha>` on `main` with this pull request's merge commit, and push", 'No migration']) {
       expect(bullet('The way back.'), piece).toContain(piece)
     }
@@ -201,7 +205,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: plain language', () => {
     for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, OWNER_SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
     // The owner rule finds what it looks for, and passes the block's own words.
     for (const words of ['as the owner asked', "K's answer", 'asked by K.']) expect(words, words).toMatch(OWNER_SPOKEN_OF)
-    for (const words of ['152.75 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
+    for (const words of ['152.74 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)
     expect(ownWordsOf(written)).not.toMatch(WE)
