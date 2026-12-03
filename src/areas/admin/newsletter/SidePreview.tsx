@@ -120,7 +120,7 @@ function sampleFooter(words: ListFooterWords): string {
 const SAMPLE_FOOTER = sampleFooter(LIST_FOOTER_WORDS[NEWSLETTER_LIST_ID])
 
 /** LCA tournament email's footer, in its real words, with the same sample links and no address (change E). */
-export const SAMPLE_TOURNAMENT_FOOTER = sampleFooter(LIST_FOOTER_WORDS[TOURNAMENTS_LIST_ID])
+const SAMPLE_TOURNAMENT_FOOTER = sampleFooter(LIST_FOOTER_WORDS[TOURNAMENTS_LIST_ID])
 
 /**
  * A club tournament announcement as the preview draws it (change E): its club's name, none for LCA's own event, and its

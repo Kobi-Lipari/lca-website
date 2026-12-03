@@ -30,6 +30,7 @@ import { X } from 'lucide-react'
 import { MarkedLine, ScheduleFields } from './ScheduleFields'
 import { SAME_AS_STARTED, SAME_AS_STARTED_LATER, boxesRefusal, scheduleButtonWords } from './laterWords'
 import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
+import { announcesWords, type AnnouncementAbout } from './announcement'
 import { NEWSLETTER_MAX_EXTRA_EMAILS, tooManyTypedWords } from '@domain/mail/typedAddresses'
 import { FEATURES } from '@/lib/features'
 
@@ -90,20 +91,6 @@ export interface SendQuestionProps {
   about?: AnnouncementAbout
 }
 
-/** What a tournament announcement's question names: its sender, its event and the event's dates, and its club (none for LCA's own). */
-export interface AnnouncementAbout {
-  sender: string
-  event: string
-  dates: string
-  club: string | null
-}
-
-/** "It announces Sample Winter Open, Sat, Jan 9, 2027, for Example Chess Club." */
-export function announcesWords(about: AnnouncementAbout): string {
-  const what = [about.event, about.dates].filter((part) => part !== '').join(', ')
-  const whose = about.club === null ? "one of LCA's own events" : `for ${about.club}`
-  return what === '' ? `It is ${whose}.` : `It announces ${what}, ${whose}.`
-}
 
 /**
  * The Send's question with sending later (decision 88). 'send' is the Send's own, with "Schedule it" beside its last

@@ -59,6 +59,7 @@ import { formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { QUIET_BUTTON } from './SidePreview'
 import { KIND_WORDS, useKindWords, type KindWords, type LetterKind } from './kindWords'
+import { kindPath } from './announcement'
 import type { SaveLine } from './useIssue'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
@@ -416,10 +417,6 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
   )
 }
 
-/** The kind's address: the page with no query for the newsletter, and ?kind=tournament for tournament announcements. */
-export function kindPath(kind: LetterKind): string {
-  return kind === 'tournament' ? '/admin/newsletter?kind=tournament' : '/admin/newsletter'
-}
 
 /** A kind's link, 44 pixels tall, the one on show marked as the current page and drawn as the chosen one, not by colour alone. */
 const KIND_LINK =

@@ -19,34 +19,10 @@
 //   the club against the event.
 
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { eventDates } from '@domain/mail/tournamentLayout'
 import { getAnnouncementEvents, getClubs, type ApiAnnouncementEvent, type ApiClubListItem } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { eventLine, type EventChoice } from './announcement'
 
-/** What the event step holds: the event chosen, and for a partner listing the club chosen ('' for none yet). */
-export interface EventChoice {
-  event: ApiAnnouncementEvent | null
-  clubId: string
-}
-
-export const NO_EVENT_CHOSEN: EventChoice = { event: null, clubId: '' }
-
-/** Whether the choice names everything a Start needs: an event, and a club for a partner listing. */
-export function eventChosen(choice: EventChoice): boolean {
-  return choice.event !== null && (choice.event.kind !== 'listing' || choice.clubId !== '')
-}
-
-/** The line under the starters while a Start cannot be made yet, or '' once it can. */
-export function chooseFirstWords(choice: EventChoice): string {
-  if (choice.event === null) return 'Choose an event first.'
-  return choice.event.kind === 'listing' && choice.clubId === '' ? 'Choose a club first.' : ''
-}
-
-/** An event's dates, city and club in one line: "Sat, Jan 9 to Sun, Jan 10, 2027 · Sample City · Example Chess Club". */
-export function eventLine(event: Pick<ApiAnnouncementEvent, 'startDate' | 'endDate' | 'city' | 'clubName' | 'kind'>): string {
-  const whose = event.clubName ?? (event.kind === 'listing' ? 'Partner listing' : "LCA's own event")
-  return [eventDates(event.startDate, event.endDate), event.city, whose].filter((part): part is string => part !== null && part !== '').join(' · ')
-}
 
 type Events = { state: 'reading' } | { state: 'failed' } | { state: 'ready'; events: ApiAnnouncementEvent[] }
 type Clubs = { state: 'reading' } | { state: 'failed' } | { state: 'ready'; clubs: ApiClubListItem[] }

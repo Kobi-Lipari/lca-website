@@ -90,7 +90,8 @@ import { ApiError } from '@/lib/http'
 import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { StartEvent, StartFrom, SubjectBack } from './useIssue'
-import { EventStep, NO_EVENT_CHOSEN, chooseFirstWords, eventChosen, type EventChoice } from './EventStep'
+import { EventStep } from './EventStep'
+import { NO_EVENT_CHOSEN, chooseFirstWords, eventChosen, type EventChoice } from './announcement'
 import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
 
 /** A choice the chooser offers: where the new letter's words come from, its name, and what the saved line says it came from. */
@@ -227,8 +228,6 @@ const GROUP_HEAD = 'mb-2 mt-3.5 flex items-center gap-[7px] text-[12.5px] font-b
 
 /** A group's choices, 6 pixels apart as the board's chooser column draws them. */
 const CHOICES = 'grid gap-1.5'
-
-const count = (n: number) => n.toLocaleString('en-US')
 
 /** A past newsletter's name: its month, or a send from the plain tab, which has none, by its subject. */
 function pastName(row: ApiLastNewsletter, words: KindWords = NEWSLETTER_KIND_WORDS): string {

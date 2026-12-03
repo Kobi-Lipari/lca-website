@@ -125,12 +125,13 @@ import {
   suggestedTime,
   todayCentral,
 } from '@/areas/admin/newsletter/laterWords'
-import { FromSubjectRow, TOURNAMENT_FROM_WORDS } from '@/areas/admin/newsletter/FromSubjectRow'
-import { AnnouncementNotice, faultWords, heldNow } from '@/areas/admin/newsletter/AnnouncementNotice'
+import { FromSubjectRow } from '@/areas/admin/newsletter/FromSubjectRow'
+import { AnnouncementNotice } from '@/areas/admin/newsletter/AnnouncementNotice'
+import { TOURNAMENT_FROM_WORDS, heldNow, kindPath } from '@/areas/admin/newsletter/announcement'
 import { KIND_WORDS, KindContext, useKindWords, type KindWords, type LetterKind } from '@/areas/admin/newsletter/kindWords'
 import { LetterEditor } from '@/areas/admin/newsletter/LetterEditor'
 import { MoreOptions } from '@/areas/admin/newsletter/MoreOptions'
-import { NewsletterHead, SavedLineNotice, kindPath, type SavedLineProps } from '@/areas/admin/newsletter/NewsletterHead'
+import { NewsletterHead, SavedLineNotice, type SavedLineProps } from '@/areas/admin/newsletter/NewsletterHead'
 import { EmailSheet, SidePreview, type PreviewView, type TournamentLook } from '@/areas/admin/newsletter/SidePreview'
 import { TemplateChooser, type ChooserBusy, type Choice } from '@/areas/admin/newsletter/TemplateChooser'
 import { holdsWords, monthNow, useIssue, type Issue, type LetterDraft, type RetakeOutcome, type SavedFirst, type ScheduleOutcome, type SendNamed, type StartOutcome, type TestOutcome } from '@/areas/admin/newsletter/useIssue'

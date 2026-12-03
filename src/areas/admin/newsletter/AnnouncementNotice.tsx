@@ -20,20 +20,10 @@
 // a refusal the server would give, so the person reads why there.
 
 import type { Ref } from 'react'
-import { ANNOUNCEMENT_SEND_WORDS, type AnnouncementCause } from '@domain/mail/sendLater'
 import type { ApiNewsletterAnnouncement } from '@/lib/api'
+import { faultWords } from './announcement'
 import { cn } from '@/lib/utils'
 
-/** The lasting cause's words, or null for a key this page does not know. */
-export function faultWords(fault: string | null): string | null {
-  if (fault === null || !Object.prototype.hasOwnProperty.call(ANNOUNCEMENT_SEND_WORDS, fault)) return null
-  return ANNOUNCEMENT_SEND_WORDS[fault as AnnouncementCause]
-}
-
-/** Whether the announcement holds a refusal the server would give a send or a time now: changed details, or a lasting cause. */
-export function heldNow(announcement: ApiNewsletterAnnouncement | null): boolean {
-  return announcement !== null && (announcement.factsChanged || faultWords(announcement.eventFault) !== null)
-}
 
 export interface AnnouncementNoticeProps {
   announcement: ApiNewsletterAnnouncement

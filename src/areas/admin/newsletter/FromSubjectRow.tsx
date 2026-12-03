@@ -46,9 +46,10 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type InputHTMLAttributes, type Ref } from 'react'
 import { Pencil } from 'lucide-react'
 import { LIST_SENDERS, SENDER_NAME } from '@domain/mail/addresses'
-import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '@domain/mail/lists'
+import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { useWideScreen } from '@/hooks/useWideScreen'
 import { cn } from '@/lib/utils'
+import { REPLIES_WORDS, TOURNAMENT_FROM_WORDS, forClubWords } from './announcement'
 import { SUBJECT_GUIDE, keepVisible, withoutHiddenCharacters } from './letterRules'
 
 /** The newsletter's name beside its sender, as the board writes it: the words every subject starts with. */
@@ -57,16 +58,6 @@ const NEWSLETTER_NAME = 'LCA Newsletter'
 /** The sender as the From box shows it: a name, never an address. */
 const FROM_WORDS = `${LIST_SENDERS[NEWSLETTER_LIST_ID]?.name ?? SENDER_NAME} · ${NEWSLETTER_NAME}`
 
-/** A club tournament announcement's sender as the From box shows it (change E): its name alone, never an address. */
-export const TOURNAMENT_FROM_WORDS = LIST_SENDERS[TOURNAMENTS_LIST_ID]?.name ?? SENDER_NAME
-
-/** Where replies to an announcement go, in one plain line under the row: LCA's mailbox (decision 79, 4.2 a). */
-export const REPLIES_WORDS = "Replies go to LCA's mailbox."
-
-/** The club an announcement is for, in words beside its sender: read only, since a save never changes the club. */
-export function forClubWords(clubName: string | null): string {
-  return clubName === null ? "For LCA's own event" : `For ${clubName}`
-}
 
 /**
  * One of the two boxes: its label on a quiet ground at the left, then what it holds. Under 1024 pixels the two labels
