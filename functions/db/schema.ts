@@ -986,15 +986,15 @@ export const rateLimits = sqliteTable('rate_limits', {
 
 /**
  * One press of "Email all entrants" on an event's page (functions/api/admin/tournaments/[id]/announce.ts and
- * functions/utils/mail/entrantSends.ts): who started it (a member's id, with no foreign key, so the member delete is not
- * held up), a fingerprint of its subject and words, which refuses the same message twice within a few minutes, the
+ * functions/utils/mail/entrantSends.ts): who started it (a member's id, with no foreign key; the member delete empties it), a fingerprint of its subject and words, which refuses the same message twice within a few minutes, the
  * subject and words themselves, so the five-minute run of workers/daily-emails can finish what the request could not,
  * and its counts. status is 'sending' until no row of it is left, then 'done'. The event's delete takes its sends.
  */
 export const entrantSends = sqliteTable('entrant_sends', {
   id: text().primaryKey(),
   tournamentId: text('tournament_id').notNull().references(() => tournaments.id, { onDelete: 'cascade' }),
-  startedBy: text('started_by').notNull(),
+  /** Null once that member is deleted. */
+  startedBy: text('started_by'),
   messageKey: text('message_key').notNull(),
   subject: text().notNull(),
   body: text().notNull(),

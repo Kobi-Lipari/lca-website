@@ -15,18 +15,33 @@ export interface GroupSendCounts {
 /** When the addresses still to go are sent, by which send it is. */
 export type LeftWhen = 'minutes' | 'morning'
 
-const LEFT_WHEN_WORDS: Record<LeftWhen, string> = {
-  minutes: 'They go out within the next few minutes.',
-  morning: "They go out with the next morning's reminders.",
+/** When what is left goes, as the sender reads it right after the send: for one address, then for more. */
+const LEFT_NOW: Record<LeftWhen, [string, string]> = {
+  minutes: ['It goes out within the next few minutes.', 'They go out within the next few minutes.'],
+  morning: ["It goes out with the next morning's reminders.", "They go out with the next morning's reminders."],
 }
 
-/** "Sent to 41. 2 could not be sent." with, when some are still to go, how many and when they go. */
-export function groupSendWords(counts: GroupSendCounts, leftWhen: LeftWhen = 'minutes'): string {
+/** The same, as the activity log reads it later, when it may long since have gone. */
+const LEFT_PAST: Record<LeftWhen, string> = {
+  minutes: 'to go out a few minutes later.',
+  morning: "for the next morning's reminders.",
+}
+
+/**
+ * "Sent to 41. 2 could not be sent." with, when some are still to go, how many and when they go. The activity log
+ * asks for `past`, since its row is written once and read long after.
+ */
+export function groupSendWords(counts: GroupSendCounts, leftWhen: LeftWhen = 'minutes', tense: 'now' | 'past' = 'now'): string {
   const parts: string[] = []
   if (counts.sent > 0) parts.push(`Sent to ${counts.sent}.`)
-  else parts.push(counts.left > 0 ? 'Nothing sent yet.' : 'Nothing was sent.')
+  else parts.push(counts.left > 0 && tense === 'now' ? 'Nothing sent yet.' : 'Nothing was sent.')
   if (counts.failed > 0) parts.push(`${counts.failed} could not be sent.`)
-  if (counts.left > 0) parts.push(`${counts.left} still to go. ${LEFT_WHEN_WORDS[leftWhen]}`)
+  if (counts.left > 0) {
+    const one = counts.left === 1
+    parts.push(tense === 'now'
+      ? `${counts.left} still to go. ${LEFT_NOW[leftWhen][one ? 0 : 1]}`
+      : `${counts.left} ${one ? 'was' : 'were'} left ${LEFT_PAST[leftWhen]}`)
+  }
   return parts.join(' ')
 }
 

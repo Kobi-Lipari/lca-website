@@ -141,7 +141,10 @@ describe('"Email all entrants" paces itself, keeps going and counts what is left
     const res = await press(admin, tournamentId)
     expect(await res.json()).toEqual({ sent: 2, failed: 1, left: 0, total: 3, words: 'Sent to 2. 1 could not be sent.' })
     expect(emailOutbox.map((e) => e.to)).toEqual([addresses[0], addresses[2]])
-    expect((await rowsOf(tournamentId)).map((r) => r.status)).toEqual(['sent', 'failed', 'sent'])
+    // The send is closed, so its rows, and the addresses in them, are gone; its counts stay.
+    expect(await rowsOf(tournamentId)).toEqual([])
+    const closed = await env.DB.prepare('SELECT status, sent_count, failed_count, left_count FROM entrant_sends WHERE tournament_id = ?').bind(tournamentId).first()
+    expect(closed).toEqual({ status: 'done', sent_count: 2, failed_count: 1, left_count: 0 })
     const logged = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'announcement_sent' ORDER BY rowid DESC LIMIT 1`).first<{ detail: string }>()
     expect(JSON.parse(logged?.detail ?? '{}')).toMatchObject({ tournament_id: tournamentId, subject: 'Parking', sent: 2, failed: 1, left: 0 })
   })
@@ -195,6 +198,31 @@ describe('"Email all entrants" paces itself, keeps going and counts what is left
     await env.DB.prepare(`UPDATE registrations SET withdrawn_at = datetime('now') WHERE member_id = ?`).bind(gone).run()
     expect(await (await press(admin, tournamentId)).json()).toMatchObject({ sent: 1, total: 1 })
     expect(emailOutbox.map((e) => e.to)).toEqual(addresses)
+  })
+
+  it('stops sending to a member deleted while their row is still to go, keeps no address of theirs, and names nobody as the sender', async () => {
+    noWaits()
+    const admin = await seedAdmin()
+    const { tournamentId, addresses } = await eventWith(3)
+    stopThrottle = throttleMail((call) => call >= 2 && call <= 5).stop
+    expect(await (await press(admin, tournamentId)).json()).toMatchObject({ sent: 1, left: 2 })
+    stopThrottle()
+    stopThrottle = null
+
+    const deletedId = (await env.DB.prepare('SELECT id FROM members WHERE email = ?').bind(addresses[2]).first<{ id: string }>())!.id
+    await env.DB.prepare('DELETE FROM registrations WHERE member_id = ?').bind(deletedId).run()
+    await env.DB.prepare('DELETE FROM members WHERE id = ?').bind(deletedId).run()
+    const { forgetEntrantSends } = await import('../../functions/utils/mail/entrantSends')
+    await env.DB.batch(forgetEntrantSends(env.DB, admin, addresses[2]))
+    expect((await rowsOf(tournamentId)).map((r) => r.email)).toEqual([addresses[0], addresses[1], ''])
+    const started = await env.DB.prepare('SELECT started_by FROM entrant_sends WHERE tournament_id = ?').bind(tournamentId).first<{ started_by: string | null }>()
+    expect(started?.started_by).toBeNull()
+
+    await age(tournamentId, 3)
+    expect(await finishEntrantSends(bindings)).toEqual({ sends: 1, sent: 1, failed: 0, left: 0 })
+    expect(emailOutbox.map((e) => e.to)).toEqual([addresses[0], addresses[1]])
+    const last = await (await invoke(announceGet, { method: 'GET', as: admin, params: { id: tournamentId } })).json<{ last: Record<string, unknown> }>()
+    expect(last.last).toMatchObject({ sending: false, sent: 2, failed: 1, left: 0, words: 'Sent to 2. 1 could not be sent.' })
   })
 
   it('answers with no last send for an event that has none', async () => {

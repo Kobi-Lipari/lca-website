@@ -2113,7 +2113,7 @@
           "name": "started_by",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "message_key": {

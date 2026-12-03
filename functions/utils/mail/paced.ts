@@ -21,7 +21,8 @@
 //   limit), every address after it would meet the same, so the loop stops
 //   and this address and all after it are left for a later run.
 // The loop also stops, leaving the rest, at its deadline or once it has
-// made the most calls it may (groupSendRoom in ./plan). Nothing it leaves
+// made the most calls it may (groupSendRoom in ./plan), checked before
+// each address and before each try again. Nothing it leaves
 // has been sent, so a later run cannot send anything twice.
 
 import { SEND_INTERVAL_MS, TOO_FAST_WAITS_MS } from './plan'
@@ -102,6 +103,9 @@ export async function sendPaced<T>(items: readonly T[], steps: PacedSteps<T>, op
       calls++
       for (const pause of TOO_FAST_WAITS_MS) {
         if (!tooFast(result)) break
+        // A try again that would start past the deadline is not made: the address is left, as for any other stop.
+        if (options.deadline != null && now() + pause >= options.deadline) break
+        if (options.maxSends != null && calls >= options.maxSends) break
         await wait(pause)
         result = await steps.send(item)
         calls++

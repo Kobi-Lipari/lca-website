@@ -57,6 +57,9 @@ export async function notifyRegistrationOpen(
   tournamentName: string,
   paced: PacedOptions = {},
 ): Promise<PacedTally> {
+  // The time starts with the work, so the reads before the loop count against it too.
+  const room = groupSendRoom()
+  const started = Date.now()
   const { results } = await env.DB.prepare(
     `SELECT r.id as id, r.email as email, m.full_name as full_name
      FROM tournament_reminders r
@@ -88,8 +91,7 @@ export async function notifyRegistrationOpen(
     to: sub.email,
   })
 
-  const room = groupSendRoom()
-  const options = { deadline: Date.now() + room.deadlineMs, maxSends: room.maxSends, ...paced }
+  const options = { deadline: started + room.deadlineMs, maxSends: room.maxSends, ...paced }
 
   if (engineRulesOn()) {
     const gate = await openLoopGate(env.DB, results.map((sub) => sub.email))

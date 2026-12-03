@@ -40,7 +40,7 @@ import { sendEmailResult, tournamentAnnouncementEmail, type EmailEnv } from '../
 import { resolveSiteUrl, type SiteEnv } from '../site'
 import { openLoopGate } from './gate'
 import { sendPaced, type PacedOptions, type PacedTally, type PacedVerdict } from './paced'
-import { groupSendRoom, sizes } from './plan'
+import { groupSendRoom } from './plan'
 
 export interface EntrantSendEnv extends EmailEnv, SiteEnv {
   DB: D1Database
@@ -93,11 +93,15 @@ export async function startEntrantSend(
     `SELECT
        EXISTS (SELECT 1 FROM entrant_sends WHERE tournament_id = ?1 AND ${STILL_SENDING}) AS sending,
        EXISTS (SELECT 1 FROM entrant_sends WHERE tournament_id = ?1 AND message_key = ?2
-                  AND started_at > datetime('now', ?3)) AS same`,
-  ).bind(input.tournamentId, key, `-${SAME_MESSAGE_MINUTES} minutes`).first<{ sending: number; same: number }>()
-  if (why?.sending) return { refused: 'sending' }
+                  AND started_at > datetime('now', ?3)) AS same,
+       (SELECT COUNT(*) FROM entrant_sends WHERE tournament_id = ?1 AND started_by = ?4
+           AND started_at > datetime('now', '-1 day')) >= ?5 AS cap`,
+  ).bind(input.tournamentId, key, `-${SAME_MESSAGE_MINUTES} minutes`, input.startedBy, ENTRANT_SENDS_PER_DAY)
+    .first<{ sending: number; same: number; cap: number }>()
   if (why?.same) return { refused: 'same' }
-  return { refused: 'cap' }
+  if (why?.cap) return { refused: 'cap' }
+  // Still going out, or it was a moment ago: the send that held this press back closed between the two reads.
+  return { refused: 'sending' }
 }
 
 interface SendRow {
@@ -107,19 +111,26 @@ interface SendRow {
   tournament_name: string | null
 }
 
-/** Writes a send's counts from its rows, and closes it once none is left. Returns the counts. */
+/**
+ * Writes a send's counts from its rows while it is going out, and closes it once none is left. A closed send keeps its
+ * counts and drops its rows, so no address is kept once nothing more goes to it. Returns the counts.
+ */
 async function recount(db: D1Database, sendId: string): Promise<EntrantSendCounts> {
   const left = `(SELECT COUNT(*) FROM entrant_send_rows WHERE send_id = ?1 AND status IN ('pending', 'sending'))`
-  const row = await db.prepare(
+  const [, , read] = await db.batch([
+    db.prepare(
     `UPDATE entrant_sends
         SET sent_count = (SELECT COUNT(*) FROM entrant_send_rows WHERE send_id = ?1 AND status = 'sent'),
             failed_count = (SELECT COUNT(*) FROM entrant_send_rows WHERE send_id = ?1 AND status = 'failed'),
             left_count = ${left},
             status = CASE WHEN ${left} = 0 THEN 'done' ELSE 'sending' END,
             finished_at = CASE WHEN ${left} = 0 THEN COALESCE(finished_at, datetime('now')) ELSE NULL END
-      WHERE id = ?1
-      RETURNING total, sent_count, failed_count, left_count`,
-  ).bind(sendId).first<{ total: number; sent_count: number; failed_count: number; left_count: number }>()
+      WHERE id = ?1 AND status = 'sending'`,
+    ).bind(sendId),
+    db.prepare(`DELETE FROM entrant_send_rows WHERE send_id = ?1 AND (SELECT status FROM entrant_sends WHERE id = ?1) = 'done'`).bind(sendId),
+    db.prepare('SELECT total, sent_count, failed_count, left_count FROM entrant_sends WHERE id = ?').bind(sendId),
+  ])
+  const row = (read?.results?.[0] ?? null) as { total: number; sent_count: number; failed_count: number; left_count: number } | null
   return countsOf(row ?? { total: 0, sent_count: 0, failed_count: 0, left_count: 0 })
 }
 
@@ -190,7 +201,7 @@ export function runStartedSend(env: EntrantSendEnv, sendId: string, request: Req
  * The five-minute run's phase: first, one batch that counts as not sent every row whose claim is older than ten
  * minutes (its message may have gone) and every row still to go of a send started more than 24 hours ago; then the
  * sends still going out, oldest first, each started at least two minutes ago so the request that started it has
- * finished, up to the plan's sweep size in rows (sizes() in ./plan). A send whose service refused for now ends the
+ * finished, up to the plan's rows for this run (groupSendRoom in ./plan). A send whose service refused for now ends the
  * phase; the next run tries again.
  */
 export async function finishEntrantSends(
@@ -216,7 +227,7 @@ export async function finishEntrantSends(
   ).all<{ id: string }>()
 
   const done = { sends: 0, sent: 0, failed: 0, left: 0 }
-  let room = options.budget ?? sizes().sweepBatch
+  let room = options.budget ?? groupSendRoom().sweepRows
   for (const { id } of results ?? []) {
     if (room <= 0) {
       // No room this run: the send's counts are still brought up to date, so a written-off row shows.
@@ -232,4 +243,24 @@ export async function finishEntrantSends(
     if (tally.stopped === 'too_fast' || tally.stopped === 'service') room = 0
   }
   return done
+}
+
+/** The log line when the member delete could not reach the entrant sends' tables; it names no one. */
+export const ENTRANT_SENDS_UNREAD_LOG = 'member delete: the entrant sends could not be read; their rows are left as they were'
+
+/**
+ * The member delete's part: the deleted member's rows, by their address, unless another account still holds it, lose
+ * the address, a row still to go counted as not sent; and a send the member started no longer names them. Run after
+ * the delete, so the address is read from the caller, and the five-minute run's recount brings the counts up to date.
+ */
+export function forgetEntrantSends(db: D1Database, memberId: string, email: string | null): D1PreparedStatement[] {
+  const statements = [db.prepare('UPDATE entrant_sends SET started_by = NULL WHERE started_by = ?').bind(memberId)]
+  if (email) {
+    statements.push(db.prepare(
+      `UPDATE entrant_send_rows
+          SET email = '', status = CASE WHEN status = 'pending' THEN 'failed' ELSE status END
+        WHERE email = ?1 AND NOT EXISTS (SELECT 1 FROM members WHERE email = ?1)`,
+    ).bind(email))
+  }
+  return statements
 }

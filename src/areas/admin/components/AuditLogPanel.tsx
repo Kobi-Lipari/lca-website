@@ -146,9 +146,9 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'round_delete':
       return `Round ${parsed.round}${parsed.section ? `, ${parsed.section}` : ''} (${parsed.games ?? 0} games)`
     case 'announcement_sent':
-      return `"${parsed.subject ?? ''}": ${groupSendWords(sendCounts(parsed))}`
+      return `"${parsed.subject ?? ''}": ${groupSendWords(sendCounts(parsed), 'minutes', 'past')}`
     case 'registration_open_emailed':
-      return groupSendWords(sendCounts(parsed), 'morning')
+      return groupSendWords(sendCounts(parsed), 'morning', 'past')
     case 'club_edit':
       return Array.isArray(parsed.fields) ? `Changed ${parsed.fields.join(', ').replace(/_/g, ' ')}` : null
     case 'seat_assign':

@@ -109,15 +109,24 @@ export interface GroupSendRoom {
   deadlineMs: number
   /** The most calls to the mail service the request makes, tries again included; null for no cap. */
   maxSends: number | null
+  /** The most rows of "Email all entrants" one five-minute run sends, across the sends it reads. */
+  sweepRows: number
 }
 
 /**
  * The room for the two group sends a person starts from the site, "Email all entrants" and the email to everyone
  * waiting for an event's registration to open: 20 seconds, the request path's time on Workers Paid in sizes() below,
- * so a send in waitUntil ends well inside the 30 seconds it lasts after the answer. On the free plan, 40 calls as well,
- * inside the invocation's 50 outside calls with the sign-in service's two.
+ * checked before each send and before each try again (functions/utils/mail/paced.ts), so a send in waitUntil ends
+ * well inside the 30 seconds it lasts after the answer. Each row costs two queries, its claim and its record.
+ *
+ * On the free plan, 15 calls as well: about 30 queries for the rows and 10 for the request's own reads and writes,
+ * inside the invocation's 50 queries and 50 outside calls. The five-minute run sends 8 rows, about 20 queries, beside
+ * the campaign sweep's 29.
+ *
+ * On Workers Paid the five-minute run sends 100 rows, about 210 queries, beside the campaign sweep's under 500, inside
+ * the invocation's 1,000.
  */
 export function groupSendRoom(): GroupSendRoom {
-  if (WORKERS_PLAN === 'paid') return { deadlineMs: 20_000, maxSends: null }
-  return { deadlineMs: 20_000, maxSends: 40 }
+  if (WORKERS_PLAN === 'paid') return { deadlineMs: 20_000, maxSends: null, sweepRows: 100 }
+  return { deadlineMs: 20_000, maxSends: 15, sweepRows: 8 }
 }

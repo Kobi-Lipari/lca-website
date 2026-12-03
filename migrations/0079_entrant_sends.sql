@@ -25,7 +25,7 @@ CREATE INDEX `idx_entrant_send_rows_send` ON `entrant_send_rows` (`send_id`,`sta
 CREATE TABLE `entrant_sends` (
 	`id` text PRIMARY KEY NOT NULL,
 	`tournament_id` text NOT NULL,
-	`started_by` text NOT NULL,
+	`started_by` text,
 	`message_key` text NOT NULL,
 	`subject` text NOT NULL,
 	`body` text NOT NULL,

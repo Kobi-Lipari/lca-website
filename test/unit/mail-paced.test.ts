@@ -84,6 +84,20 @@ describe('sendPaced', () => {
     expect(await capped.result).toEqual({ sent: 2, failed: 0, left: 3, skipped: 0, stopped: 'time' })
   })
 
+  it('makes no try again that would start past its deadline or past its calls, and leaves that address', async () => {
+    let clock = 0
+    const timed = run({ 'a@example.org': [TOO_FAST, TOO_FAST] }, five, { deadline: 1_500, now: () => clock })
+    // The first try again, 1 second on, fits; the second, 2 seconds after that, would not.
+    const waitsSeen = timed.waits
+    const tally = await timed.result
+    expect(tally).toEqual({ sent: 0, failed: 0, left: 5, skipped: 0, stopped: 'too_fast' })
+    expect(waitsSeen).toEqual([1_000])
+    clock = 0
+    const capped = run({ 'a@example.org': [TOO_FAST, TOO_FAST] }, five, { maxSends: 2 })
+    expect(await capped.result).toEqual({ sent: 0, failed: 0, left: 5, skipped: 0, stopped: 'too_fast' })
+    expect(capped.sends).toEqual(['a@example.org', 'a@example.org'])
+  })
+
   it('skips an address another run has claimed, and counts a database fault around one address as not sent', async () => {
     const tally = await sendPaced(five, {
       claim: async (to) => {
@@ -122,6 +136,13 @@ describe('the words the sender reads', () => {
     expect(groupSendWords({ sent: 30, failed: 1, left: 12 })).toBe('Sent to 30. 1 could not be sent. 12 still to go. They go out within the next few minutes.')
     expect(groupSendWords({ sent: 0, failed: 0, left: 5 }, 'morning')).toBe("Nothing sent yet. 5 still to go. They go out with the next morning's reminders.")
     expect(groupSendWords({ sent: 0, failed: 3, left: 0 })).toBe('Nothing was sent. 3 could not be sent.')
+    expect(groupSendWords({ sent: 9, failed: 0, left: 1 })).toBe('Sent to 9. 1 still to go. It goes out within the next few minutes.')
+  })
+
+  it('says it in the past for the activity log, whose row is read long after', () => {
+    expect(groupSendWords({ sent: 30, failed: 1, left: 12 }, 'minutes', 'past')).toBe('Sent to 30. 1 could not be sent. 12 were left to go out a few minutes later.')
+    expect(groupSendWords({ sent: 0, failed: 0, left: 1 }, 'morning', 'past')).toBe("Nothing was sent. 1 was left for the next morning's reminders.")
+    expect(groupSendWords({ sent: 4, failed: 0, left: 0 }, 'morning', 'past')).toBe('Sent to 4.')
   })
 
   it('holds no dash and no "we" in any of its words', () => {
@@ -129,6 +150,8 @@ describe('the words the sender reads', () => {
       ...Object.values(ENTRANT_SEND_REFUSED_WORDS),
       groupSendWords({ sent: 1, failed: 1, left: 1 }),
       groupSendWords({ sent: 1, failed: 1, left: 1 }, 'morning'),
+      groupSendWords({ sent: 1, failed: 1, left: 2 }, 'minutes', 'past'),
+      groupSendWords({ sent: 1, failed: 1, left: 2 }, 'morning', 'past'),
     ]
     for (const words of all) {
       expect([...words].some((c) => c.codePointAt(0) === 0x2013 || c.codePointAt(0) === 0x2014), words).toBe(false)
