@@ -6,7 +6,8 @@
 // part; its bullets in their order; one migration, named, and that it is the
 // only 0075 file under migrations/; what the merge does to the worker, with
 // the size against 160 KiB and gzip 48 KiB; every file the block names is
-// there; the Checks line's form, lint at or under 13 errors and 11
+// there, and each test file's count of cases as the file holds it; the
+// Checks line's form, lint at or under 13 errors and 11
 // warnings; and the plain-language rules on all of it. Its banned patterns
 // are built from split strings, so this file holds none of them, and it is
 // plain ASCII.
@@ -102,6 +103,15 @@ describe('the member delete\'s block in REDESIGN_STATUS.md', () => {
     for (const file of named) expect(existsSync(join(ROOT, file)), file).toBe(true)
     for (const file of ['member-delete-approver', 'member-delete-club-refs', 'automation-runs', 'ses-path', 'club-rep-requests', 'club-suggest-club']) {
       expect(existsSync(join(ROOT, `test/integration/${file}.test.ts`)), file).toBe(true)
+    }
+  })
+
+  it('gives each test file the count of its cases, counted from the file', () => {
+    const counted = [...bullet('Files').matchAll(/`([^`]+\.test\.tsx?)` \((\d+) tests?\)/g), ...bullet('Tests changed, not deleted').matchAll(/`([^`]+\.test\.tsx?)` \((\d+) tests?\)/g)]
+    expect(counted.length).toBeGreaterThanOrEqual(6)
+    for (const [, file, n] of counted) {
+      const cases = readFileSync(join(ROOT, file), 'utf8').split('\n').filter((line) => /^\s*it\(/.test(line)).length
+      expect(cases, file).toBe(Number(n))
     }
   })
 
