@@ -66,4 +66,4 @@ export function keepVisible(input: HTMLInputElement | HTMLTextAreaElement): stri
 }
 
 /** A link's address as the letter will keep it, or null: the one rule, in domain/mail/letterLink.ts since change F. */
-export { keepableAddress } from '@domain/mail/letterLink'
+export { keepableAddress } from '../../../../domain/mail/letterLink'

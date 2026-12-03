@@ -50,12 +50,13 @@ const modules = import.meta.glob('../../functions/api/admin/**/*.ts', { eager: t
  * The handler files the media manager may pass, by path under functions/api/admin: part one's three, then the
  * newsletter page's three, its saved templates, its real Send and its schedule. The Send passes the same guard while
  * MAIL_PAGE_SEND_ON is set, as it ships, and answers 404 to everyone were it unset; the schedule likewise with
- * MAIL_LATER_ON.
+ * MAIL_LATER_ON. Since WS16 part 3, change F, the requests' handler: LCA's senders, the holder among them, read the
+ * open requests and decline one there, and it answers 404 to everyone while MAIL_ASK_ON is unset, as it ships.
  */
 const ALLOWED = [
   'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
   'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issue/schedule.ts', 'mail/newsletter/issues.ts',
-  'mail/newsletter/templates.ts',
+  'mail/newsletter/templates.ts', 'mail/announce-requests.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }

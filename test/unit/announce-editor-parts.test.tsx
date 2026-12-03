@@ -152,7 +152,7 @@ describe('the parts\' files', () => {
     expect(words).toContain("import { PART_PROMPTS } from '@domain/mail/letter'")
     expect(words).toContain("import { keepableAddress } from '@domain/mail/letterLink'")
     expect(pageRule).toBe(keepableAddress)
-    expect(read('src/areas/admin/newsletter/letterRules.ts')).toContain("export { keepableAddress } from '@domain/mail/letterLink'")
+    expect(read('src/areas/admin/newsletter/letterRules.ts')).toContain("export { keepableAddress } from '../../../../domain/mail/letterLink'")
   })
 
   it('hold no em or en dash', () => {
