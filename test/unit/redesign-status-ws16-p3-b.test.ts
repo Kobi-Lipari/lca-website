@@ -128,8 +128,9 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     const migration = bullet('The migration.')
     expect(migration).toContain(`\`${MIGRATION}\``)
     const numbered = readdirSync(join(ROOT, 'migrations')).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort()
-    expect(numbered.at(-1)).toBe('0076_ws16_club_event.sql')
-    expect(numbered.some((f) => f.startsWith('0075_'))).toBe(false)
+    expect(numbered.at(-2)).toBe('0076_ws16_club_event.sql') // moved by club photos (WS09 step 36)
+    // Since Delete member, which merges second, took main in: its 0075 stands before this 0076, the only 0075 file.
+    expect(numbered.filter((f) => f.startsWith('0075_'))).toEqual(['0075_member_delete.sql'])
     for (const piece of ['Migration 0075 is held for Delete member (decision 95)', 'Whichever of this change and Delete member merges second renumbers its own drizzle snapshot', '`drizzle/meta/0020_snapshot.json`', '`announce_requests_one_open`', 'with no CHECK']) {
       expect(migration, piece).toContain(piece)
     }
@@ -150,7 +151,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
   it('the switch stays off', () => {
     expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
-    expect(read('src/lib/features.ts')).not.toContain('mailTournaments')
+    // The page's switch came with change E, and ships off.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
   })
 
   it('quotes the words a person reads as the code writes them', () => {
@@ -164,7 +166,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
-    expect(handlerFiles()).toHaveLength(119)
+    expect(handlerFiles()).toHaveLength(122) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36)
   })
 
   it("gives both of the worker's sizes exactly as measured, each under the guard of decision 94", () => {

@@ -19,6 +19,17 @@ compatibility_date = "2026-07-01"
 #               sweep bounds how long a mass email can sit half-sent after
 #               the request that started it was cut off. Cheap when there is
 #               nothing due or in flight: one indexed read each and out.
+#               Then the clubs' monthly check, which reads nothing outside
+#               the first Monday of the month from 8:00 AM Central.
+#
+# The daily run also passes on the clubs' suggestions no keeper answered in
+# 14 days, after the reminders.
+#
+# Size guard: the "Total Upload" line of
+#   npx wrangler deploy --dry-run --outdir <scratch> --config workers/daily-emails/wrangler.toml
+# stays under 256 KiB, gzip 72 KiB (decision 102, raised from 160 KiB, gzip
+# 48 KiB, when the two club jobs came in). It is checked by hand from the dry
+# run at each change to this worker; no code checks it.
 [triggers]
 crons = ["0 12 * * *", "*/5 * * * *"]
 
@@ -47,3 +58,7 @@ SITE_URL = "https://www.louisianachess.org"
 # environment, set before the cutover to Amazon SES:
 #   npx wrangler secret put SES_ACCESS_KEY_ID --config workers/daily-emails/wrangler.toml
 #   npx wrangler secret put SES_SECRET_ACCESS_KEY --config workers/daily-emails/wrangler.toml
+# The signing key, the same value as the site's production SIGNING_SECRET,
+# set before the clubs' monthly check can send from here; without it the
+# check sends nothing and logs one line a day that names no key:
+#   npx wrangler secret put SIGNING_SECRET --config workers/daily-emails/wrangler.toml

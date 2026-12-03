@@ -11,12 +11,15 @@
 // approval wait's columns. Who keeps the club is not answered at
 // all (decision 12); the told line comes as words built on the server.
 // The people who run the club (decision 19) are answered by role and name
-// alone, and only while CLUB_PAGES_ON is set.
+// alone, and only while CLUB_PAGES_ON is set. The club's photos (WS09 step
+// 36) are answered by address and caption alone, never who added them.
 import { z } from 'zod'
 import { idSchema, isoDateSchema } from './common'
 import { registrationStatusSchema, tournamentStatusSchema } from './events'
 import { CONTACT_GOES_TO } from '../clubs/contactMessage'
 import { SUGGESTION_GOES_TO } from '../clubs/suggestion'
+import { clubPhotoSchema } from './clubPhotos'
+import { CLUB_PHOTOS_MAX } from '../clubs/photos'
 
 /** The sections a club page names, in its nav's order (domain/clubs/sections.ts). */
 export const clubPageSectionSchema = z.enum(['about', 'when_and_where', 'events', 'news', 'photos', 'contact'])
@@ -98,6 +101,13 @@ export const clubPageResponseSchema = z.strictObject({
    * page draws their section only when there is someone in it.
    */
   people: z.array(z.strictObject({ role: z.string(), name: z.string() })).optional(),
+  /**
+   * The club's photos (WS09 step 36), in the club's order, each with its address on this site and its caption, which
+   * is its alt text: photo 1 is the cover and the share picture. Sent while CLUB_PAGES_ON is set, and to the keepers'
+   * preview while CLUB_KEEPERS_ON and CLUB_PHOTOS_ON are both set, and then even when empty; with neither it is not
+   * sent and not read, so the answer is as it was.
+   */
+  photos: z.array(clubPhotoSchema).max(CLUB_PHOTOS_MAX).optional(),
   events: z.array(clubPageEventSchema),
   news: z.array(z.strictObject({
     id: idSchema,

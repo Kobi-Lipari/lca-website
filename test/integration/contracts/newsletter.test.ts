@@ -148,7 +148,7 @@ describe('POST /api/admin/mail/newsletter/test', () => {
     expect(res.status).toBe(400)
     expect(Object.keys((await expectContract(res, fieldErrorBodySchema)).fields)).toEqual(['to'])
     const refused = await invoke(testPost, { as: admin, method: 'POST', body: { to: 'sample.reader@example.org', ...SAMPLE } })
-    expect(refused.status).toBe(502)
+    expect(refused.status).toBe(424)
     expect(await expectContract(refused, errorBodySchema)).toEqual({ error: 'Failed to send test email: Not sent: not a real address.' })
   })
 })

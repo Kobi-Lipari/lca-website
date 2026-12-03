@@ -26,7 +26,8 @@ describe('the names a club slug may not take', () => {
       ...fixedNames('functions/api/clubs/[id]'),
       ...fixedNames('functions/clubs'),
     ]
-    expect(names).toEqual(expect.arrayContaining(['confirm', 'logo', 'page']))
+    // 'photos' is the folder of a photo's address under the address part (moved by club photos (WS09 step 36)).
+    expect(names).toEqual(expect.arrayContaining(['confirm', 'logo', 'page', 'photos']))
     for (const name of names) expect(RESERVED_SLUGS, name).toContain(name)
   })
 

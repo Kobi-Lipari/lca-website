@@ -290,6 +290,8 @@ describe('.dev.vars.a11y holds fake values only', () => {
     expect(bound.length).toBe(entries.length + A11Y_EMPTY_SECRETS.length)
     expect(A11Y_SERVER_ENV.CLOUDFLARE_INCLUDE_PROCESS_ENV).toBe('false')
     expect(A11Y_SERVER_ENV.WRANGLER_SEND_METRICS).toBe('false')
+    expect(A11Y_SERVER_ENV.WRANGLER_HIDE_BANNER).toBe('true')
+    expect(A11Y_SERVER_ENV.CLOUDFLARE_CF_FETCH_ENABLED).toBe('false')
     const config = read('playwright.config.ts')
     expect(config).toContain('...a11yServerArgs()')
     expect(config).toContain('env: A11Y_SERVER_ENV')

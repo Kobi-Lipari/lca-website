@@ -69,12 +69,24 @@
 // a phone with the page's own Send switched on, the page gives it a row of
 // sends above that (FootBar.tsx SheetSendRow), and Send later is still to come.
 
+//
+// For a club tournament announcement (WS16 part 3, change E), the preview
+// and the email's sheet draw renderTournament (domain/mail/tournamentLayout.ts)
+// in the same frames with the same rules, from the letter's stored facts once
+// isEventFacts passes them, with LCA tournament email's footer in its real
+// words and the same sample links, and the mail app's top shows "LCA
+// Tournaments". Facts that do not pass draw no email: the frame's place says
+// so in words. Every link of it, the registration box's and the Register
+// button among them, is made inert as the newsletter's are.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
-import { PREFERENCES_LABEL, LIST_FOOTER_WORDS } from '@domain/mail/footer'
-import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
+import { LIST_SENDERS, SENDER_NAME } from '@domain/mail/addresses'
+import { isEventFacts } from '@domain/mail/eventFacts'
+import { PREFERENCES_LABEL, LIST_FOOTER_WORDS, type ListFooterWords } from '@domain/mail/footer'
+import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '@domain/mail/lists'
 import { renderNewsletter } from '@domain/mail/newsletterLayout'
+import { renderTournament } from '@domain/mail/tournamentLayout'
 import { LcaMark } from '@/components/LcaMark'
 import { cn } from '@/lib/utils'
 
@@ -98,14 +110,41 @@ function escapeHtml(text: string): string {
  * the reason, then the two links joined by a middle dot), in its real words, with sample links in place of a person's
  * own signed ones.
  */
-const SAMPLE_FOOTER = (() => {
-  const words = LIST_FOOTER_WORDS[NEWSLETTER_LIST_ID]
+function sampleFooter(words: ListFooterWords): string {
   const link = (url: string, label: string) => `<a href="${url}" style="color:#1a2744;text-decoration:underline;">${escapeHtml(label)}</a>`
   return [
     `<p style="margin:0 0 6px;font-size:13px;color:#3a3f4b;">${escapeHtml(words.reason)}</p>`,
     `<p style="margin:0 0 10px;font-size:12px;color:#3a3f4b;">${link('https://example.org/email/unsubscribe/sample', words.unsubscribeLabel)} &nbsp;·&nbsp; ${link('https://example.org/email/preferences/sample', PREFERENCES_LABEL)}</p>`,
   ].join('\n              ')
-})()
+}
+const SAMPLE_FOOTER = sampleFooter(LIST_FOOTER_WORDS[NEWSLETTER_LIST_ID])
+
+/** LCA tournament email's footer, in its real words, with the same sample links and no address (change E). */
+const SAMPLE_TOURNAMENT_FOOTER = sampleFooter(LIST_FOOTER_WORDS[TOURNAMENTS_LIST_ID])
+
+/**
+ * A club tournament announcement as the preview draws it (change E): its club's name, none for LCA's own event, and its
+ * event's facts as the server gives them, a loose record that is checked (isEventFacts) before anything is drawn.
+ */
+export interface TournamentLook {
+  clubName: string | null
+  event: Record<string, unknown> | null
+  /** The event's details have changed since Start, so they can be taken again. */
+  factsChanged?: boolean
+  /** The announcement's club and event could not be read with the letter: the email waits for the letter's next read. */
+  unread?: boolean
+}
+
+/** Said in the email's place when an announcement's facts cannot be drawn, with what to do now: take the new details while they changed, else start again. */
+export const FACTS_UNUSABLE_PREVIEW = "The email cannot be shown: this event's details cannot be used."
+const UNUSABLE_TAKE = 'Take the new details.'
+const UNUSABLE_START = 'Start a new announcement from the event.'
+/** Said in the email's place while an announcement's club and event could not be read. */
+export const UNREAD_PREVIEW = 'The email is shown once the letter is read again.'
+
+/** The sender's name in the mail app's top: the kind's own, never an address. */
+const NEWSLETTER_SENDER = 'Louisiana Chess Association'
+const TOURNAMENT_SENDER = LIST_SENDERS[TOURNAMENTS_LIST_ID]?.name ?? SENDER_NAME
 
 /**
  * The email as the frame takes it: the frame's own address as its base, so a jump link stays inside the frame, and each
@@ -134,7 +173,7 @@ const VIEWS: Record<PreviewView, { width: number; scale: number }> = {
 }
 
 /** The mail app's own top, above the email: the subject and who it is from, never an address. */
-function MailTop({ subject }: { subject: string }) {
+function MailTop({ subject, sender = NEWSLETTER_SENDER }: { subject: string; sender?: string }) {
   return (
     <div className="border-b border-border bg-background px-[18px] py-3 font-sans text-ink">
       <p className="text-xl font-semibold leading-tight">{subject || NO_BREAK_SPACE}</p>
@@ -143,7 +182,7 @@ function MailTop({ subject }: { subject: string }) {
           <LcaMark title="" className="size-5" />
         </span>
         <span>
-          <b className="block text-[14.5px] font-bold">Louisiana Chess Association</b>
+          <b className="block text-[14.5px] font-bold">{sender}</b>
           <span className="block text-[13px] text-muted-foreground">to you</span>
         </span>
       </div>
@@ -240,31 +279,45 @@ export interface SidePreviewProps {
   onHidden: (hidden: boolean) => void
   /** The count card, under the preview. */
   children?: ReactNode
+  /** A club tournament announcement (change E): the preview draws its own look; left out, the newsletter's. */
+  look?: TournamentLook
 }
 
 const SEGMENT = 'min-h-11 px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus'
 /** The quiet button of Hide and "Show the email", which the letter made bigger draws in its top as well (NewsletterHead.tsx). */
 export const QUIET_BUTTON = 'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-muted-foreground bg-background px-3 text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus'
 
-/** The email of a letter as the frames take it: renderNewsletter's, with the sample footer, in the frame's own copy. */
-function useFrameEmail(letter: PreviewLetter): string {
-  return useMemo(
-    () =>
-      forTheFrame(
-        renderNewsletter({
-          siteUrl: window.location.origin,
-          month: letter.monthLabel.trim(),
-          subject: letter.subject.trim(),
-          preheader: letter.preheader.trim(),
-          bodyHtml: letter.bodyHtml,
-          footerHtml: SAMPLE_FOOTER,
-        }),
-      ),
-    [letter.monthLabel, letter.subject, letter.preheader, letter.bodyHtml],
+/**
+ * The email of a letter as the frames take it: renderNewsletter's, with the sample footer, in the frame's own copy; for a
+ * club tournament announcement (`look`), renderTournament's from its checked facts, with LCA tournament email's footer,
+ * or null when the facts cannot be drawn.
+ */
+function useFrameEmail(letter: PreviewLetter, look?: TournamentLook): string | null {
+  const event = look?.event ?? null
+  const clubName = look?.clubName ?? null
+  const tournament = look !== undefined
+  return useMemo(() => {
+    const siteUrl = window.location.origin
+    const subject = letter.subject.trim()
+    const preheader = letter.preheader.trim()
+    if (tournament) {
+      if (!isEventFacts(event)) return null
+      return forTheFrame(renderTournament({ siteUrl, subject, preheader, bodyHtml: letter.bodyHtml, footerHtml: SAMPLE_TOURNAMENT_FOOTER, clubName, facts: event }))
+    }
+    return forTheFrame(renderNewsletter({ siteUrl, month: letter.monthLabel.trim(), subject, preheader, bodyHtml: letter.bodyHtml, footerHtml: SAMPLE_FOOTER }))
+  }, [letter.monthLabel, letter.subject, letter.preheader, letter.bodyHtml, tournament, event, clubName])
+}
+
+/** In the email's place, when an announcement's facts cannot be drawn: why, in words, at the page's own size, and what to do now. */
+function NoEmail({ changed = false, unread = false }: { changed?: boolean; unread?: boolean }) {
+  return (
+    <p className="rounded-lg border border-border bg-background p-4 font-sans text-[15px] leading-snug text-ink" data-slot="no-email">
+      {unread ? UNREAD_PREVIEW : `${FACTS_UNUSABLE_PREVIEW} ${changed ? UNUSABLE_TAKE : UNUSABLE_START}`}
+    </p>
   )
 }
 
-export function SidePreview({ letter, view, onView, hidden, onHidden, children }: SidePreviewProps) {
+export function SidePreview({ letter, view, onView, hidden, onHidden, children, look }: SidePreviewProps) {
   const hideRef = useRef<HTMLButtonElement>(null)
   const showRef = useRef<HTMLButtonElement>(null)
   const wasHidden = useRef(hidden)
@@ -274,7 +327,7 @@ export function SidePreview({ letter, view, onView, hidden, onHidden, children }
     wasHidden.current = hidden
   }, [hidden])
 
-  const email = useFrameEmail(letter)
+  const email = useFrameEmail(letter, look)
   const { width, scale } = VIEWS[view]
   return (
     <>
@@ -287,7 +340,7 @@ export function SidePreview({ letter, view, onView, hidden, onHidden, children }
         </div>
       )}
       {/* Put away, the column keeps its frames, so the email they hold is loaded when it is shown again. */}
-      <SideColumn hidden={hidden} hideRef={hideRef} view={view} onView={onView} onHide={() => onHidden(true)} subject={letter.subject.trim()} width={width} scale={scale} email={email}>
+      <SideColumn hidden={hidden} hideRef={hideRef} view={view} onView={onView} onHide={() => onHidden(true)} subject={letter.subject.trim()} width={width} scale={scale} email={email} sender={look ? TOURNAMENT_SENDER : undefined} changed={look?.factsChanged} unread={look?.unread}>
         {children}
       </SideColumn>
     </>
@@ -303,12 +356,19 @@ interface SideColumnProps {
   subject: string
   width: number
   scale: number
-  email: string
+  /** The email, or null when an announcement's facts cannot be drawn. */
+  email: string | null
+  /** The sender's name the mail app's top shows; the newsletter's when left out. */
+  sender?: string
+  /** With no email: the event's details changed since Start. */
+  changed?: boolean
+  /** With no email: the announcement's club and event could not be read. */
+  unread?: boolean
   children?: ReactNode
 }
 
 /** The column itself: its heading, Phone and Computer, Hide, the email in its frames, and the count under it. */
-function SideColumn({ hidden, hideRef, view, onView, onHide, subject, width, scale, email, children }: SideColumnProps) {
+function SideColumn({ hidden, hideRef, view, onView, onHide, subject, width, scale, email, sender, changed, unread, children }: SideColumnProps) {
   return (
     <aside hidden={hidden} aria-labelledby="newsletter-preview-heading" className="flex min-h-0 flex-1 flex-col" data-slot="side-preview">
       <h2 id="newsletter-preview-heading" className="text-[17px] font-bold leading-tight text-ink">What members will get</h2>
@@ -331,20 +391,25 @@ function SideColumn({ hidden, hideRef, view, onView, onHide, subject, width, sca
           Hide
         </button>
       </div>
-      <div
-        className={cn(
-          'relative mx-auto min-h-[280px] flex-1 overflow-hidden bg-background',
-          view === 'phone' ? 'w-[258px] rounded-[36px] border-[9px] border-brand-navy shadow-xl' : 'w-full rounded-lg border border-border shadow-md',
-        )}
-        data-view={view}
-      >
-        <div className="absolute left-0 top-0 flex origin-top-left flex-col" style={{ width, height: `${100 / scale}%`, transform: `scale(${scale})` }}>
-          <MailTop subject={subject} />
-          <div className="relative min-h-0 flex-1">
-            <Frames email={email} />
+      {email === null ? (
+        // Drawn at the page's size, outside the email's scaled box, so it reads as the page's own words.
+        <NoEmail changed={changed} unread={unread} />
+      ) : (
+        <div
+          className={cn(
+            'relative mx-auto min-h-[280px] flex-1 overflow-hidden bg-background',
+            view === 'phone' ? 'w-[258px] rounded-[36px] border-[9px] border-brand-navy shadow-xl' : 'w-full rounded-lg border border-border shadow-md',
+          )}
+          data-view={view}
+        >
+          <div className="absolute left-0 top-0 flex origin-top-left flex-col" style={{ width, height: `${100 / scale}%`, transform: `scale(${scale})` }}>
+            <MailTop subject={subject} sender={sender} />
+            <div className="relative min-h-0 flex-1">
+              <Frames email={email} />
+            </div>
           </div>
         </div>
-      </div>
+      )}
       {children}
     </aside>
   )
@@ -369,6 +434,8 @@ export interface EmailSheetProps {
   returnFocus: () => Array<HTMLElement | null | undefined>
   /** The row of sends above "Back to writing", given only on a phone with the page's own Send switched on. */
   sends?: ReactNode
+  /** A club tournament announcement (change E): the sheet draws its own look, as the side preview does. */
+  look?: TournamentLook
 }
 
 /** The sheet's foot: "Back to writing", with the row of sends above it when the page gives one. */
@@ -391,7 +458,7 @@ function isShiftTab(event: { key: string; shiftKey: boolean; altKey: boolean; ct
  * the email's frame and to "Back to writing" and round again; Shift and Tab goes round the other way, from the frame or
  * from the sheet itself to "Back to writing", and never reaches the page behind.
  */
-export function EmailSheet({ open, onOpenChange, letter, notice, returnFocus, sends }: EmailSheetProps) {
+export function EmailSheet({ open, onOpenChange, letter, notice, returnFocus, sends, look }: EmailSheetProps) {
   const sheet = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLButtonElement>(null)
   // While the sheet is open, the site's root is inert: none of the page's controls can take the focus, whatever key is
@@ -460,7 +527,7 @@ export function EmailSheet({ open, onOpenChange, letter, notice, returnFocus, se
           }}
           className="fixed inset-x-0 bottom-0 top-[min(100px,12dvh)] z-[80] mx-auto flex max-w-[860px] flex-col overflow-hidden rounded-t-[18px] bg-background text-ink shadow-[0_-10px_30px_rgba(16,24,43,0.25)] outline-none"
         >
-          <SheetInside letter={letter} notice={notice} backRef={back} sends={sends} />
+          <SheetInside letter={letter} notice={notice} backRef={back} sends={sends} look={look} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -474,8 +541,8 @@ const SHEET_WAIT_MS = 1000
  * What the sheet holds, drawn afresh each time it opens: it stays clear until the frame on show has loaded the email, so
  * the person never meets an empty frame, and the focus, already on the sheet, is not moved by it.
  */
-function SheetInside({ letter, notice, backRef, sends }: { letter: PreviewLetter; notice?: ReactNode; backRef: RefObject<HTMLButtonElement | null>; sends?: ReactNode }) {
-  const email = useFrameEmail(letter)
+function SheetInside({ letter, notice, backRef, sends, look }: { letter: PreviewLetter; notice?: ReactNode; backRef: RefObject<HTMLButtonElement | null>; sends?: ReactNode; look?: TournamentLook }) {
+  const email = useFrameEmail(letter, look)
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const wait = window.setTimeout(() => setReady(true), SHEET_WAIT_MS)
@@ -491,9 +558,9 @@ function SheetInside({ letter, notice, backRef, sends }: { letter: PreviewLetter
         {notice}
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
-        <MailTop subject={letter.subject.trim()} />
+        <MailTop subject={letter.subject.trim()} sender={look ? TOURNAMENT_SENDER : undefined} />
         <div className="relative min-h-0 flex-1">
-          <Frames email={email} onLoaded={() => setReady(true)} />
+          {email === null ? <div className="p-3"><NoEmail changed={look?.factsChanged} unread={look?.unread} /></div> : <Frames email={email} onLoaded={() => setReady(true)} />}
         </div>
       </div>
       <div className={SHEET_FOOT} data-slot="email-sheet-foot">

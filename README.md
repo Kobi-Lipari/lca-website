@@ -159,9 +159,11 @@ command would act on `lca-db`.
   carries on. Previews existed before this setup and may already hold live
   keys, so before the first push of a redesign branch a check goes over the Preview
   environment's secrets and removes any live Stripe, Amazon SES or Resend key.
-- **Club logos are shared.** Previews still use the production
-  `lca-club-logos` bucket, so a logo uploaded on a preview shows on the live
-  site.
+- **Pictures are separate.** Previews bind `CLUB_LOGOS` to their own
+  bucket, `lca-club-logos-preview`, never production's `lca-club-logos`, so
+  a logo or photo uploaded on a preview never shows on the live site. Nothing
+  is copied into it, so a preview shows no logo, club photo or Board page
+  photo until one is uploaded there.
 - One preview database serves every branch, so a migration applied from one
   branch is there for all of them.
 - Tests and automated checks never target the preview database: tests use a

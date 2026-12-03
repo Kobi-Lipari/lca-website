@@ -229,6 +229,10 @@ const SWITCHES = {
   // with its constant in functions/utils/clubs/pages.ts, in the order
   // test/unit/club-pages-switch.test.ts holds: clubEmailHidden first, then
   // clubKeepers, then regionEvents, then newClubs with newLook on.
+  // clubPhotos is turned on with its own constant in
+  // functions/utils/clubs/photoSwitch.ts, which
+  // test/unit/club-photos-switch.test.ts holds equal to it, and only while
+  // clubKeepers is on.
   // boardPhotosSelf, last, stands apart from that order: it is turned on with
   // its own constant in functions/utils/boardPhotos.ts, which
   // test/unit/board-photos-switch.test.ts holds equal to it.
@@ -238,6 +242,9 @@ const SWITCHES = {
 
   /** Regional representatives create and run their clubs' events, which wait for an LCA admin's approval before they list. On, together with REGION_EVENTS_ON. */
   regionEvents: true,
+
+  /** Up to six photos with captions in the club editor (Cover and photos), with photo 1 as the club page's cover and share picture. Needs clubKeepers on. Off until checked on a preview with its own bucket; turned on with CLUB_PHOTOS_ON, in the same change. */
+  clubPhotos: false,
 
   /** A box on My Profile where a person who holds a seat listed on the Board page puts up or removes their own photo there (decision 19). Off until checked on a preview; turned on with BOARD_PHOTOS_SELF_ON, in the same change. */
   boardPhotosSelf: false,
@@ -266,6 +273,12 @@ const SWITCHES = {
 
   /** "Add people" on the newsletter page takes up to 1,000 typed or pasted addresses for one send, where it took 200 (decisions 85 and 86); the server takes 1,000 either way. On since it was added, for the first newsletter's send on Wednesday, December 2, 2026; Group email keeps 200. */
   mailExtrasThousand: true,
+
+  /** Tournament announcements on the Newsletter page (decision 96): a second kind of email beside the newsletter, started from an event, from LCA Tournaments. It needs mailPage on and, to do anything, the server's MAIL_TOURNAMENTS_ON in functions/utils/mail/switches.ts; on only while that is. Off until the pictures of the page are seen. */
+  mailTournaments: false,
+
+  /** Asking LCA to announce an event (change F of the mail work): the Requests list on the Newsletter page, and the button and draft on the event pages (change G). Off until change G and its pictures; turned on with MAIL_ASK_ON in functions/utils/mail/switches.ts, in the same change. */
+  mailAsk: false,
 } as const
 
 /** The name of one switch. */

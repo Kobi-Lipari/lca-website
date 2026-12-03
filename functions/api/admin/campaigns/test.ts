@@ -35,7 +35,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     body.bodyHtml,
   )
 
-  if (!result.ok) return errorResponse(`Failed to send test email: ${result.error}`, 502)
+  // 424, not 502: on the live domain the host puts its own page in place of a 502, and the words are lost (decision 84).
+  if (!result.ok) {
+    if (result.fromSes) console.warn(`group email test: not sent, ${result.error}`)
+    return errorResponse(`Failed to send test email: ${result.error}`, 424)
+  }
 
   return jsonResponse({ sent: true })
 }

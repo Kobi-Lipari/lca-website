@@ -19,7 +19,10 @@ const CONTRACT_TESTS_DIR = join(ROOT, 'test/integration/contracts')
 /**
  * Handlers left out of the contract list, keyed "METHOD /path" as served.
  * Page routes answer with the site's HTML, the sitemap's XML or the robots
- * file's plain text, not JSON, so a zod contract has nothing to check.
+ * file's plain text, not JSON, so a zod contract has nothing to check. A club
+ * photo's address (WS09 step 36) answers with the picture itself, so it is
+ * left out for the same reason; the two image addresses before it wait in
+ * contracts-pending.ts, a list no new endpoint joins.
  */
 const EXCLUDED: Record<string, string> = {
   'GET /robots.txt':
@@ -32,6 +35,8 @@ const EXCLUDED: Record<string, string> = {
     "Page route: serves the site's HTML with the club's link-preview tags in the head, not JSON.",
   'GET /news/[slug]':
     "Page route: serves the site's HTML with the post's link-preview tags in the head, not JSON.",
+  'GET /api/clubs/[id]/photos/[photoId]':
+    "Serves one of a club's photos, the JPEG from the bucket, not JSON (WS09 step 36).",
 }
 
 /** Methods with no body to contract: handleOptions answers OPTIONS, and HEAD has no body. */
@@ -158,7 +163,7 @@ describe('contract coverage', () => {
     expect(PENDING_CONTRACTS.length).toBe(PENDING_COUNT)
   })
 
-  it('excludes only the page routes outside functions/api, each with a reason', () => {
+  it('excludes only the page routes outside functions/api and the club photo\'s address, each with a reason', () => {
     const pageRoutes = real.endpoints.filter((e) => !e.file.startsWith('functions/api/'))
     expect(pageRoutes.map((e) => e.file).sort()).toEqual([
       'functions/clubs/[id].ts',
@@ -167,8 +172,10 @@ describe('contract coverage', () => {
       'functions/sitemap.xml.ts',
       'functions/tournaments/[id].ts',
     ])
-    expect(Object.keys(EXCLUDED).sort()).toEqual(pageRoutes.map((e) => e.id).sort())
-    for (const reason of Object.values(EXCLUDED)) expect(reason).toMatch(/HTML/)
+    // The one address under functions/api left out: it answers with the photo itself (WS09 step 36).
+    const pictures = ['GET /api/clubs/[id]/photos/[photoId]']
+    expect(Object.keys(EXCLUDED).sort()).toEqual([...pageRoutes.map((e) => e.id), ...pictures].sort())
+    for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)
   })
 
   it('has a contract test for every contract', () => {

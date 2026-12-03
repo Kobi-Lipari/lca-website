@@ -228,7 +228,9 @@ describe('REDESIGN_STATUS.md, WS09 step 13: the parts against the files', () => 
       expect(del, piece).toContain(piece)
     }
     const handler = codeOf(MEMBER_DELETE)
-    expect(handler).toContain("await context.env.DB.prepare('UPDATE automation_runs SET seen_by = NULL WHERE seen_by = ?').bind(memberId).run()")
+    // Since the member delete was made safe (decision 95) the clear is a statement of the one batch, behind a read that changes nothing.
+    expect(handler).toContain("runMarksClear = [context.env.DB.prepare('UPDATE automation_runs SET seen_by = NULL WHERE seen_by = ?').bind(memberId)]")
+    expect(handler).toContain("await context.env.DB.prepare('SELECT seen_by FROM automation_runs LIMIT 0').all()")
     expect(handler.indexOf('UPDATE automation_runs')).toBeLessThan(handler.indexOf('await context.env.DB.batch(['))
     expect(handler).toContain('console.warn(RUN_MARKS_UNCLEARED_LOG)')
     expect(read('functions/types.ts')).toContain('  SIGNING_SECRET?: string\n  SIGNING_SECRET_PREVIOUS?: string\n')

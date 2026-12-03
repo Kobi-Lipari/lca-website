@@ -235,7 +235,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the parts against the files
     const words = read('domain/clubs/pageWords.ts')
     expect(words).toContain('export const PEOPLE_HEADING = \'People who run the club\'')
     expect(words).toContain('export const PEOPLE_SECTION_ID = \'people\'')
-    expect(read('src/areas/clubs/clubPage.ts')).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'people\', \'contact\'] as const')
+    expect(read('src/areas/clubs/clubPage.ts')).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'photos\', \'people\', \'contact\'] as const') // moved by club photos (WS09 step 36)
     expect(read('functions/utils/clubs/pageHtml.ts')).toContain('...peopleHtml(answer), ...contactHtml()')
     expect(read('src/areas/clubs/components/ClubPage.tsx')).toContain('<ClubPeople id={SECTION_IDS.people} people={people} />')
   })
@@ -297,7 +297,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the files, the pins and the
     expect(casesIn('test/unit/club-page-helpers.test.ts')).toBe(31)
     for (const [file, count] of Object.entries(REWORDED)) {
       expect(files, file).toContain(`\`${file}\` (${count})`)
-      expect(casesIn(file), file).toBe(count)
+      expect(casesIn(file), file).toBe(count + (file === 'test/integration/club-page-route.test.ts' ? 3 : 0)) // moved by club photos (WS09 step 36): club-page-route holds three cases more
     }
     expect((JSON.parse(read('test/unit/fixtures/api-added-since-split.json')) as { exports: Record<string, string> }).exports).toHaveProperty('findClubPeopleCandidates', 'clubs')
     const untouched = files.slice(files.indexOf('Not touched:'))

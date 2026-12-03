@@ -19,6 +19,13 @@
 // page step 12 (choice 5). Each thing that opens takes the
 // focus, closes on Escape and gives the focus back.
 //
+// For a club tournament announcement (WS16 part 3, change E), the band
+// draws the event from the letter's stored facts in place of "LCA
+// Newsletter" and the month, which is neither shown nor edited; "In this
+// issue" is "In this email"; the Add menu holds "A line" alone, since the
+// event is the letter's own; and while "Take the new details" is at work
+// the letter cannot be typed in.
+//
 // The letter: the navy band with the rook, "LCA Newsletter" and the month,
 // edited in place from its "Click to edit" chip; "In this issue", made from
 // the headings; then the parts, in the email's own look. The editor kit is
@@ -455,7 +462,8 @@ const ADD_ROWS = ['An event', 'A line'] as const
  * Home and End move between the rows; Escape closes it and gives the focus back to its button, and a press anywhere
  * else closes it where the person pressed.
  */
-function AddMenuList({ id, anchor, onEvent, onLine, onClose, onDismiss }: {
+function AddMenuList({ id, anchor, onEvent, onLine, onClose, onDismiss, rows = ADD_ROWS }: {
+  rows?: readonly (typeof ADD_ROWS)[number][]
   id: string
   anchor: RefObject<HTMLButtonElement | null>
   onEvent: () => void
@@ -504,7 +512,7 @@ function AddMenuList({ id, anchor, onEvent, onLine, onClose, onDismiss }: {
         }
       }}
     >
-      {ADD_ROWS.map((row, index) => (
+      {rows.map((row, index) => (
         <button
           key={row}
           ref={index === 0 ? first : undefined}
@@ -539,9 +547,16 @@ export interface LetterEditorProps {
    * person changes something, so the email shown is always one the editor itself wrote. Not a change: nothing is saved.
    */
   onReady?: (html: string) => void
+  /**
+   * A club tournament announcement's band (change E): its label, the event's name and its dates and city, from the
+   * letter's stored facts, in place of "LCA Newsletter" and the month. Left out, the newsletter's band.
+   */
+  eventBand?: { label: string; name: string; when: string }
+  /** The letter cannot be typed in for now, as while "Take the new details" is at work. */
+  readOnly?: boolean
 }
 
-export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigger, onBiggerChange, autoFocus = false, onReady }: LetterEditorProps) {
+export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigger, onBiggerChange, autoFocus = false, onReady, eventBand, readOnly = false }: LetterEditorProps) {
   const [html, setHtml] = useState(initialHtml)
   const [activeTool, setActiveTool] = useState(0)
   const [linkOpen, setLinkOpen] = useState(false)
@@ -698,6 +713,16 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
     }
     wasBigger.current = bigger
   }, [bigger, editor])
+
+  // While "Take the new details" is at work the letter takes no typing (change E); it is let go once the letter read
+  // again is on the page, which draws a fresh editor.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || editor.isEditable === !readOnly) return
+    // No update is sent for it, so nothing is saved: the words have not changed.
+    editor.setEditable(!readOnly, false)
+    if (readOnly) editor.view.dom.setAttribute('aria-readonly', 'true')
+    else editor.view.dom.removeAttribute('aria-readonly')
+  }, [editor, readOnly])
 
   if (!editor || !tools) return null
 
@@ -866,7 +891,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
               boxed
               icon={<Plus className={icon} aria-hidden="true" />}
             >
-              Add an event or line
+              {eventBand ? 'Add a line' : 'Add an event or line'}
               <ChevronDown className="size-4 flex-none" aria-hidden="true" />
             </Tool>
             {addOpen && (
@@ -875,6 +900,8 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
                 anchor={addTool}
                 onClose={closeAdd}
                 onDismiss={() => setAddOpen(false)}
+                // An announcement's event is the letter's own: the menu adds a line alone (change E).
+                rows={eventBand ? ['A line'] : ADD_ROWS}
                 onEvent={() => {
                   setAddOpen(false)
                   setEventOpen(true)
@@ -906,52 +933,61 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
       >
         <div className="flex min-h-[100px] items-center gap-[18px] border-b-[3px] border-lca-gold bg-brand-navy px-5 py-4 font-sans text-white sm:px-[60px] max-lg:min-h-[74px] max-lg:py-3 md:max-lg:px-10 max-md:min-h-[76px] max-md:gap-[11px] max-sm:px-4">
           <LcaMark title="" className="size-[52px] max-md:size-8" />
-          <div className="min-w-0">
-            <p className="text-[17px] font-bold uppercase leading-none tracking-[0.08em] max-md:text-[15px]" style={{ color: BAND_GOLD }}>LCA Newsletter</p>
-            <div className="mt-[9px] flex flex-wrap items-center gap-x-3.5 gap-y-1">
-              {editingMonth ? (
-                <input
-                  ref={monthInput}
-                  type="text"
-                  aria-label="The month"
-                  autoFocus
-                  maxLength={MONTH_LABEL_MAX}
-                  value={monthDraft}
-                  onChange={(event) => setMonthDraft(keepVisible(event.target))}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      endMonth(true, true)
-                    } else if (event.key === 'Escape') {
-                      event.preventDefault()
-                      event.stopPropagation()
-                      endMonth(false, true)
-                    }
-                  }}
-                  onBlur={() => endMonth(true, false)}
-                  className="w-[min(100%,15ch)] rounded-md bg-transparent px-1.5 text-[36px] font-bold leading-tight tracking-[-0.015em] text-white outline-2 outline-white max-lg:min-h-11 max-lg:text-[32px] max-md:text-[23px]"
-                />
-              ) : (
-                <span className="text-[36px] font-bold leading-none tracking-[-0.015em] text-white max-lg:text-[32px] max-md:text-[23px]" onClick={startMonth}>
-                  {month || NO_BREAK_SPACE}
-                </span>
-              )}
-              {!editingMonth && (
-                <button
-                  ref={monthChip}
-                  type="button"
-                  onClick={startMonth}
-                  aria-label={month ? `Click to edit the month, ${month}` : 'Click to edit the month'}
-                  className="inline-flex min-h-11 items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-focus"
-                >
-                  <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/60 px-2.5 text-[12.5px] font-semibold">
-                    <Pencil className="size-3.5" aria-hidden="true" />
-                    Click to edit
-                  </span>
-                </button>
-              )}
+          {eventBand ? (
+            // An announcement's band: the event from the letter's stored facts, neither shown as nor edited as a month.
+            <div className="min-w-0" data-slot="event-band">
+              <p className="text-[17px] font-bold uppercase leading-none tracking-[0.08em] [overflow-wrap:anywhere] max-md:text-[15px]" style={{ color: BAND_GOLD }}>{eventBand.label}</p>
+              <p className="mt-[9px] text-[36px] font-bold leading-tight tracking-[-0.015em] text-white [overflow-wrap:anywhere] max-lg:text-[32px] max-md:text-[23px]">{eventBand.name || NO_BREAK_SPACE}</p>
+              {eventBand.when !== '' && <p className="mt-1.5 text-[19px] font-bold leading-tight text-white [overflow-wrap:anywhere] max-md:text-[16px]">{eventBand.when}</p>}
             </div>
-          </div>
+          ) : (
+            <div className="min-w-0">
+              <p className="text-[17px] font-bold uppercase leading-none tracking-[0.08em] max-md:text-[15px]" style={{ color: BAND_GOLD }}>LCA Newsletter</p>
+              <div className="mt-[9px] flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                {editingMonth ? (
+                  <input
+                    ref={monthInput}
+                    type="text"
+                    aria-label="The month"
+                    autoFocus
+                    maxLength={MONTH_LABEL_MAX}
+                    value={monthDraft}
+                    onChange={(event) => setMonthDraft(keepVisible(event.target))}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault()
+                        endMonth(true, true)
+                      } else if (event.key === 'Escape') {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        endMonth(false, true)
+                      }
+                    }}
+                    onBlur={() => endMonth(true, false)}
+                    className="w-[min(100%,15ch)] rounded-md bg-transparent px-1.5 text-[36px] font-bold leading-tight tracking-[-0.015em] text-white outline-2 outline-white max-lg:min-h-11 max-lg:text-[32px] max-md:text-[23px]"
+                  />
+                ) : (
+                  <span className="text-[36px] font-bold leading-none tracking-[-0.015em] text-white max-lg:text-[32px] max-md:text-[23px]" onClick={startMonth}>
+                    {month || NO_BREAK_SPACE}
+                  </span>
+                )}
+                {!editingMonth && (
+                  <button
+                    ref={monthChip}
+                    type="button"
+                    onClick={startMonth}
+                    aria-label={month ? `Click to edit the month, ${month}` : 'Click to edit the month'}
+                    className="inline-flex min-h-11 items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-focus"
+                  >
+                    <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/60 px-2.5 text-[12.5px] font-semibold">
+                      <Pencil className="size-3.5" aria-hidden="true" />
+                      Click to edit
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
         <InThisIssue parts={parts} onGo={(index) => goToPart(editor, index)} />
         <EditorContent editor={editor} />

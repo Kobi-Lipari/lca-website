@@ -19,7 +19,7 @@
 // Every person, address and token here is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { onRequestDelete as memberDelete, RUN_MARKS_UNCLEARED_LOG } from '../../functions/api/admin/members/[id]'
+import { MEMBER_DELETE_FAILED_LOG, onRequestDelete as memberDelete, RUN_MARKS_UNCLEARED_LOG } from '../../functions/api/admin/members/[id]'
 import { lastRun, recordRun, RUN_NOT_RECORDED_LOG, RUN_THREW_LOG, THROWN_UNREADABLE_DETAIL } from '../../functions/utils/admin/automations'
 import { laggingDb } from './clubTables'
 import { seedAdmin, seedClub, seedMember } from './factories'
@@ -219,13 +219,19 @@ describe('the member delete and seen_by', () => {
     const admin = await seedAdmin()
     const member = await seedMember({ fullName: 'Player Four', email: 'player.four@example.org' })
     const db = env.DB
+    // Since the member delete was made safe (decision 95) the table is asked about by a read before the batch, and the
+    // clear is a statement of the batch; any failure answers 409 and changes nothing.
     const failing = {
-      prepare: (sql: string) => (sql.startsWith('UPDATE automation_runs')
-        ? { bind: () => ({ run: async () => { throw new Error('D1_ERROR: database is locked: SQLITE_BUSY') } }) }
+      prepare: (sql: string) => (sql.startsWith('SELECT seen_by FROM automation_runs')
+        ? { all: async () => { throw new Error('D1_ERROR: database is locked: SQLITE_BUSY') } }
         : db.prepare(sql)),
       batch: (statements: D1PreparedStatement[]) => db.batch(statements),
     } as unknown as D1Database
-    await expect(remove(admin, member, failing)).rejects.toThrow(/database is locked/)
+    const warn = quiet()
+    const res = await remove(admin, member, failing)
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: string }).error).toMatch(/^Nothing was changed\./)
+    expect(warn.mock.calls.map(([line]) => line)).toEqual([MEMBER_DELETE_FAILED_LOG])
     expect(await exists(member)).toBe(true)
   })
 

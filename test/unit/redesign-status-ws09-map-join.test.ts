@@ -257,10 +257,10 @@ describe('REDESIGN_STATUS.md, the map circles: the Status and PR lines and the l
       for (const piece of ['`redesign/ws09-map-clusters`', '`e731bb5`', 'choice 12 of pull request 159']) expect(line, piece).toContain(piece)
     }
     expect(statusLine).toContain('the map\'s joined circles, choice 12 of pull request 159 as decision 18 answered it, are built on')
-    expect(statusLine).toContain('only with the club pages on (`newClubs` and `newLook`); steps 1 to 14 and 16 to 23,')
-    expect(prLine).toContain('the map\'s joined circles (decision 18, choice 12 of pull request 159) are built on `redesign/ws09-map-clusters`, cut from `main` at `e731bb5`, for a pull request of their own; checkpoint X, steps 25 to 31,')
+    expect(statusLine).toContain('only with the club pages on (`newClubs` and `newLook`); WS09 step 36, club photos, is built on') // moved by club photos (WS09 step 36)
+    expect(prLine).toContain('the map\'s joined circles (decision 18, choice 12 of pull request 159) are built on `redesign/ws09-map-clusters`, cut from `main` at `e731bb5`, for a pull request of their own; WS09 step 36, club photos, is built on') // moved by club photos (WS09 step 36)
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    expect(tail).toContain('the Clubs page on a narrow phone, the map\'s joined circles, are built.')
+    expect(tail).toContain('the Clubs page on a narrow phone, the map\'s joined circles, step 36, are built.') // moved by club photos (WS09 step 36)
     expect(tail).toMatch(/\bbuilt\.$/)
     expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })

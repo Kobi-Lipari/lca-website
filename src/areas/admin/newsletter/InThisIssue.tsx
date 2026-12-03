@@ -14,6 +14,7 @@
 // strip's two edges, as board P20 draws them.
 
 import type { LetterPart } from '@domain/mail/letter'
+import { useKindWords } from './kindWords'
 
 export interface InThisIssueProps {
   parts: readonly LetterPart[]
@@ -22,12 +23,13 @@ export interface InThisIssueProps {
 }
 
 export function InThisIssue({ parts, onGo }: InThisIssueProps) {
+  const { jump } = useKindWords()
   if (parts.length < 2) return null
   const rows = Math.ceil(parts.length / 2)
   return (
-    <nav aria-label="In this issue" className="bg-surface">
+    <nav aria-label={jump} className="bg-surface">
       <div className="border-b border-lca-gold/30 bg-lca-gold/10 px-5 pb-[22px] pt-5 font-sans sm:px-[52px] md:max-lg:px-10 max-md:pb-1.5 max-md:pt-4">
-        <p className="text-[13px] font-bold uppercase leading-tight tracking-[0.12em] text-gold-ink-badge">In this issue</p>
+        <p className="text-[13px] font-bold uppercase leading-tight tracking-[0.12em] text-gold-ink-badge">{jump}</p>
         <ul
           className="mt-2.5 grid grid-flow-col grid-cols-2 gap-x-8 gap-y-0.5 max-md:mt-0.5 max-md:grid-cols-[repeat(2,minmax(0,max-content))] max-md:justify-between max-md:gap-x-4 max-md:gap-y-0"
           style={{ gridTemplateRows: `repeat(${rows}, auto)` }}

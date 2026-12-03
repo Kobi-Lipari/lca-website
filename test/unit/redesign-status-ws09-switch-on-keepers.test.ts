@@ -291,7 +291,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the pins', () => {
   it('takes clubKeepers out of the WS09 list held off in test/unit/features.test.ts, as its header says', () => {
     const features = read('test/unit/features.test.ts')
     // regionEvents left the list in the block "WS09 switch-on: regionEvents and REGION_EVENTS_ON", so this holds only that clubKeepers is not in it.
-    expect(features).toMatch(/^const WS09 = \['newClubs'(?:, 'regionEvents')?\] as const$/m)
+    expect(features).toMatch(/^const WS09 = \['newClubs'(?:, 'regionEvents')?(?:, 'clubPhotos')?\] as const$/m) // moved by club photos (WS09 step 36)
     expect(features).toContain('// clubKeepers has been turned on that way, with CLUB_KEEPERS_ON.')
     expect(bullet(block, '- **Pins moved.**')).toContain('the file\'s cases go from 26 to 25')
   })

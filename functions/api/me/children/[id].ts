@@ -10,6 +10,9 @@ import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
 /** The one log line for the club references of migration 0066 a child profile's delete could not clear; it names no one. */
 export const CHILD_CLUB_REFERENCES_UNCLEARED_LOG = 'child profile delete: the club tables of migration 0066 could not be read; the delete goes on without them'
 
+/** The one log line for the club photos of migration 0077 a child profile's delete could not clear; it names no one. */
+export const CHILD_PHOTOS_UNCLEARED_LOG = 'child profile delete: the club photos of migration 0077 could not be read; the delete goes on without them'
+
 interface EditChildBody {
   fullName?: string
   uscfId?: string | null
@@ -94,7 +97,26 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   // or a club's rep who chose it from the club's roster, so those rows go
   // too; the new search for the people who run a club offers no child
   // profile. Before 0066 has run the profile is deleted with its club
-  // officer rows alone, with one log line.
+  // officer rows alone, with one log line. An activity log line about the
+  // child (an LCA admin renamed the profile, say) keeps its words in
+  // target_label and loses the link, as the admin's member delete does, in
+  // either batch.
+  //
+  // Migration 0077's one reference to a member, club_photos.added_by (WS09
+  // step 36), is cleared the same way, as the admin's member delete clears
+  // it: a child's profile adds no photo today, but a role can change later,
+  // so a photo it added would stay on its club's page and lose the name. A
+  // read that changes nothing asks first whether the table is there; before
+  // 0077 has run it is not, the clear is left out of both batches and the
+  // delete goes on with one log line of its own.
+  let photosClear: D1PreparedStatement[] = []
+  try {
+    await context.env.DB.prepare('SELECT added_by FROM club_photos LIMIT 0').all()
+    photosClear = [context.env.DB.prepare('UPDATE club_photos SET added_by = NULL WHERE added_by = ?').bind(childId)]
+  } catch (err) {
+    if (!isMissingTableOrColumn(err)) throw err
+    console.warn(CHILD_PHOTOS_UNCLEARED_LOG)
+  }
   try {
     await context.env.DB.batch([
       context.env.DB.prepare('UPDATE clubs SET told_by = NULL WHERE told_by = ?').bind(childId),
@@ -103,6 +125,8 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
       context.env.DB.prepare('UPDATE club_rep_requests SET decided_by = NULL WHERE decided_by = ?').bind(childId),
       context.env.DB.prepare('DELETE FROM club_rep_requests WHERE member_id = ?').bind(childId),
       context.env.DB.prepare('DELETE FROM club_officers WHERE member_id = ?').bind(childId),
+      ...photosClear,
+      context.env.DB.prepare('UPDATE admin_audit_log SET target_member_id = NULL WHERE target_member_id = ? AND EXISTS (SELECT 1 FROM members WHERE id = ? AND guardian_id = ?)').bind(childId, childId, authed.member.id),
       context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
     ])
   } catch (err) {
@@ -110,6 +134,8 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     console.warn(CHILD_CLUB_REFERENCES_UNCLEARED_LOG)
     await context.env.DB.batch([
       context.env.DB.prepare('DELETE FROM club_officers WHERE member_id = ?').bind(childId),
+      ...photosClear,
+      context.env.DB.prepare('UPDATE admin_audit_log SET target_member_id = NULL WHERE target_member_id = ? AND EXISTS (SELECT 1 FROM members WHERE id = ? AND guardian_id = ?)').bind(childId, childId, authed.member.id),
       context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
     ])
   }

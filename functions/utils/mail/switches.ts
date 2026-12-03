@@ -75,6 +75,15 @@ export const MAIL_LATER_ON = true
 export const MAIL_TOURNAMENTS_ON = false
 
 /**
+ * Set: asking LCA to announce an event (WS16 part 3, change F, decision 96 (5)): every method of
+ * functions/api/admin/mail/announce-requests.ts and a Start from a request, which answer 404 while it is unset, before
+ * reading anything; off until change G and its pictures. Turned on with mailAsk in src/lib/features.ts, in the same
+ * change, and only while MAIL_TOURNAMENTS_ON is set; test/unit/mail-switches.test.ts holds the two equal and holds it
+ * to MAIL_TOURNAMENTS_ON.
+ */
+export const MAIL_ASK_ON = false
+
+/**
  * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes
  * only in a pull request of its own (the way back is the same line back to 'resend'), never by a setting, so one
  * deploy and one service send each message. 'ses' only with WORKERS_PLAN 'paid', which

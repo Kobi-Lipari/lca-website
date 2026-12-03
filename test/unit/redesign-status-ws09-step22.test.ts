@@ -108,7 +108,7 @@ const HELPER = 'test/unit/helpers/clubPageRest.ts'
 const CHANGED = [PAGE, COVER, NAV, PLAIN]
 /** The tests whose cases this step makes false, each changed in place, with its count, which does not move. */
 const MOVED: ReadonlyArray<readonly [string, number]> = [
-  ['test/unit/club-page-bare.test.tsx', 7], ['test/unit/club-page-full.test.tsx', 23], ['test/unit/club-page-helpers.test.ts', 64],
+  ['test/unit/club-page-bare.test.tsx', 7], ['test/unit/club-page-full.test.tsx', 26], ['test/unit/club-page-helpers.test.ts', 64], // moved by club photos (WS09 step 36): club-page-full was 23
   ['test/unit/redesign-status-ws09-step21.test.ts', 22], ['test/unit/goldText.test.ts', 131], ['test/unit/base-components-scope.test.ts', 9],
 ]
 const HELD = ['src/pages/AdminEmailPage.tsx', 'src/pages/AdminPage.tsx', 'src/components/layout/Navbar.tsx', 'functions/utils/admin/campaigns.ts', 'test/a11y/builds.spec.ts', 'test/a11y/signedIn.ts']
@@ -199,8 +199,8 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the parts against the files', () => 
     for (const piece of ['asks one thing, `getClubPage`', '`events`, `news` and `nearest`', 'makes no second call', 'only when the answer names the section and carries a row', 'one status']) {
       expect(builds, piece).toContain(piece)
     }
-    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'people')?(?:, 'contact')?\] as const/) // moved by the people rework (WS09 checkpoint Z)
-    expect(codeOf(PAGE)).toContain('drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, people: people.length })') // moved by the people rework (WS09 checkpoint Z)
+    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'photos')?(?:, 'people')?(?:, 'contact')?\] as const/) // moved by the people rework (WS09 checkpoint Z) and by club photos (WS09 step 36)
+    expect(codeOf(PAGE)).toContain('drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, photos: photos.length, people: people.length })') // moved by the people rework (WS09 checkpoint Z) and by club photos (WS09 step 36)
     expect(codeOf(PAGE).match(/getClubPage\(/g)).toHaveLength(1)
   })
 
@@ -285,7 +285,7 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the parts against the files', () => 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(119)')
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(122)') // moved by club photos (WS09 step 36)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(41)

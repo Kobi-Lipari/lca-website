@@ -84,7 +84,12 @@ export function tabWhileScheduled(sendAt: string | null): string {
 }
 
 /** Whether two lists of addresses, each once, hold the same addresses. */
-export const sameAddresses = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x))
+export const sameAddresses = (a: readonly string[], b: readonly string[]) => {
+  if (a.length !== b.length) return false
+  const left = new Set(a)
+  const right = new Set(b)
+  return left.size === right.size && [...left].every((x) => right.has(x))
+}
 
 /**
  * Who a letter goes to when it holds a time (rule 21): the choice stored with that time, or the list alone when none is

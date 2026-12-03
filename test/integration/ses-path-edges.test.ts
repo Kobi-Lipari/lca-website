@@ -26,6 +26,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
+import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { STOPPED_WORDS, processCampaign, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
@@ -180,7 +181,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     await noLongerReceives(gone)
     const calls = watchMail()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: gone, ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: `Failed to send test email: ${REFUSAL_WORDS.do_not_send}` })
     expect(calls).toEqual([])
     expect(emailOutbox).toEqual([])
@@ -208,7 +209,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     const calls = watchMail()
     for (const missing of [{ SES_ACCESS_KEY_ID: '' }, { SES_SECRET_ACCESS_KEY: '' }]) {
       const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' }, env: missing })
-      expect(res.status).toBe(502)
+      expect(res.status).toBe(424)
       expect(await res.json()).toEqual({ error: `Failed to send test email: ${SES_KEY_MISSING}` })
     }
     expect(calls).toEqual([])
@@ -223,14 +224,14 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     ['a 503', { status: 503 }, /^Failed to send test email: Amazon SES 503 ServiceUnavailable: /],
     ['a 403', { status: 403 }, /^Failed to send test email: Amazon SES 403 AccessDeniedException: /],
     ['a 404', { status: 404 }, /^Failed to send test email: Amazon SES 404 NotFoundException: /],
-  ])('%s makes one request to Amazon and none to Resend, and answers 502 in Amazon\'s words: a test is never tried again', async (_, answer, words) => {
+  ])('%s makes one request to Amazon and none to Resend, and answers 424 in Amazon\'s words: a test is never tried again', async (_, answer, words) => {
     flags.sender = 'resend'
     const admin = await seedAdmin()
     emailBehavior.succeed = false
     emailBehavior.status = answer.status
     const calls = watchMail()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect((await res.json<{ error: string }>()).error).toMatch(words)
     expect(calls.map((c) => c.via)).toEqual(['ses'])
     expect(emailOutbox).toEqual([])
@@ -242,7 +243,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     emailBehavior.noAnswer = 1
     const calls = watchMail()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(calls.map((c) => c.via)).toEqual(['ses'])
     expect(emailOutbox).toEqual([])
   })
@@ -269,7 +270,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     flags.sender = 'resend'
     const admin = await seedAdmin()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     const answer = await res.json<{ error: string }>()
     expect(answer).toEqual({ error: `Failed to send test email: ${words}` })
 
@@ -323,7 +324,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     const admin = await seedAdmin()
     const tester = address('tester')
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: tester, ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     const answer = await res.json<{ error: string }>()
     expect(answer).toEqual({ error: `Failed to send test email: ${words}` })
 
@@ -346,6 +347,39 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     expect(everything).not.toContain('@ses-edges.test.lca')
   })
 
+  it('writes a refusal whose words name an address in brackets to the log as "(an address)", with no @, for the newsletter\'s test and Group email\'s', async () => {
+    // Made-up addresses in Amazon's words, one in round brackets and one with an apostrophe in square brackets.
+    const underneath = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input as RequestInfo, init)
+      if (new URL(request.url).hostname !== SES) return await underneath(input as RequestInfo, init)
+      return Response.json(
+        { __type: 'com.amazonaws.email.v2#MessageRejected', message: "Rejected (player.two@example.org) and [x.o'neil@example.net]." },
+        { status: 400, headers: { 'x-amzn-errortype': 'MessageRejected:http://internal.amazon.com/coral/com.amazon.coral.service/' } },
+      )
+    }) as typeof fetch
+    unwrap.push(() => {
+      globalThis.fetch = underneath
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const words = 'Amazon SES 400 MessageRejected: Rejected (an address) and [an address].'
+    const admin = await seedAdmin()
+
+    flags.sender = 'resend'
+    const newsletter = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+    expect(newsletter.status).toBe(424)
+    expect(await newsletter.json()).toEqual({ error: `Failed to send test email: ${words}` })
+
+    flags.sender = 'ses'
+    const group = await invoke(campaignTestPost, { as: admin, method: 'POST', body: { email: address('tester'), ...SAMPLE } })
+    expect(group.status).toBe(424)
+    expect(await group.json()).toEqual({ error: `Failed to send test email: ${words}` })
+
+    const lines = warn.mock.calls.map(([line]) => String(line)).filter((line) => / test: not sent, /.test(line))
+    expect(lines).toEqual([`newsletter test: not sent, ${words}`, `group email test: not sent, ${words}`])
+    for (const line of lines) expect(line).not.toMatch(/@|player|neil/)
+  })
+
   it('with MAIL_SENDER already \'ses\', a test without the box goes through Amazon SES too, from the same newsletter line, and never reaches Resend', async () => {
     flags.sender = 'ses'
     const admin = await seedAdmin()
@@ -358,6 +392,13 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
 
 describe('the Amazon SES catch point holds a request to Amazon\'s form, worked out apart from the site\'s signer', () => {
   const secretKey = () => (env as unknown as Env).SES_SECRET_ACCESS_KEY as string
+  /** A midday instant, far from any midnight, so the signer and the fake Amazon read one day and one clock. */
+  const FROZEN = new Date('2026-12-02T18:00:00.000Z')
+  // Date alone is fixed, so fetch and the pauses still run; the file's afterEach puts the real clock back.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(FROZEN)
+  })
   const BODY = JSON.stringify({
     FromEmailAddress: 'Sample Sender <sender@example.org>',
     Destination: { ToAddresses: ['reader@example.org'] },
@@ -406,7 +447,7 @@ describe('the Amazon SES catch point holds a request to Amazon\'s form, worked o
   })
 
   it('refuses a wrong secret, a wrong region and a wrong service as a signature that does not match or is not formed, and takes nothing', async () => {
-    const date = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    const date = FROZEN.toISOString().slice(0, 10).replace(/-/g, '')
     expect((await post({ secret: 'a-made-up-other-secret' })).status).toBe(403)
     for (const scope of [`${date}/us-west-2/ses/aws4_request`, `${date}/us-east-1/s3/aws4_request`]) {
       expect((await post({ scope })).status, scope).toBe(400)
@@ -418,7 +459,7 @@ describe('the Amazon SES catch point holds a request to Amazon\'s form, worked o
   })
 
   it('refuses a request signed for yesterday\'s date with today\'s stamp, never a key from another day', async () => {
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10).replace(/-/g, '')
+    const yesterday = new Date(FROZEN.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10).replace(/-/g, '')
     const res = await post({ scope: `${yesterday}/us-east-1/ses/aws4_request` })
     expect(res.status).toBe(400)
     expect(emailOutbox).toEqual([])

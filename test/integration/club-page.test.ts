@@ -320,8 +320,9 @@ describe('GET /api/clubs/[id]/page: what it carries', () => {
     }
     // Every reader is answered the same words. Moved in WS09 step 31: the public answer carries rep_wanted while
     // CLUB_PAGES_ON is set and the keepers' preview, with it unset, does not, so the bodies are compared without that key;
-    // and people with it (decision 19), held above.
-    expect(new Set(bodies.map(([, body]) => body.replace(/,"rep_wanted":(?:true|false)/, '').replace(/,"people":\[[^\]]*\]/, ''))).size).toBe(1)
+    // and people with it (decision 19), held above; and, since WS09 step 36, the club's photos, an empty list here,
+    // which the public answer carries and the keepers' preview does not while CLUB_PHOTOS_ON is unset.
+    expect(new Set(bodies.map(([, body]) => body.replace(/,"rep_wanted":(?:true|false)/, '').replace(/,"people":\[[^\]]*\]/, '').replace(/,"photos":\[\]/, ''))).size).toBe(1)
   })
 
   it('answers the same bytes with CLUB_EMAIL_HIDDEN unset and set, neither carrying the club\'s email', async () => {

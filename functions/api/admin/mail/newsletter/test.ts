@@ -15,13 +15,17 @@
 // someone who turned the newsletter off can still send themselves a test.
 // It goes through the service MAIL_SENDER names, and, while that is Resend,
 // from noreply@louisianachess.org, the one address Resend is set up for
-// (functions/utils/mail/resend.ts). It answers 200 { sent: true }, 502
+// (functions/utils/mail/resend.ts). It answers 200 { sent: true }, 424
 // { error } when it was not sent, and 503 without the link key, before
-// anything is written. A 502 for an answer from the mail service carries
+// anything is written. A 424 for an answer from the mail service carries
 // the service's own words as Group email's test answers them, "Resend
 // <status>: <body>", a refusal of the key among them; a refusal by the
 // seam or the gate, a request with no answer and a message held back keep
-// the words of the rules.
+// the words of the rules. It is 424, not 502: on the live domain the host
+// puts its own page in place of a 502, and the words are lost (decision
+// 84). A refusal from Amazon SES also writes one warning to the log, with
+// Amazon's words as amazonWords left them, and never the address, the
+// subject or the body.
 //
 // Since WS16 step 7 the body may also ask for service: 'ses', which an LCA
 // admin's page sends while Resend sends: the test then goes through Amazon
@@ -32,7 +36,7 @@
 // the verified session and never from the body: anyone else who asks for
 // it, after the guard and the 404, gets 403 with SES_TEST_ADMINS_ONLY's
 // words, with nothing written and nothing sent. Without Amazon SES's keys
-// on the deployment the test answers 502 with the words for a missing key,
+// on the deployment the test answers 424 with the words for a missing key,
 // makes no request and is never handed to Resend instead. An answer from
 // Amazon SES keeps Amazon's own words, which name it.
 //
@@ -180,7 +184,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     html: message.html,
     shape: 'campaign',
   })
-  if (!result.ok) return errorResponse(`Failed to send test email: ${testWords(result)}`, 502)
+  if (!result.ok) {
+    if (result.fromSes) console.warn(`newsletter test: not sent, ${result.error}`)
+    return errorResponse(`Failed to send test email: ${testWords(result)}`, 424)
+  }
 
   const body: NewsletterTestResponse = { sent: true }
   return jsonResponse(body)
@@ -284,7 +291,10 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
     html,
     shape: 'campaign',
   })
-  if (!result.ok) return errorResponse(serviceAnswered(result) ? TEST_SERVICE_REFUSED : `Failed to send test email: ${testWords(result)}`, 502)
+  if (!result.ok) {
+    if (result.fromSes) console.warn(`newsletter test: not sent, ${result.error}`)
+    return errorResponse(serviceAnswered(result) ? TEST_SERVICE_REFUSED : `Failed to send test email: ${testWords(result)}`, 424)
+  }
 
   const body: NewsletterTestLetterResponse = { sent: true, to }
   return jsonResponse(body)

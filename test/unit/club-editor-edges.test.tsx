@@ -659,7 +659,8 @@ describe('the club editor: reached only as a chunk', () => {
       }
     }
     // The editor's own files read one another, and the chunk reads the plain code, which is small; no page or shared file does.
-    expect(holders.filter((h) => !/^areas\/clubs\/components\/(ClubEditor|EditorBasics|EditorPlaces|EditorHelp)\.tsx /.test(h))).toEqual([])
+    // Cover and photos (EditorPhotos.tsx, WS09 step 36) is one of the editor's own files, drawn only inside it.
+    expect(holders.filter((h) => !/^areas\/clubs\/components\/(ClubEditor|EditorBasics|EditorPlaces|EditorHelp|EditorPhotos)\.tsx /.test(h))).toEqual([])
     const page = read('src/pages/AdminClubPage.tsx')
     expect(page).toContain("lazy(() => import('@/areas/clubs/components/ClubEditor')")
     expect(page).not.toMatch(/import \{[^}]*\bClubEditor\b[^}]*\} from/)

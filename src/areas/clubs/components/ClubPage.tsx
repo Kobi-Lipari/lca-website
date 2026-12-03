@@ -17,9 +17,11 @@
 // someone, which it does only while CLUB_PAGES_ON is set. Suggest an update (WS09 step 28) opens from two places only,
 // the end of the "Last checked" line and beside Contact's heading, and the
 // focus goes back to the one that opened it. On a phone with the new chrome the club bar in the dock holds
-// Directions and Message the club. Photos comes with the step that builds
-// it; until then the page draws no block for it and the nav does not list
-// it, whatever the answer names. The told line and a nearest club's
+// Directions and Message the club. Photos (WS09 step 36) comes after the
+// club's news, up to six with their captions as alt text, only when the
+// answer carries a photo, which it does only while the photos are read on
+// the server; photo 1 is then the cover, and how the club meets is read in
+// When and where rather than under the name. The told line and a nearest club's
 // distance are the server's words, drawn as given; the cover
 // takes its colour from the answer. The page has one status, under the
 // cover's buttons, which says what Share or Copy link did. While it
@@ -55,7 +57,7 @@ import { cn } from '@/lib/utils'
 import { clubPagesOn, keepersOn } from '@/areas/clubs/switches'
 import { placePoints } from '@/areas/clubs/clubMap'
 import {
-  CONTROL, CONTROLS_CLEAR_OF_BARS, SECTION_IDS, WORD_LINK, copyLink, drawnSections, keeperFor, pageAddress, pageLink, type Keeper, type Said,
+  CONTROL, CONTROLS_CLEAR_OF_BARS, SECTION_IDS, WORD_LINK, copyLink, drawnSections, keeperFor, pageAddress, pageLink, photoSrc, type Keeper, type Said,
 } from '@/areas/clubs/clubPage'
 import { AuthorLine } from '@/areas/clubs/components/AuthorLine'
 import { ClubAbout } from '@/areas/clubs/components/ClubAbout'
@@ -65,6 +67,7 @@ import { ClubEvents } from '@/areas/clubs/components/ClubEvents'
 import { ClubFootLine } from '@/areas/clubs/components/ClubFootLine'
 import { ClubNews } from '@/areas/clubs/components/ClubNews'
 import { ClubPeople } from '@/areas/clubs/components/ClubPeople'
+import { ClubPhotos } from '@/areas/clubs/components/ClubPhotos'
 import { ClubContact } from '@/areas/clubs/components/ContactRelayForm'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { NearbyClubs } from '@/areas/clubs/components/NearbyClubs'
@@ -194,7 +197,9 @@ export function ClubPageView({
   headingRef?: Ref<HTMLHeadingElement>
 }) {
   const people = answer.people ?? []
-  const sections = drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, people: people.length })
+  // Only a photo at the server's own address is drawn, so Photos is never a block with nothing in it.
+  const photos = (answer.photos ?? []).filter((photo) => photoSrc(photo.url) !== null)
+  const sections = drawnSections(answer.sections, { events: answer.events.length, news: answer.news.length, photos: photos.length, people: people.length })
   const { club } = answer
   const pins = placePoints(answer.places)
   const link = pageLink(window.location.origin, club.slug)
@@ -241,7 +246,10 @@ export function ClubPageView({
             <li className="min-w-0 break-words"><span aria-current="page">{club.name}</span></li>
           </ol>
         </nav>
-        <ClubCover club={club} statement={answer.statement.text} headingRef={headingRef} said={said.words} say={(words) => setSaid({ words, from: 'cover' })} />
+        <ClubCover
+          club={club} statement={answer.statement.text} photo={sections.includes('photos') ? photos[0] : null}
+          headingRef={headingRef} said={said.words} say={(words) => setSaid({ words, from: 'cover' })}
+        />
         {keeper && (
           <div className="mt-6">
             <AuthorLine keeper={keeper} />
@@ -266,6 +274,7 @@ export function ClubPageView({
         )}
         {sections.includes('events') && <ClubEvents id={SECTION_IDS.events} events={answer.events} />}
         {sections.includes('news') && <ClubNews id={SECTION_IDS.news} news={answer.news} />}
+        {sections.includes('photos') && <ClubPhotos id={SECTION_IDS.photos} photos={photos} />}
         {sections.includes('people') && <ClubPeople id={SECTION_IDS.people} people={people} />}
         {sections.includes('contact') && (
           <ClubContact id={SECTION_IDS.contact} address={club.slug} region={club.region} goesTo={answer.contact.goes_to} suggest={suggestLink} />

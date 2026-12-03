@@ -135,7 +135,7 @@ export const A11Y_CLUBS_VARIANT: A11yClubsVariant = {
 export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT]
 
 /** The environment every wrangler command here runs with. */
-export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', CI: process.env.CI ?? '1' }
+export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }
 
 /** The fake settings the two servers run with. Fake values only. */
 export const A11Y_VARS_FILE = '.dev.vars.a11y'
@@ -215,9 +215,11 @@ export function a11yServerArgs(text = readFileSync(join(ROOT, A11Y_VARS_FILE), '
 /**
  * The environment the two servers run with. CLOUDFLARE_INCLUDE_PROCESS_ENV is
  * forced off so wrangler never copies a key from the developer's shell into
- * the functions.
+ * the functions. CLOUDFLARE_CF_FETCH_ENABLED is off so the local server never
+ * fetches its file of request details from Cloudflare, nor fetches it again
+ * when it goes stale; the local server (miniflare) reads that name.
  */
-export const A11Y_SERVER_ENV = { ...WRANGLER_ENV, CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false' }
+export const A11Y_SERVER_ENV = { ...WRANGLER_ENV, CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false', CLOUDFLARE_CF_FETCH_ENABLED: 'false' }
 
 /**
  * Runs one step with node. With `quiet`, its output is shown only when it

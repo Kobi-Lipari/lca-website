@@ -36,7 +36,7 @@ vi.mock('../../functions/utils/supabase', async (importOriginal) => {
   return { ...real, deleteSupabaseUser: async () => false }
 })
 
-const { APPROVALS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
+const { APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -209,14 +209,17 @@ describe('the member delete on either side of 0070', () => {
     INSERT INTO tournaments (id, name, location, date, entry_fee, sections) VALUES ('example-winter-open', 'Example Winter Open', 'Baton Rouge, LA', '2026-12-12', 0, '[]');
   `
 
-  it('before 0070 has run: deletes the member as before, with one log line naming no member', async () => {
+  it('before 0070 has run: deletes the member as before, with one log line for 0070, naming no member', async () => {
     const db = openMigratedDb({ files: BEFORE, extra: people })
     const warn = quiet()
     const res = await deleteMember(db, 'player-four')
     expect(res.status).toBe(200)
     expect(await res.text()).toBe(ANSWER)
-    expect(deleteLines(warn)).toEqual([APPROVALS_UNCLEARED_LOG])
+    // Built before 0070, the database lacks 0077's club_photos as well, which WS09 step 36's clear meets with its own line
+    // (moved by club photos (WS09 step 36)).
+    expect(deleteLines(warn)).toEqual([APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG])
     expect(APPROVALS_UNCLEARED_LOG).not.toMatch(/player|@/i)
+    expect(PHOTOS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(one(db, `SELECT COUNT(*) AS n FROM members WHERE id = 'player-four'`)).toEqual({ n: 0 })
   })
 

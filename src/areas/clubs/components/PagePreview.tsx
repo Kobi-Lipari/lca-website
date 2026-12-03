@@ -9,8 +9,9 @@
 // sections the page itself would draw from these words, by the one rule
 // the server's answer follows (domain/clubs/sections.ts), and leaves out
 // the two lines only the server words, who keeps the page and whose words
-// they are, and the map. Its heading says "your club's page" only to the
-// club's own rep.
+// they are, and the map. With the club's photos on (WS09 step 36) its cover
+// is photo 1 as stored, as the page's own is. Its heading says "your club's
+// page" only to the club's own rep.
 import { LCA } from '@/lib/brand'
 import { drawnSections, webLink } from '@/areas/clubs/clubPage'
 import type { LatLng } from '@/areas/clubs/mapLocation'
@@ -18,7 +19,7 @@ import { ClubAbout } from '@/areas/clubs/components/ClubAbout'
 import { ClubCover } from '@/areas/clubs/components/ClubCover'
 import { WhenAndWhere } from '@/areas/clubs/components/WhenAndWhere'
 import { clubPageSections } from '@domain/clubs/sections'
-import type { ClubPageResponse } from '@domain/contracts'
+import type { ClubPageResponse, ClubPhoto } from '@domain/contracts'
 
 /** What the preview reads of the form, by the form's own names (EditorValues in src/areas/clubs/editor.ts). */
 interface FormWords {
@@ -46,7 +47,7 @@ interface FormWords {
 const words = (text: string): string | null => (text.trim() ? text.trim() : null)
 
 export function PagePreview({
-  own, clubId, address, values, colour, logo, point, point2, second,
+  own, clubId, address, values, colour, logo, point, point2, second, photos = [],
 }: {
   /** The club is the reader's own. */
   own: boolean
@@ -62,6 +63,8 @@ export function PagePreview({
   point2: LatLng | null
   /** The form shows a second place. */
   second: boolean
+  /** The club's photos as stored, while the club's photos are on (WS09 step 36): photo 1 is drawn as the cover. */
+  photos?: readonly ClubPhoto[]
 }) {
   const places: ClubPageResponse['places'] = []
   const name1 = words(values.placeName)
@@ -83,8 +86,8 @@ export function PagePreview({
   const sections = drawnSections(clubPageSections({
     // Only the links the page would draw count, so a link typed without its http:// names no About with nothing in it.
     aboutText: about.text, costText: about.cost, welcomeText: about.welcome, links: [about.facebook, about.website, about.other].map(webLink),
-    weekendPlay: about.weekend_play, scholasticFriendly: about.scholastic_friendly, statement, places: places.length, events: 0, news: 0, photos: 0,
-  }))
+    weekendPlay: about.weekend_play, scholasticFriendly: about.scholastic_friendly, statement, places: places.length, events: 0, news: 0, photos: photos.length,
+  }), { photos: photos.length })
   const club: ClubPageResponse['club'] = {
     id: clubId, slug: address, name: values.name.trim(), city: values.city.trim(), region: words(values.region),
     color: colour ?? LCA.navy.toLowerCase(), logo,
@@ -94,7 +97,7 @@ export function PagePreview({
     <section aria-labelledby="preview-page-title" className="space-y-2">
       <h3 id="preview-page-title" className="text-sm font-semibold text-ink">{own ? 'Your club\'s page' : 'The club\'s page'}</h3>
       <div role="group" aria-label="Club page" data-slot="page-preview" className="@container overflow-hidden rounded-lg border border-hairline bg-ground">
-        <ClubCover compact club={club} statement={statement} />
+        <ClubCover compact club={club} statement={statement} photo={sections.includes('photos') ? photos[0] : null} />
         {sections.includes('about') && <ClubAbout compact name={club.name} about={about} />}
         {sections.includes('when_and_where') && <WhenAndWhere compact name={club.name} statement={statement} told={null} places={places} />}
       </div>

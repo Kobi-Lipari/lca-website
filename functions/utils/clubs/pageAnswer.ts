@@ -36,10 +36,16 @@
 // While CLUB_PAGES_ON is set it also carries the people who run the club
 // (club_officers, decision 19), each by role and full name alone, in the
 // order they were added; with it unset it carries none of them and reads
-// none.
+// none. The club's photos (WS09 step 36, migration 0077) come the same way,
+// each by its address and caption, photo 1 first, while CLUB_PAGES_ON is set
+// or, for the keepers' preview, while CLUB_KEEPERS_ON and CLUB_PHOTOS_ON are
+// both set; otherwise the table is not read and the answer is as it was. A
+// table not there yet gives no photos and one log line (./photos.ts).
 import { clubToldLine } from './authorLine'
 import { listPublicClubPeople } from './memberView'
-import { CLUB_PAGES_ON } from './pages'
+import { CLUB_KEEPERS_ON, CLUB_PAGES_ON } from './pages'
+import { CLUB_PHOTOS_ON } from './photoSwitch'
+import { pagePhotos } from './photos'
 import { nearestClubs } from './nearest'
 import { relayKind } from './relay'
 import { suggestionGoesTo } from './suggestions'
@@ -187,6 +193,9 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
     ? (await listPublicClubPeople(db, club.id)).map((p) => ({ role: p.role, name: p.full_name }))
     : null
 
+  // The club's photos (WS09 step 36), only while the page or the keepers' photos are on; each constant read here.
+  const photos = CLUB_PAGES_ON || (CLUB_KEEPERS_ON && CLUB_PHOTOS_ON) ? await pagePhotos(db, club.id) : null
+
   const told = clubToldLine(club)
   const nearest = await nearestClubs(db, club.id)
   // Where the Contact form's message goes, as one word: never who, never an address (WS09 step 26).
@@ -239,7 +248,7 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
       places: placeRows.length,
       events: eventRows.length,
       news: newsRows.length,
-      photos: 0,
+      photos: photos?.length ?? 0,
     }),
     about,
     statement: { text: statement, told },
@@ -252,6 +261,7 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
     // base's answer to the byte.
     ...(CLUB_PAGES_ON ? { rep_wanted: suggestionTo !== 'club_rep' } : {}),
     ...(people ? { people } : {}),
+    ...(photos ? { photos } : {}),
     events: eventRows,
     news: newsRows,
     nearest,
