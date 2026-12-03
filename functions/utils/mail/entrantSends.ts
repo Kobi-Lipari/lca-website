@@ -3,7 +3,7 @@
 // "Email all entrants" on an event's page
 // (functions/api/admin/tournaments/[id]/announce.ts), the one group email a
 // club or regional representative can send. Each press is one row of
-// entrant_sends (migration 0078) with one row of entrant_send_rows for each
+// entrant_sends (migration 0079) with one row of entrant_send_rows for each
 // entrant, so what was sent, what failed and what is left is on record.
 //
 // A press starts a send only when one statement's three tests all pass, so

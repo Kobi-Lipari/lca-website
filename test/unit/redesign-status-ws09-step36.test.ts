@@ -202,11 +202,11 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     const table = bullet(block, '- **The table.**')
     for (const piece of ['`migrations/0077_club_photos.sql`', '`drizzle/0022_club_photos.sql`', '`drizzle/meta/0022_snapshot.json`', 'twenty-third entry', '46 tables and 465 columns', 'in place of 45 and 457']) expect(table, piece).toContain(piece) // moved by the mail stream's pull requests 170 to 182, which came in first
     const journal = JSON.parse(read('drizzle/meta/_journal.json')) as { entries: Array<{ tag: string }> }
-    expect(journal.entries).toHaveLength(24) // moved by the mail stream's pull requests 170 to 182, which came in first, then by the entrant sends (migration 0078)
-    expect(journal.entries.at(-2)?.tag).toBe('0022_club_photos') // moved by the mail stream's pull requests 170 to 182, which came in first, then by the entrant sends (migration 0078)
+    expect(journal.entries).toHaveLength(24) // moved by the mail stream's pull requests 170 to 182, which came in first, then by the entrant sends (migration 0079)
+    expect(journal.entries.at(-2)?.tag).toBe('0022_club_photos') // moved by the mail stream's pull requests 170 to 182, which came in first, then by the entrant sends (migration 0079)
     const drift = read('test/unit/schema-drift.test.ts')
-    expect(drift).toContain('expect(userTables(db)).toHaveLength(48)') // moved by the entrant sends (migration 0078)
-    expect(drift).toContain('expect(counted).toBe(483)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by the entrant sends (migration 0078)
+    expect(drift).toContain('expect(userTables(db)).toHaveLength(48)') // moved by the entrant sends (migration 0079)
+    expect(drift).toContain('expect(counted).toBe(483)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by the entrant sends (migration 0079)
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103)
     for (const route of ['functions/api/admin/clubs/[id]/photos.ts', 'functions/api/clubs/[id]/photos/[photoId].ts']) expect(existsSync(join(ROOT, route)), route).toBe(true)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')

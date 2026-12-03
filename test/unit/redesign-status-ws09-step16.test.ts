@@ -351,7 +351,7 @@ describe('REDESIGN_STATUS.md, WS09 step 16: the parts against the files', () => 
     expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG])') // moved by club photos (WS09 step 36)
     // Changed at WS09 step 25, whose 0071 was the last file then, as sending later's 0074 is now; this step's 0070 stands in the migrations folder.
     // Since WS16 part 3's change B, its 0076 was the last file; club photos' 0077 is the last now.
-    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0078_entrant_sends.sql')") // moved by club photos (WS09 step 36), then moved by the entrant sends (migration 0078)
+    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0079_entrant_sends.sql')") // moved by club photos (WS09 step 36), then moved by the entrant sends (migration 0079)
   })
 
   it('gives the lint as unchanged and the build\'s figures', () => {

@@ -123,7 +123,7 @@ describe('0077_club_photos.sql on a database that holds rows', () => {
 describe('drizzle/meta', () => {
   it('records the change as the journal\'s twenty-third entry, with its snapshot, and the file names the staged file', () => {
     const journal = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/_journal.json'), 'utf8')) as { entries: Array<{ idx: number; tag: string; when: number }> }
-    expect(journal.entries).toHaveLength(24) // moved by the entrant sends (migration 0078)
+    expect(journal.entries).toHaveLength(24) // moved by the entrant sends (migration 0079)
     expect(journal.entries[22]).toMatchObject({ idx: 22, tag: '0022_club_photos' })
     expect(journal.entries[22].when).toBeGreaterThan(journal.entries[21].when)
     expect(existsSync(join(ROOT, 'drizzle/meta/0022_snapshot.json'))).toBe(true)

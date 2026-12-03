@@ -130,8 +130,8 @@ describe('what the guard refuses', () => {
 })
 
 describe('numbering and naming', () => {
-  it('numbers the next file after the highest prefix in migrations/ (0079 today: 0075 is held for Delete member, 0076 to 0078 are taken)', () => {
-    expect(nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))).toBe('0079') // moved by the entrant sends (migration 0078)
+  it('numbers the next file after the highest prefix in migrations/ (0080 today: 0075 is held for Delete member, 0076 to 0077 and 0079 are taken, 0078 is held for the Newsletter page change)', () => {
+    expect(nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))).toBe('0080') // moved by the entrant sends (migration 0079)
   })
 
   it('ignores files without a four-digit prefix and copes with a duplicate prefix', () => {
