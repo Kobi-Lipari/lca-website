@@ -85,7 +85,7 @@ export const mediaManagerResponseSchema = z.strictObject({
  * page. child is the child's row as a parent may read it, the fields
  * listChildren gives (functions/utils/family.ts) less created_at; never an
  * email address. registrations are the child's own entries alone, named
- * columns with the event's name, date, location and status, in the names
+ * columns with the event's name, dates, location and status, in the names
  * GET /api/me uses for an entry; never the parent's or another child's, and
  * no action flags: the page works out Pay now and Withdraw from the entry,
  * and the existing endpoints decide. Every other case, and every case while
@@ -102,6 +102,8 @@ export const childPageEntrySchema = z.strictObject({
   registered_at: storedTimestampSchema,
   tournament_name: z.string(),
   tournament_date: z.string(),
+  /** The event's last day, or null for a one-day event; coming and past go by it. */
+  tournament_end_date: z.string().nullable(),
   tournament_location: z.string().nullable(),
   tournament_status: z.string(),
 })

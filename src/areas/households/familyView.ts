@@ -12,10 +12,13 @@
 //
 // The view is live only while familyView is on, the member in hand is the
 // parent who chose it, nobody is impersonating, and the page is a child's
-// page (/family/...) or a tournaments page (/tournaments...). It is cleared
-// (useFamilyViewGuard, mounted once with the banner) when any of those stops
-// holding: another member in hand, an impersonation starting or ending, no
-// session once sign-in has finished loading, or any other page. It is never
+// page (/family/...) or a tournaments page (/tournaments...). On a child's
+// page the address is the truth: a view kept for another child is not live
+// there, so the banner never names a child whose page it is not. It is
+// cleared (useFamilyViewGuard, mounted once with the banner) when any of
+// those stops holding: another member in hand, an impersonation starting or
+// ending, no session once sign-in has finished loading, another child's
+// page, or any other page. It is never
 // cleared while the member is still loading, so a reload keeps it. Every
 // storage call is wrapped, so a browser that refuses storage simply has no
 // switched view.
@@ -107,6 +110,17 @@ export function viewAllowedOn(pathname: string): boolean {
   return pathname.startsWith('/family/') || pathname === '/tournaments' || pathname.startsWith('/tournaments/')
 }
 
+/** The child a child's page names in its address, or null on any other page. */
+export function childInPath(pathname: string): string | null {
+  const match = /^\/family\/([^/]+)/.exec(pathname)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return match[1]
+  }
+}
+
 /** True while an impersonation is under way or starting, as AuthContext or its stash says. */
 function impersonationUnderWay(impersonating: unknown): boolean {
   if (impersonating) return true
@@ -131,9 +145,9 @@ export interface FamilyViewState {
 
 /**
  * Whether the kept view must go: unreadable, the switch off, an
- * impersonation under way, another page, signed out once sign-in has
- * finished loading, or another member or another account signed in. A
- * member still loading is never a reason.
+ * impersonation under way, another page, another child's page, signed
+ * out once sign-in has finished loading, or another member or another
+ * account signed in. A member still loading is never a reason.
  */
 export function familyViewMustEnd(state: FamilyViewState): boolean {
   if (state.raw === null) return false
@@ -142,6 +156,8 @@ export function familyViewMustEnd(state: FamilyViewState): boolean {
   if (!state.switchOn) return true
   if (state.impersonating) return true
   if (!viewAllowedOn(state.pathname)) return true
+  const pathChild = childInPath(state.pathname)
+  if (pathChild !== null && pathChild !== view.childId) return true
   if (state.signedOut) return true
   if (state.memberId !== null && state.memberId !== view.parentId) return true
   if (state.userId !== null && state.userId !== view.parentId) return true
@@ -177,6 +193,7 @@ export function useFamilyView(): {
     && user?.id === kept.parentId
     && !impersonationUnderWay(impersonating)
     && viewAllowedOn(pathname)
+    && (childInPath(pathname) ?? kept.childId) === kept.childId
   const viewing = useMemo(
     () => (live && kept ? { childId: kept.childId, childName: kept.childName } : null),
     [live, kept],

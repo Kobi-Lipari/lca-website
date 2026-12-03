@@ -64,7 +64,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // Named columns only: no email, no guardian, nobody else's entry.
   const { results } = await context.env.DB.prepare(
     `SELECT r.id, r.tournament_id, r.section, r.payment_status, r.withdrawn_at, r.waitlisted_at, r.registered_at,
-            t.name AS tournament_name, t.date AS tournament_date, t.location AS tournament_location,
+            t.name AS tournament_name, t.date AS tournament_date, t.end_date AS tournament_end_date,
+            t.location AS tournament_location,
             t.status AS tournament_status
        FROM registrations r
        JOIN tournaments t ON t.id = r.tournament_id

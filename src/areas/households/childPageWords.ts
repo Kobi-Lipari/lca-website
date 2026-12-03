@@ -61,12 +61,16 @@ export function usChessWords(child: Pick<Child, 'uscf_id' | 'uscf_rating' | 'usc
   return lines
 }
 
-/** Whether an entry is for an event still to come: under way, or dated today or later, and neither completed nor cancelled. */
+/**
+ * Whether an entry is for an event still to come: under way, or ending
+ * today or later (its last day, or its one day when it has no end date),
+ * and neither completed nor cancelled.
+ */
 export function isComing(entry: ApiChildPageEntry, today: string): boolean {
   if (entry.tournament_status === 'completed' || entry.tournament_status === 'cancelled') return false
   // An event under way is still coming, whatever day it began.
   if (entry.tournament_status === 'active') return true
-  return entry.tournament_date.slice(0, 10) >= today
+  return (entry.tournament_end_date ?? entry.tournament_date).slice(0, 10) >= today
 }
 
 /** The entries split into coming (soonest first) and past (latest first). */
@@ -85,9 +89,9 @@ export function entryStatusWords(entry: ApiChildPageEntry): string {
   return 'Payment pending'
 }
 
-/** Pay now is offered for a pending payment on an entry neither waitlisted nor withdrawn. */
-export function canPayNow(entry: ApiChildPageEntry): boolean {
-  return entry.payment_status === 'pending' && !entry.waitlisted_at && !entry.withdrawn_at
+/** Pay now is offered for a pending payment on a coming entry (so never a cancelled or completed event), neither waitlisted nor withdrawn. */
+export function canPayNow(entry: ApiChildPageEntry, today: string): boolean {
+  return entry.payment_status === 'pending' && !entry.waitlisted_at && !entry.withdrawn_at && isComing(entry, today)
 }
 
 /** Withdraw is offered on a coming entry that is not withdrawn. */
@@ -100,8 +104,28 @@ export function withdrawQuestion(childName: string, entry: ApiChildPageEntry): s
   if (entry.waitlisted_at) {
     return `Take ${childName} off the waitlist for ${entry.tournament_name}? Only the tournament director can put ${childName} back on it.`
   }
-  const refunds = entry.payment_status === 'paid' ? ' Refunds are up to the organizers, who will be told.' : ''
+  // A free entry is stored as paid too, so the words do not say a fee was paid.
+  const refunds = entry.payment_status === 'paid' ? ' If an entry fee was paid, refunds are up to the organizers.' : ''
   return `Withdraw ${childName} from ${entry.tournament_name}? Only the tournament director can put ${childName} back in.${refunds}`
+}
+
+/** What the page says once a Withdraw went through: off the waitlist, or withdrawn. */
+export function withdrawnWords(childName: string, entry: ApiChildPageEntry): string {
+  return entry.waitlisted_at
+    ? `${childName} is off the waitlist for ${entry.tournament_name}.`
+    : `${childName} is withdrawn from ${entry.tournament_name}.`
+}
+
+/**
+ * The page's words for a Withdraw the server refused: once pairings are out
+ * (a 403 that says so), words that name the child; otherwise the server's
+ * own words.
+ */
+export function withdrawRefusedWords(childName: string, err: unknown): string {
+  const status = typeof err === 'object' && err !== null && 'status' in err ? (err as { status: unknown }).status : null
+  const message = err instanceof Error ? err.message : ''
+  if (status === 403 && /pairings/i.test(message)) return `Pairings are out. Ask the tournament director to withdraw ${childName}.`
+  return message || 'The withdrawal did not go through.'
 }
 
 /** A US Chess ID is 8 digits; an empty box clears it. */

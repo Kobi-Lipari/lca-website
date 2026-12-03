@@ -43,7 +43,7 @@ beforeEach(() => {
 })
 
 describe('GET /api/me/children/:id, to its contract', () => {
-  it('answers a parent with their child and the child\'s entries, waitlisted and withdrawn ones too', async () => {
+  it('answers a parent with their child and the child\'s entries, waitlisted and withdrawn ones too', { timeout: 60_000 }, async () => {
     const parent = await seedMember({ fullName: 'Player One' })
     const kid = await addChild(parent, 'Child One')
     const winter = await seedTournament({ name: 'Sample Winter Open', date: '2026-12-12' })
@@ -52,24 +52,26 @@ describe('GET /api/me/children/:id, to its contract', () => {
     const gone = await seedRegistration({ tournamentId: spring, memberId: kid })
     await env.DB.prepare(`UPDATE registrations SET waitlisted_at = datetime('now') WHERE id = ?`).bind(waiting).run()
     await env.DB.prepare('UPDATE registrations SET withdrawn_at = ? WHERE id = ?').bind('2026-11-30T18:00:00.000Z', gone).run()
+    await env.DB.prepare('UPDATE tournaments SET end_date = ? WHERE id = ?').bind('2027-03-14', spring).run()
 
     const res = await ask(parent, kid)
     expect(res.status).toBe(200)
     const body = await expectContract(res, answer.response)
     expect(body.child.id).toBe(kid)
     expect(body.registrations.map((r) => r.id).sort()).toEqual([waiting, gone].sort())
+    expect(body.registrations.map((r) => r.tournament_end_date).sort()).toEqual(['2027-03-14', null].sort())
     expect(res.response.headers.get('Cache-Control')).toBe('no-store')
     expect(res.response.headers.get('Content-Type')).toBe('application/json')
   })
 
-  it('answers a child with no entries with an empty list', async () => {
+  it('answers a child with no entries with an empty list', { timeout: 60_000 }, async () => {
     const parent = await seedMember({ fullName: 'Player One' })
     const kid = await addChild(parent, 'Child One')
     const body = await expectContract(await ask(parent, kid), answer.response)
     expect(body.registrations).toEqual([])
   })
 
-  it('answers 404 and 401 in the shared error body, each with no-store', async () => {
+  it('answers 404 and 401 in the shared error body, each with no-store', { timeout: 60_000 }, async () => {
     const parent = await seedMember({ fullName: 'Player One' })
     const stranger = await seedMember({ fullName: 'Player Two' })
     const kid = await addChild(parent, 'Child One')

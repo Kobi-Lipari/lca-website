@@ -9,10 +9,11 @@
 // With familyView on (decision 104): while a parent has switched to a
 // child's page, the panel opens with that child chosen, once the children
 // have loaded and only if the child is not entered yet; the parent stays
-// unticked. With one player picked the button names them ("Register Child
-// One, pay $20"), so the parent reads whose entry it is before paying. A
+// unticked, and after a free entry the child is not picked again. With one
+// player picked the button names them ("Register Child One, pay $20"), so
+// the parent reads whose entry it is before paying. While the view is on, a
 // list that fails to load says so in words, and "Add it on your profile"
-// points at the child's page while the view is on.
+// points at the child's page when that child is the only one missing an ID.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Users } from 'lucide-react'
@@ -65,6 +66,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   // and the total on the button is what checkout will charge.
   const [nowMs, refreshNow] = useNow()
   const [loadFailed, setLoadFailed] = useState(false)
+  // Cleared by an entry that went through, so the switched view's child is not picked again while the page reloads.
+  const [preselect, setPreselect] = useState(true)
   const defaultSection = tournament.sections[0]?.name ?? ''
 
   useEffect(() => {
@@ -75,7 +78,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
     return () => { cancelled = true }
   }, [tournament.id, refreshNow])
 
-  if (FEATURES.familyView && loadFailed) {
+  if (FEATURES.familyView && viewing && loadFailed) {
     return (
       <div className="mt-6 border-t pt-5">
         <p role="alert" className="text-sm text-destructive">The players on your account could not be loaded. Reload the page to try again.</p>
@@ -99,7 +102,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const nameOf = (p: Player) => (p.memberId ? p.name : selfName)
   // Until a choice is made for a player, the switched view's child starts chosen; players holds only those not entered.
   const choiceOf = (p: Player): Choice => choices[keyOf(p)] ?? {
-    selected: !!viewing && p.memberId === viewing.childId, section: defaultSection, byes: [], ticks: NO_TICKS,
+    selected: preselect && !!viewing && p.memberId === viewing.childId, section: defaultSection, byes: [], ticks: NO_TICKS,
   }
   const setChoice = (p: Player, patch: Partial<Choice>) => {
     setChoices((prev) => ({ ...prev, [keyOf(p)]: { ...choiceOf(p), ...patch } }))
@@ -113,6 +116,10 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const feeOf = (section: string) => priceShownSection(sectionOf(section), tournament, nowMs).amount
   const total = picked.reduce((sum, p) => sum + feeOf(choiceOf(p).section), 0)
   const missingUscf = tournament.is_rated !== 0 ? picked.filter((p) => !p.uscfId) : []
+  // The child's page holds the viewed child's ID; anyone else's is on the dashboard.
+  const addIdAt = viewing && missingUscf.length === 1 && missingUscf[0].memberId === viewing.childId
+    ? familyPagePath(viewing.childId)
+    : '/dashboard'
   /** Rating problems; the grade box is checked separately (it sits right there). */
   const problemOf = (p: Player) => {
     const s = sectionOf(choiceOf(p).section)
@@ -145,6 +152,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
       }
       setDone({ message: result.message, paymentUrl: null })
       setChoices({})
+      setPreselect(false)
       // Free entries are confirmed immediately. Reload so the roster, the
       // spots count and (if you entered yourself) your own registration
       // box all reflect it.
@@ -242,7 +250,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
           {missingUscf.length > 0 && (
             <p className="text-xs text-destructive">
               This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a USCF ID.{' '}
-              <Link to={viewing ? familyPagePath(viewing.childId) : '/dashboard'} className="underline">Add it on your profile</Link>
+              <Link to={addIdAt} className="underline">Add it on your profile</Link>
             </p>
           )}
           {error && <p className="text-sm text-destructive">{error}</p>}

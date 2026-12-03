@@ -20,13 +20,13 @@
 // the switched view. On arrival the h1 takes the focus (the site does not
 // move the focus on a change of page itself); errors are announced in
 // role="alert", progress in role="status".
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { HelpMark } from '@/areas/clubs/components/HelpMark'
 import {
   canPayNow, canWithdraw, editRefusedWords, entryStatusWords, FAMILY_PAGE_HELP, longDate, membershipWords, NOT_AVAILABLE,
-  splitEntries, todayCentral, usChessIdProblem, usChessWords, withdrawQuestion,
+  splitEntries, todayCentral, usChessIdProblem, usChessWords, withdrawnWords, withdrawQuestion, withdrawRefusedWords,
 } from '@/areas/households/childPageWords'
 import { SwitchTo } from '@/areas/households/components/SwitchTo'
 import { useFamilyView } from '@/areas/households/familyView'
@@ -42,7 +42,8 @@ import {
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
-type Load = { state: 'loading' } | { state: 'ready'; page: ApiChildPage } | { state: 'missing' } | { state: 'error' }
+/** The read of the child; a page read is kept with the account it was read for. */
+type Load = { state: 'loading' } | { state: 'ready'; page: ApiChildPage; readFor: string | null } | { state: 'missing' } | { state: 'error' }
 
 const actionClass = 'h-11 px-4 text-sm font-semibold'
 
@@ -74,7 +75,14 @@ function NotAvailable() {
 }
 
 function ChildPageLoader({ childId }: { childId: string }) {
-  const { viewing, enter, leave } = useFamilyView()
+  const { enter } = useFamilyView()
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  // The account signed in when a read starts, without starting one when it changes.
+  const account = useRef(userId)
+  useEffect(() => {
+    account.current = userId
+  }, [userId])
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [children, setChildren] = useState<ApiChild[]>([])
   const [retries, setRetries] = useState(0)
@@ -86,32 +94,36 @@ function ChildPageLoader({ childId }: { childId: string }) {
     return () => { mounted.current = false }
   }, [])
 
-  // Until this child is read, the banner must not name the child before.
-  const viewingOther = viewing !== null && viewing.childId !== childId && load.state !== 'ready'
-  useEffect(() => {
-    if (viewingOther) leave()
-  }, [viewingOther, leave])
+  // The address is the truth: a view kept for another child is not live on
+  // this page and ends as the page opens, whatever the state of the read
+  // (useFamilyView and useFamilyViewGuard in familyView.ts).
+
+  // Once the child is read, the view is this child's. enter() does nothing
+  // until the member is in hand, and changes when the member arrives, so a
+  // reload sets the view then, from the read already made. A read made for
+  // another account than the one signed in now never sets it. Set as the
+  // page is drawn, so the banner comes with the page and not a moment after.
+  useLayoutEffect(() => {
+    if (load.state === 'ready' && load.readFor === userId) enter(load.page.child)
+  }, [load, enter, userId])
 
   usePageTitle(load.state === 'ready' ? load.page.child.full_name : 'Family')
 
-  /** What a read of the child comes to: the page, which starts the switched view, or why not, which ends it. */
-  const settled = useCallback((outcome: { page: ApiChildPage } | { error: unknown }): Load => {
-    if ('page' in outcome) {
-      enter(outcome.page.child)
-      return { state: 'ready', page: outcome.page }
+  /** Reads the child: the page, or why not (a child not found ends the view, as the page that says so opens). */
+  const read = useCallback(async (): Promise<Load> => {
+    const readFor = account.current
+    try {
+      return { state: 'ready', page: await getChildPage(childId), readFor }
+    } catch (error) {
+      return error instanceof ApiError && error.status === 404 ? { state: 'missing' } : { state: 'error' }
     }
-    if (outcome.error instanceof ApiError && outcome.error.status === 404) {
-      leave()
-      return { state: 'missing' }
-    }
-    return { state: 'error' }
-  }, [enter, leave])
+  }, [childId])
 
   /** Reads the child again on Try again. */
   const retry = useCallback(async () => {
-    const outcome = await getChildPage(childId).then((page) => ({ page }), (error: unknown) => ({ error }))
-    if (mounted.current) setLoad(settled(outcome))
-  }, [childId, settled])
+    const next = await read()
+    if (mounted.current) setLoad(next)
+  }, [read])
 
   /**
    * Reads the child again after a change that went through. If only this
@@ -119,23 +131,20 @@ function ChildPageLoader({ childId }: { childId: string }) {
    * loaded, since the change itself was made.
    */
   const refresh = useCallback(async () => {
-    const outcome = await getChildPage(childId).then((page) => ({ page }), (error: unknown) => ({ error }))
-    if (!mounted.current) return
-    if ('error' in outcome && !(outcome.error instanceof ApiError && outcome.error.status === 404)) return
-    setLoad(settled(outcome))
-  }, [childId, settled])
+    const next = await read()
+    if (!mounted.current || next.state === 'error') return
+    setLoad(next)
+  }, [read])
 
+  // One read per child; the member arriving later does not read again.
   useEffect(() => {
     let cancelled = false
-    getChildPage(childId).then(
-      (page) => { if (!cancelled) setLoad(settled({ page })) },
-      (error: unknown) => { if (!cancelled) setLoad(settled({ error })) },
-    )
+    void read().then((next) => { if (!cancelled) setLoad(next) })
     getMyChildren()
       .then((list) => { if (!cancelled) setChildren(list) })
       .catch(() => { if (!cancelled) setChildren([]) })
     return () => { cancelled = true }
-  }, [childId, settled])
+  }, [read])
 
   if (load.state === 'loading') {
     return (
@@ -156,7 +165,7 @@ function ChildPageLoader({ childId }: { childId: string }) {
     )
   }
 
-  return <ChildPage page={load.page} childrenList={children} onChanged={refresh} />
+  return <ChildPage page={load.page} childrenList={children} onChanged={refresh} onChildrenChanged={setChildren} />
 }
 
 /** The page could not be read; after a Try again that failed too, its button takes the focus back. */
@@ -178,10 +187,12 @@ function LoadFailed({ takeFocus, onRetry }: { takeFocus: boolean; onRetry: () =>
 }
 
 /** The child's page itself; its h1 takes the focus once, when it first draws. */
-function ChildPage({ page, childrenList, onChanged }: {
+function ChildPage({ page, childrenList, onChanged, onChildrenChanged }: {
   page: ApiChildPage
   childrenList: ApiChild[]
   onChanged: () => Promise<void>
+  /** The parent's children as an edit answered them, for "Switch to". */
+  onChildrenChanged: (children: ApiChild[]) => void
 }) {
   const { child } = page
   const heading = useRef<HTMLHeadingElement>(null)
@@ -194,6 +205,11 @@ function ChildPage({ page, childrenList, onChanged }: {
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const comingHeading = useRef<HTMLHeadingElement>(null)
+  const alert = useRef<HTMLParagraphElement>(null)
+  // A Pay now or a Withdraw that failed leaves its button; the focus goes to the words that say why.
+  useEffect(() => {
+    if (problem) alert.current?.focus()
+  }, [problem])
 
   async function payNow(entry: ApiChildPageEntry) {
     setBusy(entry.id)
@@ -218,12 +234,12 @@ function ChildPage({ page, childrenList, onChanged }: {
     try {
       await updateRegistration(entry.id, { withdrawn: true })
       await onChanged()
-      setStatus(`${child.full_name} is withdrawn from ${entry.tournament_name}.`)
+      setStatus(withdrawnWords(child.full_name, entry))
       // The entry's buttons are gone, so the focus goes to the list it was in.
       comingHeading.current?.focus()
     } catch (err) {
       setStatus(null)
-      setProblem(err instanceof Error ? err.message : 'The withdrawal did not go through.')
+      setProblem(withdrawRefusedWords(child.full_name, err))
     } finally {
       setBusy(null)
     }
@@ -243,7 +259,7 @@ function ChildPage({ page, childrenList, onChanged }: {
               <li key={entry.id} className="flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h4 className="font-semibold text-ink">
-                    <Link to={`/tournaments/${entry.tournament_id}`} className="underline-offset-2 hover:underline">{entry.tournament_name}</Link>
+                    <Link to={`/tournaments/${entry.tournament_id}`} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">{entry.tournament_name}</Link>
                   </h4>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {longDate(entry.tournament_date)}
@@ -257,7 +273,7 @@ function ChildPage({ page, childrenList, onChanged }: {
                   )}>
                     {words}
                   </span>
-                  {canPayNow(entry) && (
+                  {canPayNow(entry, today) && (
                     <Button type="button" className={actionClass} disabled={busy !== null} onClick={() => payNow(entry)}
                       aria-label={`Pay now for ${entry.tournament_name}`}>
                       Pay now
@@ -301,7 +317,7 @@ function ChildPage({ page, childrenList, onChanged }: {
           </div>
         </div>
 
-        <EditChild child={child} onSaved={onChanged} />
+        <EditChild child={child} onSaved={onChanged} onChildrenChanged={onChildrenChanged} />
       </section>
 
       <section className="bg-muted/30" aria-labelledby="child-tournaments">
@@ -314,7 +330,7 @@ function ChildPage({ page, childrenList, onChanged }: {
           </div>
           <div role="status" className="mt-4 text-sm text-ink">{status}</div>
           {problem && (
-            <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{problem}</p>
+            <p ref={alert} role="alert" tabIndex={-1} className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{problem}</p>
           )}
           {entryList(coming, 'coming', 'Coming up', 'No coming tournaments.')}
           {entryList(past, 'past', 'Past', 'No past tournaments.')}
@@ -324,13 +340,19 @@ function ChildPage({ page, childrenList, onChanged }: {
   )
 }
 
+const PROBLEM_ID = 'family-child-edit-problem'
+
 /** The child's name and US Chess ID, edited with the existing PATCH. */
-function EditChild({ child, onSaved }: { child: ApiChildPage['child']; onSaved: () => Promise<void> }) {
+function EditChild({ child, onSaved, onChildrenChanged }: {
+  child: ApiChildPage['child']
+  onSaved: () => Promise<void>
+  onChildrenChanged: (children: ApiChild[]) => void
+}) {
   const [open, setOpen] = useState(false)
   const [fullName, setFullName] = useState(child.full_name)
   const [uscfId, setUscfId] = useState(child.uscf_id ?? '')
   const [saving, setSaving] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<{ words: string; fields: ReadonlyArray<'name' | 'id'> } | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const nameBox = useRef<HTMLInputElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -353,20 +375,27 @@ function EditChild({ child, onSaved }: { child: ApiChildPage['child']; onSaved: 
     window.setTimeout(() => opener.current?.focus(), 0)
   }
 
+  /** Marks a box the problem is about, and ties the problem's words to it. */
+  const fieldProblem = (field: 'name' | 'id') => (problem?.fields.includes(field)
+    ? { 'aria-invalid': true as const, 'aria-describedby': PROBLEM_ID }
+    : {})
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!fullName.trim()) { setProblem('Enter a name.'); return }
+    if (!fullName.trim()) { setProblem({ words: 'Enter a name.', fields: ['name'] }); return }
     const idProblem = usChessIdProblem(uscfId)
-    if (idProblem) { setProblem(idProblem); return }
+    if (idProblem) { setProblem({ words: idProblem, fields: ['id'] }); return }
     setSaving(true)
     setProblem(null)
     try {
-      await updateChild(child.id, { fullName: fullName.trim(), uscfId: uscfId.trim() || null })
+      const children = await updateChild(child.id, { fullName: fullName.trim(), uscfId: uscfId.trim() || null })
+      onChildrenChanged(children)
       await onSaved()
       setSaved('Saved.')
       close()
     } catch (err) {
-      setProblem(editRefusedWords(err instanceof ApiError ? err.status : null))
+      const status = err instanceof ApiError ? err.status : null
+      setProblem({ words: editRefusedWords(status), fields: status === 409 ? ['id'] : status === 400 ? ['name', 'id'] : [] })
     } finally {
       setSaving(false)
     }
@@ -384,14 +413,14 @@ function EditChild({ child, onSaved }: { child: ApiChildPage['child']; onSaved: 
           <div className="space-y-1.5">
             <Label htmlFor="family-child-name">Full name</Label>
             <Input ref={nameBox} id="family-child-name" className="min-h-11" maxLength={100} autoComplete="off" value={fullName}
-              onChange={(e) => setFullName(e.target.value)} />
+              {...fieldProblem('name')} onChange={(e) => setFullName(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="family-child-uschess">US Chess ID (optional)</Label>
-            <Input id="family-child-uschess" className="min-h-11" inputMode="numeric" maxLength={8} autoComplete="off" value={uscfId}
-              onChange={(e) => setUscfId(e.target.value.replace(/\D/g, ''))} />
+            <Input id="family-child-uschess" className="min-h-11" inputMode="numeric" autoComplete="off" value={uscfId}
+              {...fieldProblem('id')} onChange={(e) => setUscfId(e.target.value.replace(/\D/g, ''))} />
           </div>
-          {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
+          {problem && <p id={PROBLEM_ID} role="alert" className="text-sm text-destructive">{problem.words}</p>}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" className={actionClass} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button>
             <Button type="button" variant="outline" className={actionClass} onClick={close} disabled={saving}>Cancel</Button>

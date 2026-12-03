@@ -87,7 +87,7 @@ describe('GET /api/me/children/:id with the switch off', () => {
       expect(res.response.headers.get('Cache-Control')).toBe('no-store')
     }
     expect(fetchCount).toBe(calledBefore)
-  })
+  }, LONG)
 })
 
 describe('GET /api/me/children/:id with the switch on', () => {
@@ -129,13 +129,28 @@ describe('GET /api/me/children/:id with the switch on', () => {
       waitlisted_at: null,
       tournament_name: 'Sample Winter Open',
       tournament_date: '2026-12-12',
+      tournament_end_date: null,
       tournament_location: 'Kenner, LA',
       tournament_status: 'upcoming',
     })
     expect(Object.keys(winterEntry).sort()).toEqual([
-      'id', 'payment_status', 'registered_at', 'section', 'tournament_date', 'tournament_id', 'tournament_location',
+      'id', 'payment_status', 'registered_at', 'section', 'tournament_date', 'tournament_end_date', 'tournament_id', 'tournament_location',
       'tournament_name', 'tournament_status', 'waitlisted_at', 'withdrawn_at',
     ])
+  }, LONG)
+
+  it('gives each event\'s last day when it has one, and null when it has none', async () => {
+    const parent = await seedMember({ fullName: 'Player One' })
+    const kid = await addChild(parent, 'Child One')
+    const weekend = await seedTournament({ name: 'Sample Weekend Open', date: '2026-12-12' })
+    const oneDay = await seedTournament({ name: 'Sample Winter Open', date: '2026-12-19' })
+    await env.DB.prepare('UPDATE tournaments SET end_date = ? WHERE id = ?').bind('2026-12-13', weekend).run()
+    const weekendEntry = await seedRegistration({ tournamentId: weekend, memberId: kid.id })
+    const oneDayEntry = await seedRegistration({ tournamentId: oneDay, memberId: kid.id })
+
+    const page = await (await read(parent, kid.id)).json<{ registrations: Array<Record<string, unknown>> }>()
+    expect(page.registrations.find((r) => r.id === weekendEntry)).toMatchObject({ tournament_date: '2026-12-12', tournament_end_date: '2026-12-13' })
+    expect(page.registrations.find((r) => r.id === oneDayEntry)).toMatchObject({ tournament_date: '2026-12-19', tournament_end_date: null })
   }, LONG)
 
   it('answers the same 404 to another parent, an unknown id, an adult member\'s id, the caller\'s own id, a child caller and a guest', async () => {

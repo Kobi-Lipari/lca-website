@@ -51,7 +51,7 @@ const child = (id: string, name: string, over: Record<string, unknown> = {}) => 
   created_at: '2026-01-01', registration: null, ...over,
 })
 
-function event(rated = false): ApiTournamentDetail {
+function event(rated = false, over: Record<string, unknown> = {}): ApiTournamentDetail {
   return {
     id: 't1', name: 'Sample Winter Open', location: 'Example City, LA', venue: 'Example Hall', date: '2026-12-12', end_date: null,
     entry_fee: 30, early_deadline: null, early_discount: 0, late_after: null, late_fee: 0,
@@ -60,7 +60,7 @@ function event(rated = false): ApiTournamentDetail {
     created_at: '2026-08-01 12:00:00', registration_status: 'open', registration_opens_at: null, is_rated: rated ? 1 : 0, is_visible: 1, round_schedule: [],
     registration_closes_at: null, custom_details: [], time_control: null, registration_url: null, eligibility: null, organizer: null,
     pairing_system: 'uscf', accelerated: 0, keep_apart: 'family', report_settings: null, is_state_championship: 0, requires_lca_membership: 0,
-    club_name: null, club_color: null, waitlist_count: 0,
+    club_name: null, club_color: null, waitlist_count: 0, ...over,
   } as unknown as ApiTournamentDetail
 }
 const OWN_ENTRY = {
@@ -94,8 +94,8 @@ function viewChild(childId = 'c1', childName = 'Child One') {
   sessionStorage.setItem(FAMILY_VIEW_KEY, JSON.stringify({ parentId: 'm1', childId, childName }))
 }
 
-async function draw(opts: { rated?: boolean; own?: typeof OWN_ENTRY | null } = {}) {
-  api.getTournament.mockResolvedValue({ tournament: event(opts.rated), roster: [], pairings: [], myRegistration: opts.own ?? null })
+async function draw(opts: { rated?: boolean; own?: typeof OWN_ENTRY | null; event?: Record<string, unknown> } = {}) {
+  api.getTournament.mockResolvedValue({ tournament: event(opts.rated, opts.event), roster: [], pairings: [], myRegistration: opts.own ?? null })
   const value = { user: { id: 'm1' }, member: PARENT, session: null, role: 'member', loading: false, impersonating: null } as unknown as AuthContextValue
   const view = render(
     <AuthContext.Provider value={value}>
@@ -179,12 +179,59 @@ describe('the event page while a parent has switched to a child', () => {
     }
   })
 
-  it('points "Add it on your profile" at the child\'s page for a rated event', async () => {
+  it('points "Add it on your profile" at the child\'s page for a rated event when that child is the only one missing an ID, and at the dashboard otherwise', async () => {
     viewChild()
-    api.getMyChildren.mockResolvedValue([child('c1', 'Child One', { uscf_id: null, uscf_rating: null })])
+    api.getMyChildren.mockResolvedValue([child('c1', 'Child One', { uscf_id: null, uscf_rating: null }), child('c2', 'Child Two', { uscf_id: null, uscf_rating: null })])
     await draw({ rated: true })
     await waitFor(() => expect(box('Child One').checked).toBe(true))
-    expect(screen.getByRole('link', { name: 'Add it on your profile' }).getAttribute('href')).toBe('/family/c1')
+    const link = () => screen.getByRole('link', { name: 'Add it on your profile' }).getAttribute('href')
+    expect(link()).toBe('/family/c1')
+    // Another child missing an ID as well: the dashboard, where each child's ID is.
+    fireEvent.click(box('Child Two'))
+    expect(link()).toBe('/dashboard')
+    // Only the other child missing one.
+    fireEvent.click(box('Child One'))
+    expect(link()).toBe('/dashboard')
+  })
+
+  it('points "Add it on your profile" at the dashboard when the parent is the one missing an ID', async () => {
+    viewChild()
+    const parent = { ...PARENT, uscf_id: null } as unknown as ApiMember
+    api.getTournament.mockResolvedValue({ tournament: event(true), roster: [], pairings: [], myRegistration: null })
+    const value = { user: { id: 'm1' }, member: parent, session: null, role: 'member', loading: false, impersonating: null } as unknown as AuthContextValue
+    render(
+      <AuthContext.Provider value={value}>
+        <MemoryRouter initialEntries={['/tournaments/t1']}>
+          <Routes><Route path="/tournaments/:id" element={<TournamentDetailPage />} /></Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+    await waitFor(() => expect(box('Child One').checked).toBe(true))
+    fireEvent.click(box('Child One'))
+    fireEvent.click(box('Player One (me)'))
+    expect(screen.getByRole('link', { name: 'Add it on your profile' }).getAttribute('href')).toBe('/dashboard')
+  })
+
+  it('does not pick the child again after a free entry went through', async () => {
+    viewChild()
+    api.getTournament.mockResolvedValue({ tournament: event(), roster: [], pairings: [], myRegistration: null })
+    await draw({ event: { entry_fee: 0, sections: [{ id: 'sec-1', name: 'Open', entryFee: 0, ratingMax: null, ratingMin: null, gradeMin: null, gradeMax: null, rulesSet: true, cap: null, fees: { early: 0, regular: 0, late: 0 } }] } })
+    await waitFor(() => expect(box('Child One').checked).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: 'Register Child One' }))
+    await screen.findByText('Registered.')
+    expect(api.createBatchRegistration).toHaveBeenCalledTimes(1)
+    expect(box('Child One').checked).toBe(false)
+    expect(screen.getByRole('button', { name: 'Choose who is playing' })).toBeTruthy()
+  })
+
+  it('offers no "Notify me when it opens", the parent\'s own reminder', async () => {
+    viewChild()
+    await draw({ event: { registration_status: 'not_open', registration_opens_at: '2026-12-20 18:00:00' } })
+    expect(screen.queryByRole('button', { name: /Notify me when it opens/ })).toBeNull()
+    cleanup()
+    sessionStorage.clear()
+    await draw({ event: { registration_status: 'not_open', registration_opens_at: '2026-12-20 18:00:00' } })
+    expect(await screen.findByRole('button', { name: /Notify me when it opens/ })).toBeTruthy()
   })
 
   it('says in words when the players on the account could not be loaded', async () => {
@@ -196,6 +243,13 @@ describe('the event page while a parent has switched to a child', () => {
 })
 
 describe('the event page with no switched view, or with the switch off', () => {
+  it('with the switch on and no view, a list that fails to load stays silent, as before', async () => {
+    api.getMyChildren.mockRejectedValue(new Error('offline'))
+    await draw()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText('Register your family')).toBeNull()
+  })
+
   it('with the switch on and no view: the single Register form and the parent\'s own controls as before, and nobody chosen', async () => {
     await draw({ own: OWN_ENTRY })
     await screen.findByRole('checkbox', { name: 'Child One' })

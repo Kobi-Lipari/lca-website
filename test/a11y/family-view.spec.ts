@@ -3,8 +3,9 @@
 // A child's page (decision 104) at 390 pixels wide, in both test builds, with
 // the switch on: axe finds nothing at WCAG 2.2 AA, the banner is a region
 // named apart from the h1, the h1 is the child's name and takes the focus on
-// arrival, the page does not scroll sideways, and every control is at least
-// 44 pixels tall.
+// arrival, the page does not scroll sideways, and every link and button in
+// the page's content is at least 44 pixels tall (a mark's pressable layer
+// counted; only a link inside running text is left out).
 //
 // familyView ships off, and the test builds take the switches they are made
 // with, so for this page alone the browser is handed the site's own switches
@@ -88,9 +89,23 @@ test.describe('a child\'s page at 390 pixels, with familyView on', () => {
 
     // Nothing scrolls sideways, and every button and link in the page's content is at least 44 pixels tall.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-    const short = await page.locator('main a[class*="min-h-11"], main button[class*="h-11"]').evaluateAll((els) =>
-      els.filter((el) => el.getBoundingClientRect().height < 44).map((el) => el.textContent))
-    expect(short).toEqual([])
+    const measured = await page.locator('main a, main button').evaluateAll((els) => {
+      /** A link with words of its own beside it, in a sentence, which 2.5.8 leaves out. */
+      const inRunningText = (el: Element) => el.tagName === 'A' && Array.from(el.parentElement?.childNodes ?? [])
+        .some((node) => node !== el && node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== '')
+      /** How tall the pressable area is: the box, or the layer before it when that layer reaches past the box. */
+      const pressable = (el: Element) => {
+        const box = el.getBoundingClientRect().height
+        const layer = getComputedStyle(el, '::before')
+        if (layer.position !== 'absolute' || layer.content === 'none') return box
+        return Math.max(box, box - (parseFloat(layer.top) || 0) - (parseFloat(layer.bottom) || 0))
+      }
+      const kept = els.filter((el) => !inRunningText(el) && el.getBoundingClientRect().height > 0)
+      return { count: kept.length, short: kept.filter((el) => pressable(el) < 44).map((el) => el.getAttribute('aria-label') ?? el.textContent) }
+    })
+    // The banner's link, Me and the children, the Help mark, the edit button, Find a tournament, the two events and Pay now and Withdraw at least.
+    expect(measured.count).toBeGreaterThanOrEqual(9)
+    expect(measured.short).toEqual([])
 
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
     expect(results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.map(String).join(' ')}`))).toEqual([])

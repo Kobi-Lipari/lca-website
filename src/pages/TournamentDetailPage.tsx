@@ -239,9 +239,9 @@ export function TournamentDetailPage() {
   const navigate = useNavigate()
   const { user, member: authMember } = useAuth()
   // While a parent has switched to a child's page (decision 104), the child
-  // is entered through the family panel alone, and the parent's own entry is
-  // shown as words with no controls: the single Register form always enters
-  // the person signed in, and a withdrawal cannot be undone by the parent.
+  // is entered through the family panel alone, and the parent's own entry and
+  // reminder show no controls: the single Register form always enters the
+  // person signed in, and a withdrawal cannot be undone by the parent.
   const { viewing } = useFamilyView()
 
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
@@ -1077,7 +1077,7 @@ export function TournamentDetailPage() {
                         ? 'Registration is closed.'
                         : 'Registration isn\'t open yet.'}
                     </p>
-                    {user && regStatus !== 'closed' && (
+                    {user && regStatus !== 'closed' && !viewing && (
                       <Button
                         type="button"
                         variant="outline"

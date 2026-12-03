@@ -87,6 +87,8 @@ export interface ApiChildPageEntry {
   registered_at: string
   tournament_name: string
   tournament_date: string
+  /** The event's last day, or null for a one-day event. */
+  tournament_end_date: string | null
   tournament_location: string | null
   tournament_status: string
 }

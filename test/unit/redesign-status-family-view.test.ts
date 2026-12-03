@@ -8,10 +8,11 @@
 // tree; the claims that keep the record and the code from drifting, each read
 // from the source: both halves of the switch off, the read refusing before
 // sign-in, no migration, the withdrawal's one field, the stored view's key and
-// the worker importing none of it; and the plain-language rules over what the
-// block wrote. Its date is the day the change was made.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+// the worker's import graph reaching none of the changed server files; and
+// the plain-language rules over what the block wrote. Its date is the day
+// the change was made, with the time it was brought up to date.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 import { FAMILY_VIEW_KEY } from '@/areas/households/familyView'
@@ -77,6 +78,26 @@ const NAMES = [
   'The event page.', 'The dashboard.', 'The switch.', 'The worker.', 'Files.', 'Tests.', 'The way back.',
 ]
 const READ = 'functions/api/me/children/[id].ts'
+/** Every file under functions/ and domain/ the change adds or changes. */
+const CHANGED_SERVER_FILES = ['functions/utils/familyView.ts', READ, 'domain/contracts/me.ts', 'domain/contracts/registry.ts']
+
+/** The files a module reaches through its relative imports, followed to the end, as paths from the root. */
+function workerImportGraph(start: string): Set<string> {
+  const seen = new Set<string>()
+  const queue = [start]
+  while (queue.length > 0) {
+    const file = queue.pop()!
+    if (seen.has(file)) continue
+    seen.add(file)
+    const source = read(file)
+    for (const m of source.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      const base = join(dirname(file), m[1])
+      const found = [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts')].find((path) => existsSync(join(ROOT, path)) && !statSync(join(ROOT, path)).isDirectory())
+      if (found) queue.push(found)
+    }
+  }
+  return seen
+}
 
 describe("REDESIGN_STATUS.md, a parent switches to a child's page: its place and its parts", () => {
   it('sits once, inside WS16, after the 1,000 typed addresses and before the WS16 decisions', () => {
@@ -102,7 +123,7 @@ describe("REDESIGN_STATUS.md, a parent switches to a child's page: its place and
   })
 
   it('is dated with its weekday, and names its base, its branch and its decision', () => {
-    expect(block).toContain('This block, dated Wednesday, December 2, 2026, about 9:49 PM CST')
+    expect(block).toContain('This block, dated Wednesday, December 2, 2026, about 9:49 PM CST, and brought up to date the same day at about 10:50 PM CST')
     expect(block).toContain('built on `feat/family-view`, cut from `main` at `ac98b2c`')
     expect(block).toContain('(decision 104)')
     expect(block).toContain('it is not merged. No migration.')
@@ -138,9 +159,13 @@ describe("REDESIGN_STATUS.md, a parent switches to a child's page: the claims, r
     expect(bullet('The view.')).toContain(`under \`${FAMILY_VIEW_KEY}\``)
   })
 
-  it("the worker imports none of the change's own new files", () => {
-    const worker = read('workers/daily-emails/src/index.ts')
-    for (const name of ['familyView', 'childPageWords', 'FamilyMemberPage']) expect(worker, name).not.toContain(name)
+  it('the worker imports none of the changed server and domain files, by its import graph', () => {
+    const graph = workerImportGraph('workers/daily-emails/src/index.ts')
+    // The walk reaches the shared code the worker does use, so it is not empty by mistake.
+    expect(graph.has('functions/utils/email.ts')).toBe(true)
+    expect(graph.size).toBeGreaterThan(10)
+    for (const file of CHANGED_SERVER_FILES) expect(graph.has(file), file).toBe(false)
+    expect(bullet('The worker.')).toContain('checked by its import graph')
     expect(bullet('The worker.')).toContain('so the merge deploys it again, unchanged')
   })
 })

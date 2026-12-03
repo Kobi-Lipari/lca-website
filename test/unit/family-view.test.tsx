@@ -53,12 +53,12 @@ const CHILDREN = [{ id: 'c1', full_name: 'Child One' }, { id: 'c2', full_name: '
 
 type Entry = {
   id: string; tournament_id: string; section: string; payment_status: 'pending' | 'paid' | 'refunded'; withdrawn_at: string | null
-  waitlisted_at: string | null; registered_at: string; tournament_name: string; tournament_date: string; tournament_location: string | null
-  tournament_status: string
+  waitlisted_at: string | null; registered_at: string; tournament_name: string; tournament_date: string; tournament_end_date: string | null
+  tournament_location: string | null; tournament_status: string
 }
 const entry = (over: Partial<Entry>): Entry => ({
   id: 'r1', tournament_id: 't1', section: 'Open', payment_status: 'paid', withdrawn_at: null, waitlisted_at: null,
-  registered_at: '2026-11-01 15:00:00', tournament_name: 'Sample Winter Open', tournament_date: '2026-12-12',
+  registered_at: '2026-11-01 15:00:00', tournament_name: 'Sample Winter Open', tournament_date: '2026-12-12', tournament_end_date: null,
   tournament_location: 'Example City, LA', tournament_status: 'upcoming', ...over,
 })
 const childOne = (over: Record<string, unknown> = {}) => ({
@@ -239,6 +239,64 @@ describe('the switched view', () => {
     expect(screen.getByRole('region', { name: 'Whose page' }).textContent).toContain('You are on Child Two\'s page.')
   })
 
+  it('never names the child of a view kept for another child on this child\'s page, whether the read or the member comes first', async () => {
+    const said: string[] = []
+    const watch = new MutationObserver(() => {
+      const text = document.body.textContent ?? ''
+      if (text.includes('You are on Child One')) said.push(text)
+    })
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+    try {
+      // As a new tab copied from Child One's page would have it, opened on Child Two's page.
+      const keepOne = () => sessionStorage.setItem(FAMILY_VIEW_KEY, JSON.stringify({ parentId: 'p1', childId: 'c1', childName: 'Child One' }))
+      const two = page(childOne({ id: 'c2', full_name: 'Child Two' }))
+      api.getChildPage.mockResolvedValue(two)
+
+      // The read lands before the member.
+      keepOne()
+      const view = frame('/family/c2', auth({ member: null, memberLoading: true }))
+      await screen.findByRole('heading', { level: 1, name: 'Child Two' })
+      expect(screen.getByTestId('probe').textContent).toBe('none')
+      view.set(auth())
+      await waitFor(() => expect(screen.getByRole('region', { name: 'Whose page' }).textContent).toContain('You are on Child Two\'s page.'))
+      expect(JSON.parse(kept()!)).toMatchObject({ childId: 'c2', childName: 'Child Two' })
+      cleanup()
+
+      // The member is in hand before the read lands.
+      sessionStorage.clear()
+      keepOne()
+      let answer: (value: unknown) => void = () => {}
+      api.getChildPage.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+      frame('/family/c2')
+      expect(screen.getByTestId('probe').textContent).toBe('none')
+      await act(async () => answer(two))
+      await screen.findByRole('heading', { level: 1, name: 'Child Two' })
+      expect(screen.getByRole('region', { name: 'Whose page' }).textContent).toContain('You are on Child Two\'s page.')
+    } finally {
+      watch.disconnect()
+    }
+    expect(said).toEqual([])
+  })
+
+  it('sets the view on a reload once the member loads, from the one read already made', async () => {
+    const view = frame('/family/c1', auth({ member: null, memberLoading: true }))
+    await screen.findByRole('heading', { level: 1, name: 'Child One' })
+    expect(kept()).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Whose page' })).toBeNull()
+    view.set(auth())
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Whose page' }).textContent).toContain('You are on Child One\'s page.'))
+    expect(JSON.parse(kept()!)).toEqual({ parentId: 'p1', childId: 'c1', childName: 'Child One' })
+    expect(api.getChildPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('never sets the view from a read made for another account', async () => {
+    const view = frame('/family/c1', auth({ member: null, memberLoading: true }))
+    await screen.findByRole('heading', { level: 1, name: 'Child One' })
+    view.set(auth({ user: { id: 'p2' }, member: { ...PARENT, id: 'p2', full_name: 'Player Two' } }))
+    expect(kept()).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Whose page' })).toBeNull()
+  })
+
   it('is never switched back by a read of the child before that ends after the parent moved on', async () => {
     api.getChildPage.mockResolvedValue(page(childOne(), [entry({ id: 'r-paid' })]))
     api.updateRegistration.mockResolvedValue({})
@@ -376,6 +434,20 @@ describe('the child\'s page', () => {
     expect(screen.getByRole('link', { name: 'Find a tournament' }).getAttribute('href')).toBe('/tournaments')
   })
 
+  it('goes by an event\'s last day when it has one, by the pinned clock', async () => {
+    // Today is Wednesday, December 2, 2026.
+    api.getChildPage.mockResolvedValue(page(childOne(), [
+      entry({ id: 'r-ends-today', tournament_name: 'Sample Weekend Open', tournament_date: '2026-12-01', tournament_end_date: '2026-12-02' }),
+      entry({ id: 'r-ended', tournament_id: 't2', tournament_name: 'Sample Fall Open', tournament_date: '2026-11-30', tournament_end_date: '2026-12-01' }),
+      entry({ id: 'r-one-day', tournament_id: 't3', tournament_name: 'Sample Quick Open', tournament_date: '2026-12-01', tournament_end_date: null }),
+    ]))
+    await onChildPage()
+    const names = (name: string) => within(screen.getByRole('region', { name })).queryAllByRole('heading', { level: 4 }).map((h) => h.textContent)
+    expect(names('Coming up')).toEqual(['Sample Weekend Open'])
+    expect(names('Past')).toEqual(['Sample Quick Open', 'Sample Fall Open'])
+    expect(screen.getAllByRole('button', { name: /^Withdraw/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Withdraw from Sample Weekend Open'])
+  })
+
   it('Pay now calls the existing endpoint with the child\'s entry id and goes to the payment page', async () => {
     api.getChildPage.mockResolvedValue(page(childOne(), [entry({ id: 'r-due', payment_status: 'pending' })]))
     api.payRegistration.mockResolvedValue({ paymentUrl: `${window.location.origin}/#checkout` })
@@ -392,7 +464,7 @@ describe('the child\'s page', () => {
     await onChildPage()
     const button = screen.getByRole('button', { name: 'Withdraw from Sample Winter Open' })
     fireEvent.click(button)
-    expect(ask).toHaveBeenLastCalledWith('Withdraw Child One from Sample Winter Open? Only the tournament director can put Child One back in. Refunds are up to the organizers, who will be told.')
+    expect(ask).toHaveBeenLastCalledWith('Withdraw Child One from Sample Winter Open? Only the tournament director can put Child One back in. If an entry fee was paid, refunds are up to the organizers.')
     expect(api.updateRegistration).not.toHaveBeenCalled()
     fireEvent.click(button)
     await waitFor(() => expect(api.updateRegistration).toHaveBeenCalledWith('r-paid', { withdrawn: true }))
@@ -427,32 +499,90 @@ describe('the child\'s page', () => {
     expect(kept()).toBeNull()
   })
 
-  it('shows a refused withdrawal in the server\'s words, announced', async () => {
+  it('words a withdrawal refused once pairings are out by the child\'s name, announced, with the focus on the words', async () => {
     api.getChildPage.mockResolvedValue(page(childOne(), [entry({ id: 'r-paid' })]))
     api.updateRegistration.mockRejectedValue(new ApiError('Pairings are already out. Please tell the tournament director you are withdrawing.', 403))
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     await onChildPage()
     fireEvent.click(screen.getByRole('button', { name: 'Withdraw from Sample Winter Open' }))
     const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe('Pairings are already out. Please tell the tournament director you are withdrawing.')
+    expect(alert.textContent).toBe('Pairings are out. Ask the tournament director to withdraw Child One.')
+    await waitFor(() => expect(document.activeElement).toBe(alert))
+    expect(alert.getAttribute('tabindex')).toBe('-1')
+  })
+
+  it('moves the focus to the words that say why when Pay now fails', async () => {
+    api.getChildPage.mockResolvedValue(page(childOne(), [entry({ id: 'r-due', payment_status: 'pending' })]))
+    api.payRegistration.mockRejectedValue(new ApiError('Payment is not available right now.', 503))
+    await onChildPage()
+    const button = screen.getByRole('button', { name: 'Pay now for Sample Winter Open' })
+    button.focus()
+    fireEvent.click(button)
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('Payment is not available right now.')
+    await waitFor(() => expect(document.activeElement).toBe(alert))
+  })
+
+  it('says a child taken off a waitlist is off it', async () => {
+    api.getChildPage.mockResolvedValue(page(childOne(), [entry({ id: 'r-wait', payment_status: 'pending', waitlisted_at: '2026-11-20 15:00:00' })]))
+    api.updateRegistration.mockResolvedValue({})
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await onChildPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw from Sample Winter Open' }))
+    await screen.findByText('Child One is off the waitlist for Sample Winter Open.')
+  })
+
+  it('offers no Pay now on a past entry or on a cancelled event', async () => {
+    api.getChildPage.mockResolvedValue(page(childOne(), [
+      entry({ id: 'r-old', payment_status: 'pending', tournament_name: 'Sample Fall Open', tournament_date: '2026-10-10' }),
+      entry({ id: 'r-off', tournament_id: 't2', payment_status: 'pending', tournament_name: 'Sample Holiday Open', tournament_date: '2026-12-26', tournament_status: 'cancelled' }),
+      entry({ id: 'r-due', tournament_id: 't3', payment_status: 'pending', tournament_name: 'Sample Spring Open', tournament_date: '2027-03-13' }),
+    ]))
+    await onChildPage()
+    expect(screen.getAllByRole('button', { name: /^Pay now/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Pay now for Sample Spring Open'])
+  })
+
+  it('gives each event\'s name a link 44 pixels tall', async () => {
+    api.getChildPage.mockResolvedValue(page(childOne(), [entry({})]))
+    await onChildPage()
+    const link = screen.getByRole('link', { name: 'Sample Winter Open' })
+    expect(link.className).toContain('min-h-11')
+    expect(link.className).toContain('inline-flex')
   })
 
   it('edits the name and US Chess ID with the existing call, checks 8 digits first, and words a refusal by its status', async () => {
-    api.updateChild.mockRejectedValueOnce(new ApiError('That USCF ID already belongs to another LCA account', 409)).mockResolvedValueOnce([])
+    api.updateChild.mockRejectedValueOnce(new ApiError('That USCF ID already belongs to another LCA account', 409))
+      .mockResolvedValueOnce([{ ...CHILDREN[0], full_name: 'Child Uno' }, CHILDREN[1]])
     await onChildPage()
     fireEvent.click(screen.getByRole('button', { name: 'Edit name and US Chess ID' }))
     const name = screen.getByLabelText('Full name')
     expect(document.activeElement).toBe(name)
     const id = screen.getByLabelText('US Chess ID (optional)')
-    fireEvent.change(id, { target: { value: '1234' } })
+    // No length limit on the box: what is typed is checked, digits only, on saving.
+    expect(id.getAttribute('maxlength')).toBeNull()
+    expect(name.getAttribute('aria-invalid')).toBeNull()
+    fireEvent.change(id, { target: { value: '1234-5678 9' } })
+    expect((id as HTMLInputElement).value).toBe('123456789')
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(screen.getByRole('alert').textContent).toBe('A US Chess ID is 8 digits.')
+    expect(id.getAttribute('aria-invalid')).toBe('true')
+    expect(id.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
+    expect(name.getAttribute('aria-invalid')).toBeNull()
     expect(api.updateChild).not.toHaveBeenCalled()
+
+    fireEvent.change(id, { target: { value: '' } })
+    fireEvent.change(name, { target: { value: '  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(screen.getByRole('alert').textContent).toBe('Enter a name.')
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+    expect(name.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
+    expect(id.getAttribute('aria-invalid')).toBeNull()
 
     fireEvent.change(id, { target: { value: '87654321' } })
     fireEvent.change(name, { target: { value: 'Child Uno' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect((await screen.findByRole('alert')).textContent).toBe('That US Chess ID is already on another account.')
+    expect(id.getAttribute('aria-invalid')).toBe('true')
     expect(api.updateChild).toHaveBeenLastCalledWith('c1', { fullName: 'Child Uno', uscfId: '87654321' })
 
     api.getChildPage.mockResolvedValue(page(childOne({ full_name: 'Child Uno', uscf_id: '87654321' })))
@@ -460,6 +590,10 @@ describe('the child\'s page', () => {
     await screen.findByRole('heading', { level: 1, name: 'Child Uno' })
     expect(screen.getByText('Saved.').getAttribute('role')).toBe('status')
     expect(JSON.parse(kept()!).childName).toBe('Child Uno')
+    // "Switch to" takes the list the edit answered with.
+    const nav = screen.getByRole('navigation', { name: 'Switch to' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Me', 'Child Uno', 'Child Two'])
+    expect(api.getMyChildren).toHaveBeenCalledTimes(1)
   })
 
   it('offers no remove, no section change and no byes', async () => {
