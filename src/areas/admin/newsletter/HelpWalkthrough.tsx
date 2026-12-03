@@ -26,12 +26,13 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { useKindWords, type LetterKind } from './kindWords'
 
 /** The page's form by the window's width: the computer's from 1024 pixels up, the tablet's from 768, the phone's under. */
 export type HelpWidth = 'desk' | 'tablet' | 'phone'
 
 /** What a card points at, found on the page by the page itself. */
-export type HelpTarget = 'pick' | 'from' | 'subject' | 'letter' | 'side' | 'see' | 'send' | 'later'
+export type HelpTarget = 'pick' | 'from' | 'subject' | 'letter' | 'side' | 'see' | 'send' | 'later' | 'details'
 
 export interface HelpStep {
   target: HelpTarget
@@ -51,8 +52,19 @@ function offFront(sentence: string, name: string): string {
  * Help's part on sending later, after the six, in K's Help rule: plain and practical for a first-time use, and since the
  * card points at the button (on a phone, "See the email", whose sheet holds it), it does not say where it is.
  */
-function laterStep(width: HelpWidth, scheduled: boolean): HelpStep {
+function laterStep(width: HelpWidth, scheduled: boolean, kind: LetterKind = 'newsletter'): HelpStep {
   const target = width === 'phone' ? 'see' : 'later'
+  // A tournament announcement is scheduled the same way, and says so (change E).
+  if (kind === 'tournament' && !scheduled) {
+    return {
+      target,
+      title: 'Send it later',
+      words: [
+        'An announcement is scheduled the same way as the newsletter: press Review and send, then Schedule it, and pick a day and a time. The time is Central time.',
+        'Until then it can still be changed and tested. It closes for changes 10 minutes before its time.',
+      ],
+    }
+  }
   // On a letter that already holds a time the card points at its button, so it says what the button does, not where.
   if (scheduled) return { target, title: 'Send it later', words: ['This letter is scheduled. Change the day or time, send it now, or choose "Do not send it".'] }
   return {
@@ -71,7 +83,7 @@ function laterStep(width: HelpWidth, scheduled: boolean): HelpStep {
  * place "Then send." is said or left out. `phoneSends` is whether the email's sheet on a phone holds the test and Send:
  * step 6 there then says what the computer's says.
  */
-function helpSteps(width: HelpWidth, sendReady: boolean, phoneSends: boolean, sendsLater = false, scheduled = false): HelpStep[] {
+function helpSteps(width: HelpWidth, sendReady: boolean, phoneSends: boolean, sendsLater = false, scheduled = false, kind: LetterKind = 'newsletter'): HelpStep[] {
   const pick = 'Pick a template to start from'
   const side = width === 'desk' ? 'What members will get' : 'See the email'
   // Its own title, so Next from step 5, which lights the same button, is seen to move on.
@@ -84,6 +96,7 @@ function helpSteps(width: HelpWidth, sendReady: boolean, phoneSends: boolean, se
       : ['Send a test to yourself first.', 'Sending to members from this page is not available yet.'],
   }
   const step6: HelpStep = width !== 'phone' ? deskStep6 : phoneSends ? { ...phoneStep6, words: deskStep6.words } : phoneStep6
+  if (kind === 'tournament') return tournamentSteps(width, step6, sendsLater ? laterStep(width, scheduled, kind) : null)
   return [
     {
       target: 'pick',
@@ -111,6 +124,50 @@ function helpSteps(width: HelpWidth, sendReady: boolean, phoneSends: boolean, se
     },
     step6,
     ...(sendsLater ? [laterStep(width, scheduled)] : []),
+  ]
+}
+
+/**
+ * A club tournament announcement's cards (change E), in the same order, with one more on "Take the new details": each
+ * titled by its part's name, its words saying what the part does and never where it is.
+ */
+function tournamentSteps(width: HelpWidth, step6: HelpStep, later: HelpStep | null): HelpStep[] {
+  return [
+    {
+      target: 'pick',
+      title: 'Pick a template to start from',
+      words: [
+        'Choose the event first, and for a partner listing its club. Then start from a blank letter, the starter, a template or a past announcement.',
+        'If the letter already has words, the page asks before replacing them and keeps them under Your last announcements.',
+        'The club cannot be changed once it is started. A wrong club means starting again.',
+      ],
+    },
+    {
+      target: 'from',
+      title: 'From',
+      words: ['The announcement is from LCA Tournaments, for the club named beside it.', "Replies reach LCA's mailbox."],
+    },
+    { target: 'subject', title: 'Subject', words: ["The line people see in their inbox. It starts as the event's name and dates. Click it to change it."] },
+    {
+      target: 'letter',
+      title: 'The letter',
+      words: ['Click anywhere on the letter and type. It saves by itself.', 'The band shows the event. The "In this email" list is made from your headings.'],
+    },
+    {
+      target: 'details',
+      title: 'Take the new details',
+      words: [
+        "When the event's details change after the start, the page says so. Take the new details puts the new name, dates and place into the email.",
+        'The letter keeps your words. A subject you did not change follows the new details.',
+      ],
+    },
+    {
+      target: width === 'desk' ? 'side' : 'see',
+      title: width === 'desk' ? 'What members will get' : 'See the email',
+      words: [width === 'desk' ? 'The side shows the announcement as people will get it. It changes as you type.' : 'Shows the announcement as people will get it. It changes as you type.'],
+    },
+    step6,
+    ...(later ? [later] : []),
   ]
 }
 
@@ -203,6 +260,8 @@ function findTarget(target: HelpTarget): HTMLElement[] {
       return ['-2-words', '-3-words'].flatMap((end) => one(drawn([bar?.querySelector(`button[aria-labelledby$="${end}"]`)?.parentElement])))
     case 'later':
       return one(drawn([bar?.querySelector('button[aria-labelledby$="-3-words"]')?.parentElement]))
+    case 'details':
+      return one(drawn([page.querySelector('[data-slot="announcement-warning"]')]))
   }
 }
 
@@ -353,7 +412,8 @@ export function HelpWalkthrough({ width, sendReady, phoneSends = false, sendsLat
   const [at, setAt] = useState(0)
   const card = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const steps = helpSteps(width, sendReady, phoneSends, sendsLater, scheduled)
+  const { kind } = useKindWords()
+  const steps = helpSteps(width, sendReady, phoneSends, sendsLater, scheduled, kind)
   const step = steps[at]
   const last = at === steps.length - 1
   const where = `${at + 1} of ${steps.length}`

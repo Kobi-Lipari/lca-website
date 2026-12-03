@@ -282,6 +282,8 @@ export interface Issue {
   status: 'loading' | 'failed' | 'ready'
   /** The server's words for a read it refused, or '' for a read that got no answer. */
   loadError: string
+  /** The read of a tournament announcement was answered 404: the server's switch for the kind is off (change E). */
+  notAvailable: boolean
   /** The words the page is to show, and a key that moves each time they replace what is on the page. */
   letter: LetterDraft
   letterKey: number
@@ -502,7 +504,7 @@ interface Report {
   letter: (draft: LetterDraft) => void
   state: (state: Issue['state']) => void
   line: (line: SaveLine | ((now: SaveLine) => SaveLine)) => void
-  status: (status: Issue['status'], error: string) => void
+  status: (status: Issue['status'], error: string, notAvailable?: boolean) => void
   started: (from: string | null) => void
   later: (later: ApiNewsletterLater | null) => void
   announcement: (announcement: ApiNewsletterAnnouncement | null) => void
@@ -668,7 +670,7 @@ function createKeeper(report: Report, kind: LetterKind) {
   }
 
   function failRead(error: unknown) {
-    report.status('failed', error instanceof ApiError ? error.message : '')
+    report.status('failed', error instanceof ApiError ? error.message : '', kind === 'tournament' && error instanceof ApiError && error.status === 404)
   }
 
   /** The first read; the answer of a read the page no longer waits for is set aside. */
@@ -1450,6 +1452,7 @@ function createKeeper(report: Report, kind: LetterKind) {
 export function useIssue(enabled: boolean, kind: LetterKind = 'newsletter'): Issue {
   const [status, setStatus] = useState<Issue['status']>('loading')
   const [loadError, setLoadError] = useState('')
+  const [notAvailable, setNotAvailable] = useState(false)
   const [letter, setLetter] = useState<LetterDraft>(EMPTY)
   const [letterKey, setLetterKey] = useState(0)
   const [state, setState] = useState<Issue['state']>('none')
@@ -1467,9 +1470,10 @@ export function useIssue(enabled: boolean, kind: LetterKind = 'newsletter'): Iss
       },
       state: setState,
       line: setLine,
-      status: (next, error) => {
+      status: (next, error, missing = false) => {
         setStatus(next)
         setLoadError(error)
+        setNotAvailable(missing)
       },
       started: setStartedFrom,
       later: setLater,
@@ -1483,7 +1487,7 @@ export function useIssue(enabled: boolean, kind: LetterKind = 'newsletter'): Iss
   useEffect(() => (enabled ? keeper.watchLeaving() : undefined), [enabled, keeper])
 
   return {
-    kind, status, loadError, letter, letterKey, state, line, announcement, retaking, retaken, retake: keeper.retake, sayRetaken: keeper.sayRetaken,
+    kind, status, loadError, notAvailable, letter, letterKey, state, line, announcement, retaking, retaken, retake: keeper.retake, sayRetaken: keeper.sayRetaken,
     edit: keeper.edit, saveNow: keeper.startSave, showTheirs: keeper.showTheirs, reload: keeper.reload,
     saveFirst: keeper.saveFirst, start: keeper.start, sendTest: keeper.sendTest, startedFrom, sayStarted: keeper.sayStarted,
     prepareSend: keeper.prepareSend, sendLetter: keeper.sendLetter, afterNoAnswer: keeper.afterNoAnswer, named: keeper.named,

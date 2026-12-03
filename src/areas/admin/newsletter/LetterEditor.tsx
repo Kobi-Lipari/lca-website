@@ -717,10 +717,11 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   // While "Take the new details" is at work the letter takes no typing (change E); it is let go once the letter read
   // again is on the page, which draws a fresh editor.
   useEffect(() => {
-    if (!editor || editor.isDestroyed) return
-    editor.setEditable(!readOnly)
-    editor.view.dom.setAttribute('aria-readonly', readOnly ? 'true' : 'false')
-    if (!readOnly) editor.view.dom.removeAttribute('aria-readonly')
+    if (!editor || editor.isDestroyed || editor.isEditable === !readOnly) return
+    // No update is sent for it, so nothing is saved: the words have not changed.
+    editor.setEditable(!readOnly, false)
+    if (readOnly) editor.view.dom.setAttribute('aria-readonly', 'true')
+    else editor.view.dom.removeAttribute('aria-readonly')
   }, [editor, readOnly])
 
   if (!editor || !tools) return null
