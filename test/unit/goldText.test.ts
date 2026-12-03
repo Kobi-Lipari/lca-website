@@ -838,8 +838,8 @@ describe('the gold guard on the tree', () => {
       'src/pages/ChampionsPage.tsx:183 <ThickThinRule> on=light (its default) -> light',
       'src/pages/ChampionsPage.tsx:74 <ThickThinRule> on=light (its default) -> light',
       'src/pages/MinutesPage.tsx:21 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/ScholasticPage.tsx:69 <StatusBadge> on=light -> light',
-      'src/pages/TournamentsPage.tsx:555 <FilterDropdown> on=navy -> navy',
+      'src/pages/ScholasticPage.tsx:70 <StatusBadge> on=light -> light',
+      'src/pages/TournamentsPage.tsx:554 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1239,13 +1239,13 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the tournaments filter drawn on its navy hero without on="navy"',
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n', to: '' },
-      'src/pages/TournamentsPage.tsx:555 ',
+      'src/pages/TournamentsPage.tsx:554 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:69 ',
+      'src/pages/ScholasticPage.tsx:70 ',
       'is drawn with on="navy" on a light ground',
     ],
     [

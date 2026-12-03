@@ -37,7 +37,7 @@ interface Game {
 function validate(sans: string[]): { ok: boolean; failedAt?: number } {
   const chess = new Chess();
   for (let i = 0; i < sans.length; i++) {
-    const legal = chess.moves({ verbose: true }).map((m: any) => m.san);
+    const legal = chess.moves({ verbose: true }).map((m) => m.san);
     if (!legal.includes(sans[i]!)) return { ok: false, failedAt: i };
     chess.move(sans[i]!);
   }
@@ -93,7 +93,7 @@ function generateGame(seed: number): Game | null {
   const targetPlies = 40 + Math.floor(rand() * 50);
 
   while (sans.length < targetPlies) {
-    const moves = chess.moves({ verbose: true }) as any[];
+    const moves = chess.moves({ verbose: true });
     if (moves.length === 0) break;
     // Mild weighting so games look game-ish: favour captures/checks/development.
     const weighted = moves.map((m) => {
@@ -124,7 +124,7 @@ function generateGame(seed: number): Game | null {
 
   if (sans.length < 30) return null;
 
-  let result = '*';
+  let result: string;
   if (chess.isCheckmate()) result = chess.turn() === 'w' ? '0-1' : '1-0';
   else if (chess.isDraw()) result = '1/2-1/2';
   else result = ['1-0', '0-1', '1/2-1/2'][Math.floor(mulberry32(seed * 7)() * 3)]!;
@@ -145,7 +145,7 @@ function featuresOf(sans: string[]): Features {
   const chess = new Chess();
   let enPassant = false;
   for (const san of sans) {
-    const move = chess.move(san) as any;
+    const move = chess.move(san);
     if (move.flags.includes('e')) enPassant = true;
   }
   return {

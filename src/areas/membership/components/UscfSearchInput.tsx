@@ -1,5 +1,5 @@
 // src/areas/membership/components/UscfSearchInput.tsx
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useEffectEvent, useRef } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -165,6 +165,10 @@ export default function UscfSearchInput({
     setErrorMsg('')
   }
 
+  // The parent's callbacks, read when a lookup answers, so the lookup runs again only when the ID or the tab changes.
+  const selected = useEffectEvent((player: UscfPlayerResult) => onSelect(player))
+  const upstreamDown = useEffectEvent(() => onUpstreamUnavailable?.())
+
   // ID lookup — debounced
   useEffect(() => {
     if (mode !== 'id') return
@@ -182,20 +186,20 @@ export default function UscfSearchInput({
         const data = (await res.json()) as LookupResponse
         if (data.upstreamUnavailable) {
           setStatus('upstream_down')
-          onUpstreamUnavailable?.()
+          upstreamDown()
           return
         }
         if (data.player) {
           setResults([data.player])
           setSelectedPlayer(data.player)
           setStatus('selected')
-          onSelect(data.player)
+          selected(data.player)
         } else {
           setStatus('not_found')
         }
       } catch {
         setStatus('upstream_down')
-        onUpstreamUnavailable?.()
+        upstreamDown()
       }
     }, 600)
 
