@@ -612,11 +612,14 @@ function NewsletterDesk({ mayCall, kind = 'newsletter', focusTitle = false }: { 
   // With mailTournaments on, the head's two kind links; the title takes the focus once after the kind was changed.
   const kinds = FEATURES.mailTournaments ? kind : undefined
   const title = useRef<HTMLHeadingElement>(null)
+  // The heading is drawn afresh as the letter is read and drawn, so the focus is given to it again until the read has
+  // answered, then let be.
+  const owesTitleFocus = useRef(focusTitle)
   useEffect(() => {
-    if (focusTitle) title.current?.focus()
-    // Once, as the kind's desk is drawn.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (!owesTitleFocus.current) return
+    title.current?.focus()
+    if (issue.status !== 'loading') owesTitleFocus.current = false
+  })
   // The tournament kind's start step with no announcement open: what it is doing, and why a start did not happen.
   const [startBusy, setStartBusy] = useState<ChooserBusy>(null)
   const [startSaid, setStartSaid] = useState('')
