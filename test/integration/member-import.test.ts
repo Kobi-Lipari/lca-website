@@ -488,8 +488,9 @@ function failing(fails: RegExp[]): D1Database {
   }) as D1Database
 }
 
-describe('a sign-in user made in a request is never left without a row', () => {
-  it('removes it when the row\'s insert and the read that follows both throw', async () => {
+describe('a sign-in user made in a request whose row cannot be confirmed', () => {
+  it('is kept, counted failed and the request stopped when the insert throws and the read that follows throws too', async () => {
+    // The insert may have been written with its answer lost, so nothing is removed on a read that cannot be made.
     const admin = await seedAdmin()
     const email = address()
     const id = crypto.randomUUID()
@@ -499,6 +500,26 @@ describe('a sign-in user made in a request is never left without a row', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ added: 0, already: 0, signInOnly: 0, doNotSend: 0, notAddress: 0, failed: 1 })
     expect(created).toHaveLength(1)
+    expect(removed).toEqual([])
+    expect(service.users.get(email)).toBe(id)
+    expect(await rowFor(email)).toBeNull()
+
+    // A rerun finds the sign-in user and gives it its row, with the same id.
+    const rerun = await send(admin, [email])
+    expect(await rerun.json()).toEqual({ added: 1, already: 0, signInOnly: 0, doNotSend: 0, notAddress: 0, failed: 0 })
+    expect(lookups).toEqual([email])
+    expect(await rowFor(email)).toMatchObject({ id, full_name: PAST_MEMBER_NAME, membership_status: 'expired' })
+    expect(removed).toEqual([])
+  })
+
+  it('is removed when the insert throws and the read says cleanly that no row is there', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    const id = crypto.randomUUID()
+    service.nextId = id
+    const DB = failing([/INSERT OR IGNORE INTO members/])
+    const res = await invoke(importPost, { method: 'POST', as: admin, body: { runId: runId(), addresses: [email] }, env: { DB } })
+    expect(await res.json()).toEqual({ added: 0, already: 0, signInOnly: 0, doNotSend: 0, notAddress: 0, failed: 1 })
     expect(removed).toEqual([id])
     expect(service.users.has(email)).toBe(false)
     expect(await rowFor(email)).toBeNull()

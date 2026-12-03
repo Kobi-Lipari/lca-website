@@ -82,6 +82,32 @@ describe('an account with no name yet, with the switch on', () => {
   })
 })
 
+describe('a parent entering only a child, in one checkout', () => {
+  /** A child of the parent given, with a name of its own. */
+  async function childOf(parent: string) {
+    const kid = await seedMember({ fullName: 'Player Kid' })
+    await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id = ?').bind(parent, kid).run()
+    return kid
+  }
+
+  it('is allowed for a parent who has a name', async () => {
+    const tournamentId = await seedTournament()
+    const parent = await seedMember({ fullName: 'Player Parent' })
+    const kid = await childOf(parent)
+    const res = await invoke(batchPost, { method: 'POST', as: parent, body: { tournamentId, entries: [{ memberId: kid, section: 'U1200' }] } })
+    expect(res.status).toBe(201)
+    expect((await entries(tournamentId, kid)).results).toHaveLength(1)
+  })
+
+  it('is refused for a parent with no name yet, who would pay under the placeholder, and no entry is written', async () => {
+    const tournamentId = await seedTournament()
+    const parent = await pastMember()
+    const kid = await childOf(parent)
+    await expectRefused(await invoke(batchPost, { method: 'POST', as: parent, body: { tournamentId, entries: [{ memberId: kid, section: 'U1200' }] } }))
+    expect((await entries(tournamentId, kid)).results).toHaveLength(0)
+  })
+})
+
 describe('the rule is the route guard\'s, and narrow', () => {
   it('leaves a person with a real name alone', async () => {
     const tournamentId = await seedTournament()

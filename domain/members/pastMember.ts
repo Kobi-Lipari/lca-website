@@ -17,6 +17,13 @@ export function needsProfile(member: { full_name: string } | null | undefined): 
   return member != null && member.full_name === PAST_MEMBER_NAME
 }
 
+/**
+ * What the server answers, with 403 and `finishProfile: true`, to an entry or a notice asked for by an account that
+ * still carries the placeholder name. Read by the pages too, which know the refusal by its 403 and these words, since
+ * the shared request helper keeps only an answer's words.
+ */
+export const FINISH_PROFILE_FIRST = 'Finish your profile first: add your name, then try again.'
+
 /** The most addresses one request of "Add past members" takes; the page sends a longer list in turn, this many at a time. */
 export const PAST_MEMBERS_PER_REQUEST = 25
 

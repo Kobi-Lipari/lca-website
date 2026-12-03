@@ -10,12 +10,22 @@
 // those refuse while the profile is unfinished, by the same rule as
 // src/components/auth/profileStep.ts: MEMBER_IMPORT_ON set, the placeholder
 // name, role member and no guardian.
-import { needsProfile } from '../../domain/members/pastMember'
+//
+// The pages send such a person to the step before the request is made
+// (src/components/auth/useFinishProfileFirst.ts), so the server and the
+// pages differ in two cases only: while the page has not yet read the
+// member, and while an admin is logged in as such a member, when the route
+// guard never sends anyone to the step. Refusing here is right in both: the
+// server reads the account the request is made for, and the placeholder
+// would reach the lists whoever pressed the button. When the refusal comes
+// back, the page sends the person to the step, or, while an admin is logged
+// in as them, shows these words.
+import { FINISH_PROFILE_FIRST, needsProfile } from '../../domain/members/pastMember'
 import { MEMBER_IMPORT_ON } from './admin/switches'
 import { jsonResponse } from './response'
 
-/** What a refused request is told. The page reads `finishProfile` and sends the person to the step. */
-export const FINISH_PROFILE_FIRST = 'Finish your profile first: add your name, then try again.'
+/** What a refused request is told, kept in domain/members/pastMember.ts so the pages know the refusal by it. */
+export { FINISH_PROFILE_FIRST }
 
 /** True when this member must finish their profile before entering an event or asking for a reminder. */
 export function mustFinishProfile(member: { full_name: string; role: string; guardian_id?: string | null }): boolean {

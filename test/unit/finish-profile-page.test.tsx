@@ -141,6 +141,17 @@ describe('arriving', () => {
     expect((screen.getByRole('textbox', { name: 'US Chess ID' }) as HTMLInputElement).placeholder).toBe('Enter your 8-digit US Chess ID…')
   })
 
+  it('says which search is chosen, By ID or By name, by aria-pressed and an underline, not by colour alone', () => {
+    draw()
+    const tab = (name: string) => screen.getByRole('button', { name })
+    expect([tab('By ID').getAttribute('aria-pressed'), tab('By name').getAttribute('aria-pressed')]).toEqual(['false', 'true'])
+    expect(tab('By name').className).toContain('underline')
+    expect(tab('By ID').className).not.toContain('underline')
+    fireEvent.click(tab('By ID'))
+    expect([tab('By ID').getAttribute('aria-pressed'), tab('By name').getAttribute('aria-pressed')]).toEqual(['true', 'false'])
+    expect(tab('By ID').className).toContain('underline')
+  })
+
   it('writes US Chess, with no dash, in the search\'s answers too: matches, none found, and a service that is down', async () => {
     draw()
     fireEvent.change(screen.getByRole('textbox', { name: 'Last name' }), { target: { value: 'One' } })

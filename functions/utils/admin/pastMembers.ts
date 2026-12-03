@@ -271,10 +271,17 @@ async function addOne(env: Env, address: string, counts: PastMemberCounts): Prom
       return true
     }
     // Another run wrote this address's row with this very user between this run's read and its write: the account is
-    // whole, and its sign-in must stay.
-    if (await rowHolds(env.DB, made.id, address)) {
+    // whole, and its sign-in must stay. When the row cannot be read, the insert may have been written with its answer
+    // lost, so the sign-in user is kept and the request stops: a rerun finds the row, or finds the sign-in user and
+    // gives it its row. Only a row read cleanly as not there removes the sign-in user.
+    const holds = await rowHolds(env.DB, made.id, address)
+    if (holds === 'yes') {
       counts.already += 1
       return true
+    }
+    if (holds === 'unknown') {
+      counts.failed += 1
+      return false
     }
     await removeSignIn(env, made.id)
     counts.failed += 1
@@ -306,16 +313,16 @@ async function addOne(env: Env, address: string, counts: PastMemberCounts): Prom
 }
 
 /**
- * True when the member row with this id holds this address, spelled as the newsletter spells a member's. A read that
- * fails counts as no row, so the sign-in user just made is removed and none is left without a row.
+ * Whether the member row with this id holds this address, spelled as the newsletter spells a member's: 'yes', 'no',
+ * or 'unknown' when the read fails, which is never taken for either.
  */
-async function rowHolds(db: D1Database, id: string, address: string): Promise<boolean> {
+async function rowHolds(db: D1Database, id: string, address: string): Promise<'yes' | 'no' | 'unknown'> {
   try {
     const row = await db.prepare(`SELECT m.id FROM members m WHERE m.id = ? AND ${MEMBER_ADDRESS} = ?`).bind(id, address).first<Pick<MemberRow, 'id'>>()
-    return row !== null
+    return row !== null ? 'yes' : 'no'
   } catch (err) {
     console.warn(`Add past members: a member row could not be read (${codeOf(err)})`)
-    return false
+    return 'unknown'
   }
 }
 

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Loader2, AlertCircle, Search, CheckCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { FEATURES } from '@/lib/features'
 
 export interface UscfPlayerResult {
   uscfId: string
@@ -291,11 +292,14 @@ export default function UscfSearchInput({
           <button
             type="button"
             onClick={() => { setMode('id'); reset() }}
+            aria-pressed={mode === 'id'}
             className={cn(
               'px-2 py-1 rounded transition-colors',
               mode === 'id'
                 ? 'bg-brand-navy text-white'
                 : 'text-muted-foreground hover:text-foreground',
+              // With memberImport on, the choice made is underlined too, so it shows by more than colour.
+              FEATURES.memberImport && mode === 'id' && 'underline underline-offset-4',
             )}
           >
             By ID
@@ -303,11 +307,14 @@ export default function UscfSearchInput({
           <button
             type="button"
             onClick={() => { setMode('name'); reset() }}
+            aria-pressed={mode === 'name'}
             className={cn(
               'px-2 py-1 rounded transition-colors',
               mode === 'name'
                 ? 'bg-brand-navy text-white'
                 : 'text-muted-foreground hover:text-foreground',
+              // With memberImport on, the choice made is underlined too, so it shows by more than colour.
+              FEATURES.memberImport && mode === 'name' && 'underline underline-offset-4',
             )}
           >
             By name

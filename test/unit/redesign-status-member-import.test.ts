@@ -127,7 +127,7 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
       ['src/pages/ForgotPasswordPage.tsx', 'Too many requests just now. Try again later.'],
       ['src/pages/ForgotPasswordPage.tsx', 'Enter your email. A link to set or reset your password is sent to it.'],
       ['src/areas/admin/components/PastMembersImport.tsx', 'Stopping after this request.'],
-      ['functions/utils/finishProfile.ts', 'Finish your profile first: add your name, then try again.'],
+      ['domain/members/pastMember.ts', 'Finish your profile first: add your name, then try again.'],
       ['functions/api/me.ts', "'Enter your name.'"],
       ['src/areas/admin/components/MembersTable.tsx', "'No name yet'"],
       ['src/areas/admin/components/MembersTable.tsx', 'with no name yet'],
@@ -139,6 +139,13 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     expect(read('src/pages/ForgotPasswordPage.tsx')).not.toContain('Try again in an hour')
     expect(bullet('Events.')).toContain('"Finish your profile first: add your name, then try again."')
     expect(bullet('The tool.')).toContain('"Stopped after 125 of 760"')
+  })
+
+  it('says the rate-limit words were agreed after the review, and a row read that fails keeps the sign-in user', () => {
+    expect(bullet('Sign-in.')).toContain('was agreed after the review')
+    expect(bullet('The server.')).toContain('only a clean no removes the sign-in user')
+    expect(read('functions/utils/admin/pastMembers.ts')).toContain("Promise<'yes' | 'no' | 'unknown'>")
+    expect(block).toContain('its mends followed on Wednesday, December 2, 2026, about 10:05 PM CST')
   })
 
   it('names the three handlers that refuse an account with no name yet, and each reads the one rule', () => {

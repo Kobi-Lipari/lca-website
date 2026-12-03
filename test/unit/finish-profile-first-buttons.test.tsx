@@ -5,8 +5,13 @@
 // press Register or Notify me there (decision 103). With memberImport on,
 // those buttons send such a person to "Finish your profile" first, with the
 // event's page as the one to come back to, and nothing is sent. Taking a
-// notice off is left alone. With the switch off, or with a real name, the
-// buttons do what they did. Every person and event here is made up.
+// notice off is left alone. The server refuses such a person too; when its
+// refusal comes back (a notice asked for while the member is still being
+// read, or anything an admin logged in as the person presses), the page sends
+// them to the step, or, for the admin, shows the refusal's words. Register
+// and the family checkout cannot be pressed before the member is read. With the switch off, or with a real name, the buttons do
+// what they did. The events list and the family checkout are drawn as their
+// pages draw them. Every person and event here is made up.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -32,14 +37,19 @@ const api = vi.hoisted(() => ({
   optInTournamentReminder: vi.fn(async () => ({ ok: true })),
   optOutTournamentReminder: vi.fn(async () => ({ ok: true })),
   createRegistration: vi.fn(),
+  createBatchRegistration: vi.fn(),
 }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 
 const { AuthContext } = await import('@/contexts/auth-context')
 const { TournamentDetailPage } = await import('@/pages/TournamentDetailPage')
-const { RegistrationReminderButton } = await import('@/areas/registration/components/RegistrationReminderButton')
-const { useFinishProfileFirst } = await import('@/components/auth/useFinishProfileFirst')
+const { TournamentsPage } = await import('@/pages/TournamentsPage')
+const { ApiError } = await import('@/lib/http')
+const { FINISH_PROFILE_FIRST } = await import('@domain/members/pastMember')
+
+/** The server's refusal of an account with no name yet, as the shared request helper throws it. */
+const refusal = () => new ApiError(FINISH_PROFILE_FIRST, 403)
 
 const person = (fullName: string): ApiMember => ({
   id: 'fx-m-finish', email: 'player-one@example.org', full_name: fullName, uscf_id: null, uscf_rating: null, uscf_rating_updated_at: null,
@@ -48,8 +58,12 @@ const person = (fullName: string): ApiMember => ({
 const PAST = person(PAST_MEMBER_NAME)
 const NAMED = person('Player One')
 
-function withAuth(who: ApiMember, ui: ReactNode) {
-  const value = { user: { id: who.id }, member: who, memberLoading: false, impersonating: null, session: null, role: 'member', loading: false } as unknown as AuthContextValue
+/** Signed in as `who`; `loading` while the member is still being read (none in hand), `asAdmin` while an admin is logged in as them. */
+function withAuth(who: ApiMember, ui: ReactNode, opts: { loading?: boolean; asAdmin?: boolean } = {}) {
+  const value = {
+    user: { id: who.id }, member: opts.loading ? null : who, memberLoading: !!opts.loading,
+    impersonating: opts.asAdmin ? { id: who.id, full_name: who.full_name } : null, session: null, role: 'member', loading: false,
+  } as unknown as AuthContextValue
   return <AuthContext.Provider value={value}>{ui}</AuthContext.Provider>
 }
 
@@ -73,7 +87,7 @@ function tournament(over: Partial<ApiTournamentDetail> = {}): ApiTournamentDetai
   } as unknown as ApiTournamentDetail
 }
 
-function showEvent(who: ApiMember, t: ApiTournamentDetail) {
+function showEvent(who: ApiMember, t: ApiTournamentDetail, opts: { loading?: boolean; asAdmin?: boolean } = {}) {
   api.getTournament.mockResolvedValue({ tournament: t, roster: [], pairings: [], myRegistration: null })
   render(withAuth(who, (
     <MemoryRouter initialEntries={['/tournaments/fx-t-finish?from=list']}>
@@ -82,15 +96,22 @@ function showEvent(who: ApiMember, t: ApiTournamentDetail) {
         <Route path="*" element={<Where />} />
       </Routes>
     </MemoryRouter>
-  )))
+  ), opts))
 }
 
 beforeEach(() => {
   flags.memberImport = true
   for (const fn of Object.values(api)) fn.mockClear()
   api.getTournamentReminderStatus.mockReset().mockResolvedValue({ opted_in: false })
+  api.getMyChildren.mockReset().mockResolvedValue([])
+  api.createRegistration.mockReset()
+  api.createBatchRegistration.mockReset()
+  api.optInTournamentReminder.mockReset().mockResolvedValue({ ok: true })
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('Register on an event\'s page', () => {
   it('sends an account with no name yet to Finish your profile, back to this event, and sends nothing', async () => {
@@ -113,6 +134,15 @@ describe('Register on an event\'s page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Register now' }))
     expect(await screen.findByRole('button', { name: 'Confirm' })).toBeTruthy()
   })
+
+  it('shows the refusal\'s words, and sends nobody anywhere, while an admin is logged in as the person', async () => {
+    api.createRegistration.mockRejectedValue(refusal())
+    showEvent(PAST, tournament(), { asAdmin: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Register now' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }))
+    expect((await screen.findAllByText(FINISH_PROFILE_FIRST)).length).toBeGreaterThan(0)
+    expect(screen.queryByTestId('where')).toBeNull()
+  })
 })
 
 describe('Notify me on an event\'s page', () => {
@@ -121,6 +151,21 @@ describe('Notify me on an event\'s page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Notify me when it opens' }))
     await waitFor(() => expect(where()).toBe('/finish-profile from /tournaments/fx-t-finish?from=list'))
     expect(api.optInTournamentReminder).not.toHaveBeenCalled()
+  })
+
+  it('sends the person to the step when the server refuses the notice', async () => {
+    api.optInTournamentReminder.mockRejectedValue(refusal())
+    showEvent(PAST, tournament({ registration_status: 'draft' } as Partial<ApiTournamentDetail>), { loading: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Notify me when it opens' }))
+    await waitFor(() => expect(where()).toBe('/finish-profile from /tournaments/fx-t-finish?from=list'))
+  })
+
+  it('says the refusal in an alert, rather than dropping it, while an admin is logged in as the person', async () => {
+    api.optInTournamentReminder.mockRejectedValue(refusal())
+    showEvent(PAST, tournament({ registration_status: 'draft' } as Partial<ApiTournamentDetail>), { asAdmin: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Notify me when it opens' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(FINISH_PROFILE_FIRST)
+    expect(screen.queryByTestId('where')).toBeNull()
   })
 
   it('still lets such an account take a notice off', async () => {
@@ -133,49 +178,85 @@ describe('Notify me on an event\'s page', () => {
   })
 })
 
-describe('Notify me in the events list', () => {
-  /** The list's button with the check its pane hands down, as src/pages/TournamentsPage.tsx draws it. */
-  function Pane() {
-    const finishProfileFirst = useFinishProfileFirst()
-    return <RegistrationReminderButton tournamentId="fx-t-finish" finishProfileFirst={finishProfileFirst} />
-  }
+describe('Notify me in the events list, on the real page', () => {
+  /** One LCA event whose registration is not open yet, as the events feed answers it. */
+  const FEED = [{
+    id: 'fx-t-finish', name: 'Sample Winter Open', start_date: '2027-01-16', end_date: null, organizer: null, city: 'Baton Rouge', state: 'LA',
+    venue: null, rating_system: null, eligibility: null, contact: null, link: null, is_lca: 1, source: 'lca', registration_status: 'draft',
+    status: 'upcoming', club_id: null, sections: [],
+  }]
 
-  function showList(who: ApiMember) {
+  async function showList(who: ApiMember, opts: { asAdmin?: boolean } = {}) {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ tournaments: FEED }), { headers: { 'Content-Type': 'application/json' } })))
     render(withAuth(who, (
       <MemoryRouter initialEntries={['/tournaments']}>
         <Routes>
-          <Route path="/tournaments" element={<Pane />} />
+          <Route path="/tournaments" element={<TournamentsPage />} />
           <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
-    )))
+    ), opts))
+    const button = (await screen.findByRole('button', { name: 'Notify me when it opens' }, { timeout: 3000 })) as HTMLButtonElement
+    await waitFor(() => expect(button.disabled).toBe(false))
+    return button
   }
 
-  it('sends an account with no name yet to Finish your profile, back to the list', async () => {
-    showList(PAST)
-    const button = (await screen.findByRole('button', { name: 'Notify me when it opens' })) as HTMLButtonElement
-    await waitFor(() => expect(button.disabled).toBe(false))
-    fireEvent.click(button)
+  it('sends an account with no name yet to Finish your profile, back to the list, and asks for no notice', async () => {
+    fireEvent.click(await showList(PAST))
     await waitFor(() => expect(where()).toBe('/finish-profile from /tournaments'))
     expect(api.optInTournamentReminder).not.toHaveBeenCalled()
   })
 
   it('asks for the notice as before for a person with a name, and with the switch off', async () => {
-    /** The button once the status is read and it is turned on. */
-    const ready = async () => {
-      const button = (await screen.findByRole('button', { name: 'Notify me when it opens' })) as HTMLButtonElement
-      await waitFor(() => expect(button.disabled).toBe(false))
-      return button
-    }
-    showList(NAMED)
-    const named = await ready()
+    const named = await showList(NAMED)
     await act(async () => fireEvent.click(named))
     expect(api.optInTournamentReminder).toHaveBeenCalledTimes(1)
     cleanup()
     flags.memberImport = false
-    showList(PAST)
-    const off = await ready()
+    const off = await showList(PAST)
     await act(async () => fireEvent.click(off))
     expect(api.optInTournamentReminder).toHaveBeenCalledTimes(2)
+  })
+
+  it('says the server\'s refusal in an alert while an admin is logged in as the person', async () => {
+    api.optInTournamentReminder.mockRejectedValue(refusal())
+    const asAdmin = await showList(PAST, { asAdmin: true })
+    await act(async () => fireEvent.click(asAdmin))
+    expect((await screen.findByRole('alert')).textContent).toBe(FINISH_PROFILE_FIRST)
+    expect(screen.queryByTestId('where')).toBeNull()
+  })
+})
+
+describe('the family checkout on an event\'s page', () => {
+  const CHILD = {
+    id: 'fx-k-finish', full_name: 'Player Kid', uscf_id: null, uscf_rating: null, membership_status: 'active', membership_expiry: null,
+    membership_type: 'family', created_at: '2026-01-01', registration: null,
+  }
+
+  async function pickChildAndRegister(who: ApiMember, opts: { asAdmin?: boolean } = {}) {
+    api.getMyChildren.mockResolvedValue([CHILD])
+    showEvent(who, tournament(), opts)
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Player Kid' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Register 1' }))
+  }
+
+  it('sends a parent with no name yet to Finish your profile, back to this event, and sends nothing', async () => {
+    await pickChildAndRegister(PAST)
+    await waitFor(() => expect(where()).toBe('/finish-profile from /tournaments/fx-t-finish?from=list'))
+    expect(api.createBatchRegistration).not.toHaveBeenCalled()
+  })
+
+  it('sends the entry as before for a parent with a name', async () => {
+    api.createBatchRegistration.mockResolvedValue({ registrations: [], total: 0, paymentUrl: null, message: 'Player Kid is registered.' })
+    await pickChildAndRegister(NAMED)
+    await waitFor(() => expect(api.createBatchRegistration).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('Player Kid is registered.')).toBeTruthy()
+  })
+
+  it('shows the server\'s refusal in its words while an admin is logged in as the parent', async () => {
+    api.createBatchRegistration.mockRejectedValue(refusal())
+    await pickChildAndRegister(PAST, { asAdmin: true })
+    expect((await screen.findAllByText(FINISH_PROFILE_FIRST)).length).toBeGreaterThan(0)
+    expect(screen.queryByTestId('where')).toBeNull()
   })
 })

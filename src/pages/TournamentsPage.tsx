@@ -115,7 +115,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 // ── LCA Detail pane ───────────────────────────────────────────────────────────
 
 function LCADetailPane({ t }: { t: UnifiedTournament }) {
-  const finishProfileFirst = useFinishProfileFirst()
+  const finishProfile = useFinishProfileFirst()
   const color = t.club_color || LCA_GOLD
   const regOpen = t.registration_status === 'open'
   const isPast = t.status === 'completed'
@@ -190,7 +190,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
             {isPast ? 'View results' : 'Full details'}
           </Link>
         </Button>
-        {!regOpen && !isPast && <RegistrationReminderButton tournamentId={t.id} finishProfileFirst={finishProfileFirst} />}
+        {!regOpen && !isPast && <RegistrationReminderButton tournamentId={t.id} finishProfile={finishProfile} />}
       </div>
     </div>
   )
