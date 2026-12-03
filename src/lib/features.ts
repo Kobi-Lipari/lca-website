@@ -266,6 +266,17 @@ const SWITCHES = {
 
   /** "Add people" on the newsletter page takes up to 1,000 typed or pasted addresses for one send, where it took 200 (decisions 85 and 86); the server takes 1,000 either way. On since it was added, for the first newsletter's send on Wednesday, December 2, 2026; Group email keeps 200. */
   mailExtrasThousand: true,
+
+  /**
+   * A parent switches to a child's page (decision 104): the "Switch to"
+   * control on the dashboard and on the child's page, the child's page at
+   * /family/:childId, the banner that says whose page it is, the event
+   * page's family panel opening with that child chosen, and "Add a child" on
+   * the dashboard for any adult account. Off until it is turned on with
+   * FAMILY_VIEW_ON in functions/utils/familyView.ts, in the same change;
+   * test/unit/family-view-switch.test.ts holds the two equal.
+   */
+  familyView: false,
 } as const
 
 /** The name of one switch. */

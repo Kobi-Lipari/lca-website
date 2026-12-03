@@ -30,6 +30,8 @@
     "/api/workspace/region"
   ],
   "exports": {
+    "ApiChildPage": "households",
+    "ApiChildPageEntry": "households",
     "ApiClubDirectoryItem": "clubs",
     "ApiClubListing": "clubs",
     "ApiClubPlace": "clubs",
@@ -58,6 +60,7 @@
     "countOverdueSuggestions": "clubs",
     "decideRepRequest": "clubs",
     "findClubPeopleCandidates": "clubs",
+    "getChildPage": "households",
     "getClubLink": "clubs",
     "getClubPage": "clubs",
     "getClubReply": "clubs",

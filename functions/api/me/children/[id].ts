@@ -1,11 +1,24 @@
-// functions/api/me/children/[id].ts: edit or remove one of your children.
+// functions/api/me/children/[id].ts: read, edit or remove one of your children.
+//
+// GET (decision 104) is the one read a child's page makes: the child's
+// details and the child's own entries, for the parent alone. It answers 404
+// while FAMILY_VIEW_ON is unset, before it reads anything, signed in or not.
+// With it set, one rule, `id = ? AND guardian_id = <caller>`, gives the one
+// 404 to every other case: another parent's child, an unknown id, an adult
+// member's id, the caller's own id, a child caller and a guest. Nothing here
+// learns who is being viewed from a header, a cookie or stored state: the
+// address names the child, and the caller is the signed-in member. Every
+// answer of the GET carries Cache-Control: no-store. Its contract is
+// childPageResponseSchema in domain/contracts/me.ts.
 import type { Env } from '../../../types'
+import type { ChildPageEntry, ChildPageResponse } from '../../../../domain/contracts/me'
 import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { listChildren } from '../../../utils/family'
 import { validateFullName } from '../../../utils/admin/members'
 import { isValidUscfId, refreshUscfSoon } from '../../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
+import { FAMILY_VIEW_ON } from '../../../utils/familyView'
 
 /** The one log line for the club references of migration 0066 a child profile's delete could not clear; it names no one. */
 export const CHILD_CLUB_REFERENCES_UNCLEARED_LOG = 'child profile delete: the club tables of migration 0066 could not be read; the delete goes on without them'
@@ -22,6 +35,59 @@ async function ownChild(db: D1Database, childId: string, guardianId: string) {
     .prepare('SELECT id, full_name, uscf_id FROM members WHERE id = ? AND guardian_id = ?')
     .bind(childId, guardianId)
     .first<{ id: string; full_name: string; uscf_id: string | null }>()
+}
+
+/** The answer as it is, with no-store set on it. */
+function noStore(response: Response): Response {
+  response.headers.set('Cache-Control', 'no-store')
+  return response
+}
+
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  // Read here, at each call: off is 404 for everyone, with no read at all.
+  if (!FAMILY_VIEW_ON) return noStore(errorResponse('Not found', 404))
+
+  const authed = await requireAuthedMember(context.request, context.env)
+  if (isResponse(authed)) return noStore(authed)
+
+  const childId = context.params.id as string
+  const child = await context.env.DB.prepare(
+    `SELECT id, full_name, uscf_id, uscf_rating, uscf_expiration,
+            membership_status, membership_expiry, membership_type
+       FROM members
+      WHERE id = ? AND guardian_id = ?`,
+  )
+    .bind(childId, authed.member.id)
+    .first<ChildPageResponse['child']>()
+  if (!child) return noStore(errorResponse('Not found', 404))
+
+  // Named columns only: no email, no guardian, nobody else's entry.
+  const { results } = await context.env.DB.prepare(
+    `SELECT r.id, r.tournament_id, r.section, r.payment_status, r.withdrawn_at, r.waitlisted_at, r.registered_at,
+            t.name AS tournament_name, t.date AS tournament_date, t.location AS tournament_location,
+            t.status AS tournament_status
+       FROM registrations r
+       JOIN tournaments t ON t.id = r.tournament_id
+      WHERE r.member_id = ?
+      ORDER BY t.date DESC, r.registered_at DESC`,
+  )
+    .bind(child.id)
+    .all<ChildPageEntry>()
+
+  const answer: ChildPageResponse = {
+    child: {
+      id: child.id,
+      full_name: child.full_name,
+      uscf_id: child.uscf_id,
+      uscf_rating: child.uscf_rating,
+      uscf_expiration: child.uscf_expiration,
+      membership_status: child.membership_status,
+      membership_expiry: child.membership_expiry,
+      membership_type: child.membership_type,
+    },
+    registrations: results ?? [],
+  }
+  return jsonResponse(answer, 200, { 'Cache-Control': 'no-store' })
 }
 
 export const onRequestPatch: PagesFunction<Env> = async (context) => {

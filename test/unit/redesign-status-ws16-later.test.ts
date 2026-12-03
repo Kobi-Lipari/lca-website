@@ -131,7 +131,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
     expect(read(FEATURES)).toContain('mailLater')
     const the = bullet('The switch.')
     for (const piece of ['`mailLater` in `src/lib/features.ts`', '`MAIL_LATER_ON` in `functions/utils/mail/switches.ts`', 'both true', 'the count of 49 switches']) expect(the, piece).toContain(piece)
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 51 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 52 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the family view
     expect(read('test/a11y/builds.spec.ts')).toContain("'mailLater'")
   })
 
