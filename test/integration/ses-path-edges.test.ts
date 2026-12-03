@@ -180,7 +180,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     await noLongerReceives(gone)
     const calls = watchMail()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: gone, ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: `Failed to send test email: ${REFUSAL_WORDS.do_not_send}` })
     expect(calls).toEqual([])
     expect(emailOutbox).toEqual([])
@@ -208,7 +208,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     const calls = watchMail()
     for (const missing of [{ SES_ACCESS_KEY_ID: '' }, { SES_SECRET_ACCESS_KEY: '' }]) {
       const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' }, env: missing })
-      expect(res.status).toBe(502)
+      expect(res.status).toBe(424)
       expect(await res.json()).toEqual({ error: `Failed to send test email: ${SES_KEY_MISSING}` })
     }
     expect(calls).toEqual([])
@@ -223,14 +223,14 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     ['a 503', { status: 503 }, /^Failed to send test email: Amazon SES 503 ServiceUnavailable: /],
     ['a 403', { status: 403 }, /^Failed to send test email: Amazon SES 403 AccessDeniedException: /],
     ['a 404', { status: 404 }, /^Failed to send test email: Amazon SES 404 NotFoundException: /],
-  ])('%s makes one request to Amazon and none to Resend, and answers 502 in Amazon\'s words: a test is never tried again', async (_, answer, words) => {
+  ])('%s makes one request to Amazon and none to Resend, and answers 424 in Amazon\'s words: a test is never tried again', async (_, answer, words) => {
     flags.sender = 'resend'
     const admin = await seedAdmin()
     emailBehavior.succeed = false
     emailBehavior.status = answer.status
     const calls = watchMail()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect((await res.json<{ error: string }>()).error).toMatch(words)
     expect(calls.map((c) => c.via)).toEqual(['ses'])
     expect(emailOutbox).toEqual([])
@@ -242,7 +242,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     emailBehavior.noAnswer = 1
     const calls = watchMail()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(calls.map((c) => c.via)).toEqual(['ses'])
     expect(emailOutbox).toEqual([])
   })
@@ -269,7 +269,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     flags.sender = 'resend'
     const admin = await seedAdmin()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     const answer = await res.json<{ error: string }>()
     expect(answer).toEqual({ error: `Failed to send test email: ${words}` })
 
@@ -323,7 +323,7 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     const admin = await seedAdmin()
     const tester = address('tester')
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: tester, ...SAMPLE, service: 'ses' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     const answer = await res.json<{ error: string }>()
     expect(answer).toEqual({ error: `Failed to send test email: ${words}` })
 
