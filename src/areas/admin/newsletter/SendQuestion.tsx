@@ -182,6 +182,8 @@ export interface WidenControlsProps {
 /** The tick box and the extra addresses: each change is reported, and a text that is no address is refused beside the box. Drawn in "Who gets it" too (WhoGetsIt.tsx). */
 export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftInBox }: WidenControlsProps) {
   const [refused, setRefused] = useState<string | null>(null)
+  // Said after addresses are added, so a paste that leaves the box empty is never silent.
+  const [added, setAdded] = useState<string | null>(null)
   const ids = useId()
   const hintId = `${ids}-hint`
   const refusedId = `${ids}-refused`
@@ -209,15 +211,23 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
     change({ ...choice, extraEmails: rest })
   }
   const shown = refused ?? (leftInBox ? PRESS_ADD : null)
-  const add = () => {
-    const found = typed.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean)
+  const add = (text: string = typed) => {
+    const found = text.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean)
     if (found.length === 0) return
     const invalid = [...new Set(found)].filter((e) => !EMAIL_RE.test(e))
     const valid = found.filter((e) => EMAIL_RE.test(e))
     // A paste with no address at all is refused as before; else the addresses are added and the rest left out, said.
-    if (valid.length === 0) return setRefused(`Not a valid email address: ${invalid.slice(0, 3).join(', ')}`)
+    const refuse = (words: string) => {
+      // A paste that is refused stays in the box, so it can be seen and mended.
+      if (text !== typed) setTyped(text)
+      setAdded(null)
+      setRefused(words)
+    }
+    if (valid.length === 0) return refuse(`Not a valid email address: ${invalid.slice(0, 3).join(', ')}`)
     const all = [...new Set([...choice.extraEmails, ...valid])]
-    if (all.length > typedLimit()) return setRefused(tooManyTypedWords(typedLimit()))
+    if (all.length > typedLimit()) return refuse(tooManyTypedWords(typedLimit()))
+    const more = all.length - choice.extraEmails.length
+    setAdded(more === 1 ? 'Added 1 address.' : `Added ${more.toLocaleString('en-US')} addresses.`)
     setRefused(invalid.length > 0 ? leftOutWords(invalid) : null)
     setTyped('')
     change({ ...choice, extraEmails: all })
@@ -259,6 +269,14 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
           onChange={(event) => {
             setTyped(event.target.value)
             if (refused) setRefused(null)
+            if (added) setAdded(null)
+          }}
+          onPaste={(event) => {
+            // A pasted list is added at once: on a phone a long paste can leave the box looking empty.
+            const pasted = event.clipboardData?.getData('text') ?? ''
+            if (pasted.trim() === '') return
+            event.preventDefault()
+            add(typed.trim() === '' ? pasted : `${typed}\n${pasted}`)
           }}
           className={`mt-2 ${field} [overflow-wrap:anywhere]`}
         />
@@ -269,13 +287,25 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
         )}
         <button
           type="button"
-          onClick={add}
+          onClick={() => add()}
           className="mt-2 inline-flex min-h-12 md:min-h-11 items-center rounded-lg border border-muted-foreground bg-background px-4 text-[15px] font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
         >
           Add
         </button>
+        {added && (
+          <p role="status" className="mt-1 text-[15px] font-semibold text-ink">
+            {added}
+          </p>
+        )}
         {choice.extraEmails.length > 0 && (
-          <ul ref={chips} className="mt-2 flex flex-wrap gap-2" aria-label="Extra addresses added">
+          <p className="mt-3 text-[15px] text-ink">
+            {choice.extraEmails.length === 1 ? '1 extra address' : `${choice.extraEmails.length.toLocaleString('en-US')} extra addresses`}
+          </p>
+        )}
+        {choice.extraEmails.length > 0 && (
+          // A long list scrolls in its own box, so the page keeps its size; the box takes the focus for the keyboard.
+          <div tabIndex={0} role="region" aria-label="Extra addresses added, scrolls" className="mt-1 max-h-60 overflow-y-auto rounded-lg border border-border p-2 outline-none focus-visible:ring-3 focus-visible:ring-focus">
+          <ul ref={chips} className="flex flex-wrap gap-2" aria-label="Extra addresses added">
             {choice.extraEmails.map((email) => (
               <li key={email} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted pl-3 text-[15px] text-ink">
                 <span className="min-w-0 [overflow-wrap:anywhere]">{email}</span>
@@ -291,6 +321,7 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
               </li>
             ))}
           </ul>
+          </div>
         )}
       </div>}
       {widen.error && (
