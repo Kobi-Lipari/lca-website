@@ -289,10 +289,10 @@ describe('REDESIGN_STATUS.md, WS09 step 20: the parts against the files', () => 
     expect(read('test/unit/api-split-modules.test.ts')).toContain('\'/api/admin/tournaments/*/approval\', \'/api/clubs/*/page\', \'/api/clubs/confirm/*\',')
     // Checkpoint W (decision 12) took the author line off the page, so routing.ts's readers no longer hold authorLine.ts.
     expect(read('test/unit/club-routing-server-only.test.ts')).toContain('expect(all).not.toContain(\'functions/utils/clubs/authorLine.ts\')')
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 93') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(41)
-    expect(PENDING_CONTRACTS).toHaveLength(104)
+    expect(PENDING_CONTRACTS).toHaveLength(93) // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
   })
 
   it('gives the lint as unchanged and the build\'s figures', () => {

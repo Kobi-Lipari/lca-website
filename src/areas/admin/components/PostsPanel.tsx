@@ -3,6 +3,9 @@
 // Admin panel → Communications → News posts. Write, edit, pin, publish and
 // unpublish LCA announcements. Published posts appear on the News page and
 // get their own page (/news/<slug>) with a proper Facebook link preview.
+// Admin passes viewOnly false for the holder of the Media manager seat while
+// mailTools is on, who writes posts whatever their role; left out, the
+// member's role decides, as before.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ExternalLink, ImagePlus, Pin, Plus, Share2, Trash2 } from 'lucide-react'
 
@@ -54,8 +57,9 @@ function toDraft(p: ApiPost): Draft {
 
 const loadError = (err: unknown) => (err instanceof Error ? err.message : 'Failed to load posts')
 
-export function PostsPanel() {
-  const viewOnly = useViewOnly()
+export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
+  const byRole = useViewOnly()
+  const viewOnly = given ?? byRole
   const [posts, setPosts] = useState<ApiPost[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<ApiPost | null>(null)
