@@ -28,6 +28,8 @@
 // - migration 0076's announce_requests: the requests the member asked for,
 //   began or closed stay with the name emptied, counted with the other
 //   records that name them.
+// The site's clock is held at Thursday, December 3, 2026, so an event's date
+// is still to come or already played on every day the tests run.
 // Every person, address, club and event is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -44,7 +46,17 @@ let signInFails = false
 let underneath: typeof fetch
 let seq = 0
 
+/**
+ * The site's clock, held at noon in Louisiana on Thursday, December 3, 2026, as published-review-edges.test.ts holds
+ * its own: the delete asks which paid entries are in events still to come by the date in Central time, and the events
+ * here are dated against that day. Only Date is held, so SQLite's datetime('now'), which the checkout window reads,
+ * runs on as before.
+ */
+const TODAY = new Date('2026-12-03T18:00:00Z')
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(TODAY)
   resetHarness()
   signIns = []
   signInFails = false
@@ -63,6 +75,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   globalThis.fetch = underneath
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
