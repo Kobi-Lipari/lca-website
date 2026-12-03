@@ -192,7 +192,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change F: the claims, read from the c
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
     expect(sizes[0]).toEqual([153.56, 41.32])
-    expect(sizes[1]).toEqual([156.07, 41.70])
+    expect(sizes[1]).toEqual([156.11, 41.70])
     expect(sizes[1]![0]! - sizes[0]![0]!).toBeLessThan(3)
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
     expect(size).toContain('decision 102')
