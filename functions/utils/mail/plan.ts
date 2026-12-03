@@ -96,3 +96,28 @@ export function sizes(): CampaignSizes {
   if (WORKERS_PLAN === 'paid') return { requestBatch: 40, requestDeadlineMs: 20_000, sweepBatch: 300, sweepCampaigns: 20 }
   return { requestBatch: 10, requestDeadlineMs: null, sweepBatch: 20, sweepCampaigns: 1 }
 }
+
+/** The pause between two sends of one loop: about two and a half a second, well inside the mail service's rate. */
+export const SEND_INTERVAL_MS = 400
+
+/** The pauses before each try again of a refusal for sending too fast (functions/utils/mail/paced.ts): three more tries, each pause twice the last. */
+export const TOO_FAST_WAITS_MS: readonly number[] = [1_000, 2_000, 4_000]
+
+/** How much of a group send one request may do before it leaves the rest to a later run. */
+export interface GroupSendRoom {
+  /** How long the request keeps sending, checked before each send. */
+  deadlineMs: number
+  /** The most calls to the mail service the request makes, tries again included; null for no cap. */
+  maxSends: number | null
+}
+
+/**
+ * The room for the two group sends a person starts from the site, "Email all entrants" and the email to everyone
+ * waiting for an event's registration to open: 20 seconds, the request path's time on Workers Paid in sizes() below,
+ * so a send in waitUntil ends well inside the 30 seconds it lasts after the answer. On the free plan, 40 calls as well,
+ * inside the invocation's 50 outside calls with the sign-in service's two.
+ */
+export function groupSendRoom(): GroupSendRoom {
+  if (WORKERS_PLAN === 'paid') return { deadlineMs: 20_000, maxSends: null }
+  return { deadlineMs: 20_000, maxSends: 40 }
+}

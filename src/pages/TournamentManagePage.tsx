@@ -13,6 +13,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import {
   adminAddWalkIn,
   adminAnnounce,
+  adminLastAnnouncement,
   adminCreatePairings,
   ApiError,
   adminDeleteRoundPairings,
@@ -343,6 +344,8 @@ export function TournamentManagePage() {
   const [announce, setAnnounce] = useState({ subject: '', body: '' })
   const [announceSending, setAnnounceSending] = useState(false)
   const [announceResult, setAnnounceResult] = useState<string | null>(null)
+  // The event's last send to its entrants, read when the Email tab opens, so a send the five-minute run finished shows its counts.
+  const [lastAnnouncement, setLastAnnouncement] = useState<string | null>(null)
 
   // Rating report
   const [report, setReport] = useState<ApiRatingReport | null>(null)
@@ -635,6 +638,23 @@ export function TournamentManagePage() {
       return next
     }, { replace: true })
   }, [loading, tournament]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The Email tab reads the event's last send to its entrants, so its counts show even after the page was left.
+  useEffect(() => {
+    if (activeTab !== 'email' || !id) return
+    let live = true
+    void (async () => {
+      try {
+        const { last } = await adminLastAnnouncement(id)
+        if (live) setLastAnnouncement(last ? `Last email, "${last.subject}": ${last.words}` : null)
+      } catch {
+        // The counts are a convenience: the tab works without them.
+      }
+    })()
+    return () => {
+      live = false
+    }
+  }, [activeTab, id, announceResult])
 
   const snap = snapshot
   const detailsDirty = !!snap && (
@@ -1272,11 +1292,7 @@ export function TournamentManagePage() {
         subject: announce.subject.trim(),
         body: announce.body.trim(),
       })
-      setAnnounceResult(
-        result.failed > 0
-          ? `Sent ${result.sent} of ${result.total} — ${result.failed} failed`
-          : `Sent to all ${result.sent} entrants`,
-      )
+      setAnnounceResult(result.words)
       if (result.failed === 0) setAnnounce({ subject: '', body: '' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send announcement')
@@ -2676,9 +2692,13 @@ export function TournamentManagePage() {
                   onChange={(e) => setAnnounce((p) => ({ ...p, body: e.target.value }))}
                 />
               </div>
-              {announceResult && (
-                <p className="text-sm font-medium text-ok-700">{announceResult}</p>
-              )}
+              <div role="status" aria-live="polite">
+                {announceResult ? (
+                  <p className="text-sm font-medium text-ink">{announceResult}</p>
+                ) : lastAnnouncement ? (
+                  <p className="text-sm text-muted-foreground">{lastAnnouncement}</p>
+                ) : null}
+              </div>
               <Button
                 type="button"
                 className={goldButtonClass}

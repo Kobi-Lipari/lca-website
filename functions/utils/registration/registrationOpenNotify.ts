@@ -13,13 +13,23 @@
 // row before its send with the same mark made conditional, sending only when
 // the claim took. So a notice loop that an admin's reopening starts twice,
 // or that meets the daily run's registration-open phase on the same rows,
-// sends each notice once. The claim is given back only when the send's
-// outcome is 'later', which also ends the loop; the daily run picks the row
-// up the next morning. With the rules off the loop is today's, marked after
-// a send that worked.
+// sends each notice once. With the rules off the loop is today's, marked
+// after a send that worked.
+//
+// Either way the loop is sendPaced in ../mail/paced: a pause between sends,
+// a refusal for sending too fast tried again three times with a growing
+// wait, and one address's failure never stopping the rest. It stops, and
+// leaves the rest, only when the service took nothing and every address
+// after would meet the same, or at groupSendRoom's deadline in ../mail/plan,
+// inside the 30 seconds waitUntil lasts. A claim is given back only for an
+// address left; the daily run's registration-open phase sends what is left
+// the next morning. The counts go back to the caller, which writes them to
+// the activity log in plain words.
 
-import { registrationOpenReminderEmail, sendEmail, sendEmailOutcome, type EmailEnv } from '../email'
+import { registrationOpenReminderEmail, sendEmailResult, type EmailEnv } from '../email'
 import { openLoopGate } from '../mail/gate'
+import { sendPaced, type PacedOptions, type PacedTally } from '../mail/paced'
+import { groupSendRoom } from '../mail/plan'
 import { engineRulesOn } from '../mail/rules'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 
@@ -45,7 +55,8 @@ export async function notifyRegistrationOpen(
   env: NotifyEnv,
   tournamentId: string,
   tournamentName: string,
-): Promise<void> {
+  paced: PacedOptions = {},
+): Promise<PacedTally> {
   const { results } = await env.DB.prepare(
     `SELECT r.id as id, r.email as email, m.full_name as full_name
      FROM tournament_reminders r
@@ -55,7 +66,7 @@ export async function notifyRegistrationOpen(
        AND r.sent_registration_open = 0`
   ).bind(tournamentId).all<ReminderRow>()
 
-  if (!results || results.length === 0) return
+  if (!results || results.length === 0) return { sent: 0, failed: 0, left: 0, skipped: 0, stopped: null }
 
   const t = await env.DB.prepare(
     'SELECT name, date, end_date, location, venue FROM tournaments WHERE id = ?',
@@ -77,44 +88,41 @@ export async function notifyRegistrationOpen(
     to: sub.email,
   })
 
+  const room = groupSendRoom()
+  const options = { deadline: Date.now() + room.deadlineMs, maxSends: room.maxSends, ...paced }
+
   if (engineRulesOn()) {
     const gate = await openLoopGate(env.DB, results.map((sub) => sub.email))
-    for (const sub of results) {
-      try {
-        const claim = await env.DB.prepare(
+    return sendPaced(results, {
+      claim: async (sub) => (await env.DB.prepare(
+        `UPDATE tournament_reminders
+            SET registration_opened_notified_at = datetime('now'), sent_registration_open = 1
+          WHERE id = ? AND sent_registration_open = 0`
+      ).bind(sub.id).run()).meta.changes === 1,
+      send: (sub) => sendEmailResult(env, notice(sub), gate),
+      record: async (sub, verdict) => {
+        // Only a row the service took nothing for is given back; the daily run sends it the next morning.
+        if (verdict !== 'left') return
+        await env.DB.prepare(
           `UPDATE tournament_reminders
-              SET registration_opened_notified_at = datetime('now'), sent_registration_open = 1
-            WHERE id = ? AND sent_registration_open = 0`
+              SET registration_opened_notified_at = NULL, sent_registration_open = 0
+            WHERE id = ?`
         ).bind(sub.id).run()
-        // Another loop, or the daily run, has the row: it sends the notice.
-        if (claim.meta.changes !== 1) continue
-        if (await sendEmailOutcome(env, notice(sub), gate) === 'later') {
-          await env.DB.prepare(
-            `UPDATE tournament_reminders
-                SET registration_opened_notified_at = NULL, sent_registration_open = 0
-              WHERE id = ?`
-          ).bind(sub.id).run()
-          return
-        }
-      } catch (err) {
-        console.error(`registrationOpenNotify: failed to email subscriber ${sub.id}`, err)
-      }
-    }
-    return
+      },
+    }, options)
   }
 
-  for (const sub of results) {
-    try {
-      await sendEmail(env, notice(sub))
+  return sendPaced(results, {
+    send: (sub) => sendEmailResult(env, notice(sub)),
+    record: async (sub, verdict) => {
       // Mark only on success: a failed send is retried by the morning cron.
       // The row itself stays, since the pre-event reminders also use it.
+      if (verdict !== 'sent') return
       await env.DB.prepare(
         `UPDATE tournament_reminders
             SET registration_opened_notified_at = datetime('now'), sent_registration_open = 1
           WHERE id = ?`
       ).bind(sub.id).run()
-    } catch (err) {
-      console.error(`registrationOpenNotify: failed to email subscriber ${sub.id}`, err)
-    }
-  }
+    },
+  }, options)
 }

@@ -31,7 +31,7 @@ import { requestCloseStatement, tellRequesters } from '../mail/announceClose'
 import { letterEvent } from '../mail/eventFacts'
 import { linkKeyCheck, MailLinkKeyMissing } from '../mail/links'
 import { classifyOnce, classifyToday, configFault, type OutcomeKind } from '../mail/outcome'
-import { sizes } from '../mail/plan'
+import { SEND_INTERVAL_MS, sizes } from '../mail/plan'
 import { engineRulesOn } from '../mail/rules'
 import { deliver, GATE_UNREAD_WORDS, type MailHeader, type OutgoingMail, type SendResult } from '../mail/send'
 import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
@@ -202,8 +202,8 @@ const CLAIM_HELD_MS = 10 * 60_000
 /** Transient failures are retried by later sweeps, but not forever. */
 const MAX_ATTEMPTS = 3
 
-/** Pacing between sends — stays comfortably under Resend's rate limit. */
-export const SEND_INTERVAL_MS = 400
+/** Pacing between sends, stays comfortably under the mail service's rate limit; kept in ../mail/plan with the other group sends'. */
+export { SEND_INTERVAL_MS }
 
 type SendOutcome =
   | { ok: true }

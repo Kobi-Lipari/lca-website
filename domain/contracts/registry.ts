@@ -72,6 +72,7 @@ import {
 import {
   emailChoicesRequestSchema,
   emailChoicesResponseSchema,
+  entrantSendLastResponseSchema,
   newsletterRequestSchema,
   newsletterResponseSchema,
   newsletterStopResponseSchema,
@@ -217,6 +218,10 @@ export const contracts = {
   },
   'admin/tournaments/[id]': {
     PATCH: { request: updateTournamentRequestSchema, response: adminTournamentResponseSchema },
+  },
+  // The event's last send to its entrants; the send itself, POST, is still in test/unit/contracts-pending.ts.
+  'admin/tournaments/[id]/announce': {
+    GET: { response: entrantSendLastResponseSchema },
   },
   'admin/tournaments/[id]/approval': {
     POST: { request: tournamentApprovalRequestSchema, response: tournamentApprovalResponseSchema },

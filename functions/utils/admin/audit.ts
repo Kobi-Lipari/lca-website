@@ -27,6 +27,9 @@ export type AdminAction =
   | 'pairing_edit'
   | 'tournament_complete'
   | 'announcement_sent'
+  // The email to everyone waiting for an event's registration to open, sent
+  // when someone opens it: the event and the counts alone, never an address.
+  | 'registration_open_emailed'
   | 'director_assign'
   | 'director_remove'
   | 'payment_change'
