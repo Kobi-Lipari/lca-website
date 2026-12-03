@@ -159,7 +159,7 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     expect(readdirSync(join(ROOT, 'migrations')).some((f) => /member.?import/i.test(f))).toBe(false)
     expect(bullet('Migration.')).toContain('None.')
     expect(bullet('The server.')).toContain('the 123rd handler file since `main` was taken in')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 123 handler files')
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 125 handler files')
     expect(block).toContain('`main` was taken in at `6d11808`')
   })
 

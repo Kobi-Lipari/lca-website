@@ -27,7 +27,7 @@ const FILTERS: { value: string; label: string }[] = [
   // Sending the newsletter later (mailLater): a time given, changed or taken away, and a letter not sent at its time.
   ...(FEATURES.mailLater ? [{ value: 'newsletter_scheduled,newsletter_time_changed,newsletter_unscheduled,newsletter_held', label: 'Scheduled newsletters' }] : []),
   // News posts and site banners (mailTools): each created, published or turned on, and deleted.
-  ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }] : []),
+  ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }, { value: 'mail_address_cleared', label: 'Not delivered' }] : []),
   { value: 'ticket_delete', label: 'Deleted tickets' },
 ]
 
@@ -112,6 +112,7 @@ const ACTION_META: Record<
   banner_create: { label: 'Created a site banner', icon: Megaphone, className: 'bg-info-100 text-info-800' },
   banner_publish: { label: 'Turned on a site banner', icon: Globe, className: 'bg-ok-100 text-ok' },
   banner_delete: { label: 'Deleted a site banner', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
+  mail_address_cleared: { label: 'Cleared a not delivered address', icon: RotateCcw, className: 'bg-info-100 text-info-800' },
 }
 
 function roleLabel(role: unknown): string {
@@ -192,6 +193,8 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     }
     case 'newsletter_held':
       return typeof parsed.reason === 'string' ? parsed.reason : null
+    case 'mail_address_cleared':
+      return parsed.reason === 'bounce' ? 'Had bounced' : parsed.reason === 'admin' ? 'Had been stopped by an LCA admin' : null
     default:
       return entry.action === 'members_import' ? importWords(parsed) : null
   }
