@@ -59,6 +59,7 @@ import { FEES_NEED_PAYOUT_ACCOUNT, feesRaised } from '@domain/events/creation'
 import { tierFees } from '@domain/events/sections'
 import { approvalState, WAITING_FOR_APPROVAL } from '@domain/events/approval'
 import { ApprovalWait, type WaitingEvent } from '@/areas/clubs/components/ApprovalWait'
+import { AnnounceAskPanel } from '@/areas/clubs/components/AnnounceAskPanel'
 import { clubPagesOn, regionEventsOn } from '@/areas/clubs/switches'
 
 const goldButtonClass = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
@@ -1762,6 +1763,9 @@ export function TournamentManagePage() {
                 )}
               </div>
             </div>
+
+            {/* With mailAsk on, "Ask LCA to announce this" (change G of the mail work), under the event's details, where the approval panel above has already said whether LCA approved it. The server decides who sees it; an observer sees its state line only. It is read again when the approval moves, since that decides whether LCA may be asked. */}
+            {id && <AnnounceAskPanel key={waitState} eventId={id} eventName={tournament.name} viewOnly={viewOnly} />}
 
             {/* Danger zone: an LCA admin sees it, and with standingDirectors on so does the creator of an unpublished draft with no entries. The server's DELETE decides who may delete. */}
             {(myRole === 'lca_admin' || creatorMayDelete) && (
