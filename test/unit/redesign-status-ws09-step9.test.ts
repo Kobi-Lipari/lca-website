@@ -389,7 +389,7 @@ describe('REDESIGN_STATUS.md, WS09 step 9: checkpoint T\'s section', () => {
   it('gives the note on the order of the switches, as step 2\'s rule holds it', () => {
     const order = bullet(checkpoint, '- **The order of the switches.**')
     for (const piece of [
-      '`clubEmailHidden` is turned on with `CLUB_EMAIL_HIDDEN` first', '(Q14)', '"Contact this club through LCA"', 'to make', 'Then, or in the same change, `clubKeepers` is turned on with `CLUB_KEEPERS_ON`',
+      '`clubEmailHidden` is turned on with `CLUB_EMAIL_HIDDEN` first', '(Q14)', '"Contact this club through LCA"', 'it is to be made, and looked at, first', 'Then, or in the same change, `clubKeepers` is turned on with `CLUB_KEEPERS_ON`',
       'the 25 clubs\' basics from the check sheet', '`switchOrderProblems`', '`test/unit/club-pages-switch.test.ts`', 'an email typed under "never shown" is never printed',
     ]) expect(order, piece).toContain(piece)
     expect(order.indexOf('`clubEmailHidden`')).toBeLessThan(order.indexOf('`clubKeepers`'))

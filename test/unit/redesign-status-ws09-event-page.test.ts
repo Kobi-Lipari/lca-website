@@ -231,7 +231,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: against the f
     for (const piece of [
       'to the byte but for the six wordings and the Format row\'s two classes', 'the grid\'s class and the box\'s three attributes', `\`${PAGE_TEST}\``, 'by its sha256',
       'while the page is byte for byte as this aside left it', `\`${AS_LEFT_SHA256}\``, 'in four states', 'those cases are skipped rather than failing', 'the print page and the pairings page', 'the two chips differ',
-      'to weigh', 'No switch is added or changed',
+      'still to be weighed', 'No switch is added or changed',
     ]) {
       expect(still, piece).toContain(piece)
     }

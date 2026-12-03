@@ -258,7 +258,7 @@ describe('REDESIGN_STATUS.md, the Phase 0 trim: what it records', () => {
 
   it('keeps the standings in full and puts the standings before an event\'s first result, with Q38, as a follow-up', () => {
     const standings = entries(subsection('Phase 0 follow-ups')).find((l) => l.startsWith('- **The standings before an event\'s first result keep full names (Phase 0).**')) ?? ''
-    for (const piece of ['Q38\'s default', 'brief line 1184', '(D3)', '`computeStandings`', '`src/pages/TournamentPrintPage.tsx`', 'to decide with Q38', 'until it is said, full names are kept']) {
+    for (const piece of ['Q38\'s default', 'brief line 1184', '(D3)', '`computeStandings`', '`src/pages/TournamentPrintPage.tsx`', 'still to be decided with Q38', 'until it is said, full names are kept']) {
       expect(standings, piece).toContain(piece)
     }
     // No decision or deviation of this change has the standings follow the roster.

@@ -290,7 +290,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     expect(part.split('\n')[0]).toContain('thirteen are closed')
     for (const [i, piece] of [
       [0, '"A club\'s listing in your region was updated"'], [1, '"Logo and club color"'], [2, 'one status paragraph'], [3, '`example-chess-club-of-example-city`'],
-      [4, '`motion-reduce:transition-none`'], [5, 'Changed in checkpoint T\'s review:'], [6, 'owed before `CLUB_KEEPERS_ON` is set'], [7, 'to say'],
+      [4, '`motion-reduce:transition-none`'], [5, 'Changed in checkpoint T\'s review:'], [6, 'owed before `CLUB_KEEPERS_ON` is set'], [7, 'still to be said'],
       [8, '`oneLine`'], [9, 'without a second race'], [10, 'WS09 step 23'], [11, '"Baton Rouge, LA"'], [12, 'draws each one afresh'], [13, 'T8 quotes it'],
     ] as const) expect(nits[i], piece).toContain(piece)
     for (const [heading, start, ended, piece] of LEFTOVER_MENDED) {
