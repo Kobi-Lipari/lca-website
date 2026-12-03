@@ -56,7 +56,7 @@ export function RegisterPage() {
     }
 
     if (uscfIdTyped && !uscfPlayer) {
-      setError('Please select a valid USCF record from the search results, or clear the USCF ID field.')
+      setError('Please select a valid US Chess record from the search results, or clear the US Chess ID field.')
       setSubmitting(false)
       return
     }
@@ -178,10 +178,10 @@ export function RegisterPage() {
                       password, or reset it if you don't remember it.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button asChild size="sm" className={goldButtonClass}>
+                      <Button asChild size="sm" className={cn('min-h-11', goldButtonClass)}>
                         <Link to="/login">Log in</Link>
                       </Button>
-                      <Button asChild size="sm" variant="outline">
+                      <Button asChild size="sm" variant="outline" className="min-h-11">
                         <Link to="/forgot-password">Reset password</Link>
                       </Button>
                     </div>

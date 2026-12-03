@@ -150,7 +150,7 @@ function DocumentCard({
             <button
               type="button"
               onClick={() => setExpanded((e) => !e)}
-              className="mt-2 text-sm font-medium text-ink underline underline-offset-2"
+              className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-2"
             >
               {expanded ? 'Show less' : 'Read more'}
             </button>

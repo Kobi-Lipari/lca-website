@@ -16,15 +16,14 @@
 // points at the child's page when that child is the only one missing an ID.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, Users } from 'lucide-react'
+import { Check, CheckCircle2, Users } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { createBatchRegistration, getMyChildren, type ApiChild, type ApiTournamentDetail } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { effectiveRules, eligibilityProblem, needsGrade } from '@/lib/sectionRules'
-import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
-import { confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
+import { confirmedRange, GradeConfirm, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection } from '@/lib/pricing'
 import { useNow } from '@/hooks/useNow'
 import { FEATURES } from '@/lib/features'
@@ -242,10 +241,11 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
                           return (
                             <button key={round} type="button" aria-pressed={on} disabled={blocked}
                               onClick={() => setChoice(p, { byes: on ? c.byes.filter((r) => r !== round) : [...c.byes, round].sort((a, b) => a - b) })}
-                              className={cn('rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                              className={cn('inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-medium',
                                 on ? 'border-brand-navy bg-brand-navy text-white'
                                   : blocked ? 'cursor-not-allowed border-border text-muted-foreground/40'
                                   : 'border-border text-muted-foreground hover:border-ink/40')}>
+                              {on && <Check className="size-3" aria-hidden="true" />}
                               {round}
                             </button>
                           )
@@ -260,7 +260,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
 
           {missingUscf.length > 0 && (
             <p className="text-xs text-destructive">
-              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a USCF ID.{' '}
+              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a US Chess ID.{' '}
               <Link to={addIdAt} className="underline">Add it on your profile</Link>
             </p>
           )}

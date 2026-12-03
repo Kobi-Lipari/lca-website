@@ -7,7 +7,7 @@
 // GET handler, so what the person is shown on the page is what the email
 // showed for the same club. Every club, person, address and key is made up.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CONFIRM_PURPOSE, LINK_TTL_SECONDS, runMonthlyCheck, type MonthlyCheckEnv } from '../../functions/utils/clubs/monthlyCheck'
 import { signToken } from '../../functions/utils/tokens'
 import { onRequestPost as checkPost } from '../../functions/api/admin/clubs/monthly-check'
@@ -69,11 +69,17 @@ const mailTo = (address: string) => emailOutbox.filter((e) => e.to === address)
 beforeEach(async () => {
   resetHarness()
   flags.keepersOn = true
+  // The email is sent on a fixed day and its links last 30 days, so the clock is held an hour after it is sent.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(DEC_7_8AM.getTime() + 60 * 60 * 1000))
   await env.DB.batch([
     env.DB.prepare('DELETE FROM board_seat_assignments'),
     env.DB.prepare('DELETE FROM club_check_marks'),
     env.DB.prepare('DELETE FROM automation_runs'),
   ])
+})
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('the email\'s buttons and the page they open (WS09 checkpoint V)', () => {
