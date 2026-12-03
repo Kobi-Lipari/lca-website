@@ -225,11 +225,11 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
                       <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', (STATUS[c.membership_status] ?? STATUS.none).className)}>
                         {(STATUS[c.membership_status] ?? STATUS.none).label}
                       </span>
-                      <button type="button" onClick={() => startEdit(c)} className="p-1 text-muted-foreground hover:text-ink" aria-label={`Edit ${c.full_name}`}>
+                      <button type="button" onClick={() => startEdit(c)} className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-ink" aria-label={`Edit ${c.full_name}`}>
                         <Pencil className="size-4" />
                       </button>
                       <button type="button" onClick={() => handleRemove(c)} disabled={busy}
-                        className="p-1 text-muted-foreground hover:text-destructive disabled:opacity-50" aria-label={`Remove ${c.full_name}`}>
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-destructive disabled:opacity-50" aria-label={`Remove ${c.full_name}`}>
                         <X className="size-4" />
                       </button>
                     </div>

@@ -160,7 +160,7 @@ function MemberCard({
               </p>
               <Link
                 to={contactHref}
-                className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-ink hover:underline"
+                className="mt-1.5 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-ink hover:underline"
               >
                 Interested in serving? Contact us →
               </Link>
@@ -177,7 +177,7 @@ function MemberCard({
                 to={contactHref}
                 aria-label={`Message the ${seat.role}`}
                 className={cn(
-                  'mt-3 inline-flex items-center gap-1.5 rounded-md border border-lca-gold/40 bg-lca-gold/8 px-2.5 py-1 text-[11px] font-medium text-gold-ink-badge transition-colors hover:bg-lca-gold/15',
+                  'mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-md border border-lca-gold/40 bg-lca-gold/8 px-2.5 py-1 text-[11px] font-medium text-gold-ink-badge transition-colors hover:bg-lca-gold/15',
                 )}
               >
                 <Mail className="size-3" /> Message

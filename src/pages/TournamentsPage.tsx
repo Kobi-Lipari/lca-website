@@ -126,7 +126,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
   return (
     <div className="p-4">
       <h3 className="mb-3 text-[15px] font-semibold leading-snug">
-        <Link to={`/tournaments/${t.id}`} className="-my-3 inline-flex min-h-11 items-center text-ink hover:underline transition-colors">
+        <Link to={`/tournaments/${t.id}`} className="-my-3 block w-fit py-3 text-ink hover:underline transition-colors">
           {t.name}
         </Link>
       </h3>

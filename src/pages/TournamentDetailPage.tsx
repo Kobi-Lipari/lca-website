@@ -554,7 +554,7 @@ export function TournamentDetailPage() {
                   {status.label}
                 </span>
                 {!!tournament.is_state_championship && (
-                  <Link to="/champions" className="rounded-full bg-lca-gold px-2.5 py-0.5 text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
+                  <Link to="/champions" className="inline-flex min-h-11 items-center rounded-full bg-lca-gold px-2.5 py-0.5 text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
                     State Championship
                   </Link>
                 )}
@@ -1098,7 +1098,7 @@ export function TournamentDetailPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="w-full"
+                        className="min-h-11 w-full"
                         onClick={handleToggleReminder}
                         disabled={togglingReminder}
                       >
@@ -1111,7 +1111,7 @@ export function TournamentDetailPage() {
                     )}
                     {reminderRefusal && <p role="alert" className="text-sm text-destructive">{reminderRefusal}</p>}
                     {!user && (
-                      <Button asChild size="lg" className={cn('w-full', goldBtn)}>
+                      <Button asChild size="lg" className={cn('min-h-11 w-full', goldBtn)}>
                         <Link to="/login" state={{ from: location.pathname }}>
                           Log in to get notified
                         </Link>

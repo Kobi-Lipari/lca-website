@@ -6,8 +6,9 @@
 // every `main a, main button` that is drawn is measured, and the test fails
 // on any under 44 either way, naming each one.
 //
-// A link inside running text is exempt: one whose nearest paragraph, list
-// item, cell, quote or label holds more words than the link's own.
+// A link inside running text is exempt: one drawn inline whose nearest
+// paragraph, list item, cell, quote or label holds more words than the
+// link's own. A block, flex or inline-flex link is never running text.
 import type { Locator, Page } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 
@@ -29,7 +30,7 @@ function measure(page: Page) {
       if (box.width === 0 && box.height === 0) continue
       const style = getComputedStyle(el)
       if (style.visibility === 'hidden' || style.display === 'none') continue
-      if (el.tagName === 'A') {
+      if (el.tagName === 'A' && style.display === 'inline') {
         const block = el.closest('p, li, dd, td, blockquote, figcaption, label')
         if (block && (block.textContent ?? '').trim() !== (el.textContent ?? '').trim()) continue
       }
