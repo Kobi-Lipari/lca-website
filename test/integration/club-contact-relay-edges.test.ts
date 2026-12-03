@@ -107,8 +107,7 @@ afterAll(() => {
 
 /**
  * The middle of an hour, held still, so every call of a case lands in one hour. With no hour given it is a fixed one,
- * before the fixed days of the cases below, so a case set on a later day clears the earlier hours' counts whatever the
- * day of the run.
+ * before the case on Sunday, March 14, 2027, so that case clears the earlier hours' counts whatever the day of the run.
  */
 function holdHour(at = '2026-12-03T18:30:00.000Z') {
   vi.useFakeTimers({ toFake: ['Date'] })
