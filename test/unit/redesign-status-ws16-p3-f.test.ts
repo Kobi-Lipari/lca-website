@@ -185,6 +185,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change F: the claims, read from the c
     expect(read('functions/utils/mail/later.ts')).not.toContain('announce_requests')
     expect(read('functions/utils/admin/campaigns.ts')).not.toContain('domain/mail/announceRequests')
     expect(read('functions/utils/email.ts')).not.toContain('domain/mail/announceRequests')
+    expect(read('functions/utils/mail/announceClose.ts')).not.toContain('domain/mail/announceRequests')
   })
 
   it("gives both of the worker's sizes exactly as measured, under the guard in force", () => {
@@ -192,11 +193,12 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change F: the claims, read from the c
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
     expect(sizes[0]).toEqual([153.56, 41.32])
-    expect(sizes[1]).toEqual([156.69, 41.89])
+    expect(sizes[1]).toEqual([156.89, 42.07])
     // A little over the brief's 3 KiB after the first round of mends, which put the close in three batches.
     expect(sizes[1]![0]! - sizes[0]![0]!).toBeLessThan(3.5)
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
     expect(size).toContain('decision 102')
+    expect(size).toContain('the pass was reported and accepted after the review')
     for (const [total, gzip] of sizes) {
       expect(total).toBeLessThan(160)
       expect(gzip).toBeLessThan(48)
