@@ -394,7 +394,7 @@ describe('the print page\'s pairing sheet, going into the last round of twelve',
   })
 
   it('newLook off: today\'s formatter is kept, and it prints ten and a half as 1½', async () => {
-    // A known fault of today's formatter, left for K to decide (REDESIGN_STATUS.md, Follow-ups):
+    // A known fault of today's formatter, left to decide (REDESIGN_STATUS.md, Follow-ups):
     // its last replace takes the 0 of 10 along with the 0 of a lone half.
     expect(await scoresOnTheSheet()).toEqual(['(2010) 1½', '(unr) ½'])
   })

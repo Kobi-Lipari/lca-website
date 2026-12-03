@@ -30,7 +30,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -156,11 +156,11 @@ describe('REDESIGN_STATUS.md, WS09 step 19: the block', () => {
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens by saying where the step sits, that step 15 is still to come, K\'s answer and what it builds', () => {
+  it('opens by saying where the step sits, that step 15 is still to come, the answer and what it builds', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'the last of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 with (a)',
-      'K\'s decision 1 of Friday, November 13, 2026', '`regionEvents`', '`REGION_EVENTS_ON`', 'No table, no migration, no endpoint and no switch is added',
+      'the last of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 was answered with (a)',
+      'decision 1 of Friday, November 13, 2026', '`regionEvents`', '`REGION_EVENTS_ON`', 'No table, no migration, no endpoint and no switch is added',
     ]) expect(opening, piece).toContain(piece)
   })
 

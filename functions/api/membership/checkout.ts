@@ -4,6 +4,7 @@ import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { createCheckoutSession } from '../../utils/stripe'
 import { MEMBERSHIP_TIER_PRICES, isMembershipTier, type MembershipTier } from '../../../domain/membership/tiers'
+import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 
 interface CheckoutBody {
   tier?: string
@@ -63,6 +64,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     `INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_session_id)
      VALUES (?, ?, ?, 'membership', ?, 'pending', ?)`
   ).bind(paymentId, authed.member.id, amount, tier, session.id).run()
+  await markCheckoutStarted(context.env.DB, [paymentId])
 
   return jsonResponse({
     paymentId,

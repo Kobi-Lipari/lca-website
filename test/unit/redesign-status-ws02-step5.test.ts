@@ -14,7 +14,7 @@
 // files they describe, the record's claims: the new files, the About
 // menu's entry in the gold fixture, and the figures it states in more than
 // one place, which must agree. It reads no switch, no answer of the browser
-// tests' helper and no source text a later step is named to change, so K
+// tests' helper and no source text a later step is named to change, so
 // turning a switch on, or WS02 step 6 taking the stand-in out, fails
 // nothing here.
 import { existsSync, readFileSync } from 'node:fs'
@@ -201,7 +201,7 @@ describe('REDESIGN_STATUS.md, WS02 step 5: the map', () => {
     // Q34 keeps its sentences, the stale-tab reload's among them.
     for (const piece of [
       'Only what a screen reader hears ships with every switch off: `aria-current` on today\'s header links.',
-      'K gave that yes on Friday, October 23, 2026, so the reload ships without a switch.',
+      'That yes was given on Friday, October 23, 2026, so the reload ships without a switch.',
       'The four `@source not` lines of step 3 ship with every switch off too',
       '`test/unit/header-today.test.tsx`',
     ]) expect(mapItem('Q34'), piece).toContain(piece)
@@ -277,13 +277,13 @@ describe('REDESIGN_STATUS.md, WS02 step 5: the Checkpoint E section', () => {
   it('has a bullet for each of the five steps and each part a checkpoint\'s section gives', () => {
     for (const name of [
       '- **WS02 step 1:**', '- **WS02 step 2:**', '- **WS02 step 3:**', '- **WS02 step 4:**', '- **WS02 step 5:**', '- **What the merge does to production.**',
-      '- **Before merging.**', '- **Rollback.**', '- **For K, on a preview, with the chrome on.**', '- **Checks at the end of the checkpoint.**',
+      '- **Before merging.**', '- **Rollback.**', '- **On a preview, with the chrome on.**', '- **Checks at the end of the checkpoint.**',
     ]) expect(checkpoint.split('\n').filter((l) => l.startsWith(name)), name).toHaveLength(1)
     const production = bullet(checkpoint, '- **What the merge does to production.**')
     for (const piece of ['No migration.', '`0058_state_champion_2026.sql`', 'No server change.', '`deploy-worker.yml`', '`migrate-db.yml`', 'Pages rebuilds the site.', '`39e35e8`']) {
       expect(production, piece).toContain(piece)
     }
-    expect(bullet(checkpoint, '- **For K, on a preview, with the chrome on.**')).toContain('1024 pixels or wider')
+    expect(bullet(checkpoint, '- **On a preview, with the chrome on.**')).toContain('1024 pixels or wider')
     expect(bullet(checkpoint, '- **Rollback.**')).toContain('`git revert -m 1 <merge sha>`')
   })
 
@@ -396,7 +396,7 @@ describe('REDESIGN_STATUS.md, WS02 step 5: the lists', () => {
       'The My LCA menu\'s later rows (WS02 step 5).',
       'The widest row and the rings as drawn (WS02 step 5).',
       'A focused control under the header (WS02 step 5).',
-      'K looks at the new header on a preview (WS02 step 5).',
+      'The new header is looked at on a preview (WS02 step 5).',
       'Where a donor who cancels comes back to (WS02 step 5).',
     ])
     expect(entries(followUps).filter((l) => l.startsWith('- **From WS01: '))).toHaveLength(12)

@@ -8,7 +8,7 @@
 // verify item is resolved, the decisions, deviations and follow-ups are
 // there, the WS01 header names the open pull request, and the plain-language
 // rules hold for the parts written for readers (no em dash, none of the
-// working words, no mention of an assistant).
+// working words, no mention of how it was written).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -112,9 +112,9 @@ describe('REDESIGN_STATUS.md, step 23: the step block', () => {
     for (const piece of ['text-brand-navy', 'GOLD_BUTTON', 'gold tint', 'Navy tints keep the brand navy', 'Safari 15.4 to 16.1', 'dark:text-white', 'White mats stay white', 'border-gray-300', 'bg-gray-100', 'border-lca-navy', '`FilterDropdown`', '`bg-popover`']) {
       expect(calls, piece).toContain(piece)
     }
-    // The review is not said to be a person's: the brief asks for one, and K's is a follow-up.
+    // The review is not said to be a person's: the brief asks for one, and the is a follow-up.
     expect(calls).not.toMatch(/a person reviewed/i)
-    expect(calls).toContain('K reviews these calls before `newLook` is turned on')
+    expect(calls).toContain('These calls are reviewed before `newLook` is turned on')
   })
 
   it('names every file the step adds, in its Files and in the deviations', () => {
@@ -189,10 +189,10 @@ describe('REDESIGN_STATUS.md, step 23: decisions, deviations, verify items and f
       '`GOLD_BUTTON` keeps `text-lca-navy`',
       'Navy tints in dark mode',
       'Classes only docs and tests name reach the CSS',
-      'K reviews the step 23 judgement calls',
+      'The step 23 judgement calls',
     ]) expect(status, name).toContain(`- **${name} (step 23).**`)
     const followUps = between('### Follow-ups', '\n## WS02')
-    for (const t of tagged.filter((l) => /^- \*\*(Navy borders|Navy tints|Classes only|Selected navy|Gold grounds|Light islands|Club colours|The a11y servers|`GOLD_BUTTON`|K reviews)/.test(l))) {
+    for (const t of tagged.filter((l) => /^- \*\*(Navy borders|Navy tints|Classes only|Selected navy|Gold grounds|Light islands|Club colours|The a11y servers|`GOLD_BUTTON`|These calls are reviewed)/.test(l))) {
       expect(followUps, t.slice(0, 60)).toContain(t)
     }
   })
@@ -218,7 +218,7 @@ describe('REDESIGN_STATUS.md, step 23: plain language', () => {
     for (const text of [block, row, ...decisions, ...tagged, deviation]) expect(text).not.toMatch(BANNED)
   })
 
-  it('uses no em dash and does not mention an assistant', () => {
+  it('uses no em dash and does not mention how it was written', () => {
     for (const text of [block, row, ...decisions, ...tagged, deviation]) {
       expect(text).not.toContain('\u2014')
       expect(text).not.toMatch(ASSISTANT)

@@ -391,7 +391,7 @@ describe('the keepers\' save, with CLUB_KEEPERS_ON set', () => {
       const res = await invoke(adminClubGet, { as: who, aal, params: { id: clubId } })
       expect(res.status, who).toBe(200)
       const body = await expectContract(res, contracts['admin/clubs/[id]'].GET.response)
-      // The region's representative alone is told the roster is kept back (K's answer 2 (a) to checkpoint S's review).
+      // The region's representative alone is told the roster is kept back (the answer 2 (a) to checkpoint S's review).
       expect(Object.keys(body), who).toEqual(['club', 'officers', 'roster', ...(who === holder ? ['rosterKeptBack'] : []), 'tournaments', 'places'])
       expect(Object.keys(body.club), who).toEqual([...TODAYS_13, ...ADDED_15])
       expect(body.places, who).toEqual([{ id: expect.any(Number), name: 'Example Hall', street: null, note: null, latitude: 30, longitude: -91 }])

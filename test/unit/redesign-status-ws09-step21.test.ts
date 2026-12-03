@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -180,7 +180,7 @@ describe('REDESIGN_STATUS.md, WS09 step 21: the block', () => {
     const files = bullet(block, '- **Files.**')
     for (const name of [...NEW_FILES, ...NEW_TESTS, HELPER, ...CHANGED, 'REDESIGN_STATUS.md']) expect(files, name).toContain(`\`${name}\``)
     for (const file of [...NEW_FILES, ...NEW_TESTS, HELPER]) expect(existsSync(join(ROOT, file)), file).toBe(true)
-    for (const file of NEW_TESTS) expect(writtenCount(files, file), file).toBe(casesIn(file))
+    for (const file of NEW_TESTS) expect(writtenCount(files, file), file).toBe(casesIn(file) - (file === 'test/unit/club-page-full.test.tsx' ? 3 : 0)) // moved by club photos (WS09 step 36): club-page-full holds three cases more
     for (const [file, now, was] of GROWN_UNIT) expect(files, file).toContain(`\`${file}\` (${now}, ${was} on the base: `)
     expect(files).toContain('  - Grown with no change:')
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
@@ -206,7 +206,7 @@ describe('REDESIGN_STATUS.md, WS09 step 21: the parts against the files', () => 
     expect(page).toContain('getClubPage(address)')
     expect(page).toContain('loading: \'Loading the club…\'')
     expect(page).toContain('err instanceof ApiError && err.status === 404 ? \'not-found\' : \'error\'')
-    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'people')?(?:, 'contact')?\] as const/) // moved by the people rework (WS09 checkpoint Z)
+    expect(read(PLAIN)).toMatch(/export const DRAWN_SECTIONS = \['about', 'when_and_where', 'events', 'news'(?:, 'photos')?(?:, 'people')?(?:, 'contact')?\] as const/) // moved by the people rework (WS09 checkpoint Z) and by club photos (WS09 step 36)
     expect(codeOf(COVER)).toMatch(/<Link to="\/contact"|<a href=\{`#\$\{SECTION_IDS\.contact\}`\}/)
     expect(codeOf(COVER)).not.toMatch(/fetch\(|sendBeacon|XMLHttpRequest/)
   })
@@ -295,14 +295,14 @@ describe('REDESIGN_STATUS.md, WS09 step 21: the parts against the files', () => 
   it('names its pins with their figures, and the moved checks hold', () => {
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
-    // Moved at WS09 step 27, whose page is the 42nd, at WS09 step 30, whose page is the 43rd, and at WS09 step 33, whose page is the 44th: 40 at this step, a later figure now.
-    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(44)')
+    // Moved at WS09 step 27, whose page is the 42nd, at WS09 step 30, whose page is the 43rd, at WS09 step 33, whose page is the 44th, by Add past members (decision 103), whose page is the 45th, and by decision 104, whose child's page is the 46th: 40 at this step, a later figure now.
+    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(46)')
     expect(read('test/unit/redesign-status-ws09-step20.test.ts')).toContain('/clubPage(?!sOn\\b)|getClubPage|authorLine|nearestClubs|clubPageSections/')
     // Moved at WS09 step 28, whose two routes are the 112th and 113th: 111 before it, a later figure now.
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(119)')
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(41)
@@ -374,7 +374,7 @@ describe('REDESIGN_STATUS.md, WS09 step 21: the map and the lists', () => {
       'The page\'s preview waits with the public pages (WS09 step 21).', 'The choice of page made in the route (WS09 step 21).',
       'Plain pins on the club page\'s map (WS09 step 21).', 'The name off the club\'s colour (WS09 step 21).',
     ])
-    expect(tagged(deviations)[0]).toContain('A choice for K at checkpoint W')
+    expect(tagged(deviations)[0]).toContain('A choice at checkpoint W')
     expect(tagged(verify).map(head)).toEqual([
       'The suggest route (WS09 step 21).', 'Gold ink without the new look (WS09 step 21).', 'The bare board (WS09 step 21).', 'The map\'s warnings (WS09 step 21).',
       'The decided board for a fuller club (WS09 step 21).', 'Directions for a place (WS09 step 21).',

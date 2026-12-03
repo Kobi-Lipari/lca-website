@@ -1,15 +1,15 @@
 // test/unit/redesign-status-ws09-s-answers.test.ts
 //
-// REDESIGN_STATUS.md records K's answers to the six choices of checkpoint
+// REDESIGN_STATUS.md records the answers to the six choices of checkpoint
 // S's merge-safety review in a block of its own, "WS09 checkpoint S, after
-// K's answers", straight after WS09 step 5's block, and marks each sentence
+// the answers", straight after WS09 step 5's block, and marks each sentence
 // it added to the section's earlier bullets and lists with "Changed after
-// K's answers:". Like the step record tests, this file reads only the WS09
+// the answers:". Like the step record tests, this file reads only the WS09
 // section, from its heading to the WS10 heading. Pinned here: the block's
-// place and parts; K's six answers in its opening; its claims against the
+// place and parts; the six answers in its opening; its claims against the
 // files it names (the club's answer and the removal of an officer on the
 // server, the admin club page's words, the two sentences and the card); the
-// old and new words for K; the results of the read of production and of
+// old and new words; the results of the read of production and of
 // the rehearsal; its pins; the sentences it marks; the Status line's tail;
 // the Checks line's figures; and the plain-language rules. What a later step
 // moves (line numbers of the pages, the Status line's tail) is read only
@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -62,7 +62,7 @@ const part = (heading: string) => {
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
 const STEP_5 = '### WS09 step 5: the seed on today\'s clubs'
-const BLOCK = '### WS09 checkpoint S, after K\'s answers: the roster kept back, hidden drafts and the card'
+const BLOCK = '### WS09 checkpoint S, after the answers: the roster kept back, hidden drafts and the card'
 const LISTS = ['### WS09 decisions', '### WS09 deviations from the brief', '### WS09 verify items resolved', '### WS09 follow-ups']
 const block = part(BLOCK)
 const step3 = part('### WS09 step 3: the regions fill')
@@ -76,7 +76,7 @@ const latestStep = Math.max(0, ...[...ws09.matchAll(/^### WS09 step (\d+): /gm)]
 /** The section's latest block: the heading straight before the four lists. */
 const latestBlock = ((h) => h[h.indexOf(LISTS[0]) - 1] ?? '')(ws09.split('\n').filter((l) => l.startsWith('### ')))
 
-const MARK = 'Changed after K\'s answers: '
+const MARK = 'Changed after the answers: '
 /** The sentences this block added to a line: from the mark to the line's end. */
 const added = (line: string) => (line.includes(MARK) ? line.slice(line.indexOf(MARK)) : '')
 const addedTo = (text: string, start: string) => added(text.split('\n').find((l) => l.startsWith(start)) ?? '')
@@ -122,7 +122,7 @@ const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${esc
 /** A file's text with every run of white space made one space, so words split over lines read whole. */
 const flat = (file: string) => read(file).replace(/\s+/g, ' ')
 
-describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: the block and the Status line', () => {
+describe('REDESIGN_STATUS.md, WS09 checkpoint S after the answers: the block and the Status line', () => {
   it('sits once, right after WS09 step 5\'s block and before the four lists', () => {
     expect(block).not.toBe('')
     expect(ws09.split(`\n${BLOCK}\n`)).toHaveLength(2)
@@ -136,20 +136,20 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: the block an
 
   it('gives the Status line its tail while WS09 step 5 is the latest step', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
-    if (latestStep === 5 && latestBlock === BLOCK) expect(tail).toBe('checkpoint S waits for its pull request; steps 1 to 5 and K\'s answers to its review are built.')
+    if (latestStep === 5 && latestBlock === BLOCK) expect(tail).toBe('checkpoint S waits for its pull request; steps 1 to 5 and the answers to its review are built.')
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens with K\'s six answers, each in one sentence, and what the block builds', () => {
+  it('opens with the six answers, each in one sentence, and what the block builds', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'K\'s decision 3, of Saturday, November 14, 2026, about 2:54 AM UTC', '"All recommended"', 'option (a) of each', '`ws09-k-decisions.md`', '`redesign/docs-phase2`',
+      'decision 3, of Saturday, November 14, 2026, about 2:54 AM UTC', '"All recommended"', 'option (a) of each', '`ws09-decisions.md`', '`redesign/docs-phase2`',
       'Answer 1 (a): the merge is made code first', 'starting it by hand and seeing it green',
       'Answer 2 (a): for now a person admitted to a club by a regional seat alone gets no hidden draft', 'cannot remove an officer', 'lose the word "officers"',
       'Answer 3 (a): the one read of production was made.', 'Answer 4 (a): the rehearsal on the preview database was made.',
       'Answer 5 (a): the long line in the message of the merge commit `be9ef6d` is left as it is.',
       'Answer 6 (a): on a club card of the public Clubs page the region\'s name wraps onto a second line instead of being cut short.',
-      'builds answers 2 (a) and 6 (a) and records all six', 'none of the plan\'s 38 steps', 'ships with every switch off, on K\'s answer',
+      'builds answers 2 (a) and 6 (a) and records all six', 'none of the plan\'s 38 steps', 'ships with every switch off, on the answer',
     ]) expect(opening, piece).toContain(piece)
     const answers = opening.split(/(?=Answer \d \(a\): )/).slice(1)
     expect(answers.map((a) => a.slice(0, 14))).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Answer ${n} (a): `))
@@ -169,7 +169,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: the block an
   })
 })
 
-describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: its claims against the files', () => {
+describe('REDESIGN_STATUS.md, WS09 checkpoint S after the answers: its claims against the files', () => {
   it('names every file it adds and changes, each test with its count, and only files that exist', () => {
     const files = bullet(block, '- **Files.**')
     for (const name of [...NEW_UNIT, ...NEW_INTEGRATION, ...CHANGED, ...CHANGED_TESTS.map(([f]) => f), 'REDESIGN_STATUS.md']) expect(files, name).toContain(`\`${name}\``)
@@ -230,7 +230,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: its claims a
     for (const piece of [DASHBOARD_NEW, SEATS_NEW, '`src/pages/DashboardPage.tsx` line 340', '`src/areas/admin/components/BoardSeatsPanel.tsx` lines 323 and 324', '`test/unit/club-region-words.test.tsx`']) {
       expect(two, piece).toContain(piece)
     }
-    // K's decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.
+    // decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.
     expect(flat(DASHBOARD)).not.toContain(DASHBOARD_NEW)
     expect(flat(DASHBOARD)).not.toContain(DASHBOARD_OLD)
     expect(flat(SEATS)).toContain(SEATS_NEW)
@@ -246,7 +246,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: its claims a
     expect(line(CARD, 161)).toContain('</p>')
   })
 
-  it('lists the words for K, old and new, side by side, each old one gone from its file', () => {
+  it('lists the words, old and new, side by side, each old one gone from its file', () => {
     const words = bullet(block, '- **The words, old and new.**')
     for (const [old, now] of [
       ['"Roster & officers (0)"', '"Roster & officers"'], ['"Club roster · 0 members"', '"Club roster"'],
@@ -296,8 +296,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: its claims a
     }
     expect(read('test/integration/club-regions-fill.test.ts')).toContain('expect(statuses[\'officer DELETE\']).toBe(403)')
     expect(read('test/unit/redesign-status-ws09-review.test.ts')).toContain(DASHBOARD_NEW.replace(/'/g, '\\\''))
-    expect(read('test/unit/redesign-status-ws09-step5.test.ts')).toContain('!h.startsWith(\'### WS09 checkpoint S, after K\\\'s answers: \')')
-    expect(read('test/unit/redesign-status-ws09-step1.test.ts')).toContain('|WS09 checkpoint S, after K\'s answers: \\S)')
+    expect(read('test/unit/redesign-status-ws09-step5.test.ts')).toContain('!h.startsWith(\'### WS09 checkpoint S, after the answers: \')')
+    expect(read('test/unit/redesign-status-ws09-step1.test.ts')).toContain('|WS09 checkpoint S, after the answers: \\S)')
     // goldText's two pins by line hold, since no line above them moved; the page's is line 412 on redesign/ws09-clubs-t, where WS09 step 7 moved it.
     expect(read(PAGE)).toContain('color: clubTextColor(color),')
     expect(read(CARD)).toContain('style={{ color: clubTextColor(club.color) }}')
@@ -308,16 +308,16 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: its claims a
   })
 })
 
-describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: the sentences it marks', () => {
+describe('REDESIGN_STATUS.md, WS09 checkpoint S after the answers: the sentences it marks', () => {
   it('marks each sentence it added to the earlier bullets and lists, each where it belongs and saying what it must', () => {
     const where: ReadonlyArray<readonly [string, string, readonly string[]]> = [
       [step3, '- **The roster stays back.**', ['the removal of an officer is refused', 'no hidden draft']],
       [step3, '  - The officers\' rows keep every other key', ['`rosterKeptBack`']],
       [step3, '- **What ships with every switch off.**', ['no count', 'no longer name officers', 'no hidden draft']],
       [step5, '- **Owed before the pull request.**', ['were made on Saturday, November 14, 2026']],
-      [step5, '  - R1. ', ['K chose (a), the build first', 'decision 3']],
-      [step5, '  - R3. ', ['K chose (a)', DASHBOARD_NEW, SEATS_NEW]],
-      [step5, '  - R4. ', ['K chose (a)', '`AND is_visible = 1`', 'line 381 now holds no event', 'the removal of an officer is refused']],
+      [step5, '  - R1. ', ['the choice was (a), the build first', 'decision 3']],
+      [step5, '  - R3. ', ['the choice was (a),', DASHBOARD_NEW, SEATS_NEW]],
+      [step5, '  - R4. ', ['the choice was (a):', '`AND is_visible = 1`', 'line 381 now holds no event', 'the removal of an officer is refused']],
       [step5, '  - R6. ', ['the question does not arise', 'none of the six is renamed']],
       [decisions, '- **The regions are filled, and the roster stays with its keepers (WS09 step 3).**', ['removes no officer', 'no hidden draft']],
       [verify, '- **What a filled region opens (WS09 step 3).**', ['the visible events alone']],
@@ -336,7 +336,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: the sentence
     }
     // The merge into redesign/ws09-clubs-t marks five lines of WS09 steps 6, 7 and 8 too: the three follow-ups on items R3 and R4,
     // step 6's bullet on what ships with every switch off and step 7's decision on the editor.
-    const MERGE_MARKED = /^(?:- \*\*Items R3 and R4 stay with K \(WS09 step [678]\)\.\*\* |- \*\*What ships with every switch off\.\*\* Today's PATCH and GET for today's bodies, unchanged|- \*\*The editor in place of today's form \(WS09 step 7\)\.\*\* )/
+    const MERGE_MARKED = /^(?:- \*\*Items R3 and R4 stay open \(WS09 step [678]\)\.\*\* |- \*\*What ships with every switch off\.\*\* Today's PATCH and GET for today's bodies, unchanged|- \*\*The editor in place of today's form \(WS09 step 7\)\.\*\* )/
     const mergeMarks = ws09.split('\n').filter((l) => l.includes(MARK) && MERGE_MARKED.test(l)).length
     expect(mergeMarks).toBe(latestStep === 5 ? 0 : 5)
     expect(marked.length - mergeMarks).toBe(where.length)
@@ -346,7 +346,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: the sentence
   })
 })
 
-describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: the Checks line and plain language', () => {
+describe('REDESIGN_STATUS.md, WS09 checkpoint S after the answers: the Checks line and plain language', () => {
   it('gives each figure once, and counts that add up from the base\'s', () => {
     for (const piece of ['`npm run lint`', '`npm run build`', '`npm run typecheck:functions`', '`npm run check:bundle`', 'unit ', 'integration ', 'no browser run of its own']) {
       expect(checksLine.split(piece), piece).toHaveLength(2)
@@ -378,7 +378,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s answers: the Checks l
     }
   })
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials and unfilled marks out of what it wrote and the files it adds or changes', () => {
+  it('keeps the dashes, the working words, any name of what helped, the old initials and unfilled marks out of what it wrote and the files it adds or changes', () => {
     const written = [block, ...marked, statusLine].join('\n')
     for (const rule of [DASHES, BANNED, TOOLS, BARE, OLD_INITIALS, UNFILLED]) expect(written).not.toMatch(rule)
     expect(written).not.toMatch(/\.github\//)

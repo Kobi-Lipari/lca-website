@@ -15,7 +15,7 @@
 // this step adds to the map; its tagged entries in the four lists, the
 // sentence that ends the follow-up WS08 step 1 handed to it, the three
 // follow-ups it hands on, all three to WS08 step 4, right after WS08 step
-// 2's last, and the two for K that end the list; the pins it moves in the
+// 2's last, and the two that end the list; the pins it moves in the
 // closed tests of WS08 steps 1 and 2; the plain-language rules over
 // everything it wrote; and the date.
 // The files the step touches are read only to find them and hold them to the
@@ -129,9 +129,9 @@ const HANDED = [
   'Checkpoint J\'s merge in the record (WS08 step 4).',
   'An empty club id refused with the LCA-run words (WS08 step 4).',
 ]
-/** The two follow-ups for K this step writes, which end the list, right after the three it hands on. */
+/** The two follow-ups this step writes, which end the list, right after the three it hands on. */
 const FOR_K = [
-  'K watches migrate-db.yml apply 0059 when checkpoint J merges (WS08 step 3).',
+  'The run of migrate-db.yml applying 0059 is watched when checkpoint J merges (WS08 step 3).',
   'Who may mark the State Championship (WS08 step 3).',
 ]
 
@@ -325,7 +325,7 @@ describe('REDESIGN_STATUS.md, WS08 step 3: the Checkpoint J section', () => {
   it('has a bullet for each of its three steps and each part a checkpoint\'s section gives, once each', () => {
     for (const name of [
       '- **WS08 step 1:**', '- **WS08 step 2:**', '- **WS08 step 3:**', '- **What the merge does to production.**', '- **Before merging.**',
-      '- **Rollback.**', '- **What K looks at on a throwaway preview.**', '- **Checks at the end of the checkpoint.**',
+      '- **Rollback.**', '- **What is looked at on a throwaway preview.**', '- **Checks at the end of the checkpoint.**',
     ]) expect(checkpoint.split('\n').filter((l) => l.startsWith(name)), name).toHaveLength(1)
   })
 
@@ -346,10 +346,10 @@ describe('REDESIGN_STATUS.md, WS08 step 3: the Checkpoint J section', () => {
     ]) expect(production, piece).toContain(piece)
   })
 
-  it('says K migrates the preview database before the review and looks at nothing yet, the pages coming in checkpoint L, and how to roll the merge back', () => {
-    expect(bullet(checkpoint, '- **Before merging.**')).toContain('K runs `npm run db:migrate:preview` from the branch')
-    const preview = bullet(checkpoint, '- **What K looks at on a throwaway preview.**')
-    expect(preview.startsWith('- **What K looks at on a throwaway preview.** Nothing yet: checkpoint J changes no page, and the pages come in checkpoint L')).toBe(true)
+  it('says the preview database is migrated before the review and looks at nothing yet, the pages coming in checkpoint L, and how to roll the merge back', () => {
+    expect(bullet(checkpoint, '- **Before merging.**')).toContain('`npm run db:migrate:preview` is run from the branch')
+    const preview = bullet(checkpoint, '- **What is looked at on a throwaway preview.**')
+    expect(preview.startsWith('- **What is looked at on a throwaway preview.** Nothing yet: checkpoint J changes no page, and the pages come in checkpoint L')).toBe(true)
     const rollback = bullet(checkpoint, '- **Rollback.**')
     for (const piece of [
       '`git revert -m 1 <merge sha>` on `main` and push', '0059 stays on production', 'never in 0059',
@@ -424,7 +424,7 @@ describe('REDESIGN_STATUS.md, WS08 step 3: the lines outside the block', () => {
     expect(tagged(deviations)[0]).toContain('"Standing directors and the president create LCA-run events, not a club\'s."')
   })
 
-  it('ends the follow-up WS08 step 1 handed to it in place, leaves the guest\'s as it was, hands three to WS08 step 4 right after it, and ends the list with two for K', () => {
+  it('ends the follow-up WS08 step 1 handed to it in place, leaves the guest\'s as it was, hands three to WS08 step 4 right after it, and ends the list with two more', () => {
     const heads = entries(followUps).map(head)
     // WS08 step 1's follow-up keeps its place and its words, and ends with this step's sentence.
     expect(heads.indexOf(SEAT)).toBe(3)
@@ -455,15 +455,15 @@ describe('REDESIGN_STATUS.md, WS08 step 3: the lines outside the block', () => {
     ]) {
       expect(followUp(HANDED[2]), piece).toContain(piece)
     }
-    // The two for K: the migration job on the push of the merge, and who may mark the State Championship.
+    // The last two: the migration job on the push of the merge, and who may mark the State Championship.
     for (const piece of [
       'usually finishes applying the file 25 to 45 seconds after the push', 'the Pages build goes live 1 to 3 minutes after the push',
       'by as little as half a minute', 'opens if the job fails, waits for a runner or runs slow',
-      'K watches it and re-runs it at once if it fails, fixing the Cloudflare secret first if it fails on the credentials, as it did on Friday, October 9, 2026.',
+      'It is watched and re-run at once if it fails, fixing the Cloudflare secret first if it fails on the credentials, as it did on Friday, October 9, 2026.',
     ]) expect(followUp(FOR_K[0]), piece).toContain(piece)
     for (const piece of [
       '`is_state_championship`', '(`functions/api/admin/tournaments/[id].ts`, line 169)', 'a right the brief\'s table does not list',
-      'K decides whether only an LCA admin may mark it; if so, a later WS08 step refuses it for everyone else, with a case.',
+      'It is still to be decided whether only an LCA admin may mark it; if so, a later WS08 step refuses it for everyone else, with a case.',
     ]) expect(followUp(FOR_K[1]), piece).toContain(piece)
   })
 })
@@ -491,7 +491,7 @@ describe('REDESIGN_STATUS.md, WS08 step 3: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person', () => {
+  it('writes each checkpoint in full, and no person by a bare letter', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
   })

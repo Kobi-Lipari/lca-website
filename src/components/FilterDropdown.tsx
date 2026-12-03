@@ -2,7 +2,7 @@
 //
 // Compact single-select filter, extracted from TournamentsPage's local
 // Dropdown so ClubsPage can use it too. Always shows the selected option's
-// label (per K: one button showing the current value, expandable to change
+// label (one button showing the current value, expandable to change
 // it — replaces the messy pill rows). `on` picks the surface: 'navy' for
 // hero bars, 'light' for light filter bars.
 

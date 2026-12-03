@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// The public Clubs page on a narrow phone, as K's decision 4, answer 1 (a),
+// The public Clubs page on a narrow phone, as decision 4, answer 1 (a),
 // of Saturday, November 14, 2026 asked. Below 1,024 pixels the grid that
 // holds the map and the list has one column that may be narrower than its
 // widest card, so a long meeting time no longer makes the page wider than a

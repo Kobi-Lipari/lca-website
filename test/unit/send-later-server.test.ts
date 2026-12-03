@@ -9,7 +9,7 @@
 //   and the refusals of a start, a save and Group email's tab, which follow
 //   the site's rules (a weekday on every date, "9:00 AM", no "we", no dash);
 // - the stored choice of who a letter goes to, written and read back, with
-//   who added its typed addresses (K's decision 91).
+//   who added its typed addresses (decision 91).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -126,7 +126,7 @@ describe('a time in Central, as the activity rows carry it', () => {
   })
 })
 
-describe('who added the typed addresses (K\'s decision 91)', () => {
+describe('who added the typed addresses (decision 91)', () => {
   it('keeps who added them in the stored choice, and reads a choice stored without it as nobody', () => {
     expect(JSON.parse(choiceJson({ alsoEnded: false, extras: ['first.sample@example.org'], extrasBy: 'member-sample-1' }))).toEqual({
       alsoEnded: false,

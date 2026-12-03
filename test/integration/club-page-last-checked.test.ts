@@ -1,6 +1,6 @@
 // test/integration/club-page-last-checked.test.ts
 // The told line of GET /api/clubs/[id]/page, "Last checked" and a month, read
-// through the real endpoint on a real database (K's decision 12, checkpoint
+// through the real endpoint on a real database (decision 12, checkpoint
 // W). The month is that of the later of the last save and the last Still
 // accurate, read in Louisiana's time: at a month's end, across the clock
 // changes of 2026, across a year's end, from each form a stored stamp takes,

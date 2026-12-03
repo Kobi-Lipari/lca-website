@@ -6,9 +6,11 @@
 // nothing; with `send` true it sends the monthly check
 // (functions/utils/clubs/monthlyCheck.ts) to every holder of an active
 // regional seat whose seats keep a club, as a forced call: the due rule and
-// the monthly marks are not read and no mark is written, so every press
-// sends to everyone and a press never stands in for the first Monday's
-// timed send. The run is recorded as club_monthly_check, marked manual, and
+// the monthly marks are not read, so every press sends to everyone. A press
+// while the check is due, the first Monday from 8:00 AM Central, also marks
+// each person it sends to, so it counts as that month's send and the timed
+// runs skip them; a press on any other day writes no mark and never stands
+// in for the first Monday's timed send. The run is recorded as club_monthly_check, marked manual, and
 // a press that sent (send true and the check ran) writes one row to the
 // activity log, club_monthly_check_sent, naming the LCA admin who pressed
 // it, with the month in words and the counts; asking how many, a press that

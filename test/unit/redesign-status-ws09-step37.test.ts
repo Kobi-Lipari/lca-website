@@ -8,7 +8,7 @@
 // lines' clauses; the block's parts in order and this step's own figures,
 // which must agree with the files they describe; every reader and writer the
 // block names, each a file in the tree; what is owed in the held files and
-// the four choices owed to K; the moved pins against their files; the
+// the four choices owed; the moved pins against their files; the
 // Checks line in the forms the close reads; the sentences this step added to
 // the map; the tagged entries of the lists; and the plain-language rules over
 // what the step wrote and the files it adds. It counts no file of the whole
@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'%' + '[A-Z]'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'CHECKS' + '_LINE'}|<<`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -134,16 +134,16 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the block', () =>
 
   it('gives the Status and PR lines what the step makes true: checkpoint Y in draft pull request 159, and checkpoint Z begun with step 37', () => {
     expect(status).toContain('\n## WS09: Clubs as living listings\n')
-    expect(statusLine).toContain('holds checkpoints X and W and `main` at `85f20ec`, and waits in draft pull request 159 for K\'s word, merging after 158, which merges after 154')
+    expect(statusLine).toContain('holds checkpoints X and W and `main` at `85f20ec`, and waits in draft pull request 159 for the word, merging after 158, which merges after 154')
     expect(statusLine).not.toContain('waits for its own draft pull request, which is opened after its review\'s fixes')
     expect(statusLine).toContain('and checkpoint Z, WS09 steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`') // moved by WS09 step 38, which builds the checkpoint's last step
     // moved by the step 37 rework: main's later clauses (the Help button, the merges) now stand between this clause and the tail
-    expect(statusLine).toContain('while step 36, club photos, waits for K\'s preview bucket as a checkpoint of its own; ')
+    expect(statusLine).toContain('while step 36, club photos, waits for the preview bucket as a checkpoint of its own; ')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    if (latest) expect(tail).toContain('step 35, checkpoint Y\'s review and its fixes, step 37, K\'s answers')
+    if (latest) expect(tail).toContain('step 35, checkpoint Y\'s review and its fixes, step 37, the answers')
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(prLine).toContain('and waits in draft pull request 159 for K\'s word for its merge, after 158; checkpoint Z, steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request and K\'s word for its merge, after 159, and step 36 waits for K\'s preview bucket as a checkpoint of its own; the question marks\' words') // moved by WS09 step 38, and by WS09 checkpoint Z's review
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine).toContain('and waits in draft pull request 159 for the word for its merge, after 158; checkpoint Z, steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request and the word for its merge, after 159, and step 36 waits for the preview bucket as a checkpoint of its own; the question marks\' words') // moved by WS09 step 38, and by WS09 checkpoint Z's review
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
     const lines = bullet(block, '- **The Status and PR lines.**')
     for (const piece of ['three clauses', 'draft pull request 159', 'checkpoint Z has begun', 'its tail names step 37', 'changes in two']) expect(lines, piece).toContain(piece)
   })
@@ -256,7 +256,7 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the parts against
 
   it('gives the branch, the merge, the database, a revert and what ships', () => {
     expect(bullet(block, '- **Branch.**')).toContain('`redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`')
-    expect(bullet(block, '- **Branch.**')).toContain('Step 36 waits for K\'s preview bucket as a checkpoint of its own. Checkpoint Y waits in draft pull request 159')
+    expect(bullet(block, '- **Branch.**')).toContain('Step 36 waits for the preview bucket as a checkpoint of its own, until WS09 step 36 was built. Checkpoint Y waits in draft pull request 159') // moved by club photos (WS09 step 36)
     const merge = bullet(block, '- **What the merge does.**')
     for (const piece of ['No migration', '117 handler files', '58 of the 162 methods', '`PENDING_COUNT` still 104', '`deploy-worker.yml` runs', '76.61 KiB']) expect(merge, piece).toContain(piece)
     expect(bullet(block, '- **What `main`\'s code does on this step\'s database.**')).toContain('writes no row')
@@ -269,7 +269,7 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the parts against
     if (latest) expect(read('wrangler.toml')).toContain('[[env.preview.r2_buckets]]\nbinding = "CLUB_LOGOS"\nbucket_name = "lca-club-logos"') // guarded by WS09 checkpoint Z's review: club photos rebinds the preview's bucket
   })
 
-  it('names what is owed in the held files, the four choices for K, the moved pins and the build\'s figures', () => {
+  it('names what is owed in the held files, the four choices put up, the moved pins and the build\'s figures', () => {
     const held = bullet(block, '- **Owed in held files.**')
     for (const piece of ['`functions/utils/admin/campaigns.ts`', '`src/pages/AdminEmailPage.tsx`', '"by role or membership status"', '`src/pages/AdminPage.tsx`', '`src/areas/admin/components/MembersTable.tsx`', '`functions/api/admin/members.ts`', '`functions/api/admin/members/export.ts`', '`HANDOFF-ws09.md` is not this step\'s']) {
       expect(held, piece).toContain(piece)
@@ -284,14 +284,14 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the parts against
       expect(owed[i], piece).toContain(piece)
       expect(owed[i], piece).toContain('as built')
     }
-    expect(owed[0]).toContain('never yet answered by K in so many words')
+    expect(owed[0]).toContain('never yet answered in so many words')
     expect(owed[1]).toContain('the switch is best turned between events')
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
     for (const file of MOVED) expect(read(file), file).toContain('WS09 step 37')
     expect(read(MOVED[0])).toContain('GET: { response: adminClubAnswerSchema }')
     expect(read(MOVED[3])).toContain('count + 7 : count')
-    expect(read(MOVED[4])).toContain('and waits in draft pull request 159 for K\\\'s word, merging after 158, which merges after 154\')')
+    expect(read(MOVED[4])).toContain('and waits in draft pull request 159 for the word, merging after 158, which merges after 154\')')
     expect(pins).toContain('`PENDING_COUNT` at 104')
     expect(casesIn(MOVED[5])).toBe(4)
     expect(casesIn(MOVED[6])).toBe(6)

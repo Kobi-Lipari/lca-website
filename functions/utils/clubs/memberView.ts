@@ -9,7 +9,7 @@
 //
 // A person admitted by the region alone keeps the club's listing, its news
 // and its logo, but not its members: no roster (no member's email, US Chess
-// ID, rating or membership status) and no officer's email. That rule is K's
+// ID, rating or membership status) and no officer's email. That rule is the
 // answer to choice 1 of the WS09 plan, which keeps the roster and the
 // officers' emails with LCA admins and the club's own rep once the clubs'
 // regions are filled; the roster and officers tools leave the admin club

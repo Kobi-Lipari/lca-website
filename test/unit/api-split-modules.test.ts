@@ -138,8 +138,12 @@ describe('the committed map', () => {
       { specifier: '@domain/contracts', typeOnly: true, reexport: false },
       { specifier: '@domain/contracts', typeOnly: true, reexport: false },
     ])
-    // The approval call (WS09 step 19) takes its body and answer from the contracts in one type-only line, kept in its own block at the end.
-    expect(importsOf(moduleOf('admin')).filter((i) => i.specifier.startsWith('@domain/'))).toEqual([{ specifier: '@domain/contracts', typeOnly: true, reexport: false }])
+    // The approval call (WS09 step 19) takes its body and answer from the contracts in one type-only line, kept in its own block at the end;
+    // the requests' calls (WS16 part 3, change F) take theirs in a second type-only line, in their own block after it.
+    expect(importsOf(moduleOf('admin')).filter((i) => i.specifier.startsWith('@domain/'))).toEqual([
+      { specifier: '@domain/contracts', typeOnly: true, reexport: false },
+      { specifier: '@domain/contracts', typeOnly: true, reexport: false },
+    ])
     for (const file of MODULES.filter((f) => f !== moduleOf('events') && f !== moduleOf('membership') && f !== moduleOf('clubs') && f !== moduleOf('admin'))) {
       expect(importsOf(file).filter((i) => i.specifier.startsWith('@domain/')), file).toEqual([])
     }
@@ -349,10 +353,14 @@ describe('calls through the barrel send what they sent before', () => {
     // Moved at WS09 step 30: Mark as handled's path is held on its own too, with Suggest a club's, which ends in /reports.
     // Moved at WS09 step 31: Ask to be its named rep's two paths are held on their own the same way.
     expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/clubs/*/rep-requests', '/api/admin/clubs/*/rep-requests/*']))
+    // Moved at WS09 step 36: a club's photos' path is held on its own the same way, with its own case below.
+    expect(ADDED.paths).toContain('/api/admin/clubs/*/photos')
+    // Moved with Add past members (decision 103): its one path is held on its own the same way.
+    expect(ADDED.paths).toContain('/api/admin/members/import')
     // Moved with the lint baseline change: the tournament feed's path, which the pages called with fetch, is held on its own too.
     expect(ADDED.paths).toContain('/api/clearinghouse')
-    expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/clearinghouse').sort()).toEqual([
-      '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
+    expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/clearinghouse').sort()).toEqual([
+      '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/announce-requests', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
       '/api/admin/mail/newsletter/issue/schedule', '/api/admin/mail/newsletter/issue/send', '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
       '/api/admin/tournaments/*/approval', '/api/clubs/*/page', '/api/clubs/confirm/*', '/api/mail/preferences/*', '/api/mail/unsubscribe/*', '/api/me/media-manager', '/api/me/payout-request', '/api/me/tournament-creation', '/api/workspace/region',
     ])
@@ -381,6 +389,40 @@ describe('calls through the barrel send what they sent before', () => {
     const refused = await requestPayoutAccount().then(() => null, (e: unknown) => e)
     expect(refused).toBeInstanceOf(ApiError)
     expect(refused).toMatchObject({ message: 'Not available yet.', status: 403 })
+  })
+
+  it('lists, adds, saves and removes a club\'s photos at the path added at WS09 step 36, signed in', async () => {
+    const { addClubPhoto, getClubPhotos, removeClubPhoto, saveClubPhotos } = await import('@/lib/api')
+    session.token = 'tok-7'
+    const photos = { photos: [{ id: 1, url: '/api/clubs/example-chess-club/photos/1', caption: 'Two players at a board' }] }
+
+    answer(photos)
+    expect(await getClubPhotos('example-chess-club')).toEqual(photos)
+    expect(sent().url).toBe('/api/admin/clubs/example-chess-club/photos')
+    expect(sent().init.method).toBeUndefined()
+    expect(sent().headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer tok-7' })
+
+    calls.mockClear()
+    answer(photos)
+    const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' })
+    await addClubPhoto('example-chess-club', jpeg, 'Two players & a board')
+    expect(sent().url).toBe('/api/admin/clubs/example-chess-club/photos?caption=Two%20players%20%26%20a%20board')
+    expect(sent().init.method).toBe('POST')
+    expect(sent().init.body).toBe(jpeg)
+    expect(sent().headers).toEqual({ 'Content-Type': 'image/jpeg', Authorization: 'Bearer tok-7' })
+
+    calls.mockClear()
+    answer(photos)
+    await saveClubPhotos('example-chess-club', { photos: [{ id: 1, caption: 'Two players at a board' }] })
+    expect(sent().init.method).toBe('PATCH')
+    expect(sent().init.body).toBe('{"photos":[{"id":1,"caption":"Two players at a board"}]}')
+
+    calls.mockClear()
+    answer({ photos: [] })
+    expect(await removeClubPhoto('example-chess-club', 1)).toEqual({ photos: [] })
+    expect(sent().url).toBe('/api/admin/clubs/example-chess-club/photos')
+    expect(sent().init.method).toBe('DELETE')
+    expect(sent().init.body).toBe('{"id":1}')
   })
 
   it('reads the tournament list signed out, as every page has, and signed in only when asked', async () => {

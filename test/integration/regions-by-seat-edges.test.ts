@@ -6,7 +6,7 @@
 //   belongs to its own old region only;
 // - the migration changes the region and nothing else on a club, and a seat
 //   that is retired is given its region like any other;
-// - K's correction by hand: an LCA admin moves a club to another region in the
+// - the correction by hand: an LCA admin moves a club to another region in the
 //   club's editor and the seats follow at once, while a club's own rep, a
 //   regional seat's holder, a member and a visitor cannot (403 or 401, the
 //   club left as it was);
@@ -120,7 +120,7 @@ describe('what else the migration leaves', () => {
   })
 })
 
-describe('K\'s correction by hand, after the migration', () => {
+describe('the correction by hand, after the migration', () => {
   it('an LCA admin moves a club to another region and the two seats follow at once', async () => {
     await runAgain()
     const batonRouge = await seedMember({ fullName: 'Player One', email: 'player.one@example.org' })
@@ -145,7 +145,7 @@ describe('K\'s correction by hand, after the migration', () => {
     expect(await managed(batonRouge)).not.toContain('gonzales-chess-club')
     expect(await managed(lafayette)).toContain('gonzales-chess-club')
 
-    // A second run of the migration leaves K's correction as it is.
+    // A second run of the migration leaves the correction as it is.
     await runAgain()
     expect(await regionOf('gonzales-chess-club')).toBe('Lafayette / South Central')
   })

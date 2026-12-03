@@ -131,7 +131,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
     expect(read(FEATURES)).toContain('mailLater')
     const the = bullet('The switch.')
     for (const piece of ['`mailLater` in `src/lib/features.ts`', '`MAIL_LATER_ON` in `functions/utils/mail/switches.ts`', 'both true', 'the count of 49 switches']) expect(the, piece).toContain(piece)
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 51 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 56 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104)
     expect(read('test/a11y/builds.spec.ts')).toContain("'mailLater'")
   })
 
@@ -197,7 +197,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
 
   it('gives the handler count the tree holds', () => {
     expect(bullet('Files.')).toContain('The handler files are 119')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 119 handler files')
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 123 handler files') // moved by change F, which adds announce-requests.ts, and by club photos (WS09 step 36), and by Add past members (decision 103), which adds import.ts
   })
 
   it('holds the page words it quotes, each in its file', () => {
@@ -291,7 +291,7 @@ describe('REDESIGN_STATUS.md, WS16: the lines that fell behind, mended with this
   })
 
   it('says the block for the preview notes is merged, with its commit and its time', () => {
-    const start = status.indexOf("## Phase 0: K's notes from the preview")
+    const start = status.indexOf("## Phase 0: the notes from the preview")
     expect(start).toBeGreaterThan(0)
     const section = status.slice(start, start + 1200)
     expect(section).toContain('merged on Wednesday, November 18, 2026 as `34d0732`.')

@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -205,7 +205,7 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the block', () => {
       for (const piece of [
         'WS09 step 30, Suggest a club and Start a club, one form with a switch at `/clubs/suggest`, routed by city or ZIP to the region\'s representatives or the LCA admins',
         'only with `CLUB_PAGES_ON` set',
-        'step 28, step 29, step 30, K\'s answers',
+        'step 28, step 29, step 30, the answers',
       ]) expect(tail, piece).toContain(piece)
     }
     expect(tail).toMatch(/\bbuilt\.$/)
@@ -281,14 +281,14 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the parts against the 
     expect(read(PLACES)).toContain('// 540 ZIP code areas (Louisiana\'s and Picayune\'s) and 490 town names, each')
   })
 
-  it('lists the five regions each with its parishes, as the table holds them, for K to confirm', () => {
+  it('lists the five regions each with its parishes, as the table holds them, to confirm', () => {
     const parishes = bullet(block, '- **The parishes.**')
     expect(PARISH_REGIONS).toHaveLength(64)
     for (const region of REGIONS) {
       const names = PARISH_REGIONS.filter((p) => p.region === region).map((p) => p.name)
       expect(parishes, region).toContain(`  - ${region} (${names.length}): ${names.join(', ')}.`)
     }
-    for (const piece of ['for K to confirm', 'Pearl River County, Mississippi', 'The ones a reader might question', 'Tangipahoa', 'Concordia']) expect(parishes, piece).toContain(piece)
+    for (const piece of ['to confirm', 'Pearl River County, Mississippi', 'The ones a reader might question', 'Tangipahoa', 'Concordia']) expect(parishes, piece).toContain(piece)
   })
 
   it('says where it goes, by the routing that already knows, and what the email holds, in the words the files hold', () => {
@@ -391,7 +391,9 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the parts against the 
     expect(items).toHaveLength(34)
     expect(items[0]).toContain('the parishes of "The parishes" above')
     const before = bullet(part(PREVIOUS), '- **Owed before newClubs goes on.**').split('\n').filter((l) => l.startsWith('  - '))
-    expect(items.slice(1, 29)).toEqual(before)
+    // moved by the worker's two lines (WS09 steps 15 and 29): step 29's two lines about the daily run carry the closing clause of that change, which this block does not
+    const asWritten = (line: string) => line.replace(/ WS09 steps 15 and 29 have since written the line, with the mail stream's word, in the block "[^"]*"\.$/, '').replace(/ \(the daily run's line has since landed, in the block "[^"]*"\);$/, ';')
+    expect(items.slice(1, 29).map(asWritten)).toEqual(before.map(asWritten))
     for (const [i, piece] of ['the keeper seeing the person\'s name and address', 'what a handled row keeps', 'the two sent sentences', 'the fourteen days for these rows', '"Add the club" for a representative'].entries()) {
       expect(items[29 + i], piece).toContain(piece)
     }
@@ -404,9 +406,9 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the parts against the 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(119)')
+    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
-    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(119)\')')
+    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(123)\')') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
     expect(read('test/unit/nav.test.ts')).toContain('{FEATURES.newClubs && <Route path="/clubs/suggest" element={<SuggestClubPage />} />}')
     for (const file of ['test/unit/redesign-status-step30.test.ts', 'test/unit/club-routing-server-only.test.ts', 'test/unit/club-page-edges.test.tsx', 'test/unit/mail-worker-closure.test.ts']) {
       expect(pins, file).toContain(`\`${file}\``)

@@ -20,7 +20,7 @@
 // - Whoever gives or changes the time becomes scheduled_by (rule 23); the
 //   stored choice is kept by "Do not send it" and emptied only by the send
 //   (rule 21); held_reason is emptied by a new time.
-// - K's decision 91: the stored choice keeps who added its typed addresses
+// - decision 91: the stored choice keeps who added its typed addresses
 //   (extrasBy). The media manager may move, send and stop a letter holding
 //   them; storedExtrasAllowed asks, at sending, whether that person is still
 //   an LCA admin or the President seat's holder.
@@ -41,13 +41,13 @@ export const SENDING_WHILE_SCHEDULING = 'A newsletter is still sending, so this 
 export const NOT_SCHEDULED = 'This letter is not scheduled, so there was no time to take away.'
 /**
  * A send refused because the letter's typed addresses were added by someone who is no longer an LCA admin or the
- * President seat's holder, or by nobody on record (K's decision 91). It names no address and blames nobody who asked.
+ * President seat's holder, or by nobody on record (decision 91). It names no address and blames nobody who asked.
  */
 export const EXTRAS_ADDER_MAY_NOT =
   'This letter also goes to extra addresses, and the person who added them is no longer an LCA admin or the president, so it was not sent. An LCA admin or the president may add them again or take them away.'
 
 /**
- * Whether a choice's typed addresses may still be sent (K's decision 91): true when there are none, or when the person
+ * Whether a choice's typed addresses may still be sent (decision 91): true when there are none, or when the person
  * who added them is still an LCA admin or the President seat's holder, by listMailerStanding's own rule. Addresses with
  * nobody on record, or whose person's account is gone, are not allowed. One or two reads, only when there are addresses.
  */
@@ -84,7 +84,12 @@ export function tabWhileScheduled(sendAt: string | null): string {
 }
 
 /** Whether two lists of addresses, each once, hold the same addresses. */
-export const sameAddresses = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x))
+export const sameAddresses = (a: readonly string[], b: readonly string[]) => {
+  if (a.length !== b.length) return false
+  const left = new Set(a)
+  const right = new Set(b)
+  return left.size === right.size && [...left].every((x) => right.has(x))
+}
 
 /**
  * Who a letter goes to when it holds a time (rule 21): the choice stored with that time, or the list alone when none is

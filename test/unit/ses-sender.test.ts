@@ -442,7 +442,7 @@ describe('Amazon\'s code and words', () => {
   it('takes out an address however it is written, capitals, plus tags, brackets and a full stop after it, and leaves words with no address as they were (checkpoint M\'s review)', () => {
     const words = (message: string) => amazonWords('', { message }, [])
     expect(words('Rejected: Player.Two+News@Example.ORG')).toBe(`Rejected: ${ADDRESS_WORDS}`)
-    expect(words('Rejected (player.two@example.org) and [parent.one@example.net].')).toBe(`Rejected ${ADDRESS_WORDS} and ${ADDRESS_WORDS}.`)
+    expect(words('Rejected (player.two@example.org) and [parent.one@example.net].')).toBe(`Rejected (${ADDRESS_WORDS}) and [${ADDRESS_WORDS}].`)
     expect(words('Rejected player.two@example.org?')).toMatch(/^Rejected an address\??$/)
     expect(words('Rejected player.two@example.org...')).toBe(`Rejected ${ADDRESS_WORDS}...`)
     expect(words('Rejected\nplayer.two@example.org\tand\nparent.one@example.net')).toBe(`Rejected ${ADDRESS_WORDS} and ${ADDRESS_WORDS}`)
@@ -453,6 +453,25 @@ describe('Amazon\'s code and words', () => {
     for (const plain of ['Email address is not verified.', 'Reached the daily limit @ 200 messages.', 'Mention @LCA or write @ us.', 'Sending is paused for this account.']) {
       expect(words(plain)).toBe(plain)
     }
+  })
+
+  it('takes the address out and keeps the brackets round it: on one side only, nested, in angle brackets, and round a domain in brackets', () => {
+    const words = (message: string) => amazonWords('', { message }, [])
+    expect(words('Rejected (player.two@example.org and more.')).toBe(`Rejected (${ADDRESS_WORDS} and more.`)
+    expect(words('Rejected player.two@example.org) and more.')).toBe(`Rejected ${ADDRESS_WORDS}) and more.`)
+    expect(words('Rejected {parent.one@example.net}.')).toBe(`Rejected {${ADDRESS_WORDS}}.`)
+    expect(words('Rejected ([player.two@example.org]).')).toBe(`Rejected ([${ADDRESS_WORDS}]).`)
+    expect(words('Rejected [(parent.one@example.net)]...')).toBe(`Rejected [(${ADDRESS_WORDS})]...`)
+    expect(words('Rejected Player Two <player.two@example.org>.')).toBe(`Rejected Player Two <${ADDRESS_WORDS}>.`)
+    expect(words('Rejected (<player.two@example.org>).')).toBe(`Rejected (<${ADDRESS_WORDS}>).`)
+    // A domain written in brackets is part of the address: its numbers go with it, and only the brackets round it stay.
+    expect(words('Rejected player.two@[192.0.2.1].')).toBe(`Rejected ${ADDRESS_WORDS}.`)
+    expect(words('Rejected (player.two@[192.0.2.1]).')).toBe(`Rejected (${ADDRESS_WORDS}).`)
+    for (const line of ['Rejected player.two@[192.0.2.1].', 'Rejected (player.two@[192.0.2.1]).']) expect(words(line)).not.toMatch(/192|@|player/)
+    // An apostrophe in the name part goes with the address; apostrophes round it stay.
+    expect(words("Rejected 'x.o'neil@example.org'.")).toBe(`Rejected '${ADDRESS_WORDS}'.`)
+    expect(words("Rejected x.o'neil@example.org.")).toBe(`Rejected ${ADDRESS_WORDS}.`)
+    expect(words("Rejected x.o'neil@example.org.")).not.toMatch(/neil|x\.o/)
   })
 
   it('reads the words from message or Message, a page that is not JSON as its text, each on one line and cut to the length named', () => {
@@ -552,7 +571,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-describe('Amazon SES\'s two keys live only as Cloudflare secrets K sets (D33)', () => {
+describe('Amazon SES\'s two keys live only as Cloudflare secrets set (D33)', () => {
   const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
   const NAMES = /SES_ACCESS_KEY_ID|SES_SECRET_ACCESS_KEY/
 

@@ -165,7 +165,7 @@ export function NewsPage() {
 
         {/* ── Club news + Facebook ──
             "From the clubs" is temporarily commented out until club news
-            posting is set up for all clubs (K, July 2026) — re-enable by
+            posting is set up for all clubs (July 2026) — re-enable by
             uncommenting the block below and switching this back to the
             two-column grid. Facebook feed goes full-width/centered in the
             meantime so the page doesn't look lopsided with an empty left

@@ -87,7 +87,7 @@ describe('where the message goes, said before it is sent', () => {
     for (const [goesTo, region, line, who] of lines) {
       const view = draw(goesTo, region)
       expect(screen.getByText(line)).toBeTruthy()
-      // Help is shut until asked, and holds that the address is not shown and how answers come back (since K's answer
+      // Help is shut until asked, and holds that the address is not shown and how answers come back (since the answer
       // to checkpoint X's choice 5 one button and one panel again, with the words of WS09 checkpoint X's review).
       const help = screen.getByRole('button', { name: 'Help' })
       expect(help.getAttribute('aria-expanded')).toBe('false')

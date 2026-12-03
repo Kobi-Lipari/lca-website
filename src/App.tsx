@@ -11,6 +11,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { HomePage } from '@/pages/HomePage'
 import { AnnouncementBanner } from '@/components/AnnouncementBanner'
 import { ImpersonationBanner } from '@/components/ImpersonationBanner'
+import { FamilyViewBanner } from '@/areas/households/components/FamilyViewBanner'
 import { PasswordRecoveryRedirect } from '@/components/auth/PasswordRecoveryRedirect'
 import { FEATURES } from '@/lib/features'
 import { chromeOn } from '@/lib/nav'
@@ -36,6 +37,7 @@ const AccountSecurityPage = lazy(() => import('@/pages/AccountSecurityPage').the
 const DonationSuccessPage = lazy(() => import('@/pages/DonationSuccessPage').then(m => ({ default: m.DonationSuccessPage })))
 const EmailPreferencesPage = lazy(() => import('@/pages/EmailPreferencesPage').then(m => ({ default: m.EmailPreferencesPage })))
 const EmailUnsubscribePage = lazy(() => import('@/pages/EmailUnsubscribePage').then(m => ({ default: m.EmailUnsubscribePage })))
+const FamilyMemberPage = lazy(() => import('@/pages/FamilyMemberPage').then(m => ({ default: m.FamilyMemberPage })))
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })))
 const LoginPage = lazy(() => import('@/pages/LoginPage').then(m => ({ default: m.LoginPage })))
 const ManageClubPage = lazy(() => import('@/pages/ManageClubPage').then(m => ({ default: m.ManageClubPage })))
@@ -46,6 +48,7 @@ const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.N
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
 const ScannerPage = lazy(() => import('@/pages/ScannerPage').then(m => ({ default: m.ScannerPage })))
 const RegisterPage = lazy(() => import('@/pages/RegisterPage').then(m => ({ default: m.RegisterPage })))
+const FinishProfilePage = lazy(() => import('@/pages/FinishProfilePage').then(m => ({ default: m.FinishProfilePage })))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const ScholasticPage = lazy(() => import('@/pages/ScholasticPage').then(m => ({ default: m.ScholasticPage })))
 const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => ({ default: m.SuggestClubPage })))
@@ -191,6 +194,8 @@ function App() {
       <AnnouncementBanner />
       <Navbar />
       <main className="flex-1" {...(chrome ? { id: MAIN_ID } : {})}>
+        {/* Whose page it is while a parent has switched to a child's page (decision 104); draws nothing otherwise. */}
+        <FamilyViewBanner />
         <Suspense fallback={<LoadingLine tall={chrome} />}>
           <Routes>
             {/* ── Public ── */}
@@ -243,6 +248,10 @@ function App() {
             <Route path="/governance/rules" element={<Navigate to="/governance/bylaws" replace />} />
             {/* ── Protected ── */}
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            {/* "Finish your profile" (memberImport, decision 103): the sign-in check alone, never the step's own redirect. */}
+            {FEATURES.memberImport && <Route path="/finish-profile" element={<ProtectedRoute finishingProfile><FinishProfilePage /></ProtectedRoute>} />}
+            {/* A child's page (decision 104). Routed whatever familyView says: with it off the page says it is not available and reads nothing. */}
+            <Route path="/family/:childId" element={<ProtectedRoute><FamilyMemberPage /></ProtectedRoute>} />
             {/* ProtectedRoute, not RoleProtectedRoute: an admin who has not
                 enrolled yet must be able to reach the page that fixes that. */}
             <Route path="/account/security" element={<ProtectedRoute><AccountSecurityPage /></ProtectedRoute>} />

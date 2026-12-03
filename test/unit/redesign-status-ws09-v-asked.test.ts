@@ -1,7 +1,7 @@
 // test/unit/redesign-status-ws09-v-asked.test.ts
 //
 // REDESIGN_STATUS.md records two blocks written at the start of WS09's
-// checkpoint V, on K's decision 8 of Sunday, November 15, 2026: the block
+// checkpoint V, on decision 8 of Sunday, November 15, 2026: the block
 // that says checkpoint U merged and is live, and the first step of
 // checkpoint V, what checkpoint U's pictures asked. Like the other record
 // tests of WS09, this file reads only the WS09 section, from its heading to
@@ -10,7 +10,7 @@
 // the section's latest; the merge's facts; the Status and PR lines while it
 // is; the second block's parts in order and its claims against the files
 // they describe (the link's answer and its contract, the page, the email and
-// the bar); the figures of its Checks line; K's decision 8 in the decisions
+// the bar); the figures of its Checks line; decision 8 in the decisions
 // list; the follow-ups it logs; the pins it moves; and the plain-language
 // rules over what it wrote and the files it adds.
 import { existsSync, readFileSync } from 'node:fs'
@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|MORE)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -122,9 +122,9 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U merged and live', () => {
     expect(read(MOVED[0])).toContain('|WS09 checkpoint U: \\S|WS09 checkpoint V: \\S|')
   })
 
-  it('records K\'s word, the pull request with its commit and parents, the order of the build and the checks, and changes no code', () => {
+  it('records the word, the pull request with its commit and parents, the order of the build and the checks, and changes no code', () => {
     for (const piece of [
-      'Sun, Nov 15, 2026', 'about 5:20 PM UTC', '"All recommended"', 'K\'s decision 8', 'three numbered choices put with draft pull request 132 and eight sheets of pictures',
+      'Sun, Nov 15, 2026', 'about 5:20 PM UTC', '"All recommended"', 'decision 8', 'three numbered choices put with draft pull request 132 and eight sheets of pictures',
       'the first of the choices the merge itself', 'on a day the mail stream had named clear', 'none of the plan\'s 38 steps and changes no code',
       'Pull request 132, merged as `ccf65c3`, its parents `9293e2f` and `f817c38`, at 5:23 PM UTC, its tree the tree the gate ran on',
       '"Apply database migrations" run 26 started by itself on the push and was green at 5:24 PM UTC, with migrations 0068 and 0069 applied, each one empty table, before the new build was live',
@@ -141,25 +141,25 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U merged and live', () => {
   it('gives the Status line its tail while this step is the latest, and the PR line the three merges', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026, and checkpoint U, steps 10 to 14 with the two small steps of K\'s decision 7, merged on the same day as pull request 132, and all three are live; checkpoint V is under way on `redesign/ws09-clubs-v`, its first step mending, behind `clubKeepers`, what checkpoint U\'s pictures showed; WS09 step 15 follows as a pull request of its own; steps 1 to 14, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
-      expect(prLine.endsWith('; checkpoint U (steps 10 to 14) merged as pull request 132, `ccf65c3`, on Sun, Nov 15, 2026, on K\'s word; checkpoint V is under way on `redesign/ws09-clubs-v`, and WS09 step 15 follows as a pull request of its own.')).toBe(true)
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026, and checkpoint U, steps 10 to 14 with the two small steps of decision 7, merged on the same day as pull request 132, and all three are live; checkpoint V is under way on `redesign/ws09-clubs-v`, its first step mending, behind `clubKeepers`, what checkpoint U\'s pictures showed; WS09 step 15 follows as a pull request of its own; steps 1 to 14, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
+      expect(prLine.endsWith('; checkpoint U (steps 10 to 14) merged as pull request 132, `ccf65c3`, on Sun, Nov 15, 2026, on the word; checkpoint V is under way on `redesign/ws09-clubs-v`, and WS09 step 15 follows as a pull request of its own.')).toBe(true)
     }
     expect(tail).toMatch(/\bbuilt\.$/)
-    // Checkpoint U no longer waits; checkpoint V's review moves the Status line to V waiting for K's word.
-    expect(statusLine).not.toMatch(/checkpoint U[^;]*waits for K's word for its merge/)
-    expect(prLine).not.toContain('checkpoint U waits for K\'s word')
+    // Checkpoint U no longer waits; checkpoint V's review moves the Status line to V waiting for the word.
+    expect(statusLine).not.toMatch(/checkpoint U[^;]*waits for the word for its merge/)
+    expect(prLine).not.toContain('checkpoint U waits for the word')
     // Read only while this block is the latest: the switch-on's block names checkpoint V's own pull request.
     if (latest) expect(prLine.match(/pull request \d+/g)).toEqual(['pull request 130', 'pull request 131', 'pull request 132'])
   })
 })
 
 describe('REDESIGN_STATUS.md, WS09 checkpoint V, what checkpoint U\'s pictures asked: the block', () => {
-  it('opens with what was found, K\'s answer and what was built', () => {
+  it('opens with what was found, the answer and what was built', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'The first step of checkpoint V, on `redesign/ws09-clubs-v`, and none of the plan\'s 38 steps', 'What was found: the pictures of checkpoint U\'s pages',
       'with made-up clubs and people', 'about 18 pixels tall with a dot between them', 'at 390 pixels wide every wrapped line of My region\'s This month bar started with the separator dot',
-      'K\'s answer, decision 8 of Sunday, November 15, 2026: "All recommended"', 'What was built:', 'behind `clubKeepers` and `CLUB_KEEPERS_ON`, which stay off',
+      'he answer, decision 8 of Sunday, November 15, 2026: "All recommended",', 'What was built:', 'behind `clubKeepers` and `CLUB_KEEPERS_ON`, which stay off',
       'with every switch off nothing a person meets changes',
     ]) expect(opening, piece).toContain(piece)
   })
@@ -335,11 +335,11 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V, what checkpoint U\'s pictures a
 })
 
 describe('REDESIGN_STATUS.md, WS09 checkpoint V, what checkpoint U\'s pictures asked: the lists and the pins', () => {
-  it('adds K\'s decision 8 with K\'s words, in the list\'s form', () => {
+  it('adds decision 8 with the words, in the list\'s form', () => {
     expect(tagged(decisions).map(head)).toEqual(['Checkpoint U\'s three choices (WS09 checkpoint V).'])
     const entry = tagged(decisions)[0]
     for (const piece of [
-      'K\'s decision 8, of Sunday, November 15, 2026, about 5:20 PM UTC', '"All recommended"', 'checkpoint U merges into `main` now',
+      'Decision 8, of Sunday, November 15, 2026, about 5:20 PM UTC', '"All recommended"', 'checkpoint U merges into `main` now',
       'an LCA admin who also holds a regional seat is emailed that seat\'s clubs, not every club', 'a save notice that fails to send is not tried again within the hour',
       'the small things the pictures showed are fixed as the first step of checkpoint V', 'It does not cover any switch, WS09 step 15\'s pull request, any later merge',
     ]) expect(entry, piece).toContain(piece)
@@ -358,7 +358,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V, what checkpoint U\'s pictures a
       'The email\'s buttons in Outlook on Windows (WS09 checkpoint V).',
     ])
     const all = tagged(followUps).slice(0, 7).join('\n')
-    for (const piece of ['`src/components/layout/Navbar.tsx`, the mail stream\'s file', '"7:0..."', 'pressing the label ticks the box', '"valid through 2027-10-31"', 'needs K\'s own yes, which is put to K with checkpoint V', 'This was not seen: that program was not at hand.', 'One look in it is owed before `clubKeepers` goes on']) {
+    for (const piece of ['`src/components/layout/Navbar.tsx`, the mail stream\'s file', '"7:0..."', 'pressing the label ticks the box', '"valid through 2027-10-31"', 'needs the yes, which is put up for decision with checkpoint V', 'This was not seen: that program was not at hand.', 'One look in it is owed before `clubKeepers` goes on']) {
       expect(all, piece).toContain(piece)
     }
     // The checkboxes' labels are 44 pixels tall and name their box, as the follow-up says.
@@ -371,11 +371,11 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V, what checkpoint U\'s pictures a
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
     const step1 = read(MOVED[0])
-    expect(step1).toContain('|WS09 checkpoint U: \\S|WS09 checkpoint V: \\S|WS09 checkpoint S, after K\'s second answer: \\S')
+    expect(step1).toContain('|WS09 checkpoint U: \\S|WS09 checkpoint V: \\S|WS09 checkpoint S, after the second answer: \\S')
     expect(step1).toContain('toMatch(/^- \\*\\*[^*]+ \\(WS09 checkpoint V\\)\\.\\*\\* \\S|^- \\*\\*[^*]+ \\(WS09 (?:step')
     expect(read(MOVED[1])).toContain('const grown = ws09.includes(\'\\n### WS09 checkpoint V: what checkpoint U\\\'s pictures asked\\n\') ? [LINK_TEST, PAGE_TEST] : []')
     const review = read(MOVED[2])
-    expect(review).toContain('    if (latest) expect(prLine.endsWith(\'; checkpoint U waits for K\\\'s word, and WS09 step 15 follows it as a pull request of its own.\')).toBe(true)')
+    expect(review).toContain('    if (latest) expect(prLine.endsWith(\'; checkpoint U waits for the word, and WS09 step 15 follows it as a pull request of its own.\')).toBe(true)')
     expect(review).toContain('    if (latest) expect(prLine.match(/pull request \\d+/g)).toEqual([\'pull request 130\', \'pull request 131\'])')
   })
 })

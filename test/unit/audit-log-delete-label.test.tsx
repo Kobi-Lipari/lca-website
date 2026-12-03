@@ -123,7 +123,7 @@ describe('the Events filter', () => {
   })
 })
 
-describe('the club_edit row and the notice key of its detail (K\'s decision 7 of Sunday, November 15, 2026)', () => {
+describe('the club_edit row and the notice key of its detail (decision 7 of Sunday, November 15, 2026)', () => {
   it('draws the changed fields alone, with the key true, false or absent, and never the key', async () => {
     api.rows = [
       row('club_edit', 'Example Chess Club', { club_id: 'fx-1', fields: ['cost_text', 'weekend_play'], notice: true }),

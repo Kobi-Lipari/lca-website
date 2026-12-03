@@ -10,8 +10,8 @@
 // a later change must not let drift, each read from the source: the
 // contract's new fields, the limit of 200, the switch and its value, the box
 // for addresses drawn only for an LCA admin or the president, and each new
-// sentence the block quotes, found in its file. Also K's words, quoted
-// exactly, the two merges it records, K's six choices, and the
+// sentence the block quotes, found in its file. Also the words, quoted
+// exactly, the two merges it records, the six choices, and the
 // plain-language rules over the block. It pins no count a later change would
 // move without being wrong.
 import { existsSync, readFileSync } from 'node:fs'
@@ -75,10 +75,10 @@ const bullet = (name: string) => between(block, `\n- **${name}**`, '\n- **')
 /** The bold names of the block's bullets, in their order. */
 const NAMES = [
   'What a person can do.', 'Who receives.', 'The number.', 'The server.', 'The page.', 'Every word a person reads.', 'What is kept and logged.',
-  'The reviews.', 'What was not tested.', 'Files.', 'Tests.', "K's choices.", 'Checks.', 'The way back.',
+  'The reviews.', 'What was not tested.', 'Files.', 'Tests.', "Choices.", 'Checks.', 'The way back.',
 ]
 
-/** K's two sentences, Saturday, November 28, 2026, as K wrote them. */
+/** the two sentences, Saturday, November 28, 2026, as written. */
 const K_WORDS = [
   'I may want to add a excel list onto it and even include people whose memberships are not currently active but were',
   'stop all work and do this now. do 1 and also allow adding of extra emails to it like the group email page does.',
@@ -163,7 +163,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: the Send widened, true to the code'
     expect(bullet('The server.')).toContain('`MAX_EXTRA_EMAILS` of 200')
   })
 
-  it('is right that the switch ships on, on K\'s word', () => {
+  it('is right that the switch ships on, on the word', () => {
     expect(read(FEATURES)).toMatch(/^ {2}mailSendWiden: true,$/m)
     expect(opening).toContain('`mailSendWiden` in `src/lib/features.ts`, which ships set to true')
     expect(opening).toContain('"do this now"')
@@ -196,8 +196,8 @@ describe('REDESIGN_STATUS.md, WS16 part two: the Send widened, true to the code'
   })
 })
 
-describe("REDESIGN_STATUS.md, WS16 part two: the Send widened, K's words and choices", () => {
-  it("quotes K's two sentences exactly, names decision 85 and the rule it changes", () => {
+describe("REDESIGN_STATUS.md, WS16 part two: the Send widened, the words and choices", () => {
+  it("quotes the two sentences exactly, names decision 85 and the rule it changes", () => {
     for (const words of K_WORDS) expect(opening).toContain(`"${words}"`)
     expect(opening).toContain('decision 85')
     expect(opening).toContain('the newsletter is for active members only')
@@ -208,10 +208,10 @@ describe("REDESIGN_STATUS.md, WS16 part two: the Send widened, K's words and cho
     expect(opening).toContain('pull request 155 as `1333919` the same day at 4:05 AM UTC, each live within five minutes')
   })
 
-  it("lists K's six choices, in order", () => {
-    const choices = bullet("K's choices.")
+  it("lists the six choices, in order", () => {
+    const choices = bullet("Choices.")
     const parts = [
-      '(1) switched on now, as built, or off until K says',
+      '(1) switched on now, as built, or off until said',
       '(2) no cut-off for how long ago a membership ended, as built, or a cut-off in months',
       '(3) extra addresses for an LCA admin and the president only, as built, or for the media manager too',
       '(4) an address the list\'s rule leaves out',

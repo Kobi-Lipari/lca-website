@@ -123,7 +123,7 @@ const Q4_PROVED = 'Proved in WS08 step 8 by `test/unit/roles-label.test.ts` and 
  */
 const MAP_SENTENCES: ReadonlyArray<readonly [string, string, string, string]> = [
   ['AC12', BUILT, 'Built in WS08 step 7: ', 'Proved in WS08 step 3 by '],
-  ['Q4', Q4_PROVED, 'who holds it is K\'s read before the switch goes on.', 'Planned: WS08 step 8.'],
+  ['Q4', Q4_PROVED, 'who holds it is the read before the switch goes on.', 'Planned: WS08 step 8.'],
   ['Q11', BUILT, 'today\'s manage page for the event\'s creator.', 'Planned: WS08 step 9.'],
 ]
 /** The words of AC12 that WS08 step 3's closed record test holds whole, so AC12's sentence stands before them. */
@@ -258,7 +258,7 @@ describe('REDESIGN_STATUS.md, WS08 step 8: the step block', () => {
       'names the line with `aria-describedby` and the line stands beside it as visible text', 'no option of the select carries a title in either state',
       'as the decision "The one line is visible help text beside the role select (WS08 step 8)" sets', 'which imports nothing, so no cycle forms',
       'Two places name the role in words of their own and read no label: the Directors window\'s note, which with the switch on says what naming a director does and names no role',
-      'the group email\'s audience list on Admin › Email, "Tournament directors", which keeps its words, a question for K',
+      'the group email\'s audience list on Admin › Email, "Tournament directors", which keeps its words, a question left open (Judgement calls, below)',
     ]) expect(label, piece).toContain(piece)
   })
 
@@ -345,15 +345,15 @@ describe('REDESIGN_STATUS.md, WS08 step 8: the step block', () => {
       '`!t.club_id`', 'A creation answer that fails shows no New tournament and no error', 'The label is a getter',
       'The two answer types are type aliases', 'with `fetch` stubbed, rather than mocking the calls',
       'the Members table\'s live copy keeps them', 'No follow-up is written', 'as WS08 steps 6 and 7 found, and nothing has changed since',
-      'so the four questions for K are written here', 'a change a visitor sees that waits for K\'s yes (Q34)',
-      // The president's section, the window's note, the guard and the questions the step leaves for K.
+      'so the four questions are written here', 'a change a visitor sees that waits for the yes (Q34)',
+      // The president's section, the window's note, the guard and the questions the step leaves open.
       'drawing them all would show the president, and offer the wizard, the hidden drafts of every club and every LCA admin',
       'The manage page\'s guard reads the same events', 'The Directors window\'s note changes with the switch on alone',
       'Second, today\'s Directors window tells everyone who names a director', 'Third, the group email\'s audience list on Admin › Email offers "Tournament directors"',
       'Fourth, the one line stands beside the select of a member who holds the role', 'an admin who grants the role reads the line beside that member\'s select once the save answers',
       'and so does the Directors window\'s subtitle',
       'who may mark the State Championship (WS08 step 3)', 'the president\'s naming on events made before the term (WS08 step 6\'s judgement call)',
-      'K\'s two production reads before the switch goes on (WS08 step 1)', 'The Status line\'s tail is "steps 1 to 8 are built."',
+      'the two production reads before the switch goes on (WS08 step 1)', 'The Status line\'s tail is "steps 1 to 8 are built."',
     ]) expect(calls, piece).toContain(piece)
     expect(bullet(block, '- **Lint.**')).toContain('13 errors and 13 warnings, unchanged')
     const build = bullet(block, '- **Build.**')
@@ -449,7 +449,7 @@ describe('REDESIGN_STATUS.md, WS08 step 8: the four lists', () => {
     const [label, line, lists] = tagged(decisions)
     for (const piece of [
       'wherever a page draws the role\'s label while `standingDirectors` is on', 'one getter in `ROLE_LABELS`, read each time a page draws it', 'granted and taken on the Members page by an LCA admin (Q4)',
-      'Two places name the role in words of their own and read no label', 'the group email\'s audience list, "Tournament directors", which keeps its words, a question for K',
+      'Two places name the role in words of their own and read no label', 'the group email\'s audience list, "Tournament directors", which keeps its words, a question',
     ]) {
       expect(label, piece).toContain(piece)
     }
@@ -512,7 +512,7 @@ describe('REDESIGN_STATUS.md, WS08 step 8: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person, never as he or his', () => {
+  it('writes each checkpoint in full, with no lone letter for a person', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
     for (const text of prose) expect(text).not.toMatch(/\b(?:he|his|him)\b/i)

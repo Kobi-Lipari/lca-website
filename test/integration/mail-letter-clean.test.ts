@@ -14,7 +14,7 @@
 // anchors withAnchors adds (domain/mail/letter.ts) being what the cleaner
 // takes out again; and a letter over the cap cleaned, since holding the
 // cap is the caller's, on the cleaned letter, which can be longer than
-// what went in. Every sample word is plainly made up (K's decision 39).
+// what went in. Every sample word is plainly made up (decision 39).
 // Nothing here makes a request.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LETTER_MAX_BYTES, letterParts, STARTER_IDS, STARTERS, withAnchors } from '../../domain/mail/letter'

@@ -2,7 +2,7 @@
 //
 // Straight-line miles between two points on the map, and the words a club
 // page prints for them: "about 12 mi". The brief asks for road miles on the
-// Clubs page; K's choice 5 on the WS09 plan leaves road miles out, so every
+// Clubs page; choice 5 on the WS09 plan leaves road miles out, so every
 // distance here is a straight line over the earth's surface, which reads
 // shorter than the drive across a lake or a river. The words stay "about N
 // mi" for that reason.

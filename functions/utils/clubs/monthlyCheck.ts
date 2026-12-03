@@ -29,11 +29,16 @@
 //   unmarked.
 // - A forced call (force true), the LCA admin's button
 //   (functions/api/admin/clubs/monthly-check.ts). It ignores the due rule
-//   and the marks: it reads and writes none, sends to every holder each
-//   time it is pressed, at most PRESS_SENDS of them, and is marked manual
-//   in the run's detail; its email says an LCA admin sent it by hand in
-//   place of naming the first Monday. So a press never counts as the timed
-//   send, and a press before the first Monday does not stop Monday's email.
+//   and reads no mark: it sends to every holder each time it is pressed, at
+//   most PRESS_SENDS of them, and is marked manual in the run's detail; its
+//   email says an LCA admin sent it by hand in place of naming the first
+//   Monday. While the check is due (the first Monday from 8:00 AM Central)
+//   a press also marks, in one batch before its sends, each person it will
+//   try, as the timed run would, so it counts as that month's send and the
+//   timed runs skip them; a mark the press made is given back, in one batch
+//   at the end, for a person whose send is worth another try or whom the
+//   press did not reach after it. On any other day a press writes no mark,
+//   so a press before the first Monday does not stop Monday's email.
 //
 // A person with no address that can be written to is counted as not sent,
 // in numbers only. The run's detail holds the month in words and the
@@ -77,7 +82,8 @@ export const TIMED_SENDS = 10
  * The most emails one press of the admin's button sends. A Pages Function on Workers Free may make 50 outside calls
  * and 50 queries (functions/utils/mail/plan.ts). A press makes one outside call to check the admin's sign-in and one
  * for each email, and no other; its queries are fixed, none for each person: the admin's member row, the seat
- * holders, the gate (one for each 90 addresses, once the mail engine's rules are on) and the run record's two. So the
+ * holders, the gate (one for each 90 addresses, once the mail engine's rules are on), the run record's two and, on the
+ * first Monday from 8:00 AM Central, a batch of marks and at most one batch giving some back. So the
  * outside calls decide: 50 less the sign-in's one leaves 49, and four are kept in hand.
  */
 export const PRESS_SENDS = 45
@@ -184,6 +190,31 @@ async function giveBack(db: D1Database, memberId: string, month: string): Promis
   }
 }
 
+/**
+ * A press's marks while the check is due: one batch, one query however many people, of the insert the timed run's
+ * claim makes, for each person the press will try. Answers the people whose mark this press made. Marks that cannot be
+ * written (a database before 0069) never stop the press's sends.
+ */
+async function pressMarks(db: D1Database, people: readonly Person[], month: string): Promise<Set<string>> {
+  if (people.length === 0) return new Set()
+  try {
+    const made = await db.batch(people.map((person) => db.prepare('INSERT INTO club_check_marks (member_id, month) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(person.id, month)))
+    return new Set(people.filter((_, i) => made[i]?.meta.changes === 1).map((person) => person.id))
+  } catch {
+    return new Set()
+  }
+}
+
+/** Gives back, in one batch, the marks a press made for people it did not reach or whose send is worth another try. */
+async function giveBackAll(db: D1Database, memberIds: readonly string[], month: string): Promise<void> {
+  if (memberIds.length === 0) return
+  try {
+    await db.batch(memberIds.map((id) => db.prepare('DELETE FROM club_check_marks WHERE member_id = ? AND month = ?').bind(id, month)))
+  } catch {
+    console.warn(MARK_KEPT_LOG)
+  }
+}
+
 /** The run record's outcome: ok when every email tried went, partial when some did, failed when none did. */
 function outcomeOf(answer: MonthlyCheckAnswer, force: boolean): RunOutcome {
   if (answer.notSent === 0 && (!force || answer.notReached === 0)) return 'ok'
@@ -193,8 +224,9 @@ function outcomeOf(answer: MonthlyCheckAnswer, force: boolean): RunOutcome {
 /**
  * Runs the monthly check at `now`. A timed call (force false) sends only while it is due and only to people not yet
  * marked this month, at most TIMED_SENDS a run; a forced call (force true) sends to every holder, at most PRESS_SENDS,
- * and reads and writes no mark. Answers what it did in numbers. Throws only when the database cannot be read at all
- * before the run starts; once the run starts, recordRun catches what is thrown and the numbers so far come back.
+ * and reads no mark, marking those it tries only while the check is due. Answers what it did in numbers. Throws only
+ * when the database cannot be read at all before the run starts; once the run starts, recordRun catches what is thrown
+ * and the numbers so far come back.
  */
 export async function runMonthlyCheck(
   env: MonthlyCheckEnv,
@@ -234,6 +266,9 @@ export async function runMonthlyCheck(
     const addresses = tried.filter((person) => person.addressable).map((person) => person.email)
     const gate = engineRulesOn() && addresses.length > 0 ? await openLoopGate(env.DB, addresses) : undefined
     const triedIds = new Set(tried.map((person) => person.id))
+    // A press while the check is due counts as the month's send for each person it sends to.
+    const pressMade = force && isCheckDue(now) ? await pressMarks(env.DB, tried, key) : new Set<string>()
+    const pressGiveBack: string[] = []
     let sends = 0
     let held = false
     for (const person of people) {
@@ -243,6 +278,7 @@ export async function runMonthlyCheck(
       }
       // Past this run's bound, or after the mail service asked for a pause: the next run, or the next press, has them.
       if (held || !triedIds.has(person.id)) {
+        if (pressMade.has(person.id)) pressGiveBack.push(person.id)
         answer.notReached++
         continue
       }
@@ -273,12 +309,14 @@ export async function runMonthlyCheck(
           // Worth another try: the mark goes back, and the run ends here, as the other loops do at a 'later'.
           held = true
           if (!force) await giveBack(env.DB, person.id, key)
+          else if (pressMade.has(person.id)) pressGiveBack.push(person.id)
         }
       } catch {
         console.warn(SEND_FAILED_LOG)
         answer.notSent++
       }
     }
+    await giveBackAll(env.DB, pressGiveBack, key)
     const left = force ? 'not reached' : 'left for the next run'
     return {
       outcome: outcomeOf(answer, force),

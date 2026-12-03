@@ -1,4 +1,4 @@
-// What K's look at the test site asked of the new club page (K's decision
+// What the look at the test site asked of the new club page (decision
 // 12, checkpoint W), read from the tree: nothing in the server, the client,
 // the domain, the workers or the scripts calls the code that built the author
 // words, the keepers' own line is the only line the page's band draws, the
@@ -73,11 +73,11 @@ describe('the words of the lines', () => {
 
 describe('plain words in the files this step wrote', () => {
   const written = [
-    'test/unit/club-page-k-notes.test.tsx',
-    'test/unit/club-page-k-notes-source.test.ts',
-    'test/integration/club-page-k-notes.test.ts',
+    'test/unit/club-page-notes.test.tsx',
+    'test/unit/club-page-notes-source.test.ts',
+    'test/integration/club-page-notes.test.ts',
     'test/integration/club-page-last-checked.test.ts',
-    'test/unit/redesign-status-ws09-w-k-notes.test.ts',
+    'test/unit/redesign-status-ws09-w-notes.test.ts',
     'functions/utils/clubs/authorLine.ts',
     'functions/utils/clubs/pageAnswer.ts',
     'domain/contracts/clubPage.ts',

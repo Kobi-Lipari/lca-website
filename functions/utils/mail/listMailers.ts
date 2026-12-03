@@ -78,7 +78,7 @@ export interface NewsletterMailer {
 /**
  * Everyone who may send the newsletter now, by listMailerAnswer itself: every LCA admin, the President seat's holder
  * and, while the list is on, the Media manager seat's holder, each once, in the order of their addresses. The second
- * factor is not part of it. The scheduled-jobs worker tells them when it holds a scheduled letter (K's decision 90,
+ * factor is not part of it. The scheduled-jobs worker tells them when it holds a scheduled letter (decision 90,
  * choice 6). One query, which reads the seats as holdsPresidentSeat and holdsMediaManagerSeat read them.
  */
 export async function newsletterMailers(db: D1Database, listsOn: boolean): Promise<NewsletterMailer[]> {

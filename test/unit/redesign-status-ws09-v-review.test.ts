@@ -3,7 +3,7 @@
 // REDESIGN_STATUS.md records checkpoint V in two blocks of its own, straight
 // after WS09 step 19's block and before the decisions: "Checkpoint V: WS09
 // steps 16 to 19, the representatives' club events", what the checkpoint is,
-// what its merge carries and what it asks of K; and "WS09 checkpoint V: the
+// what its merge carries and what it asks; and "WS09 checkpoint V: the
 // review of the whole and its fixes", its merge-safety review and the one
 // round of fixes. Like the step record tests, this file reads only the WS09
 // section, from its heading to the WS10 heading. Pinned here: the blocks'
@@ -36,7 +36,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|\\b(?:COUNT|PINS|LINT|UNIT)_V\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -146,27 +146,27 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the two blocks and the lines at
     expect(read('test/unit/redesign-status-ws09-step1.test.ts')).toContain('WS09 checkpoint V: \\S')
   })
 
-  it('gives the Status line its tail while the review is the latest: S, T and U live, V built and reviewed and waiting for K\'s word after the mail stream\'s switch-on, and step 15 on its own', () => {
+  it('gives the Status line its tail while the review is the latest: S, T and U live, V built and reviewed and waiting for the word after the mail stream\'s switch-on, and step 15 on its own', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026, and checkpoint U, steps 10 to 14 with the two small steps of K\'s decision 7, merged on the same day as pull request 132, and all three are live; checkpoint V, its first step and WS09 steps 16 to 19, the regional representatives\' club events behind `regionEvents` and `REGION_EVENTS_ON`, with an LCA admin\'s approval and always at $0, is built and reviewed on its own branch, `redesign/ws09-clubs-v`, and waits for K\'s word for its merge, after the mail stream\'s switch-on; WS09 step 15 follows as its own pull request; steps 1 to 14 and 16 to 19, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026, and checkpoint U, steps 10 to 14 with the two small steps of decision 7, merged on the same day as pull request 132, and all three are live; checkpoint V, its first step and WS09 steps 16 to 19, the regional representatives\' club events behind `regionEvents` and `REGION_EVENTS_ON`, with an LCA admin\'s approval and always at $0, is built and reviewed on its own branch, `redesign/ws09-clubs-v`, and waits for the word for its merge, after the mail stream\'s switch-on; WS09 step 15 follows as its own pull request; steps 1 to 14 and 16 to 19, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
   it('names checkpoint V and step 15 in the PR line, after the three merges, with no pull request number of their own, and leaves the Branch line as it was', () => {
     if (latest) {
-      expect(prLine.endsWith('; checkpoint V, its first step and steps 16 to 19, is built and reviewed on `redesign/ws09-clubs-v` and waits for K\'s word for its merge, after the mail stream\'s switch-on, and WS09 step 15 follows as a pull request of its own.')).toBe(true)
+      expect(prLine.endsWith('; checkpoint V, its first step and steps 16 to 19, is built and reviewed on `redesign/ws09-clubs-v` and waits for the word for its merge, after the mail stream\'s switch-on, and WS09 step 15 follows as a pull request of its own.')).toBe(true)
       expect(prLine.match(/pull request \d+/g)).toEqual(['pull request 130', 'pull request 131', 'pull request 132'])
     }
     expect(ws09).toContain('**Branch:** `redesign/ws09-clubs`, cut from `main` at `af4a21c`.')
   })
 })
 
-describe('REDESIGN_STATUS.md, Checkpoint V: what it is and what it asks of K', () => {
+describe('REDESIGN_STATUS.md, Checkpoint V: what it is and what it asks', () => {
   it('names its first step and its four steps, each with its commit in order, its branch, its base and step 15 still to come', () => {
     const opening = checkpoint.split('\n')[2] ?? ''
-    for (const piece of ['`redesign/ws09-clubs-v`', '`ccf65c3`', 'WS09 step 16', 'WS09 step 17', 'WS09 step 18', 'WS09 step 19', 'WS09 step 15, the worker\'s one line, is not in it', 'choice 6 with (a)', 'K\'s decision 1 of Friday, November 13, 2026']) {
+    for (const piece of ['`redesign/ws09-clubs-v`', '`ccf65c3`', 'WS09 step 16', 'WS09 step 17', 'WS09 step 18', 'WS09 step 19', 'WS09 step 15, the worker\'s one line, is not in it', 'choice 6 was answered with (a)', 'decision 1 of Friday, November 13, 2026']) {
       expect(opening, piece).toContain(piece)
     }
     const at = COMMITS.map((c) => opening.indexOf(`\`${c}\``))
@@ -178,7 +178,7 @@ describe('REDESIGN_STATUS.md, Checkpoint V: what it is and what it asks of K', (
     const carries = bullet(checkpoint, '- **What the merge carries.**')
     for (const piece of [
       '`0070_club_event_approval.sql`', 'adding only, with no row changed and no table rebuilt', '"Apply database migrations" starts by itself on the merge', 'must be seen green before the live check',
-      'a create of an event that passes its checks fails and writes nothing', 'as it did at checkpoint U\'s merge', 'so no order has to be forced and K has no clicks to make',
+      'a create of an event that passes its checks fails and writes nothing', 'as it did at checkpoint U\'s merge', 'so no order has to be forced and there are no clicks to make',
       'three kinds of body no page sends', 'its Events filter asks for three more actions', 'answers 403 "LCA review of club events is not open yet." to everyone before anything is read',
       '`SELECT approved_by FROM tournaments LIMIT 0`', 'its answers are `main`\'s', 'the manage page\'s back link reads "All Tournaments"', 'byte for byte `main`\'s',
       '76.61 KiB, gzip 20.53 KiB', '78,449 bytes', 'from `index-CePIMrHe.js` at 557,538 bytes to 558,793, 1,255 bytes more', 'from 134,782 bytes to 134,857', '`dist/assets` from 206 files to 210',
@@ -201,27 +201,27 @@ describe('REDESIGN_STATUS.md, Checkpoint V: what it is and what it asks of K', (
     }
   })
 
-  it('names what is owed before regionEvents goes on as K\'s own, each pointing where the record says it', () => {
-    const owed = bullet(checkpoint, '- **Owed before regionEvents goes on, K\'s own.**')
+  it('names what is owed before regionEvents goes on as still open, each pointing where the record says it', () => {
+    const owed = bullet(checkpoint, '- **Owed before regionEvents goes on, still open.**')
     for (const piece of [
       '"What regionEvents opens when it goes on"', 'a club rep\'s own included, and can email its entrants', 'a choice between that and a narrower grant, only the events the representative drafted',
-      '"What an approval covers afterwards, for K."', '"A save after approval (WS09 step 18)."', '`SUBMITS_A_DAY` in `functions/api/admin/tournaments/[id]/approval.ts`, which K may change',
-      'no send to more than about 40 people at once', '"Emailing a club event\'s entrants (WS09 step 17)."', '100 emails a day', '`SIGNING_SECRET` set in Cloudflare by K\'s own hands',
-      '"Owed before clubKeepers goes on, K\'s own."', '`regionEvents` and `REGION_EVENTS_ON` go on together, in one change', '`switchOrderProblems`',
-      'K\'s answers, decision 10 of Tuesday, November 17, 2026', 'may go on sooner than the site\'s move to Amazon SES', 'not metered against the sending service\'s day',
+      '"What an approval covers afterwards."', '"A save after approval (WS09 step 18)."', '`SUBMITS_A_DAY` in `functions/api/admin/tournaments/[id]/approval.ts`, which may be changed',
+      'no send to more than about 40 people at once', '"Emailing a club event\'s entrants (WS09 step 17)."', '100 emails a day', '`SIGNING_SECRET` set in Cloudflare by the hands',
+      '"Owed before clubKeepers goes on, still open."', '`regionEvents` and `REGION_EVENTS_ON` go on together, in one change', '`switchOrderProblems`',
+      'the answers, decision 10 of Tuesday, November 17, 2026', 'may go on sooner than the site\'s move to Amazon SES', 'not metered against the sending service\'s day',
     ]) expect(owed, piece).toContain(piece)
     for (const start of [
-      '- **A save after approval (WS09 step 18).** ', '- **Emailing a club event\'s entrants (WS09 step 17).** ', '- **K\'s signing secret, owed before clubKeepers goes on (WS09 step 13).** ',
+      '- **A save after approval (WS09 step 18).** ', '- **Emailing a club event\'s entrants (WS09 step 17).** ', '- **The signing secret, owed before clubKeepers goes on (WS09 step 13).** ',
       '- **The Baton Rouge seat, owed before checkpoint S merges (WS09 step 3).** ',
     ]) expect(entry(followUps, start), start).not.toBe('')
-    expect(bullet(part('### Checkpoint U: WS09 steps 10 to 14, My region and the monthly check'), '- **Owed before clubKeepers goes on, K\'s own.**')).not.toBe('')
-    expect(bullet(part(STEP18), '- **What an approval covers afterwards, for K.**')).not.toBe('')
+    expect(bullet(part('### Checkpoint U: WS09 steps 10 to 14, My region and the monthly check'), '- **Owed before clubKeepers goes on, still open.**')).not.toBe('')
+    expect(bullet(part(STEP18), '- **What an approval covers afterwards.**')).not.toBe('')
     expect(codeOf(APPROVAL)).toContain('export const SUBMITS_A_DAY = 5')
     expect(read('src/areas/clubs/switches.ts') + read('src/lib/features.ts')).toContain('switchOrderProblems')
   })
 
-  it('gives K the mail stream\'s side, step 15 by agreement and the days, with no pull request number', () => {
-    const mail = bullet(checkpoint, '- **For K, from the mail stream\'s side.**')
+  it('gives the mail stream\'s side, step 15 by agreement and the days, with no pull request number', () => {
+    const mail = bullet(checkpoint, '- **From the mail stream\'s side.**')
     for (const piece of ['meets a 500 from the sending service keeps its mark and is not tried again by the timed run that month', 'a 429 or a 503 gives its mark back and is tried again', 'still sends']) {
       expect(mail, piece).toContain(piece)
     }
@@ -238,7 +238,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
   it('names the five lenses one after another, fourteen reported, eight stood, none blocking, and the six refuted with their reasons and what was done all the same', () => {
     const what = bullet(review, '- **What this is.**')
     for (const piece of [
-      'one after another', 'what ships with every switch off (A)', 'the database and the merge (B)', 'security and privacy (C)', 'the other stream, the shared files, the mail switches and the owner\'s rules (D)',
+      'one after another', 'what ships with every switch off (A)', 'the database and the merge (B)', 'security and privacy (C)', 'the other stream, the shared files, the mail switches and the rules (D)',
       'the pages with the switches on (E)', 'A second reader tested each finding', 'Fourteen were reported and eight stood, none blocking; six were refuted', ...REFUTED,
       'a clause was added all the same', 'L5 rebuilt the spot', 'it is closed in place all the same', 'L10 now reads the event again', 'L3 now draws Submit only for a person who cannot decide',
     ]) expect(what, piece).toContain(piece)
@@ -267,14 +267,16 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     expect(inBatch.indexOf('...approvalsClear,')).toBeGreaterThan(inBatch.indexOf('DELETE FROM club_rep_requests WHERE member_id = ?'))
     expect(inBatch.indexOf('...approvalsClear,')).toBeLessThan(inBatch.indexOf('DELETE FROM members WHERE id = ?'))
     expect(code.match(/UPDATE tournaments SET approved_by = NULL WHERE approved_by = \?/g)).toHaveLength(1)
-    expect(code).not.toMatch(/created_by = NULL/)
-    expect(read('test/integration/member-delete-approver.test.ts')).toContain('await expect(remove(deleter, approver)).rejects.toThrow(/FOREIGN KEY constraint failed/)')
+    // Since the member delete was made safe (decision 95) the names on records that stay are emptied in the same batch,
+    // and a delete of an approver the activity log names goes through, keeping the line with their name.
+    expect(code).toContain("db.prepare('UPDATE email_campaigns SET created_by = NULL WHERE created_by = ?').bind(memberId)")
+    expect(read('test/integration/member-delete-approver.test.ts')).toContain('const res = await remove(deleter, approver)\n    expect(res.status).toBe(200)')
     expect(read('migrations/0029_admin_audit_log.sql')).toMatch(/actor_id\s+TEXT NOT NULL REFERENCES members\(id\)/)
     const b1 = bullet(review, '- **Findings and fixes.**').split('\n').find((l) => l.startsWith('  - B1. ')) ?? ''
     for (const piece of ['"FOREIGN KEY constraint failed", answered 500 by the runtime', 'with `approved_by` on the event still theirs', 'its first and third cases pass there', 'because `main` never clears `approved_by`']) {
       expect(b1, piece).toContain(piece)
     }
-    expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG])')
+    expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG])') // moved by club photos (WS09 step 36)
   })
 
   it('C1 and C2: the naming refused in words with no query more, and the emails left out only while the constant is set', () => {
@@ -329,7 +331,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     expect(early).toBeGreaterThan(0)
     expect(bound).toBeGreaterThan(early)
     expect(statement).toBeGreaterThan(bound)
-    expect(read(APPROVAL)).toContain('K may change the number.')
+    expect(read(APPROVAL)).toContain('The number may be changed.')
   })
 
   it('E1 and E2 with L2: the steps kept hidden, the rows in review alone, each headed by its event, and each button named with it', () => {
@@ -417,14 +419,16 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     const deleted = entry(followUps, `- **${FOLLOW_UPS[0]}**`)
     for (const piece of [
       'live on `main` today and not this checkpoint\'s', 'one statement at a time', 'only then does it delete the member, in a batch', '(`tournaments.created_by`)', '(`admin_audit_log.actor_id`)',
-      'the member stays, and the rows removed earlier are gone', 'in one batch or to check the references first', 'K is told with checkpoint V\'s pull request',
+      'the member stays, and the rows removed earlier are gone', 'in one batch or to check the references first', 'This is told with checkpoint V\'s pull request.',
     ]) expect(deleted, piece).toContain(piece)
     // Each claim against the code: the clears one at a time before the batch, and the case that holds main's behaviour.
     const del = codeOf(DELETE)
+    // Closed when the member delete was made safe (decision 95): no statement runs alone before the batch any more, and the
+    // approver test's last case holds the all or nothing delete instead of the fault.
     for (const table of ['registrations', 'payments', 'club_officers', 'tournament_directors', 'tournament_reminders', 'tournament_attendee_reminders', 'support_tickets', 'board_seat_assignments', 'email_campaign_recipients']) {
-      expect(del.indexOf(`await context.env.DB.prepare('DELETE FROM ${table} WHERE member_id = ?').bind(memberId).run()`), table).toBeLessThan(del.indexOf('await context.env.DB.batch(['))
+      expect(del, table).not.toContain(`await context.env.DB.prepare('DELETE FROM ${table} WHERE member_id = ?').bind(memberId).run()`)
     }
-    expect(read('test/integration/member-delete-approver.test.ts')).toContain('main\'s behaviour today and a known fault')
+    expect(read('test/integration/member-delete-approver.test.ts')).toContain('On main before this change, the rows the delete removed one statement at a time went before the batch that failed')
     expect(entry(followUps, `- **${FOLLOW_UPS[1]}**`)).toContain('The manage page lists no directors.')
     expect(read('src/pages/WorkspacePage.tsx')).toContain('canAssignDirectors={ownClub}')
     expect(entry(followUps, `- **${FOLLOW_UPS[2]}**`)).toContain('"Draft. Not sent for LCA review yet."')
@@ -441,7 +445,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     expect(read('test/unit/redesign-status-ws08-step5-claims.test.ts')).toContain('\'return { tournamentId, tournamentName: tournament.name, actor: authed.member, person, clubId: tournament.club_id }\',')
     expect(read('test/unit/redesign-status-ws09-step14.test.ts')).toContain('? [EMAILS_TEST, EDGES_TEST] : []')
     expect(read('test/unit/redesign-status-ws09-step19.test.ts')).toContain('[PAGES_TEST, ANSWERS_TEST, \'test/unit/approval-wait-panel.test.tsx\', \'test/unit/region-events-steps.test.tsx\'] : []')
-    expect(read('test/unit/redesign-status-ws09-v-asked.test.ts')).toContain('expect(statusLine).not.toMatch(/checkpoint U[^;]*waits for K\'s word for its merge/)')
+    expect(read('test/unit/redesign-status-ws09-v-asked.test.ts')).toContain('expect(statusLine).not.toMatch(/checkpoint U[^;]*waits for the word for its merge/)')
     // 33 at this review; 34 with the newsletter's own page, whose "In this issue" label is one more (WS16 part two, page step 4).
     expect(read('test/unit/goldText.test.ts')).toContain('expect(result.badgeUses).toHaveLength(34)')
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
@@ -530,7 +534,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the plain-language rules in wha
   ]
   const written = [checkpoint, review, statusLine, prLine, ...corrected].join('\n')
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials, unfilled marks and a he for K out of what it wrote', () => {
+  it('keeps the dashes, the working words, any tool\'s name, the old initials, unfilled marks and a pronoun for a person out of what it wrote', () => {
     for (const rule of [DASHES, BANNED, TOOLS, BARE, OLD_INITIALS, UNFILLED]) expect(written).not.toMatch(rule)
     expect(proseOf(written)).not.toMatch(HE)
   })

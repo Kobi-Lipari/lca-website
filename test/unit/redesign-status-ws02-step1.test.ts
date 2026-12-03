@@ -12,7 +12,7 @@
 // parts; the WS02 section's parts; its map of 23 criteria and 12 decisions,
 // each with exactly one planned step; each part of the brief's two WS02
 // deviation bullets with its step; the follow-ups WS01 handed on, with their
-// steps; the stale-tab reload waiting for K's yes, which brief 1.4's section
+// steps; the stale-tab reload waiting for the yes, which brief 1.4's section
 // 0.2 and Q34 ask of anything but what a screen reader hears that ships with
 // every switch off; the two "Done in brief 1.4" sentences; the spec's version
 // line, its WS01 line by its hash and its flag table; every switch that table
@@ -217,7 +217,7 @@ describe('REDESIGN_STATUS.md, WS02 step 1: the WS02 section', () => {
     expect(files).toMatch(/`test\/unit\/redesign-status-ws02-step1\.test\.ts` \(\d+: these records/)
     expect(files).toMatch(/`test\/unit\/reload-on-stale-chunk\.test\.ts` \(\d+: /)
     expect(block).toContain('"Version 1.4, Thursday, October 22, 2026"')
-    expect(block).toContain('71f182150c8fa684cec110c6ba515a3f823b7543b0c68fc28d99374129dc7a09')
+    expect(block).toContain('39459513a67ea1b10b0700be7549a24f113a7dc59df929aa60886f72b08261cd')
     expect(block).toContain('`vite:preloadError`')
     expect(block).toContain('the build loader')
     expect(block).toContain('No switch governs the guard')
@@ -234,15 +234,15 @@ describe('REDESIGN_STATUS.md, WS02 step 1: the WS02 section', () => {
     }
   })
 
-  it('records the step\'s decisions, each tagged with it, with the defaults of K\'s eight questions', () => {
+  it('records the step\'s decisions, each tagged with it, with the defaults of the eight questions', () => {
     const own = entries(decisions)
     expect(own.length).toBeGreaterThanOrEqual(6)
     // Each decision carries the tag of the step that took it, and this step's six are there with theirs.
     for (const d of own) expect(head(d), d.slice(0, 60)).toMatch(/\(WS02 step \d+\)\.$/)
-    for (const name of ['Brief 1.4 lands in this step', 'The eighteen switches now, all off', 'The flag table tests read 1.4\'s table, and WS01\'s step 2 record a frozen list', 'A stale tab reloads once', 'WS02\'s record is a list', 'K\'s eight questions keep their defaults']) {
+    for (const name of ['Brief 1.4 lands in this step', 'The eighteen switches now, all off', 'The flag table tests read 1.4\'s table, and WS01\'s step 2 record a frozen list', 'A stale tab reloads once', 'WS02\'s record is a list', 'The eight questions keep their defaults']) {
       expect(own.map(head), name).toContain(`${name} (WS02 step 1).`)
     }
-    const defaults = entries(decisions).find((l) => l.startsWith('- **K\'s eight questions keep their defaults')) ?? ''
+    const defaults = entries(decisions).find((l) => l.startsWith('- **The eight questions keep their defaults')) ?? ''
     for (const piece of ['today\'s donation dialog', '`/give` once `newMembership` is on', 'pull request 106', 'five checkpoints, E to I', 'throwaway preview', 'no count until WS08\'s merged queue exists', '`index.html` keeps its dash', 'Q18, Q32 and Q34', 'only with `newLook` on as well']) {
       expect(defaults, piece).toContain(piece)
     }
@@ -284,24 +284,24 @@ describe('REDESIGN_STATUS.md, WS02 step 1: the WS02 section', () => {
     }
   })
 
-  it('has the stale-tab reload wait for K\'s yes, since brief 1.4 lets only what a screen reader hears ship with every switch off', () => {
-    // Brief 1.4's section 0.2, which Q34 settles: anything else that ships with every switch off waits for K's yes before its pull request merges.
-    expect(between(spec, '### 0.2 ', '\n## 1. ')).toContain('Anything else that would ship with every switch off needs K\'s yes before its PR merges (Q34).')
+  it('has the stale-tab reload wait for the yes, since brief 1.4 lets only what a screen reader hears ship with every switch off', () => {
+    // Brief 1.4's section 0.2, which Q34 settles: anything else that ships with every switch off waits for the yes before its pull request merges.
+    expect(between(spec, '### 0.2 ', '\n## 1. ')).toContain('Anything else that would ship with every switch off needs the yes before its PR merges (Q34).')
     const own = (text: string, start: string) => entries(text).find((l) => l.startsWith(start)) ?? ''
-    const exception = 'It ships with every switch off, an exception brief 1.4 allows only with K\'s yes (section 0.2 and Q34), so it waits for that yes before checkpoint E merges'
+    const exception = 'It ships with every switch off, an exception brief 1.4 allows only with the yes (section 0.2 and Q34), so it waits for that yes before checkpoint E merges'
     expect(own(decisions, '- **A stale tab reloads once (WS02 step 1).**')).toContain(exception)
     expect(own(deviations, '- **The stale-tab reload is not in the brief (WS02 step 1).**')).toContain(exception)
     // The map's Q34 item names the exception without the words "WS02 step", so it keeps exactly one planned step.
-    expect(own(map, '- **Q34.**')).toContain('The stale-tab reload ships with every switch off as well, an exception Q34 allows only with K\'s yes, so it waits for that yes before checkpoint E merges.')
-    expect(bullet(block, '- **The stale-tab reload.**')).toContain('the guard waits for K\'s yes before checkpoint E merges, or for a switch if K asks for one')
-    expect(bullet(block, '- **Judgement calls.**')).toContain('The guard has no switch of its own and waits for K\'s yes instead')
+    expect(own(map, '- **Q34.**')).toContain('The stale-tab reload ships with every switch off as well, an exception Q34 allows only with the yes, so it waits for that yes before checkpoint E merges.')
+    expect(bullet(block, '- **The stale-tab reload.**')).toContain('the guard waits for the yes before checkpoint E merges, or for a switch if one is asked for')
+    expect(bullet(block, '- **Judgement calls.**')).toContain('The guard has no switch of its own and waits for the yes instead')
     const defaults: Array<[string, string]> = [
-      [decisions, '- **K\'s eight questions keep their defaults'],
-      [followUps, '- **K\'s questions for WS02, with their defaults'],
+      [decisions, '- **The eight questions keep their defaults'],
+      [followUps, '- **The questions for WS02, with their defaults'],
     ]
-    for (const [text, start] of defaults) expect(own(text, start), start).toContain('Q34 with the stale-tab reload waiting for K\'s yes')
-    const asked = own(followUps, '- **K\'s yes for the stale-tab reload (WS02 step 1).**')
-    for (const piece of ['Before checkpoint E merges, K says yes to the reload shipping without a switch, or asks for one', 'Checkpoint E\'s pull request asks K for this.']) {
+    for (const [text, start] of defaults) expect(own(text, start), start).toContain('Q34 with the stale-tab reload waiting for the yes')
+    const asked = own(followUps, '- **The yes for the stale-tab reload (WS02 step 1).**')
+    for (const piece of ['Before checkpoint E merges, yes is said to the reload shipping without a switch, or one is asked for', 'Checkpoint E\'s pull request asks for this.']) {
       expect(asked, piece).toContain(piece)
     }
   })
@@ -347,7 +347,7 @@ describe('REDESIGN_STATUS.md, WS02 step 1: the WS02 section', () => {
     // Each quoted heading is one of WS01's Follow-ups, word for word.
     const ws01FollowUps = between(status, '### Follow-ups', '\n## WS02')
     for (const [quote] of HANDED) expect(ws01FollowUps, quote).toContain(`- **${quote.slice(1, quote.indexOf('"', 1))}.**`)
-    expect(own.map(head)).toEqual(expect.arrayContaining(['K\'s questions for WS02, with their defaults (WS02 step 1).', 'The public-answer trim still to merge (WS02 step 1).']))
+    expect(own.map(head)).toEqual(expect.arrayContaining(['The questions for WS02, with their defaults (WS02 step 1).', 'The public-answer trim still to merge (WS02 step 1).']))
     const trim = own.find((l) => l.startsWith('- **The public-answer trim still to merge')) ?? ''
     for (const name of ['`clubEmailHidden`', '`rosterShortNames`', 'as WS02 step 1 declared them']) expect(trim, name).toContain(name)
   })
@@ -357,13 +357,13 @@ describe('REDESIGN_STATUS.md, WS02 step 1: the entries brief 1.4 answers', () =>
   it('ends the deviation "Brief 0.1, rule 8" and the follow-up "Brief text" with what brief 1.4 now says, and renames neither', () => {
     for (const text of [rule8, briefText]) {
       expect(text.startsWith('Done in brief 1.4: rule 0.1.8 now reads "Previews never touch the production database"')).toBe(true)
-      for (const piece of ['`wrangler.toml` binds `DB` to `lca-db-preview` under `[env.preview]` for every branch except `main`', 'the GitHub Actions job in `migrate-db.yml`', '`npm run db:migrate:preview`', 'no longer says "K applies remote migrations"', '(WS02 step 1).']) {
+      for (const piece of ['`wrangler.toml` binds `DB` to `lca-db-preview` under `[env.preview]` for every branch except `main`', 'the GitHub Actions job in `migrate-db.yml`', '`npm run db:migrate:preview`', 'no longer says "Remote migrations are applied"', '(WS02 step 1).']) {
         expect(text, piece).toContain(piece)
       }
       expect(text).not.toMatch(/step 32/i)
     }
     expect(line('- **Brief 0.1, rule 8** ("Preview deployments share the production database") is no longer true once this step merges.')).not.toBe('')
-    expect(line('- **Brief text.** Update brief 0.1 rule 8 and the 0.2 line "K applies remote migrations" in the next brief revision.')).not.toBe('')
+    expect(line('- **Brief text.** Update brief 0.1 rule 8 and the 0.2 line "Remote migrations are applied" in the next brief revision.')).not.toBe('')
     // Step 32 closed four of WS01's follow-ups; this step closes none in those words.
     expect(entries(between(status, '### Follow-ups', '\n## WS02')).filter((l) => l.includes('Done in step 32'))).toHaveLength(4)
   })
@@ -377,7 +377,7 @@ describe('REDESIGN_SPEC.md is brief 1.4', () => {
   it('keeps the WS01 deviation line of 1.3 byte for byte, as the only line that starts so', () => {
     const ws01 = spec.split('\n').filter((l) => l.startsWith('- WS01:'))
     expect(ws01).toHaveLength(1)
-    expect(createHash('sha256').update(`${ws01[0]}\n`).digest('hex')).toBe('71f182150c8fa684cec110c6ba515a3f823b7543b0c68fc28d99374129dc7a09')
+    expect(createHash('sha256').update(`${ws01[0]}\n`).digest('hex')).toBe('39459513a67ea1b10b0700be7549a24f113a7dc59df929aa60886f72b08261cd')
   })
 
   it('names 42 switches in its flag table and one row that is not a switch, each switch declared in src/lib/features.ts', () => {
@@ -391,7 +391,7 @@ describe('REDESIGN_SPEC.md is brief 1.4', () => {
     const others = rows.filter((l) => !/^\| `[a-zA-Z][a-zA-Z0-9]*` \|/.test(l))
     expect(others).toHaveLength(1)
     expect(others[0].startsWith('| `member_events_enabled` | **not a build switch:**')).toBe(true)
-    // Only that each is declared: whether a switch is on is test/unit/features.test.ts's to hold, so K turning one on fails nothing here.
+    // Only that each is declared: whether a switch is on is test/unit/features.test.ts's to hold, so turning one on fails nothing here.
     const declared = read('src/lib/features.ts').split('\n').flatMap((l) => /^ {2}([a-zA-Z][a-zA-Z0-9]*): (?:true|false),$/.exec(l)?.[1] ?? [])
     for (const name of [...names, 'clubTournaments', 'tournamentQuickFilters', 'externalTags']) expect(declared, name).toContain(name)
   })

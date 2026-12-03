@@ -36,7 +36,7 @@ export const SNS_MAX_AGE_MS = 3 * 60 * 60 * 1000
 
 /**
  * The longest body the receiver reads: SNS's default limit for a message, 262,144 bytes (AWS's quotas page for SNS,
- * read on Thursday, November 12, 2026), which K's topic keeps. A report from Amazon SES is a few thousand bytes, its
+ * read on Thursday, November 12, 2026), which the topic keeps. A report from Amazon SES is a few thousand bytes, its
  * headers cut at 10 KB, so the message around one is far below it.
  */
 export const SNS_MAX_BODY_BYTES = 262_144

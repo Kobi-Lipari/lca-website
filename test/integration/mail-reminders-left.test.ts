@@ -214,7 +214,7 @@ describe('(b) a 429 that never passes', () => {
 })
 
 describe('(c) the free plan\'s 45 outside calls and 50 queries', () => {
-  it('30 attendee rows with five first sends answered 429 once give 25 sent, 30 calls to the mail service, 15 lookups and 45 outside calls, in 35 queries', async () => {
+  it('30 attendee rows with five first sends answered 429 once give 25 sent, 30 calls to the mail service, 15 lookups and 45 outside calls, in 36 queries', async () => {
     const warn = vi.spyOn(console, 'warn')
     await ratedMembers(60)
     const { tournamentId } = await paidEntrants(30)
@@ -250,8 +250,10 @@ describe('(c) the free plan\'s 45 outside calls and 50 queries', () => {
     // 3 for the bookkeeping phases; the attendee phase's find, its one gate for 30 addresses and its 25 claims; the
     // finds of the second attendee phase and the week-before phase, which read their rows once the budget is spent, so
     // as to count what they leave; none for the registration-open phase, which waits for the next day; no query for a
-    // second send or a wait; and 3 for the lookups.
-    expect(ran.length).toBe(35)
+    // second send or a wait; the 14 days' one read, since 15 calls were left for their bound of 10 and none is due;
+    // and 3 for the lookups.
+    expect(ran.filter((r) => /club_reports/.test(r.sql))).toHaveLength(1)
+    expect(ran.length).toBe(36)
     expect(ran.length).toBeLessThan(50)
     expect(asked).toEqual([1000, ...Array.from({ length: 4 }, () => [500, 1000]).flat(), ...Array.from({ length: 20 }, () => 500)])
     expect(leftLines(warn)).toEqual(['daily-emails: 5 row(s) of "attendee reminder 1" not sent today'])

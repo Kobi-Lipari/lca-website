@@ -1,6 +1,6 @@
 // test/unit/redesign-status-ws16-p2-senders.test.ts
 //
-// REDESIGN_STATUS.md records who may send email to members, on K's decision
+// REDESIGN_STATUS.md records who may send email to members, on decision
 // 79. Light, as the saved templates block's record test is, this file reads
 // only this block, from its heading to the next heading. Pinned: the block's
 // heading, once, directly after the saved templates block and before the WS16
@@ -13,7 +13,7 @@
 // guards and the creation rules do not import each other, the two new
 // sentences N1 and N2 as the page holds them, the pages reading the same
 // constant, no migration added, and the words on the page the block quotes.
-// Also K's words, quoted exactly, and the plain-language rules over the
+// Also the words, quoted exactly, and the plain-language rules over the
 // block. It pins no count and no figure.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -40,7 +40,7 @@ const UNFILLED = new RegExp(
   `${String.fromCharCode(0x27ea)}|${String.fromCharCode(0xab)}|${'@' + '@'}|${'_' + '_'}|${'X' + 'X_'}|${'\\[' + '\\['}|\\{[A-Z_0-9]+\\}|${'FI' + 'G_'}|${'<' + '<'}[A-Z_]+${'>' + '>'}|${'to be ' + 'measured'}|${'T' + 'BD'}|${'\\(to ' + 'write\\)'}`,
 )
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/
@@ -70,11 +70,11 @@ const blockLines = block.split('\n')
 
 /** The bold names of the block's bullets, in their order. */
 const NAMES = [
-  'The rule.', 'The two guards.', "The president's read.", 'The pages.', 'Every word added or changed, for K.', 'What an observer keeps.',
+  'The rule.', 'The two guards.', "The president's read.", 'The pages.', 'Every word added or changed.', 'What an observer keeps.',
   'The reviews.', 'What was not tested.', 'Files.', 'Tests.', 'Follow-ups.', 'Checks.',
 ]
 
-/** K's answer as K typed it, Tuesday, November 24, 2026, and the words of the choice it picked. */
+/** the answer as typed, Tuesday, November 24, 2026, and the words of the choice it picked. */
 const K_WORDS = ['2 b.', 'only LCA admins, the media manager and one account you name may send; other observers may not.']
 
 const SENDERS = 'domain/mail/senders.ts'
@@ -87,8 +87,8 @@ const EMAIL = 'src/pages/AdminEmailPage.tsx'
 const NEWSLETTER = 'src/pages/AdminNewsletterPage.tsx'
 
 /** The latest migration: `0072` on main at `992b145`, which this change was built on and adds none to; the seat listing's `0073` came after. */
-// The block added none; the latest is a later change's own: sending later's 0074, then WS16 part 3 change B's 0076.
-const LATEST_MIGRATION = '0076'
+// The block added none; the latest is a later change's own: sending later's 0074, the member delete's 0075, then WS16 part 3 change B's 0076, then club photos' 0077.
+const LATEST_MIGRATION = '0077' // moved by club photos (WS09 step 36)
 
 /** A string a source file exports by name, read from its `export const NAME = '...'`. */
 const exportedWords = (file: string, name: string) => new RegExp(`export const ${name} = '((?:[^'\\\\\\n]|\\\\.)*)'`).exec(read(file))?.[1] ?? ''
@@ -155,21 +155,21 @@ describe('REDESIGN_STATUS.md, WS16 part two: who may send, its place and its par
     expect(files).toContain('test/unit/redesign-status-ws16-p2-senders.test.ts')
   })
 
-  it("quotes K's words exactly", () => {
+  it("quotes the words exactly", () => {
     for (const words of K_WORDS) expect(block, words).toContain(`"${words}"`)
-    expect(block).toContain(`K answered, in K's words: "${K_WORDS[0]}" Choice 2 (b) read: "${K_WORDS[1]}"`)
+    expect(block).toContain(`answered, in the words: "${K_WORDS[0]}" Choice 2 (b) read: "${K_WORDS[1]}"`)
     expect(block).toContain('decision 79')
   })
 })
 
 describe('REDESIGN_STATUS.md, WS16 part two: who may send, true to the code', () => {
   it("is right about the president's second factor: one constant in domain/mail/senders.ts, unset since decision 82", () => {
-    // K's decision 82 turned the constant off; the block for two-factor sign-in for LCA admins only records it, and
+    // decision 82 turned the constant off; the block for two-factor sign-in for LCA admins only records it, and
     // this block keeps its words with one dated sentence after them.
     expect(read(SENDERS)).toMatch(/^export const PRESIDENT_NEEDS_SECOND_FACTOR = false$/m)
     expect(block).toContain(`while \`PRESIDENT_NEEDS_SECOND_FACTOR\` in \`${SENDERS}\` is set, as it is`)
     expect(block).toContain(
-      "Changed on Wednesday, November 25, 2026, by K's decision 82, as the block for two-factor sign-in for LCA admins only records: the President seat's holder no longer needs a second factor to send, since `PRESIDENT_NEEDS_SECOND_FACTOR` now ships unset.",
+      "Changed on Wednesday, November 25, 2026, by decision 82, as the block for two-factor sign-in for LCA admins only records: the President seat's holder no longer needs a second factor to send, since `PRESIDENT_NEEDS_SECOND_FACTOR` now ships unset.",
     )
     // The guards and the pages read the same constant, so both answer the same.
     expect(read(AUTH)).toMatch(/import \{[^}]*\bPRESIDENT_NEEDS_SECOND_FACTOR\b[^}]*\} from '[^']*\/domain\/mail\/senders'/)
@@ -239,7 +239,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: who may send, true to the code', ()
       expect(block, label).toContain(`"${words}"`)
       expect(admin, label).toContain(`'${words}'`)
     }
-    const bullet = blockLines.find((l) => l.startsWith('- **Every word added or changed, for K.**')) ?? ''
+    const bullet = blockLines.find((l) => l.startsWith('- **Every word added or changed.**')) ?? ''
     expect(bullet).toContain(`N1, for an LCA Observer without the President seat: "${N1}"`)
     expect(bullet).toContain(`N2, for an LCA Officer who holds the President seat: "${N2}"`)
   })

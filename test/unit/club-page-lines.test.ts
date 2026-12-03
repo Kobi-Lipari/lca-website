@@ -1,6 +1,6 @@
 // test/unit/club-page-lines.test.ts
 // The told line a club page writes under the club's meeting words
-// (functions/utils/clubs/authorLine.ts, WS09 step 20), as K's decision 12
+// (functions/utils/clubs/authorLine.ts, WS09 step 20), as decision 12
 // words it: "Last checked" and the month of the later of the listing's last
 // save and its last Still accurate, read in Central time at a month's edge
 // and on either side of a clock change, and no line with neither or with a

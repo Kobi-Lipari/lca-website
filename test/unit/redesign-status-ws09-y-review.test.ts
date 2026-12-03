@@ -9,7 +9,7 @@
 // the latest; the section's parts in order, what the merge carries and does,
 // what ships with every switch as shipped with the first download's figures,
 // its one list of what is owed before newClubs goes on and its one numbered
-// list of what K is asked, grouped by what a person meets; the review's
+// list of what is asked, grouped by what a person meets; the review's
 // bullets in order, one sub-bullet for each ruling by its findings' ids and
 // the eight refuted; the sentences the review showed false, each corrected in
 // its own block, held by their words; the Status and PR lines; the Checks
@@ -38,7 +38,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** A mark left where a figure or a word was still to come. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|\\b${'Q' + 'Q'}|\\b${'Q'}[A-Z]{3,}\\b|\\b(?:${['PI' + 'NS', 'CHE' + 'CKS', 'FI' + 'LES', 'FIND' + 'INGS', 'REC' + 'ORD_COUNT', 'CHECKS' + '_LINE', 'WHOLE' + '_RUN'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -118,7 +118,7 @@ describe('the checkpoint\'s own section', () => {
     for (const piece of ['WS09 steps 32 to 35', '`redesign/ws09-clubs-y`', '`f46fd6d`', '`875f2e6`', '`5121e82`', '`1ab56aa`', '`631589e`', 'draft pull request 158', 'draft pull request 154', '`85f20ec`', 'waits for its own draft pull request', 'it merges after 158, which merges after 154', '`clubPagesOn()`', '`CLUB_PAGES_ON`']) {
       expect(opening, piece).toContain(piece)
     }
-    const parts = ['- **The steps.**', '- **What the merge carries.**', '- **What the merge does.**', '- **What ships with every switch as shipped.**', '- **Not built from the plan, and why.**', '- **Owed before newClubs goes on.**', '- **What K is asked.**', '- **The way a revert goes.**']
+    const parts = ['- **The steps.**', '- **What the merge carries.**', '- **What the merge does.**', '- **What ships with every switch as shipped.**', '- **Not built from the plan, and why.**', '- **Owed before newClubs goes on.**', '- **What is asked.**', '- **The way a revert goes.**']
     const at = parts.map((p) => section.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(at[i], p).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -148,16 +148,16 @@ describe('the checkpoint\'s own section', () => {
 
   it('says what was not built from the plan and why, and carries the one whole list of what is owed before newClubs goes on', () => {
     const notBuilt = bullet(section, '- **Not built from the plan, and why.**')
-    for (const piece of ['"Who keeps these listings"', 'K\'s decision 12', 'the region target on the general contact form', 'built as one', 'title strip and the controls']) expect(notBuilt, piece).toContain(piece)
+    for (const piece of ['"Who keeps these listings"', 'decision 12', 'the region target on the general contact form', 'built as one', 'title strip and the controls']) expect(notBuilt, piece).toContain(piece)
     const owed = bullet(section, '- **Owed before newClubs goes on.**')
     expect(owed).toContain('One list, all of it')
-    for (const piece of ['Checkpoint X\'s list as it stands in its section, with none taken away', '`SIGNING_SECRET`', 'a day\'s bound on the forms\' emails, its choice 26', 'the daily-emails worker\'s two held lines', 'K\'s answers to What K is asked', 'a maps key', 'a phone of one\'s own', '`CLUB_PAGES_ON` set on the server']) {
+    for (const piece of ['Checkpoint X\'s list as it stands in its section, with none taken away', '`SIGNING_SECRET`', 'a day\'s bound on the forms\' emails, its choice 26', 'the daily-emails worker\'s two held lines', 'the answers to What is asked', 'a maps key', 'a phone of one\'s own', '`CLUB_PAGES_ON` set on the server']) {
       expect(owed, piece).toContain(piece)
     }
   })
 
-  it('asks K everything in one numbered list, grouped by what a person meets, each with the built way first, and this review\'s choices among it', () => {
-    const asked = bullet(section, '- **What K is asked.**')
+  it('asks everything in one numbered list, grouped by what a person meets, each with the built way first, and this review\'s choices among it', () => {
+    const asked = bullet(section, '- **What is asked.**')
     expect(asked).toContain('all recommended')
     const numbered = asked.split('\n').filter((l) => /^\s+\d+\. /.test(l))
     expect(numbered.map((l) => Number(/^\s+(\d+)\. /.exec(l)?.[1]))).toEqual(numbered.map((_, i) => i + 1))
@@ -303,14 +303,14 @@ describe('the sentences the review showed false, each corrected in its own block
 
 describe('the Status and PR lines', () => {
   it('say what is true on the day: W in draft pull request 154, X in 158, and Y built and reviewed, waiting for its own (D11)', () => {
-    expect(statusLine).toContain('waits in draft pull request 154 for K\'s word')
-    expect(statusLine).toContain('holds checkpoint W and `main` as it stands, at `85f20ec`, and waits in draft pull request 158 for K\'s word, checkpoint Y, steps 32 to 35, is built and reviewed on `redesign/ws09-clubs-y`, cut from checkpoint X\'s head, holds checkpoints X and W and `main` at `85f20ec`, and waits in draft pull request 159 for K\'s word, merging after 158, which merges after 154') // WS09 step 37: pull request 159 is open.
+    expect(statusLine).toContain('waits in draft pull request 154 for the word')
+    expect(statusLine).toContain('holds checkpoint W and `main` as it stands, at `85f20ec`, and waits in draft pull request 158 for the word, checkpoint Y, steps 32 to 35, is built and reviewed on `redesign/ws09-clubs-y`, cut from checkpoint X\'s head, holds checkpoints X and W and `main` at `85f20ec`, and waits in draft pull request 159 for the word, merging after 158, which merges after 154') // WS09 step 37: pull request 159 is open.
     expect(statusLine).not.toContain('checkpoint Y, steps 32 to 35, is under way')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    if (latest) expect(tail).toContain('step 35, checkpoint Y\'s review and its fixes, K\'s answers')
+    if (latest) expect(tail).toContain('step 35, checkpoint Y\'s review and its fixes, the answers')
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(prLine).toContain('checkpoint X, steps 25 to 31, is built and reviewed on `redesign/ws09-clubs-x`, holds checkpoint W and `main` at `85f20ec`, and waits in draft pull request 158 for K\'s word for its merge, after 154; checkpoint Y, steps 32 to 35, is built and reviewed on `redesign/ws09-clubs-y`, cut from checkpoint X\'s head, holds checkpoints X and W and `main` at `85f20ec`, and waits in draft pull request 159 for K\'s word for its merge, after 158; checkpoint Z, steps 37 and 38, is built') // WS09 step 37: pull request 159 is open. Moved by WS09 step 38: checkpoint Z is built.
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine).toContain('checkpoint X, steps 25 to 31, is built and reviewed on `redesign/ws09-clubs-x`, holds checkpoint W and `main` at `85f20ec`, and waits in draft pull request 158 for the word for its merge, after 154; checkpoint Y, steps 32 to 35, is built and reviewed on `redesign/ws09-clubs-y`, cut from checkpoint X\'s head, holds checkpoints X and W and `main` at `85f20ec`, and waits in draft pull request 159 for the word for its merge, after 158; checkpoint Z, steps 37 and 38, is built') // WS09 step 37: pull request 159 is open. Moved by WS09 step 38: checkpoint Z is built.
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 })
 

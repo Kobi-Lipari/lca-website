@@ -35,7 +35,7 @@ const UNFILLED = new RegExp(
   `${String.fromCharCode(0x27ea)}|${String.fromCharCode(0xab)}|${'@' + '@'}|${'_' + '_'}|${'X' + 'X_'}|${'\\[' + '\\['}|\\{[A-Z_0-9]+\\}|${'FI' + 'G_'}|${'<' + '<'}[A-Z_]+${'>' + '>'}|${'to be ' + 'measured'}|${'T' + 'BD'}|${'\\(to ' + 'write\\)'}`,
 )
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/
@@ -63,7 +63,7 @@ const blockLines = block.split('\n')
 const NAMES = [
   "Help's button.", "The walkthrough's six cards.", 'Help never says what the page cannot do today.', 'Opening by itself once.',
   'Focus, the page behind it and forced colours.', 'The card on small windows and at 200 per cent.', '"Add an event".', "The event's line.",
-  '"A line" given the same placing.', 'The reviews.', 'Words no board draws, for K.', 'Differences from the board.', 'What every visitor loads.',
+  '"A line" given the same placing.', 'The reviews.', 'Words no board draws.', 'Differences from the board.', 'What every visitor loads.',
   'Files.', 'Tests.', 'Follow-ups.', 'Checks.',
 ]
 
@@ -102,7 +102,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: Help and "Add an event", its place 
     expect(BLOCK).not.toMatch(/^#### WS16 part two, page step (\d+): /)
   })
 
-  it('opens with what this part is, its day and K\'s word, and what comes later', () => {
+  it('opens with what this part is, its day and the word, and what comes later', () => {
     const opening = blockLines[2] ?? ''
     for (const piece of ['Wednesday, November 18, 2026', 'decision 74', 'switched on', "The bar's narrow form", 'unsaved words', 'the Subject and the month']) {
       expect(opening, piece).toContain(piece)

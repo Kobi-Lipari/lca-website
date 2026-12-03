@@ -10,6 +10,7 @@ import { PageHero } from '@/components/PageHero'
 import { StatusDot } from '@/components/StatusBadge'
 import { FilterDropdown } from '@/components/FilterDropdown'
 import { RegistrationReminderButton } from '@/areas/registration/components/RegistrationReminderButton'
+import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import { MiniCalendar } from '@/areas/events/components/MiniCalendar'
 import { AgendaList } from '@/areas/events/components/AgendaList'
 import { getClearinghouse } from '@/areas/events/api'
@@ -115,6 +116,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 // ── LCA Detail pane ───────────────────────────────────────────────────────────
 
 function LCADetailPane({ t }: { t: UnifiedTournament }) {
+  const finishProfile = useFinishProfileFirst()
   const color = t.club_color || LCA_GOLD
   const regOpen = t.registration_status === 'open'
   const isPast = t.status === 'completed'
@@ -189,7 +191,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
             {isPast ? 'View results' : 'Full details'}
           </Link>
         </Button>
-        {!regOpen && !isPast && <RegistrationReminderButton tournamentId={t.id} />}
+        {!regOpen && !isPast && <RegistrationReminderButton tournamentId={t.id} finishProfile={finishProfile} />}
       </div>
     </div>
   )

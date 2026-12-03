@@ -1,7 +1,7 @@
 // test/unit/redesign-status-ws16-p2-unlisted-seat.test.ts
 //
 // REDESIGN_STATUS.md records a board seat that counts for its holder but is
-// not shown publicly, on K's decision 80. Light, as the block for who may
+// not shown publicly, on decision 80. Light, as the block for who may
 // send has its own record test, this file reads only this block, from its
 // heading to the next heading. Pinned: the block's heading, once, directly
 // after the block for who may send and before the WS16 decisions; the bold
@@ -13,7 +13,7 @@
 // absence from the holder's own reads, Admin's list and its way to bring a
 // seat back, and the words a person reads that the block quotes. Also the
 // plain reason the block gives, that no quoted or typed text in it gives a
-// reason beyond that K asked, and the plain-language rules over the block. It pins no count
+// reason beyond that it was asked for, and the plain-language rules over the block. It pins no count
 // and no figure.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -42,7 +42,7 @@ const UNFILLED = new RegExp(
   `${String.fromCharCode(0x27ea)}|${String.fromCharCode(0xab)}|${'@' + '@'}|${'_' + '_'}|${'X' + 'X_'}|${'\\[' + '\\['}|\\{[A-Z_0-9]+\\}|${'FI' + 'G_'}|${'<' + '<'}[A-Z_]+${'>' + '>'}|${'to be ' + 'measured'}|${PLACEHOLDER}|${'\\(to ' + 'write\\)'}`,
 )
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/
@@ -73,13 +73,13 @@ const blockLines = block.split('\n')
 /** The bold names of the block's bullets, in their order. */
 const NAMES = [
   'What changes.', 'The column and its migration.', 'What a visitor can learn.', 'What the holder keeps.', 'Admin.',
-  'Every word added or changed, for K.', "K's choices.", 'What K does after the merge.', 'The reviews.', 'What was not tested.',
+  'Every word added or changed.', "Choices.", 'What is done after the merge.', 'The reviews.', 'What was not tested.',
   'Files.', 'Tests.', 'Follow-ups.', 'Checks.', 'The way back.',
 ]
 
-/** The reason the block gives, in plain words: that K asked, and what for. */
+/** The reason the block gives, in plain words: that a seat was asked for, and what for. */
 const REASON =
-  'K asked for a seat that counts for what it gives its holder while not being shown publicly: not on the Board page, not in the contact form, not in the public seat list.'
+  'A seat was asked for that counts for what it gives its holder while not being shown publicly: not on the Board page, not in the contact form, not in the public seat list.'
 
 const SCHEMA = 'functions/db/schema.ts'
 const MIGRATION = 'migrations/0073_seat_listing.sql'
@@ -175,9 +175,9 @@ describe('REDESIGN_STATUS.md, WS16 part two: a seat that is not shown publicly, 
     expect(existsSync(join(ROOT, MIGRATION))).toBe(true)
   })
 
-  it('gives the reason in plain words: that K asked, and what for', () => {
+  it('gives the reason in plain words: that a seat was asked for, and what for', () => {
     expect(block).toContain(REASON)
-    for (const words of ['K asked', 'counts for what it gives its holder', 'not on the Board page', 'not in the contact form', 'not in the public seat list']) {
+    for (const words of ['was asked', 'counts for what it gives its holder', 'not on the Board page', 'not in the contact form', 'not in the public seat list']) {
       expect(block, words).toContain(words)
     }
     expect(block).toContain('decision 80')
@@ -185,7 +185,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: a seat that is not shown publicly, 
     expect(block).toContain('Pull request 153')
   })
 
-  it('gives no reason beyond that K asked, in quoted or typed text or in prose', () => {
+  it('gives no reason beyond that it was asked for, in quoted or typed text or in prose', () => {
     const runs = [...block.matchAll(/`[^`\n]*`|"[^"\n]*"/g)].map((m) => m[0])
     expect(runs.length).toBeGreaterThan(0)
     const officer = new RegExp(`\\b${'presi' + 'dent'}\\b`, 'i')

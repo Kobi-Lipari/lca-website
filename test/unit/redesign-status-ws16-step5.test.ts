@@ -40,7 +40,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which the file holds once, in WS01 step 32's line, and this section never. */
 const PENDING = new RegExp(`checkpoint D's merge is ${'pen' + 'ding'}|merge into \`main\` is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -490,17 +490,17 @@ describe('REDESIGN_STATUS.md, WS16 step 5: the lists', () => {
     }
   })
 
-  it('records D40 with K\'s date, the pages and what it turned down', () => {
+  it('records D40 with the date, the pages and what it turned down', () => {
     const [buildOnce] = tagged(decisions)
-    for (const piece of ['D40, settled by K on Tuesday, November 10, 2026', 'decision 12', 'Later homes', 'Turned down:']) expect(buildOnce, piece).toContain(piece)
+    for (const piece of ['D40, settled on Tuesday, November 10, 2026', 'decision 12', 'Later homes', 'Turned down:']) expect(buildOnce, piece).toContain(piece)
   })
 
-  it('records the three deviations, the Help one naming K\'s decisions 40 and 43 and the three sentences it moves', () => {
+  it('records the three deviations, the Help one naming decisions 40 and 43 and the three sentences it moves', () => {
     const [groups, spec, help] = tagged(deviations)
     for (const piece of ['Q45', 'WS16 step 11', '`mailTools`', 'Specific people']) expect(groups, piece).toContain(piece)
     for (const piece of ['`test/unit/email-choice-pages.test.tsx`', '`test/a11y/scopes.spec.ts`', 'WS13', '`test/a11y/baseline.json` is unchanged']) expect(spec, piece).toContain(piece)
     for (const piece of [
-      'decisions 40 and 43', 'Wednesday, November 11, 2026', 'the guardrails\' line', '"Each email carries an unsubscribe link and an email preferences link."',
+      'Decisions 40 and 43', 'Wednesday, November 11, 2026', 'the guardrails\' line', '"Each email carries an unsubscribe link and an email preferences link."',
       'the line under Specific people', '"Who gets it"', 'have no Help',
     ]) expect(help, piece).toContain(piece)
   })
@@ -565,7 +565,7 @@ describe('REDESIGN_STATUS.md, WS16 step 5: plain language', () => {
     }
   })
 
-  it('names steps as "WS16 step N" and checkpoints in full, and K as K or they', () => {
+  it('names steps as "WS16 step N" and checkpoints in full, and no pronoun is used for a person', () => {
     for (const text of written) {
       const bare = proseOf(text).replace(/\b[Cc]heckpoints [J-O](?:, [J-O])* and [J-O]\b|\b[Cc]heckpoint [J-O]\b/g, 'checkpoint')
       expect([...bare.matchAll(/(?<![\w-])[JLMNO](?![\w-])/g)].map((m) => m[0]), text.slice(0, 60)).toEqual([])

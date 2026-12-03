@@ -35,8 +35,8 @@ export function replySentWords(firstName: string): string {
 
 /**
  * The words of the reply page's Help, its four lines in the order the page is read (written in WS09 checkpoint X's
- * review, and back in one panel since K's answer to checkpoint X's choice 5): how the visitor answers and how long
- * the link works, then who sees what and how the reply is signed. Only what helps a person answer, as K's later word
+ * review, and back in one panel since the answer to checkpoint X's choice 5): how the visitor answers and how long
+ * the link works, then who sees what and how the reply is signed. Only what helps a person answer, as the later word
  * on help asks.
  */
 export function replyHelp(firstName: string): readonly string[] {

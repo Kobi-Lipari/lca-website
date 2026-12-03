@@ -35,7 +35,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // The address part names a club by its id first, as it always has, so
   // every address that found a club finds the same one; then by the club's
   // short address, its current one or an old one, as the new club page
-  // finds it (K's choice 8 (a)), whatever the switches say. Everything
+  // finds it (choice 8 (a)), whatever the switches say. Everything
   // after is read by the found club's id, so a club's answer is the same
   // bytes at either address.
   let club = await clubById(part)

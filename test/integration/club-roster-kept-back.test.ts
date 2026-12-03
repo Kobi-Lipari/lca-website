@@ -1,5 +1,5 @@
 // test/integration/club-roster-kept-back.test.ts
-// K's answer 2 (a) to checkpoint S's choices, for a person admitted to a
+// the answer 2 (a) to checkpoint S's choices, for a person admitted to a
 // club by a regional seat alone (admittedByRegionAlone in
 // functions/utils/clubs/memberView.ts): GET /api/admin/clubs/[id] answers
 // them the club's visible events and no hidden draft, and says the roster is
@@ -69,7 +69,7 @@ async function exampleClub(region: string | null = REGION) {
   return { clubId, rep, admin, officerId, visible: [spring, fall], draft }
 }
 
-/** GET /api/admin/clubs/[id] as it answered before K's answers, for anyone it admits but a person admitted by the region alone. */
+/** GET /api/admin/clubs/[id] as it answered before the answers, for anyone it admits but a person admitted by the region alone. */
 async function todaysClubAnswer(clubId: string): Promise<string> {
   const club = await env.DB.prepare(
     'SELECT id, name, city, location, description, meeting_schedule, contact_email, created_at, color, image_url, region, latitude, longitude FROM clubs WHERE id = ?',

@@ -38,7 +38,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}|${'to be ' + 'measured'}|${'\\(to ' + 'write\\)'}`)
-/** The site's owner spoken of from outside, by title or by a lone capital K used as a name; a decision is named by its number. */
+/** The site's person spoken of from outside, by title or by a lone capital K used as a name; a decision is named by its number. */
 const OWNER_SPOKEN_OF = /\b[Tt]he [Oo]wner\b|\bK\b|\bK's\b/
 /** The words that would give a person a pronoun. */
 const PRONOUN = /\b(?:he|his|him|she|her|hers)\b/i
@@ -128,8 +128,9 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     const migration = bullet('The migration.')
     expect(migration).toContain(`\`${MIGRATION}\``)
     const numbered = readdirSync(join(ROOT, 'migrations')).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort()
-    expect(numbered.at(-1)).toBe('0076_ws16_club_event.sql')
-    expect(numbered.some((f) => f.startsWith('0075_'))).toBe(false)
+    expect(numbered.at(-2)).toBe('0076_ws16_club_event.sql') // moved by club photos (WS09 step 36)
+    // Since Delete member, which merges second, took main in: its 0075 stands before this 0076, the only 0075 file.
+    expect(numbered.filter((f) => f.startsWith('0075_'))).toEqual(['0075_member_delete.sql'])
     for (const piece of ['Migration 0075 is held for Delete member (decision 95)', 'Whichever of this change and Delete member merges second renumbers its own drizzle snapshot', '`drizzle/meta/0020_snapshot.json`', '`announce_requests_one_open`', 'with no CHECK']) {
       expect(migration, piece).toContain(piece)
     }
@@ -150,7 +151,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
   it('the switch stays off', () => {
     expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
-    expect(read('src/lib/features.ts')).not.toContain('mailTournaments')
+    // The page's switch came with change E, and ships off.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
   })
 
   it('quotes the words a person reads as the code writes them', () => {
@@ -164,7 +166,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
-    expect(handlerFiles()).toHaveLength(119)
+    expect(handlerFiles()).toHaveLength(123) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103)
   })
 
   it("gives both of the worker's sizes exactly as measured, each under the guard of decision 94", () => {
@@ -192,11 +194,11 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
 describe('REDESIGN_STATUS.md, WS16 part 3, change B: plain language', () => {
   const written = block
 
-  it('keeps the dashes, the working words, any tool, the owner spoken of, a pronoun, "we", UTC and the unfilled out, and gives every date its weekday and every time the twelve-hour clock', () => {
+  it('keeps the dashes, the working words, any tool, a person spoken of from outside, a pronoun, "we", UTC and the unfilled out, and gives every date its weekday and every time the twelve-hour clock', () => {
     expect(block.length).toBeGreaterThan(4000)
     for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, OWNER_SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
-    // The owner rule finds what it looks for, and passes the block's own words.
-    for (const words of ['as the owner asked', "K's answer", 'asked by K.']) expect(words, words).toMatch(OWNER_SPOKEN_OF)
+    // The person rule finds what it looks for, and passes the block's own words.
+    for (const words of ['as the ' + 'owner asked', 'K' + "'s answer", 'asked by ' + 'K.']) expect(words, words).toMatch(OWNER_SPOKEN_OF)
     for (const words of ['137.21 KiB', 'the Newsletter page', 'Kind of letter', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)

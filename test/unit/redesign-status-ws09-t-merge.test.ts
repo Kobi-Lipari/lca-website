@@ -36,7 +36,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** The three forms of a conflict marker at the start of a line, written by code so that this file holds none. */
 const MARKERS = [
@@ -79,7 +79,7 @@ const ORDER = [
   '### WS09 step 3: the regions fill',
   '### WS09 step 4: the club tables and the slug rule',
   '### WS09 step 5: the seed on today\'s clubs',
-  '### WS09 checkpoint S, after K\'s answers: the roster kept back, hidden drafts and the card',
+  '### WS09 checkpoint S, after the answers: the roster kept back, hidden drafts and the card',
   '### WS09 step 6: saving a listing',
   '### WS09 step 7: the editor, basics first',
   '### WS09 step 8: the rest of the editor and its previews',
@@ -94,12 +94,12 @@ const statusLine = ws09.split('\n').find((l) => l.startsWith('**Status:**')) ?? 
 const checksLine = block.split('\n').find((l) => l.startsWith('- Checks:')) ?? ''
 const latestStep = Math.max(0, ...[...ws09.matchAll(/^### WS09 step (\d+): /gm)].map((m) => Number(m[1])))
 
-const MARK = 'Changed after K\'s answers: '
+const MARK = 'Changed after the answers: '
 /** The three follow-ups on items R3 and R4, each with the words it held before this merge. */
 const R3_R4: ReadonlyArray<readonly [string, string]> = [
-  ['- **Items R3 and R4 stay with K (WS09 step 6).** ', 'Whether a person admitted by the region alone keeps the hidden drafts in the GET\'s answer and may remove an officer is still K\'s to answer; this step leaves both exactly as they stand, the GET\'s events query included.'],
-  ['- **Items R3 and R4 stay with K (WS09 step 7).** ', 'The Roster and officers tab, its words and its Remove buttons, and the sentences on the profile page and in Board seats that name officers are untouched by this step and still wait for K.'],
-  ['- **Items R3 and R4 stay with K (WS09 step 8).** ', 'The Roster and officers tab and the sentences that name officers are untouched by this step and still wait for K.'],
+  ['- **Items R3 and R4 stay open (WS09 step 6).** ', 'Whether a person admitted by the region alone keeps the hidden drafts in the GET\'s answer and may remove an officer is still to answer; this step leaves both exactly as they stand, the GET\'s events query included.'],
+  ['- **Items R3 and R4 stay open (WS09 step 7).** ', 'The Roster and officers tab, its words and its Remove buttons, and the sentences on the profile page and in Board seats that name officers are untouched by this step and still wait.'],
+  ['- **Items R3 and R4 stay open (WS09 step 8).** ', 'The Roster and officers tab and the sentences that name officers are untouched by this step and still wait.'],
 ]
 const followUpLine = (start: string) => followUps.split('\n').find((l) => l.startsWith(start)) ?? ''
 /** The two other lines this merge marks, each with the words it held before this merge ended and what the marked sentence says. */
@@ -111,7 +111,7 @@ const OTHERS: ReadonlyArray<readonly [string, string, string, readonly string[]]
   ],
   [
     '### WS09 decisions', '- **The editor in place of today\'s form (WS09 step 7).** ',
-    'and the Roster and officers tab\'s words and Remove buttons stay as they are while they wait for K.',
+    'and the Roster and officers tab\'s words and Remove buttons stay as they are while they wait for the word.',
     ['the Roster and officers tab is checkpoint S\'s', 'shows no Remove button', 'for everyone else it is as before'],
   ],
 ]
@@ -143,7 +143,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the merge of checkpoint S\'s an
     if (latestStep === 8) expect(headings).toEqual(ORDER)
     expect(headings[headings.indexOf(ORDER[ORDER.indexOf(BLOCK) - 1]) + 1]).toBe(BLOCK)
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
-    if (latestStep === 8) expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T has begun on its own branch; steps 1 to 8 and K\'s answers to checkpoint S\'s review are built.')
+    if (latestStep === 8) expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T has begun on its own branch; steps 1 to 8 and the answers to checkpoint S\'s review are built.')
     expect(tail).toMatch(/\bbuilt\.$/)
     expect(ws09.split('\n').filter((l) => l.startsWith('**Status:**'))).toHaveLength(1)
   })
@@ -174,7 +174,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the merge of checkpoint S\'s an
       expect(read('test/unit/goldText.test.ts')).toContain('\'src/pages/AdminClubPage.tsx:412 the style colour color: clubTextColor(color) -> light\'')
       expect(read('src/pages/AdminClubPage.tsx').split('\n')[411]).toContain('color: clubTextColor(color),')
     }
-    expect(bullet(block, '- **What ships with every switch off.**')).toContain('The same as on checkpoint S\'s branch after K\'s answers, nothing more')
+    expect(bullet(block, '- **What ships with every switch off.**')).toContain('The same as on checkpoint S\'s branch after the answers, nothing more')
   })
 
   it('leaves no conflict marker anywhere in the file', () => {
@@ -207,7 +207,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the merge of checkpoint S\'s an
       const line = followUpLine(start)
       expect(line.startsWith(`${start}${words} ${MARK}`), start).toBe(true)
       expect(line.split(MARK), start).toHaveLength(2)
-      expect(added(line), start).toContain('K answered on Saturday, November 14, 2026')
+      expect(added(line), start).toContain('the answer came on Saturday, November 14, 2026')
       expect(added(line), start).toContain('on this branch')
     }
     for (const [heading, start, ending, pieces] of OTHERS) {
@@ -215,7 +215,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the merge of checkpoint S\'s an
       expect(line.startsWith(start), start).toBe(true)
       expect(line.split(MARK), start).toHaveLength(2)
       expect(line.slice(0, line.indexOf(MARK)), start).toBe(`${line.slice(0, line.indexOf(ending))}${ending} `)
-      expect(added(line), start).toContain('K answered on Saturday, November 14, 2026, in K\'s decision 3, answer 2 (a), and on this branch')
+      expect(added(line), start).toContain('the answer came on Saturday, November 14, 2026, in decision 3, answer 2 (a), and on this branch')
       for (const piece of pieces) expect(added(line), `${start}${piece}`).toContain(piece)
     }
     // Exactly these five lines carry this merge's mark beside the 17 checkpoint S's block marked, which its own record test holds.

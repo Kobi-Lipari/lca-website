@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -129,7 +129,7 @@ describe('REDESIGN_STATUS.md, WS09 step 10: the block and the Status line', () =
     expect(latestStep).toBeGreaterThanOrEqual(10)
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latestStep === 10) {
-      expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for K\'s look at the pictures and K\'s own word; checkpoint U has begun on its own branch; steps 1 to 10, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for the look at the pictures and the word; checkpoint U has begun on its own branch; steps 1 to 10, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -402,7 +402,7 @@ describe('REDESIGN_STATUS.md, WS09 step 10: the map and the lists', () => {
     ])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed on `bc13162`/)
     expect(tagged(followUps).map(head)).toEqual([
-      'My region\'s page draws these words (WS09 step 10).', 'Items T10 and P9 stay with K (WS09 step 10).', 'The monthly check\'s run (WS09 step 10).',
+      'My region\'s page draws these words (WS09 step 10).', 'Items T10 and P9 stay open (WS09 step 10).', 'The monthly check\'s run (WS09 step 10).',
     ])
   })
 })

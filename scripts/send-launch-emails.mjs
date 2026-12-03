@@ -7,7 +7,7 @@
 //      safe to re-run after a partial failure; only unsent people get emailed)
 //   3. Generates a Supabase recovery (set-password) link via the Admin API
 //   4. Sends a branded email through Resend, addressed by name, with the
-//      "not you? reply and we'll fix it" line per K
+//      "not you? reply and we'll fix it" line
 //
 // Usage:
 //   export SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… RESEND_API_KEY=…

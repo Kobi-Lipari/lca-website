@@ -487,7 +487,7 @@ describe('My region with clubKeepers on: the page', () => {
     expect(words).toContain('The day the next monthly check is due.')
     expect(words).not.toMatch(/\b\d{1,2}:\d{2} [AP]M\b/)
     // The sentences on the 90 days and on Confirm all sit behind the marks alone, never beside a control.
-    // Help no longer says Confirm all marks one club after another (K's note); the page's own cases hold that it does.
+    // Help no longer says Confirm all marks one club after another (the note); the page's own cases hold that it does.
     for (const piece of ['in the last 90 days.', 'after asking you once']) {
       const found = [...document.querySelectorAll('p, dd, span, div')].filter((el) => el.textContent?.includes(piece) && el.children.length === 0)
       expect(found.length, piece).toBeGreaterThan(0)

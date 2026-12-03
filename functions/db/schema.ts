@@ -421,6 +421,10 @@ export const payments = sqliteTable('payments', {
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
   stripeSessionId: text('stripe_session_id'),
   stripePaymentIntent: text('stripe_payment_intent'),
+  // The payer's name as it was, written when their account is deleted and member_id emptied (0075).
+  payerName: text('payer_name'),
+  // When a checkout last began for this row (0075); Pay now reuses an older row, so created_at does not say.
+  checkoutAt: text('checkout_at'),
 },
 (table) => [
   index('idx_payments_member_id').on(table.memberId),
@@ -494,8 +498,10 @@ export const boardSeatAssignments = sqliteTable('board_seat_assignments', {
 
 export const adminAuditLog = sqliteTable('admin_audit_log', {
   id: text().primaryKey(),
-  actorId: text('actor_id').notNull().references(() => members.id),
-  actorEmail: text('actor_email').notNull(),
+  // Both empty once the member who acted is deleted (0075); actor_label then holds their name as it was.
+  actorId: text('actor_id').references(() => members.id),
+  actorEmail: text('actor_email'),
+  actorLabel: text('actor_label'),
   action: text().notNull(),
   targetMemberId: text('target_member_id').references(() => members.id),
   targetLabel: text('target_label'),
@@ -787,6 +793,29 @@ export const clubRepRequests = sqliteTable('club_rep_requests', {
 })
 
 /**
+ * A club's photos (migration 0077, WS09 step 36): at most six, photo 1 (the
+ * lowest sort) the cover and the share picture. The caption is the photo's
+ * alt text, so it is required. share_crop stays empty: photo 1 is cropped at
+ * its centre, and no crop is chosen. No reference has a delete action: the
+ * club delete removes a club's rows and their pictures, and the member
+ * delete clears added_by.
+ */
+export const clubPhotos = sqliteTable('club_photos', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  clubId: text('club_id').notNull().references(() => clubs.id),
+  /** The picture's key in the CLUB_LOGOS bucket, photos/{club id}/{a server-made id}.jpg. */
+  r2Key: text('r2_key').notNull(),
+  caption: text().notNull(),
+  shareCrop: text('share_crop'),
+  sort: integer().default(0).notNull(),
+  addedBy: text('added_by').references(() => members.id),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  index('idx_club_photos_club').on(table.clubId, table.sort),
+])
+
+/**
  * One row for each run of a scheduled job (functions/utils/admin/automations.ts writes it). A run that never closes
  * keeps the outcome 'failed' it was opened with and no finished_at.
  */
@@ -828,7 +857,7 @@ export const clubCheckMarks = sqliteTable('club_check_marks', {
 // lives while it is written. functions/utils/mail/issues.ts reads and writes
 // it. A letter's state is read from its columns and never stored: open while
 // campaign_id and set_aside_at are both empty, sent once campaign_id is set,
-// set aside once set_aside_at is. No mark of a test is kept (K's decision
+// set aside once set_aside_at is. No mark of a test is kept (decision
 // 56, answer 4). A member's id is held by the three _by columns alone, each
 // emptied when that account is deleted, so the name shown is read from
 // members at each read and never copied here.

@@ -171,8 +171,10 @@ describe('migration 0067: the seed on today\'s clubs', () => {
     }
     expect(rows.filter((r) => r.slug !== r.id).map((r) => [r.id, r.slug])).toEqual(Object.entries(TYPED_SLUGS))
     // The words the file keeps out of a slug are the slug rule's. Moved at WS09 step 31: the rule's eighth word,
-    // 'rep-requests', came after the migration, which no club's slug of the seed takes either.
-    expect(/id NOT IN \(([^)]*)\)/.exec(TEXT)?.[1]).toBe(RESERVED_SLUGS.filter((w) => w !== 'rep-requests').map((w) => `'${w}'`).join(', '))
+    // 'rep-requests', came after the migration, which no club's slug of the seed takes either; and so did the ninth,
+    // 'photos', at WS09 step 36, which the check above holds no slug of the seed to as well (moved by club photos (WS09 step 36)).
+    const later = ['rep-requests', 'photos']
+    expect(/id NOT IN \(([^)]*)\)/.exec(TEXT)?.[1]).toBe(RESERVED_SLUGS.filter((w) => !later.includes(w)).map((w) => `'${w}'`).join(', '))
   })
 
   it('six history rows and none pointing at itself', () => {
@@ -274,14 +276,14 @@ describe('migration 0067: the seed on today\'s clubs', () => {
   it('a row whose description was changed keeps an empty statement', () => {
     const db = before([
       `UPDATE clubs SET description = 'Example meets on the second Saturday.' WHERE id = 'houma-chess-club'`,
-      `UPDATE clubs SET description = 'Example club text written by K.' WHERE id = 'gonzales-chess-club'`,
+      `UPDATE clubs SET description = 'Example club text.' WHERE id = 'gonzales-chess-club'`,
       `UPDATE clubs SET how_we_meet_text = 'Example statement already there.' WHERE id = 'ruston'`,
       `UPDATE clubs SET description = 'Meets Fridays at the Example Hall.', location = 'Example Hall, Slidell, LA' WHERE id = 'slidell'`,
     ].join(';\n'))
     run(db)
     const after = clubs(db)
     expect(after['houma-chess-club']).toMatchObject({ how_we_meet_text: null, about_text: null, description: 'Example meets on the second Saturday.' })
-    expect(after['gonzales-chess-club']).toMatchObject({ how_we_meet_text: null, about_text: null, description: 'Example club text written by K.' })
+    expect(after['gonzales-chess-club']).toMatchObject({ how_we_meet_text: null, about_text: null, description: 'Example club text.' })
     expect(after.ruston.how_we_meet_text).toBe('Example statement already there.')
     expect(after.slidell).toMatchObject({ how_we_meet_text: null, description: 'Meets Fridays at the Example Hall.', location: 'Example Hall, Slidell, LA' })
     // Their slug, place and told date are filled all the same, the place named from the location as it now stands.
@@ -309,7 +311,7 @@ describe('migration 0067: the seed on today\'s clubs', () => {
       expect({ ...after[id], slug: null, told_updated_at: null }, id).toEqual(was[id])
       expect(places(db, id), id).toEqual([])
     }
-    // A club whose id is a word the club pages keep gets no slug, for K to give it one.
+    // A club whose id is a word the club pages keep gets no slug, to give it one.
     expect(after.contact.slug).toBeNull()
     expect(all(db, `SELECT old_slug FROM club_slug_history WHERE club_id IN ('example-chess-club', 'example-renamed', 'contact')`)).toEqual([])
     expect(new Set(Object.values(after).map((c) => c.slug)).size).toBe(Object.keys(after).length)

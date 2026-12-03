@@ -14,12 +14,24 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { FEATURES } from '@/lib/features'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
 const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
+
+/**
+ * What the page says when the sign-in service refuses because too many reset emails were asked for lately. The same
+ * refusal comes for the hourly cap and for the short wait between two emails to one address, so it names no time.
+ */
+const RATE_LIMITED = 'Too many requests just now. Try again later.'
+
+/** True for the sign-in service's refusal of one more email for now: a 429, or a code that names a rate limit. */
+function isRateLimited(error: { status?: number; code?: string }): boolean {
+  return error.status === 429 || /rate_limit/.test(error.code ?? '')
+}
 
 export function ForgotPasswordPage() {
   usePageTitle('Forgot Password')
@@ -39,7 +51,9 @@ export function ForgotPasswordPage() {
     )
 
     if (resetError) {
-      setError(resetError.message)
+      // With memberImport on, people with an account made ahead set their first password here, and the sign-in
+      // service's hourly cap on these emails is low: its refusal is said in words, never its own message.
+      setError(FEATURES.memberImport && isRateLimited(resetError) ? RATE_LIMITED : resetError.message)
       setSubmitting(false)
       return
     }
@@ -59,8 +73,9 @@ export function ForgotPasswordPage() {
                 Forgot Password
               </h1>
               <p className="mt-2 max-w-2xl text-white/80">
-                Enter your email and we'll send you a link to reset your
-                password.
+                {FEATURES.memberImport
+                  ? 'Enter your email. A link to set or reset your password is sent to it.'
+                  : "Enter your email and we'll send you a link to reset your password."}
               </p>
             </div>
           </div>
@@ -75,7 +90,9 @@ export function ForgotPasswordPage() {
                 Reset your password
               </CardTitle>
               <CardDescription>
-                We'll send a reset link to your email address.
+                {FEATURES.memberImport
+                  ? 'A reset link is sent to your email address.'
+                  : "We'll send a reset link to your email address."}
               </CardDescription>
             </CardHeader>
 
