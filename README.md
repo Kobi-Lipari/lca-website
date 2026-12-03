@@ -143,7 +143,7 @@ command would act on `lca-db`.
 - **Migrate the preview before reviewing it.** The preview database is
   migrated from the branch before anyone reviews a checkpoint's preview, not
   after the merge: `npm run db:migrate:preview` is run from the branch, from
-  the cloud session that prepares the checkpoint or by hand with the own
+  the cloud session that prepares the checkpoint or by hand with
   Cloudflare credentials, and never against production. Once a branch adds
   tables the code reads, a preview bound to an unmigrated database shows
   errors. Merging to `main` applies migrations to production only

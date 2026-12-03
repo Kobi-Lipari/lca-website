@@ -186,7 +186,7 @@ describe('REDESIGN_STATUS.md, WS09 step 17: the block', () => {
   it('opens by saying where the step sits, that step 15 is still to come, the answer and what it builds', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'the second of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 with (a)',
+      'the second of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 was answered with (a)',
       'decision 1 of Friday, November 13, 2026', '`regionEvents` and `REGION_EVENTS_ON`', 'always at $0', '`needs_lca_approval` 1', '`canManageTournament`',
       '`mayList` with `WAITING_FOR_APPROVAL`', 'an LCA admin included', 'No page, no email, no route, no table and no switch is added',
     ]) expect(opening, piece).toContain(piece)

@@ -189,7 +189,7 @@ describe('REDESIGN_STATUS.md, step 23: decisions, deviations, verify items and f
       '`GOLD_BUTTON` keeps `text-lca-navy`',
       'Navy tints in dark mode',
       'Classes only docs and tests name reach the CSS',
-      'The the step 23 judgement calls',
+      'The step 23 judgement calls',
     ]) expect(status, name).toContain(`- **${name} (step 23).**`)
     const followUps = between('### Follow-ups', '\n## WS02')
     for (const t of tagged.filter((l) => /^- \*\*(Navy borders|Navy tints|Classes only|Selected navy|Gold grounds|Light islands|Club colours|The a11y servers|`GOLD_BUTTON`|These calls are reviewed)/.test(l))) {

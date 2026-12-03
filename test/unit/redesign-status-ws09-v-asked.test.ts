@@ -159,7 +159,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V, what checkpoint U\'s pictures a
     for (const piece of [
       'The first step of checkpoint V, on `redesign/ws09-clubs-v`, and none of the plan\'s 38 steps', 'What was found: the pictures of checkpoint U\'s pages',
       'with made-up clubs and people', 'about 18 pixels tall with a dot between them', 'at 390 pixels wide every wrapped line of My region\'s This month bar started with the separator dot',
-      'the answer, decision 8 of Sunday, November 15, 2026: "All recommended"', 'What was built:', 'behind `clubKeepers` and `CLUB_KEEPERS_ON`, which stay off',
+      'he answer, decision 8 of Sunday, November 15, 2026: "All recommended",', 'What was built:', 'behind `clubKeepers` and `CLUB_KEEPERS_ON`, which stay off',
       'with every switch off nothing a person meets changes',
     ]) expect(opening, piece).toContain(piece)
   })

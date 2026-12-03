@@ -95,7 +95,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents with main taken in'
     const correction = bullet(block, '- **A correction to the block before this one.**')
     for (const piece of ['"to member accounts, not guest accounts"', 'a walk-in entered at the door', '`functions/api/admin/tournaments/[id]/walk-ins.ts`', '`MEMBER_ROLES`', '`functions/utils/admin/permissions.ts`', 'signed in to the site once']) expect(correction, piece).toContain(piece)
     // The block it corrects holds the words it quotes.
-    expect(bullet(part(BEFORE), '- **Owed, the own.**')).toContain('to member accounts, not guest accounts')
+    expect(bullet(part(BEFORE), '- **Owed, still open.**')).toContain('to member accounts, not guest accounts')
     expect(read('functions/api/admin/tournaments/[id]/walk-ins.ts')).toMatch(/role: 'guest'/)
     const roles = between(read('functions/utils/admin/permissions.ts'), 'export const MEMBER_ROLES', ']')
     expect(roles).not.toBe('')

@@ -215,7 +215,7 @@ describe('REDESIGN_STATUS.md, step 25: decisions, deviations, verify items and f
       expect(followUps, name).toContain(entry)
     }
     for (const name of [
-      'The the step 25 judgement calls',
+      'The step 25 judgement calls',
       'Gold that is not text',
       'The club page\'s Upcoming badge in today\'s look',
       'The pin in the admin list of posts',

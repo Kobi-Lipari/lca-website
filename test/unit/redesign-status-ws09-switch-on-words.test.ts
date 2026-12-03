@@ -95,7 +95,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: the block', ()
 
   it('opens with why, in two sentences: decision 10 of Tuesday, November 17, 2026, choices 5 and 7', () => {
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['decision 10 of Tuesday, November 17, 2026', 'choices 5 and 7', 'before the clubs switch-on', 'nothing else of the product']) {
+    for (const piece of ['Decision 10 of Tuesday, November 17, 2026', 'choices 5 and 7', 'before the clubs switch-on', 'nothing else of the product']) {
       expect(opening, piece).toContain(piece)
     }
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)

@@ -421,8 +421,8 @@ describe('REDESIGN_STATUS.md, WS16 step 3: the lists', () => {
 
   it('records D34 and D41 with the date and what each turned down', () => {
     const [optOuts, postal] = tagged(decisions)
-    expect(optOuts).toContain('D34, settled by decision on Tuesday, November 10, 2026')
-    expect(postal).toContain('D41, settled by decision on Tuesday, November 10, 2026')
+    expect(optOuts).toContain('D34, settled on Tuesday, November 10, 2026')
+    expect(postal).toContain('D41, settled on Tuesday, November 10, 2026')
     for (const piece of ['no setting, no empty slot and no reminder', 'one small change']) expect(postal, piece).toContain(piece)
     for (const entry of tagged(decisions)) expect(entry, head(entry)).toContain('Turned down:')
   })

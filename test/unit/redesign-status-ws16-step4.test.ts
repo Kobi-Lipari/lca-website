@@ -519,13 +519,13 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the lists', () => {
 
   it('records D36, D37 and D38 with the dates and what each turned down, D37 with what the free plan still cuts from the daily run', () => {
     const [senders, sizes, list] = tagged(decisions)
-    expect(senders).toContain('D36, settled by decision on Tuesday, November 10, 2026, with the forms decided on Wednesday, November 11, 2026, from the address map (decision 37)')
+    expect(senders).toContain('D36, settled on Tuesday, November 10, 2026, with the forms decided on Wednesday, November 11, 2026, from the address map (decision 37)')
     for (const piece of ['Louisiana Chess Association <newsletter@news.louisianachess.org>', '`domain/mail/addresses.ts`', 'No other file writes a sender address', 'WS16 step 11', 'the address map\'s choice 6, which stays open']) {
       expect(senders, piece).toContain(piece)
     }
-    expect(sizes).toContain('D37, settled by decision on Tuesday, November 10, 2026')
+    expect(sizes).toContain('D37, settled on Tuesday, November 10, 2026')
     expect(sizes).toContain('a day with more than 25 attendee and week-before reminders together sends 25 and the rest of that day\'s are not sent, the rating lookups get what is left of 45 outside calls, and Workers Paid removes both.')
-    expect(list).toContain('D38, settled by decision on Tuesday, November 10, 2026, and Q40 with it')
+    expect(list).toContain('D38, settled on Tuesday, November 10, 2026, and Q40 with it')
     expect(list).toContain('"you need to be active to get the newsletter" is a rule and not a first step (decision 28)')
     for (const entry of tagged(decisions)) expect(entry, head(entry)).toContain('Turned down:')
   })

@@ -201,20 +201,20 @@ describe('REDESIGN_STATUS.md, Checkpoint V: what it is and what it asks', () => 
     }
   })
 
-  it('names what is owed before regionEvents goes on as the own, each pointing where the record says it', () => {
-    const owed = bullet(checkpoint, '- **Owed before regionEvents goes on, the own.**')
+  it('names what is owed before regionEvents goes on as still open, each pointing where the record says it', () => {
+    const owed = bullet(checkpoint, '- **Owed before regionEvents goes on, still open.**')
     for (const piece of [
       '"What regionEvents opens when it goes on"', 'a club rep\'s own included, and can email its entrants', 'a choice between that and a narrower grant, only the events the representative drafted',
       '"What an approval covers afterwards."', '"A save after approval (WS09 step 18)."', '`SUBMITS_A_DAY` in `functions/api/admin/tournaments/[id]/approval.ts`, which may be changed',
       'no send to more than about 40 people at once', '"Emailing a club event\'s entrants (WS09 step 17)."', '100 emails a day', '`SIGNING_SECRET` set in Cloudflare by the hands',
-      '"Owed before clubKeepers goes on, the own."', '`regionEvents` and `REGION_EVENTS_ON` go on together, in one change', '`switchOrderProblems`',
+      '"Owed before clubKeepers goes on, still open."', '`regionEvents` and `REGION_EVENTS_ON` go on together, in one change', '`switchOrderProblems`',
       'the answers, decision 10 of Tuesday, November 17, 2026', 'may go on sooner than the site\'s move to Amazon SES', 'not metered against the sending service\'s day',
     ]) expect(owed, piece).toContain(piece)
     for (const start of [
       '- **A save after approval (WS09 step 18).** ', '- **Emailing a club event\'s entrants (WS09 step 17).** ', '- **The signing secret, owed before clubKeepers goes on (WS09 step 13).** ',
       '- **The Baton Rouge seat, owed before checkpoint S merges (WS09 step 3).** ',
     ]) expect(entry(followUps, start), start).not.toBe('')
-    expect(bullet(part('### Checkpoint U: WS09 steps 10 to 14, My region and the monthly check'), '- **Owed before clubKeepers goes on, the own.**')).not.toBe('')
+    expect(bullet(part('### Checkpoint U: WS09 steps 10 to 14, My region and the monthly check'), '- **Owed before clubKeepers goes on, still open.**')).not.toBe('')
     expect(bullet(part(STEP18), '- **What an approval covers afterwards.**')).not.toBe('')
     expect(codeOf(APPROVAL)).toContain('export const SUBMITS_A_DAY = 5')
     expect(read('src/areas/clubs/switches.ts') + read('src/lib/features.ts')).toContain('switchOrderProblems')
@@ -417,7 +417,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     const deleted = entry(followUps, `- **${FOLLOW_UPS[0]}**`)
     for (const piece of [
       'live on `main` today and not this checkpoint\'s', 'one statement at a time', 'only then does it delete the member, in a batch', '(`tournaments.created_by`)', '(`admin_audit_log.actor_id`)',
-      'the member stays, and the rows removed earlier are gone', 'in one batch or to check the references first', 'word is given with checkpoint V\'s pull request',
+      'the member stays, and the rows removed earlier are gone', 'in one batch or to check the references first', 'This is told with checkpoint V\'s pull request.',
     ]) expect(deleted, piece).toContain(piece)
     // Each claim against the code: the clears one at a time before the batch, and the case that holds main's behaviour.
     const del = codeOf(DELETE)

@@ -219,8 +219,8 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the map', () => {
 
   it('gives the decisions their settled words and days, and the criteria the brief\'s words', () => {
     for (const [id, piece] of [
-      ['D17', 'settled by decision, Fri, Oct 9 and Thu, Oct 15, 2026'], ['D24', 'settled by decision, Mon, Oct 19, 2026'], ['D26', 'settled by decision, Tue, Oct 20, 2026'],
-      ['D29', 'relayed, never shown (settled by decision, Mon, Oct 19, 2026'], ['Criterion 8', 'No public page, API response or page HTML carries a club\'s contact email'],
+      ['D17', 'settled on Fri, Oct 9 and Thu, Oct 15, 2026'], ['D24', 'settled on Mon, Oct 19, 2026'], ['D26', 'settled on Tue, Oct 20, 2026'],
+      ['D29', 'relayed, never shown (settled on Mon, Oct 19, 2026'], ['Criterion 8', 'No public page, API response or page HTML carries a club\'s contact email'],
       ['Criterion 2', '"N clubs match <text> · Show all 25"'], ['Criterion 16', 'A member-created event (D26) never shows on a club page'],
       ['Criterion 2', 'its phones part with WS09 step 35'], ['Criterion 3', 'Its phones part comes with WS09 step 35'],
     ] as const) expect(mapItem(id), `${id}: ${piece}`).toContain(piece)
@@ -331,7 +331,7 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the lists', () => {
 
   it('records the decisions this step takes, decision 1 with its day', () => {
     expect(tagged(decisions).map(head)).toEqual([
-      'the nine choices on the plan (WS09 step 1).',
+      '**The nine choices on the plan (WS09 step 1).**',
       '38 steps in eight checkpoints (WS09 step 1).',
       'The public club answer names its columns (WS09 step 1).',
     ])

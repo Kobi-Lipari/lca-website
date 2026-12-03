@@ -301,9 +301,9 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the map', () => {
 
   it('gives the decisions and questions their settled words, and D41 no postal address', () => {
     for (const [id, piece] of [
-      ['D31', 'Amazon SES, through one seam (settled by decision, Tuesday, November 10, 2026)'], ['D32', 'right after WS08\'s checkpoint L merges, ahead of WS09'],
-      ['D41', 'no postal address in any email'], ['Q40', '"you need to be active to get the newsletter"'], ['Q41', '(a), settled by decision on Tuesday, November 10, 2026'],
-      ['Q42', 'Yes, settled by decision on Tuesday, November 10, 2026'], ['AC1', 'Every email goes through one seam'],
+      ['D31', 'Amazon SES, through one seam (settled on Tuesday, November 10, 2026)'], ['D32', 'right after WS08\'s checkpoint L merges, ahead of WS09'],
+      ['D41', 'no postal address in any email'], ['Q40', '"you need to be active to get the newsletter"'], ['Q41', '(a), settled on Tuesday, November 10, 2026'],
+      ['Q42', 'Yes, settled on Tuesday, November 10, 2026'], ['AC1', 'Every email goes through one seam'],
     ] as const) expect(mapItem(id), `${id}: ${piece}`).toContain(piece)
   })
 
@@ -431,8 +431,8 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the lists', () => {
       'WS16 right after checkpoint L, ahead of WS09 (WS16 step 1).',
       'Twelve steps in three checkpoints (WS16 step 1).',
     ])
-    expect(tagged(decisions)[0]).toContain('D31, settled by decision on Tuesday, November 10, 2026')
-    expect(tagged(decisions)[1]).toContain('D32, settled by decision on Tuesday, November 10, 2026')
+    expect(tagged(decisions)[0]).toContain('D31, settled on Tuesday, November 10, 2026')
+    expect(tagged(decisions)[1]).toContain('D32, settled on Tuesday, November 10, 2026')
   })
 
   it('records the deviation of this step', () => {
@@ -458,9 +458,9 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the lists', () => {
 
   it('records its own follow-ups, then the one it hands to WS16 step 12, each once', () => {
     const own = [
-      'the address map, settled but for where replies go (WS16 step 1).',
+      '**The address map, settled but for where replies go (WS16 step 1).**',
       'The second list\'s name, settled before migration 0060 (WS16 step 1).',
-      'the open questions for WS16, with their defaults (WS16 step 1).',
+      '**The open questions for WS16, with their defaults (WS16 step 1).**',
     ]
     const handed = ['The two launch scripts (WS16 step 12).']
     expect(tagged(followUps).map(head)).toEqual(own)
@@ -474,7 +474,7 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the lists', () => {
     const asWritten = (entry: string) => entry.split(/ Done in WS16 step (?:[2-9]|1[0-2]):/)[0]
     const [addressMap, listName, openQuestions] = tagged(followUps).map(asWritten)
     for (const piece of [
-      'Open on Tuesday, November 10, 2026', 'Wednesday, November 11, 2026', 'choices 1 to 5 and 7 as recommended', 'Choice 6, where replies go, stays open',
+      'Open on Tuesday, November 10, 2026', 'Wednesday, November 11, 2026', 'hoices 1 to 5 and 7 were taken as recommended:', 'Choice 6, where replies go, stays open',
       '`domain/mail/addresses.ts` by the step that adds it', 'WS16 step 4 the newsletter\'s sender', 'WS16 step 11 LCA tournament email\'s',
     ]) expect(addressMap, piece).toContain(piece)
     for (const piece of ['Wednesday, November 11, 2026', '"LCA tournament email"', 'migration 0060 writes it']) expect(listName, piece).toContain(piece)

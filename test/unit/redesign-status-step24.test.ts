@@ -216,7 +216,7 @@ describe('REDESIGN_STATUS.md, step 24: decisions, deviations, verify items and f
       expect(followUps, name).toContain(entry)
     }
     for (const name of [
-      'The the step 24 judgement calls',
+      'The step 24 judgement calls',
       'Gold hex text is step 25\'s, every use of it',
       'StatusBadge\'s tones',
       'Heritage on a muted panel',

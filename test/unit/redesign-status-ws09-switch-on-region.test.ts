@@ -151,7 +151,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the block', () => 
   it('has every part, in order', () => {
     const parts = [
       '- **What goes on.**', '- **What a person meets.**', '- **What a representative can and cannot do, for to read once more.**', '- **What mail it can cause, for to read once more.**',
-      '- **What does not go on.**', '- **Owed, the own.**', '- **What the merge carries.**', '- **How it comes back off.**', '- **The live check.**', '- **Both states.**',
+      '- **What does not go on.**', '- **Owed, still open.**', '- **What the merge carries.**', '- **How it comes back off.**', '- **The live check.**', '- **Both states.**',
       '- **Pins moved.**', '- **Files.**', '- **The pictures.**', '- Checks:',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -264,10 +264,10 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
     expect(announce).not.toMatch(/\bLIMIT\b|SUBMITS_A_DAY|budget|\.slice\(0,/)
   })
 
-  it('names what stays off, what is owed as the own, and who answers a submitted event', () => {
+  it('names what stays off, what is owed as still open, and who answers a submitted event', () => {
     const not = bullet(block, '- **What does not go on.**')
     for (const piece of ['behind `newClubs` and `CLUB_PAGES_ON`', 'WS09 step 15', 'no page that names a director for a representative']) expect(not, piece).toContain(piece)
-    const owed = bullet(block, '- **Owed, the own.**')
+    const owed = bullet(block, '- **Owed, still open.**')
     for (const piece of [
       'the word on this pull request, given only if the clubs switch-on went cleanly', 'decision 11 of Tuesday, November 17, 2026',
       'Telling the board who answers an event a representative submits: the LCA admins', 'if no LCA admin answers, the event never lists', 'The move to Amazon SES',

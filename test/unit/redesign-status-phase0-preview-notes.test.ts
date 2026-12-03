@@ -161,7 +161,7 @@ describe('REDESIGN_STATUS.md, the notes from the preview: where the section stan
       'A change of its own, outside the workstreams', 'the throwaway preview `preview-switches` on Monday, November 16, 2026',
       'decisions 68 and 70 of `docs/redesign/ws16-k-decisions.md` on the branch `redesign/docs-phase2`', 'the "for ring 1"', 'the words "for donate 1", both decision 68',
       'to the right of the name from a computer\'s width and under it below that', '"FM Nicholas Matta"', 'the "do 2 for the champions page fix" of decision 70',
-      'the answers of Tuesday, November 17, 2026 to the pictures of this change, decision 72 of the same file, keep all of that but where the years sit',
+      'The answers of Tuesday, November 17, 2026 to the pictures of this change, decision 72 of the same file, keep all of that but where the years sit',
       'they run in a row of their own under the name and its summary at every width.',
       'With every switch off only the Champions page changes, for every visitor in both looks', 'the seal is drawn only with `themeHeritage` and `newLook` on',
       'the new header only with `newNav` and `newLook` on', 'brief 0.2 asks the yes before the merge (Q34), and the merge waits for the word.',
@@ -187,7 +187,7 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
     const answers = bullet('- **The answers, decision 72.**')
     expect(answers.split('\n')).toHaveLength(1)
     for (const piece of [
-      'went out on Tuesday, November 17, 2026 at 8:31 AM UTC', 'The answer came the same day at about 2:25 PM UTC',
+      'went out on Tuesday, November 17, 2026 at 8:31 AM UTC', 'the answer came the same day at about 2:25 PM UTC',
       ': "2. Let\'s make them all look like the one does in 900 pixels wide where the years of championship is its own line. Rest as recommended." So:',
       'where decision 70 and this change\'s first commit put them to the right of the name from 1024 pixels',
       'for one reason only, that from 1024 pixels the titles sat to the right of the name', 'so the words are true as they stand and are kept',

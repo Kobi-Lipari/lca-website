@@ -379,7 +379,7 @@ describe('REDESIGN_STATUS.md, WS09 step 3: the map and the lists', () => {
 
   it('records the step\'s decisions, deviations, verify items and follow-ups, each tagged', () => {
     expect(tagged(decisions).map(head)).toEqual(['The regions are filled, and the roster stays with its keepers (WS09 step 3).'])
-    expect(tagged(decisions)[0]).toContain('choice 1 (a), in decision 1 of Friday, November 13, 2026')
+    expect(tagged(decisions)[0]).toContain('Choice 1 (a), in decision 1 of Friday, November 13, 2026:')
     expect(tagged(deviations).map(head)).toEqual(['The officers endpoint is held back too (WS09 step 3).', 'Three more tests move than the entry names (WS09 step 3).'])
     expect(tagged(verify).map(head)).toEqual([
       'A gap in the numbers (WS09 step 3).', 'Regions today (WS09 step 3).', 'Appendix C against the rows (WS09 step 3).', 'The unmatched seat (WS09 step 3).',

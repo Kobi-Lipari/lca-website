@@ -100,7 +100,7 @@ const written = [
   ...['AC13', 'AC19', 'AC20', 'AC23'].map((id) => closing(mapItem(id), id === 'AC13' || id === 'AC19' ? 'Built in step 3:' : 'Proved in step 3')),
   closing(mapItem('Q34'), 'That yes was given'),
   ...handed.map((l) => closing(l, 'Done in WS02 step 3:')),
-  closing(reloadFollowUp, 'The yes came on'),
+  closing(reloadFollowUp, 'A yes was given on'),
 ]
 /** The same, with what sits in backticks taken out, since code is not prose. */
 const prose = written.map((text) => text.replace(/`[^`\n]*`/g, '``'))
@@ -300,7 +300,7 @@ describe('REDESIGN_STATUS.md, WS02 step 3: the lists', () => {
 
   it('closes the follow-up on the yes for the stale-tab reload with the day it was given', () => {
     expect(reloadFollowUp).toContain('Checkpoint E\'s pull request asks for this.')
-    expect(closing(reloadFollowUp, 'The yes came on')).toBe('A yes was given on Friday, October 23, 2026, so the reload ships without a switch and checkpoint E waits for no other answer.')
+    expect(closing(reloadFollowUp, 'A yes was given on')).toBe('A yes was given on Friday, October 23, 2026, so the reload ships without a switch and checkpoint E waits for no other answer.')
   })
 
   it('adds its own follow-ups, none of them one WS01 handed on', () => {

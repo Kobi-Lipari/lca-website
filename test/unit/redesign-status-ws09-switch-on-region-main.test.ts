@@ -101,7 +101,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: th
 
   it('opens with why, in two sentences: the rehearsal base, and what is asked to be merged only if the clubs switch-on went cleanly', () => {
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'is up for merge', 'went cleanly']) expect(opening, piece).toContain(piece)
+    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'is asked to be merged.', 'went cleanly']) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
   })
 
@@ -109,7 +109,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: th
     const parts = [
       '- **The pick.**', '- **What goes on.**', '- **What the real tree asked.**', '- **The sweep.**', '- **Both states.**', '- **How it comes back off.**',
       '- **What a representative can and cannot do, for to read once more.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**',
-      '- **Owed, the own.**', '- **What the merge carries.**', '- **Lint.**', '- **Build.**', '- Checks:', '- **Files.**', '- **Branch.**',
+      '- **Owed, still open.**', '- **What the merge carries.**', '- **Lint.**', '- **Build.**', '- Checks:', '- **Files.**', '- **Branch.**',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(at[i], p).toBeGreaterThan(-1)
@@ -246,7 +246,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: th
   })
 
   it('names what is owed by the hands', () => {
-    const owed = bullet(block, '- **Owed, the own.**')
+    const owed = bullet(block, '- **Owed, still open.**')
     for (const piece of [
       'the word on the pull request', 'only if the clubs switch-on went cleanly', 'Telling the board', 'an LCA admin answers each submitted event', 'no page yet lets a representative name a director',
       'The move to Amazon SES', 'regional seats', 'member accounts',

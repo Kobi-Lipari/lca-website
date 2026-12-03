@@ -199,7 +199,7 @@ describe("REDESIGN_STATUS.md, checkpoint M's review: the section's new bullets",
   it('gives S5\'s words for an address, S2\'s reading of the two deploy files and the sweep, and S7\'s look as it can be done', () => {
     for (const piece of ['`amazonWords`', '"an address"', '`ADDRESS_WORDS`', 'before the cut', '`test/unit/ses-sender.test.ts`', '`test/integration/ses-path-edges.test.ts`']) expect(item('S5.'), piece).toContain(piece)
     for (const piece of ['`deploy-worker.yml`', '`migrate-db.yml`', '`phase`', 'waits one sweep', 'nothing sent twice or lost', 'before any claim']) expect(item('S2.'), piece).toContain(piece)
-    for (const piece of ["checkpoint M's own preview", "today's site", 'pictures of the real pages', 'plainly made-up answers', 'which is sent before the merge', "the checklist's own words are corrected the same way on the plan's branch"]) {
+    for (const piece of ["checkpoint M's own preview", "today's site", 'pictures of the real pages', 'plainly made-up answers', 'which is sent before the merge', "The checklist's own words are corrected the same way on the plan's branch,"]) {
       expect(item('S7.'), piece).toContain(piece)
     }
   })

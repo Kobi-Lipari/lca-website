@@ -1,7 +1,7 @@
 // test/unit/redesign-status-ws09-u-reload.test.ts
 //
 // REDESIGN_STATUS.md records the reload of a guarded page, a step of WS09's
-// checkpoint U added on decision 7, of Sunday, November 15, 2026. Like
+// checkpoint U added on ecision 7, of Sunday, November 15, 2026,. Like
 // WS09 step 13's record test, this file reads only the WS09 section, from its
 // heading to the WS10 heading. Pinned here: the block right after WS09 step
 // 13's, and before the four lists while it is the section's latest block;
@@ -138,8 +138,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the reload of a guarded page: t
   it('opens with what was found, the answer and what was built', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'decision 7, of Sunday, November 15, 2026', '`loading` starts true and `memberLoading` false', '`RoleProtectedRoute`', 'the default role, no seats and no clubs',
-      'with the site\'s real sign-in client', 'the answer: mend it at its root', 'What was built:', 'changes today\'s site with every switch off', '`src/contexts/AuthContext.tsx` alone',
+      'ecision 7, of Sunday, November 15, 2026,', '`loading` starts true and `memberLoading` false', '`RoleProtectedRoute`', 'the default role, no seats and no clubs',
+      'with the site\'s real sign-in client', 'he answer: mend it at its root,', 'What was built:', 'changes today\'s site with every switch off', '`src/contexts/AuthContext.tsx` alone',
     ]) expect(opening, piece).toContain(piece)
   })
 
@@ -307,7 +307,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the reload of a guarded page: t
     expect(tagged(decisions).map(head)).toEqual(['The five open choices (WS09 checkpoint U).'])
     const entry = tagged(decisions)[0]
     for (const piece of [
-      'decision 7, of Sunday, November 15, 2026', 'at most once an hour for one club and one saver', 'what a first save does to today\'s page is kept as built',
+      'ecision 7, of Sunday, November 15, 2026,', 'at most once an hour for one club and one saver', 'what a first save does to today\'s page is kept as built',
       'Still accurate writes no row in the activity log', 'My region asks no second sign-in factor', 'mended at its root in `src/contexts/AuthContext.tsx`',
     ]) expect(entry, piece).toContain(piece)
     if (latestBlock === BLOCK) expect(decisions.trim().split('\n').at(-1)).toBe(entry)

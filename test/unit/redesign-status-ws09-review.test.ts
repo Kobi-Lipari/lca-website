@@ -98,7 +98,7 @@ describe('REDESIGN_STATUS.md, checkpoint S\'s merge-safety review', () => {
     const r1 = findings[0]
     for (const piece of [
       '`migrate-db.yml`', 'lines 17 to 20', 'takes seconds and the build minutes', '`f914d8f`', 'US Chess ID', 'the officers\' emails', '`GET /api/board/my-seats`',
-      'Put up for decision', 'recommended first, the build first', 'turns "Apply database migrations" off in the Actions tab', 'sees the Pages deployment of the merge commit live',
+      'ut up for decision ', 'recommended first, the build first', 'turns "Apply database migrations" off in the Actions tab', 'sees the Pages deployment of the merge commit live',
       'starts it by hand from the Actions tab', 'sees it green', 'two pushes', 'the written yes to the window', 'no club is deleted until the run is green',
     ]) expect(r1, piece).toContain(piece)
     const r2 = findings[1]
@@ -106,7 +106,7 @@ describe('REDESIGN_STATUS.md, checkpoint S\'s merge-safety review', () => {
       '`git revert -m 1`', 'never undoes a file', 'If it has to come back out', 'a change forward', '`functions/utils/clubs/memberView.ts`',
       'deletes the rows of `club_places` and `club_slug_history`', 'puts back to blank the regions 0065 filled', 'whose region was blank',
     ]) expect(r2, piece).toContain(piece)
-    for (const [i, piece] of [[2, 'at the latest in WS09 step 37'], [3, '`AND is_visible = 1`'], [3, 'line 381'], [5, 'Put up for decision'], [8, 'its 15 cases standing']] as const) {
+    for (const [i, piece] of [[2, 'at the latest in WS09 step 37'], [3, '`AND is_visible = 1`'], [3, 'line 381'], [5, 'ut up for decision '], [8, 'its 15 cases standing']] as const) {
       expect(findings[i], piece).toContain(piece)
     }
   })

@@ -254,7 +254,7 @@ describe('REDESIGN_STATUS.md, WS09 step 5: the parts', () => {
       expect(points, piece).toContain(piece)
     }
     const sql = read(SEED)
-    expect(sql).toContain('-- decision 1, choice 4 (a), of Friday, November 13, 2026, settles four')
+    expect(sql).toContain('-- Decision 1, choice 4 (a), of Friday, November 13, 2026, settles four')
     const lines = sql.split('\n')
     for (const label of DATA_POINTS) expect(lines.filter((_, i) => opensPart(lines, i, escape(label))), label).toHaveLength(1)
     // Every pin is in a part of the pins: the second place's part writes no point.

@@ -337,7 +337,7 @@ describe('REDESIGN_STATUS.md, step 26: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 26', () => {
     for (const name of [
-      'The the step 26 judgement calls',
+      'The step 26 judgement calls',
       'ScrollPanel on the long screens',
       'HomePage\'s own StatusDot',
       'The Scholastic page\'s pill',

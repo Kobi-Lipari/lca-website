@@ -338,8 +338,8 @@ describe('REDESIGN_STATUS.md, step 29: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 29', () => {
     for (const name of [
-      'The the step 29 judgement calls (step 29)',
-      'the lab run on the preview (step 29)',
+      'The step 29 judgement calls (step 29)',
+      'The lab run on the preview (step 29)',
       'What the lab check found beyond the hero (step 29)',
       'WS03 deletes HeroSlideshow (step 29)',
       'The Facebook band\'s image with no width or height (step 29; older than the step)',

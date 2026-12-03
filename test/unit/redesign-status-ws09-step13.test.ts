@@ -282,7 +282,7 @@ describe('REDESIGN_STATUS.md, WS09 step 13: the parts against the files', () => 
     expect(ships.startsWith('- **What ships with every switch off.** One empty table and two helpers nothing calls.')).toBe(true)
     for (const piece of ['byte for byte', 'with the table there and with it not there yet', 'No switch is added']) expect(ships, piece).toContain(piece)
     const owed = bullet(block, '- **Owed before clubKeepers goes on.**')
-    for (const piece of ['the part', '`SIGNING_SECRET`', 'one value for production and a different one for the Preview environment', '32 random bytes or more', 'No value is set anywhere']) {
+    for (const piece of ['The part', '`SIGNING_SECRET`', 'one value for production and a different one for the Preview environment', '32 random bytes or more', 'No value is set anywhere']) {
       expect(owed, piece).toContain(piece)
     }
     // clubKeepers went on in the block "WS09 switch-on: clubKeepers and CLUB_KEEPERS_ON", so this step holds only that it is declared.

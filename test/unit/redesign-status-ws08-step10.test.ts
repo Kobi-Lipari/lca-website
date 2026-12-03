@@ -208,7 +208,7 @@ const CARRIED: ReadonlyArray<readonly [string, string]> = [
 /** The judgement calls whose head words are in bold: the four hand-ons and the items. */
 const BOLD_CALLS = [
   'To the console part (WS08 step 10).', 'To the admin home part (WS08 step 10).', 'To Phase 4 (WS08 step 10).', 'To WS09 (WS08 step 10).',
-  'the items before standingDirectors goes on (WS08 step 10).',
+  'The items before standingDirectors goes on (WS08 step 10).',
 ]
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 /** A number as the record writes it, with or without its thousands' commas. */
@@ -550,7 +550,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
     ]) expect(ws09, piece).toContain(piece)
     const steps = [
       'After checkpoint L has merged, and before `standingDirectors` goes on: the two read-only reads of production, one statement each and never a write, reporting names and never emails, as "the two production reads before standingDirectors goes on (WS08 step 1)" gives them',
-      'first the members who hold `tournament_director` today, the role taken from any who should not create',
+      'first the members who hold `tournament_director` today, the role being taken from any who should not create',
       'and second the President seat\'s active assignment, whose holder\'s role is `lca_observer`, as the brief keeps it, or `lca_admin`, who stays an admin and creates as one',
       'as the decision "The seat is the grant (WS08 step 1)" has it',
       'where the holder is an `lca_officer`, a `club_rep`, a `member` or an `lca_auditor`, the role is set to `lca_observer` first',
@@ -571,7 +571,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
     // WS08 step 1's rule for the seat's holder, and none other: an officer is never left as the holder, and the roles that change are named.
     expect(kItems).not.toMatch(/must be `lca_observer` or `lca_officer`|where it is neither/)
     // The follow-ups' words are quoted as WS08 step 1 wrote them.
-    const reads = entries(followUps).find((l) => head(l) === 'the two production reads before standingDirectors goes on (WS08 step 1).') ?? ''
+    const reads = entries(followUps).find((l) => head(l) === 'The two production reads before standingDirectors goes on (WS08 step 1).') ?? ''
     const officer = entries(followUps).find((l) => head(l) === 'An officer president in the console part (WS08 step 1).') ?? ''
     const READS_WORDS = 'an `lca_officer` president could create from the view-only Admin but not email the event\'s entrants, a `member` or `lca_auditor` has no page to create from, and a `club_rep` who holds the seat creates only its own club\'s events, or is refused when it has no club, and never the LCA-run events the brief gives the president'
     expect(reads).toContain(READS_WORDS)

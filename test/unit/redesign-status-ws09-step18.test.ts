@@ -191,7 +191,7 @@ describe('REDESIGN_STATUS.md, WS09 step 18: the block', () => {
   it('opens by saying where the step sits, that step 15 is still to come, the answer and what it builds', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'the third of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 with (a)',
+      'the third of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 was answered with (a)',
       'decision 1 of Friday, November 13, 2026', '`regionEvents` and `REGION_EVENTS_ON`', 'always at $0', '`POST /api/admin/tournaments/[id]/approval`',
       'Submit for LCA review, Approve and publish and Ask for changes', 'No page, no table, no migration and no switch is added',
     ]) expect(opening, piece).toContain(piece)
@@ -296,7 +296,7 @@ describe('REDESIGN_STATUS.md, WS09 step 18: the parts against the files', () => 
     // C3 of checkpoint V's review: a day costs the submits times the LCA admins, and one person's submits are bounded.
     for (const piece of ['the submits times the LCA admins', 'at most five submits go through in any 24 hours, `SUBMITS_A_DAY` in `functions/api/admin/tournaments/[id]/approval.ts`', 'at most five times the number of LCA admins a day']) expect(day, piece).toContain(piece)
     const covers = bullet(block, '- **What an approval covers afterwards.**')
-    for (const piece of ['does not ask for a new approval', 'The mark stays 1', 'this is read before `regionEvents` goes on']) expect(covers, piece).toContain(piece)
+    for (const piece of ['does not ask for a new approval', 'The mark stays 1', 'his is read before `regionEvents` goes on,']) expect(covers, piece).toContain(piece)
   })
 
   it('names every effect of a first publish and what Approve does with each, as the files hold them', () => {

@@ -161,7 +161,7 @@ describe('REDESIGN_STATUS.md, the thirty-second step of WS09: the block', () => 
   it('sits once, right after checkpoint X\'s review, and before the four lists while it is the latest', () => {
     expect(block).not.toBe('')
     expect(ws09.split(`\n${STEP}\n`)).toHaveLength(2)
-    // the answer to checkpoint X's choice 5 was built after this step, on checkpoint X's branch: its aside's block stands between checkpoint X's review and this one.
+    // the answer to checkpoint X'the answer to checkpoint X\'s's branch: its aside's block stands between checkpoint X's review and this one.
     expect([PREVIOUS, '### WS09 aside: one Help button again on the Contact form and the reply page']).toContain(headings[headings.indexOf(STEP) - 1])
     if (latest) expect(headings[headings.indexOf(STEP) + 1]).toBe(LISTS[0])
   })

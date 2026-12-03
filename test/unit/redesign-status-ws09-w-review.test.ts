@@ -115,7 +115,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: the two blocks', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(opening.indexOf('and last the one round of fixes of its review, which the next block records')).toBeGreaterThan(at.at(-1)!)
     for (const piece of ['`992b145`', 'draft pull request 154 for the word', 'WS09 step 15', '`newClubs` and `newLook`', '`CLUB_PAGES_ON`']) expect(opening, piece).toContain(piece)
-    const parts = ['- **What the merge carries.**', '- **Owed before newClubs goes on, the own.**', '- **The gate.**']
+    const parts = ['- **What the merge carries.**', '- **Owed before newClubs goes on, still open.**', '- **The gate.**']
     const where = parts.map((p) => section.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(where[i], p).toBeGreaterThan(-1)
     expect([...where].sort((a, b) => a - b)).toEqual(where)
@@ -140,7 +140,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: the two blocks', () => {
   })
 
   it('the section names the four choices put at the pull request and what else is owed', () => {
-    const owed = bullet(section, '- **Owed before newClubs goes on, the own.**')
+    const owed = bullet(section, '- **Owed before newClubs goes on, still open.**')
     const choices = bullet(owed, '  - The four choices put at the pull request:')
     expect(choices.split('\n').filter((l) => /^ {4}- /.test(l))).toHaveLength(4)
     for (const piece of [

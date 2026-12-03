@@ -364,7 +364,7 @@ describe('REDESIGN_STATUS.md, the switch-on: the one line, the Status line and t
     expect(lineAt).toBeGreaterThan(checksAt)
     for (const piece of [
       'On Monday, November 16, 2026, `mailLists` and `MAIL_LISTS_ON` were turned on together', 'in the switch-on change, a pull request of its own', '`WORKERS_PLAN` `\'paid\'`',
-      '`MAIL_SENDER` still `\'resend\'`', '"The switch-on: the newsletter list turned on"', 'whose merge is held for decision',
+      '`MAIL_SENDER` still `\'resend\'`', '"The switch-on: the newsletter list turned on"', 'whose merge is left open.',
     ]) expect(line, piece).toContain(piece)
   })
 

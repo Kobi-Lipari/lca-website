@@ -516,10 +516,10 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the lists', () => {
   it('records D35 with the date, the setting and Q47\'s two readings, and turns down a report as the stop-all', () => {
     const [d35, stored, topic] = tagged(decisions)
     for (const piece of [
-      'D35, settled by decision on Tuesday, November 10, 2026 (decisions 5 and 18)', '`mail_lists.main_mailer`', '`COMPLAINT_STOPS_OTHER_SENDERS`',
+      'D35, settled on Tuesday, November 10, 2026 (decisions 5 and 18)', '`mail_lists.main_mailer`', '`COMPLAINT_STOPS_OTHER_SENDERS`',
       'Q47\'s reading is built as it stands, (a)', 'stays the to confirm', '(b), a report never stopping one of LCA\'s main mailers', 'Turned down:',
     ]) expect(d35, piece).toContain(piece)
-    for (const piece of ['the standing rule that only what is needed is collected', '`RECEIVER_LOG`', '`receivedLog`', 'Turned down:']) expect(stored, piece).toContain(piece)
+    for (const piece of ['The standing rule that only what is needed is collected:', '`RECEIVER_LOG`', '`receivedLog`', 'Turned down:']) expect(stored, piece).toContain(piece)
     for (const piece of ['`SES_SNS_TOPIC_ARN`', 'the production environment of the Pages project alone', 'never on the Preview environment or the daily-emails worker', 'twelve zeros', 'Turned down:']) {
       expect(topic, piece).toContain(piece)
     }
@@ -614,10 +614,10 @@ describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
     expect(before).toContain('the switch-on change\'s gate with `WORKERS_PLAN` `\'paid\'` and its one browser run, and the cutover change\'s on top of it')
     expect(on).toContain('the earliest about Wednesday, November 18, 2026')
     const repeated: ReadonlyArray<readonly [string, string, string]> = [
-      ['Amazon SES\'s keys on both deployments before the cutover (WS16 step 7).', '`SES_ACCESS_KEY_ID` is set', 'no file of the repository holds a value for either.'],
+      ['Amazon SES\'s keys on both deployments before the cutover (WS16 step 7).', '"`SES_ACCESS_KEY_ID`', 'no file of the repository holds a value for either.'],
       ['The worker\'s link key before the switch-on (WS16 step 4).', 'both are set as secrets of the worker', 'with the value given to the site'],
-      ['The worker\'s link key before the switch-on (WS16 step 4).', 'Before the switch-on there is also seen', 'on checkpoint M\'s merge or on a later push to `main`'],
-      ['the checks in the sandbox before the cutover (WS16 step 7).', 'Before the cutover\'s pull request, a send is made', 'reaches the newsletter\'s list.'],
+      ['The worker\'s link key before the switch-on (WS16 step 4).', '"Before the switch-on it is also seen', 'on checkpoint M\'s merge or on a later push to `main`'],
+      ['**The checks in the sandbox before the cutover (WS16 step 7).**', '"Before the cutover\'s pull request,', 'reaches the newsletter\'s list.'],
     ]
     for (const [name, from, to] of repeated) {
       const words = between(followUp(name), from, to) + to
@@ -667,7 +667,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
     expect(lines[lines.indexOf(line) - 1].startsWith('- **Switched on (WS16 step 8).**')).toBe(true)
     expect(line).toMatch(/^- \*\*Amazon SES sends \(WS16 step 8\)\.\*\* On (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Z][a-z]+ \d{1,2}, 2026, /)
     for (const piece of [
-      'the cutover change, a pull request of its own', '`MAIL_SENDER` to `\'ses\'`', '`WORKERS_PLAN` `\'paid\'`', 'its merge is held for decision',
+      'the cutover change, a pull request of its own', '`MAIL_SENDER` to `\'ses\'`', '`WORKERS_PLAN` `\'paid\'`', 'its merge is left open,',
       '"Sending to members from this page is not available yet."', 'The way back is the same line back to `\'resend\'`.',
     ]) expect(line, piece).toContain(piece)
   })

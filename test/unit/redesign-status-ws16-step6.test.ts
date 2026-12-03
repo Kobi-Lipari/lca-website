@@ -438,7 +438,7 @@ describe('REDESIGN_STATUS.md, WS16 step 6: the lists', () => {
   it('records D39 with the date and decisions 14 and 17, who sends, what waits for WS16 steps 10 and 11, and what it turned down', () => {
     const [firstVersion] = tagged(decisions)
     for (const piece of [
-      'D39, settled by decision on Tuesday, November 10, 2026', 'the week of Monday, November 16, 2026', 'decisions 14 and 17', 'the LCA admins with a second factor, the president and the media manager with a second factor',
+      'D39, settled on Tuesday, November 10, 2026', 'the week of Monday, November 16, 2026', 'decisions 14 and 17', 'the LCA admins with a second factor, the president and the media manager with a second factor',
       'Group email alone', 'WS16 step 10', 'WS16 step 11', 'Turned down:',
     ]) expect(firstVersion, piece).toContain(piece)
   })
@@ -446,7 +446,7 @@ describe('REDESIGN_STATUS.md, WS16 step 6: the lists', () => {
   it('records the seat with the comparison, the answer to question 4, the officer, and Q43\'s open half as to change with what would change', () => {
     const [, seat] = tagged(decisions)
     for (const piece of [
-      'settled by decision on Tuesday, November 10, 2026 (decision 28, question 4)', '`members_role_insert`', '`members_role_update`', 'migration 0057, lines 24 to 38',
+      'settled on Tuesday, November 10, 2026 (decision 28, question 4)', '`members_role_insert`', '`members_role_update`', 'migration 0057, lines 24 to 38',
       '0046 rebuilt `members` without a CHECK on role', '`MemberRole`', 'a club rep or a director could not also be the media manager', 'needs no migration and no role list',
       '`started_at`', '`ended_at`', '`appointed_by`', 'shows on the public Board page with its holder', 'which was accepted', 'one indexed row', 'an officer is refused',
       'Q43\'s second half is still open', 'It is to change', 'masked', '`requireMailer`', 'Turned down:',

@@ -100,14 +100,14 @@ const MET = [
   'AC9 live check',
   'Contracts as endpoints change (step 7)',
   'Retiring the JSON columns',
-  'the lab run on the preview (step 29)',
+  'The lab run on the preview (step 29)',
   'The Georgia run (step 31)',
   'Club colours in dark mode (step 23)',
   'A club\'s own colour as words (step 25)',
 ]
 const NEW = [
-  'The the step 32 judgement calls (step 32)',
-  'the checks before the switches go on (step 32)',
+  'The step 32 judgement calls (step 32)',
+  'The checks before the switches go on (step 32)',
   'Today\'s site keeps what the sweep mended under the new look (step 32; older than the step)',
   'The known-violations entries with every switch off (step 32)',
   'The pages AC1 does not name (step 32)',
@@ -455,7 +455,7 @@ describe('REDESIGN_STATUS.md, the Checkpoint D section', () => {
     expect(new Set(names).size).toBe(24)
     expect(switches).toContain('is off, all 24:')
     const forK = bullet('- **On a preview, switch by switch.**', CHECKPOINT)
-    for (const piece of ['`VITE_FLAGS`', 'throwaway branch', '`PHASE_0`', '`newLook`:', '`themeHeritage`, with `newLook`:', '`themeScholastic`:', '`membershipRequirementSwitch`:', '"The the step 32 judgement calls"', '"the checks before the switches go on (step 32)"']) {
+    for (const piece of ['`VITE_FLAGS`', 'throwaway branch', '`PHASE_0`', '`newLook`:', '`themeHeritage`, with `newLook`:', '`themeScholastic`:', '`membershipRequirementSwitch`:', '"The step 32 judgement calls"', '"the checks before the switches go on (step 32)"']) {
       expect(forK, piece).toContain(piece)
     }
     // The preview is built whatever that branch's tests say, and the tests that hold a switch off are named as measured.

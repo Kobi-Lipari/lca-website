@@ -258,7 +258,7 @@ describe('REDESIGN_STATUS.md, WS08 step 8: the step block', () => {
       'names the line with `aria-describedby` and the line stands beside it as visible text', 'no option of the select carries a title in either state',
       'as the decision "The one line is visible help text beside the role select (WS08 step 8)" sets', 'which imports nothing, so no cycle forms',
       'Two places name the role in words of their own and read no label: the Directors window\'s note, which with the switch on says what naming a director does and names no role',
-      'the group email\'s audience list on Admin › Email, "Tournament directors", which keeps its words, a question put up for decision',
+      'the group email\'s audience list on Admin › Email, "Tournament directors", which keeps its words, a question left open (Judgement calls, below)',
     ]) expect(label, piece).toContain(piece)
   })
 
@@ -449,7 +449,7 @@ describe('REDESIGN_STATUS.md, WS08 step 8: the four lists', () => {
     const [label, line, lists] = tagged(decisions)
     for (const piece of [
       'wherever a page draws the role\'s label while `standingDirectors` is on', 'one getter in `ROLE_LABELS`, read each time a page draws it', 'granted and taken on the Members page by an LCA admin (Q4)',
-      'Two places name the role in words of their own and read no label', 'the group email\'s audience list, "Tournament directors", which keeps its words, a question put up for decision',
+      'Two places name the role in words of their own and read no label', 'the group email\'s audience list, "Tournament directors", which keeps its words, a question',
     ]) {
       expect(label, piece).toContain(piece)
     }

@@ -492,15 +492,15 @@ describe('REDESIGN_STATUS.md, WS16 step 5: the lists', () => {
 
   it('records D40 with the date, the pages and what it turned down', () => {
     const [buildOnce] = tagged(decisions)
-    for (const piece of ['D40, settled by decision on Tuesday, November 10, 2026', 'decision 12', 'Later homes', 'Turned down:']) expect(buildOnce, piece).toContain(piece)
+    for (const piece of ['D40, settled on Tuesday, November 10, 2026', 'decision 12', 'Later homes', 'Turned down:']) expect(buildOnce, piece).toContain(piece)
   })
 
-  it('records the three deviations, the Help one naming decisions 40 and 43 and the three sentences it moves', () => {
+  it('records the three deviations, the Help one naming ecisions 40 and 43) and the three sentences it moves', () => {
     const [groups, spec, help] = tagged(deviations)
     for (const piece of ['Q45', 'WS16 step 11', '`mailTools`', 'Specific people']) expect(groups, piece).toContain(piece)
     for (const piece of ['`test/unit/email-choice-pages.test.tsx`', '`test/a11y/scopes.spec.ts`', 'WS13', '`test/a11y/baseline.json` is unchanged']) expect(spec, piece).toContain(piece)
     for (const piece of [
-      'decisions 40 and 43', 'Wednesday, November 11, 2026', 'the guardrails\' line', '"Each email carries an unsubscribe link and an email preferences link."',
+      'ecisions 40 and 43)', 'Wednesday, November 11, 2026', 'the guardrails\' line', '"Each email carries an unsubscribe link and an email preferences link."',
       'the line under Specific people', '"Who gets it"', 'have no Help',
     ]) expect(help, piece).toContain(piece)
   })

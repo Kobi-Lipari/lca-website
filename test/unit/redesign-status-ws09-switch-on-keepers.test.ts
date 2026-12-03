@@ -111,7 +111,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the block', () => {
   it('opens with why now, in two sentences: the words passed on by the mail stream, and the yes', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'the words, passed on by the mail stream on Monday, November 16, 2026', 'the board should be able to manage and see everything they need for their clubs by Thursday, November 19, 2026',
+      'The words, passed on by the mail stream on Monday, November 16, 2026', 'the board should be able to manage and see everything they need for their clubs by Thursday, November 19, 2026',
       'its pull request waits for the yes',
     ]) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
@@ -119,7 +119,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the block', () => {
 
   it('has every part, in order', () => {
     const parts = [
-      '- **What goes on.**', '- **What a person meets.**', '- **What does not go on.**', '- **What a save does, for to read once more.**', '- **Owed, the own.**',
+      '- **What goes on.**', '- **What a person meets.**', '- **What does not go on.**', '- **What a save does, for to read once more.**', '- **Owed, still open.**',
       '- **What the merge carries.**', '- **How it comes back off.**', '- **The live check.**', '- **Both states.**', '- **Pins moved.**', '- **Files.**', '- **The pictures.**', '- Checks:',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -210,8 +210,8 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the parts against the files', () =
     expect(read('functions/utils/clubs/save.ts')).toContain('// The mirror, by choice 3 (a) on the WS09 plan: a save also writes')
   })
 
-  it('names what is owed as the own, and the refusals without the secret in the handlers\' own words', () => {
-    const owed = bullet(block, '- **Owed, the own.**')
+  it('names what is owed as still open, and the refusals without the secret in the handlers\' own words', () => {
+    const owed = bullet(block, '- **Owed, still open.**')
     const noKey = /export const CHECK_NO_KEY = '((?:[^'\\]|\\.)*)'/.exec(read('functions/api/admin/clubs/monthly-check.ts'))?.[1].replace(/\\'/g, '\'')
     expect(noKey).toBeTruthy()
     for (const piece of [

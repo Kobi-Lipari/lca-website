@@ -239,7 +239,7 @@ describe('REDESIGN_STATUS.md, WS02 step 1: the WS02 section', () => {
     expect(own.length).toBeGreaterThanOrEqual(6)
     // Each decision carries the tag of the step that took it, and this step's six are there with theirs.
     for (const d of own) expect(head(d), d.slice(0, 60)).toMatch(/\(WS02 step \d+\)\.$/)
-    for (const name of ['Brief 1.4 lands in this step', 'The eighteen switches now, all off', 'The flag table tests read 1.4\'s table, and WS01\'s step 2 record a frozen list', 'A stale tab reloads once', 'WS02\'s record is a list', 'the eight questions keep their defaults']) {
+    for (const name of ['Brief 1.4 lands in this step', 'The eighteen switches now, all off', 'The flag table tests read 1.4\'s table, and WS01\'s step 2 record a frozen list', 'A stale tab reloads once', 'WS02\'s record is a list', 'The eight questions keep their defaults']) {
       expect(own.map(head), name).toContain(`${name} (WS02 step 1).`)
     }
     const defaults = entries(decisions).find((l) => l.startsWith('- **The eight questions keep their defaults')) ?? ''
@@ -347,7 +347,7 @@ describe('REDESIGN_STATUS.md, WS02 step 1: the WS02 section', () => {
     // Each quoted heading is one of WS01's Follow-ups, word for word.
     const ws01FollowUps = between(status, '### Follow-ups', '\n## WS02')
     for (const [quote] of HANDED) expect(ws01FollowUps, quote).toContain(`- **${quote.slice(1, quote.indexOf('"', 1))}.**`)
-    expect(own.map(head)).toEqual(expect.arrayContaining(['the questions for WS02, with their defaults (WS02 step 1).', 'The public-answer trim still to merge (WS02 step 1).']))
+    expect(own.map(head)).toEqual(expect.arrayContaining(['The questions for WS02, with their defaults (WS02 step 1).', 'The public-answer trim still to merge (WS02 step 1).']))
     const trim = own.find((l) => l.startsWith('- **The public-answer trim still to merge')) ?? ''
     for (const name of ['`clubEmailHidden`', '`rosterShortNames`', 'as WS02 step 1 declared them']) expect(trim, name).toContain(name)
   })

@@ -210,7 +210,7 @@ describe('REDESIGN_STATUS.md, the club email switch-on: what it carries and what
       'Both changes take a case out of `test/unit/features.test.ts`', 'whichever merges second finds one case fewer there than its block gives', '25, 26 before',
     ]) expect(CLUBS, piece).toContain(piece)
     for (const piece of [
-      'Looked at on Monday, November 16, 2026 (decision 68)', 'nothing to set: no secret, no setting and no migration', 'the word on this pull request', 'opened signed out',
+      'The look was on Monday, November 16, 2026 (decision 68)', 'nothing to set: no secret, no setting and no migration', 'the word on this pull request', 'opened signed out',
       'shows the two links and no address', 'a link opens the contact form', 'passed on to that club by hand',
     ]) expect(K_PART, piece).toContain(piece)
     for (const piece of [

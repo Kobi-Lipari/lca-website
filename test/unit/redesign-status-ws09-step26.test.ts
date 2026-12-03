@@ -439,7 +439,7 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the map and the lists', () => {
       'The written page\'s file (WS09 step 26).', 'The spam check drawn when the form is used (WS09 step 26).',
     ])
     expect(tagged(verify).map(head)).toEqual([
-      'Today\'s contact stores everything (WS09 step 26).', 'Reply-to exists (WS09 step 26).', 'A dead address (WS09 step 26).', 'the words (WS09 step 26).', 'What a send records (WS09 step 26).',
+      'Today\'s contact stores everything (WS09 step 26).', 'Reply-to exists (WS09 step 26).', 'A dead address (WS09 step 26).', '**The words (WS09 step 26).**', 'What a send records (WS09 step 26).',
     ])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed on `01fb87d`/)
     expect(tagged(followUps).map(head)).toEqual([

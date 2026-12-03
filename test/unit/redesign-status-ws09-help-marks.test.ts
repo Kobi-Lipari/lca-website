@@ -215,7 +215,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: Help as small question marks', () => {
 
   it('says what ships with no switch, and that the words replace the rule for these two pages', () => {
     const ships = bullet(block, '- **What ships with no switch.**')
-    for (const piece of ['All of it, on the word', 'behind no switch', '`clubKeepers`', 'waits for the word', 'the standing rule 14', 'replaced for these two pages by the words in decision 16']) {
+    for (const piece of ['All of it, on the word', 'behind no switch', '`clubKeepers`', 'waits for the word', 'The standing rule 14', 'replaced for these two pages by the words in decision 16']) {
       expect(ships, piece).toContain(piece)
     }
     // No line this step wrote reads a switch the two Help files did not read before.

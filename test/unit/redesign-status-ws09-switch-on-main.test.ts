@@ -104,14 +104,14 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: the block', () => 
 
   it('opens with why, in two sentences: the rehearsal base, and what is asked to be merged', () => {
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'is up for merge']) expect(opening, piece).toContain(piece)
+    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'is asked to be merged.']) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
   })
 
   it('has every part, in order', () => {
     const parts = [
       '- **The pick.**', '- **What goes on.**', '- **What the real tree asked.**', '- **The guest\'s card.**', '- **Both states.**',
-      '- **How it comes back off.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**', '- **Owed, the own.**',
+      '- **How it comes back off.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**', '- **Owed, still open.**',
       '- **What the merge carries.**', '- **Lint.**', '- **Build.**', '- Checks:', '- **Files.**', '- **Branch.**',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -209,7 +209,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: the pins, the owed
   })
 
   it('names what is owed by the hands', () => {
-    const owed = bullet(block, '- **Owed, the own.**')
+    const owed = bullet(block, '- **Owed, still open.**')
     for (const piece of [
       'pull request', '`SIGNING_SECRET`', 'Baton Rouge', 'member accounts, not guest accounts', 'five signed-in steps',
       'the yes to what was built for the guest\'s card', 'the links may be asked for back',

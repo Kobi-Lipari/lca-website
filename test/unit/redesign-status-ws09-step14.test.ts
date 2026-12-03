@@ -333,7 +333,7 @@ describe('REDESIGN_STATUS.md, WS09 step 14: the parts against the files', () => 
     // clubKeepers and CLUB_KEEPERS_ON went on together in the block "WS09 switch-on: clubKeepers and CLUB_KEEPERS_ON", so this step holds only that each is declared.
     expect(read('functions/utils/clubs/pages.ts')).toMatch(/^export const CLUB_KEEPERS_ON = (?:false|true)$/m)
     expect(read('src/lib/features.ts')).toMatch(/^ {2}clubKeepers: (?:false|true),$/m)
-    for (const piece of ['the part', '`SIGNING_SECRET`', '32 random bytes or more']) expect(bullet(block, '- **Owed before clubKeepers goes on.**'), piece).toContain(piece)
+    for (const piece of ['The part', '`SIGNING_SECRET`', '32 random bytes or more']) expect(bullet(block, '- **Owed before clubKeepers goes on.**'), piece).toContain(piece)
   })
 
   it('names its pins, and the moved checks hold', () => {

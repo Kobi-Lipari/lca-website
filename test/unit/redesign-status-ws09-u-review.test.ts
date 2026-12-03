@@ -159,8 +159,8 @@ describe('REDESIGN_STATUS.md, Checkpoint U: what it is and what it asks', () => 
     expect(read('public/_headers').split('\n').filter((l) => l.startsWith('/'))).toEqual(['/clubs/confirm/*', '/clubs/reply/*'])
   })
 
-  it('names what is owed before clubKeepers goes on as the own, step 15 by agreement, and the days for the merge', () => {
-    const owed = bullet(checkpoint, '- **Owed before clubKeepers goes on, the own.**')
+  it('names what is owed before clubKeepers goes on as still open, step 15 by agreement, and the days for the merge', () => {
+    const owed = bullet(checkpoint, '- **Owed before clubKeepers goes on, still open.**')
     for (const piece of [
       '`SIGNING_SECRET`, set in Cloudflare by the hands', 'one value for production and a different one for Preview', '32 random bytes or more', 'The look at the picture sheets',
       'the "Baton Rouge / East Central Representative" seat', 'The Baton Rouge seat, owed before checkpoint S merges (WS09 step 3).', 'until the site\'s mail moves to Amazon SES, the sending service allows 100 emails a day',

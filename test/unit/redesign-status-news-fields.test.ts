@@ -68,7 +68,7 @@ describe('REDESIGN_STATUS.md, the News posts\' links and fields: where its secti
 describe('REDESIGN_STATUS.md, the News posts\' links and fields: what it records', () => {
   it('opens on decision 61, live code with no switch, before checkpoint N, an ordinary post byte for byte', () => {
     const opening = lines[6] ?? ''
-    for (const piece of ['live code with no switch', 'decision 61', 'hold a link written as a site path to the site', 'hold every field', 'before checkpoint N', 'byte for byte']) {
+    for (const piece of ['live code with no switch', 'Decision 61', 'hold a link written as a site path to the site', 'hold every field', 'before checkpoint N', 'byte for byte']) {
       expect(opening, piece).toContain(piece)
     }
   })

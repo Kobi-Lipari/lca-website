@@ -276,7 +276,7 @@ describe('REDESIGN_STATUS.md, step 27: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 27, and adds its sentences to the open ones it meets', () => {
     for (const name of [
-      'The the step 27 judgement calls (step 27)',
+      'The step 27 judgement calls (step 27)',
       'The US Chess report\'s total (step 27; older than the step)',
       'The print page\'s half scores of 10 and more (step 27; older than the step)',
       'One standings and crosstable component (step 27)',
