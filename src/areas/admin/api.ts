@@ -841,3 +841,86 @@ export async function moveTournamentApproval(
     throw err
   }
 }
+
+// ── Asking LCA to announce an event (WS16 part 3, change F) ──
+
+// The calls of functions/api/admin/mail/announce-requests.ts, each answering 404 while the requests are switched off on
+// the server. Their types are the contracts' own (domain/contracts/announceRequests.ts). The event pages (the clubs
+// stream's change G) call the first four, for a tournament its reader may manage; the Newsletter page calls the last two
+// and getOpenAnnounceRequests for LCA's senders. A refusal rejects with the server's own words.
+import type {
+  AnnounceRequestClosed,
+  AnnounceRequestEvent,
+  AnnounceRequestOne,
+  AnnounceRequestOpen,
+} from '@domain/contracts'
+
+/** One tournament's request as its managers read it: its state, the request or the version sent, and whether one may be opened. */
+export type ApiAnnounceRequest = AnnounceRequestEvent
+
+/** A tournament's request, for whoever may manage the tournament. */
+export async function getAnnounceRequest(eventId: string): Promise<ApiAnnounceRequest> {
+  const response = await fetch(`/api/admin/mail/announce-requests?eventKind=tournament&eventId=${encodeURIComponent(eventId)}`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse<ApiAnnounceRequest>(response)
+}
+
+/** Opens a request for a tournament with the draft's subject and words; answers the tournament's request as it now stands. */
+export async function askAnnounce(eventId: string, draft: { subject: string; bodyHtml: string }): Promise<ApiAnnounceRequest> {
+  const response = await fetch(`/api/admin/mail/announce-requests?eventKind=tournament&eventId=${encodeURIComponent(eventId)}`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(draft),
+  })
+  return handleResponse<ApiAnnounceRequest>(response)
+}
+
+/** Saves an asked request's draft at the version read. */
+export async function saveAnnounceRequest(
+  eventId: string,
+  draft: { id: string; version: number; subject: string; bodyHtml: string },
+): Promise<ApiAnnounceRequest> {
+  const response = await fetch(`/api/admin/mail/announce-requests?eventKind=tournament&eventId=${encodeURIComponent(eventId)}`, {
+    method: 'PUT',
+    headers: await authHeaders(),
+    body: JSON.stringify(draft),
+  })
+  return handleResponse<ApiAnnounceRequest>(response)
+}
+
+/** Withdraws an asked request, for a manager of its tournament. */
+export async function withdrawAnnounceRequest(id: string): Promise<AnnounceRequestClosed> {
+  const response = await fetch('/api/admin/mail/announce-requests', {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify({ id }),
+  })
+  return handleResponse<AnnounceRequestClosed>(response)
+}
+
+/** LCA's senders' list of open requests, oldest first, at most 100; with an id, that one request with its words. */
+export async function getOpenAnnounceRequests(): Promise<AnnounceRequestOpen> {
+  const response = await fetch('/api/admin/mail/announce-requests', {
+    headers: await authHeaders(),
+  })
+  return handleResponse<AnnounceRequestOpen>(response)
+}
+
+/** One open request with its words, for LCA's senders. */
+export async function getOpenAnnounceRequest(id: string): Promise<AnnounceRequestOne> {
+  const response = await fetch(`/api/admin/mail/announce-requests?id=${encodeURIComponent(id)}`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse<AnnounceRequestOne>(response)
+}
+
+/** Declines an open request with one of the fixed reasons (DECLINE_REASONS in domain/mail/announceRequests.ts), for LCA's senders. */
+export async function declineAnnounceRequest(id: string, reason: string): Promise<AnnounceRequestClosed> {
+  const response = await fetch('/api/admin/mail/announce-requests', {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify({ id, reason }),
+  })
+  return handleResponse<AnnounceRequestClosed>(response)
+}

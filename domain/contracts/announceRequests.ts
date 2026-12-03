@@ -21,7 +21,7 @@
 // Response schemas are strict, like the other contracts. The requests are
 // loose, as every request schema is.
 import { z } from 'zod'
-import { DECLINE_REASONS, REQUEST_STATES } from '../mail/announceRequests'
+import { REQUEST_STATES } from '../mail/announceRequests'
 import { LETTER_MAX_BYTES, SUBJECT_MAX } from '../mail/letter'
 import { idSchema, storedTimestampSchema } from './common'
 import { plainField, REQUEST_ID_MAX } from './newsletter'

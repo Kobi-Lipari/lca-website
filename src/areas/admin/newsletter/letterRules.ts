@@ -65,19 +65,5 @@ export function keepVisible(input: HTMLInputElement | HTMLTextAreaElement): stri
   return clean
 }
 
-/**
- * A link's address as the letter will keep it, trimmed, or null when the cleaner would drop the link and keep only its
- * words. The cleaner reads the address as the editor writes it into the letter, an ampersand as &amp;, and keeps it
- * when it starts with https://, http:// or mailto: in any capitals and holds no quote mark, angle bracket, backtick,
- * space or control character. An ampersand typed here is fine: the editor writes it as the one reference the cleaner
- * keeps.
- */
-export function keepableAddress(raw: string): string | null {
-  const address = raw.trim()
-  if (!/^(?:https?:\/\/|mailto:)[^"'<>`\s]*$/i.test(address)) return null
-  for (let i = 0; i < address.length; i += 1) {
-    const code = address.charCodeAt(i)
-    if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) return null
-  }
-  return address
-}
+/** A link's address as the letter will keep it, or null: the one rule, in domain/mail/letterLink.ts since change F. */
+export { keepableAddress } from '@domain/mail/letterLink'
