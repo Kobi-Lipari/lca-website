@@ -5,6 +5,7 @@
     "/api/admin/clubs/*/rep-requests/*",
     "/api/admin/clubs/*/reports/*",
     "/api/admin/clubs/monthly-check",
+    "/api/admin/mail/announce-requests",
     "/api/admin/mail/newsletter",
     "/api/admin/mail/newsletter/issue",
     "/api/admin/mail/newsletter/issue/schedule",
@@ -30,6 +31,7 @@
     "/api/workspace/region"
   ],
   "exports": {
+    "ApiAnnounceRequest": "admin",
     "ApiAnnouncementEvent": "admin",
     "ApiClubDirectoryItem": "clubs",
     "ApiClubListing": "clubs",
@@ -57,12 +59,15 @@
     "NewsletterKind": "admin",
     "adminDeleteMemberStep": "membership",
     "adminReactivateBoardSeat": "governance",
+    "askAnnounce": "admin",
     "confirmClubByLink": "clubs",
     "confirmClubStillAccurate": "clubs",
     "countMonthlyCheck": "clubs",
     "countOverdueSuggestions": "clubs",
     "decideRepRequest": "clubs",
+    "declineAnnounceRequest": "admin",
     "findClubPeopleCandidates": "clubs",
+    "getAnnounceRequest": "admin",
     "getAnnouncementEvents": "admin",
     "getClubLink": "clubs",
     "getClubPage": "clubs",
@@ -74,6 +79,8 @@
     "getNewsletter": "admin",
     "getNewsletterIssue": "admin",
     "getNewsletterTemplates": "admin",
+    "getOpenAnnounceRequest": "admin",
+    "getOpenAnnounceRequests": "admin",
     "getTournamentCreation": "membership",
     "getWorkspaceRegion": "clubs",
     "kindQuery": "admin",
@@ -84,6 +91,7 @@
     "renameNewsletterTemplate": "admin",
     "requestPayoutAccount": "membership",
     "resolveClubSuggestion": "clubs",
+    "saveAnnounceRequest": "admin",
     "saveClubListing": "clubs",
     "saveEmailChoices": "membership",
     "saveNewsletterIssue": "admin",
@@ -104,6 +112,7 @@
     "stopNewsletter": "admin",
     "unsubscribeByLink": "membership",
     "unsubscribeLinkStatus": "membership",
-    "uploadMyBoardPhoto": "governance"
+    "uploadMyBoardPhoto": "governance",
+    "withdrawAnnounceRequest": "admin"
   }
 }

@@ -27,6 +27,7 @@ import { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../email'
 import { renderEmail } from '../emailLayout'
 import { listMailParts } from '../mail/footer'
 import { GATE_UNREAD_LOG, GateUnread, openGate, openLoopGate, type MailGate } from '../mail/gate'
+import { requestCloseStatement, tellRequesters } from '../mail/announceClose'
 import { letterEvent } from '../mail/eventFacts'
 import { linkKeyCheck, MailLinkKeyMissing } from '../mail/links'
 import { classifyOnce, classifyToday, configFault, type OutcomeKind } from '../mail/outcome'
@@ -431,12 +432,17 @@ async function runCampaign(
     ])
   }
 
-  const remaining = await remainingAfterRun(db, campaignId)
+  const remaining = await remainingAfterRun(env, campaignId)
   return { sent, failed, remaining, done: remaining === 0, endRun: false }
 }
 
-/** What a campaign has left after a run, and its close once nothing is: two statements, one when something is left. */
-async function remainingAfterRun(db: D1Database, campaignId: string): Promise<number> {
+/**
+ * What a campaign has left after a run, and its close once nothing is: one statement when something is left, and when
+ * nothing is, one batch that closes it and, since change F, the request it was sent for (requestCloseStatement), even when
+ * a stop closed the campaign first and this run's rows were the last in flight; then the requester's one email.
+ */
+async function remainingAfterRun(env: CampaignEnv, campaignId: string): Promise<number> {
+  const db = env.DB
   const remainingRow = await db
     .prepare(`SELECT COUNT(*) as count FROM email_campaign_recipients WHERE campaign_id = ? AND status = 'pending'`)
     .bind(campaignId)
@@ -448,18 +454,22 @@ async function remainingAfterRun(db: D1Database, campaignId: string): Promise<nu
     // sense the admin cares about, and the schema already has a status for
     // it. Guarding on status = 'sending' keeps this idempotent, so a sweep
     // arriving late cannot reopen or relabel a finished campaign.
-    await db
-      .prepare(
-        `UPDATE email_campaigns
-            SET status = CASE
-                  WHEN sent_count = 0 AND failed_count > 0 THEN 'failed'
-                  ELSE 'completed'
-                END,
-                completed_at = datetime('now')
-          WHERE id = ? AND status = 'sending'`,
-      )
-      .bind(campaignId)
-      .run()
+    const [, requests] = await db.batch([
+      db
+        .prepare(
+          `UPDATE email_campaigns
+              SET status = CASE
+                    WHEN sent_count = 0 AND failed_count > 0 THEN 'failed'
+                    ELSE 'completed'
+                  END,
+                  completed_at = datetime('now')
+            WHERE id = ? AND status = 'sending'`,
+        )
+        .bind(campaignId),
+      // Change F: in the same batch, the request this campaign was sent for takes its count, once.
+      requestCloseStatement(db, campaignId),
+    ])
+    await tellRequesters(env, requests)
   }
 
   return remaining
@@ -982,8 +992,8 @@ function recordOutcome(db: D1Database, campaignId: string, rowId: string, outcom
 }
 
 /** What a run under the rules comes to, with what the campaign has left. */
-async function finishRun(db: D1Database, campaignId: string, sent: number, failed: number, endRun: boolean): Promise<CampaignRun> {
-  const remaining = await remainingAfterRun(db, campaignId)
+async function finishRun(env: CampaignEnv, campaignId: string, sent: number, failed: number, endRun: boolean): Promise<CampaignRun> {
+  const remaining = await remainingAfterRun(env, campaignId)
   return { sent, failed, remaining, done: remaining === 0, endRun }
 }
 
@@ -1025,11 +1035,11 @@ async function runUnderRules(
     const fault = await listFault(env, listId, campaign.filter_json)
     if (fault?.end) {
       failed += (await db.batch(endUntried(db, campaignId, fault.words)))[1]?.meta.changes ?? 0
-      return finishRun(db, campaignId, sent, failed, false)
+      return finishRun(env, campaignId, sent, failed, false)
     }
     if (fault !== null) {
       await noteOnNext(db, campaignId, fault.words).run()
-      return finishRun(db, campaignId, sent, failed, false)
+      return finishRun(env, campaignId, sent, failed, false)
     }
   }
   // A look this deployment cannot draw has already stopped the run in listFault.
@@ -1040,7 +1050,7 @@ async function runUnderRules(
   // Read before the claim is written, so the time the run counts it held is never shorter than the database's.
   const claimedAt = Date.now()
   const claimed = room > 0 ? await claimRecipients(db, campaignId, room) : []
-  if (claimed.length === 0) return finishRun(db, campaignId, sent, failed, false)
+  if (claimed.length === 0) return finishRun(env, campaignId, sent, failed, false)
 
   let gate: MailGate
   let rows = claimed
@@ -1052,7 +1062,7 @@ async function runUnderRules(
       // The list waits, untried: no list mail goes while the do-not-send list cannot be read.
       console.warn(GATE_UNREAD_LOG)
       await putBackRows(db, campaignId, listId, claimed, { noted: claimed[0].id, words: GATE_UNREAD_WORDS })
-      return finishRun(db, campaignId, sent, failed, false)
+      return finishRun(env, campaignId, sent, failed, false)
     }
     const listGate = gate
     const refused = claimed.filter((r) => {
@@ -1066,14 +1076,14 @@ async function runUnderRules(
   } else {
     gate = await openLoopGate(db, claimed.map((r) => r.email))
   }
-  if (rows.length === 0) return finishRun(db, campaignId, sent, failed, false)
+  if (rows.length === 0) return finishRun(env, campaignId, sent, failed, false)
 
   // Group email's page is the same for everyone; a list's carries each person's own footer.
   const html = listId == null ? wrapBrandedEmail(env, campaign.subject, campaign.body_html) : ''
 
   if (!(await markSending(db, rows[0].id).run()).meta.changes) {
     await putBackRows(db, campaignId, listId, rows)
-    return finishRun(db, campaignId, sent, failed, false)
+    return finishRun(env, campaignId, sent, failed, false)
   }
 
   for (const [index, recipient] of rows.entries()) {
@@ -1082,14 +1092,14 @@ async function runUnderRules(
     // marked by this run but not sent, and the rest go back, each attempt given back, and the run ends.
     if ((deadline !== undefined && Date.now() >= deadline) || Date.now() - claimedAt >= CLAIM_HELD_MS) {
       await putBackRows(db, campaignId, listId, rows.slice(index), { own: recipient.id })
-      return finishRun(db, campaignId, sent, failed, true)
+      return finishRun(env, campaignId, sent, failed, true)
     }
 
     const outcome = await sendRuled(env, campaign, recipient, html, gate, look)
 
     if (outcome.kind === 'later') {
       await putBackRows(db, campaignId, listId, rows.slice(index), { kept: outcome.untried ? undefined : recipient.id, noted: recipient.id, words: outcome.words, own: recipient.id })
-      return finishRun(db, campaignId, sent, failed, outcome.endRun)
+      return finishRun(env, campaignId, sent, failed, outcome.endRun)
     }
 
     const next = rows[index + 1]
@@ -1106,11 +1116,11 @@ async function runUnderRules(
       // The next row did not take its mark, so a stop failed it or the member delete took it out: none of the rows after
       // this one is sent.
       await putBackRows(db, campaignId, listId, rows.slice(index + 1))
-      return finishRun(db, campaignId, sent, failed, false)
+      return finishRun(env, campaignId, sent, failed, false)
     }
   }
 
-  return finishRun(db, campaignId, sent, failed, false)
+  return finishRun(env, campaignId, sent, failed, false)
 }
 
 /**
@@ -1213,10 +1223,13 @@ async function sweepUnderRules(
   budget?: number,
 ): Promise<{ campaignsTouched: number; sent: number; failed: number }> {
   const { sweepBatch, sweepCampaigns } = sizes()
-  const [closedCampaigns, closedRows, sending] = await env.DB.batch([
+  const [closedCampaigns, closedRows, sending, requests] = await env.DB.batch([
     ...writeOffClosed(env.DB),
     env.DB.prepare(`SELECT id FROM email_campaigns WHERE status = 'sending' ORDER BY created_at ASC LIMIT ?`).bind(sweepCampaigns),
+    // Change F: a stopped send whose last rows in flight were just written off closes its request here.
+    requestCloseStatement(env.DB, null),
   ])
+  await tellRequesters(env, requests)
   const results = (sending?.results ?? []) as Array<{ id: string }>
 
   let campaignsTouched = closedCampaigns?.meta.changes ?? 0
