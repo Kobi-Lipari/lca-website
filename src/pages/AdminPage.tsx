@@ -298,7 +298,7 @@ function MembersSection() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void } | null>(null)
+  const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void; confirmLabel?: string } | null>(null)
   // A member delete that needs choices: the member, and the server's list with its fingerprint (decision 95).
   const [deleting, setDeleting] = useState<{ member: ApiAdminMember; refusal: MemberDeleteRefusal } | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
@@ -407,8 +407,8 @@ function MembersSection() {
     } finally { setSavingId(null) }
   }
 
-  function confirmDelete(message: string, action: () => Promise<void>) {
-    setConfirm({ message, onConfirm: async () => { setConfirm(null); try { await action() } catch (err) { setError(err instanceof Error ? err.message : 'Delete failed') } } })
+  function confirmDelete(message: string, action: () => Promise<void>, confirmLabel?: string) {
+    setConfirm({ message, confirmLabel, onConfirm: async () => { setConfirm(null); try { await action() } catch (err) { setError(err instanceof Error ? err.message : 'Delete failed') } } })
   }
 
   /**
@@ -434,7 +434,8 @@ function MembersSection() {
       if (step.kind === 'done') {
         setDeleting(null)
         if (step.result.turnedOff) {
-          setMembers((prev) => prev.map((x) => x.id === m.id ? { ...x, role: 'member' } : x))
+          // As the server does: a walk-in keeps the guest role; anyone else becomes a member.
+          setMembers((prev) => prev.map((x) => x.id === m.id ? { ...x, role: x.role === 'guest' ? 'guest' : 'member' } : x))
           setDeleteNote({ words: step.result.authDeleted ? `${m.full_name}'s account was turned off. Their name stays on results.` : MEMBER_DELETE_WORDS.turnOffSignInKept, failed: false })
         } else {
           setMembers((prev) => prev.filter((x) => x.id !== m.id))
@@ -458,11 +459,13 @@ function MembersSection() {
   function handleDeleteMember(m: ApiAdminMember) {
     const from = document.activeElement
     deleteFrom.current = from instanceof HTMLElement && from !== document.body ? from : null
-    confirmDelete(`Delete ${m.full_name}'s account? This can't be undone.`, async () => {
+    // A check before the first step: the account goes now only when nothing needs a choice; otherwise the window
+    // shows what stands in the way and nothing is deleted until its own Delete member.
+    confirmDelete(`Delete ${m.full_name}'s account? If nothing needs a choice, it is deleted now. If something does, a list shows it first.`, async () => {
       setDeleteNote(null)
       setError(null)
       await deleteStep(m)
-    })
+    }, 'Continue')
   }
 
   async function handleImpersonate(m: ApiAdminMember) {
@@ -477,7 +480,7 @@ function MembersSection() {
 
   return (
     <>
-      {confirm && <ConfirmDialog message={confirm.message} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
+      {confirm && <ConfirmDialog message={confirm.message} confirmLabel={confirm.confirmLabel} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
       <MemberDeleteDialog
         name={deleting?.member.full_name ?? ''}
         refusal={deleting?.refusal ?? null}

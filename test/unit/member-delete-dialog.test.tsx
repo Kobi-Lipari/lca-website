@@ -455,15 +455,20 @@ async function membersPage() {
   await screen.findByLabelText('Name for Player Two', undefined, { timeout: 5000 })
 }
 
-/** Presses the row's Delete button, from the keyboard's focus, and Delete in the question that follows. */
+/**
+ * Presses the row's Delete button, from the keyboard's focus, and Continue in the check that follows. The check says
+ * the account goes now only when nothing needs a choice, and never that it can't be undone, since a list may come first.
+ */
 async function deleteRow(name: string) {
   const row = screen.getByLabelText(`Name for ${name}`).closest('tr')!
   const button = within(row).getByRole('button', { name: 'Delete member' })
   button.focus()
   fireEvent.click(button)
-  expect(screen.getByText(`Delete ${name}'s account? This can't be undone.`)).toBeTruthy()
+  expect(screen.getByText(`Delete ${name}'s account? If nothing needs a choice, it is deleted now. If something does, a list shows it first.`)).toBeTruthy()
+  expect(screen.queryByText(/can't be undone/)).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
   })
   await settle()
   return button
