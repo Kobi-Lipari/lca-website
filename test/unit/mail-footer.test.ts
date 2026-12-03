@@ -299,6 +299,14 @@ describe('renderEmail and the list footer', () => {
     expect(html).toBe(renderEmailBefore(layout))
   })
 
+  it('writes the count of the announcement-sent email with commas, as the status line does (WS16 part 3, change F)', () => {
+    const many = email.announcementSentEmail({ siteUrl: SITE, eventName: 'Sample Winter Open', eventUrl: `${SITE}/tournaments/sample`, count: 1234, when: 'Saturday, January 9, 2027 at 7:00 PM' })
+    expect(many.text).toContain('Sent to 1,234 people on Saturday, January 9, 2027 at 7:00 PM.')
+    expect(many.html).toContain('Sent to 1,234 people on Saturday, January 9, 2027 at 7:00 PM.')
+    const one = email.announcementSentEmail({ siteUrl: SITE, eventName: 'Sample Winter Open', eventUrl: `${SITE}/tournaments/sample`, count: 1, when: 'Saturday, January 9, 2027 at 7:00 PM' })
+    expect(one.text).toContain('Sent to 1 person on ')
+  })
+
   it('covers each of the twelve templates functions/utils/email.ts exports, and nothing else', () => {
     const templates = Object.keys(email).filter((name) => /Email$/.test(name) && !/^(?:send|trySend)Email$/.test(name)).sort()
     expect(templates).toEqual(Object.keys(TEMPLATES).sort())

@@ -20,14 +20,14 @@ import { LIST_SENDERS } from '../../../domain/mail/addresses'
 import { centralDate, isEventFacts, isPast, storedFacts, type EventFacts } from '../../../domain/mail/eventFacts'
 import { listFooterWords } from '../../../domain/mail/footer'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
-import { sendAtWords } from '../../../domain/mail/sendLater'
 import { tooManyTypedWords } from '../../../domain/mail/typedAddresses'
 import { renderNewsletter } from '../../../domain/mail/newsletterLayout'
 import { renderTournament } from '../../../domain/mail/tournamentLayout'
-import { DEFAULT_FROM, DEFAULT_REPLY_TO, announcementSentEmail, trySendEmail } from '../email'
+import { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../email'
 import { renderEmail } from '../emailLayout'
 import { listMailParts } from '../mail/footer'
 import { GATE_UNREAD_LOG, GateUnread, openGate, openLoopGate, type MailGate } from '../mail/gate'
+import { requestCloseStatement, tellRequesters } from '../mail/announceClose'
 import { letterEvent } from '../mail/eventFacts'
 import { linkKeyCheck, MailLinkKeyMissing } from '../mail/links'
 import { classifyOnce, classifyToday, configFault, type OutcomeKind } from '../mail/outcome'
@@ -473,51 +473,6 @@ async function remainingAfterRun(env: CampaignEnv, campaignId: string): Promise<
   }
 
   return remaining
-}
-
-/**
- * The close of a representative's request (WS16 part 3, change F, decision 96 (5)), one statement taken in the batch of
- * every step that can end a campaign's send: the run's close (remainingAfterRun), the Newsletter page's stop
- * (stopListCampaign in ../mail/lists) and the sweep's write-off of a closed campaign's rows (sweepUnderRules). The
- * request the mark closed as sent takes its campaign's final count, once (where its count is still empty), only once
- * the campaign on LCA tournament email has left sending and holds no row still pending, so a stop never counts rows
- * still in flight. With `campaignId` null it closes every such request. It answers, for the one email, the count, the
- * time, the event, the requester's address and the event's name.
- */
-export function requestCloseStatement(db: D1Database, campaignId: string | null): D1PreparedStatement {
-  return db
-    .prepare(
-      `UPDATE announce_requests SET sent_count = (SELECT sent_count FROM email_campaigns WHERE id = announce_requests.campaign_id), updated_at = datetime('now')
-WHERE status = 'sent' AND sent_count IS NULL AND (?1 IS NULL OR campaign_id = ?1) AND EXISTS (SELECT 1 FROM email_campaigns c WHERE c.id = announce_requests.campaign_id
-AND c.list_id = ?2 AND c.status <> 'sending' AND NOT EXISTS (SELECT 1 FROM email_campaign_recipients WHERE campaign_id = c.id AND status = 'pending'))
-RETURNING sent_count n, sent_at, event_id, (SELECT email FROM members WHERE id = requested_by) email,
-(SELECT json_extract(filter_json, '$.event.name') FROM email_campaigns WHERE id = announce_requests.campaign_id) name`,
-    )
-    .bind(campaignId, TOURNAMENTS_LIST_ID)
-}
-
-/**
- * The one email to each representative whose request a close just counted, when the send reached anyone (a send that
- * failed or reached no one counts 0) and the representative is still a member: one try each, logged and never tried again if refused. Never throws, so it
- * can never undo or fail the close that came before it.
- */
-export async function tellRequesters(env: CampaignEnv, closed: D1Result | undefined): Promise<void> {
-  try {
-    const siteUrl = resolveSiteUrl(env)
-    for (const row of (closed?.results ?? []) as Array<{ n: number; sent_at: string; event_id: string; email: string | null; name: string }>) {
-      if (!row.email || row.n < 1) continue
-      const when = sendAtWords(row.sent_at)?.when ?? row.sent_at
-      const url = `${siteUrl}/tournaments/${encodeURIComponent(row.event_id)}`
-      await trySendEmail(env, { ...announcementSentEmail({ siteUrl, eventName: row.name, eventUrl: url, count: row.n, when }), to: row.email })
-    }
-  } catch {
-    // Nothing is printed here: this file's one log line is the gate's, and a refused email is logged by trySendEmail.
-  }
-}
-
-/** The close of one campaign's request on its own, for a caller with no batch of its own: the statement, then the email. */
-export async function closeAnnounceRequest(env: CampaignEnv, campaignId: string): Promise<void> {
-  await tellRequesters(env, await requestCloseStatement(env.DB, campaignId).run())
 }
 
 // ── Under the engine's rules ─────────────────────────────────────────────────

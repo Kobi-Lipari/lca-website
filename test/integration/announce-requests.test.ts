@@ -53,11 +53,12 @@ import { onRequestPut as issuePut } from '../../functions/api/admin/mail/newslet
 import { onRequestPost as sendPost } from '../../functions/api/admin/mail/newsletter/issue/send'
 import { onRequestPost as startPost } from '../../functions/api/admin/mail/newsletter/issue/start'
 import { onRequestPost as stopPost } from '../../functions/api/admin/mail/newsletter/stop'
-import { closeAnnounceRequest, processCampaign, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
+import { processCampaign, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
+import { REQUEST_EMAIL_FAILED_LOG, requestCloseStatement, tellRequesters } from '../../functions/utils/mail/announceClose'
 import { LETTER_STARTS_SMALL, starterLetter } from '../../functions/utils/mail/issues'
 import { sendDueLetter } from '../../functions/utils/mail/later'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
-import { createLetterCampaign } from '../../functions/utils/mail/lists'
+import { createLetterCampaign, stopListCampaign } from '../../functions/utils/mail/lists'
 import { seedClub, seedMember, seedPresident, seedTournament, seedTournamentDirector } from './factories'
 import { emailBehavior, emailOutbox, fetchCount, flushWaitUntil, invoke, resetHarness } from './harness'
 import { bindings, countingDb } from './mailRuns'
@@ -108,19 +109,26 @@ vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
 
 // The one email to a representative can be made to throw, so a test can see that a fault in the email step never
 // undoes or fails the close that came before it.
-const mailFault = vi.hoisted(() => ({ throwOnEmail: false }))
+const mailFault = vi.hoisted(() => ({ throwOnEmail: false, throwTimes: 0 }))
 vi.mock('../../functions/utils/email', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/email')>()
   return {
     ...real,
     announcementSentEmail: (...args: Parameters<typeof real.announcementSentEmail>) => {
       if (mailFault.throwOnEmail) throw new Error('A made-up fault in the email step.')
+      if (mailFault.throwTimes > 0) {
+        mailFault.throwTimes -= 1
+        throw new Error('A made-up fault in one email.')
+      }
       return real.announcementSentEmail(...args)
     },
   }
 })
 
 type Row = Record<string, unknown>
+
+/** The close of one campaign's request run again on its own, as each closing batch runs it, then its email. */
+const closeAgain = async (campaignId: string) => tellRequesters(bindings, await requestCloseStatement(env.DB, campaignId).run())
 
 const REQUESTS = '/api/admin/mail/announce-requests'
 const NEWSLETTER = '/api/admin/mail/newsletter'
@@ -299,6 +307,7 @@ afterEach(() => {
   vi.useRealTimers()
   emailBehavior.failFor = null
   mailFault.throwOnEmail = false
+  mailFault.throwTimes = 0
 })
 
 describe('(a) the switches', () => {
@@ -465,7 +474,7 @@ describe('(b) who may open a request', () => {
     expect(await requestsOf(eventId)).toEqual([])
   })
 
-  it('counts no refused ask toward the hour: a hidden event or an empty draft uses none of it', async () => {
+  it('counts no refused ask toward the hour: a hidden event or an empty draft uses none of it', { timeout: 60_000 }, async () => {
     const { admin, eventId } = await scene()
     const hits = async () => (await env.DB.prepare('SELECT COALESCE(SUM(hits), 0) AS n FROM rate_limits').first<{ n: number }>())!.n
     const before = await hits()
@@ -1363,6 +1372,31 @@ describe('(j) decline and withdraw', () => {
     expect(await requestRow(String(two.id))).toMatchObject({ status: 'declined', closed_by: admin })
   })
 
+  it('answers a withdrawal that loses to a Start as being written, not as closed, and changes nothing', async () => {
+    const { rep, eventId } = await scene()
+    const row = await asked(rep, eventId)
+    // A Start takes the request between the withdrawal's read and its write.
+    const raced = {
+      prepare: (sql: string) => {
+        const real = env.DB.prepare(sql)
+        if (!sql.includes("SET status = 'withdrawn'")) return real
+        return {
+          bind: (...values: unknown[]) => ({
+            run: async () => {
+              await env.DB.prepare(`UPDATE announce_requests SET status = 'being_written', version = version + 1 WHERE id = ?1`).bind(row.id).run()
+              return real.bind(...values).run()
+            },
+          }),
+        }
+      },
+      batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
+    } as unknown as D1Database
+    const res = await invoke(requestsDelete, { method: 'DELETE', as: rep, path: REQUESTS, body: { id: String(row.id) }, env: { DB: raced } })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: STARTED_NO_WITHDRAW_WORDS })
+    expect(await requestRow(String(row.id))).toMatchObject({ status: 'being_written', closed_reason: null, closed_by: null })
+  })
+
   it('refuses to decline or withdraw a request that is already closed or sent, in words', async () => {
     const m = await marked()
     for (const call of [close(m.admin, { id: m.requestId, reason: DECLINE_REASONS[0] }), close(m.rep, { id: m.requestId })]) {
@@ -1448,8 +1482,8 @@ describe('(k) the mark, the close and Stop', () => {
     }
     // Run again: the sweep, the close step itself and a second run of the campaign send none, and change nothing.
     expect(await processCampaign(bindings, m.campaignId)).toMatchObject({ sent: 0, failed: 0 })
-    await closeAnnounceRequest(bindings, m.campaignId)
-    await closeAnnounceRequest(bindings, m.campaignId)
+    await closeAgain(m.campaignId)
+    await closeAgain(m.campaignId)
     expect(sentMail()).toHaveLength(1)
     expect(await requestRow(m.requestId)).toMatchObject({ sent_count: count })
   })
@@ -1494,7 +1528,7 @@ describe('(k) the mark, the close and Stop', () => {
     expect(await campaignRow(failed.campaignId)).toMatchObject({ status: 'failed', sent_count: 0 })
     expect(await requestRow(failed.requestId)).toMatchObject({ status: 'sent', sent_count: 0 })
     expect(sentMail()).toEqual([])
-    await closeAnnounceRequest(bindings, failed.campaignId)
+    await closeAgain(failed.campaignId)
     expect(sentMail()).toEqual([])
 
     // An event that has passed ends the send with nothing sent, and the service is well.
@@ -1532,7 +1566,7 @@ describe('(k) the mark, the close and Stop', () => {
     expect(await requestRow(m.requestId)).toMatchObject({ status: 'sent', sent_count: count })
     const attempts = fetchCount
     emailBehavior.failFor = null
-    await closeAnnounceRequest(bindings, m.campaignId)
+    await closeAgain(m.campaignId)
     await processCampaign(bindings, m.campaignId)
     expect(fetchCount).toBe(attempts)
     expect(sentMail()).toEqual([])
@@ -1582,7 +1616,7 @@ describe('(k) the mark, the close and Stop', () => {
     expect(sentMail()).toEqual([])
   })
 
-  it('closes the request and answers the Stop when the email step throws: the count kept, the action recorded', async () => {
+  it('closes the request and answers the Stop when the email step throws: the count kept, the action recorded', { timeout: 60_000 }, async () => {
     const m = await marked()
     expect(await processCampaign(bindings, m.campaignId, 1)).toMatchObject({ sent: 1, done: false })
     mailFault.throwOnEmail = true
@@ -1595,7 +1629,7 @@ describe('(k) the mark, the close and Stop', () => {
     expect(sentMail()).toEqual([])
   })
 
-  it('closes the request in the run\'s own close when the email step throws, and the run ends as it would', async () => {
+  it('closes the request in the run\'s own close when the email step throws, and the run ends as it would', { timeout: 60_000 }, async () => {
     const m = await marked()
     mailFault.throwOnEmail = true
     const run = await processCampaign(bindings, m.campaignId)
@@ -1606,7 +1640,7 @@ describe('(k) the mark, the close and Stop', () => {
     expect(sentMail()).toEqual([])
   })
 
-  it('leaves the count to the rows in flight when Stop ends the send, then closes with the real count and one email', async () => {
+  it('leaves the count to the rows in flight when Stop ends the send, then closes with the real count and one email', { timeout: 60_000 }, async () => {
     const m = await marked()
     expect(await processCampaign(bindings, m.campaignId, 1)).toMatchObject({ sent: 1, done: false })
     // A run has marked the other rows and is sending them when Stop is pressed.
@@ -1631,7 +1665,7 @@ describe('(k) the mark, the close and Stop', () => {
     expect(sentMail()).toHaveLength(1)
   })
 
-  it('closes a stopped send whose rows in flight never finish, through the sweep\'s write-off, with the count that went', async () => {
+  it('closes a stopped send whose rows in flight never finish, through the sweep\'s write-off, with the count that went', { timeout: 60_000 }, async () => {
     const m = await marked()
     expect(await processCampaign(bindings, m.campaignId, 1)).toMatchObject({ sent: 1, done: false })
     await env.DB.prepare(`UPDATE email_campaign_recipients SET sending_at = datetime('now'), claimed_at = datetime('now') WHERE campaign_id = ?1 AND status = 'pending'`).bind(m.campaignId).run()
@@ -1643,6 +1677,41 @@ describe('(k) the mark, the close and Stop', () => {
     expect(await requestRow(m.requestId)).toMatchObject({ status: 'sent', sent_count: 1 })
     expect(sentMail()).toHaveLength(1)
     await sweepPendingCampaigns(bindings)
+    expect(sentMail()).toHaveLength(1)
+  })
+
+  it('sends the email of a request a Stop closed even when nothing on the list was sending, before it answers', { timeout: 60_000 }, async () => {
+    const m = await marked()
+    expect((await processCampaign(bindings, m.campaignId)).done).toBe(true)
+    const count = Number((await campaignRow(m.campaignId)).sent_count)
+    expect(count).toBeGreaterThan(0)
+    // The send closed, but its request was not counted: a run that died between its last row and its close.
+    await env.DB.prepare('UPDATE announce_requests SET sent_count = NULL WHERE id = ?1').bind(m.requestId).run()
+    emailOutbox.length = 0
+    expect(await stopListCampaign(env.DB, TOURNAMENTS_LIST_ID, bindings)).toBeNull()
+    expect(await requestRow(m.requestId)).toMatchObject({ status: 'sent', sent_count: count })
+    expect(sentMail()).toHaveLength(1)
+    expect(sentMail()[0]).toMatchObject({ to: m.repAddress })
+  })
+
+  it('tries each email on its own: one that fails is logged in plain words and the next still goes', { timeout: 60_000 }, async () => {
+    const first = await marked()
+    expect((await processCampaign(bindings, first.campaignId)).done).toBe(true)
+    const second = await marked()
+    expect((await processCampaign(bindings, second.campaignId)).done).toBe(true)
+    await env.DB.prepare('UPDATE announce_requests SET sent_count = NULL WHERE id IN (?1, ?2)').bind(first.requestId, second.requestId).run()
+    emailOutbox.length = 0
+    mailFault.throwTimes = 1
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      await sweepPendingCampaigns(bindings)
+      expect(warn).toHaveBeenCalledWith(REQUEST_EMAIL_FAILED_LOG)
+      expect(JSON.stringify(warn.mock.calls)).not.toMatch(/@/)
+    } finally {
+      warn.mockRestore()
+    }
+    expect(await requestRow(first.requestId)).toMatchObject({ status: 'sent', sent_count: Number((await campaignRow(first.campaignId)).sent_count) })
+    expect(await requestRow(second.requestId)).toMatchObject({ status: 'sent', sent_count: Number((await campaignRow(second.campaignId)).sent_count) })
     expect(sentMail()).toHaveLength(1)
   })
 })

@@ -115,6 +115,8 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
       'functions/utils/mail/later.ts', 'functions/utils/mail/lists.ts', 'functions/utils/mail/issues.ts', 'functions/utils/mail/schedule.ts',
       'functions/utils/mail/listMailers.ts', 'functions/utils/mail/letterClean.ts', 'functions/utils/admin/automations.ts',
       'functions/utils/admin/auditId.ts', 'domain/mail/sendLater.ts',
+      // WS16 part 3, change F: the close of a representative's request and its one email, which every closing batch runs.
+      'functions/utils/mail/announceClose.ts',
     ]
     for (const file of later) expect([...files], file).toContain(file)
     for (const file of ['functions/utils/mail/newsletterAnswers.ts', 'functions/utils/admin/audit.ts', 'functions/utils/response.ts']) expect([...files], file).not.toContain(file)

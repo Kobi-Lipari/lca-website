@@ -40,7 +40,8 @@ import { EXAMPLE_DOMAINS, RESERVED_TOP_LEVEL_NAMES, SITE_DOMAIN } from '../../..
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID, type Choice } from '../../../domain/mail/lists'
 import { holdsTimeSql } from '../../../domain/mail/sendLater'
 import { MAX_ANNOUNCEMENTS } from '../../../domain/mail/eventFacts'
-import { STOPPED_WORDS, requestCloseStatement, tellRequesters, type CampaignEnv } from '../admin/campaigns'
+import { STOPPED_WORDS, type CampaignEnv } from '../admin/campaigns'
+import { requestCloseStatement, tellRequesters } from './announceClose'
 import { auditId } from '../admin/auditId'
 import { letterStateStatement, refusalOf, type Refusal, type StateRow } from './issues'
 
@@ -601,7 +602,7 @@ function dueLogStatement(db: D1Database, campaignId: string, listId: string, due
  * The mark's statement for a representative's request (WS16 part 3, change F): the request the letter carries becomes
  * sent, with this campaign, the minute it was marked (in send_at's form) and who sent it, only while it is being written and only when the letter now
  * carries this campaign, so a mark that did not take closes nothing. Its count is written when the send closes
- * (closeAnnounceRequest in ../admin/campaigns). The one-open index then no longer holds the event.
+ * (requestCloseStatement in ./announceClose). The one-open index then no longer holds the event.
  */
 function requestSentStatement(db: D1Database, campaignId: string, issueId: string, by: string): D1PreparedStatement {
   return db
@@ -626,7 +627,7 @@ export async function sendingListCampaign(db: D1Database, listId: string): Promi
  * 'completed', or 'failed' when nothing went, so the sweep and the next send pass over it. A row already marked sending
  * is left to its run, which sends it; a run that holds rows it has not marked finds them failed and sends none of
  * them. Answers the number of rows stopped, or null when nothing on the list was sending. Since change F the same batch
- * closes the request of a send it closed (requestCloseStatement), once no row of it is in flight, and with `env` the
+ * closes the request of a send it closed (requestCloseStatement in ./announceClose), once no row of it is in flight, and with `env` the
  * representative's one email follows the batch.
  */
 export async function stopListCampaign(db: D1Database, listId: string, env?: CampaignEnv): Promise<number | null> {
@@ -658,9 +659,10 @@ export async function stopListCampaign(db: D1Database, listId: string, env?: Cam
     // row is left in flight; while rows are in flight their run, or the sweep's write-off, closes it with the real count.
     ...(listId === TOURNAMENTS_LIST_ID ? [requestCloseStatement(db, null)] : []),
   ])
-  if (!results[2]?.meta.changes) return null
-  // Change F: the email goes after the batch and never throws, so it can neither undo nor fail the stop.
+  // Change F: the email goes after the batch, before any answer, since the close may have counted another send's request
+  // even when nothing on the list was sending; it never throws, so it can neither undo nor fail the stop.
   if (env) await tellRequesters(env, results[3])
+  if (!results[2]?.meta.changes) return null
   return results[1]?.meta.changes ?? 0
 }
 
