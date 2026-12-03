@@ -435,9 +435,10 @@ describe('the email', () => {
       expect(text).not.toContain(token.split('.')[2])
       expect(text).not.toContain(who.email)
     }
-    // The run record names no person; the mark holds the member's id and the month, and nothing more.
+    // The run record names no person; the mark holds the member's id and the month, and nothing more: the timed run's,
+    // and the press's on Mon, Jan 4, 2027, a press while the check is due counting as that month's send.
     expect(runs).not.toContain(who.id)
-    expect(marks).toBe(JSON.stringify([{ member_id: who.id, month: '2026-12-07' }]))
+    expect(marks).toBe(JSON.stringify([{ member_id: who.id, month: '2026-12-07' }, { member_id: who.id, month: '2027-01-04' }]))
   })
 })
 

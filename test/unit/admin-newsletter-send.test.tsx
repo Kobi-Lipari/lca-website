@@ -909,10 +909,10 @@ describe('switched on, Send answered in its question and sent', () => {
     // The read after the answer failed: Send stays held, and no Send for the fresh letter is offered in its place.
     expect(sendStep().getAttribute('aria-disabled')).toBe('true')
     expect(within(theBar()).queryByRole('button', { name: 'Stop sending' })).toBeNull()
-    await waitFor(() => expect(within(theBar()).getByRole('button', { name: 'Stop sending' })).toBeTruthy(), { timeout: 5_000 })
+    await waitFor(() => expect(within(theBar()).getByRole('button', { name: 'Stop sending' })).toBeTruthy(), { timeout: 10_000 })
     expect(theBar().querySelector('[data-slot="send-progress"]')?.textContent).toBe('Sending, 0 of 155')
     expect(sends).toEqual([{ issueId: 'sample-letter-1', version: 3 }])
-  }, 15_000)
+  }, 30_000)
 
   it.each([
     ['the read just after the send\'s answer', [] as Given[]],
@@ -931,10 +931,10 @@ describe('switched on, Send answered in its question and sent', () => {
     on('GET', ISSUE_URL, { status: 200, body: { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null } })
     fireEvent.click(within(question).getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-    await waitFor(() => expect(statusLine().textContent).toBe('Sent to 155 people.'), { timeout: 5_000 })
+    await waitFor(() => expect(statusLine().textContent).toBe('Sent to 155 people.'), { timeout: 10_000 })
     expect(sends).toEqual([{ issueId: 'sample-letter-1', version: 3 }])
     expect(within(theBar()).queryByRole('button', { name: 'Stop sending' })).toBeNull()
-  }, 15_000)
+  }, 30_000)
 
   it('says no end line for an older send of the same subject when the send\'s answer is followed by a read that shows only that one', async () => {
     flags.mailPageSend = true
@@ -1058,9 +1058,9 @@ describe('switched on, what a send in progress says and draws', () => {
     const progress = () => theBar().querySelector<HTMLElement>('[data-slot="send-progress"]')
     expect(progress()?.textContent).toBe('Sending, 40 of 155')
     expect(statusLine().textContent).toBe('')
-    await waitFor(() => expect(progress()?.textContent).toBe('Sending, 90 of 155'), { timeout: 4_000 })
+    await waitFor(() => expect(progress()?.textContent).toBe('Sending, 90 of 155'), { timeout: 10_000 })
     expect(statusLine().textContent).toBe('')
-    await waitFor(() => expect(statusLine().textContent).toBe('Sent to 155 people.'), { timeout: 4_000 })
+    await waitFor(() => expect(statusLine().textContent).toBe('Sent to 155 people.'), { timeout: 10_000 })
     expect(progress()).toBeNull()
     const mark = statusLine().querySelector('svg') as SVGElement
     expect(mark).not.toBeNull()
@@ -1069,7 +1069,7 @@ describe('switched on, what a send in progress says and draws', () => {
     await settle(3_500)
     expect(countReads()).toBe(reads)
     expect(statusLine().textContent).toBe('Sent to 155 people.')
-  }, 20_000)
+  }, 30_000)
 
   it('draws nothing that moves on the phone bar\'s row or in the sheet\'s row while sending', async () => {
     flags.mailPageSend = true

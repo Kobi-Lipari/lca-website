@@ -199,7 +199,9 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: what ships', () =>
     for (const file of [...SITE_READERS, ...SERVER_READERS]) expect(on, file).toContain(`\`${file}\``)
     // No file of the site reads the switch but through regionEventsOn(), and no worker reads the constant.
     expect(filesUnder('src').filter((f) => /FEATURES\.regionEvents\b/.test(code(read(f))))).toEqual([])
-    expect(filesUnder('workers').filter((f) => /REGION_EVENTS_ON|clubs\/pages/.test(read(f)))).toEqual([])
+    // moved by the worker's two lines (WS09 steps 15 and 29): the worker reads CLUB_KEEPERS_ON from clubs/pages, and not REGION_EVENTS_ON
+    expect(filesUnder('workers').filter((f) => /REGION_EVENTS_ON|clubs\/pages/.test(read(f)))).toEqual(['workers/daily-emails/src/index.ts'])
+    expect(read('workers/daily-emails/src/index.ts')).not.toMatch(/REGION_EVENTS_ON/)
   })
 })
 
@@ -322,7 +324,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the pins', () => {
     const keepers = read(recordTest('switch-on-keepers'))
     expect(keepers).toContain('expect([FEATURES.newClubs, pages.CLUB_PAGES_ON]).toEqual([false, false])')
     expect(keepers).toContain('expect(read(PAGES_FILE)).toMatch(/^export const REGION_EVENTS_ON = (?:false|true)$/m)')
-    expect(keepers).toContain('expect(features).toMatch(/^const WS09 = \\[\'newClubs\'(?:, \'regionEvents\')?\\] as const$/m)')
+    expect(keepers).toContain('expect(features).toMatch(/^const WS09 = \\[\'newClubs\'(?:, \'regionEvents\')?(?:, \'clubPhotos\')?\\] as const$/m)') // moved by club photos (WS09 step 36)
     expect(keepers).not.toMatch(/FEATURES\.regionEvents\b/)
     expect(read(recordTest('step2'))).toContain('between(text, \'  // Redesign, clubs.\', \'regionEvents: \')')
     expect(pins).toContain('the file\'s cases go from 25 to 24')
@@ -343,7 +345,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the pins', () => {
     const reads = /\bFEATURES\.regionEvents\)\.toBe\(|\bREGION_EVENTS_ON\)\.toBe\(true\)/
     expect(files.filter((f) => reads.test(read(f)))).toEqual([])
     const features = read('test/unit/features.test.ts')
-    expect(features).toContain('const WS09 = [\'newClubs\'] as const')
+    expect(features).toContain('const WS09 = [\'newClubs\', \'clubPhotos\'] as const') // moved by club photos (WS09 step 36)
     expect(features).toContain('// regionEvents has been turned on that way too, with REGION_EVENTS_ON.')
   })
 

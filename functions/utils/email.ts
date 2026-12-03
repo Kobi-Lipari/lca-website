@@ -559,3 +559,27 @@ export function newsletterHeldEmail(data: {
     text: `${which} was due on ${data.due}.\n\n${data.reason}\n\n${back}\n\nOpen the Newsletter page: ${url}`,
   }
 }
+
+/**
+ * To the representative who asked LCA to announce an event (WS16 part 3, change F, decision 96 (5)), once, when the
+ * announcement's send has closed having reached anyone: that it was sent, the event's name, how many it reached and
+ * when it was marked for sending (`when`, in Central with its weekday, as sendAtWords writes it), and the event's page.
+ * No postal address (decision 96 (1)).
+ */
+export function announcementSentEmail(data: { siteUrl: string; eventName: string; eventUrl: string; count: number; when: string }): EmailMessage {
+  const sent = `Sent to ${data.count.toLocaleString('en-US')} ${data.count === 1 ? 'person' : 'people'} on ${data.when}.`
+  const about = `LCA sent the announcement you asked for: ${data.eventName}.`
+  return {
+    to: '',
+    subject: 'Your announcement was sent',
+    html: renderEmail({
+      siteUrl: data.siteUrl,
+      heading: 'Your announcement was sent.',
+      preheader: sent,
+      body: p(escapeHtml(about)) + p(sent),
+      cta: { label: "Open the event's page", url: data.eventUrl },
+      footerNote: 'Sent to the person who asked LCA to announce this event.',
+    }),
+    text: `${about}\n\n${sent}\n\n${data.eventUrl}`,
+  }
+}

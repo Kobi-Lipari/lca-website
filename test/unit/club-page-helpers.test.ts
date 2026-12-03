@@ -13,12 +13,16 @@ import {
 const CLUB = { id: 'c-example', slug: 'example-chess-club', region: 'Bayou Region' }
 
 describe('the sections the page draws at this step', () => {
-  it('are About, When and where, Events, News, People who run the club and Contact, in the nav\'s order, Events and News only with a row, whatever else the answer names', () => {
-    expect([...DRAWN_SECTIONS]).toEqual(['about', 'when_and_where', 'events', 'news', 'people', 'contact'])
+  it('are About, When and where, Events, News, Photos, People who run the club and Contact, in the nav\'s order, Events, News and Photos only with a row, whatever else the answer names', () => {
+    expect([...DRAWN_SECTIONS]).toEqual(['about', 'when_and_where', 'events', 'news', 'photos', 'people', 'contact'])
     expect(drawnSections(['about', 'when_and_where', 'events', 'news', 'photos', 'contact'])).toEqual(['about', 'when_and_where', 'contact'])
     expect(drawnSections(['about', 'when_and_where', 'events', 'news', 'photos', 'contact'], { events: 1, news: 2 })).toEqual(['about', 'when_and_where', 'events', 'news', 'contact'])
     // The answer's order is the answer's; the page keeps its own.
     expect(drawnSections(['contact', 'when_and_where', 'about'])).toEqual(['about', 'when_and_where', 'contact'])
+    // Photos (WS09 step 36): drawn only with a photo, after News and before the people and Contact.
+    expect(drawnSections(['about', 'news', 'photos', 'contact'], { news: 1, photos: 2, people: 1 })).toEqual(['about', 'news', 'photos', 'people', 'contact'])
+    expect(drawnSections(['about', 'photos', 'contact'], { photos: 0 })).toEqual(['about', 'contact'])
+    expect(drawnSections(['about', 'contact'], { photos: 3 })).toEqual(['about', 'contact'])
   })
 
   it('leave out what the answer does not name, and name nothing for an answer with none of them', () => {
@@ -33,8 +37,8 @@ describe('the sections the page draws at this step', () => {
       expect(SECTION_LABELS[section].length).toBeGreaterThan(0)
       expect(SECTION_IDS[section]).toMatch(/^[a-z][a-z-]*$/)
     }
-    expect(SECTION_LABELS).toEqual({ about: 'About', when_and_where: 'When and where', events: 'Events', news: 'News', people: 'People who run the club', contact: 'Contact' })
-    expect(SECTION_IDS).toEqual({ about: 'about', when_and_where: 'when-and-where', events: 'events', news: 'news', people: 'people', contact: 'contact' })
+    expect(SECTION_LABELS).toEqual({ about: 'About', when_and_where: 'When and where', events: 'Events', news: 'News', photos: 'Photos', people: 'People who run the club', contact: 'Contact' })
+    expect(SECTION_IDS).toEqual({ about: 'about', when_and_where: 'when-and-where', events: 'events', news: 'news', photos: 'photos', people: 'people', contact: 'contact' })
   })
 
   it('draw the people who run the club whenever the answer lists someone, before Contact, though the answer\'s sections never name them (decision 19)', () => {

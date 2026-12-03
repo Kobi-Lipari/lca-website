@@ -35,7 +35,9 @@
 // behind About's mark.
 //
 // After the basics comes the rest of the listing, in the site's order
-// (EditorRest): the name and the city with the page's address; the cost and
+// (EditorRest): the name and the city with the page's address; while the
+// club's photos are on, Cover and photos (EditorPhotos.tsx, WS09 step 36),
+// saved as each is changed; the cost and
 // who is welcome, with the two ticks; the links; and the logo and the
 // colour, with today's controls. What only an LCA admin may change, the
 // name, the region and the page's address, is a box only for an LCA admin
@@ -246,7 +248,7 @@ function KeptWords({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function EditorRest({
-  values, errors, waiting, showAdminFields, own, address, logo, logoShut, noColour, onChange, onLogo,
+  values, errors, waiting, showAdminFields, own, address, logo, logoShut, noColour, photos, onChange, onLogo,
 }: {
   values: EditorValues
   errors: Partial<Record<FieldName, string>>
@@ -264,6 +266,8 @@ export function EditorRest({
   logoShut: boolean
   /** The club has no color of its own and the swatch is untouched, so the swatch's navy stands in for none. */
   noColour: boolean
+  /** Cover and photos (EditorPhotos.tsx, WS09 step 36), drawn after the name and the address while the club's photos are on. */
+  photos?: ReactNode
   onChange: <K extends keyof EditorValues>(field: K, value: EditorValues[K]) => void
   /** A logo chosen: uploaded at once, as today's page does. */
   onLogo: (file: File) => void
@@ -365,6 +369,8 @@ export function EditorRest({
           <EditorField field="slug" label="Page address" value={values.slug} error={errors.slug} readOnly={waiting} onChange={(v) => onChange('slug', v)} />
         )}
       </fieldset>
+
+      {photos}
 
       <fieldset className={`${PART} relative`} aria-labelledby="editor-part-cost">
         <legend className={PART_NAME}><span id="editor-part-cost">Cost and who is welcome</span><EditorHelpMark part="cost" /></legend>

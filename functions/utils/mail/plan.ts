@@ -33,14 +33,18 @@ export interface DailyBudget {
  * sends reach 45. A row past the cap waits for a later run only if its query reads it again, which the
  * registration-open query does and the week-before and attendee queries, each naming one day, do not; so the run takes
  * the attendee and week-before reminders first. A run makes no more than 45 outside calls: its sends, first and
- * repeated, and its lookups. Its queries stay under 50 too while fewer than seven events close on one day: the three
- * bookkeeping phases make 3, and one more for each event whose registration closes that day; each of the four reminder
- * loops makes one to find its rows, one for its gate for each 90 of them and at most one to give a claim back, 12 in
- * all while no loop has more than 90 rows; the rows make at most 25 claims; a second or third send and the wait before
- * it make none; and the rating lookups make 3, for their members, the last readings and one batch of writes: 43 at
- * most on a day no event closes, and one more for each event that does.
- * test/integration/mail-gate.test.ts counts a day of 60 reminders and 60 lookups due at 45 calls and 36 queries, and
- * test/integration/mail-reminders-left.test.ts a day of second sends at 45 calls and under 50 queries.
+ * repeated, the clubs' 14 days' emails (which run after the reminders, only while 15 calls are left, and take theirs
+ * out of the lookups' share) and its lookups. Its queries: the three bookkeeping phases make 3, and one more for each
+ * event whose registration closes that day; each of the four reminder loops makes one to find its rows, one for its
+ * gate for each 90 of them and at most one to give a claim back, 12 in all while no loop has more than 90 rows; the
+ * rows make at most 25 claims; a second or third send and the wait before it make none; the 14 days make one read
+ * when nothing is due; and the rating lookups make 3, for their members, the last readings and one batch of writes:
+ * 44 at most on a day no event closes and no suggestion is due, and one more for each event that does. Once the 14
+ * days have work the run's queries are under no fixed ceiling: a handful more for each suggestion due
+ * (workers/daily-emails/src/index.ts says what fails past 50).
+ * test/integration/mail-gate.test.ts counts a day of 60 reminders and 60 lookups due at 45 calls and 37 queries, and
+ * test/integration/mail-reminders-left.test.ts a day of second sends at 45 calls and 36 queries, each with the 14
+ * days' one read and nothing due.
  *
  * On Workers Paid: no cap. Today's 500 rating lookups and every reminder due fit in 10,000 outside calls and 1,000
  * queries.

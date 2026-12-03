@@ -321,7 +321,7 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the parts against the files', () => 
     expect(bullet(block, '- **Judgement calls.**')).toContain('The fourth is left to the dock\'s own files')
     const page = bullet(block, '- **The page.**')
     for (const piece of ['"Message the club"', '"Contact the club"', '`#contact`', '`/contact`', 'Message the club alone']) expect(page, piece).toContain(piece)
-    expect(codeOf(PLAIN)).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'people\', \'contact\'] as const') // moved by the people rework (WS09 checkpoint Z)
+    expect(codeOf(PLAIN)).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'photos\', \'people\', \'contact\'] as const') // moved by the people rework (WS09 checkpoint Z) and by club photos (WS09 step 36)
     expect(codeOf(COVER)).toContain('<a href={`#${SECTION_IDS.contact}`} onClick={focusContactForm}')
     expect(codeOf(BAR)).toContain('Message the club')
     expect(codeOf(BAR)).not.toContain('if (!place) return null')

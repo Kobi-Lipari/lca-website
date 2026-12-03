@@ -4,7 +4,10 @@
 // on in. Three switches in src/lib/features.ts govern the clubs work:
 // clubKeepers (the pages for the people who keep club listings),
 // regionEvents (the regional representatives' club events) and newClubs
-// (the public directory and club pages). Each has a server half in
+// (the public directory and club pages). clubPhotos, a club's photos in the
+// keepers' editor (WS09 step 36), is read only with clubKeepers (photosOn),
+// and its server half is CLUB_PHOTOS_ON in functions/utils/clubs/photoSwitch.ts.
+// Each of the three has a server half in
 // functions/utils/clubs/pages.ts, which the site cannot import, so
 // switchOrderProblems takes those constants as a plain argument and
 // test/unit/club-pages-switch.test.ts hands it the real ones.
@@ -18,6 +21,11 @@ export function clubPagesOn(features: Features = FEATURES): boolean {
 /** The pages for the people who keep club listings: clubKeepers alone. */
 export function keepersOn(features: Features = FEATURES): boolean {
   return features.clubKeepers
+}
+
+/** A club's photos in the club editor (WS09 step 36): clubPhotos, with clubKeepers on as well. */
+export function photosOn(features: Features = FEATURES): boolean {
+  return features.clubPhotos && features.clubKeepers
 }
 
 /** The regional representatives' club events: regionEvents, with clubKeepers on as well. */

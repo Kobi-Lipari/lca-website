@@ -198,13 +198,14 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
   it('the switch stays off', () => {
     expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
-    expect(read('src/lib/features.ts')).not.toContain('mailTournaments')
+    // The page's switch came with change E, and ships off.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
   })
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
     expect(bullet('The events read.')).toContain('so the handler files stay 119')
-    expect(handlerFiles()).toHaveLength(119)
+    expect(handlerFiles()).toHaveLength(122) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36)
   })
 
   it("gives both of the worker's sizes exactly as measured, each under the guard of decision 94, and what is left", () => {
