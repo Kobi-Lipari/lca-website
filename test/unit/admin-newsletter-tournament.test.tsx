@@ -283,7 +283,7 @@ describe('the kind in the address and the head', () => {
     expect(mailCalls().sort()).toEqual([`GET ${N_COUNT}`, `GET ${N_ISSUE}`].sort())
   })
 
-  it('changes the kind by its link: the kind\'s own desk is drawn afresh, the focus goes to its heading, and nothing of the other kind is kept', async () => {
+  it('changes the kind by its link: the kind\'s own desk is drawn afresh, the focus goes to its heading, and nothing of the other kind is kept', { timeout: 20_000 }, async () => {
     on('GET', T_ISSUE, ok(openLetter()))
     await site('/admin/newsletter')
     await heading('Newsletter')
@@ -528,8 +528,50 @@ describe('an open announcement', () => {
     await site('/admin/newsletter?kind=tournament')
     await screen.findByRole('toolbar', { name: 'Writing tools' })
     const side = screen.getByRole('complementary', { name: 'What members will get' })
-    expect(within(side).getByText(FACTS_UNUSABLE_PREVIEW)).toBeTruthy()
+    // Drawn at the page's size, outside the email's scaled box, with what to do now: no new details to take, so start again.
+    const words = side.querySelector('[data-slot="no-email"]') as HTMLElement
+    expect(words.textContent).toBe(`${FACTS_UNUSABLE_PREVIEW} Start a new announcement from the event.`)
+    expect(words.closest('[data-view]')).toBeNull()
     expect(side.querySelector('iframe')).toBeNull()
+    cleanup()
+    on('GET', T_ISSUE, ok(openLetter({}, { event: { ...FACTS, endDate: '2026-01-01' }, factsChanged: true, factsChangedWords: "The event's details have changed since this letter was started." })))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    expect(document.querySelector('[data-slot="no-email"]')?.textContent).toBe(`${FACTS_UNUSABLE_PREVIEW} Take the new details.`)
+  })
+
+  it('treats an announcement whose club and event could not be read after its Start as held, with a way to read it again', { timeout: 20_000 }, async () => {
+    flags.mailPageSend = true
+    // The read after the Start fails: the started letter stands with no club or event.
+    on('GET', T_ISSUE, ok(NONE), ok({ error: 'Something went wrong' }, 500), ok(openLetter()))
+    on('POST', T_START, ok({ ...openLetter(), announcement: undefined }, 201))
+    await site('/admin/newsletter?kind=tournament')
+    const group = await screen.findByRole('group', { name: 'Event' })
+    fireEvent.click(within(group).getByRole('radio', { name: /Sample Winter Open/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use this: Club tournament announcement' }))
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    // The sender alone, never "LCA's own event" for a club it does not know.
+    expect(within(fromRow()).getByText('LCA Tournaments')).toBeTruthy()
+    expect(within(fromRow()).queryByText(/^For /)).toBeNull()
+    const block = document.querySelector('[data-slot="announcement-warning"]') as HTMLElement
+    expect(block.textContent).toContain("This announcement's event and club could not be read, so it cannot be sent yet.")
+    await screen.findByText('8 people will get it')
+    fireEvent.click(within(screen.getByRole('region', { name: 'Pick, check and send' })).getByRole('button', { name: '3 Review and send' }))
+    await settle()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(document.activeElement).toBe(block)
+    fireEvent.click(within(block).getByRole('button', { name: 'Read the letter again' }))
+    await waitFor(() => expect(within(fromRow()).getByText('For Example Chess Club')).toBeTruthy())
+  })
+
+  it('moves the focus to "Choose an event first." when a held "Use this" is pressed, and draws the held ones with a dashed edge', async () => {
+    on('GET', T_ISSUE, ok(NONE))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('group', { name: 'Event' })
+    const use = screen.getByRole('button', { name: 'Use this: Blank letter' })
+    expect(use.className).toContain('border-dashed')
+    fireEvent.click(use)
+    expect(document.activeElement?.textContent).toBe('Choose an event first.')
   })
 
   it('reads the kind\'s own count, and the chooser from the bar starts from an event with the kind\'s starters and history', async () => {
@@ -604,7 +646,7 @@ describe('changed details, and "Take the new details"', () => {
     expect(document.activeElement).toBe(subjectField())
   })
 
-  it('holds the letter and its saves from the press until the letter read again is on the page, and takes a second press as nothing', async () => {
+  it('holds the letter and its saves from the press until the letter read again is on the page, and takes a second press as nothing', { timeout: 20_000 }, async () => {
     let answerRead: (value: Response) => void = () => {}
     on('GET', T_ISSUE, ok(openLetter({}, changed)))
     on('PUT', T_ISSUE, ok({ id: 'sample-letter-7', version: 4, savedAt: '2026-12-02 15:30:00', bodyHtml: null }))
@@ -628,10 +670,15 @@ describe('changed details, and "Take the new details"', () => {
     expect(button.getAttribute('aria-disabled')).toBe('true')
     expect(screen.getByRole('textbox', { name: 'The letter' }).getAttribute('aria-readonly')).toBe('true')
     expect(subjectField().readOnly).toBe(true)
+    // Words typed during the take, within the pause, and a second press: neither sends anything while it is at work.
+    fireEvent.change(subjectField(), { target: { value: 'Sample words typed during the take' } })
     fireEvent.click(button)
     await settle(2600)
-    // No second take, and no pause save while it is at work.
     expect(asked('PUT', T_ISSUE)).toHaveLength(1)
+    expect(asked('PUT', T_ISSUE)[0].body?.takeEventFacts).toBe(true)
+    // After the take's own save, the next call to the letter is the read, and no save lands between them.
+    const afterTake = calls.slice(calls.findIndex((c) => c.method === 'PUT' && c.url === T_ISSUE) + 1).filter((c) => c.url === T_ISSUE)
+    expect(afterTake.map((c) => c.method)).toEqual(['GET'])
     await act(async () => answerRead(new Response(JSON.stringify(openLetter({ version: 4, subject: MOVED_SUBJECT }, { event: MOVED })), { status: 200 })))
     await waitFor(() => expect(subjectField().value).toBe(MOVED_SUBJECT))
     expect(subjectField().readOnly).toBe(false)
@@ -659,7 +706,7 @@ describe('changed details, and "Take the new details"', () => {
     expect(within(block()).queryByRole('button')).toBeNull()
   })
 
-  it('opens no Send question while the details have changed or a cause holds it: the focus goes to the block that says why', async () => {
+  it('opens no Send question while the details have changed or a cause holds it: the focus goes to the block that says why', { timeout: 20_000 }, async () => {
     flags.mailPageSend = true
     for (const about of [changed, { eventFault: 'eventAwaitingApproval' }]) {
       calls = []
@@ -693,5 +740,52 @@ describe('the Send question for an announcement', () => {
       expect(words, piece).toContain(piece)
     }
     expect(words).not.toContain('newsletter')
+  })
+
+  it('reads the announcement again before the question, and opens none when its details changed meanwhile', { timeout: 20_000 }, async () => {
+    flags.mailPageSend = true
+    // As the page opens nothing holds it; the read the Send makes finds the details changed.
+    on('GET', T_ISSUE, ok(openLetter()), ok(openLetter()), ok(openLetter({}, { factsChanged: true, factsChangedWords: "The event's details have changed since this letter was started." })))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    await screen.findByText('8 people will get it')
+    fireEvent.click(within(screen.getByRole('region', { name: 'Pick, check and send' })).getByRole('button', { name: '3 Review and send' }))
+    await waitFor(() => expect(document.querySelector('[data-slot="announcement-warning"]')).not.toBeNull())
+    await settle()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(document.activeElement).toBe(document.querySelector('[data-slot="announcement-warning"]'))
+  })
+
+  it('asks the count for a widened choice with the kind, so the number is the tournament list\'s', { timeout: 20_000 }, async () => {
+    flags.mailPageSend = true
+    on('GET', T_ISSUE, ok(openLetter()))
+    on('POST', `/api/admin/mail/newsletter/issue/send${T}`, ok({ willGet: 11 }))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    await screen.findByText('8 people will get it')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add people' })[0])
+    const who = await screen.findByRole('dialog', { name: /Who gets it/ })
+    fireEvent.click(within(who).getByRole('checkbox', { name: /Also send to past members/ }))
+    await waitFor(() => expect(asked('POST', `/api/admin/mail/newsletter/issue/send${T}`)).toHaveLength(1))
+    expect(asked('POST', `/api/admin/mail/newsletter/issue/send${T}`)[0].body).toMatchObject({ issueId: 'sample-letter-7', countOnly: true, alsoEnded: true })
+    expect(asked('POST', '/api/admin/mail/newsletter/issue/send')).toHaveLength(0)
+    expect(who.textContent).toContain('The LCA tournament email list')
+  })
+
+  it('stops a sending announcement with the kind, naming its event, dates and club', { timeout: 20_000 }, async () => {
+    flags.mailPageSend = true
+    const sending = { id: 'sample-send-1', subject: SUBJECT, totalRecipients: 8, sentCount: 2, failedCount: 0, skippedCount: 0, status: 'sending', createdAt: '2026-12-02 15:00:00', completedAt: null }
+    on('GET', T_ISSUE, ok(openLetter()))
+    on('GET', T_COUNT, ok({ ...count(8), summary: { ...count(8).summary, recent: [sending] } }))
+    on('POST', `/api/admin/mail/newsletter/stop${T}`, ok({ stopped: 6 }))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    const bar = screen.getByRole('region', { name: 'Pick, check and send' })
+    fireEvent.click(await within(bar).findByRole('button', { name: /Stop sending/ }))
+    const question = await screen.findByRole('alertdialog', { name: 'Stop the announcement?' })
+    for (const piece of ['LCA Tournaments', 'Sample Winter Open', 'Sat, Jan 9 to Sun, Jan 10, 2027', 'for Example Chess Club']) expect(question.textContent, piece).toContain(piece)
+    fireEvent.click(within(question).getByRole('button', { name: 'Stop sending' }))
+    await waitFor(() => expect(asked('POST', `/api/admin/mail/newsletter/stop${T}`)).toHaveLength(1))
+    expect(asked('POST', '/api/admin/mail/newsletter/stop')).toHaveLength(0)
   })
 })

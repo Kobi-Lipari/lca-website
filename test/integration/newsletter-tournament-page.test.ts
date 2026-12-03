@@ -64,15 +64,22 @@ const ROUTES: Record<string, Partial<Record<string, Handler>>> = {
   '/api/admin/mail/newsletter/templates': { GET: templatesGet },
 }
 
-const YEAR = new Date().getUTCFullYear() + 1
-const DAY_ONE = `${YEAR}-02-06`
-const DAY_TWO = `${YEAR}-02-07`
+/**
+ * The clock the case runs on, held still so the event stays inside the 180 days the events read looks ahead, whatever
+ * the real day: noon Central on Monday, January 4, 2027. The event is on Saturday, February 6 and Sunday, February 7,
+ * 2027, and moves a week later.
+ */
+const NOW = Date.UTC(2027, 0, 4, 18, 0)
+const DAY_ONE = '2027-02-06'
+const DAY_TWO = '2027-02-07'
 const MAIL_TABLES = ['newsletter_issues', 'email_campaign_recipients', 'email_campaigns', 'mail_list_choices', 'mail_contacts', 'mail_do_not_send', 'admin_audit_log', 'automation_runs']
 const asked: string[] = []
 let harnessFetch: typeof fetch
 
 beforeEach(async () => {
   resetHarness()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
   flags.tournamentsOn = true
   asked.length = 0
   for (const table of MAIL_TABLES) await env.DB.prepare(`DELETE FROM ${table}`).run()
@@ -95,6 +102,7 @@ beforeEach(async () => {
 })
 afterEach(() => {
   globalThis.fetch = harnessFetch
+  vi.useRealTimers()
 })
 
 describe("the page's client functions against the real handlers, for the tournament kind", () => {
@@ -133,7 +141,7 @@ describe("the page's client functions against the real handlers, for the tournam
     if (!('saved' in saved)) throw new Error('not saved')
 
     // The event moves a week: the read says the details changed, in the server's words.
-    await env.DB.prepare(`UPDATE tournaments SET date = ?2, end_date = ?3 WHERE id = ?1`).bind(eventId, `${YEAR}-02-13`, `${YEAR}-02-14`).run()
+    await env.DB.prepare(`UPDATE tournaments SET date = ?2, end_date = ?3 WHERE id = ?1`).bind(eventId, '2027-02-13', '2027-02-14').run()
     const changed = await api.getNewsletterIssue('tournament')
     expect(changed.announcement).toMatchObject({ factsChanged: true, factsChangedWords: FACTS_CHANGED_WORDS })
 
@@ -146,7 +154,7 @@ describe("the page's client functions against the real handlers, for the tournam
     const after = await api.getNewsletterIssue('tournament')
     expect(after.announcement).toMatchObject({ factsChanged: false, factsChangedWords: null })
     const now = after.announcement!.event as Parameters<typeof announcementSubject>[0]
-    expect(now.startDate).toBe(`${YEAR}-02-13`)
+    expect(now.startDate).toBe('2027-02-13')
     expect(after.issue?.subject).toBe(announcementSubject(now))
     expect(after.issue?.subject).not.toBe(words.subject)
     expect(after.issue?.bodyHtml).toBe(words.bodyHtml)
