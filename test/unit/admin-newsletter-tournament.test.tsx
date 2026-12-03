@@ -45,7 +45,7 @@ import { TOURNAMENT_WORDS as LOOK_WORDS } from '@domain/mail/tournamentLayout'
 // The page's code loads as the first case draws it, and a case draws the whole site: each case has its own 30 seconds.
 vi.setConfig({ testTimeout: 30_000 })
 
-const flags = vi.hoisted(() => ({ mailTournaments: true, mailPageSend: false }))
+const flags = vi.hoisted(() => ({ mailTournaments: true, mailPageSend: false, mailLater: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -60,7 +60,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       get mailPageSend() {
         return flags.mailPageSend
       },
-      mailLater: false,
+      get mailLater() {
+        return flags.mailLater
+      },
     },
   }
 })
@@ -83,7 +85,7 @@ vi.mock('@/pages/WorkspacePage', () => ({ WorkspacePage: () => 'Workspace stand-
 const { default: App } = await import('@/App')
 const { AuthContext } = await import('@/contexts/auth-context')
 const { RETAKEN_WORDS } = await import('@/areas/admin/newsletter/NewsletterHead')
-const { FACTS_UNUSABLE_PREVIEW } = await import('@/areas/admin/newsletter/SidePreview')
+const { FACTS_UNUSABLE_PREVIEW, UNREAD_PREVIEW } = await import('@/areas/admin/newsletter/SidePreview')
 
 const N_ISSUE = '/api/admin/mail/newsletter/issue'
 const N_COUNT = '/api/admin/mail/newsletter'
@@ -207,6 +209,7 @@ function windowAt(px: number) {
 beforeEach(() => {
   flags.mailTournaments = true
   flags.mailPageSend = false
+  flags.mailLater = false
   calls = []
   answers = {}
   window.localStorage.clear()
@@ -564,6 +567,59 @@ describe('an open announcement', () => {
     await waitFor(() => expect(within(fromRow()).getByText('For Example Chess Club')).toBeTruthy())
   })
 
+  it('reads an unread announcement again without losing words typed in the pause, says the email waits for the read, and lands the focus on the Subject', { timeout: 20_000 }, async () => {
+    on('GET', T_ISSUE, ok({ ...openLetter(), announcement: undefined }), ok(openLetter()))
+    on('PUT', T_ISSUE, ok({ id: 'sample-letter-7', version: 3, savedAt: '2026-12-02 15:20:00', bodyHtml: null }))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    const side = screen.getByRole('complementary', { name: 'What members will get' })
+    expect(side.querySelector('[data-slot="no-email"]')?.textContent).toBe(UNREAD_PREVIEW)
+    // Typed, and "Read the letter again" pressed within the pause: the words stay, and are saved after it.
+    fireEvent.change(subjectField(), { target: { value: 'Sample subject typed just now' } })
+    const block = document.querySelector('[data-slot="announcement-warning"]') as HTMLElement
+    fireEvent.click(within(block).getByRole('button', { name: 'Read the letter again' }))
+    await waitFor(() => expect(within(fromRow()).getByText('For Example Chess Club')).toBeTruthy())
+    expect(subjectField().value).toBe('Sample subject typed just now')
+    expect(document.activeElement).toBe(subjectField())
+    expect(document.querySelector('[data-slot="announcement-warning"]')).toBeNull()
+    await waitFor(() => expect(asked('PUT', T_ISSUE).map((c) => c.body?.subject)).toEqual(['Sample subject typed just now']), { timeout: 5_000 })
+  })
+
+  it('asks Stop of an unread announcement by its own title, claiming nothing of its event', { timeout: 20_000 }, async () => {
+    flags.mailPageSend = true
+    const sending = { id: 'sample-send-1', subject: SUBJECT, totalRecipients: 8, sentCount: 2, failedCount: 0, skippedCount: 0, status: 'sending', createdAt: '2026-12-02 15:00:00', completedAt: null }
+    on('GET', T_ISSUE, ok({ ...openLetter(), announcement: undefined }))
+    on('GET', T_COUNT, ok({ ...count(8), summary: { ...count(8).summary, recent: [sending] } }))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    fireEvent.click(await within(screen.getByRole('region', { name: 'Pick, check and send' })).findByRole('button', { name: /Stop sending/ }))
+    const question = await screen.findByRole('alertdialog', { name: 'Stop the announcement?' })
+    expect(question.textContent).not.toContain("LCA's own")
+    expect(question.textContent).not.toContain('newsletter')
+  })
+
+  it('on a phone, says a held letter\'s cause in the email\'s sheet and gives the focus there, the head being behind the sheet', { timeout: 20_000 }, async () => {
+    windowAt(390)
+    flags.mailPageSend = true
+    flags.mailLater = true
+    const held = { status: 'draft', schedule: null, heldReason: ANNOUNCEMENT_SEND_WORDS.eventHidden, choice: null, sameAsLastSent: false, sameAsStarted: false, sentInLast12Hours: false, lastSentAt: null }
+    on('GET', T_ISSUE, ok({ ...openLetter({}, { eventFault: 'eventHidden' }), later: held }))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    // On the page the head says the cause, and the block does not say it again.
+    expect(document.querySelector('[data-slot="announcement-warning"]')).toBeNull()
+    fireEvent.click(within(screen.getByRole('region', { name: 'Pick, check and send' })).getByRole('button', { name: /See the email/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'What members will get' })
+    const block = sheet.querySelector('[data-slot="announcement-warning"]') as HTMLElement
+    expect(block.textContent).toBe(ANNOUNCEMENT_SEND_WORDS.eventHidden)
+    const foot = sheet.querySelector('[data-slot="email-sheet-foot"]') as HTMLElement
+    await waitFor(() => expect(within(foot).getByRole('button', { name: /Review and send/ })).toBeTruthy())
+    fireEvent.click(within(foot).getByRole('button', { name: /Review and send/ }))
+    await settle()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(document.activeElement).toBe(block)
+  })
+
   it('moves the focus to "Choose an event first." when a held "Use this" is pressed, and draws the held ones with a dashed edge', async () => {
     on('GET', T_ISSUE, ok(NONE))
     await site('/admin/newsletter?kind=tournament')
@@ -696,6 +752,17 @@ describe('changed details, and "Take the new details"', () => {
     expect(subjectField().value).toBe(SUBJECT)
     // One read for saveFirst, none after the refusal.
     expect(asked('GET', T_ISSUE).length).toBe(readsBefore + 1)
+  })
+
+  it('says a take that met the letter closed for changes in its own words, the words on the page saved and the saving going on', async () => {
+    on('GET', T_ISSUE, ok(openLetter({}, changed)))
+    on('PUT', T_ISSUE, ok({ error: 'Closed for changes.', reason: 'closed', changedBy: 'Player Two', changedAt: '2026-12-02 15:30:00' }, 409))
+    await site('/admin/newsletter?kind=tournament')
+    await screen.findByRole('toolbar', { name: 'Writing tools' })
+    fireEvent.click(within(block()).getByRole('button', { name: 'Take the new details' }))
+    await waitFor(() => expect(within(block()).getByRole('alert').textContent).toBe("The event's details were not taken: the letter is closed for changes."))
+    expect(screen.queryByText(/Your latest changes are not saved/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show their letter' })).toBeNull()
   })
 
   it('says a lasting cause in the send words, which end in what to do now', async () => {
