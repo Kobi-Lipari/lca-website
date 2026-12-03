@@ -1,6 +1,6 @@
 # LCA website redesign: implementation brief
 
-**For:** whoever builds the redesign, working in `github.com/Kobi-Lipari/lca-website`
+**For:** whoever builds the redesign, working in this repository
 **Owner and reviewer:** K
 **Version:** 1.4, Thursday, October 22, 2026. Adds K's decisions on canvas pages 7 to 16, on who may create a tournament (in three phases, ending with members' own unlisted events), on the scanner and on a club's contact, and what WS01 handed on to later workstreams, from DESIGN_REPLAN_phase2.md sections 4, 7 and 8 and `REDESIGN_STATUS.md`.
 **Design source:** the canvas "LCA Look & Feel Options". Every page from 1 to 16 now carries decided or picked boards. Pages 1 to 5 carry the decided boards (copies in `docs/redesign/decided-boards`). Page 6 (Registration) is decided as the Reg-C household checkout with the family model; its decided board is drawn when WS06 starts. Pages 7 and 10 to 12 carry the boards decided on Fri, Oct 9, 2026, and pages 8, 9 and 13 to 16 the boards K picked on Thu, Oct 15 and Mon, Oct 19, 2026 (copies of pages 7 to 16 in `docs/redesign/canvas/boards`, all but `Member-D`, which is opened on the canvas). Where K asked for a redraw that is not on the canvas yet, the board it grows from, read with K's change as section 1.2 writes it, is the reference. Board names in this brief, such as `Event-Final-1` or `Clubs-H`, refer to artboards on that canvas. Open the named board before building a screen.

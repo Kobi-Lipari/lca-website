@@ -63,8 +63,8 @@ describe('pgnFilename', () => {
   const day = new Date(2026, 8, 14);
 
   it('uses the players\' surnames and the date', () => {
-    expect(pgnFilename({ legibility: 'clear', whiteName: 'Kobi Lipari', blackName: 'Ana Smith' }, day)).toBe(
-      'Lipari-vs-Smith-2026-09-14.pgn',
+    expect(pgnFilename({ legibility: 'clear', whiteName: 'Mia Lopez', blackName: 'Ana Smith' }, day)).toBe(
+      'Lopez-vs-Smith-2026-09-14.pgn',
     );
   });
 

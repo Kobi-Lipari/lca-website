@@ -1,7 +1,7 @@
 # USCF Scoresheet Scanner — Build Specification & Month Plan
 
 **Project:** Photo of a handwritten USCF scoresheet → validated PGN → one-tap lichess analysis link.
-**Ships into:** the LCA website (louisianachess.org), repo `Kobi-Lipari/lca-website`.
+**Ships into:** the LCA website (louisianachess.org), this repository.
 **Owner:** K. **Executor:** Claude (Sonnet/Opus sessions). This document is the source of truth. When this spec and a model's instinct disagree, the spec wins. When this spec and K disagree, K wins.
 
 ---
