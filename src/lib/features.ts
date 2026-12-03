@@ -263,6 +263,9 @@ const SWITCHES = {
 
   /** On since it was added (decision 56, answer 7): a newsletter letter can be given a Central day and time to go by itself, the time changed, or "Do not send it"; it needs mailPageSend on. Turned off with MAIL_LATER_ON in functions/utils/mail/switches.ts, in the same change. */
   mailLater: true,
+
+  /** "Add people" on the newsletter page takes up to 1,000 typed or pasted addresses for one send, where it took 200 (decisions 85 and 86); the server takes 1,000 either way. On since it was added, for the first newsletter's send on Wednesday, December 2, 2026; Group email keeps 200. */
+  mailExtrasThousand: true,
 } as const
 
 /** The name of one switch. */

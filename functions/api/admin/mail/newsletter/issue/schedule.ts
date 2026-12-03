@@ -68,6 +68,7 @@ import {
 } from '../../../../../../domain/contracts/newsletter'
 import { recordAdminAction } from '../../../../../utils/admin/audit'
 import { typedAddresses } from '../../../../../utils/admin/campaigns'
+import { NEWSLETTER_MAX_EXTRA_EMAILS } from '../../../../../../domain/mail/typedAddresses'
 import { holdsPresidentSeat } from '../../../../../utils/admin/presidentSeat'
 import { isResponse, requireListMailer } from '../../../../../utils/auth'
 import { letterToTest, type Refusal } from '../../../../../utils/mail/issues'
@@ -118,7 +119,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   let typed: string[] | null = null
   if (asked.extraEmails !== undefined) {
-    const checked = typedAddresses(asked.extraEmails)
+    const checked = typedAddresses(asked.extraEmails, NEWSLETTER_MAX_EXTRA_EMAILS)
     if ('error' in checked) return errorResponse(checked.error, 400)
     typed = checked.extras
   }

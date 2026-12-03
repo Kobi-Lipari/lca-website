@@ -27,7 +27,8 @@
 // Decision 85: the body may also carry alsoEnded and extraEmails, which widen
 // this one send to past members (since decision 86 a membership that has
 // ended or an account that never had one here) and to addresses typed
-// in (typedAddresses, Group email's own check and words, answered 400 just
+// in (typedAddresses, Group email's own check and words, at most 1,000
+// addresses where Group email takes 200, answered 400 just
 // after the body is read), and countOnly, which answers 200 { willGet } for
 // that choice from newsletterCounts, the same audience and marks the send's
 // statements use, and writes nothing. A widened send keeps its numbers by
@@ -116,6 +117,7 @@ import {
 import { senderNow } from '../../../../../utils/mail/rules'
 import { announcementCauseOf } from '../../../../../utils/mail/eventFacts'
 import { announcementRefusalWords } from '../../../../../../domain/mail/sendLater'
+import { NEWSLETTER_MAX_EXTRA_EMAILS } from '../../../../../../domain/mail/typedAddresses'
 import { MAIL_LATER_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON } from '../../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
 
@@ -144,7 +146,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Decision 85: one send may also reach past members (decision 86) and addresses typed in, checked as
   // Group email checks its own. Untouched, the choice is the list alone and the send is as it was.
-  const typed = typedAddresses(named.extraEmails)
+  const typed = typedAddresses(named.extraEmails, NEWSLETTER_MAX_EXTRA_EMAILS)
   if ('error' in typed) return errorResponse(typed.error, 400)
   if (named.keepStoredExtras === true && named.extraEmails !== undefined) return errorResponse(KEEP_OR_TYPE, 400)
   const db = context.env.DB

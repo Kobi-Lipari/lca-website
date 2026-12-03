@@ -20,6 +20,7 @@ import { LIST_SENDERS } from '../../../domain/mail/addresses'
 import { centralDate, isEventFacts, isPast, storedFacts, type EventFacts } from '../../../domain/mail/eventFacts'
 import { listFooterWords } from '../../../domain/mail/footer'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
+import { tooManyTypedWords } from '../../../domain/mail/typedAddresses'
 import { renderNewsletter } from '../../../domain/mail/newsletterLayout'
 import { renderTournament } from '../../../domain/mail/tournamentLayout'
 import { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../email'
@@ -495,18 +496,21 @@ export const NO_LINK_WORDS = 'Not sent: no unsubscribe link could be made for th
  */
 export const STOPPED_WORDS = 'Not sent: the send was stopped.'
 
-/** The most addresses one email may be sent to by typing them in: Group email's limit, and the newsletter's Send's. */
+/**
+ * The most addresses one Group email may be sent to by typing them in. The newsletter's Send and schedule pass their
+ * own, NEWSLETTER_MAX_EXTRA_EMAILS in domain/mail/typedAddresses.ts.
+ */
 export const MAX_EXTRA_EMAILS = 200
 const EXTRA_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
  * Addresses typed in by hand, as Group email takes them (POST /api/admin/campaigns) and the newsletter's Send since
  * decision 85: each trimmed and lowercased, empties dropped, once each. Answers them, or the words of the 400 for more
- * than MAX_EXTRA_EMAILS or for text that is no address, naming at most three.
+ * than `max` (Group email's MAX_EXTRA_EMAILS unless given) or for text that is no address, naming at most three.
  */
-export function typedAddresses(raw: readonly string[] | undefined): { extras: string[] } | { error: string } {
+export function typedAddresses(raw: readonly string[] | undefined, max: number = MAX_EXTRA_EMAILS): { extras: string[] } | { error: string } {
   const extras = [...new Set((raw ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean))]
-  if (extras.length > MAX_EXTRA_EMAILS) return { error: `At most ${MAX_EXTRA_EMAILS} typed-in addresses per email` }
+  if (extras.length > max) return { error: tooManyTypedWords(max) }
   const invalid = extras.filter((e) => !EXTRA_EMAIL_RE.test(e))
   if (invalid.length > 0) return { error: `Not a valid email address: ${invalid.slice(0, 3).join(', ')}` }
   return { extras }
