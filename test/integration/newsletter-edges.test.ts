@@ -225,7 +225,7 @@ describe('the test send, at its edges', () => {
     const dead = address('test-dead')
     await noLongerReceives(dead)
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: dead, ...SAMPLE } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: 'Failed to send test email: Not sent: this address no longer receives mail.' })
     expect(emailOutbox).toEqual([])
   })
@@ -252,19 +252,19 @@ describe('the test send, at its edges', () => {
     expect(emailOutbox).toEqual([])
   })
 
-  it('answers 502 with the service\'s words when it refuses, and with the no-clear-answer words when the answer is lost, never trying a test twice', async () => {
+  it('answers 424 with the service\'s words when it refuses, and with the no-clear-answer words when the answer is lost, never trying a test twice', async () => {
     const admin = await seedAdmin()
     const to = address('test-outage')
     emailBehavior.succeed = false
     emailBehavior.status = 500
     const refused = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
-    expect(refused.status).toBe(502)
+    expect(refused.status).toBe(424)
     expect((await refused.json<{ error: string }>()).error).toMatch(/^Failed to send test email: Resend 500: /)
 
     resetHarness()
     emailBehavior.loseAnswer = 1
     const lost = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
-    expect(lost.status).toBe(502)
+    expect(lost.status).toBe(424)
     expect(await lost.json()).toEqual({ error: `Failed to send test email: ${NO_CLEAR_ANSWER_WORDS}` })
     expect(emailOutbox.filter((e) => e.to === to)).toHaveLength(1)
   })
@@ -274,7 +274,7 @@ describe('the test send, at its edges', () => {
     emailBehavior.succeed = false
     emailBehavior.status = 403
     const res = await invoke(testPost, { as: await seedAdmin(), method: 'POST', body: { to, ...SAMPLE } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: `Failed to send test email: Resend 403: ${JSON.stringify({ message: 'harness: simulated Resend outage' })}` })
     expect(emailOutbox).toEqual([])
   })
@@ -291,7 +291,7 @@ describe('the test send, at its edges', () => {
     ] as const
     for (const [to, error] of cases) {
       const res = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE } })
-      expect(res.status, to).toBe(502)
+      expect(res.status, to).toBe(424)
       expect(await res.json(), to).toEqual({ error })
     }
     expect(emailOutbox).toEqual([])

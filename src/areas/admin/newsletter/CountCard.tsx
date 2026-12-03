@@ -16,6 +16,10 @@
 // right, on one line, so the card grows only for the line of what was added.
 // The whole sentence stays what a screen reader hears, from the one status
 // kept in every state, and what hovering the number shows.
+//
+// Since decision 94 (2), a scheduled letter's card keeps the same one row,
+// with no "Add people", since who a scheduled letter goes to is the time's
+// (rule 21); the line of what the stored choice adds stays under it.
 
 import { Plus, Users } from 'lucide-react'
 import { countWords } from '@/areas/admin/newsletter/countLine'
@@ -32,6 +36,10 @@ export interface CountCardProps {
   count: number | null | 'failed'
   /** With mailSendWiden on: "Add people" and the line of what was added. Left out, the card is as before. */
   add?: CountCardAdd
+  /** On a scheduled letter (decision 94): the one row with no button, as a draft draws it with "Add people". */
+  row?: true
+  /** With row: what the stored choice adds to the list, in the same short line, or null when it adds no one. */
+  rowLine?: string | null
 }
 
 /** "Add people", outlined and never gold, the same on the card and in the phone's email sheet (FootBar.tsx SheetSendRow). */
@@ -93,12 +101,12 @@ export function AddedLine({ line }: { line: string | null }) {
   ) : null
 }
 
-export function CountCard({ count, add }: CountCardProps) {
+export function CountCard({ count, add, row, rowLine = null }: CountCardProps) {
   const words = count === null ? 'Counting the people who will get it' : count === 'failed' ? 'The number of people who will get it could not be read.' : countWords(count)
   // With "Add people" drawn and a number to show, the number alone on one row (decision 87). The status is the same
   // element in every state, only its words and the classes around it change, so a screen reader hears each new count.
-  // With the switch off the card is drawn as before.
-  const short = add !== undefined && typeof count === 'number'
+  // On a scheduled letter the same row, with no button (decision 94). With the switch off the card is drawn as before.
+  const short = (add !== undefined || row === true) && typeof count === 'number'
   return (
     <div className="mt-3.5 rounded-xl border border-border bg-background px-4 pb-4 pt-3.5 shadow-sm" data-slot="count-card">
       <div className={short ? 'flex items-center justify-between gap-2' : 'flex flex-wrap items-start justify-between gap-2'} data-slot={short ? 'count-row' : undefined}>
@@ -110,7 +118,7 @@ export function CountCard({ count, add }: CountCardProps) {
         </p>
         {add && <AddPeopleButton onAdd={add.onAdd} />}
       </div>
-      {add && <AddedLine line={add.line} />}
+      {add ? <AddedLine line={add.line} /> : row && <AddedLine line={rowLine} />}
     </div>
   )
 }
