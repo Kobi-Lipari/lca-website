@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'UNIT' + 'COUNT'}|${'RECORD' + '_CASES'}|${'LINT' + '_FILES'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -143,11 +143,11 @@ describe('REDESIGN_STATUS.md, WS09 step 7: the block and the Status line', () =>
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens by saying what the step builds, behind which switch, and K\'s two choices that bind it', () => {
+  it('opens by saying what the step builds, behind which switch, and the two choices that bind it', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'the second step of checkpoint T', 'its first page step', 'the one club editor every keeper uses', '`clubKeepers` is on, which stays false',
-      'K\'s decision 1 of Friday, November 13, 2026', 'choice 3 (a)', 'the one line about differing words is built too', 'choice 2 (a)', 'this step turns nothing on',
+      'decision 1 of Friday, November 13, 2026', 'choice 3 (a)', 'the one line about differing words is built too', 'choice 2 (a)', 'this step turns nothing on',
     ]) expect(opening, piece).toContain(piece)
   })
 
@@ -359,7 +359,7 @@ describe('REDESIGN_STATUS.md, WS09 step 7: the Checks line', () => {
       if (latestStep !== 7 && ['test/unit/club-editor.test.tsx', 'test/unit/club-editor-off.test.tsx'].includes(file)) continue
       expect(writtenCount(files, file), file).toBe(casesIn(file))
     }
-    for (const [file, n] of CHANGED_UNIT) expect(casesIn(file), file).toBe(n)
+    for (const [file, n] of CHANGED_UNIT) expect(casesIn(file), file).toBe(n + (file === 'test/unit/api-split-modules.test.ts' ? 1 : 0)) // moved by club photos (WS09 step 36): api-split-modules holds one case more
   })
 
   it('gives unit counts that add up: the base\'s, the new files\', and the case the route audit gained', () => {
@@ -422,7 +422,7 @@ describe('REDESIGN_STATUS.md, WS09 step 7: the map and the lists', () => {
     ])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed on `91e0f35`/)
     expect(tagged(followUps).map(head)).toEqual([
-      'The rest of the listing joins the editor (WS09 step 7).', 'The links\' rule in the page (WS09 step 7).', 'Items R3 and R4 stay with K (WS09 step 7).',
+      'The rest of the listing joins the editor (WS09 step 7).', 'The links\' rule in the page (WS09 step 7).', 'Items R3 and R4 stay open (WS09 step 7).',
       'One notice for one press (WS09 step 7).',
     ])
     // This step closes its own follow-up: one press is one save and one notice.

@@ -51,16 +51,22 @@ export interface ChecklistItem {
 
 /**
  * The page's checklist, in its order: the meeting's words, a pinned place,
- * the email for messages, a logo and a colour. The meeting's words are "your
- * words" only to the club's own rep (`own`), and the club's own to anyone else.
+ * the email for messages, a photo, a logo and a colour. The meeting's words
+ * are "your words" only to the club's own rep (`own`), and the club's own to
+ * anyone else. A photo is on the list only while the club's photos are on
+ * (WS09 step 36): `photos` is how many the club has, or null with them off,
+ * when the list is as it was.
  */
 export function pageChecklist({
-  statement, pinned, email, logo, colour, own,
-}: { statement: string; pinned: boolean; email: string; logo: string | null | undefined; colour: string | null | undefined; own: boolean }): ChecklistItem[] {
+  statement, pinned, email, photos = null, logo, colour, own,
+}: {
+  statement: string; pinned: boolean; email: string; photos?: number | null; logo: string | null | undefined; colour: string | null | undefined; own: boolean
+}): ChecklistItem[] {
   return [
     { label: own ? 'How the club meets, in your words' : 'How the club meets, in its own words', done: statement.trim() !== '' },
     { label: 'A place pinned on the map', done: pinned },
     { label: 'Email for messages', done: email.trim() !== '' },
+    ...(photos === null ? [] : [{ label: 'A photo', done: photos > 0 }]),
     { label: 'Logo', done: ownLogo(logo) !== null },
     { label: 'Club color', done: ownColour(colour) !== null },
   ]

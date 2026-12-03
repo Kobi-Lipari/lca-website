@@ -8,7 +8,7 @@
 //   its id, as the other 19 do, and gets no old address;
 // - a club added since the 25 takes its id as its slug only when the id has
 //   the form domain/clubs/slug.ts gives a slug; any other id leaves the slug
-//   empty for K;
+//   empty;
 // - the check sheet prints each club's description and location as they now
 //   stand, so the apostrophe mend, part (g), shows on it, and a sheet made
 //   without part (g) differs from the full one there.
@@ -81,7 +81,7 @@ describe('migration 0067 after checkpoint S\'s review: the slugs', () => {
     for (const [id, [, slug]] of Object.entries(SIX)) expect(full[id], id).toBe(slug)
   }, BUILD_TIME)
 
-  it('gives a club added since its id as its slug only when the id has the form of a slug, and leaves any other id empty for K', () => {
+  it('gives a club added since its id as its slug only when the id has the form of a slug, and leaves any other id empty', () => {
     const LONG = `${'example-'.repeat(6)}chess-club-lx2k9q1`
     expect(LONG.length).toBeGreaterThan(48)
     const added = ['example-chess-club', 'Example Club', 'example-club-', '-example-club', 'example--club', 'example_club', LONG]

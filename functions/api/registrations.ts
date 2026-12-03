@@ -8,6 +8,7 @@
 import { sql } from 'drizzle-orm'
 import type { Env } from '../types'
 import { isResponse, requireAuthedMember } from '../utils/auth'
+import { finishProfileFirst, mustFinishProfile } from '../utils/finishProfile'
 import { createCheckoutSession } from '../utils/stripe'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../utils/response'
 import { sendRegistrationConfirmations } from '../utils/registration/registrationEmails'
@@ -20,6 +21,7 @@ import { payments, registrations } from '../db/schema'
 import { loadSections, sectionWithRules } from '../utils/events/sectionsRepo'
 import { createRegistrationRequestSchema } from '../../domain/contracts/registration'
 import { formatDate } from '../../domain/format'
+import { markCheckoutStarted } from '../utils/payments/checkoutStarted'
 
 /** The player's rating as it is now, read inside the insert, as before. */
 const ratingOf = (memberId: string) => sql`(SELECT uscf_rating FROM members WHERE id = ${memberId})`
@@ -29,6 +31,8 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
+  // An account made ahead with no name yet would put the placeholder on the entry list (decision 103).
+  if (mustFinishProfile(authed.member)) return finishProfileFirst()
 
   // The grade range is the one the player confirmed they're in, "min-max"
   // with K = 0 (e.g. "0-8" for "8th grade or below"). We never ask the
@@ -247,6 +251,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       stripeSessionId: session.id,
     }),
   ])
+  await markCheckoutStarted(context.env.DB, [paymentId])
 
   const registration = await context.env.DB.prepare(
     'SELECT * FROM registrations WHERE id = ?',

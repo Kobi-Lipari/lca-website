@@ -28,4 +28,4 @@ Rules that are never broken:
 Finish the whole slice, then run the gate and fix what it finds:
 `npm run lint`, `npm run build`, `npm run typecheck:functions`, `npm run test:all`, and `npm run scanner:check` when you touched `scanner/` or `functions/utils/scan/`.
 
-Do not commit. Your final report is for the lead, not the owner: list the files you changed and why, the `verify:` items and what you found, the gate results with any failures quoted, what is left undone and why, and the acceptance criteria you believe are met.
+Do not commit. Your final report is for the lead, not anyone else: list the files you changed and why, the `verify:` items and what you found, the gate results with any failures quoted, what is left undone and why, and the acceptance criteria you believe are met.

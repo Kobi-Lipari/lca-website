@@ -59,7 +59,7 @@ export interface TokenSecrets {
 
 /**
  * The secret is not set on this deployment, or is too short to be a key (as on the Preview environment and in the
- * browser tests until K sets it): no token can be made, and the caller sends nothing.
+ * browser tests until it is set): no token can be made, and the caller sends nothing.
  */
 export class TokenKeyMissing extends Error {
   constructor() {
@@ -68,7 +68,7 @@ export class TokenKeyMissing extends Error {
   }
 }
 
-/** The shortest secret taken as a key: 32 characters. K makes the secret from 32 random bytes or more. */
+/** The shortest secret taken as a key: 32 characters. The secret is made from 32 random bytes or more. */
 export const MIN_SECRET_LENGTH = 32
 /** The longest token read: anything longer is refused as forged before any crypto work. */
 export const MAX_TOKEN_LENGTH = 4096

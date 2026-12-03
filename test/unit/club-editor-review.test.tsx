@@ -234,7 +234,7 @@ describe('the club editor after a save that folds the second place away', () => 
 
 describe('Help while the new club pages are off', () => {
   it('says the cost, who is welcome, the two ticks, the links, Save and publish and the previews in the same words with the new club pages off and on, and says none of them wait for those pages', async () => {
-    // Help no longer says which fields wait for the new club pages (K's note); the page's own tests hold what today's page draws.
+    // Help no longer says which fields wait for the new club pages (the note); the page's own tests hold what today's page draws.
     const SAME = [
       'Cost: what a club night costs, such as "Free" or "$5 toward the room". Who is welcome: who the club is for, and what a first-timer should bring or ask for. Tick a box only when it is true of the club.',
       'Paste the whole web address, starting with https://, such as the club\'s Facebook page. Leave a box empty if the club has no such page.',

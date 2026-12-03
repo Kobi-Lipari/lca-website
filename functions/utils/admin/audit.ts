@@ -83,6 +83,10 @@ export type AdminAction =
   | 'board_photo_self_removed'
   // Member data leaving the site.
   | 'members_export'
+  // Admin's "Add past members" (decision 103): one line per run, whose id
+  // comes from the run's id and whose detail holds the run's counts summed by
+  // the server (functions/utils/admin/pastMembers.ts). Never an address.
+  | 'members_import'
   // Governance documents: bylaws, rules, amendments, minutes, treasurer's reports.
   | 'document_add'
   | 'document_edit'
@@ -103,6 +107,17 @@ export type AdminAction =
   | 'newsletter_time_changed'
   | 'newsletter_unscheduled'
   | 'newsletter_held'
+  // The admin's member delete (decision 95): the member's name, role, the
+  // counts of each kind of row and each choice made (an event's new owner
+  // or "deleted", a child's new guardian), never an email address. A
+  // delete's line names the member only in target_label, as the account is
+  // gone; "Turn off their account instead" names the member, who stays.
+  | 'member_delete'
+  | 'member_turn_off'
+  // After either, when the sign-in account could not be removed: the member's
+  // name and id (the sign-in's own id), and which step it followed, so the
+  // sign-in can be found and removed by hand. Never an email address.
+  | 'member_signin_left'
 
 export interface AuditEntry {
   action: AdminAction

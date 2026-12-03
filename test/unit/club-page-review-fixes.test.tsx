@@ -186,7 +186,8 @@ describe('the written page\'s sections carry the drawn page\'s ids', () => {
   it('both sides read the same three ids and the people\'s, and the drawn page keeps one more of its own for News', () => {
     expect(PAGE_SECTION_IDS).toEqual({ about: 'about', when_and_where: 'when-and-where', events: 'events' })
     // Decision 19: the people who run the club have an id on both sides, read from PEOPLE_SECTION_ID.
-    expect(SECTION_IDS).toEqual({ ...PAGE_SECTION_IDS, news: 'news', people: PEOPLE_SECTION_ID, contact: 'contact' })
+    // WS09 step 36: Photos has an id of its own on the drawn page alone; the written page draws no photos.
+    expect(SECTION_IDS).toEqual({ ...PAGE_SECTION_IDS, news: 'news', photos: 'photos', people: PEOPLE_SECTION_ID, contact: 'contact' })
     expect(PEOPLE_SECTION_ID).toBe('people')
     const withPeople = clubPageBody({ ...answer(), people: [{ role: 'Club President', name: 'Player One' }] })
     expect(withPeople).toContain(`<section id="${SECTION_IDS.people}"><h2>People who run the club</h2>`)

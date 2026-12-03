@@ -567,7 +567,7 @@ async function places(clubId: string) {
 /**
  * GET /api/admin/clubs/[id] as the base answers a person admitted by the
  * region alone: no roster, the officers without their email, rosterKeptBack
- * and the visible events only, by K's answer 2 (a) to checkpoint S's review.
+ * and the visible events only, by answer 2 (a) to checkpoint S's review.
  */
 async function baseRegionAloneAnswer(clubId: string): Promise<string> {
   const today = JSON.parse(await todaysClubAnswer(clubId)) as { club: unknown; officers: Array<Record<string, unknown>>; tournaments: Array<{ is_visible: number }> }

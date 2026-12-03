@@ -2,8 +2,9 @@
 //
 // The site scheduled-jobs Worker. Two crons, dispatched below:
 //
-//   0 12 * * *   daily tournament emails
-//   */5 * * * *  the scheduled newsletter, then the campaign sweep
+//   0 12 * * *   daily tournament emails, then the clubs' 14 days
+//   */5 * * * *  the scheduled newsletter, then the campaign sweep, then the
+//                clubs' monthly check on the first Monday of the month
 //
 // The name is historical — it predates the sweep, and see the note in
 // wrangler.toml for why renaming it would be worse than living with it.
@@ -53,6 +54,32 @@
 // its phase with the rows after it, as REDESIGN_STATUS.md records. With the
 // rules off the run is today's, in today's order, marked only after a send
 // that worked.
+//
+// Two club jobs run here too (WS09 steps 15 and 29), each in a phase of its
+// own and each a no-op while CLUB_KEEPERS_ON is unset. The monthly check runs
+// in the five-minute run, after the newsletter's phases: a date and hour test
+// first, so every run but those of a first Monday from 8:00 AM Central ends
+// before any query, and none in a run where a held letter was due, so it never
+// takes from that run's budget. The 14 days run in the daily run: under the
+// rules after the reminders and before the rating lookups, and with the rules
+// off last. Under the rules on a plan with a cap they run only while
+// CLOCK_ROOM outside calls are left after the reminders, and their emails
+// come out of the lookups' share.
+//
+// On the free plan the daily run's queries are not capped once the 14 days
+// have work: their read is one query when nothing is due, and a handful for
+// each suggestion due. Past 50 queries a later claim of the clock or the
+// lookups fails, and both are picked up by the next daily run; never a
+// reminder, which runs first. But a claim the clock took near the limit whose
+// send then fails may stay claimed (its CLOCK_CLAIM_KEPT_LOG line), and that
+// suggestion is then not passed on. The account is on the paid plan, where
+// none of this binds.
+//
+// Both jobs claim before they send, so a second run on the same day sends
+// nothing twice. An admin's "Send overdue suggestions on" takes the clock's
+// same claims, and an admin's "Send this month's check now" while the check
+// is due marks each person it sends to, so the timed runs skip them; a press
+// on any other day is a copy by hand and stops no timed send.
 
 import {
   trySendEmail,
@@ -73,6 +100,10 @@ import { resolveSiteUrl } from '../../../functions/utils/site'
 import { expireLapsedMemberships } from '../../../functions/utils/membership/membershipExpiry'
 import { snapshotMemberRatings } from '../../../functions/utils/membership/ratingSnapshots'
 import { hasPassed } from '../../../functions/utils/time'
+import { runMonthlyCheck } from '../../../functions/utils/clubs/monthlyCheck'
+import { MAX_SENDS as CLOCK_SENDS, runReportClock } from '../../../functions/utils/clubs/reportClock'
+import { isCheckDue } from '../../../domain/clubs/monthlyCheck'
+import { CLUB_KEEPERS_ON } from '../../../functions/utils/clubs/pages'
 
 interface Env {
   DB: D1Database
@@ -81,18 +112,20 @@ interface Env {
   SITE_URL?: string
   /**
    * The key the links in list mail are signed with, the same as the site's, and only while it is being changed the key
-   * before it: secrets K sets on this worker before the newsletter is switched on. Without the key the sweep sends no
+   * before it: secrets set on this worker before the newsletter is switched on. Without the key the sweep sends no
    * list campaign and its history says the key is missing (functions/utils/admin/campaigns.ts).
    */
   MAIL_LINK_SECRET?: string
   MAIL_LINK_SECRET_PREVIOUS?: string
   /**
-   * Amazon SES's sending key, the same as the site's production keys: secrets K sets on this worker before the cutover
+   * Amazon SES's sending key, the same as the site's production keys: secrets set on this worker before the cutover
    * to Amazon SES. Without them a message handed to Amazon SES makes no request and is answered as a missing key, which
    * ends a campaign's run with its rows back untried.
    */
   SES_ACCESS_KEY_ID?: string
   SES_SECRET_ACCESS_KEY?: string
+  /** The key the monthly check's Still accurate links are signed with, the same as the site's. Without it the check sends nothing. */
+  SIGNING_SECRET?: string
 }
 
 async function phase(name: string, fn: () => Promise<void>): Promise<void> {
@@ -131,13 +164,43 @@ async function sweepCampaigns(env: Env): Promise<void> {
  * read first: with nothing due the phase returns at once and writes nothing, not even its run record, so only a run
  * that found a letter due is recorded (agreed with the clubs stream on Sunday, November 15, 2026). Since WS16 part 3,
  * change A, the same for each list the phase serves whose switch is on (laterRunsFor), each under its own job and in a
- * phase of its own, so one list's failure or hold never stops the other's.
+ * phase of its own, so one list's failure or hold never stops the other's. Answers whether a letter was due, so the
+ * monthly check stays out of that run.
  */
-async function scheduledLetter(env: Env, listId: string, name: string): Promise<void> {
-  if (!laterRunsFor(listId) || !(await letterDue(env.DB, listId))) return
+async function scheduledLetter(env: Env, listId: string, name: string): Promise<boolean> {
+  if (!laterRunsFor(listId) || !(await letterDue(env.DB, listId))) return false
   const report = await recordRun(env.DB, laterJobOf(listId), () => sendDueLetter(env, listId))
   // One plain line, naming no person and no address.
   console.log(`${name}: ${report.detail ?? report.outcome}`)
+  return true
+}
+
+/**
+ * The one log line of a due check while this worker has no signing key long enough; it names no key and no value. It
+ * is written once a day: only in the run that falls in the window's first five minutes, 8:00 to 8:04 AM Central.
+ */
+const CHECK_NO_KEY_LOG = 'club monthly check: due, but no signing key long enough is set on this worker; nothing was sent'
+
+/** The one log line of a daily run whose reminders left the 14 days less than their bound; it names no one. */
+const CLOCK_WAITS_LOG = 'club report clock: the reminders left less than its share of outside calls; it runs at the next daily run'
+
+/**
+ * The monthly check's timed send (functions/utils/clubs/monthlyCheck.ts): the date and hour test first, before any
+ * query, then at most TIMED_SENDS people a run, each claimed in club_check_marks before the send.
+ */
+async function monthlyCheck(env: Env, now: Date): Promise<void> {
+  if (!isCheckDue(now)) return
+  const answer = await runMonthlyCheck(env, now, false)
+  // The window's first run: due now, and not five minutes ago.
+  if (answer.stopped === 'key_missing' && !isCheckDue(now.getTime() - 5 * 60 * 1000)) console.warn(CHECK_NO_KEY_LOG)
+  else if (answer.stopped === null) console.log(`club monthly check: ${answer.sent} sent, ${answer.notSent} not sent, ${answer.notReached} left`)
+}
+
+/** The 14 days (functions/utils/clubs/reportClock.ts). Answers the emails it tried, each one outside call. */
+async function reportClock(env: Env, now: Date): Promise<number> {
+  const answer = await runReportClock(env, now)
+  if (answer.stopped === null) console.log(`club report clock: ${answer.passedOn} passed on, ${answer.sent} sent, ${answer.notSent} not sent`)
+  return answer.sent + answer.notSent
 }
 
 /**
@@ -290,6 +353,13 @@ async function sendAsToday(env: Env, due: DueReminder[]): Promise<void> {
 /** Under the rules, the most sends one reminder row of a phase that names one day takes in a run: the first and two more. */
 const LATER_TRIES = 3
 
+/**
+ * The outside calls the 14 days need left before they run under a cap. Their bound is MAX_SENDS emails, but a run's
+ * first suggestion is always sent whole, so its people can pass it: 15 covers a first suggestion of up to 15 people
+ * inside the 45, and the 5 the plan keeps in hand cover one of up to 20.
+ */
+const CLOCK_ROOM = Math.max(CLOCK_SENDS, 15)
+
 /** The wait before such a row's next send after a 'later', times the sends made for it: one second, then two. */
 const LATER_WAIT_MS = 1000
 
@@ -328,6 +398,16 @@ class ReminderBudget {
     if (this.cap.outsideCalls !== null && this.tried >= this.cap.outsideCalls) return false
     this.tried++
     return true
+  }
+
+  /** Whether the 14 days may run: always on a plan with no cap, else only while CLOCK_ROOM outside calls are left. */
+  clockFits(): boolean {
+    return this.cap.outsideCalls === null || this.cap.outsideCalls - this.tried >= CLOCK_ROOM
+  }
+
+  /** Counts the outside calls the 14 days made, so the rating lookups take what is left after them. */
+  spend(calls: number): void {
+    this.tried += calls
   }
 
   /** The rating lookups' limit: what is left of the run's outside calls after its sends, or none on a plan with no cap. */
@@ -397,9 +477,16 @@ async function ratingSnapshots(env: Env, opts: { limit?: number; stampUnanswered
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     if (controller.cron === SWEEP_CRON) {
-      await phase('scheduled newsletter', () => scheduledLetter(env, NEWSLETTER_LIST_ID, 'scheduled newsletter'))
-      await phase('scheduled tournament announcement', () => scheduledLetter(env, TOURNAMENTS_LIST_ID, 'scheduled tournament announcement'))
+      let letterDueNow = false
+      await phase('scheduled newsletter', async () => {
+        if (await scheduledLetter(env, NEWSLETTER_LIST_ID, 'scheduled newsletter')) letterDueNow = true
+      })
+      await phase('scheduled tournament announcement', async () => {
+        if (await scheduledLetter(env, TOURNAMENTS_LIST_ID, 'scheduled tournament announcement')) letterDueNow = true
+      })
       await phase('campaign sweep', () => sweepCampaigns(env))
+      // After the newsletter's phases, and not in a run where a letter was due: the next run, five minutes on, has it.
+      if (!letterDueNow) await phase('club monthly check', () => monthlyCheck(env, new Date()))
       return
     }
 
@@ -461,6 +548,13 @@ export default {
       }
       await remind('week-before reminders', () => dueWeekBefore(env, SITE_URL, today), true)
       await remind('registration-open reminders', () => dueRegistrationOpen(env, SITE_URL), false)
+      // The 14 days' share: after the reminders, out of what the rating lookups would have had.
+      await phase('club report clock', async () => {
+        // The clock reads its switch first; with it unset there is nothing to wait for and no line.
+        if (!CLUB_KEEPERS_ON) return
+        if (!budget.clockFits()) return console.warn(CLOCK_WAITS_LOG)
+        budget.spend(await reportClock(env, today))
+      })
       await phase('rating snapshots', () => {
         const limit = budget.ratingLimit()
         return ratingSnapshots(env, { ...(limit === undefined ? {} : { limit }), stampUnanswered: true })
@@ -493,5 +587,7 @@ export default {
         await sendAsToday(env, await dueAttendee(env, SITE_URL, todayStr, reminderNum))
       })
     }
+
+    await phase('club report clock', () => reportClock(env, today).then(() => undefined))
   },
 }

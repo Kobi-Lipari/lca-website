@@ -67,6 +67,16 @@
 // newsletter's files answers it first; then 400 in words for the
 // newsletter or no kind, since only an announcement starts from an event.
 // It writes nothing.
+//
+// Since WS16 part 3, change F (decision 96 (5)), an announcement may start
+// from a representative's request: `from` is { requestId, version }, read
+// only while MAIL_ASK_ON is set (404 otherwise, before the request is read)
+// and only for ?kind=tournament. The request's own event is checked as any
+// Start's (announcementToStart), and any `event` or `clubId` in the body is
+// ignored. A request not found is 404 in words; one that is no longer
+// asked at the version read, before or during the Start, is 409 in words,
+// nothing written. startIssue copies its subject and cleaned words, stores
+// no started-words hash, and marks it being written in the same batch.
 import type { Env } from '../../../../../types'
 import {
   newsletterIssueStartRequestSchema,
@@ -82,12 +92,22 @@ import { announcementToStart } from '../../../../../utils/mail/eventFacts'
 import { EVENTS_NEWSLETTER_WORDS, eventsToAnnounce } from '../../../../../utils/mail/eventsToAnnounce'
 import { startIssue, startRefusalWords, type StartFrom } from '../../../../../utils/mail/issues'
 import { letterListOf, pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
-import { MAIL_PAGE_ON } from '../../../../../utils/mail/switches'
+import { MAIL_ASK_ON, MAIL_PAGE_ON } from '../../../../../utils/mail/switches'
+import { REQUEST_NOT_WAITING_WORDS } from '../../../../../../domain/mail/announceRequests'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
 
-/** The source the contract read, as startIssue takes it: a starter's id, a past letter, a send or a saved template, and nothing beside it. */
+/** The 404 for a request that is not one of LCA tournament email's. */
+const REQUEST_NOT_FOUND_WORDS = 'That request was not found. Nothing was saved.'
+/** The 400 for a Start from a request with no version read. */
+const REQUEST_VERSION_WORDS = 'Give the version of the request you read. Nothing was saved.'
+
+/**
+ * The source the contract read, as startIssue takes it: a starter's id, a past letter, a send, a saved template or,
+ * since change F, a request at the version read, and nothing beside it.
+ */
 function sourceOf(from: NewsletterIssueStartRequest['from']): StartFrom {
   if (typeof from === 'string') return from
+  if (typeof from.requestId === 'string') return { requestId: from.requestId, version: Number(from.version) }
   if (typeof from.templateId === 'string') return { templateId: from.templateId }
   if (typeof from.issueId === 'string') return { issueId: from.issueId }
   return { campaignId: String(from.campaignId) }
@@ -119,7 +139,22 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const kind = kindOfList(listId)
   if (typeof start.from === 'string' && (kind === null || !STARTER_KINDS[start.from].includes(kind))) return errorResponse(STARTER_OTHER_KIND_WORDS, 400)
 
-  const event = await announcementToStart(context.env.DB, listId, { event: start.event, clubId: start.clubId })
+  // Change F: a Start from a request takes the request's own event, whatever the body names.
+  let asked: { event?: { kind: 'tournament' | 'listing'; id: string }; clubId?: string } = { event: start.event, clubId: start.clubId }
+  if (typeof start.from === 'object' && 'requestId' in start.from) {
+    if (!MAIL_ASK_ON) return pageNotFound()
+    if (typeof start.from.version !== 'number') return errorResponse(REQUEST_VERSION_WORDS, 400)
+    if (kind !== 'tournament') return errorResponse(REQUEST_NOT_FOUND_WORDS, 404)
+    const request = await context.env.DB
+      .prepare(`SELECT event_kind, event_id, status, version FROM announce_requests WHERE id = ?1 AND event_kind = 'tournament'`)
+      .bind(String(start.from.requestId))
+      .first<{ event_kind: 'tournament'; event_id: string; status: string; version: number }>()
+    if (!request) return errorResponse(REQUEST_NOT_FOUND_WORDS, 404)
+    if (request.status !== 'asked' || request.version !== start.from.version) return errorResponse(REQUEST_NOT_WAITING_WORDS, 409)
+    asked = { event: { kind: request.event_kind, id: request.event_id } }
+  }
+
+  const event = await announcementToStart(context.env.DB, listId, asked)
   if ('refused' in event) return errorResponse(event.refused.error, event.refused.status)
 
   const result = await startIssue(context.env.DB, {
@@ -130,6 +165,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     announcement: event.columns,
   })
   if ('notFound' in result) return pageNotFound()
+  if ('requestNotWaiting' in result) return errorResponse(REQUEST_NOT_WAITING_WORDS, 409)
   if ('letterRefused' in result) return errorResponse(result.letterRefused.error, result.letterRefused.status)
   if ('refused' in result) {
     const refused: NewsletterIssueRefused = { error: startRefusalWords(result.refused.reason), ...result.refused }

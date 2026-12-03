@@ -11,11 +11,17 @@
 //   on with one log line that names no club, a real missing table as well;
 //   any other failure of the batch is not taken for a missing table;
 // - a club that owns a mail list still cannot be deleted, as before, which
-//   is a follow-up for the mail work.
+//   is a follow-up for the mail work;
+// - a club's photos (migration 0077, WS09 step 36) go with it, their rows
+//   and their pictures in the bucket, whatever any switch says, and every
+//   other club's stay; a club whose own delete fails keeps both; before
+//   0077 has run the delete goes on with the photos' one log line, naming
+//   no club.
 // Every club, person and address here is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLUB_ROWS_UNCLEARED_LOG, onRequestDelete as clubDelete } from '../../functions/api/admin/clubs/[id]'
+import { CLUB_PHOTO_FILES_LEFT_LOG, CLUB_PHOTOS_UNCLEARED_LOG, CLUB_ROWS_UNCLEARED_LOG, onRequestDelete as clubDelete } from '../../functions/api/admin/clubs/[id]'
+import type { Env } from '../../functions/types'
 import { clubRowCounts, giveClubRows, laggingDb, MISSING_BEFORE_0066 } from './clubTables'
 import { seedAdmin, seedClub, seedMember, seedTournament } from './factories'
 import { invoke, resetHarness } from './harness'
@@ -180,5 +186,86 @@ describe('a club that owns a mail list', () => {
     } finally {
       await env.DB.prepare('DELETE FROM mail_lists WHERE id = ?').bind(`list-${clubId}`).run()
     }
+  })
+})
+
+/** A made up photo of the club, its row and its picture in the bucket, as the upload stores one. */
+async function givePhoto(clubId: string, n: number): Promise<string> {
+  const key = `photos/${clubId}/${crypto.randomUUID()}.jpg`
+  await env.CLUB_LOGOS.put(key, new Uint8Array([0xff, 0xd8, 0xff, 0xe0, n, 0xff, 0xd9]), { httpMetadata: { contentType: 'image/jpeg' } })
+  await env.DB.prepare('INSERT INTO club_photos (club_id, r2_key, caption, sort) VALUES (?, ?, ?, ?)').bind(clubId, key, `Made up photo ${n}`, n).run()
+  return key
+}
+const photoRows = async (clubId: string) => (await env.DB.prepare('SELECT COUNT(*) AS n FROM club_photos WHERE club_id = ?').bind(clubId).first<{ n: number }>())!.n
+const inBucket = async (key: string) => (await env.CLUB_LOGOS.get(key)) !== null
+
+describe('a club\'s photos (WS09 step 36)', () => {
+  it('go with the club, their rows and their pictures, and every other club\'s stay', async () => {
+    const admin = await seedAdmin()
+    const leaving = await fullClub()
+    const staying = await fullClub()
+    const gone = [await givePhoto(leaving.clubId, 1), await givePhoto(leaving.clubId, 2)]
+    const kept = await givePhoto(staying.clubId, 1)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = await remove(admin, leaving.clubId)
+    expect(res.status).toBe(200)
+    expect(await res.response.text()).toBe('{"success":true}')
+    expect(await clubExists(leaving.clubId)).toBe(false)
+    expect(await photoRows(leaving.clubId)).toBe(0)
+    for (const key of gone) expect(await inBucket(key)).toBe(false)
+    expect(await photoRows(staying.clubId)).toBe(1)
+    expect(await inBucket(kept)).toBe(true)
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('take out of the bucket exactly the keys the batch\'s own delete answered, and a bucket that fails leaves the delete standing with one log line', async () => {
+    const admin = await seedAdmin()
+    const { clubId } = await fullClub()
+    const keys = [await givePhoto(clubId, 1), await givePhoto(clubId, 2)]
+    const asked: unknown[] = []
+    const failing = new Proxy(env.CLUB_LOGOS, {
+      get(target, name) {
+        if (name === 'delete') return async (k: unknown) => { asked.push(k); throw new Error('bucket unavailable') }
+        const value = Reflect.get(target, name) as unknown
+        return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value
+      },
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = await invoke(clubDelete, { method: 'DELETE', as: admin, params: { id: clubId }, env: { CLUB_LOGOS: failing } as unknown as Partial<Env> })
+    expect(res.status).toBe(200)
+    expect(await res.response.text()).toBe('{"success":true}')
+    expect(asked).toEqual([expect.arrayContaining(keys)])
+    expect((asked[0] as string[])).toHaveLength(2)
+    expect(warn.mock.calls).toEqual([[CLUB_PHOTO_FILES_LEFT_LOG]])
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(clubId)
+    expect(await clubExists(clubId)).toBe(false)
+    expect(await photoRows(clubId)).toBe(0)
+  })
+
+  it('stay with a club whose own delete fails', async () => {
+    const admin = await seedAdmin()
+    const { clubId } = await fullClub()
+    const key = await givePhoto(clubId, 1)
+    await env.DB.prepare(`INSERT INTO mail_lists (id, kind, name, club_id) VALUES (?, 'club', 'Example Photo Club list', ?)`).bind(`list-${clubId}`, clubId).run()
+    try {
+      await expect(remove(admin, clubId)).rejects.toThrow(/FOREIGN KEY constraint failed/)
+      expect(await photoRows(clubId)).toBe(1)
+      expect(await inBucket(key)).toBe(true)
+    } finally {
+      await env.DB.prepare('DELETE FROM mail_lists WHERE id = ?').bind(`list-${clubId}`).run()
+    }
+  })
+
+  it('before migration 0077 has run, the delete goes on with one log line that names no club', async () => {
+    const admin = await seedAdmin()
+    const clubId = await seedClub({ name: 'Example Lagging Photo Club' })
+    await giveClubRows(clubId, await seedMember({ fullName: 'Player Eleven', email: 'player.eleven@example.org' }), `example-photo-old-${clubId}`)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = await remove(admin, clubId, laggingDb({ name: 'club_photos', kind: 'table' }))
+    expect(res.status).toBe(200)
+    expect(warn.mock.calls).toEqual([[CLUB_PHOTOS_UNCLEARED_LOG]])
+    expect(JSON.stringify(warn.mock.calls)).not.toContain(clubId)
+    expect(await clubExists(clubId)).toBe(false)
+    expect(await clubRowCounts(clubId)).toEqual(NONE)
   })
 })

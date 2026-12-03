@@ -8,7 +8,7 @@
 // and tail while this step is the latest; the block's parts in order and this
 // step's own figures, which must agree with the files they describe; the
 // sentences this step added to the map; the tagged entries of the lists, the
-// choices owed to K among them; and the plain-language rules over what the
+// choices owed among them; and the plain-language rules over what the
 // step wrote and the files it adds. It counts no file of the whole tree,
 // holds no line of another file by its number, and no line here reads how a
 // switch ships.
@@ -37,7 +37,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'CHECKS' + '_LINE'}|[\\u00ab\\u00bb]|<<|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -139,7 +139,7 @@ describe('REDESIGN_STATUS.md, the thirty-fourth step of WS09: the block', () => 
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
     if (latest) {
       expect(statusLine).toContain('WS09 step 34, a place, Near me and the filters, gives the directory its one field, Near me, the two orders and the filters, with only a ZIP code kept in the address, only with `newClubs` and `newLook` on')
-      expect(tail).toContain('checkpoint X\'s review and its fixes, step 32, step 33, step 34, K\'s answers to checkpoint S\'s review')
+      expect(tail).toContain('checkpoint X\'s review and its fixes, step 32, step 33, step 34, the answers to checkpoint S\'s review')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -216,7 +216,7 @@ describe('REDESIGN_STATUS.md, the thirty-fourth step of WS09: the parts against 
     for (const piece of [`"${NOT_FOUND}"`, 'the focus moves to the field', 'A to Z', `${DEVICE_WAIT_MS / 1000} seconds`, '`test/a11y/clubs-directory-place.spec.ts`']) expect(denied, piece).toContain(piece)
     const shown = bullet(block, '- **The map.**')
     for (const piece of ['"All of Louisiana"', `zoom ${PLACE_ZOOM}`, '`data-view`', 'three nearest', 'nothing is asked of the map\'s provider']) expect(shown, piece).toContain(piece)
-    expect(bullet(block, '- **The keepers.**')).toContain('No keeper is named, by K\'s decision 12')
+    expect(bullet(block, '- **The keepers.**')).toContain('No keeper is named, by decision 12')
     expect(bullet(block, '- **Branch.**')).toContain('`redesign/ws09-clubs-y` at `5121e82`, "WS09 step 33: The directory and its map"')
     const merge = bullet(block, '- **What the merge does.**')
     // Since checkpoint Y's review: `domain/**` sends the worker's deploy, with its bundle unchanged (ruling A2).
@@ -225,7 +225,7 @@ describe('REDESIGN_STATUS.md, the thirty-fourth step of WS09: the parts against 
     for (const piece of ['Today\'s `/clubs`, unchanged', '`test/unit/clubs-page-base-markup.test.tsx`', 'run what they ran', 'No switch is added.']) expect(off, piece).toContain(piece)
   })
 
-  it('names each moved pin by its file and what it now holds, the choices owed to K, and the build\'s figures', () => {
+  it('names each moved pin by its file and what it now holds, the choices owed, and the build\'s figures', () => {
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of [...MOVED, 'test/unit/redesign-status-ws09-step33.test.ts', 'test/a11y/clubs-directory-keys.spec.ts']) expect(pins, file).toContain(`\`${file}\``)
     expect(read(MOVED[0])).toContain('reads the address on load and applies it, the filters narrowing the list, and writes it back canonical')

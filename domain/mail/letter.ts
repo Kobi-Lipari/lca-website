@@ -39,6 +39,13 @@
 export const LETTER_MAX_BYTES = 80000
 
 /**
+ * The most UTF-8 bytes a letter sent to be saved may hold before it is cleaned: three times the cap, to bound the work.
+ * Here since change F, so a request's contract (domain/contracts/announceRequests.ts) measures the same bound;
+ * functions/utils/mail/issues.ts gives it under the same name.
+ */
+export const LETTER_INPUT_MAX_BYTES = 3 * LETTER_MAX_BYTES
+
+/**
  * The most characters a letter's subject keeps once trimmed, the newsletter tab's. Kept here, with no import, so the
  * subject an announcement starts with (./letterSubject.ts) is cut to it in the worker too; the contracts read it here.
  */

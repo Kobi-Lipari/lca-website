@@ -2,7 +2,7 @@
 // Migration 0072 (the regions by the five seats) as the Workers runtime meets
 // it, on a D1 database built from every migration:
 // - the 25 real clubs come out in the five regions, by the table of old
-//   region and town (a best guess for K to correct);
+//   region and town (a best guess to correct);
 // - made-up clubs of every old region and every town the table names, a town
 //   it does not name, a club with no region and a club already in one of the
 //   five, with the file's own statements run again on them;

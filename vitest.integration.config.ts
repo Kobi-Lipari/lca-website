@@ -1,6 +1,7 @@
 // vitest.integration.config.ts — integration tests inside the Workers runtime
 // Uses the cloudflareTest() Vite plugin (current pool-workers API for
 // Vitest 4; the old defineWorkersConfig/poolOptions form was removed).
+import { fileURLToPath } from 'node:url'
 import { cloudflareTest } from '@cloudflare/vitest-pool-workers'
 import { defineConfig } from 'vitest/config'
 
@@ -36,6 +37,14 @@ export default defineConfig({
       },
     }),
   ],
+  // '@' and '@domain' as the site's build and the unit tests read them, so a case can drive the site's own client
+  // functions (src/areas/*/api.ts) against the real handlers (WS16 part 3, change E).
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@domain': fileURLToPath(new URL('./domain', import.meta.url)),
+    },
+  },
   test: {
     include: ['test/integration/**/*.test.ts'],
     setupFiles: ['./test/integration/setup.ts'],

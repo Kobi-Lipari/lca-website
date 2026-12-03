@@ -40,7 +40,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which the file holds once, in WS01 step 32's line, and this section never. */
 const PENDING = new RegExp(`checkpoint D's merge is ${'pen' + 'ding'}|merge into \`main\` is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -419,10 +419,10 @@ describe('REDESIGN_STATUS.md, WS16 step 3: the lists', () => {
     }
   })
 
-  it('records D34 and D41 with K\'s date and what each turned down', () => {
+  it('records D34 and D41 with the date and what each turned down', () => {
     const [optOuts, postal] = tagged(decisions)
-    expect(optOuts).toContain('D34, settled by K on Tuesday, November 10, 2026')
-    expect(postal).toContain('D41, settled by K on Tuesday, November 10, 2026')
+    expect(optOuts).toContain('D34, settled on Tuesday, November 10, 2026')
+    expect(postal).toContain('D41, settled on Tuesday, November 10, 2026')
     for (const piece of ['no setting, no empty slot and no reminder', 'one small change']) expect(postal, piece).toContain(piece)
     for (const entry of tagged(decisions)) expect(entry, head(entry)).toContain('Turned down:')
   })
@@ -488,7 +488,7 @@ describe('REDESIGN_STATUS.md, WS16 step 3: plain language', () => {
     }
   })
 
-  it('names steps as "WS16 step N" and checkpoints in full, and K as K or they', () => {
+  it('names steps as "WS16 step N" and checkpoints in full, and no pronoun is used for a person', () => {
     for (const text of written) {
       const bare = proseOf(text).replace(/\b[Cc]heckpoints [J-O](?:, [J-O])* and [J-O]\b|\b[Cc]heckpoint [J-O]\b/g, 'checkpoint')
       expect([...bare.matchAll(/(?<![\w-])[JLMNO](?![\w-])/g)].map((m) => m[0]), text.slice(0, 60)).toEqual([])

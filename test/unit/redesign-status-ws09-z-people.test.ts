@@ -5,7 +5,7 @@
 // four lists while it is the latest: "WS09 checkpoint Z: the people who run a
 // club stay (step 37 reworked)". Like the other record tests of WS09, this
 // file reads only the WS09 section, from its heading to the WS10 heading.
-// Pinned here: the block's place and its parts in order; the owner's two
+// Pinned here: the block's place and its parts in order; the two
 // answers quoted as the decision gives them; the facts of each part against
 // the files; every file it names, with the counts of its new and grown
 // tests; the moved pins against the files that hold them; the sentences of
@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'%' + '[A-Z]'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|<<|>>`)
-/** The words that would make the owner a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -100,6 +100,12 @@ const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${esc
 const MARK = 'moved by the people rework (WS09 checkpoint Z)'
 const markedIn = (file: string) => read(file).split('\n').filter((l) => l.includes(`// ${MARK}`)).length
 
+/**
+ * A new test that gained cases after this block was written, with its count now; the block keeps the count it gave.
+ * `test/integration/club-people.test.ts` gains one with Add past members (decision 103): the keeper's search leaves
+ * out accounts that still carry the placeholder name.
+ */
+const GROWN_SINCE: Record<string, number> = { 'test/integration/club-people.test.ts': 25 }
 /** Each new test with the count of its written cases, which its run gives too. */
 const NEW_TESTS: Record<string, number> = {
   'test/integration/club-people.test.ts': 24,
@@ -161,7 +167,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the block', () => {
     expect(bullet(block, '- **Judgement calls.**').split('\n').filter((l) => /^\s+- /.test(l)).length).toBeGreaterThanOrEqual(8)
   })
 
-  it('quotes the owner\'s two answers as the decision gives them, once each, and says what stays as built', () => {
+  it('quotes the two answers as the decision gives them, once each, and says what stays as built', () => {
     const why = bullet(block, '- **What it builds and why.**')
     expect(why).toContain(WORDS_3)
     expect(why).toContain(WORDS_5)
@@ -235,7 +241,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the parts against the files
     const words = read('domain/clubs/pageWords.ts')
     expect(words).toContain('export const PEOPLE_HEADING = \'People who run the club\'')
     expect(words).toContain('export const PEOPLE_SECTION_ID = \'people\'')
-    expect(read('src/areas/clubs/clubPage.ts')).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'people\', \'contact\'] as const')
+    expect(read('src/areas/clubs/clubPage.ts')).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'photos\', \'people\', \'contact\'] as const') // moved by club photos (WS09 step 36)
     expect(read('functions/utils/clubs/pageHtml.ts')).toContain('...peopleHtml(answer), ...contactHtml()')
     expect(read('src/areas/clubs/components/ClubPage.tsx')).toContain('<ClubPeople id={SECTION_IDS.people} people={people} />')
   })
@@ -288,7 +294,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the files, the pins and the
     }
     for (const [file, count] of Object.entries(NEW_TESTS)) {
       expect(writtenCount(files, file), file).toBe(count)
-      expect(casesIn(file), file).toBe(count)
+      expect(casesIn(file), file).toBe(GROWN_SINCE[file] ?? count)
     }
     expect(writtenCount(files, SELF)).toBe(casesIn(SELF))
     expect(files).toContain('`test/unit/admin-club-page-no-roster.test.tsx` (9 to 13: ')
@@ -297,7 +303,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the files, the pins and the
     expect(casesIn('test/unit/club-page-helpers.test.ts')).toBe(31)
     for (const [file, count] of Object.entries(REWORDED)) {
       expect(files, file).toContain(`\`${file}\` (${count})`)
-      expect(casesIn(file), file).toBe(count)
+      expect(casesIn(file), file).toBe(count + (file === 'test/integration/club-page-route.test.ts' ? 3 : 0)) // moved by club photos (WS09 step 36): club-page-route holds three cases more
     }
     expect((JSON.parse(read('test/unit/fixtures/api-added-since-split.json')) as { exports: Record<string, string> }).exports).toHaveProperty('findClubPeopleCandidates', 'clubs')
     const untouched = files.slice(files.indexOf('Not touched:'))
@@ -319,7 +325,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the files, the pins and the
 
   it('mends the sentences of step 37, checkpoint Z\'s section and step 38 that the rework made false, and keeps the pins that hold the rest', () => {
     const mended = bullet(block, '- **The sentences mended.**')
-    for (const piece of ['As first built', 'Owed before newClubs goes on', 'the switch-on note for `newClubs`', 'the list of choices put to the owner', '"The tile row"', 'The roster\'s removal and the pairing rule stay true as written.']) expect(mended, piece).toContain(piece)
+    for (const piece of ['As first built', 'Owed before newClubs goes on', 'the switch-on note for `newClubs`', 'the list of choices put up for decision', '"The tile row"', 'The roster\'s removal and the pairing rule stay true as written.']) expect(mended, piece).toContain(piece)
     expect(step37.split('\n')[2]).toContain('Decision 19 reworked the officers part afterwards')
     for (const label of ['What the step builds', 'The admin club page', 'The three endpoints', 'The admin club answer', 'The Workspace\'s counts']) {
       expect(bullet(step37, `- **${label}.**`), label).toMatch(/^- \*\*[^*]+\*\* As first built, /)
@@ -332,8 +338,8 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the files, the pins and the
     expect(section).toContain('but for the one case the block ' + `"${BLOCK.slice(4)}"` + ' names')
     expect(bullet(section, '- **The steps.**')).toContain('the roster endpoint answering 410 in words')
     expect(bullet(section, '- **What the merge carries.**')).toContain('the 410 of `functions/api/admin/clubs/[id]/roster.ts`; the admin club answer without its roster')
-    expect(bullet(section, '- **K\'s switch-on note for newClubs.**')).toContain('the Workspace\'s two counts becoming one count of them')
-    const asked = bullet(section, '- **What K is asked.**').split('\n').filter((l) => /^ {2}\d+\. /.test(l))
+    expect(bullet(section, '- **The switch-on note for newClubs.**')).toContain('the Workspace\'s two counts becoming one count of them')
+    const asked = bullet(section, '- **What is asked.**').split('\n').filter((l) => /^ {2}\d+\. /.test(l))
     expect(asked).toHaveLength(7)
     expect(asked[0]).toContain('decision 19, which answers choice 1 (a) for the roster and keeps the officers')
     expect(asked[2]).toContain('choice 3 (b) of decision 19')
@@ -358,9 +364,9 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the Status and PR lines and
     expect(statusLine).toContain('takes the admin club page\'s Roster & officers tab, the roster endpoint, the roster of the admin club answer, the officers of today\'s public club answer')
     expect(statusLine).not.toContain('the roster and officers endpoints, the two lists of the admin club answer')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    expect(tail).toContain('checkpoint Z\'s review and its fixes, step 37 reworked, K\'s answers')
+    expect(tail).toContain('checkpoint Z\'s review and its fixes, step 37 reworked, the answers')
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('tags its decision, deviations, verify item and follow-ups', () => {
@@ -377,7 +383,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the Status and PR lines and
     expect(sub(block, '  - The officers\' endpoints')).toContain('The searching keeper\'s own account is never counted as a twin')
     expect(sub(block, '  - The new club page\'s answer')).toContain('A row whose member is a child\'s profile or a walk-in row is left out of `people`')
     expect(read('functions/utils/clubs/memberView.ts')).toContain('WHERE co.club_id = ? AND m.guardian_id IS NULL AND m.role != \'guest\'')
-    expect(bullet(section, '- **K\'s switch-on note for newClubs.**')).toContain('A keeper can list any member among the people who run a club on its public page, and the person is not told')
+    expect(bullet(section, '- **The switch-on note for newClubs.**')).toContain('A keeper can list any member among the people who run a club on its public page, and the person is not told')
     expect(read('src/areas/clubs/components/ClubPeoplePanel.tsx')).toContain('`${member.full_name} (${member.email})`')
     expect(tagged(deviations).map(head)).toEqual([
       'The brief\'s YourClubPage (WS09 checkpoint Z: people).', 'The page contract is in clubPage.ts (WS09 checkpoint Z: people).', 'Guests and children refused (WS09 checkpoint Z: people).',

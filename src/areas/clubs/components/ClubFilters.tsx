@@ -4,7 +4,7 @@
 // button, which says whether it is open (aria-expanded) and how many filters
 // are on ("Filters · 2 on"), so a visitor knows a filter is on even while a
 // typed name has the caption.
-//   - Region: each of REGIONS (five, by K's decision 14) that has a club,
+//   - Region: each of REGIONS (five, by decision 14) that has a club,
 //     with its count, counted from the clubs given, never typed. One region
 //     at a time; a second press lets it go.
 //   - Under "Only clubs that say so themselves", the two ticks "Plays on

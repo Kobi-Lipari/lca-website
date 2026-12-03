@@ -336,7 +336,7 @@ describe('the eighteen checks of today\'s chrome under newLook', () => {
   ]
   /** What the list quotes that is not a test's title: a follow-up, a name, an attribute's value and three phrases. */
   const NOT_TITLES = [
-    'K looks at today\'s chrome under newLook on a preview (WS02 step 4)', 'Louisiana Chess Association', 'currentColor',
+    'Today\'s chrome under newLook is looked at on a preview (WS02 step 4)', 'Louisiana Chess Association', 'currentColor',
     'drawn as on `/`', 'every image has a width and a height', 'nothing recolours it',
   ]
 

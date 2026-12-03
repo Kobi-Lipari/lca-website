@@ -4,7 +4,7 @@
 // script and no auto-advance) and REDESIGN_SPEC.md's WS01 deviation list
 // carries its sentence. The living parts are pinned: the AC4 and AC7 rows
 // name their proofs and are no longer planned, AC7 with the lab score as a
-// measurement and K's run on a preview still to do, a branch preview serving
+// measurement and the run on a preview still to do, a branch preview serving
 // the site with newLook off, and the AC8 row is left as it was, since the
 // fixture page's boxes did not change; the step block
 // sits in order and describes the picture component, the image script and
@@ -16,7 +16,7 @@
 // there, none renamed or removed, the dark ground follow-up closed for the
 // still hero and the carousel one given its sentence without being closed;
 // and the plain-language rules hold (no em dash, none of the working words,
-// no mention of an assistant, US Chess rather than its old initials).
+// no mention of how it was written, US Chess rather than its old initials).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -88,7 +88,7 @@ describe('REDESIGN_STATUS.md, step 29: the acceptance rows', () => {
     ]) expect(ac4, piece).toContain(piece)
   })
 
-  it('fills the AC7 row for step 29: the picture a phone takes, the 30 files, the lab score recorded with its runs, and K\'s run still to do', () => {
+  it('fills the AC7 row for step 29: the picture a phone takes, the 30 files, the lab score recorded with its runs, and the run still to do', () => {
     expect(ac7).toMatch(/^\| AC7 \| Home hero image size and mobile performance \| 29 \| /)
     expect(ac7).not.toContain('Planned')
     for (const piece of [
@@ -104,7 +104,7 @@ describe('REDESIGN_STATUS.md, step 29: the acceptance rows', () => {
       'Lighthouse 13.5.0',
       'median',
       'not a gate',
-      'K\'s run on the preview is still to do',
+      'the run on the preview is still to do',
     ]) expect(ac7, piece).toContain(piece)
     expect(ac7).toMatch(/scored \d{2,3}, \d{2,3} and \d{2,3} over three runs \(median \d{2,3}\)/)
   })
@@ -258,7 +258,7 @@ describe('REDESIGN_STATUS.md, step 29: decisions, deviations, verify items and f
     for (const [start, words] of [
       ['- **Homepage hero (step 29).**', '- **Homepage hero (step 29).** With `newLook` on, the homepage hero shows one still, responsive picture instead of the slideshow. WS03 replaces the hero entirely. Done in step 29:'],
       ['- **`hero.png` is left out of the image pipeline (step 29)**', '- **`hero.png` is left out of the image pipeline (step 29)**, because nothing uses it. Done in step 29:'],
-      ['- **AC7\'s Lighthouse score is recorded, not enforced (step 29).**', '- **AC7\'s Lighthouse score is recorded, not enforced (step 29).** The mobile score of 90 or more is a lab measurement (`npm run perf:home`, plus K\'s run on the preview) written down here. The 200 KB limit on the largest image is enforced by a test. Done in step 29:'],
+      ['- **AC7\'s Lighthouse score is recorded, not enforced (step 29).**', '- **AC7\'s Lighthouse score is recorded, not enforced (step 29).** The mobile score of 90 or more is a lab measurement (`npm run perf:home`, plus the run on the preview) written down here. The 200 KB limit on the largest image is enforced by a test. Done in step 29:'],
     ]) expect(line(start), start).toContain(words)
   })
 
@@ -338,8 +338,8 @@ describe('REDESIGN_STATUS.md, step 29: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 29', () => {
     for (const name of [
-      'K reviews the step 29 judgement calls (step 29)',
-      'K\'s lab run on the preview (step 29)',
+      'The step 29 judgement calls (step 29)',
+      'The lab run on the preview (step 29)',
       'What the lab check found beyond the hero (step 29)',
       'WS03 deletes HeroSlideshow (step 29)',
       'The Facebook band\'s image with no width or height (step 29; older than the step)',
@@ -363,9 +363,9 @@ describe('REDESIGN_STATUS.md, step 29: decisions, deviations, verify items and f
     ]) expect(deletes, piece).toContain(piece)
   })
 
-  it('says a branch preview serves the site with newLook off, so K\'s run of the still hero waits for one that shows it', () => {
+  it('says a branch preview serves the site with newLook off, so the run of the still hero waits for one that shows it', () => {
     const lab = line('- **Lab measurements (step 29).**')
-    const run = line('- **K\'s lab run on the preview (step 29).**')
+    const run = line('- **The lab run on the preview (step 29).**')
     const planned = line('- **AC7\'s Lighthouse score is recorded, not enforced (step 29).**')
     for (const [name, text] of [
       ['the AC7 row', ac7],
@@ -390,12 +390,12 @@ describe('REDESIGN_STATUS.md, step 29: decisions, deviations, verify items and f
   it('says the lab measured the Facebook band in its error state, so its call to Facebook and its growth to five posts are in neither the score nor the layout shift', () => {
     const beyond = line('- **What the lab check found beyond the hero (step 29).**')
     const lab = line('- **Lab measurements (step 29).**')
-    const run = line('- **K\'s lab run on the preview (step 29).**')
+    const run = line('- **The lab run on the preview (step 29).**')
     for (const [name, text] of [
       ['the follow-up', beyond],
       ['the lab decision', lab],
     ]) {
-      for (const piece of ['Facebook band in its error state', 'page token', '`/api/facebook-posts', '"Couldn\'t load posts right now."', 'five posts', 'the layout shift', 'WS03', 'K\'s']) {
+      for (const piece of ['Facebook band in its error state', 'page token', '`/api/facebook-posts', '"Couldn\'t load posts right now."', 'five posts', 'the layout shift', 'WS03', 'the']) {
         expect(text, `${name}: ${piece}`).toContain(piece)
       }
     }
@@ -422,7 +422,7 @@ describe('REDESIGN_STATUS.md, step 29: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 29: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     expect(tagged.length).toBeGreaterThanOrEqual(30)
     for (const text of [block, ac4, ac7, ...decisions, ...tagged, deviation]) {

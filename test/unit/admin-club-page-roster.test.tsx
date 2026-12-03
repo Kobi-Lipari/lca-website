@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // The admin club page's Roster and officers tab for each kind of person who
-// reaches it (K's answer 2 (a) to checkpoint S's choices). An LCA admin and
+// reaches it (the answer 2 (a) to checkpoint S's choices). An LCA admin and
 // the club's own rep see the tab as before: its count, the officers with
 // their emails and a Remove button each, the form to add one, and the
 // roster with its count, or the words for a club with no members. A person

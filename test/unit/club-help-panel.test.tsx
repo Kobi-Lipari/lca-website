@@ -2,7 +2,7 @@
 //
 // Help on the club page's Contact form and on the Reply through LCA page:
 // one button named Help and one panel on each, as WS09 steps 26 and 27 built
-// them, brought back on K's answer to checkpoint X's choice 5 with the words
+// them, brought back on the answer to checkpoint X's choice 5 with the words
 // of WS09 checkpoint X's review. On each page: one button and no small
 // question mark, in every state the page draws Help; the panel holds every
 // sentence, word for word, in every variant of the words; a press moves the

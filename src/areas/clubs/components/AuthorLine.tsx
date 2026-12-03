@@ -7,7 +7,7 @@
 // covers the club, with Edit leading to the page they keep it from. The
 // page decides that from what the session already holds and draws it only
 // while clubKeepers is on, since those pages exist only then. Who keeps a
-// club is not shown to anyone else (K's decision 12), so with no keeper
+// club is not shown to anyone else (decision 12), so with no keeper
 // there is no band at all and the page draws nothing in its place.
 import { Link } from 'react-router-dom'
 

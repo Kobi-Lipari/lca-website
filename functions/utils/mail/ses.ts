@@ -36,8 +36,8 @@ import type { OutgoingMail, SendResult } from './send'
 import { signAwsRequest } from './sigv4'
 
 /**
- * Amazon's region for the site's mail: us-east-1, the WS16 plan's default for K's question 9 (Q48), which K has not
- * answered otherwise. K's to change; this line and the region in Amazon's console must agree.
+ * Amazon's region for the site's mail: us-east-1, the WS16 plan's default for the question 9 (Q48), which has not been
+ * answered otherwise. To change; this line and the region in Amazon's console must agree.
  */
 export const SES_REGION = 'us-east-1'
 
@@ -144,11 +144,26 @@ const ACCOUNT_NUMBER_WORDS = 'an account number'
 export const ADDRESS_WORDS = 'an address'
 
 /**
+ * What stands for one address in Amazon's words: ADDRESS_WORDS, with the run of opening brackets and apostrophes before
+ * the address and the run of closing brackets, apostrophes and full stops after it given back, so
+ * "(player.two@example.org)." keeps its "(" and its ").". An apostrophe inside the name part, as in o'neil, is taken out
+ * with the address. A domain written in brackets, as in player.two@[192.0.2.1], keeps its own closing bracket inside
+ * what is taken out. A name part in double quotes, as in "a b"@example.org, is still left whole.
+ */
+function keepBrackets(found: string): string {
+  const lead = /^[([{']*/.exec(found)?.[0] ?? ''
+  let tail = /[)\]}.']*$/.exec(found.slice(lead.length))?.[0] ?? ''
+  const address = found.slice(lead.length, found.length - tail.length)
+  if (/@\[[^\]]*$/.test(address) && tail.includes(']')) tail = tail.slice(tail.indexOf(']') + 1)
+  return `${lead}${ADDRESS_WORDS}${tail}`
+}
+
+/**
  * Amazon's own words for a refusal: the body's message or Message, or, for a body that is not JSON at all, its text; on
  * one line, with the secret and the signed header taken out, every Amazon resource name (from 'arn:aws' to the next
  * space, comma, quote or the end), every account number and everything shaped like an email address (anything with an
- * @ between two runs of characters that are not a space, an angle bracket, a quote, a comma, a semicolon or a colon,
- * less a full stop at its end) taken out, and cut to AMAZON_WORDS_MAX characters. The words reach a log line, the
+ * @ between two runs of characters that are not a space, an angle bracket, a double quote, a comma, a semicolon or a
+ * colon, with the brackets, apostrophes and full stops round it given back) taken out, and cut to AMAZON_WORDS_MAX characters. The words reach a log line, the
  * recipient row's error and the newsletter's waiting line, which the media manager and officers who are not LCA admins
  * are shown; an account number, the key's user name or a person's address is nothing a sender needs.
  */
@@ -159,7 +174,7 @@ export function amazonWords(text: string, body: Record<string, unknown> | null, 
   words = words
     .replace(/arn:aws[^\s,"']*/g, AMAZON_RESOURCE_WORDS)
     .replace(/\b[0-9]{12}\b/g, ACCOUNT_NUMBER_WORDS)
-    .replace(/[^\s<>"',;:]+@[^\s<>"',;:]+/g, (found) => `${ADDRESS_WORDS}${/\.*$/.exec(found)?.[0] ?? ''}`)
+    .replace(/[^\s<>",;:]+@[^\s<>",;:]+/g, keepBrackets)
     .replace(/\s+/g, ' ')
     .trim()
   return words.length > AMAZON_WORDS_MAX ? `${words.slice(0, AMAZON_WORDS_MAX).trimEnd()}...` : words

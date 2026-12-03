@@ -90,3 +90,18 @@ export function classifyOnce(result: SendResult): OutcomeKind {
 export function classify(result: SendResult): OutcomeKind {
   return engineRulesOn() ? classifyOnce(result) : classifyToday(result)
 }
+
+/**
+ * True only when the failure is a verdict on this address: the site will not send to it, nothing was sent, and trying
+ * again cannot help. That is the seam's own refusal for an address on the do-not-send list (do_not_send) or one the
+ * site does not send to (not_sendable), which also covers a real address on the site's own domain for list and test
+ * mail. False for everything else: a sent message, a person who turned the email off (opted_out, their choice, not the
+ * address), list mail without its headers, no answer, a missing key, a gate that could not be read, a message held for
+ * Amazon SES, a limit, a configuration fault, and every answer Amazon SES or Resend gives at send time, 4xx and
+ * Amazon's invalid address error included. It reads no switch, so it is the same with the engine's rules on or off. A
+ * caller may not store anything from a true answer, and may not tell anyone the mailbox is bad; a caller that gets
+ * false and 'never' from classify says plainly that the message was not sent.
+ */
+export function addressRefused(result: SendResult): boolean {
+  return !result.ok && (result.refused === 'do_not_send' || result.refused === 'not_sendable')
+}

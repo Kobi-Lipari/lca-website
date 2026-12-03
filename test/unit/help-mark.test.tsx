@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // The one small question mark of Help (src/areas/clubs/components/HelpMark.tsx,
-// K's decision 16): its name and state, a press, Escape, a press elsewhere,
+// decision 16): its name and state, a press, Escape, a press elsewhere,
 // the focus leaving, a mouse resting and leaving, a touch, one bubble open
 // at a time, the focus alone opening nothing, its timers cleared when it
 // leaves the page, and the span it is drawn as inside an observer's shut

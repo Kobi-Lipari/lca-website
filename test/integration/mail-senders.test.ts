@@ -1,6 +1,6 @@
 // test/integration/mail-senders.test.ts
 //
-// Who may send email to members (the owner's decision 79, "2 b."), through
+// Who may send email to members (decision 79, "2 b."), through
 // the real handlers and the two real guards, requireMailer (Group email's
 // five campaign methods) and requireListMailer (the newsletter's methods), on
 // the D1 database every integration test builds from the migrations:
@@ -13,7 +13,7 @@
 // - both constants turned through getters on the mocked domain/mail/senders:
 //   set for most cases, so the rule as it was is held to the byte, each set
 //   and unset apart, and, in the last block, read from the real module, where
-//   both ship unset (the owner's decision 82) and only an LCA admin is asked;
+//   both ship unset (decision 82) and only an LCA admin is asked;
 // - everyone else refused, an LCA Observer or Officer without either seat
 //   among them, with LIST_MAILERS_ONLY, and nothing written or sent.
 // MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_PAGE_SEND_ON and MAIL_SENDER are read

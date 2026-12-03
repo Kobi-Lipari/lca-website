@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// What K's look at the test site asked of the new club page (K's decision
+// What the look at the test site asked of the new club page (decision
 // 12, checkpoint W), as the page draws it. Who keeps a club is not shown:
 // for a visitor, a plain member, another club's rep, an LCA admin who keeps
 // no club and another region's representative there is no band under the

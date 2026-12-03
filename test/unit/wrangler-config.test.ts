@@ -9,6 +9,8 @@
 // - previews bind DB to lca-db-preview, never to lca-db or its id
 // - Pages does not carry vars, d1_databases or r2_buckets into an
 //   environment, so every one of them is repeated under [env.preview]
+// - previews bind CLUB_LOGOS to their own bucket, lca-club-logos-preview,
+//   never to production's lca-club-logos (WS09 step 36)
 // - scripts/db/preview-guard.ts refuses a placeholder id, production's id
 //   and production's name, and every preview npm script runs it first
 import { afterAll, describe, expect, it } from 'vitest'
@@ -89,8 +91,9 @@ describe('wrangler.toml: [env.preview]', () => {
     expect(preview.vars?.VITE_SITE_URL).toBe(config.vars.VITE_SITE_URL)
   })
 
-  it('repeats the CLUB_LOGOS bucket', () => {
-    expect(preview.r2_buckets).toEqual(config.r2_buckets)
+  it('binds CLUB_LOGOS to the preview\'s own bucket, lca-club-logos-preview, never production\'s (WS09 step 36)', () => {
+    expect(preview.r2_buckets).toEqual([{ binding: 'CLUB_LOGOS', bucket_name: 'lca-club-logos-preview' }])
+    for (const bucket of preview.r2_buckets ?? []) expect(bucket.bucket_name).not.toBe('lca-club-logos')
   })
 
   it('repeats every non-inheritable key the top level sets', () => {

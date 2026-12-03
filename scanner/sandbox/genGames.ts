@@ -11,7 +11,7 @@
  *      feature coverage §5.8 asks for
  *
  * Output is written to src/lib/scanner/__fixtures__/games.ts so the corpus
- * is deterministic and checked in. K should swap in real PGNs when he has
+ * is deterministic and checked in. real PGNs should be swapped in once there is
  * network - see STATUS.md.
  */
 import { Chess } from 'chess.js';

@@ -76,7 +76,7 @@ describe('REDESIGN_STATUS.md, step 18', () => {
     for (const text of [row, rule, block]) expect(text).not.toContain('—')
   })
 
-  it('records the follow-ups the split leaves and does not mention an assistant', () => {
+  it('records the follow-ups the split leaves and does not mention how it was written', () => {
     expect(status).toContain('**Importers onto area paths (step 18).**')
     expect(status).toContain('**Section headers in the area modules (step 18).**')
     expect(status).toContain('**Three fetches the route audit cannot see (step 18; predates the step).**')

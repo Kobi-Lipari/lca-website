@@ -1,6 +1,7 @@
 // functions/api/tournaments/[id]/remind.ts
 import type { Env } from '../../../types'
 import { verifySupabaseUser } from '../../../utils/auth'
+import { finishProfileFirst, mustFinishProfile } from '../../../utils/finishProfile'
 import {
   errorResponse,
   handleOptions,
@@ -22,10 +23,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (!tournament) return errorResponse('Tournament not found', 404)
 
   const member = await context.env.DB.prepare(
-    'SELECT email FROM members WHERE id = ?',
-  ).bind(user.id).first<{ email: string }>()
+    'SELECT email, full_name, role, guardian_id FROM members WHERE id = ?',
+  ).bind(user.id).first<{ email: string; full_name: string; role: string; guardian_id: string | null }>()
 
   if (!member) return errorResponse('Member not found', 404)
+  // An account made ahead with no name yet would be greeted by the placeholder in the reminder (decision 103).
+  if (mustFinishProfile(member)) return finishProfileFirst()
 
   const id = `reminder-${user.id}-${tournamentId}`
 

@@ -1,19 +1,19 @@
 # Phase 0 design replan: look scopes, navigation, homepage and search
 
-**For:** K (owner) and the engineer building Phase 0 (WS01 → WS02 → WS03)
-**Status:** draft for K's approval. Nothing here is built yet.
+**For:** the engineer building Phase 0 (WS01 → WS02 → WS03)
+**Status:** draft for the approval. Nothing here is built yet.
 **Date:** October 8, 2026
-**Companion:** `REDESIGN_SPEC.md` v1.1. Section 5 of this document holds the exact text that replaces parts of the brief once K approves. Everything else in the brief stands, including section 0.1 (standing rules) and decisions D1–D10.
+**Companion:** `REDESIGN_SPEC.md` v1.1. Section 5 of this document holds the exact text that replaces parts of the brief once it is approved. Everything else in the brief stands, including section 0.1 (standing rules) and decisions D1–D10.
 
-This document answers five questions K's October 8 notes left open, with a recommended design for each, and turns the answers into brief amendments ready to paste. Where the design review panel disagreed, the choice is made here and the reason is given in one sentence.
+This document answers five questions the October 8 notes left open, with a recommended design for each, and turns the answers into brief amendments ready to paste. Where the design review panel disagreed, the choice is made here and the reason is given in one sentence.
 
 A note on example events: the boards use the Lafayette Open as their sample. The Lafayette Open is a partner event that registers on the organizer's site, so it can never carry event mode, a Register button or a count. Every example below uses an LCA-run event instead: the Paul Morphy Open (Sat–Sun, Jun 12–13, 2027, New Orleans), the Louisiana State Championship (Sat–Mon, Sep 5–7, 2026, Sulphur) or the State Scholastic Championship (Sat, Apr 10, 2027).
 
 ---
 
-## 1. What K decided
+## 1. What was decided
 
-K gave three notes on October 8. Each is restated here as a decision, followed by how each ambiguous phrase was read. Where a reading could go two ways, section 6 asks K to confirm.
+Three notes were given on October 8. Each is restated here as a decision, followed by how each ambiguous phrase was read. Where a reading could go two ways, section 6 asks for confirmation.
 
 ### Note 1: the looks
 
@@ -26,7 +26,7 @@ K gave three notes on October 8. Each is restated here as a decision, followed b
 
 **How the ambiguous phrases were read**
 - "their place for certain things" was read as: Heritage for LCA's permanent record (governance, champions, history, keepsakes), Minimal for everything a person uses or acts on. This gives the engineer a one-sentence rule.
-- K did not mention Bright Scholastic. That was read as "not decided", not "dropped". The scholastic scope stays planned for `/scholastic/*`, with its fonts and rollout moved to WS11 (Phase 3) behind its own flag, so Phase 0 spends nothing on it and nothing is silently removed. Section 6 asks K to confirm.
+- Bright Scholastic was not mentioned. That was read as "not decided", not "dropped". The scholastic scope stays planned for `/scholastic/*`, with its fonts and rollout moved to WS11 (Phase 3) behind its own flag, so Phase 0 spends nothing on it and nothing is silently removed. Section 6 asks for confirmation.
 
 ### Note 2: structure, header, mobile, footer
 
@@ -39,11 +39,11 @@ K gave three notes on October 8. Each is restated here as a decision, followed b
 - Footer: F1 as drawn (the board's four columns, minus links to pages that do not exist), with F3's trust line as the brief already adds.
 
 **How the ambiguous phrases were read**
-- "include them both" (H4 and H5). H5 is taken literally: a strip under the header. H4 is taken as "search is visibly present in the header on every page", not as H4's literal two-row layout. H4 drops the six sections to a second 46px row; with the H5 strip that is about 174px of sticky chrome, roughly a fifth of a laptop screen. The header keeps a field-shaped Search button that opens the search panel, and the full search box goes on the homepage (note 3). Section 6 asks K to confirm this reading.
-- H5's own details. H5 draws a 60px brand-gold band, an "in 19 min" countdown chip and a round-alert bell. The band becomes a light gold tint before and after the event and the live tokens during rounds, because brand gold is never a text ground (rule 0.1.6) and the live state should read as different. The countdown is replaced by the absolute time ("starts 7:00 PM"); WCAG 2.2.2 is met by the Hide button either way, so dropping it is a design choice, and section 6 puts both changes to K. The bell is hidden until WS07's email alerts exist (D8).
+- "include them both" (H4 and H5). H5 is taken literally: a strip under the header. H4 is taken as "search is visibly present in the header on every page", not as H4's literal two-row layout. H4 drops the six sections to a second 46px row; with the H5 strip that is about 174px of sticky chrome, roughly a fifth of a laptop screen. The header keeps a field-shaped Search button that opens the search panel, and the full search box goes on the homepage (note 3). Section 6 asks for confirmation of this reading.
+- H5's own details. H5 draws a 60px brand-gold band, an "in 19 min" countdown chip and a round-alert bell. The band becomes a light gold tint before and after the event and the live tokens during rounds, because brand gold is never a text ground (rule 0.1.6) and the live state should read as different. The countdown is replaced by the absolute time ("starts 7:00 PM"); WCAG 2.2.2 is met by the Hide button either way, so dropping it is a design choice, and section 6 puts both changes up for decision. The bell is hidden until WS07's email alerts exist (D8).
 - "registered in or is a td in or is an admin". Event mode is for involved people: a registered player (including waitlisted), the guardian of a registered child, the event's TDs, and LCA admins. Everyone involved sees it with details that are correct for them. The general public sees no strip. During a live round the public sees a worded "Live" tag on the Tournaments nav item and the homepage's live hero, which is enough to reach pairings in one tap.
 - "can see it had the correct info". Read two ways, both built: each role gets its own line computed from the data volunteers already enter, and TDs and admins get a "Players see:" echo that quotes the exact line players are reading.
-- "pop ups at the top and bottom" with "the 2 bottom tab bar". M4's pill was drawn with no tab bar and M2 with no pill, so the boards never show the shared bottom edge. The pill becomes a bar docked directly above the tab bar, in the same reserved stack, so it never floats over content and never replaces a tab. On phones the bar appears from check-in on day 1, not during event week (desktop shows the strip from 6 days out); the week is a card at the top of My LCA and on Home instead. Section 6 puts the docking and the week asymmetry to K.
+- "pop ups at the top and bottom" with "the 2 bottom tab bar". M4's pill was drawn with no tab bar and M2 with no pill, so the boards never show the shared bottom edge. The pill becomes a bar docked directly above the tab bar, in the same reserved stack, so it never floats over content and never replaces a tab. On phones the bar appears from check-in on day 1, not during event week (desktop shows the strip from 6 days out); the week is a card at the top of My LCA and on Home instead. Section 6 puts the docking and the week asymmetry up for decision.
 - "2 bottom tab bar thing" with "Events" as the first label. M2 says "Events"; desktop says "Tournaments". One word everywhere: "Tournaments".
 
 ### Note 3: homepage
@@ -57,9 +57,9 @@ K gave three notes on October 8. Each is restated here as a decision, followed b
 
 **How the ambiguous phrases were read**
 - "in the next month" sets the registration window at 30 days (the brief said 21), with one override: an early-entry deadline within 14 days also brings the event into the hero, so families who plan ahead see the price step before it passes.
-- "a better place elsewhere on the home page" was read as "below the hero", not "as the hero". The next-event information K loves stays the lead. Search is never the hero, even in the quiet state.
+- "a better place elsewhere on the home page" was read as "below the hero", not "as the hero". The much-loved next-event information stays the lead. Search is never the hero, even in the quiet state.
 - "on phones, A, but same as previously stated" means the same ladder at 390px.
-- What survives from Home-A. Phase 0 builds the hero card, the identity line, the upcoming six, results, news and Facebook, and the membership band. Deferred: "This week at the clubs" (WS09); "Subscribe (.ics)" and "Add to calendar" on the list, and the "Louisiana / Add Gulf South" toggle (WS04; the upcoming six is Louisiana-only in Phase 0, with the brief's "All tournaments" link for the rest). Dropped: the "Start here" row, because the doors band below carries the same three tasks; K can ask for it back.
+- What survives from Home-A. Phase 0 builds the hero card, the identity line, the upcoming six, results, news and Facebook, and the membership band. Deferred: "This week at the clubs" (WS09); "Subscribe (.ics)" and "Add to calendar" on the list, and the "Louisiana / Add Gulf South" toggle (WS04; the upcoming six is Louisiana-only in Phase 0, with the brief's "All tournaments" link for the rest). Dropped: the "Start here" row, because the doors band below carries the same three tasks; it can be asked for back.
 
 ### Standing constraints honoured throughout
 
@@ -110,7 +110,7 @@ The accent level exists so Heritage is visible on the busiest page at zero font 
 
 #### Fonts
 
-Heritage loads its own faces, lazily, inside the scope only. This replaces the brief's "Heritage pages reuse Instrument Serif", which cannot produce the board K approved: Instrument Serif has no true small caps, no text weights, no tabular figures and no ½ glyph.
+Heritage loads its own faces, lazily, inside the scope only. This replaces the brief's "Heritage pages reuse Instrument Serif", which cannot produce the board approved: Instrument Serif has no true small caps, no text weights, no tabular figures and no ½ glyph.
 
 - Libre Caslon Display 400 (latin), for h1 and h2 at 32px and up.
 - Source Serif 4 variable (latin, roman; the italic `@font-face` is declared but fetched only when used), for body, true small-caps labels (`font-variant-caps: all-small-caps`, letter-spacing .08em), lining and tabular figures.
@@ -131,18 +131,18 @@ Heritage loads its own faces, lazily, inside the scope only. This replaces the b
 
 #### Bright Scholastic
 
-Keep it, scoped to `/scholastic/*` only (today a single `/scholastic` route; later the hub and first-tournament guide), never on registration, checkout, shared event pages, pairings or standings. Those show a grade-band chip carrying its words ("K–5"). Colour only ever means a grade band, always next to the band's words, and status tags always use the base status tokens. WS01 ships only the scholastic token block and an axe fixture, so the brief's WS01 acceptance item 1 keeps its scholastic entry. The Baloo 2 and Nunito chunk and the rollout move to WS11 behind `themeScholastic` (default false). Until then `/scholastic` is Minimal. Section 6 asks K to confirm.
+Keep it, scoped to `/scholastic/*` only (today a single `/scholastic` route; later the hub and first-tournament guide), never on registration, checkout, shared event pages, pairings or standings. Those show a grade-band chip carrying its words ("K–5"). Colour only ever means a grade band, always next to the band's words, and status tags always use the base status tokens. WS01 ships only the scholastic token block and an axe fixture, so the brief's WS01 acceptance item 1 keeps its scholastic entry. The Baloo 2 and Nunito chunk and the rollout move to WS11 behind `themeScholastic` (default false). Until then `/scholastic` is Minimal. Section 6 asks for confirmation.
 
 #### Broadcast Night
 
-Exactly as the brief has it: `data-theme="live"` on pairings, standings, My board, hall TV and the event page while a round is live, plus the Night toggle and the homepage hero's live mode. One addition is decided under Q2: the header event strip takes the live colour tokens while a round is live (Geist stays; Barlow never loads outside the live routes). The homepage live hero (Q4, rung 1) does the same: live colour tokens on the hero container, no font import, so the live font chunk never appears in the `/` network log. One change made in WS01: the Broadcast tile's live-dot pulse is infinite and gated only by `prefers-reduced-motion`, which conflicts with WCAG 2.2.2 and K's no-auto-motion rule. The dot is static; the word "Live" carries the meaning. Section 6 records this as decided.
+Exactly as the brief has it: `data-theme="live"` on pairings, standings, My board, hall TV and the event page while a round is live, plus the Night toggle and the homepage hero's live mode. One addition is decided under Q2: the header event strip takes the live colour tokens while a round is live (Geist stays; Barlow never loads outside the live routes). The homepage live hero (Q4, rung 1) does the same: live colour tokens on the hero container, no font import, so the live font chunk never appears in the `/` network log. One change made in WS01: the Broadcast tile's live-dot pulse is infinite and gated only by `prefers-reduced-motion`, which conflicts with WCAG 2.2.2 and the no-auto-motion rule. The dot is static; the word "Live" carries the meaning. Section 6 records this as decided.
 
 #### Why
 
 - "Record versus tool" is a rule an engineer can apply without asking. It keeps every working surface (TD console, club rep workspace, admin queues, every form) in one look, which the Heritage tile itself says is where serif small caps get fussy.
 - Heritage where trust is asked (who runs LCA, its rules, its titles), Minimal where money is asked. Baymard puts card-form distrust at 19% of checkout abandonment, so `/membership` and `/donate` do not change look mid-flow.
 - Loading real heritage fonts only on six low-traffic pages is cheap. Keeping them off `/` protects the LCP ≤ 2.5 s and Lighthouse ≥ 90 budgets.
-- Where judges disagreed on whether Heritage should appear on the homepage at all (Build cost said never; the others said yes), the accent-only level wins because it gives K's "both main ones" a visible place on the busiest page without a byte of font.
+- Where judges disagreed on whether Heritage should appear on the homepage at all (Build cost said never; the others said yes), the accent-only level wins because it gives the "both main ones" a visible place on the busiest page without a byte of font.
 
 #### What it replaces in the brief
 
@@ -162,8 +162,8 @@ WS01 grows by: two Fontsource packages (`@fontsource/libre-caslon-display`, `@fo
 - Heritage restyling buttons to the tile's navy small-caps 2px buttons: rejected, controls must look and mean the same everywhere.
 - A second heritage-dark palette: rejected, undrawn, unverified by axe, and nobody owns its upkeep.
 - A new `/history` route: rejected, it adds IA; the timeline lives inside About and Champions.
-- Heritage on `/membership` tier cards: not taken by default, put to K (section 6).
-- Dropping Bright Scholastic: rejected, K never rejected it; deferring costs nothing.
+- Heritage on `/membership` tier cards: not taken by default, put up for decision (section 6).
+- Dropping Bright Scholastic: rejected, as it was never rejected before; deferring costs nothing.
 
 ---
 
@@ -173,14 +173,14 @@ WS01 grows by: two Fontsource packages (`@fontsource/libre-caslon-display`, `@fo
 
 One navy `#1a2744` row, 68px at rest, sticky. After 80px of scroll it condenses to 56px and the rook mark replaces the logo (D1).
 
-- **Brand:** the official full-colour logo on a 44px cream `#fbfaf6` plate (D1: the logo sits on white or cream and is never recoloured) beside "Louisiana Chess" over "Association". From 1024 to 1279px the two text lines hide and the logo stays. The brand link is always `aria-label="Louisiana Chess Association, home"`, and the image inside it, logo or rook mark, is `aria-hidden`. Section 6 asks K to check the cream plate by eye.
+- **Brand:** the official full-colour logo on a 44px cream `#fbfaf6` plate (D1: the logo sits on white or cream and is never recoloured) beside "Louisiana Chess" over "Association". From 1024 to 1279px the two text lines hide and the logo stays. The brand link is always `aria-label="Louisiana Chess Association, home"`, and the image inside it, logo or rook mark, is `aria-hidden`. Section 6 asks for the cream plate to be checked by eye.
 - **Sections:** Tournaments · Clubs · Scholastic · News · Membership · About ▾, 15px/500, 44px targets, all from `src/lib/nav.ts`. The current section is light gold `#e6cf86` (9.62:1) with a 2px gold underline and `aria-current="page"`. One label per destination, everywhere: `nav.ts` holds one entry per URL with one label, and the header, sheet, tabs, footer, trust line and search Popular list all read it. So "Board & regions" (never "Board"), and "Bylaws & rules" (`/governance/bylaws`) and "Minutes" (`/governance/minutes`) as two links, never a merged "Bylaws & minutes".
 - **About** opens on click with a caret, sets `aria-expanded`, works with Enter, Space, Esc and arrow keys, and closes on an outside click. Rows: About LCA, Board & regions, Bylaws & rules, Minutes, Annual meeting, Champions, Contact. The current row gets the `#f3eedc` tint, its title in navy 600 and a "You are here" label at 13px/600 in `#705718` (5.6:1 on `#f3eedc`); H1's `#866a1e` at 12px is 4.41:1 there and fails AA, so it is not copied. Footer row: "LCA on Facebook ↗" (keeps the header Facebook link, rule 0.1.4). No Facebook icon in the bar itself; the bar is already full at 1024px.
 - **Search trigger** (H4 reconciled), 16px left of the utilities, outside the utility trio:
   - 1024–1279px: a 44px-tall button with a magnifier and the visible word "Search".
   - 1280px and up: a 220px field-styled button reading "Search" with a "⌘K" key hint ("Ctrl K" on Windows and Linux; the hint is `aria-hidden`).
   - Underneath it is an `<a href="/search">`, so it works without JavaScript. Enhanced, it opens the search panel (Q5) anchored under the bar. `aria-keyshortcuts="Meta+K Control+K"`.
-  - The word "Search" is visible at every desktop width because K asked for H4; a bare icon would hide the pick.
+  - The word "Search" is visible at every desktop width because H4 was asked for; a bare icon would hide the pick.
 - **Utilities,** fixed order on every page: **Donate · Log in · Join LCA** (gold fill, navy text). Signed in: **Donate · My LCA ▾**, and Join LCA hides for active members. Within 30 days of expiry, or once lapsed, a gold **Renew** takes the Join slot (`members.membership_expiry` exists today).
 - **My LCA ▾** carries the same to-do count as the phone tab (a navy-on-cream pill from `src/lib/todo.ts`, accessible name "My LCA, 2 things to do"), so a person sees one signal on every device. The menu holds: the to-do items first ("Finish payment · Paul Morphy Open", "Renew membership"), then My LCA (dashboard), the active event line while event mode is on ("Paul Morphy Open · My board"), Family, Membership card (WS12), then Workspace / Admin / Board inbox / My region's clubs by role (from the existing `useAccountLinks()` and `roles.ts`), then Log out.
 - A `--header-h` CSS variable, updated by a `ResizeObserver` over the sticky chrome, feeds `scroll-padding-top`, so a focused control is never hidden under the header (WCAG 2.4.11). It measures every sticky element in the top stack: `AnnouncementBanner` when it is sticky, the header, and the strip in round states. Z-order, top to bottom: the search panel and menus, the header, the strip, `AnnouncementBanner`.
@@ -193,7 +193,7 @@ One navy `#1a2744` row, 68px at rest, sticky. After 80px of scroll it condenses 
 - a registered player (not withdrawn; waitlisted players see their position),
 - the guardian of a registered dependent (`members.guardian_id`),
 - the event's TDs (`tournament_directors`),
-- `lca_admin`, for every LCA event, in every phase. K named admins explicitly; with a handful of events a year this is no noise.
+- `lca_admin`, for every LCA event, in every phase. Admins are named explicitly; with a handful of events a year this is no noise.
 
 Not shown: the public, signed-in members with no part in the event, `lca_observer`, `lca_officer` and `lca_auditor` (they open the event page; section 6 offers a "View only" variant), partner events ever, and checkout pages. On `/tournaments/:id/pairings` the strip drops the Pairings link and keeps My board; on `/tournaments/:id/standings` it drops the Standings link.
 
@@ -209,7 +209,7 @@ Unit tests cover midnight, DST, multi-day events, `end_date` NULL, a last round 
 
 **Look.**
 - Before the event, during check-in, through a Phase 0 event day and after the final: a light gold tint `#fbf7e9` with navy text and a 1px `#866a1e` bottom rule, 52px tall. It scrolls away with the page.
-- While a round is live (pairings posted, in progress, between rounds): `data-theme="live"` tokens (`#0e1526` ground, `#f3f5f9` ink) with a 2px gold top rule to separate it from the navy bar, and a "Live · Round 3" tag in `#ff4757` with dark `#070b14` text. Type stays Geist; Barlow never loads here. In these states only, the strip is sticky with the bar (44px when the bar condenses). This is K's "distinct theme to show that stuff is live", and it reconciles two judging panels: the look panel kept Broadcast off the strip, the header panel put it on; tokens-only, round-states-only honours both the scope rule (no new fonts, no new surfaces) and K's note 1.
+- While a round is live (pairings posted, in progress, between rounds): `data-theme="live"` tokens (`#0e1526` ground, `#f3f5f9` ink) with a 2px gold top rule to separate it from the navy bar, and a "Live · Round 3" tag in `#ff4757` with dark `#070b14` text. Type stays Geist; Barlow never loads here. In these states only, the strip is sticky with the bar (44px when the bar condenses). This is the "distinct theme to show that stuff is live", and it reconciles two judging panels: the look panel kept Broadcast off the strip, the header panel put it on; tokens-only, round-states-only honours both the scope rule (no new fonts, no new surfaces) and the note 1.
 
 **One line, left to right:** status tag in words · event name (a link) · the viewer's sentence · primary button · secondary links · a 44×44 Hide button. Times are absolute ("starts 7:00 PM"). There is no ticking countdown; nothing auto-updates visibly. Round-state lines carry "Updated 6:41 PM" from `round_publications.published_at`.
 
@@ -220,7 +220,7 @@ Unit tests cover midnight, DST, multi-day events, `end_date` NULL, a last round 
 - Guardian: plain sentences for up to two children ("Maya plays White on board 6 · Theo plays Black on board 14"), then "3 of your players are paired" [See boards]. A guardian sees only their own dependents.
 - TD: the next step, never a copy of the player view: "Live · Round 3 · 14 of 30 results in · missing boards 2, 9, 14" [Enter results]. Every TD and admin line ends with "Players see: Round 3 in progress", built by running the same copy builder with the player role. One fix-it line ships in Phase 0 because it reads existing data: "Round times missing: players see 'time to be announced'" → Add round times. Richer fix-its belong to WS08.
 - Admin: the TD line with the same [TD console] button. Under D6 an admin opens the same console a TD does; there is no separate admin console. One label per destination: "TD console" on the strip and bar for TDs and admins alike, "Open TD console" on banners, and "Open check-in" only while the console deep-links to its check-in step.
-- "Something wrong? Tell the TD" opens the existing support form (`/api/support`) prefilled with the event name and the signed-in person's name and email; the ticket is tagged with the tournament id so the TD console (WS08) and the admin queue can route it. No personal email address is ever shown: `tournaments` has no contact column, and TD addresses on `members` stay private. (The `unknown@unknown.com` placeholder belongs to the US Chess-lookup auto-ticket in `UscfSearchInput.tsx`, not to the form, which takes name and email.) If K wants a per-event address later, WS05 can add an optional `contact_email` column.
+- "Something wrong? Tell the TD" opens the existing support form (`/api/support`) prefilled with the event name and the signed-in person's name and email; the ticket is tagged with the tournament id so the TD console (WS08) and the admin queue can route it. No personal email address is ever shown: `tournaments` has no contact column, and TD addresses on `members` stay private. (The `unknown@unknown.com` placeholder belongs to the US Chess-lookup auto-ticket in `UscfSearchInput.tsx`, not to the form, which takes name and email.) If a per-event address is wanted later, WS05 can add an optional `contact_email` column.
 
 **Rules.**
 - Exactly one strip per person. Precedence when one person holds several roles on one event: TD, then admin, then player, then guardian. When a person is involved in two LCA events inside their windows, the strip shows the event whose next moment is sooner (`nextRoundStart`, then `date`); the other appears only as a second line in My LCA ▾ and on the My LCA page. The same rule picks the one event for the phone bar and banner. Other roles are reached through "+1 more" in My LCA.
@@ -230,7 +230,7 @@ Unit tests cover midnight, DST, multi-day events, `end_date` NULL, a last round 
 - On a failed poll the strip keeps its last payload and its "Updated" time, retries with backoff (5 s, 20 s, 60 s), and hides only after three consecutive failures in a round phase. It never shows an error; My LCA carries the retry.
 - **Hide:** the X is labelled "Hide until the next update". It hides the strip for its state key (`event:phase:round`), stored in `localStorage` inside try/catch; if storage throws, the strip shows. A new round always brings it back. While hidden, the event stays as the first line of My LCA ▾. One dismissal model for every role and every surface: the desktop strip, the phone bar and the Menu sheet's "Hide event bar until the next update" item all use this label and write this key; nothing hides on a timer or "until tomorrow". WCAG 2.2.2 requires a way to hide self-updating content, so this control is mandatory.
 
-**Public during a live LCA round.** No strip. The Tournaments nav item gets a text tag "Live" (`#ff4757` fill, `#070b14` text; accessible name "Tournaments, 1 event live now"), `/tournaments` pins the event, and the homepage hero goes live. On the event's own pairings and standings pages, above the Find-your-name field, signed-out visitors see "Playing today, or is your child? Find your name in the pairings below, or log in to see the board." (the link goes to `/login` with `from` set). It ships in WS07 behind `eventStripLive`, only for `tournaments` rows with no `registration_url` while `/api/live/now` names that event; a role-safety test asserts it never renders for a partner event. Find-your-name is the door for guest entrants (WS06), who have no account. The brief's public slim bar is dropped. Section 6 puts this to K.
+**Public during a live LCA round.** No strip. The Tournaments nav item gets a text tag "Live" (`#ff4757` fill, `#070b14` text; accessible name "Tournaments, 1 event live now"), `/tournaments` pins the event, and the homepage hero goes live. On the event's own pairings and standings pages, above the Find-your-name field, signed-out visitors see "Playing today, or is your child? Find your name in the pairings below, or log in to see the board." (the link goes to `/login` with `from` set). It ships in WS07 behind `eventStripLive`, only for `tournaments` rows with no `registration_url` while `/api/live/now` names that event; a role-safety test asserts it never renders for a partner event. Find-your-name is the door for guest entrants (WS06), who have no account. The brief's public slim bar is dropped. Section 6 puts this up for decision.
 
 #### API
 
@@ -245,7 +245,7 @@ Unit tests cover midnight, DST, multi-day events, `end_date` NULL, a last round 
 #### Why
 
 - Visible nav and a fixed utility order follow NN/g and WCAG 3.2.3 and 3.2.6. One row keeps the bar inside the 1024px width budget.
-- Personalised lines from one source, plus the "Players see" echo, deliver K's "everyone involved can see it and can see it had the correct info".
+- Personalised lines from one source, plus the "Players see" echo, deliver the "everyone involved can see it and can see it had the correct info".
 - Keeping the strip from the public avoids banner blindness for the majority, while the Live tag and home hero keep check 9 (pairings one tap from the homepage).
 - Absolute times, no countdown and a hide control keep the strip clear of WCAG 2.2.2.
 
@@ -260,13 +260,13 @@ WS02: rewrite `Navbar.tsx` around `nav.ts`; new `SearchTrigger.tsx`, `AboutMenu.
 #### Alternatives considered
 
 - H4 literally (two rows, sections on a white second row): +46px on every page, about 174px of sticky chrome with the strip; the homepage box answers the visible-search evidence instead.
-- The brief's public slim bar, or a 36px public live line: a third live surface for people who are not involved; K scoped event mode to involved people.
-- Ticking "in 19 min" countdown: not taken by default. The Hide button already satisfies WCAG 2.2.2, so this is a design choice: it repeats the absolute time and adds anxiety. Section 6 puts it to K.
-- `MIN(tournament_games.created_at)` as a pre-WS07 "posted at": a re-pair would show wrong boards, exactly the wrong info K asked to avoid.
+- The brief's public slim bar, or a 36px public live line: a third live surface for people who are not involved; event mode was scoped to involved people.
+- Ticking "in 19 min" countdown: not taken by default. The Hide button already satisfies WCAG 2.2.2, so this is a design choice: it repeats the absolute time and adds anxiety. Section 6 puts it up for decision.
+- `MIN(tournament_games.created_at)` as a pre-WS07 "posted at": a re-pair would show wrong boards, exactly the wrong info that was asked to be avoided.
 - TDs and admins unable to hide the strip: fails WCAG 2.2.2.
 - A Facebook icon in the bar at 1280px: eats width where AC1 is already tight; the About row and footer keep every link.
 - Dropping the condensed header: contradicts D1's rook-mark swap and gives up a cheap 2.4.11 mitigation.
-- Excluding admins from event week: contradicts K's note.
+- Excluding admins from event week: contradicts the note.
 
 ---
 
@@ -308,7 +308,7 @@ A modal `Sheet` on the existing Radix dialog (`src/components/ui/dialog.tsx` exi
 5. The System / Light / Dark switch, a shortcut to the same control in the footer base line (the footer exists at every width, so desktop and tablet users can choose too). The choice is stored in `localStorage` inside try/catch and defaults to System.
 6. While event mode is on: "Hide event bar until the next update". It writes the same `event:phase:round` key as the bar's own Hide button; there is no time-based mute.
 
-Donate is therefore two taps on phones (Menu, then Donate; it is the first of the three buttons after the section list). That breaks "Donate is one click from every page" as the brief writes it in both WS02 AC6 and WS12 AC6; section 5 rewrites both to apply to tablet and desktop, with the phone exception. Section 6 asks K.
+Donate is therefore two taps on phones (Menu, then Donate; it is the first of the three buttons after the section list). That breaks "Donate is one click from every page" as the brief writes it in both WS02 AC6 and WS12 AC6; section 5 rewrites both to apply to tablet and desktop, with the phone exception. Section 6 raises this.
 
 #### The bottom stack (BottomDock)
 
@@ -327,7 +327,7 @@ DOM order on every width: the app bar (or header) first, then a "Skip to content
 - Player: "Round 3 pairings are posted · 6:41 PM" / "You're on board 6 with White against Priya Shah. Round 3 starts at 7:00 PM." [Open my board] [Dismiss]. Opening pairings also dismisses it.
 - Guardian: one sentence per child, plus a first-time link "New to tournament days? What to expect".
 - TD: "Round 3 pairings are posted · 30 boards · 0 of 30 results in" [Enter results]; later "All Round 3 results are in" / "Pair Round 4 when you're ready. It's set for Sun 9:30 AM." [Open TD console].
-- Admin: the TD banner with [Open TD console] and "Check what players see". K named admins among the people who should see the pop-ups, so admins get them; two judges would have given admins the bar only, but with three to six events a year and a Dismiss button the cost is small and K's words are explicit.
+- Admin: the TD banner with [Open TD console] and "Check what players see". Admins were named among the people who should see the pop-ups, so admins get them; two judges would have given admins the bar only, but with three to six events a year and a Dismiss button the cost is small and the words are explicit.
 - Dismiss ("Dismiss: Round 3 pairings") stores the state key. Nothing runs on a timer. The banner is a live region itself, so the dock's status node stays silent when a banner is inserted and speaks only when the banner is held back (the "New" tag case).
 
 Partner events never get the bar or the banner. Both read the same `/api/me/event-mode` hook and `eventModeCopy.ts` as the desktop strip, under the same flags (`eventStrip`, `eventStripLive`). No phone-only event flags.
@@ -373,9 +373,9 @@ WS02: `MobileAppBar.tsx`, `BottomTabs.tsx`, `BottomDock.tsx` (slots, context, `-
 - Partner rows are hidden when the newest `clearinghouse.synced_at` is more than 3 days old or their `start_date` has passed. LCA rows never depend on the sync: a stale feed drops partner rows from a rung, the rung still matches on its LCA rows, and only when nothing is left does the ladder fall through. An admin alert is raised (a line in the existing `workers/daily-emails` run until WS08's queue exists). A cancelled partner event on the front page creates the support email admins cannot answer.
 - Lines whose data is empty (`early_deadline`, `round_schedule`, a partner's city or format) are dropped, never printed as placeholders.
 - Exactly one gold primary action per mode. Every date carries its weekday. Status is in words.
-- The single static photo is `src/assets/LCA_Slide_1.jpg` through the WS01 image pipeline (`<picture>`, AVIF/WebP, ≤ 200 KB at 390px, a 96px strip on phones), alt text "Players at long tables in a tournament hall", unless K supplies one photo and its alt text. It appears only on LCA-run modes. Partner and quiet modes use the a–h / 8–1 grid motif at 0 KB; a partner event should not wear LCA's hall.
+- The single static photo is `src/assets/LCA_Slide_1.jpg` through the WS01 image pipeline (`<picture>`, AVIF/WebP, ≤ 200 KB at 390px, a 96px strip on phones), alt text "Players at long tables in a tournament hall", unless one photo and its alt text are supplied. It appears only on LCA-run modes. Partner and quiet modes use the a–h / 8–1 grid motif at 0 KB; a partner event should not wear LCA's hall.
 - Every non-LCA mode ends with a **Next LCA event** line when one is announced within 180 days: "Next LCA event: State Scholastic Championship · Sat, Apr 10 · Registration opens Fri, Jan 15 ›", with status in words: `isOpen` → "Registration open ›"; `registration_opens_at` set → "Registration opens Fri, Jan 15 ›"; otherwise "Details ›", with no date invented. If none is announced the line is omitted.
-- Personalisation is applied on the client after the cached shared response, so personal data never enters the edge cache. "You're entered · Open" with primary "Your entry" in the register modes, and "You finished 4th" in results, come from `/api/me` registrations; board, colour, opponent and a guardian's children's boards come from the shared `useEventMode()` hook (`/api/me/event-mode`), so the hero and the strip never disagree. This is how the homepage honours K's "everyone involved sees correct info".
+- Personalisation is applied on the client after the cached shared response, so personal data never enters the edge cache. "You're entered · Open" with primary "Your entry" in the register modes, and "You finished 4th" in results, come from `/api/me` registrations; board, colour, opponent and a guardian's children's boards come from the shared `useEventMode()` hook (`/api/me/event-mode`), so the hero and the strip never disagree. This is how the homepage honours the "everyone involved sees correct info".
 - Loading and failure: while `/api/home` loads, the hero reserves a fixed min-height per breakpoint (360px at 390px, 440px at 1280px) with a neutral skeleton, so CLS stays under 0.1. If the fetch fails or times out, the hero renders the CLUBS floor from the static `regions.ts` with no error chrome; the lower blocks keep the current page's honest error states.
 - The clubs' free-text `meeting_schedule` is never parsed into a "Tonight" panel before WS09. A wrong meeting time sends a parent to a locked door.
 
@@ -384,7 +384,7 @@ WS02: `MobileAppBar.tsx`, `BottomTabs.tsx`, `BottomDock.tsx` (slots, context, `-
 1. **LIVE** (WS07, flag `homeLive`). Trigger: an LCA event has a published round (`round_publications`) and is not finished. Content, with the live colour tokens on the hero container only (`data-theme="live"` with the font import skipped, so type stays Geist and the live font chunk never loads on `/`), no photo: "Live · Round 3 of 5" tag, event name, the plain sentence "Players are in round 3 in New Orleans. Pairings show who plays whom on each board.", "Round 3 pairings posted 6:41 PM · starts 7:00 PM", a Find your name field, a round progress row as `<ol aria-label="Rounds">` in words ("Round 1 · Final", "Round 2 · Final", "Round 3 · Live", "Round 4 · Sun 9:30 AM", "Round 5 · Sun 2:00 PM"; at 390px, under a visible "Rounds" heading, the compact items "1 Final · 2 Final · 3 Live · 4 · 5" with the word "Round" visually hidden in each; never a dot without its word, never "R3"), "Updated 6:42 PM" and a **Pause updates** button (WCAG 2.2.2; polls every 20 s, none while hidden). Signed-in involved viewers see "You're on board 6 with White". Primary: Find my board. Secondary: Pairings · Standings · Event page.
 2. **EVENT DAY** (Phase 0, until WS07). Trigger: today falls between an LCA event's `date` and `eventEnd` (`end_date` NULL means a one-day event). Content: "Today · Louisiana State Championship · Sulphur · Round 1 at 10:00 AM" from `round_schedule` (line dropped if empty). Primary: Event details. Secondary: Pairings (the page exists today). This closes the gap where a closed registration would otherwise drop LCA's own event day to a partner or quiet hero.
 3. **REGISTER, LAST CALL.** Trigger: an LCA event that is `isOpen` or `isClosedOnline` starts within 14 days, or its `early_deadline` is within 7 days. Home-A's full card (below), with the primary set by registration state. This outranks RESULTS because unpaid and late entries are what TDs chase by email.
-4. **RESULTS.** Trigger: an LCA event with `eventEnd` within the last 7 days, `status = 'completed'`, and every section has at least one `tournament_games` row with a non-null result in its last scheduled round (the same predicate as the strip's `final` phase, read through `computeStandings`); a completed event with pairings but no results falls through (fixture test "completed, no results"). Once WS10 lands, the rung reads WS10's immutable `event_results` snapshot instead of live standings, so a later correction or re-entry never changes the front page. Content: Heritage accent (thick–thin rule, seal) in Geist: "Final standings · 2026 Louisiana State Championship · Sat–Mon, Sep 5–7 · Sulphur", one winner per section by full name with ½ ("Open: Marcus Landry, 4½ of 5"; "Tied for first: A, B" on ties), up to four sections then "+2 more sections", "State champion" label when `is_state_championship = 1`. Names never link to a player page (D9). Primary: Final standings. Secondary: Crosstable · LCA on Facebook ↗ (the existing brand link, rule 0.1.4; no tournament field holds an album, so a "Photos ↗" link appears only once WS10 links a recap post through `lca_posts.tournament_id`) · Recap (WS10, when linked). Builds in Phase 0 behind `homeResults`, ahead of WS10's archive; section 6 puts this to K.
+4. **RESULTS.** Trigger: an LCA event with `eventEnd` within the last 7 days, `status = 'completed'`, and every section has at least one `tournament_games` row with a non-null result in its last scheduled round (the same predicate as the strip's `final` phase, read through `computeStandings`); a completed event with pairings but no results falls through (fixture test "completed, no results"). Once WS10 lands, the rung reads WS10's immutable `event_results` snapshot instead of live standings, so a later correction or re-entry never changes the front page. Content: Heritage accent (thick–thin rule, seal) in Geist: "Final standings · 2026 Louisiana State Championship · Sat–Mon, Sep 5–7 · Sulphur", one winner per section by full name with ½ ("Open: Marcus Landry, 4½ of 5"; "Tied for first: A, B" on ties), up to four sections then "+2 more sections", "State champion" label when `is_state_championship = 1`. Names never link to a player page (D9). Primary: Final standings. Secondary: Crosstable · LCA on Facebook ↗ (the existing brand link, rule 0.1.4; no tournament field holds an album, so a "Photos ↗" link appears only once WS10 links a recap post through `lca_posts.tournament_id`) · Recap (WS10, when linked). Builds in Phase 0 behind `homeResults`, ahead of WS10's archive; section 6 puts this up for decision.
 5. **REGISTER.** Trigger: an LCA event that is `isOpen` or `isClosedOnline` starts within 30 days, or its `early_deadline` is within 14 days. Home-A's card: relative start and the tags "LCA event" and "Registration open"; weekday dates and city; check-in and round 1 line (when stored); rounds and time control in plain words; sections; "38 of 60 registered · 22 spots left · early entry ends Tue, Jun 1" with a fill bar; "LCA members save $10". Primary by registration state: `isOpen` → "Register · from $30"; `isFull` → "Join the waitlist"; `isClosedOnline` → "Event details" (tag "Online entry closed") until the start; already entered → "You're entered · Open", primary "Your entry". An `isAnnounced` event inside 30 days goes to rung 6 instead, so the reminder action stays with it. Secondary: Event details · Add to calendar.
 6. **ANNOUNCED.** Trigger: an LCA event that is `isAnnounced` (visible, so half-made drafts never show; neither open nor closed online), starting within 60 days. Content: a large `DateBlock`, "Registration opens Fri, Jan 15" (`registration_opens_at` exists since migration 0005; without a date, "Registration not open yet", no date invented). Primary, signed in: "Email me when registration opens" (the existing `RegistrationReminderButton` and `remind.ts`). Primary, signed out: Event details, with a secondary "Add to my calendar" as a client-side `.ics` Blob that collects nothing; WS04's calendar feeds replace it. Never "Log in to get a reminder" as the primary.
 7. **WEEK** (WS09, flag `homeWeek`). Trigger: club schedules exist. Content: "This week in Louisiana chess · Mon, Oct 5 – Sun, Oct 11 · 19 club meetings at 15 clubs", a Tonight panel (first five rows), the weekend's tournaments with LCA and Partner tags. Primary: Find a club tonight. Grid motif.
@@ -407,9 +407,9 @@ Identity and search band → this-week strip (WS09, flagged) → upcoming six (L
 #### Why
 
 - The usual homepage is rungs 8 and 9, so they are built to be useful (real dated events, a club that meets this week, the next LCA championship) rather than thin.
-- 30 days is K's "next month"; the last-call tier and early-deadline override cover the "should I hurry?" moment (Luma's count line) without pinning one event up for six weeks.
+- 30 days is the asked-for "next month"; the last-call tier and early-deadline override cover the "should I hurry?" moment (Luma's count line) without pinning one event up for six weeks.
 - Results outrank an ordinary registration because results are fresh for about a week and the data already exists; last call outranks results because a deadline is actionable.
-- Where judges split on the quiet state (two said a search hero, one said never), the search panel's own judges were unanimous that search must not become the hero, and K picked A over B; so the quiet hero keeps next-event information and search keeps one fixed band.
+- Where judges split on the quiet state (two said a search hero, one said never), the search panel's own judges were unanimous that search must not become the hero, and A was picked over B; so the quiet hero keeps next-event information and search keeps one fixed band.
 
 #### What it replaces in the brief
 
@@ -423,7 +423,7 @@ WS03: `functions/utils/homeHero.ts`, `functions/utils/events.ts` (the LCA + clea
 
 - A 45-day featured window: pins one event for six weeks; the Next LCA line covers later events.
 - A single partner event up to 60 days out as the hero card: off-site primary action, reads as endorsement, not "what's on".
-- Search as the quiet-mode hero (Home-B): turns the usual homepage into the option K did not pick.
+- Search as the quiet-mode hero (Home-B): turns the usual homepage into the option that was not picked.
 - A "Start here" band under the identity line: duplicates the doors band and the header search, changes the brief's phone order.
 - Hiding the doors band in the quiet mode: breaks the brief's lower order.
 - A new `registration_opens_at` migration: the column already exists.
@@ -445,7 +445,7 @@ Both places, one component (`SearchCombobox`) in three containers, one endpoint.
 
 1. **Tournaments:** upcoming LCA events (status in words, count), then partner listings: Louisiana first, then the rest of the Gulf South with the state shown ("Houston, TX"). Partner rows carry "Partner event · Registers on the organizer's site" with ↗ and a new-tab note; never Register, never a count. Finished LCA events are not here; they are group 5, so no event appears twice.
 2. **Clubs:** name, city (Picayune shows "MS"; never a hard-coded ", LA"), region and the free-text meeting line until WS09. Region names and aliases ("NOLA", "Northshore", "Acadiana") match and link to `/clubs?region=`.
-3. **Pages:** about 40 static entries from `nav.ts` plus a plain-language synonym table written in parents' words (kids, youth, school, first tournament → Your child's first tournament; rating, USCF, ID → US Chess ID help; bylaws, minutes, board, donate, join, renew, scanner, scoresheet). Pages are matched on the client, so they appear instantly with no request. K reviews the synonym list once. The UI always says "US Chess".
+3. **Pages:** about 40 static entries from `nav.ts` plus a plain-language synonym table written in parents' words (kids, youth, school, first tournament → Your child's first tournament; rating, USCF, ID → US Chess ID help; bylaws, minutes, board, donate, join, renew, scanner, scoresheet). Pages are matched on the client, so they appear instantly with no request. The synonym list is reviewed once. The UI always says "US Chess".
 4. **News:** published `lca_posts` titles from the last 24 months, dated with weekday.
 5. **Results:** finished LCA events matched by event name, year or city ("Morphy 2026" → "2026 Paul Morphy Open · Final standings · Sat–Sun, Jun 12–13"), linking to that event's standings. Built from `tournaments` and the end date, never from person names, so it works before WS10.
 6. **Champions:** `state_champions` rows matched on **title and year only**, and displayed as title and year only: "2026 Louisiana State Champion · Open › `/champions#2026`". The response carries no name field, and the champion column is never matched. The table holds State Scholastic K–12 titles, so name matching would make children's names searchable site-wide; the name lookup already exists on `/champions` itself.
@@ -473,7 +473,7 @@ Keep the brief's **`GET /api/search?q=`** (public, 2–64 characters; normalisat
 
 #### Why
 
-- The evidence for a visible search box (NN/g, cited on H4) supports a real box where browsing starts, which is the homepage; H4's own trade-off note doubts a full box in every header for a 40-page site. So the header carries a compact, consistent trigger and the homepage carries the box. Both of K's readings hold.
+- The evidence for a visible search box (NN/g, cited on H4) supports a real box where browsing starts, which is the homepage; H4's own trade-off note doubts a full box in every header for a 40-page site. So the header carries a compact, consistent trigger and the homepage carries the box. Both of the readings hold.
 - One component means one keyboard model, one result format and one test suite.
 - Keeping the brief's endpoint avoids a recorded deviation and a second ranking engine; two judges kept it, one preferred a client index, and the difference at this size is small.
 
@@ -483,7 +483,7 @@ WS02 search bullet ("/", "Home-B search moved into the header"), WS02 API group 
 
 #### Build impact
 
-WS02: `src/components/search/SearchCombobox.tsx` (hand-rolled ARIA combobox on the existing Radix dialog; `cmdk` is not installed, and it is adopted only if it passes axe plus VoiceOver and TalkBack in all three containers), `SearchPanel.tsx`, `SearchResults.tsx`, `src/pages/SearchPage.tsx` with the `/search` route, `src/lib/searchPages.ts` (pages, synonyms, aliases), `functions/api/search.ts` extended with regions and champions, an `api.ts` wrapper so the route-audit test stays green. WS03 mounts the inline box in `IdentitySearchBand`. Flags: `siteSearch` (WS02) and `homeSearch` (WS03), so K can try the home placement on its own.
+WS02: `src/components/search/SearchCombobox.tsx` (hand-rolled ARIA combobox on the existing Radix dialog; `cmdk` is not installed, and it is adopted only if it passes axe plus VoiceOver and TalkBack in all three containers), `SearchPanel.tsx`, `SearchResults.tsx`, `src/pages/SearchPage.tsx` with the `/search` route, `src/lib/searchPages.ts` (pages, synonyms, aliases), `functions/api/search.ts` extended with regions and champions, an `api.ts` wrapper so the route-audit test stays green. WS03 mounts the inline box in `IdentitySearchBand`. Flags: `siteSearch` (WS02) and `homeSearch` (WS03), so the home placement can be tried on its own.
 
 #### Alternatives considered
 
@@ -560,7 +560,7 @@ Replacement text for `REDESIGN_SPEC.md`, written as the brief writes it, ready t
 | Scope | Look | How it's applied |
 |---|---|---|
 | Event-day surfaces | **Broadcast Night** (`Looks-7-*`) | Scoped dark theme via `data-theme="live"` on pairings, standings, My board, hall TV and the event page while a round is live, plus a "Night" toggle, the homepage hero's live mode (colour tokens only, no live fonts on `/`), and the header event strip's colour tokens while a round is live (Geist stays; Barlow loads only on the live routes). Never the site default. The live tag's dot is static; the word "Live" carries the meaning. |
-| Scholastic pages | **Bright Scholastic** (`Looks-6-*`) | Scoped via `data-theme="scholastic"` on `/scholastic/*` only, never on registration, checkout, shared event pages, pairings or standings (those show a grade-band chip with its words, "K–5"). Navy carries all text and buttons. Colour only ever means a grade-band section, always beside the band's words; status tags use the base status tokens. WS01 ships the token block and an axe fixture; the Baloo 2 and Nunito chunk and the rollout ship in WS11 behind `themeScholastic`, after K previews it. |
+| Scholastic pages | **Bright Scholastic** (`Looks-6-*`) | Scoped via `data-theme="scholastic"` on `/scholastic/*` only, never on registration, checkout, shared event pages, pairings or standings (those show a grade-band chip with its words, "K–5"). Navy carries all text and buttons. Colour only ever means a grade-band section, always beside the band's words; status tags use the base status tokens. WS01 ships the token block and an axe fixture; the Baloo 2 and Nunito chunk and the rollout ship in WS11 behind `themeScholastic`, after it is previewed. |
 | Heritage pages | **Heritage Club** (`Looks-1-*`) as a scope | **Rule: Minimal is for doing, Heritage is for the lasting record, Broadcast is for what is live now.** Full scope (`data-theme="heritage"` on `<main>`, heritage fonts load) on `/about` (with the history timeline), `/governance/board`, `/governance/bylaws` and `/governance/minutes` (the editors and forms inside them reset to base through `ThemeScope scope="base"`, the one permitted nesting), `/meeting` and `/champions`; later on the membership card, certificates and the final-report cover; and as a component scope for the `HonorBoard` above final standings of events with `is_state_championship = 1` and status completed. Accent only (base scope, Geist, no heritage fonts) on the homepage identity band, Champions band and Results-mode winners block, using `ThickThinRule` and `Seal`. Heritage changes headings, body type, rules, seal, grounds and gold-ink only; it never restyles `Button`, `Input`, chips, nav, `StatusBadge`, the focus ring, control radius, or date and score formats. The header and footer are always base. Everything else, including `/membership`, `/donate`, every form, the print kit and all email, stays Minimal. |
 
 ### 5.2 Section 1.2, the pick for each section: replace the Header, Mobile nav, Footer and Home rows
@@ -780,7 +780,7 @@ No field in `HomeResponse` is personal. Mode selection is `selectHeroMode(now, d
 
 **Frontend (replace)**
 - Rewrite: `src/pages/HomePage.tsx`.
-- New: `src/components/home/HomeHero.tsx` (one subcomponent per mode, each with a skeleton at the reserved height), `HeroEventCard.tsx` (lca, partner, compact), `NextLcaCard.tsx`, `EventAction.tsx`, `IdentitySearchBand.tsx`, `ThisWeekStrip.tsx`, `UpcomingList.tsx` (`excludeIds`), `DoorsBand.tsx`, `RecapCard.tsx`, `ChampionsBand.tsx`, `MembershipBand.tsx`, `src/lib/addToCalendar.ts`, `functions/utils/homeHero.ts`, `functions/utils/events.ts` (with `isOpen`, `isFull`, `isClosedOnline`, `isAnnounced` and `eventEnd`), `functions/api/home.ts`. The hero photo is `src/assets/LCA_Slide_1.jpg` through the WS01 pipeline, alt "Players at long tables in a tournament hall", unless K supplies another.
+- New: `src/components/home/HomeHero.tsx` (one subcomponent per mode, each with a skeleton at the reserved height), `HeroEventCard.tsx` (lca, partner, compact), `NextLcaCard.tsx`, `EventAction.tsx`, `IdentitySearchBand.tsx`, `ThisWeekStrip.tsx`, `UpcomingList.tsx` (`excludeIds`), `DoorsBand.tsx`, `RecapCard.tsx`, `ChampionsBand.tsx`, `MembershipBand.tsx`, `src/lib/addToCalendar.ts`, `functions/utils/homeHero.ts`, `functions/utils/events.ts` (with `isOpen`, `isFull`, `isClosedOnline`, `isAnnounced` and `eventEnd`), `functions/api/home.ts`. The hero photo is `src/assets/LCA_Slide_1.jpg` through the WS01 pipeline, alt "Players at long tables in a tournament hall", unless another is supplied.
 - Reuse: `FacebookFeed variant="compact"`, `StatusBadge`, `DateBlock`, `ThickThinRule`, `Seal`, `RegistrationReminderButton`, `SearchCombobox`.
 - Removed: `HeroSlideshow` and the three equal columns.
 
@@ -829,7 +829,7 @@ No field in `HomeResponse` is personal. Mode selection is `selectHeroMode(now, d
 
 - WS01: Heritage loads Libre Caslon Display and Source Serif 4 instead of reusing Instrument Serif. Baloo 2 and Nunito move to WS11.
 - WS02: the public event bar becomes a personal strip; `EventBar.tsx` becomes `EventStrip.tsx`; the "/" shortcut is dropped; the mobile layout is M2 under 768px; WS02 AC6 and WS12 AC6 get a phone exception (Donate is two taps on phones); the footer column list changes (section 5.5).
-- WS03: three hero modes become ten; the window moves from 21 to 30 days with a 14-day last-call tier; results and champions ship before WS10 (section 6 asks K); `functions/utils/events.ts` moves from WS04 to WS03.
+- WS03: three hero modes become ten; the window moves from 21 to 30 days with a 14-day last-call tier; results and champions ship before WS10 (section 6 raises this); `functions/utils/events.ts` moves from WS04 to WS03.
 - WS12: AC6 reworded (section 5.9).
 
 ### 5.9 WS12: amended acceptance criterion
@@ -838,31 +838,31 @@ No field in `HomeResponse` is personal. Mode selection is `selectHeroMode(now, d
 
 ---
 
-## 6. Questions for K
+## 6. Open questions
 
-Only questions that change what gets built. Each has a recommended default in bold. Two are marked optional: the document can decide them if K would rather not.
+Only questions that change what gets built. Each has a recommended default in bold. Two are marked optional: the document can decide them if that is preferred.
 
 1. The header search becomes a field-shaped "Search" button that opens a panel, with the full box on the homepage, rather than H4's literal two-row header; **default: the button, since H4's second row plus the strip would take about a fifth of a laptop screen.**
 2. During a live LCA round the public sees only a worded "Live" tag on Tournaments and the homepage's live hero, not the brief's public bar; **default: no public bar.**
 3. The homepage live hero stays public (it is on the brief's board) while the header strip and phone pop-ups stay for involved people only; **default: public hero, with the personal "You're on board 6" line added only for signed-in involved people.**
 4. (Optional) Do `lca_observer`, `lca_officer` and `lca_auditor` (the president, treasurer and other view-only roles) get the admin strip marked "View only"; **default: no, only `lca_admin` and the event's TDs, and the others open the event page.**
-5. Do admins get the phone banner at each new round as well as the docked bar; **default: yes, because K named admins among the people who should see the pop-ups, and Dismiss is one tap.**
-6. Heritage loads its own fonts (about 110 KB on six pages) instead of reusing Instrument Serif; **default: yes, since Instrument Serif cannot produce the small caps, text weights or ½ on the board K approved.**
+5. Do admins get the phone banner at each new round as well as the docked bar; **default: yes, because admins were named among the people who should see the pop-ups, and Dismiss is one tap.**
+6. Heritage loads its own fonts (about 110 KB on six pages) instead of reusing Instrument Serif; **default: yes, since Instrument Serif cannot produce the small caps, text weights or ½ on the board approved.**
 7. Should `/membership`'s tier cards be Heritage, as the tile's "best for membership" suggests; **default: no, the chooser and Stripe checkout stay Minimal and only the member's card (and a card preview on `/membership`) is Heritage.**
-8. Keep Bright Scholastic planned for `/scholastic/*`, built in WS11 and flagged off until K previews it; **default: keep it.**
+8. Keep Bright Scholastic planned for `/scholastic/*`, built in WS11 and flagged off until it is previewed; **default: keep it.**
 9. The official logo sits on a small cream plate inside the navy header (D1 forbids recolouring and asks for white or cream); **default: cream plate, to be judged by eye on the preview.**
 10. On phones, Donate is the first of the three buttons after the section list in the Menu sheet (two taps) rather than a link in the app bar; on tablets and desktop it stays one click; **default: accept two taps on phones and change WS02 AC6 and WS12 AC6 accordingly.**
 11. The registration-open hero window is 30 days, with a last-call tier at 14 days and early-deadline overrides (14 and 7 days), instead of the brief's 21 days; **default: yes.**
 12. (Optional) State champions are searchable by title and year only, never by name, and search shows the title and year without the name; **default: title and year only, since the name lookup already exists on `/champions`.**
-13. The event strip takes the live colour tokens (not the live fonts) while a round is live; **default: yes, as K's "distinct theme to show stuff is live" on the one surface every page shares.**
+13. The event strip takes the live colour tokens (not the live fonts) while a round is live; **default: yes, as the "distinct theme to show stuff is live" on the one surface every page shares.**
 14. The Results hero and the Champions band ship in Phase 0 from today's standings and `state_champions`, ahead of WS10's archive (the Results hero switches to WS10's snapshot when it lands); **default: yes, behind `homeResults` and `homeChampions`.**
 15. H5's brand-gold band becomes a light gold tint before and after the event and the live tokens during rounds, so brand gold is never a text ground and the live state reads as different; **default: yes.**
 16. H5's "in 19 min" countdown is dropped in favour of the absolute time; it could be kept as a once-a-minute update behind the same Hide button; **default: drop.**
 17. M4's floating pill becomes a full-width bar docked directly above the tab bar, so it never covers content or the Register bar; **default: docked.**
 18. On phones the event bar appears from check-in on day 1, not during event week (desktop shows the strip from 6 days out); the week is a card at the top of My LCA and on Home instead; **default: yes.**
 
-**Decided here (no action needed from K)**
-- The Broadcast tile's pulsing live dot is static, with the word "Live" carrying the meaning: K's no-auto-motion rule and WCAG 2.2.2 settle it.
+**Decided here (no action needed)**
+- The Broadcast tile's pulsing live dot is static, with the word "Live" carrying the meaning: the no-auto-motion rule and WCAG 2.2.2 settle it.
 - The first phone tab reads "Tournaments", not M2's "Events": WCAG 3.2.4 and the single `nav.ts` settle it.
 - Children's full names appear in the results hero and the Champions band: D3 already allows names in results.
 - The role-gated "Your tools" search group (Workspace, Admin tickets, Admin members as page links) is included: it breaks no rule and costs a few lines.
@@ -871,7 +871,7 @@ Only questions that change what gets built. Each has a recommended default in bo
 
 ## 7. Boards worth drawing next
 
-Combined screens that do not exist on the canvas and would help K sign off. One line each.
+Combined screens that do not exist on the canvas and would help the sign-off. One line each.
 
 1. **Header × strip states at 1280px:** the H1 bar with the Search button and, under it, the strip in event week (gold tint), check-in (gold tint, "Not checked in yet"), round live (live tokens, sticky), between rounds and final; one row per role (player, guardian, TD with "Players see:", admin).
 2. **Header at 1024px:** the full bar with "Search" as icon plus word, the About menu open with the "LCA on Facebook ↗" footer row, and the signed-in state (Donate · My LCA ▾ with the menu open, Renew in the Join slot).
@@ -894,7 +894,7 @@ Combined screens that do not exist on the canvas and would help K sign off. One 
 
 ## 8. Second-round decisions (October 8)
 
-K reviewed the decided boards on canvas pages 1 to 3 and approved them with the notes below: "We are good to get rocking and rolling on those first three." The brief is now `REDESIGN_SPEC.md` version 1.2: section 5 of this document is applied, with the readings below on top of it. Where this section and sections 1 to 7 disagree, this section wins.
+The decided boards on canvas pages 1 to 3 were reviewed and approved with the notes below: "We are good to get rocking and rolling on those first three." The brief is now `REDESIGN_SPEC.md` version 1.2: section 5 of this document is applied, with the readings below on top of it. Where this section and sections 1 to 7 disagree, this section wins.
 
 ### Header (page 2)
 
@@ -915,7 +915,7 @@ K reviewed the decided boards on canvas pages 1 to 3 and approved them with the 
 **How it was read**
 - **The clubs section is kept for later.** Home-C's this-week strip and the Week rung stay planned in WS09 behind `homeWeek`. When the strip ships it sits directly under the identity and search band.
 - **New block order, desktop and phones:** hero (the ladder) → identity and search band (stays directly under the hero) → News (three dated items plus the compact Facebook rail) → doors band ("Where do you want to start?") → upcoming six → results and champions → membership band. This replaces "Page order below the hero (the brief's order, kept)" in Q4, and WS03 AC5's phone order changes to match.
-- **The ladder stands.** K likes the hero modes and the fallbacks as drawn, so the ten rungs, their windows and their content stay as in section 4, apart from rungs 9 and 10 below.
+- **The ladder stands.** The hero modes and the fallbacks are liked as drawn, so the ten rungs, their windows and their content stay as in section 4, apart from rungs 9 and 10 below.
 - **Quiet (rung 9) carries the doors.** The hero band itself carries the three doors on the usual navy hero ground with the a–h / 8–1 grid motif, headed "Find your next game in Louisiana", with the Next LCA event line beneath and the region select. The primary stays Find a club near you; the doors' links are plain links. The three soonest Louisiana events leave the quiet hero, since the upcoming six further down already lists them, and `QuietHero` now carries the regions instead of events. The doors band lower on the page is omitted in this mode, so the doors never appear twice.
 - **Clubs (rung 10) does the same,** with the seven region chips in place of the select and Find a club as the primary, including when `/api/home` fails. Every other rung keeps the doors band in its lower position. WS03 gains AC15: the doors render exactly once in every rung.
 - **Phones** follow the same order and the same quiet and clubs heroes ("same kind of notes for the mobile").

@@ -320,7 +320,7 @@ describe('Help\'s sentences on the page\'s address, the same with the new club p
   )
 
   it('says the page\'s web address stays when the club is renamed, and who may change it, in the same words with the new club pages off and on', () => {
-    // Help no longer speaks of today's page against the new club pages (K's note), so both states draw one sentence for each entry.
+    // Help no longer speaks of today's page against the new club pages (the note), so both states draw one sentence for each entry.
     for (const pagesOn of [false, true]) {
       render(marks(pagesOn))
       const off = `${sentence('Name and address')}\n${sentence('Club name, region and page address')}`

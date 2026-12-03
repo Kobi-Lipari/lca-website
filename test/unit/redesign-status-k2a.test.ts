@@ -1,6 +1,6 @@
 // test/unit/redesign-status-k2a.test.ts
 //
-// REDESIGN_STATUS.md tells K which read-only queries to run on production
+// REDESIGN_STATUS.md tells which read-only queries to run on production
 // before and after the checkpoint A merge. This test runs those exact
 // queries, taken from the file, on a database built from the migrations:
 //
@@ -35,8 +35,8 @@ function queriesAfter(marker: string): string[] {
     .filter(Boolean)
 }
 
-const BEFORE_MARKER = 'What K runs on production, read-only, before the checkpoint A merge'
-const AFTER_MARKER = 'What K runs on production after the merge, and again before checkpoint B merges'
+const BEFORE_MARKER = 'What is run on production, read-only, before the checkpoint A merge'
+const AFTER_MARKER = 'What is run on production after the merge, and again before checkpoint B merges'
 
 function legacyDb(): DatabaseSync {
   const db = openMigratedDb({ files: BEFORE })
@@ -120,7 +120,7 @@ describe('REDESIGN_STATUS.md records the slice', () => {
     expect(row).toContain('sections-triggers.test.ts')
   })
 
-  it('says migrate-db.yml applies 0052 and 0053 to production on merge, and that nothing migrates the preview database for K', () => {
+  it('says migrate-db.yml applies 0052 and 0053 to production on merge, and that nothing migrates the preview database', () => {
     expect(STATUS).toMatch(/migrate-db\.yml` applies 0052 and 0053 to production/)
     expect(STATUS).toMatch(/db:migrate:preview/)
   })

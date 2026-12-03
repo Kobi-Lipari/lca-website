@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Sending the newsletter later on its own page (ws16-sending-next.md, Part 1; K's decisions 51, 56, 88 and 91), with
+// Sending the newsletter later on its own page (ws16-sending-next.md, Part 1; decisions 51, 56, 88 and 91), with
 // mailLater on: "Schedule it" in the Send's question, the page once a letter holds a time, the three choices of its
 // button, the last 10 minutes, a letter held or not sent yet, the chooser, the phone's sheet, the media manager's view
 // of typed addresses, Help's part on it and the activity log's words. The whole App is drawn with the server answered
@@ -34,6 +34,7 @@ import {
   shortWhen,
   suggestedTime,
 } from '@/areas/admin/newsletter/laterWords'
+import { CountCard } from '@/areas/admin/newsletter/CountCard'
 
 const flags = vi.hoisted(() => ({ mailLists: true, mailPage: true, mailPageSend: true, mailSendWiden: true, mailLater: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -593,6 +594,51 @@ describe('the chooser while a letter holds a time (answer 3)', () => {
     fireEvent.click(within(chooser).getByRole('button', { name: 'Back to the scheduled letter' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Pick a template to start from' })).toBeNull())
   }, 30_000)
+})
+
+describe('the count card on a scheduled letter (decision 94)', () => {
+  const card = () => document.querySelector('[data-slot="count-card"]') as HTMLElement | null
+
+  it('keeps the one row on a scheduled letter: the number alone, the whole sentence for a screen reader, and no "Add people"', async () => {
+    windowAt(1440)
+    on('GET', ISSUE_URL, { status: 200, body: letter(scheduledLater(sendAtIn(3 * 24 * 60))) })
+    await thePage()
+    await waitFor(() => expect(card()?.querySelector('[data-slot="count-row"]')).toBeTruthy())
+    const number = card()!.querySelector('[data-slot="count-number"]')!
+    expect(number.textContent).toBe('155')
+    expect(number.getAttribute('title')).toBe('155 people will get it')
+    expect(card()!.querySelector('.sr-only')?.textContent).toBe('155 people will get it')
+    expect(within(card()!).getByRole('status').textContent).toContain('155 people will get it')
+    expect(within(card()!).queryByRole('button', { name: 'Add people' })).toBeNull()
+    expect(card()!.querySelector('[data-slot="count-added"]')).toBeNull()
+  }, 30_000)
+
+  it('shows the line of what the stored choice adds under the row, by count alone', async () => {
+    windowAt(1440)
+    on('GET', ISSUE_URL, { status: 200, body: letter(scheduledLater(sendAtIn(3 * 24 * 60), { choice: { alsoEnded: false, extraEmails: null, extraCount: 2 } })) })
+    on('POST', SEND_URL, { status: 200, body: { willGet: 157 } })
+    await thePage(MANAGER)
+    await waitFor(() => expect(card()?.querySelector('[data-slot="count-added"]')?.textContent).toBe('155 on the list, plus 2 typed addresses'))
+    expect(card()!.querySelector('[data-slot="count-row"]')).toBeTruthy()
+    expect(within(card()!).queryByRole('button', { name: 'Add people' })).toBeNull()
+  }, 30_000)
+
+  it('leaves a draft as it was: the one row with "Add people"', async () => {
+    windowAt(1440)
+    await thePage()
+    await waitFor(() => expect(card()?.querySelector('[data-slot="count-row"]')).toBeTruthy())
+    expect(within(card()!).getByRole('button', { name: 'Add people' })).toBeTruthy()
+  }, 30_000)
+
+  it('draws the card with neither the row nor "Add people" as before: the whole sentence, with no row', () => {
+    render(<CountCard count={155} />)
+    expect(card()!.textContent).toBe('155 people will get it')
+    expect(card()!.querySelector('[data-slot="count-row"]')).toBeNull()
+    cleanup()
+    render(<CountCard count={null} row />)
+    expect(card()!.textContent).toBe('Counting the people who will get it')
+    expect(card()!.querySelector('[data-slot="count-row"]')).toBeNull()
+  })
 })
 
 describe('the media manager and typed addresses (decision 91)', () => {

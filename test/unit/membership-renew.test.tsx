@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 //
 // The membership page's join and renewal choice, src/pages/MembershipPage.tsx.
-// K asked on Wednesday, November 4, 2026 for the choice to start on the tier
+// The request came on Wednesday, November 4, 2026 for the choice to start on the tier
 // the member held last, so a family renews as a family, and for a member
 // renewing as Scholastic or Senior to be asked to confirm that the tier
 // still fits them, since a child may have turned 18. That replaces the start
-// on Adult K asked for on Tuesday, November 3, 2026. This file holds:
+// on Adult asked for on Tuesday, November 3, 2026. This file holds:
 //
 // - signed out, the page is today's: four tier cards, each with Join Now to
 //   sign-up, Most Popular on Adult, and no choice to make; its first Button
@@ -36,7 +36,7 @@
 // - the box to tick for Scholastic and Senior, and for no other tier: its
 //   exact words, Scholastic's asking both that the member is under 18,
 //   below the Adult card's 18 and up, and a student in kindergarten
-//   through grade 12, as K asked; the button disabled with "Tick the box
+//   through grade 12, as asked; the button disabled with "Tick the box
 //   above to continue." under it until the box is ticked, nothing asked
 //   for while it is unticked (by the button, or by a press that reaches
 //   the checkout past it), the tier asked for once after the tick, the
@@ -282,7 +282,7 @@ describe('the membership page for a visitor who is not signed in', () => {
     // Read from the page as it stood before the choice was added; only K-12 is spelled with a hyphen now.
     expect(cards.map((li) => li.textContent)).toEqual([
       `Most PopularLCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin Now`,
-      `LCA Scholastic MembershipFor K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin Now`,
+      `LCA Scholastic MembershipPut up for decision-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin Now`,
       `LCA Family MembershipCovers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.$${P.family}per yearJoin Now`,
       `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin Now`,
     ])
@@ -306,7 +306,7 @@ describe('the membership page for a visitor who is not signed in', () => {
 
   it('writes K-12 with a plain hyphen and US Chess in full, with no dash anywhere on the page', () => {
     renderPage({ user: false, who: null })
-    expect(screen.getByText(/^For K-12 students\./)).toBeTruthy()
+    expect(screen.getByText(/^Put up for decision-12 students\./)).toBeTruthy()
     expect(screen.getByText(/connected with US Chess ID,/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(DASHES)
     expect(document.body.textContent).not.toMatch(/\bUSCF\b/)
@@ -805,7 +805,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     }
   })
 
-  it('asks a Scholastic member both things K asked for: under 18, below the Adult card\'s 18 and up, and a student in kindergarten through grade 12', () => {
+  it('asks a Scholastic member both things asked for: under 18, below the Adult card\'s 18 and up, and a student in kindergarten through grade 12', () => {
     renderPage({ user: true, who: member('expired', '2026-10-24', 'scholastic') })
     const words = box().labels![0].textContent!
     expect(words).toBe(BOX.scholastic)

@@ -1,14 +1,30 @@
-// functions/api/me/children/[id].ts: edit or remove one of your children.
+// functions/api/me/children/[id].ts: read, edit or remove one of your children.
+//
+// GET (decision 104) is the one read a child's page makes: the child's
+// details and the child's own entries, for the parent alone. It answers 404
+// while FAMILY_VIEW_ON is unset, before it reads anything, signed in or not.
+// With it set, one rule, `id = ? AND guardian_id = <caller>`, gives the one
+// 404 to every other case: another parent's child, an unknown id, an adult
+// member's id, the caller's own id, a child caller and a guest. Nothing here
+// learns who is being viewed from a header, a cookie or stored state: the
+// address names the child, and the caller is the signed-in member. Every
+// answer of the GET carries Cache-Control: no-store. Its contract is
+// childPageResponseSchema in domain/contracts/me.ts.
 import type { Env } from '../../../types'
+import type { ChildPageEntry, ChildPageResponse } from '../../../../domain/contracts/me'
 import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { listChildren } from '../../../utils/family'
 import { validateFullName } from '../../../utils/admin/members'
 import { isValidUscfId, refreshUscfSoon } from '../../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
+import { FAMILY_VIEW_ON } from '../../../utils/familyView'
 
 /** The one log line for the club references of migration 0066 a child profile's delete could not clear; it names no one. */
 export const CHILD_CLUB_REFERENCES_UNCLEARED_LOG = 'child profile delete: the club tables of migration 0066 could not be read; the delete goes on without them'
+
+/** The one log line for the club photos of migration 0077 a child profile's delete could not clear; it names no one. */
+export const CHILD_PHOTOS_UNCLEARED_LOG = 'child profile delete: the club photos of migration 0077 could not be read; the delete goes on without them'
 
 interface EditChildBody {
   fullName?: string
@@ -22,6 +38,60 @@ async function ownChild(db: D1Database, childId: string, guardianId: string) {
     .prepare('SELECT id, full_name, uscf_id FROM members WHERE id = ? AND guardian_id = ?')
     .bind(childId, guardianId)
     .first<{ id: string; full_name: string; uscf_id: string | null }>()
+}
+
+/** The answer as it is, with no-store set on it. */
+function noStore(response: Response): Response {
+  response.headers.set('Cache-Control', 'no-store')
+  return response
+}
+
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  // Read here, at each call: off is 404 for everyone, with no read at all.
+  if (!FAMILY_VIEW_ON) return noStore(errorResponse('Not found', 404))
+
+  const authed = await requireAuthedMember(context.request, context.env)
+  if (isResponse(authed)) return noStore(authed)
+
+  const childId = context.params.id as string
+  const child = await context.env.DB.prepare(
+    `SELECT id, full_name, uscf_id, uscf_rating, uscf_expiration,
+            membership_status, membership_expiry, membership_type
+       FROM members
+      WHERE id = ? AND guardian_id = ?`,
+  )
+    .bind(childId, authed.member.id)
+    .first<ChildPageResponse['child']>()
+  if (!child) return noStore(errorResponse('Not found', 404))
+
+  // Named columns only: no email, no guardian, nobody else's entry.
+  const { results } = await context.env.DB.prepare(
+    `SELECT r.id, r.tournament_id, r.section, r.payment_status, r.withdrawn_at, r.waitlisted_at, r.registered_at,
+            t.name AS tournament_name, t.date AS tournament_date, t.end_date AS tournament_end_date,
+            t.location AS tournament_location,
+            t.status AS tournament_status
+       FROM registrations r
+       JOIN tournaments t ON t.id = r.tournament_id
+      WHERE r.member_id = ?
+      ORDER BY t.date DESC, r.registered_at DESC`,
+  )
+    .bind(child.id)
+    .all<ChildPageEntry>()
+
+  const answer: ChildPageResponse = {
+    child: {
+      id: child.id,
+      full_name: child.full_name,
+      uscf_id: child.uscf_id,
+      uscf_rating: child.uscf_rating,
+      uscf_expiration: child.uscf_expiration,
+      membership_status: child.membership_status,
+      membership_expiry: child.membership_expiry,
+      membership_type: child.membership_type,
+    },
+    registrations: results ?? [],
+  }
+  return jsonResponse(answer, 200, { 'Cache-Control': 'no-store' })
 }
 
 export const onRequestPatch: PagesFunction<Env> = async (context) => {
@@ -94,7 +164,26 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   // or a club's rep who chose it from the club's roster, so those rows go
   // too; the new search for the people who run a club offers no child
   // profile. Before 0066 has run the profile is deleted with its club
-  // officer rows alone, with one log line.
+  // officer rows alone, with one log line. An activity log line about the
+  // child (an LCA admin renamed the profile, say) keeps its words in
+  // target_label and loses the link, as the admin's member delete does, in
+  // either batch.
+  //
+  // Migration 0077's one reference to a member, club_photos.added_by (WS09
+  // step 36), is cleared the same way, as the admin's member delete clears
+  // it: a child's profile adds no photo today, but a role can change later,
+  // so a photo it added would stay on its club's page and lose the name. A
+  // read that changes nothing asks first whether the table is there; before
+  // 0077 has run it is not, the clear is left out of both batches and the
+  // delete goes on with one log line of its own.
+  let photosClear: D1PreparedStatement[] = []
+  try {
+    await context.env.DB.prepare('SELECT added_by FROM club_photos LIMIT 0').all()
+    photosClear = [context.env.DB.prepare('UPDATE club_photos SET added_by = NULL WHERE added_by = ?').bind(childId)]
+  } catch (err) {
+    if (!isMissingTableOrColumn(err)) throw err
+    console.warn(CHILD_PHOTOS_UNCLEARED_LOG)
+  }
   try {
     await context.env.DB.batch([
       context.env.DB.prepare('UPDATE clubs SET told_by = NULL WHERE told_by = ?').bind(childId),
@@ -103,6 +192,8 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
       context.env.DB.prepare('UPDATE club_rep_requests SET decided_by = NULL WHERE decided_by = ?').bind(childId),
       context.env.DB.prepare('DELETE FROM club_rep_requests WHERE member_id = ?').bind(childId),
       context.env.DB.prepare('DELETE FROM club_officers WHERE member_id = ?').bind(childId),
+      ...photosClear,
+      context.env.DB.prepare('UPDATE admin_audit_log SET target_member_id = NULL WHERE target_member_id = ? AND EXISTS (SELECT 1 FROM members WHERE id = ? AND guardian_id = ?)').bind(childId, childId, authed.member.id),
       context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
     ])
   } catch (err) {
@@ -110,6 +201,8 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     console.warn(CHILD_CLUB_REFERENCES_UNCLEARED_LOG)
     await context.env.DB.batch([
       context.env.DB.prepare('DELETE FROM club_officers WHERE member_id = ?').bind(childId),
+      ...photosClear,
+      context.env.DB.prepare('UPDATE admin_audit_log SET target_member_id = NULL WHERE target_member_id = ? AND EXISTS (SELECT 1 FROM members WHERE id = ? AND guardian_id = ?)').bind(childId, childId, authed.member.id),
       context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
     ])
   }

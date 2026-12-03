@@ -291,7 +291,7 @@ describe('(e) what is kept with the send', () => {
     const audit = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'group_email_sent'`).first<{ detail: string }>()
     expect(JSON.parse(audit!.detail)).toEqual({
       campaign_id: made.campaignId, recipients: 5, list: NEWSLETTER_LIST_ID, reach: { list: 2, ended: 2, typedIn: 1 },
-      // K's decision 91: who added the typed addresses, here the LCA admin who typed them.
+      // decision 91: who added the typed addresses, here the LCA admin who typed them.
       extrasBy: sender,
     })
     expect(audit!.detail).not.toContain('@')

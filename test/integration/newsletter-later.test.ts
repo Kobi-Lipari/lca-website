@@ -23,7 +23,7 @@
 // - (f) closed for changes 10 minutes before (rule 8).
 // - (g) the mark (rules 2, 3, 4 and 24): two marks, a Send racing a mark, a
 //   mark before its time.
-// - (h) who gets it (rules 21 and 22, and K's decision 91: the media
+// - (h) who gets it (rules 21 and 22, and decision 91: the media
 //   manager moves, sends and stops a letter holding typed addresses, which
 //   still only an LCA admin or the president adds), and "Send now".
 // - (i) the read's two facts for the Send's warnings (rule 16).

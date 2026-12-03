@@ -16,7 +16,7 @@
 // record's claims: the new files, and the figures it states in more than one
 // place, which must agree. It reads no switch, no line of the footer's
 // columns or of the dock's places, which later steps are named to change,
-// and never the build's own date, so K turning a switch on, a column gaining
+// and never the build's own date, so turning a switch on, a column gaining
 // a link, the event bar in the dock or the record of checkpoint F's merge
 // fails nothing here.
 import { existsSync, readFileSync } from 'node:fs'
@@ -370,14 +370,14 @@ describe('REDESIGN_STATUS.md, WS02 step 8: the Checkpoint F section', () => {
   it('has a bullet for each of its three steps and each part a checkpoint\'s section gives', () => {
     for (const name of [
       '- **WS02 step 6:**', '- **WS02 step 7:**', '- **WS02 step 8:**', '- **What the merge does to production.**', '- **Before merging.**', '- **Rollback.**',
-      '- **For K, on a preview, with the chrome on.**', '- **Checks at the end of the checkpoint.**',
+      '- **On a preview, with the chrome on.**', '- **Checks at the end of the checkpoint.**',
     ]) expect(checkpoint.split('\n').filter((l) => l.startsWith(name)), name).toHaveLength(1)
     const production = bullet(checkpoint, '- **What the merge does to production.**')
     for (const piece of ['No migration.', '`0058_state_champion_2026.sql`', 'No server change.', '`deploy-worker.yml`', '`migrate-db.yml`', 'Pages rebuilds the site.', '`8d7df98`']) {
       expect(production, piece).toContain(piece)
     }
     expect(bullet(checkpoint, '- **Rollback.**')).toContain('`git revert -m 1 <merge sha>`')
-    expect(bullet(checkpoint, '- **For K, on a preview, with the chrome on.**')).toContain('"K looks at today\'s chrome under newLook on a preview (WS02 step 4)."')
+    expect(bullet(checkpoint, '- **On a preview, with the chrome on.**')).toContain('"Today\'s chrome under newLook is looked at on a preview (WS02 step 4)."')
   })
 
   it('names every switch, all 42, each off, read from its words', () => {
@@ -391,7 +391,7 @@ describe('REDESIGN_STATUS.md, WS02 step 8: the Checkpoint F section', () => {
   it('says what reaches a visitor with every switch off and with newLook as well, with the baseline unchanged', () => {
     const production = bullet(checkpoint, '- **What the merge does to production.**')
     expect(production).toContain('What reaches a visitor with every switch off: nothing a visitor sees or hears.')
-    expect(production).toContain('What reaches a visitor with `newLook` on as well, the switch K turns on first: nothing of checkpoint F')
+    expect(production).toContain('What reaches a visitor with `newLook` on as well, the switch turned on first: nothing of checkpoint F')
     expect(production).toContain('ce04ac06f0b3906739738413ef7aa3a21b0e8b0b9e3fe1c09dbca15f9f4dcbef')
   })
 })
@@ -488,7 +488,7 @@ describe('REDESIGN_STATUS.md, WS02 step 8: the lists', () => {
       'Search\'s page rows land on the footer\'s addresses (WS02 step 8).',
       'The event bar in the dock before the footer (WS02 step 8).',
       'The footer in the sweep (WS02 step 8).',
-      'K looks at the new footer on a preview (WS02 step 8).',
+      'The new footer is looked at on a preview (WS02 step 8).',
     ])
     for (const [name, file] of CARRIED) {
       const entry = own.find((l) => head(l) === name) ?? ''

@@ -1,5 +1,5 @@
 // test/integration/club-roster-kept-back-keepers.test.ts
-// K's answer 2 (a) to checkpoint S's choices still holds with CLUB_KEEPERS_ON
+// the answer 2 (a) to checkpoint S's choices still holds with CLUB_KEEPERS_ON
 // set (functions/utils/clubs/pages.ts), for a person admitted to a club by a
 // regional seat alone (admittedByRegionAlone in
 // functions/utils/clubs/memberView.ts): GET /api/admin/clubs/[id] answers

@@ -28,7 +28,9 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { MarkedLine, ScheduleFields } from './ScheduleFields'
-import { SAME_AS_LAST, SAME_AS_LAST_LATER, SAME_AS_STARTED, SAME_AS_STARTED_LATER, SENT_RECENTLY, boxesRefusal, scheduleButtonWords } from './laterWords'
+import { SAME_AS_STARTED, SAME_AS_STARTED_LATER, boxesRefusal, scheduleButtonWords } from './laterWords'
+import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
+import { announcesWords, type AnnouncementAbout } from './announcement'
 import { NEWSLETTER_MAX_EXTRA_EMAILS, tooManyTypedWords } from '@domain/mail/typedAddresses'
 import { FEATURES } from '@/lib/features'
 
@@ -85,7 +87,10 @@ export interface SendQuestionProps {
   review?: SendReview
   /** With mailLater on: "Schedule it" beside the last button, the warnings, and "Send now" on a letter given a time. */
   later?: SendLaterAsk
+  /** A club tournament announcement (change E): who it is from and what it announces, which its question names. */
+  about?: AnnouncementAbout
 }
+
 
 /**
  * The Send's question with sending later (decision 88). 'send' is the Send's own, with "Schedule it" beside its last
@@ -152,11 +157,12 @@ export function HoldRootInert() {
 const widened = (choice: SendChoice) => choice.alsoEnded || choice.extraEmails.length > 0
 
 /** Who a widened send goes to, in words: the list, and what the choice adds to it. */
-function goesTo(choice: SendChoice): string {
+function goesTo(choice: SendChoice, words: KindWords = NEWSLETTER_KIND_WORDS): string {
   const more: string[] = []
   if (choice.alsoEnded) more.push('past members')
   if (choice.extraEmails.length > 0) more.push(choice.extraEmails.length === 1 ? 'the extra address' : 'the extra addresses')
-  return `the LCA newsletter list and also to ${more.join(' and ')}. Each person gets it once. Anyone who chose out or cannot get mail is left out`
+  if (words.kind === 'newsletter') return `the LCA newsletter list and also to ${more.join(' and ')}. Each person gets it once. Anyone who chose out or cannot get mail is left out`
+  return `${words.list} and also to ${more.join(' and ')}. Each person gets it once. Anyone who chose out or cannot get mail is left out`
 }
 
 /** Said beside the box when Send or Done is pressed with addresses typed but not added. */
@@ -342,7 +348,8 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
   )
 }
 
-export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, words, review, widen: widenGiven, later }: SendQuestionProps) {
+export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, words, review, widen: widenGiven, later, about }: SendQuestionProps) {
+  const kind = useKindWords()
   const widen = review ? undefined : widenGiven
   const notNow = useRef<HTMLButtonElement>(null)
   const dayBox = useRef<HTMLInputElement>(null)
@@ -381,26 +388,31 @@ export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, wor
   const schedulePart = later !== undefined && later.mode !== 'now' && scheduling
   const people = asking ? `${asking.willGet.toLocaleString('en-US')} ${asking.willGet === 1 ? 'person' : 'people'}` : ''
   const asked = review?.choice ?? choice
-  const goesWhere = widened(asked) ? goesTo(asked) : 'the LCA newsletter list'
+  const goesWhere = widened(asked) ? goesTo(asked, kind) : kind.list
+  // A tournament announcement's question names its sender and what it announces (change E); the newsletter's is as it was.
+  const from = about ? ` from ${about.sender}` : ''
+  const announces = about ? ` ${announcesWords(about)}` : ''
   const said: SendQuestionWords = words ?? (schedulePart
     ? {
-        title: 'Pick a day and a time',
-        description: `“${asking?.subject ?? ''}” goes to ${goesWhere} at the day and time picked. It can be changed and tested until 10 minutes before.`,
+        title: about ? 'Pick a day and a time for this tournament announcement' : 'Pick a day and a time',
+        description: `“${asking?.subject ?? ''}” goes${from} to ${goesWhere} at the day and time picked.${announces} It can be changed and tested until 10 minutes before.`,
         no: 'Not now',
         yes: scheduleButtonWords(day, time),
       }
     : later?.mode === 'now'
       ? {
-          title: `Send to ${people} now?`,
-          description: `“${asking?.subject ?? ''}” goes now${later.insteadOf ? `, not at ${later.insteadOf}` : ''}. A sent newsletter cannot be taken back.`,
+          title: about ? `Send this tournament announcement to ${people} now?` : `Send to ${people} now?`,
+          description: `“${asking?.subject ?? ''}” goes now${from}${later.insteadOf ? `, not at ${later.insteadOf}` : ''}.${announces} ${kind.cannotTakeBack}`,
           no: 'Not now',
           yes: `Send to ${people} now`,
         }
       : {
-          title: `Send to ${people}?`,
+          title: about ? `Send this tournament announcement to ${people}?` : `Send to ${people}?`,
           description: widened(asked)
-            ? `“${asking?.subject ?? ''}” goes to ${goesTo(asked)}. A sent newsletter cannot be taken back.`
-            : `“${asking?.subject ?? ''}” goes to the LCA newsletter list. A sent newsletter cannot be taken back.`,
+            ? `“${asking?.subject ?? ''}” goes${from} to ${goesTo(asked, kind)}.${announces} ${kind.cannotTakeBack}`
+            : about
+              ? `“${asking?.subject ?? ''}” goes${from} to ${kind.list}.${announces} ${kind.cannotTakeBack}`
+              : `“${asking?.subject ?? ''}” goes to the LCA newsletter list. A sent newsletter cannot be taken back.`,
           no: 'Not now',
           yes: review ? `Send to ${people}` : 'Send',
         })
@@ -410,11 +422,11 @@ export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, wor
   const held = posting || boxHasText || reading || Boolean(error)
   const timeSaid = schedulePart ? (boxesWrong ?? later?.error ?? null) : null
   const sameWords = later?.warnings.sameWords
-    ? (schedulePart ? SAME_AS_LAST_LATER : SAME_AS_LAST)
+    ? (schedulePart ? kind.sameAsLastLater : kind.sameAsLast)
     : later?.warnings.sameStart
       ? (schedulePart ? SAME_AS_STARTED_LATER : SAME_AS_STARTED)
       : null
-  const warnings = later ? [later.note ?? null, sameWords, later.warnings.recent ? SENT_RECENTLY : null].filter((w): w is string => w !== null) : []
+  const warnings = later ? [later.note ?? null, sameWords, later.warnings.recent ? kind.sentRecently : null].filter((w): w is string => w !== null) : []
   /** "Schedule it" pressed, or its last button: the boxes shown, the focus in the day; then the day and time sent. */
   const schedule = () => {
     if (!later || held) return

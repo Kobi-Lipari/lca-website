@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -321,7 +321,7 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the parts against the files', () => 
     expect(bullet(block, '- **Judgement calls.**')).toContain('The fourth is left to the dock\'s own files')
     const page = bullet(block, '- **The page.**')
     for (const piece of ['"Message the club"', '"Contact the club"', '`#contact`', '`/contact`', 'Message the club alone']) expect(page, piece).toContain(piece)
-    expect(codeOf(PLAIN)).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'people\', \'contact\'] as const') // moved by the people rework (WS09 checkpoint Z)
+    expect(codeOf(PLAIN)).toContain('export const DRAWN_SECTIONS = [\'about\', \'when_and_where\', \'events\', \'news\', \'photos\', \'people\', \'contact\'] as const') // moved by the people rework (WS09 checkpoint Z) and by club photos (WS09 step 36)
     expect(codeOf(COVER)).toContain('<a href={`#${SECTION_IDS.contact}`} onClick={focusContactForm}')
     expect(codeOf(BAR)).toContain('Message the club')
     expect(codeOf(BAR)).not.toContain('if (!place) return null')
@@ -439,7 +439,7 @@ describe('REDESIGN_STATUS.md, WS09 step 26: the map and the lists', () => {
       'The written page\'s file (WS09 step 26).', 'The spam check drawn when the form is used (WS09 step 26).',
     ])
     expect(tagged(verify).map(head)).toEqual([
-      'Today\'s contact stores everything (WS09 step 26).', 'Reply-to exists (WS09 step 26).', 'A dead address (WS09 step 26).', 'K\'s words (WS09 step 26).', 'What a send records (WS09 step 26).',
+      'Today\'s contact stores everything (WS09 step 26).', 'Reply-to exists (WS09 step 26).', 'A dead address (WS09 step 26).', 'The words (WS09 step 26).', 'What a send records (WS09 step 26).',
     ])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed on `01fb87d`/)
     expect(tagged(followUps).map(head)).toEqual([

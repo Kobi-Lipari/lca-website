@@ -17,7 +17,7 @@
 // nobody: "Send to the club's rep", "Send to the {region}
 // representative" or "Send to LCA". The words that explain why an address
 // is asked and what happens to a suggestion sit behind two small question
-// marks (HelpMark.tsx, K's decision 16), beside the address's label and the
+// marks (HelpMark.tsx, decision 16), beside the address's label and the
 // send button; nothing opens by itself.
 //
 // While the sheet is open the focus stays inside it; Escape and the visible

@@ -14,7 +14,7 @@
 // the endpoint's file, its guard and the order of its first checks, the bar
 // and Help given one value, Help's words with the Send on and off, the words
 // on the page the block quotes, and the two sweeps of the media manager's
-// reach naming the endpoint. Also K's words, quoted exactly, and the
+// reach naming the endpoint. Also the words, quoted exactly, and the
 // plain-language rules over the block. It pins no count and no figure.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -41,7 +41,7 @@ const UNFILLED = new RegExp(
   `${String.fromCharCode(0x27ea)}|${String.fromCharCode(0xab)}|${'@' + '@'}|${'_' + '_'}|${'X' + 'X_'}|${'\\[' + '\\['}|\\{[A-Z_0-9]+\\}|${'FI' + 'G_'}|${'<' + '<'}[A-Z_]+${'>' + '>'}|${'to be ' + 'measured'}|${'T' + 'BD'}|${'\\(to ' + 'write\\)'}`,
 )
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/
@@ -50,7 +50,7 @@ const ADDRESS = /https?:\/\/|www\./i
 /** A day named with its month, long or short, and the weekday that must stand in front of it. */
 const DAY = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\b/g
 const WEEKDAY = /\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, $/
-/** The word "we", which the record does not use outside K's own quoted words. */
+/** The word "we", which the record does not use outside the quoted words. */
 const WE = /\bwe\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -78,11 +78,11 @@ const bullet = (name: string) => between(block, `\n- **${name}**`, '\n- **')
 /** The bold names of the block's bullets, in their order. */
 const NAMES = [
   'What a person can do.', 'The switch pair.', 'The server.', 'The page.', 'Help.', 'Who may send it.', "The owner's choices, as built.",
-  'Every word added or changed, for K.', 'The reviews.', 'The pictures.', 'What was not tested.', 'Files.', 'Tests.', 'Follow-ups.', 'Checks.', 'The way back.',
+  'Every word added or changed.', 'The reviews.', 'The pictures.', 'What was not tested.', 'Files.', 'Tests.', 'Follow-ups.', 'Checks.', 'The way back.',
   'The two-factor change brought in.',
 ]
 
-/** K's question as K wrote it, Tuesday, November 24, 2026, at about 3:20 PM UTC. */
+/** the question as written, Tuesday, November 24, 2026, at about 3:20 PM UTC. */
 const K_WORDS = 'I will get those keys connected in about an hour or so. But will we be able to have the newsletter stuff fully ready for them to use tomorrow?'
 
 const SWITCHES = 'functions/utils/mail/switches.ts'
@@ -166,10 +166,10 @@ describe("REDESIGN_STATUS.md, WS16 part two: the page's own Send, its place and 
     expect(existsSync(join(ROOT, 'workers/daily-emails'))).toBe(true)
   })
 
-  it("quotes K's words exactly, with the day and the time they were written", () => {
+  it("quotes the words exactly, with the day and the time they were written", () => {
     expect(block).toContain('Tuesday, November 24, 2026')
-    expect(block).toContain(`at about 3:20 PM UTC, K wrote: "${K_WORDS}"`)
-    expect(block).toContain("K's choice 1")
+    expect(block).toContain(`at about 3:20 PM UTC, there came the words: "${K_WORDS}"`)
+    expect(block).toContain("choice 1")
   })
 })
 
@@ -286,7 +286,7 @@ describe("REDESIGN_STATUS.md, WS16 part two: the page's own Send, in plain words
     expect(prose).not.toMatch(CAPITALS)
     expect(prose).not.toMatch(HE)
     expect(prose).not.toMatch(HOURS_24)
-    // Only K's quoted question holds the word.
+    // Only the quoted question holds the word.
     expect(ownWordsOf(block)).not.toMatch(WE)
   })
 

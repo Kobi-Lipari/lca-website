@@ -8,7 +8,7 @@
 // the WS10 heading. Pinned here: the block's place and its bullets in order;
 // one sub-bullet for each ruling by its findings' ids, and the five refuted;
 // the sentences the review showed false, each corrected in its own block and
-// held by its words; what K is asked and the section's closing bullet; the
+// held by its words; what is asked and the section's closing bullet; the
 // Status and PR lines; the moved pins against their files; the follow-ups
 // for their owners; the Checks line in the forms the close reads; and the
 // plain-language rules over what the block wrote. It counts only what it
@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'%' + '[A-Z]'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|<<|>>`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -157,13 +157,13 @@ describe('the sentences the review showed false, corrected in their own blocks',
     expect(read('test/a11y/global-setup.ts')).toContain('export function clubPagesLineSet(text: string): boolean')
   })
 
-  it('C1, C2, C3, C4, C6 and C7 in K\'s switch-on note, and C4 in the verify item', () => {
-    const note = bullet(section, '- **K\'s switch-on note for newClubs.**')
+  it('C1, C2, C3, C4, C6 and C7 in the switch-on note, and C4 in the verify item', () => {
+    const note = bullet(section, '- **The switch-on note for newClubs.**')
     const first = between(note, '  - What must be true first, in this order:', '  - What turning it on does at once:')
     const steps = first.split('\n').filter((l) => /^ {4}\d+\. /.test(l))
     expect(steps.map((l) => Number(/(\d+)\./.exec(l)?.[1]))).toEqual([1, 2, 3, 4, 5, 6, 7])
     expect(steps[2]).toContain('choice 26')
-    for (const piece of ['the daily worker\'s two held lines', 'keeps a refused address apart from a busy service', 'the privacy words', 'K says in so many words to go on without it', '(The daily worker\'s two held lines, WS09 step 38)', '(A refused address kept apart from a busy service, WS09 step 38)']) {
+    for (const piece of ['the daily worker\'s two held lines', 'keeps a refused address apart from a busy service', 'the privacy words', 'it is said in so many words to go on without it', '(The daily worker\'s two held lines, WS09 step 38)', '(A refused address kept apart from a busy service, WS09 step 38)']) {
       expect(steps[3], piece).toContain(piece)
     }
     for (const title of ['The daily worker\'s two held lines (WS09 step 38).', 'A refused address kept apart from a busy service (WS09 step 38).']) expect(entry(followUps, title), title).not.toBe('')
@@ -182,7 +182,7 @@ describe('the sentences the review showed false, corrected in their own blocks',
     expect(reaches).toContain('the "Suggest a club" link that `src/lib/nav.ts` gives the new menus and the new footer, which draw it only once the new navigation, `newNav`, is on as well')
   })
 
-  it('D3 and E3 in the checkpoint\'s section: one closing bullet with no figure, and K\'s list seven long', () => {
+  it('D3 and E3 in the checkpoint\'s section: one closing bullet with no figure, and the list seven long', () => {
     const full = bullet(section, '- **The full check.**')
     expect(full).toContain('are the Checks line of the next block, the review of the whole and its fixes')
     expect(full).toContain('`main` at `85f20ec`')
@@ -190,21 +190,21 @@ describe('the sentences the review showed false, corrected in their own blocks',
     expect(section.split('\n').filter((l) => l.startsWith('- Checks:'))).toEqual([])
     const lastBullet = section.split('\n').filter((l) => l.startsWith('- **')).pop() ?? ''
     expect(lastBullet.startsWith('- **The full check.**')).toBe(true)
-    const asked = bullet(section, '- **What K is asked.**').split('\n').filter((l) => /^ {2}\d+\. /.test(l))
+    const asked = bullet(section, '- **What is asked.**').split('\n').filter((l) => /^ {2}\d+\. /.test(l))
     expect(asked).toHaveLength(7)
     expect(asked[6]).toContain('"Player One\'s account names Example Rooks Club as their club. Naming them rep changes that to Example Knights Club."')
-    expect(asked[6]).toMatch(/built; or other words K gives/)
+    expect(asked[6]).toMatch(/built; or other words given/)
   })
 })
 
 describe('the Status and PR lines, the moved pins and the follow-ups', () => {
-  it('say what is true on the day: checkpoint Z built and reviewed, holding Y, X and W and main, waiting for its own draft pull request and K\'s word', () => {
-    expect(statusLine).toContain('and checkpoint Z, WS09 steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request, to be opened once its review\'s fixes are in, and K\'s word, merging after 159: ')
+  it('say what is true on the day: checkpoint Z built and reviewed, holding Y, X and W and main, waiting for its own draft pull request and the word', () => {
+    expect(statusLine).toContain('and checkpoint Z, WS09 steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request, to be opened once its review\'s fixes are in, and the word, merging after 159: ')
     expect(statusLine).not.toContain('and waits for its review, its own draft pull request')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    if (latest) expect(tail).toContain('step 37, step 38, checkpoint Z\'s review and its fixes, K\'s answers')
+    if (latest) expect(tail).toContain('step 37, step 38, checkpoint Z\'s review and its fixes, the answers')
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(prLine).toContain('checkpoint Z, steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request and K\'s word for its merge, after 159,')
+    expect(prLine).toContain('checkpoint Z, steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request and the word for its merge, after 159,')
     expect(prLine).not.toContain('and waits for its review')
   })
 

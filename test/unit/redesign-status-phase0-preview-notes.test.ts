@@ -1,13 +1,13 @@
 // test/unit/redesign-status-phase0-preview-notes.test.ts
 //
-// REDESIGN_STATUS.md, K's notes from the preview: the section "Phase 0: K's
+// REDESIGN_STATUS.md, the notes from the preview: the section "Phase 0:
 // notes from the preview", the record's last, and the date line's date it
 // moved. It reads that section and the date line, and holds six of the
 // section's claims against the code itself: the seal's two circles, the
 // About menu's last row, the header with no Donate slot, the chess title
 // read from a note, the Champions entry with no class that starts with lg:,
 // and the state list's opening words, kept as they were. Pinned here: the
-// section's place, its Status, Branch and PR lines, its opening, K's answers
+// section's place, its Status, Branch and PR lines, its opening, the answers
 // of decision 72, its bullets in their order and the key words of each, the
 // files with each unit test file's count in the record's form, the pins
 // moved, what the gate still owes, the merge-pending phrase left on its one
@@ -42,13 +42,13 @@ const WORKING = new RegExp(`\\b(${['age' + 'nt', 'mo' + 'del'].join('|')})s?\\b`
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** The two letters on their own. */
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
-/** A session's link or its id. */
+/** A link to how the text was made, or its id. */
 const SESSION = new RegExp(`${'sess' + 'ion_'}[0-9A-Za-z]{6,}|${'/co' + 'de/'}`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}|${'to be ' + 'measured'}|${'X' + 'XX'}|${'@' + '@'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** The merge-pending phrase the trim's record test reads, of which the whole file holds one line. */
 const PENDING = new RegExp(`checkpoint D's merge is ${'pen' + 'ding'}|merge into \`main\` is ${'pen' + 'ding'}`)
@@ -57,7 +57,7 @@ const IS_PENDING = new RegExp(`is ${'pen' + 'ding'}`)
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-const HEADING = "## Phase 0: K's notes from the preview"
+const HEADING = "## Phase 0: the notes from the preview"
 const FIELDS = "## Phase 0: the News posts' links and fields"
 const at = status.indexOf(`\n${HEADING}\n`)
 const next = at < 0 ? -1 : status.indexOf('\n## ', at + 1)
@@ -99,7 +99,7 @@ const proseOf = (text: string) => text.replace(/`[^`\n]*`/g, '``')
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 
 const BULLETS = [
-  '- **K\'s answers, decision 72.**', '- **The seal.**', '- **Donate.**', '- **The Champions page.**', '- **What a visitor meets, by width and look.**', '- **What ships with every switch off.**',
+  '- **The answers, decision 72.**', '- **The seal.**', '- **Donate.**', '- **The Champions page.**', '- **What a visitor meets, by width and look.**', '- **What ships with every switch off.**',
   '- **Where it differs from the brief and the boards.**', '- **The earlier lines it overtakes.**', '- **Follow-ups.**', '- **Files.**', '- **Pins moved.**',
   '- **Build.**', '- **Lint.**', '- **The browser run.**', "- **The pull request's text.**", '- Checks:',
 ]
@@ -123,7 +123,7 @@ const CHANGED = [
 /** The two unchanged unit test files the section names as passing with the new code. */
 const UNCHANGED = ['test/unit/heritage-layout.test.tsx', 'test/unit/goldText.test.ts']
 
-describe('REDESIGN_STATUS.md, K\'s notes from the preview: where the section stands and what it opens with', () => {
+describe('REDESIGN_STATUS.md, the notes from the preview: where the section stands and what it opens with', () => {
   it('is one section, straight after the News posts\' links and fields\' section, the last of the file, with no subsection and no table of its own', () => {
     expect(status.split(`\n${HEADING}\n`)).toHaveLength(2)
     const fields = status.indexOf(`\n${FIELDS}\n`)
@@ -155,21 +155,21 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: where the section sta
     expect(dateLine).toContain('the Phase 0 public-answer trim is built on its own branch from step 9 and not merged yet')
   })
 
-  it('opens on K\'s three notes, their two decisions and K\'s answers of decision 72, only the Champions page changing with every switch off, and K\'s yes before the merge', () => {
+  it('opens on the three notes, their two decisions and the answers of decision 72, only the Champions page changing with every switch off, and the yes before the merge', () => {
     const opening = lines[6] ?? ''
     for (const piece of [
       'A change of its own, outside the workstreams', 'the throwaway preview `preview-switches` on Monday, November 16, 2026',
-      'decisions 68 and 70 of `docs/redesign/ws16-k-decisions.md` on the branch `redesign/docs-phase2`', 'K\'s "for ring 1"', 'K\'s "for donate 1", both decision 68',
-      'to the right of the name from a computer\'s width and under it below that', '"FM Nicholas Matta"', 'K\'s "do 2 for the champions page fix", decision 70',
-      'K\'s answers of Tuesday, November 17, 2026 to the pictures of this change, decision 72 of the same file, keep all of that but where the years sit',
+      'decisions 68 and 70 of `docs/redesign/ws16-decisions.md` on the branch `redesign/docs-phase2`', 'the "for ring 1"', 'the words "for donate 1", both decision 68',
+      'to the right of the name from a computer\'s width and under it below that', '"FM Nicholas Matta"', 'the "do 2 for the champions page fix" of decision 70',
+      'The answers of Tuesday, November 17, 2026 to the pictures of this change, decision 72 of the same file, keep all of that but where the years sit',
       'they run in a row of their own under the name and its summary at every width.',
       'With every switch off only the Champions page changes, for every visitor in both looks', 'the seal is drawn only with `themeHeritage` and `newLook` on',
-      'the new header only with `newNav` and `newLook` on', 'brief 0.2 asks K\'s yes before the merge (Q34), and the merge waits for K\'s word.',
+      'the new header only with `newNav` and `newLook` on', 'brief 0.2 asks the yes before the merge (Q34), and the merge waits for the word.',
     ]) expect(opening, piece).toContain(piece)
   })
 })
 
-describe('REDESIGN_STATUS.md, K\'s notes from the preview: what it records, and the code it names', () => {
+describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and the code it names', () => {
   it('holds its sixteen bullets in order, each once, its Checks line last, and nothing after the opening but bullets, the lines under them and the quoted text', () => {
     const places = BULLETS.map((name) => section.indexOf(`\n${name}`))
     for (const [i, name] of BULLETS.entries()) {
@@ -183,15 +183,15 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: what it records, and 
     for (const l of lines.slice(first).filter((l) => l !== '')) expect(/^(?:- | {2}- | {2}>(?: |$))/.test(l), l).toBe(true)
   })
 
-  it('records K\'s answers of Tuesday, November 17, 2026 as decision 72: K\'s words as written, the six choices in order, one clause each, why the opening words stay, and the page still writes them', () => {
-    const answers = bullet('- **K\'s answers, decision 72.**')
+  it('records the answers of Tuesday, November 17, 2026 as decision 72: the words as written, the six choices in order, one clause each, why the opening words stay, and the page still writes them', () => {
+    const answers = bullet('- **The answers, decision 72.**')
     expect(answers.split('\n')).toHaveLength(1)
     for (const piece of [
-      'went to K on Tuesday, November 17, 2026 at 8:31 AM UTC', 'K answered the same day at about 2:25 PM UTC',
+      'went out on Tuesday, November 17, 2026 at 8:31 AM UTC', 'the answer came the same day at about 2:25 PM UTC',
       ': "2. Let\'s make them all look like the one does in 900 pixels wide where the years of championship is its own line. Rest as recommended." So:',
       'where decision 70 and this change\'s first commit put them to the right of the name from 1024 pixels',
       'for one reason only, that from 1024 pixels the titles sat to the right of the name', 'so the words are true as they stand and are kept',
-      'K is told so in plain words and can still ask for the other words',
+      'this is said in plain words and the other words can still be asked for',
     ]) expect(answers, piece).toContain(piece)
     const CHOICES = [
       ' 1, the seal keeps its one thin gold ring, the outer one, as drawn;',
@@ -212,7 +212,7 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: what it records, and 
     for (const piece of [
       '`src/components/Seal.tsx` draws two circles where it drew three', 'r 49 in its 100-unit box, `fill-brand-navy`', 'r 45.5 with a line of 1.25, `stroke-lca-gold`',
       'the outer of the board\'s two rings', 'the inner ring, r 30 with a line of 1, is gone', '`translate(32.3 32) scale(0.34)`', '`size-16`',
-      'as K chose on the preview on Monday, November 16, 2026', 'about 59 pixels across, with a line of 0.8 pixels', 'About, Board, Bylaws, Minutes, Annual meeting and Champions',
+      'as chosen on the preview on Monday, November 16, 2026', 'about 59 pixels across, with a line of 0.8 pixels', 'About, Board, Bylaws, Minutes, Annual meeting and Champions',
       'the hero has no aside of its own', '`hidden sm:block` in `src/components/PageHero.tsx`', 'never below 640 pixels, a phone held upright',
     ]) expect(seal, piece).toContain(piece)
     const src = code('src/components/Seal.tsx')
@@ -245,7 +245,7 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: what it records, and 
     expect(code('src/components/layout/AboutMenu.tsx')).not.toMatch(/\bsqueezed\b/)
   })
 
-  it('records the Champions page, its entry with no class that starts with lg:, and the code reads the title K\'s example names from the data the migrations hold, and no other note', () => {
+  it('records the Champions page, its entry with no class that starts with lg:, and the code reads the title the example names from the data the migrations hold, and no other note', () => {
     const page = bullet('- **The Champions page.**')
     for (const piece of [
       '`CHESS_TITLES`', '`CHESS_TITLE_SHORT`', 'GM, IM, FM, CM, NM, WGM, WIM, WFM and WCM', '`chessTitleOf(note)`', 'in any letter case and with its spaces tidied',
@@ -321,7 +321,7 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: what it records, and 
     for (const piece of [
       '`docs/redesign/decided-boards/Looks-Applied.dc.html` lines 479 to 486', '`docs/redesign/REDESIGN_SPEC.md` line 259', '"on a navy disc inside two gold rings"',
       'line 585 and line 684, WS02 AC1', 'line 587', 'line 689, WS02 AC6, and line 2707, WS12 AC6', '`docs/redesign/DESIGN_REPLAN_phase0.md` line 278',
-      'the one place K\'s "at every width" could not be met as said', '`test/unit/redesign-status-ws02-step1.test.ts`', '`test/unit/redesign-status-ws02-step1-claims.test.ts`',
+      'the one place "at every width" could not be met as said', '`test/unit/redesign-status-ws02-step1.test.ts`', '`test/unit/redesign-status-ws02-step1-claims.test.ts`',
       'the brief\'s next revision carries these',
     ]) expect(differs, piece).toContain(piece)
     // The brief's sha256 the section gives is the brief's own, and the line it quotes still says so.
@@ -344,25 +344,25 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: what it records, and 
     ]) expect(all.filter((l) => l.startsWith(head)), head).toHaveLength(1)
   })
 
-  it('gives its four follow-ups: the preview\'s champions, the Polgar photo, the admin\'s form and what is left for K, with nothing K has answered still asked', () => {
+  it('gives its four follow-ups: the preview\'s champions, the Polgar photo, the admin\'s form and what is left, with nothing answered still asked', () => {
     const items = subs(bullet('- **Follow-ups.**'))
     expect(items).toHaveLength(4)
     const pieces = [
-      ['The preview database holds an older champions import', 'Nicholas Matta\'s 2022 to 2024 rows are missing there and four 2011 rows are wrong', 'needs K\'s yes by name', 'a local database built from the migrations alone', '"Fixture State Champion" (`scripts/seed/fixtures.sql` lines 182 to 188)'],
-      ['K\'s data question, outside this change', 'the 2009 Polgar representative\'s row uses the 2009 Denker representative\'s photo', '`migrations/0056_champions_import.sql` lines 183 and 184', 'Nothing here changes it.'],
+      ['The preview database holds an older champions import', 'Nicholas Matta\'s 2022 to 2024 rows are missing there and four 2011 rows are wrong', 'needs the yes by name', 'a local database built from the migrations alone', '"Fixture State Champion" (`scripts/seed/fixtures.sql` lines 182 to 188)'],
+      ['the data question, outside this change', 'the 2009 Polgar representative\'s row uses the 2009 Denker representative\'s photo', '`migrations/0056_champions_import.sql` lines 183 and 184', 'Nothing here changes it.'],
       ['`src/areas/admin/components/ChampionsPanel.tsx`', '"5.5/6"', '(line 114)', '"at their first win" (line 120)', 'now shows before the name'],
       [
-        'For K:', 'US Chess\'s other master titles', '"FM" finds nobody in Find a name', 'no plain companion on the screen', 'the form K picked', 'shows its year twice',
+        'The nine titles leave out', 'US Chess\'s other master titles', '"FM" finds nobody in Find a name', 'no plain companion on the screen', 'the form picked', 'shows its year twice',
         'Answered in decision 72: a heading copied from the page', '"FMFIDE Master Nicholas Matta"', 'is left as it is, for the screen reader\'s sake.',
       ],
     ]
     for (const [i, words] of pieces.entries()) for (const piece of words) expect(items[i], piece).toContain(piece)
     // What decision 72 answered is asked no more: the tablet's Donate, the three defaults and the opening words.
-    for (const asked of ['K confirms', 'right column', 'keep or reword']) expect(items.join('\n'), asked).not.toContain(asked)
+    for (const asked of ['Confirmation', 'right column', 'keep or reword']) expect(items.join('\n'), asked).not.toContain(asked)
   })
 })
 
-describe('REDESIGN_STATUS.md, K\'s notes from the preview: files, pins and what the gate owes', () => {
+describe('REDESIGN_STATUS.md, the notes from the preview: files, pins and what the gate owes', () => {
   it('names every changed and new file once, each unit test file with its count in the record\'s form, the new record test with this file\'s own count', () => {
     const files = bullet('- **Files.**')
     for (const file of [...CHANGED, ...UNCHANGED]) expect(files.split(`\`${file}\``), file).toHaveLength(2)
@@ -423,16 +423,16 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: files, pins and what 
     expect(browser).toContain(BASELINE)
     expect(sha256(readFileSync(join(ROOT, 'test/a11y/baseline.json')))).toBe(BASELINE)
     const pr = bullet("- **The pull request's text.**").split('\n')
-    expect(pr[1]).toBe("  > Phase 0: K's notes from the preview")
+    expect(pr[1]).toBe("  > Phase 0: the notes from the preview")
     const quoted = pr.slice(1)
     for (const l of quoted) expect(l.startsWith('  >'), l).toBe(true)
     const headings = quoted.filter((l) => /^ {2}> \*\*[^*]+\*\*$/.test(l)).map((l) => l.slice(4))
-    expect(headings).toEqual(['**What this is**', '**What the merge does to production**', '**What K does before and after**', '**Checks**', '**What comes after**'])
+    expect(headings).toEqual(['**What this is**', '**What the merge does to production**', '**What is done before and after**', '**Checks**', '**What comes after**'])
     const text = quoted.join('\n')
     for (const piece of [
       '"for ring 1"', '"for donate 1"', '"do 2 for the champions page fix", decision 70', 'Only the Champions page changes, for every visitor', '"FIDE Master Nicholas Matta"',
-      '(decision 72), so the second commit puts them in a row of their own under the name at every width', 'K answered the six choices on Tuesday, November 17, 2026 (decision 72)',
-      'K looks at the new pictures of the Champions page', 'Left for the gate\'s figures', 'revert this change\'s merge commit',
+      '(decision 72), so the second commit puts them in a row of their own under the name at every width', 'The six choices were answered on Tuesday, November 17, 2026 (decision 72)',
+      'the new pictures of the Champions page are looked at', 'Left for the gate\'s figures', 'revert this change\'s merge commit',
     ]) {
       expect(text, piece).toContain(piece)
     }
@@ -455,8 +455,8 @@ describe('REDESIGN_STATUS.md, K\'s notes from the preview: files, pins and what 
   })
 })
 
-describe('REDESIGN_STATUS.md, K\'s notes from the preview: plain words', () => {
-  it('keeps the dashes, the working words, any tool\'s name, a session\'s link, the old initials, unfilled marks, a pending phrase and a he out of the section', () => {
+describe('REDESIGN_STATUS.md, the notes from the preview: plain words', () => {
+  it('keeps the dashes, the working words, any name of what helped, any link to how it was made, the old initials, unfilled marks, a pending phrase and a he out of the section', () => {
     expect(section.length).toBeGreaterThan(1000)
     for (const rule of [DASHES, BANNED, TOOLS, BARE, SESSION, OLD_INITIALS, UNFILLED, IS_PENDING]) expect(section).not.toMatch(rule)
     expect(proseOf(section)).not.toMatch(HE)

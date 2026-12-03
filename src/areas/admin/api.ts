@@ -286,8 +286,25 @@ export interface ApiNewsletterStopped {
   stopped: number
 }
 
-export async function getNewsletter(): Promise<ApiNewsletter> {
-  const response = await fetch('/api/admin/mail/newsletter', {
+/**
+ * The two kinds of letter the Newsletter page's calls serve (WS16 part 3, change E), as ?kind= names them on the server
+ * (domain/mail/letterKinds.ts): the LCA newsletter, and a club tournament announcement on LCA tournament email. Written
+ * here by hand, as the contracts are.
+ */
+export type NewsletterKind = 'newsletter' | 'tournament'
+
+/**
+ * The query a call adds for its kind: none for the newsletter, so every request the page made before the kinds is made
+ * byte for byte as it was, and "?kind=tournament" for an announcement. Each call keeps its path's literal first, so the
+ * route audit still reads it.
+ */
+export function kindQuery(kind: NewsletterKind): string {
+  return kind === 'tournament' ? '?kind=tournament' : ''
+}
+
+/** The count and the last sends of the kind's list: the newsletter's, or LCA tournament email's. */
+export async function getNewsletter(kind: NewsletterKind = 'newsletter'): Promise<ApiNewsletter> {
+  const response = await fetch('/api/admin/mail/newsletter' + kindQuery(kind), {
     headers: await authHeaders(),
   })
   return handleResponse(response)
@@ -318,8 +335,8 @@ export async function sendNewsletterTest(payload: { to: string; subject: string;
 }
 
 /** Stops the newsletter that is sending: the addresses not yet reached do not get it. */
-export async function stopNewsletter(): Promise<ApiNewsletterStopped> {
-  const response = await fetch('/api/admin/mail/newsletter/stop', {
+export async function stopNewsletter(kind: NewsletterKind = 'newsletter'): Promise<ApiNewsletterStopped> {
+  const response = await fetch('/api/admin/mail/newsletter/stop' + kindQuery(kind), {
     method: 'POST',
     headers: await authHeaders(),
   })
@@ -380,6 +397,41 @@ export interface ApiNewsletterIssue {
   lastSavedAt: string | null
   /** Sending later, from GET alone, while the server's switch for it is on and a letter is open. */
   later?: ApiNewsletterLater
+  /** A club tournament announcement's club and event, from GET alone, for the tournament kind while a letter is open. */
+  announcement?: ApiNewsletterAnnouncement
+}
+
+/**
+ * What GET .../issue?kind=tournament adds about an open announcement (newsletterAnnouncementSchema, change B): the club's
+ * id and name, read now (none for one of LCA's own events, or once the club is gone); the event's facts copied at Start,
+ * as a loose record the page checks before it draws them (isEventFacts), or null; whether the live facts now differ, with
+ * the server's words for it; and the lasting cause that would hold it now, a key of ANNOUNCEMENT_HELD_WORDS, or null.
+ */
+export interface ApiNewsletterAnnouncement {
+  clubId: string | null
+  clubName: string | null
+  event: Record<string, unknown> | null
+  factsChanged: boolean
+  factsChangedWords: string | null
+  eventFault: string | null
+}
+
+/** One event an announcement may be started for (newsletterEventsResponseSchema, change D), its public columns alone. */
+export interface ApiAnnouncementEvent {
+  kind: 'tournament' | 'listing'
+  id: string
+  name: string
+  /** "YYYY-MM-DD". */
+  startDate: string
+  endDate: string
+  city: string | null
+  clubId: string | null
+  clubName: string | null
+  /** How many announcements it already had. */
+  announcements: number
+  /** False once it had the most it may have, with a note in words. */
+  available: boolean
+  note: string | null
 }
 
 /** What a save answers once it has saved: the new version, when, and the stored letter when the cleaner changed it, else null. */
@@ -419,8 +471,8 @@ export interface ApiLastNewsletter {
 }
 
 /** The newsletter's open letter, or none, with who wrote to it last and when. */
-export async function getNewsletterIssue(): Promise<ApiNewsletterIssue> {
-  const response = await fetch('/api/admin/mail/newsletter/issue', {
+export async function getNewsletterIssue(kind: NewsletterKind = 'newsletter'): Promise<ApiNewsletterIssue> {
+  const response = await fetch('/api/admin/mail/newsletter/issue' + kindQuery(kind), {
     headers: await authHeaders(),
   })
   return handleResponse(response)
@@ -444,8 +496,10 @@ export async function saveNewsletterIssue(payload: {
   subject: string
   preheader: string
   bodyHtml: string
-}, asPageGoes?: { headers: HeadersInit; keepalive: true }): Promise<{ saved: ApiNewsletterIssueSaved } | { refused: ApiNewsletterIssueRefused }> {
-  const response = await fetch('/api/admin/mail/newsletter/issue', {
+  /** A club tournament announcement only (change B): true copies its event's live facts again, as a Start would. */
+  takeEventFacts?: boolean
+}, asPageGoes?: { headers: HeadersInit; keepalive: true }, kind: NewsletterKind = 'newsletter'): Promise<{ saved: ApiNewsletterIssueSaved } | { refused: ApiNewsletterIssueRefused }> {
+  const response = await fetch('/api/admin/mail/newsletter/issue' + kindQuery(kind), {
     method: 'PUT',
     headers: asPageGoes ? asPageGoes.headers : await authHeaders(),
     body: JSON.stringify(payload),
@@ -467,12 +521,16 @@ export async function saveNewsletterIssue(payload: {
 /**
  * Starts a new letter for a month, from a blank letter or one of LCA's starters by its id (STARTER_IDS in
  * domain/mail/letter.ts), a past letter, a past send or a saved template. The open letter is set aside, its words kept, when it holds any.
+ * An announcement (the tournament kind) names its event and, for a partner listing, its club; a start from a past
+ * announcement or a template takes them from here, never from the copy.
  */
 export async function startNewsletterIssue(payload: {
   from: 'blank' | 'monthly' | 'results-and-thanks' | 'short-notice' | 'club-tournament' | { issueId: string } | { campaignId: string } | { templateId: string }
   monthLabel: string
-}): Promise<{ started: ApiNewsletterIssue } | { refused: ApiNewsletterIssueRefused }> {
-  const response = await fetch('/api/admin/mail/newsletter/issue/start', {
+  event?: { kind: 'tournament' | 'listing'; id: string }
+  clubId?: string
+}, kind: NewsletterKind = 'newsletter'): Promise<{ started: ApiNewsletterIssue } | { refused: ApiNewsletterIssueRefused }> {
+  const response = await fetch('/api/admin/mail/newsletter/issue/start' + kindQuery(kind), {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
@@ -484,9 +542,20 @@ export async function startNewsletterIssue(payload: {
   return { started: await handleResponse<ApiNewsletterIssue>(response) }
 }
 
-/** The last newsletters, at most 20, newest first, without their words. */
-export async function getLastNewsletters(): Promise<{ issues: ApiLastNewsletter[] }> {
-  const response = await fetch('/api/admin/mail/newsletter/issues', {
+/** The last newsletters, at most 20, newest first, without their words; for the tournament kind, the last announcements. */
+export async function getLastNewsletters(kind: NewsletterKind = 'newsletter'): Promise<{ issues: ApiLastNewsletter[] }> {
+  const response = await fetch('/api/admin/mail/newsletter/issues' + kindQuery(kind), {
+    headers: await authHeaders(),
+  })
+  return handleResponse(response)
+}
+
+/**
+ * The events an announcement may be started for (GET .../issue/start?kind=tournament, change D), soonest first, at most
+ * 100. Only the tournament kind has them, so the call names that kind itself.
+ */
+export async function getAnnouncementEvents(): Promise<{ events: ApiAnnouncementEvent[] }> {
+  const response = await fetch('/api/admin/mail/newsletter/issue/start' + kindQuery('tournament'), {
     headers: await authHeaders(),
   })
   return handleResponse(response)
@@ -510,8 +579,8 @@ export interface ApiNewsletterTemplateChanged {
 }
 
 /** The newsletter's saved templates, newest first, shared by everyone who may open the page. */
-export async function getNewsletterTemplates(): Promise<{ templates: ApiNewsletterTemplate[] }> {
-  const response = await fetch('/api/admin/mail/newsletter/templates', {
+export async function getNewsletterTemplates(kind: NewsletterKind = 'newsletter'): Promise<{ templates: ApiNewsletterTemplate[] }> {
+  const response = await fetch('/api/admin/mail/newsletter/templates' + kindQuery(kind), {
     headers: await authHeaders(),
   })
   return handleResponse(response)
@@ -523,8 +592,11 @@ export async function getNewsletterTemplates(): Promise<{ templates: ApiNewslett
  * words: a 400 in the words of the field it names, as a save of the letter does, or with no words when the server gave
  * none.
  */
-export async function saveNewsletterTemplate(payload: { name: string; bodyHtml: string } | { name: string; from: { issueId: string } | { campaignId: string } }): Promise<ApiNewsletterTemplate> {
-  const response = await fetch('/api/admin/mail/newsletter/templates', {
+export async function saveNewsletterTemplate(
+  payload: { name: string; bodyHtml: string } | { name: string; from: { issueId: string } | { campaignId: string } },
+  kind: NewsletterKind = 'newsletter',
+): Promise<ApiNewsletterTemplate> {
+  const response = await fetch('/api/admin/mail/newsletter/templates' + kindQuery(kind), {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
@@ -542,8 +614,11 @@ export async function saveNewsletterTemplate(payload: { name: string; bodyHtml: 
  * Renames a saved template, by the version read. A 409 that lost to someone's write since then is answered, not
  * thrown; a 409 for a name taken throws its words, and a 400 the words of the field it names.
  */
-export async function renameNewsletterTemplate(payload: { id: string; version: number; name: string }): Promise<{ saved: ApiNewsletterTemplate } | { changed: ApiNewsletterTemplateChanged }> {
-  const response = await fetch('/api/admin/mail/newsletter/templates', {
+export async function renameNewsletterTemplate(
+  payload: { id: string; version: number; name: string },
+  kind: NewsletterKind = 'newsletter',
+): Promise<{ saved: ApiNewsletterTemplate } | { changed: ApiNewsletterTemplateChanged }> {
+  const response = await fetch('/api/admin/mail/newsletter/templates' + kindQuery(kind), {
     method: 'PUT',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
@@ -565,8 +640,11 @@ export async function renameNewsletterTemplate(payload: { id: string; version: n
  * Takes a saved template out of the list for everyone, by the version read; its words are kept on the server. A 409
  * that lost to someone's write since then is answered, not thrown.
  */
-export async function removeNewsletterTemplate(payload: { id: string; version: number }): Promise<{ removed: true } | { changed: ApiNewsletterTemplateChanged }> {
-  const response = await fetch('/api/admin/mail/newsletter/templates', {
+export async function removeNewsletterTemplate(
+  payload: { id: string; version: number },
+  kind: NewsletterKind = 'newsletter',
+): Promise<{ removed: true } | { changed: ApiNewsletterTemplateChanged }> {
+  const response = await fetch('/api/admin/mail/newsletter/templates' + kindQuery(kind), {
     method: 'DELETE',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
@@ -586,8 +664,11 @@ export async function removeNewsletterTemplate(payload: { id: string; version: n
  * other refusal throws ApiError with the server's own words, or with none for an answer that brings none, as a page
  * from the edge, so the page says the test could not be sent rather than give a status code.
  */
-export async function sendNewsletterIssueTest(payload: { issueId: string; version: number }): Promise<{ sent: { to: string } } | { refused: ApiNewsletterIssueRefused }> {
-  const response = await fetch('/api/admin/mail/newsletter/test', {
+export async function sendNewsletterIssueTest(
+  payload: { issueId: string; version: number },
+  kind: NewsletterKind = 'newsletter',
+): Promise<{ sent: { to: string } } | { refused: ApiNewsletterIssueRefused }> {
+  const response = await fetch('/api/admin/mail/newsletter/test' + kindQuery(kind), {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
@@ -618,8 +699,8 @@ export async function sendNewsletterIssue(payload: {
   extraEmails?: string[]
   countOnly?: boolean
   keepStoredExtras?: boolean
-}): Promise<{ sent: ApiNewsletterSent } | { refused: ApiNewsletterIssueRefused } | { count: number }> {
-  const response = await fetch('/api/admin/mail/newsletter/issue/send', {
+}, kind: NewsletterKind = 'newsletter'): Promise<{ sent: ApiNewsletterSent } | { refused: ApiNewsletterIssueRefused } | { count: number }> {
+  const response = await fetch('/api/admin/mail/newsletter/issue/send' + kindQuery(kind), {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
@@ -639,9 +720,10 @@ export async function sendNewsletterIssue(payload: {
  */
 export async function scheduleNewsletterIssue(
   payload: { issueId: string; version: number } & ({ day: string; time: string; alsoEnded?: boolean; extraEmails?: string[] } | { stop: true }),
+  kind: NewsletterKind = 'newsletter',
 ): Promise<{ scheduled: { version: number; schedule: ApiNewsletterSchedule | null } } | { refused: ApiNewsletterIssueRefused }> {
   const stop = 'stop' in payload
-  const response = await fetch('/api/admin/mail/newsletter/issue/schedule', {
+  const response = await fetch('/api/admin/mail/newsletter/issue/schedule' + kindQuery(kind), {
     method: stop ? 'DELETE' : 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(stop ? { issueId: payload.issueId, version: payload.version } : payload),
@@ -782,8 +864,10 @@ export async function adminEndImpersonation(
 
 export interface ApiAuditEntry {
   id: string
-  actor_id: string
-  actor_email: string
+  /** Empty once the member who acted is deleted; actor_label then holds their name. */
+  actor_id: string | null
+  actor_email: string | null
+  actor_label?: string | null
   action: string
   target_member_id: string | null
   target_label: string | null
@@ -811,7 +895,7 @@ export async function adminGetAuditLog(params?: {
 
 // Kept with the call it serves rather than at the head of the file, so the
 // lines of this block stay together. An import is hoisted wherever it sits.
-import type { TournamentApprovalRequest, TournamentApprovalResponse } from '@domain/contracts'
+import type { MemberImportRequest, MemberImportResponse, TournamentApprovalRequest, TournamentApprovalResponse } from '@domain/contracts'
 
 /**
  * POST /api/admin/tournaments/:id/approval: one of the wait's three moves,
@@ -840,4 +924,102 @@ export async function moveTournamentApproval(
     if (typeof noteError === 'string' && err instanceof Error) Object.assign(err, { noteError })
     throw err
   }
+}
+
+// ── Asking LCA to announce an event (WS16 part 3, change F) ──
+
+// The calls of functions/api/admin/mail/announce-requests.ts, each answering 404 while the requests are switched off on
+// the server. Their types are the contracts' own (domain/contracts/announceRequests.ts). The event pages (the clubs
+// stream's change G) call the first four, for a tournament its reader may manage; the Newsletter page calls the last two
+// and getOpenAnnounceRequests for LCA's senders. A refusal rejects with the server's own words.
+import type {
+  AnnounceRequestClosed,
+  AnnounceRequestEvent,
+  AnnounceRequestOne,
+  AnnounceRequestOpen,
+} from '@domain/contracts'
+
+/** One tournament's request as its managers read it: its state, the request or the version sent, and whether one may be opened. */
+export type ApiAnnounceRequest = AnnounceRequestEvent
+
+/** A tournament's request, for whoever may manage the tournament. */
+export async function getAnnounceRequest(eventId: string): Promise<ApiAnnounceRequest> {
+  const response = await fetch(`/api/admin/mail/announce-requests?eventKind=tournament&eventId=${encodeURIComponent(eventId)}`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse<ApiAnnounceRequest>(response)
+}
+
+/** Opens a request for a tournament with the draft's subject and words; answers the tournament's request as it now stands. */
+export async function askAnnounce(eventId: string, draft: { subject: string; bodyHtml: string }): Promise<ApiAnnounceRequest> {
+  const response = await fetch(`/api/admin/mail/announce-requests?eventKind=tournament&eventId=${encodeURIComponent(eventId)}`, {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(draft),
+  })
+  return handleResponse<ApiAnnounceRequest>(response)
+}
+
+/** Saves an asked request's draft at the version read. */
+export async function saveAnnounceRequest(
+  eventId: string,
+  draft: { id: string; version: number; subject: string; bodyHtml: string },
+): Promise<ApiAnnounceRequest> {
+  const response = await fetch(`/api/admin/mail/announce-requests?eventKind=tournament&eventId=${encodeURIComponent(eventId)}`, {
+    method: 'PUT',
+    headers: await authHeaders(),
+    body: JSON.stringify(draft),
+  })
+  return handleResponse<ApiAnnounceRequest>(response)
+}
+
+/** Withdraws an asked request, for a manager of its tournament. */
+export async function withdrawAnnounceRequest(id: string): Promise<AnnounceRequestClosed> {
+  const response = await fetch('/api/admin/mail/announce-requests', {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify({ id }),
+  })
+  return handleResponse<AnnounceRequestClosed>(response)
+}
+
+/** LCA's senders' list of open requests, oldest first, at most 100; with an id, that one request with its words. */
+export async function getOpenAnnounceRequests(): Promise<AnnounceRequestOpen> {
+  const response = await fetch('/api/admin/mail/announce-requests', {
+    headers: await authHeaders(),
+  })
+  return handleResponse<AnnounceRequestOpen>(response)
+}
+
+/** One open request with its words, for LCA's senders. */
+export async function getOpenAnnounceRequest(id: string): Promise<AnnounceRequestOne> {
+  const response = await fetch(`/api/admin/mail/announce-requests?id=${encodeURIComponent(id)}`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse<AnnounceRequestOne>(response)
+}
+
+/** Declines an open request with one of the fixed reasons (DECLINE_REASONS in domain/mail/announceRequests.ts), for LCA's senders. */
+export async function declineAnnounceRequest(id: string, reason: string): Promise<AnnounceRequestClosed> {
+  const response = await fetch('/api/admin/mail/announce-requests', {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify({ id, reason }),
+  })
+  return handleResponse<AnnounceRequestClosed>(response)
+}
+
+/**
+ * POST /api/admin/members/import: one request of Admin's "Add past members"
+ * (decision 103), at most 25 pieces of text with the run's id. Answers this
+ * request's counts alone, never an address. A refusal rejects with the
+ * server's own words.
+ */
+export async function importPastMembers(body: MemberImportRequest): Promise<MemberImportResponse> {
+  const response = await fetch('/api/admin/members/import', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return handleResponse<MemberImportResponse>(response)
 }

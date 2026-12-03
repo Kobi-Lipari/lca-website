@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // The public page of one event (/tournaments/:id) on a phone, and the six
-// places it names US Chess (K's decision 13, choice 2 a). The page's grid now
+// places it names US Chess (decision 13, choice 2 a). The page's grid now
 // carries one class in both looks, 'grid grid-cols-1 gap-8 lg:grid-cols-3':
 // its one column below 1024 pixels may be narrower than its widest item, so
 // on a phone the sections table scrolls in its own box and not the whole page

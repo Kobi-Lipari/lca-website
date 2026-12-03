@@ -11,8 +11,8 @@
 // - functions/utils/clubs/monthlyCheck.ts walked as
 //   test/unit/mail-worker-closure.test.ts walks the daily-emails worker: no
 //   package, nothing under functions/api or domain/contracts, and the files
-//   the worker's bundle would gain at WS09 step 15, when the worker's one
-//   line calls it; nothing under workers/ calls it yet.
+//   it brought into the worker's bundle at WS09 step 15, when the worker's
+//   five-minute run began to call it.
 //
 // Every club, person and link here is made up.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -203,7 +203,7 @@ describe('package-free, as the worker\'s closure walk reads it', () => {
     expect([...check.files].filter((f) => /^functions\/api\/|^domain\/contracts\/|^functions\/utils\/(?:auth|response|supabase)\.ts$/.test(f))).toEqual([])
   })
 
-  it('would bring these files, and no more, into the worker\'s bundle at WS09 step 15', () => {
+  it('brought these files into the worker\'s bundle at WS09 step 15, each now in it', () => {
     const worker = closure(WORKER).files
     const gain = [
       'domain/clubs/monthlyCheck.ts',
@@ -221,10 +221,15 @@ describe('package-free, as the worker\'s closure walk reads it', () => {
     // clubs' pages.
     const heldSinceSendingLater = ['functions/utils/admin/automations.ts', 'functions/utils/clubs/pages.ts']
     for (const file of heldSinceSendingLater) expect(worker.has(file), file).toBe(true)
-    expect([...check.files].filter((f) => !worker.has(f)).sort()).toEqual(gain.filter((f) => !heldSinceSendingLater.includes(f)))
+    for (const file of gain) expect(check.files.has(file), file).toBe(true)
+    for (const file of check.files) expect(worker.has(file), file).toBe(true)
   })
 
-  it('is called by nothing under workers/ yet: the worker\'s one line is WS09 step 15\'s', () => {
-    for (const file of codeFiles('workers')) expect(readFileSync(join(ROOT, file), 'utf8'), file).not.toMatch(/runMonthlyCheck|clubs\/monthlyCheck/)
+  it('is called under workers/ by the worker\'s five-minute run alone, as a timed call', () => {
+    const callers = codeFiles('workers').filter((file) => /runMonthlyCheck/.test(readFileSync(join(ROOT, file), 'utf8')))
+    expect(callers).toEqual([WORKER])
+    const code = readFileSync(join(ROOT, WORKER), 'utf8')
+    expect(code.match(/runMonthlyCheck\(/g)).toHaveLength(1)
+    expect(code).toContain('runMonthlyCheck(env, now, false)')
   })
 })

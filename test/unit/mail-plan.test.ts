@@ -58,7 +58,7 @@ describe('dailyBudget', () => {
     expect(dailyBudget()).toEqual({ reminders: null, outsideCalls: null })
   })
 
-  it('reads the plan at each call, so the change that follows K\'s word needs nothing else', () => {
+  it('reads the plan at each call, so the change that follows the word needs nothing else', () => {
     expect(dailyBudget().reminders).toBe(25)
     flags.plan = 'paid'
     expect(dailyBudget().reminders).toBeNull()

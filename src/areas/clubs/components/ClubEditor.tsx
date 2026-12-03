@@ -8,8 +8,14 @@
 // order, as Club-G-2's frame B draws it (EditorRest in EditorBasics.tsx): the
 // name and the city with the page's address, the cost and who is welcome
 // with the two ticks, the links, and the logo and the colour; a second place
-// joins the first under Where. The cover and the photos come in a later
-// step. One Save and publish ends the form. An LCA admin also keeps the three
+// joins the first under Where. While the club's photos are on (photosOn,
+// WS09 step 36), Cover and photos follows the name and the address
+// (EditorPhotos.tsx): the editor reads the photos once as it opens, each
+// change is saved at once as the logo is, and the previews and the checklist
+// follow the photos as stored, photo 1 the cover and, while the new club
+// pages are on too (a real share shows it only then), the share picture. With
+// them off nothing of them is drawn or asked for. One Save and publish ends
+// the form. An LCA admin also keeps the three
 // fields only an admin may change: the club's name, its region and its page
 // address; anyone else sees them as words.
 //
@@ -97,7 +103,7 @@ import { FEATURES } from '@/lib/features'
 import { LCA } from '@/lib/brand'
 // Through '@/lib/api', as the admin club page reads the clubs calls, so the
 // build keeps the sign-in library in the main script, where it was.
-import { adminUploadClubLogo, saveClubListing, type ApiClubListing, type ApiClubPlace } from '@/lib/api'
+import { adminUploadClubLogo, getClubPhotos, saveClubListing, type ApiClubListing, type ApiClubPlace } from '@/lib/api'
 import { resizeImageToFit } from '@/lib/resizeImage'
 import { cn } from '@/lib/utils'
 import { ViewOnlyFieldset } from '@/lib/viewOnly'
@@ -107,17 +113,18 @@ import {
 } from '@/areas/clubs/editor'
 import type { LatLng } from '@/areas/clubs/mapLocation'
 import { ownColour, ownLogo, pageChecklist } from '@/areas/clubs/previews'
-import { clubPagesOn } from '@/areas/clubs/switches'
+import { clubPagesOn, photosOn } from '@/areas/clubs/switches'
 import { CardPreview } from '@/areas/clubs/components/CardPreview'
 import { EditorBasics, EditorRest, type Differs } from '@/areas/clubs/components/EditorBasics'
 import { EditorHelpWords, HelpMarksShut } from '@/areas/clubs/helpMarks'
 import { EditorHelpMark } from '@/areas/clubs/components/EditorHelp'
+import { EditorPhotos } from '@/areas/clubs/components/EditorPhotos'
 import { EditorPlaces } from '@/areas/clubs/components/EditorPlaces'
 import { PageChecklist } from '@/areas/clubs/components/PageChecklist'
 import { PagePreview } from '@/areas/clubs/components/PagePreview'
 import { SearchPreview } from '@/areas/clubs/components/SearchPreview'
 import { SharePreview } from '@/areas/clubs/components/SharePreview'
-import type { UpdateClubRequest } from '@domain/contracts'
+import type { ClubPhoto, UpdateClubRequest } from '@domain/contracts'
 
 /** What the form starts from: the listing's own words, else the words today's page shows. */
 function startValues(club: ApiClubListing, places: ApiClubPlace[]): EditorValues {
@@ -284,6 +291,18 @@ export function ClubEditor({
   const heldNow = useRef(false)
   const [logoOutcome, setLogoOutcome] = useState<LogoOutcome | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  // The club's photos as the server last answered them, while photosOn() holds; null until they are read.
+  const withPhotos = photosOn()
+  const [photos, setPhotos] = useState<ClubPhoto[] | null>(null)
+  const [photosFailed, setPhotosFailed] = useState(false)
+  useEffect(() => {
+    if (!withPhotos) return
+    let gone = false
+    getClubPhotos(club.id)
+      .then((answer) => { if (!gone) setPhotos(answer.photos) })
+      .catch(() => { if (!gone) setPhotosFailed(true) })
+    return () => { gone = true }
+  }, [withPhotos, club.id])
   // The pin picker keeps its own point once drawn, so it is drawn afresh after each save, from the point the answer gives.
   const [saves, setSaves] = useState(0)
   // Set when a save folds the second place away while the focus is in it: the focus then goes to Add another place.
@@ -600,6 +619,7 @@ export function ClubEditor({
                   logo={logo}
                   logoShut={busy || uploading}
                   noColour={ownColour(colour) === null}
+                  photos={withPhotos ? <EditorPhotos clubId={club.id} own={own} photos={photos} failed={photosFailed} onPhotos={setPhotos} /> : undefined}
                   onChange={change}
                   onLogo={changeLogo}
                 />
@@ -673,19 +693,23 @@ export function ClubEditor({
           {clubPagesOn() && (
             <PagePreview
               own={own} clubId={club.id} address={values.slug.trim() || club.slug || club.id} values={values} colour={ownColour(colour)}
-              logo={logo} point={point} point2={point2} second={second}
+              logo={logo} point={point} point2={point2} second={second} photos={withPhotos ? photos ?? [] : []}
             />
           )}
           <SearchPreview
             own={own} name={values.name} city={values.city} about={values.aboutText} statement={values.howWeMeetText}
             address={values.slug.trim() || club.slug || club.id}
           />
-          <SharePreview own={own} name={values.name} city={values.city} about={values.aboutText} statement={values.howWeMeetText} logo={club.image_url} />
+          <SharePreview
+            own={own} name={values.name} city={values.city} about={values.aboutText} statement={values.howWeMeetText} logo={club.image_url}
+            photo={withPhotos && clubPagesOn() ? photos?.[0] ?? null : null}
+          />
           <CardPreview own={own} name={values.name} city={values.city} statement={values.howWeMeetText} about={values.aboutText} />
           <PageChecklist
             own={own}
             items={pageChecklist({
-              statement: values.howWeMeetText, pinned: point !== null || (second && point2 !== null), email: values.contactEmail, logo: club.image_url, colour, own,
+              statement: values.howWeMeetText, pinned: point !== null || (second && point2 !== null), email: values.contactEmail,
+              photos: withPhotos ? photos?.length ?? 0 : null, logo: club.image_url, colour, own,
             })}
           />
         </div>

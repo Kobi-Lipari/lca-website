@@ -367,7 +367,7 @@ describe('step 2, "Send a test to me", from 768 pixels up', () => {
   it('says the server\'s own words for a test it refuses, and that the test could not be sent for an answer with none', async () => {
     const cases: Array<[string, Given, string]> = [
       ['a letter with no words', { status: 400, body: { error: TEST_NO_WORDS } }, TEST_NO_WORDS],
-      ['the mail service', { status: 502, body: { error: 'Failed to send test email: Resend 500: Sample words' } }, 'Failed to send test email: Resend 500: Sample words'],
+      ['the mail service', { status: 424, body: { error: 'Failed to send test email: Resend 500: Sample words' } }, 'Failed to send test email: Resend 500: Sample words'],
       ['no link key', { status: 503, body: { error: 'Not sent: the mail link key is missing on this deployment.' } }, 'Not sent: the mail link key is missing on this deployment.'],
       ['an account with no usable address', { status: 403, body: { error: "A test goes to your own account's email address." } }, "A test goes to your own account's email address."],
       ['a page from the edge', { status: 502, body: '<html>Bad gateway</html>' }, 'The test could not be sent. Try again in a moment.'],

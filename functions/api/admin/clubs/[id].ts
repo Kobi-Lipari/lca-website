@@ -21,7 +21,8 @@
 // pages read that for the club's events. The people who run the club stay
 // (decision 19): the GET answers them as `officers`, without anyone's email,
 // to everyone it admits. The DELETE clears the club's officer rows whatever
-// the constant says.
+// the constant says, and (WS09 step 36) the club's photos, their rows and
+// their pictures in the bucket, whatever any switch says.
 import type { Env, MemberRow } from '../../../types'
 import { isResponse, requireClubRep, requireAdmin, requireClubView } from '../../../utils/auth'
 import {
@@ -62,6 +63,12 @@ import {
 
 /** The one log line for a club's rows in migration 0066's tables that the delete could not clear; it names no club. */
 export const CLUB_ROWS_UNCLEARED_LOG = 'club delete: the club tables of migration 0066 could not be read; the delete goes on without them'
+
+/** The one log line for a club's photos, migration 0077's table, that the delete could not read; it names no club. */
+export const CLUB_PHOTOS_UNCLEARED_LOG = 'club delete: the club photos of migration 0077 could not be read; the delete goes on without them'
+
+/** The one log line for a deleted club's pictures the bucket did not take out; it names no club and no key. */
+export const CLUB_PHOTO_FILES_LEFT_LOG = 'club delete: the club photos could not all be taken out of the bucket; the club is deleted'
 
 /** The 403 a body carrying any of the new listing's fields gets while CLUB_KEEPERS_ON is unset. */
 export const KEEPER_FIELDS_CLOSED = 'The new club page fields cannot be saved yet.'
@@ -497,24 +504,53 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   await context.env.DB.prepare('UPDATE tournaments SET club_id = NULL WHERE club_id = ?').bind(clubId).run()
   await context.env.DB.prepare('DELETE FROM club_officers WHERE club_id = ?').bind(clubId).run()
   await context.env.DB.prepare('DELETE FROM club_news WHERE club_id = ?').bind(clubId).run()
+  // The club's photos (migration 0077, WS09 step 36), which reference it with
+  // no delete action: their rows go first in the batch below with the club,
+  // and the keys that statement answers are the pictures taken out of the
+  // bucket once the club is gone, so a club whose own delete fails keeps its
+  // photos and their pictures, and a photo added after any earlier read is
+  // never left behind. A read that changes nothing asks first whether the
+  // table is there: before 0077 has run it is not, and the delete goes on
+  // without it, with one log line.
+  let photoRows: D1PreparedStatement[] = []
+  try {
+    await context.env.DB.prepare('SELECT r2_key FROM club_photos LIMIT 0').all()
+    photoRows = [context.env.DB.prepare('DELETE FROM club_photos WHERE club_id = ? RETURNING r2_key').bind(clubId)]
+  } catch (err) {
+    if (!isMissingTableOrColumn(err)) throw err
+    console.warn(CLUB_PHOTOS_UNCLEARED_LOG)
+  }
   // The club's rows in migration 0066's tables, which reference it with no
   // delete action, go in one batch with the club itself, so a club whose own
   // delete fails keeps its places, old slugs, reports and rep requests. A club
   // that owns a mail list (mail_lists.club_id, 0060) still cannot be deleted,
   // as before. Before 0066 has run the four tables are not there, and the club
   // is deleted on its own as before, with one log line.
+  /** The keys the batch's own delete of the photos answered, when it ran. */
+  const keysOf = (done: D1Result[]) => (photoRows.length > 0 ? ((done[0]?.results ?? []) as Array<{ r2_key: string }>).map((row) => row.r2_key) : [])
+  let photoKeys: string[]
   try {
-    await context.env.DB.batch([
+    photoKeys = keysOf(await context.env.DB.batch([
+      ...photoRows,
       context.env.DB.prepare('DELETE FROM club_places WHERE club_id = ?').bind(clubId),
       context.env.DB.prepare('DELETE FROM club_slug_history WHERE club_id = ?').bind(clubId),
       context.env.DB.prepare('DELETE FROM club_reports WHERE club_id = ?').bind(clubId),
       context.env.DB.prepare('DELETE FROM club_rep_requests WHERE club_id = ?').bind(clubId),
       context.env.DB.prepare('DELETE FROM clubs WHERE id = ?').bind(clubId),
-    ])
+    ]))
   } catch (err) {
     if (!isMissingTableOrColumn(err)) throw err
     console.warn(CLUB_ROWS_UNCLEARED_LOG)
-    await context.env.DB.prepare('DELETE FROM clubs WHERE id = ?').bind(clubId).run()
+    photoKeys = keysOf(await context.env.DB.batch([...photoRows, context.env.DB.prepare('DELETE FROM clubs WHERE id = ?').bind(clubId)]))
+  }
+  // The club is gone: its pictures leave the bucket. One that stays is no
+  // longer named by any row, so nothing serves it; the delete still stands.
+  if (photoKeys.length > 0) {
+    try {
+      await context.env.CLUB_LOGOS.delete(photoKeys)
+    } catch {
+      console.warn(CLUB_PHOTO_FILES_LEFT_LOG)
+    }
   }
 
   return jsonResponse({ success: true })

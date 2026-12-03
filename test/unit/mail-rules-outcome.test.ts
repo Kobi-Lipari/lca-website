@@ -258,7 +258,7 @@ describe('the seam\'s new files follow the plain-language rules', () => {
   const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
   const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b|\\b${'A' + 'I'}\\b`, 'i')
 
-  it('holds no em or en dash, no old initials for US Chess and no mention of a tool', () => {
+  it('holds no em or en dash, no old initials for US Chess and no mention of how it was written', () => {
     for (const file of FILES) {
       const text = read(file)
       expect(text, `${file}: a dash`).not.toMatch(DASHES)

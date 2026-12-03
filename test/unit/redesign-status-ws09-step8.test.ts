@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE)\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -141,7 +141,7 @@ describe('REDESIGN_STATUS.md, WS09 step 8: the block and the Status line', () =>
   it('gives the Status line this step\'s tail while this step is the latest', () => {
     expect(latestStep).toBeGreaterThanOrEqual(8)
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
-    if (latestStep === 8) expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T has begun on its own branch; steps 1 to 8 and K\'s answers to checkpoint S\'s review are built.')
+    if (latestStep === 8) expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T has begun on its own branch; steps 1 to 8 and the answers to checkpoint S\'s review are built.')
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
@@ -242,7 +242,7 @@ describe('REDESIGN_STATUS.md, WS09 step 8: the parts', () => {
       expect(help, piece).toContain(piece)
     }
     const sentences = read(HELP)
-    // Help's words were made shorter by K's note of Thursday, November 19, 2026: About's sentence still says its beginning shows in search results.
+    // Help's words were made shorter by the note of Thursday, November 19, 2026: About's sentence still says its beginning shows in search results.
     expect(sentences).toContain('and its beginning shows in search results')
     expect(sentences).not.toContain('then when the club meets')
     expect(read(BASICS)).toContain('field="howWeMeetText" label="How the club meets, in words"')
@@ -438,7 +438,7 @@ describe('REDESIGN_STATUS.md, WS09 step 8: the map and the lists', () => {
     expect(tagged(verify).map(head)).toEqual(['The two ticks (WS09 step 8).', 'Work-H-2\'s editor (WS09 step 8).', 'A club\'s colour as words (WS09 step 8).'])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed on `f4d83cd`/)
     expect(tagged(followUps).map(head)).toEqual([
-      'Not built in the editor (WS09 step 8).', 'The page preview waits for its page (WS09 step 8).', 'Items R3 and R4 stay with K (WS09 step 8).',
+      'Not built in the editor (WS09 step 8).', 'The page preview waits for its page (WS09 step 8).', 'Items R3 and R4 stay open (WS09 step 8).',
     ])
     const closed = entries(followUps)
     for (const name of ['The rest of the listing joins the editor (WS09 step 7).', 'The links\' rule in the page (WS09 step 7).']) {
