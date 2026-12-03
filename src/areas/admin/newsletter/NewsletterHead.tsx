@@ -419,8 +419,9 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
 
 
 /** A kind's link, 44 pixels tall, the one on show marked as the current page and drawn as the chosen one, not by colour alone. */
-const KIND_LINK =
-  'inline-flex min-h-11 items-center rounded-lg border px-3.5 text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-focus aria-[current=page]:border-ink aria-[current=page]:bg-brand-navy aria-[current=page]:text-white border-muted-foreground bg-background text-ink underline-offset-3 hover:underline aria-[current=page]:no-underline'
+const KIND_LINK = 'inline-flex min-h-11 items-center rounded-lg border px-3.5 text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-focus'
+const KIND_SHOWN = 'border-ink bg-brand-navy text-white'
+const KIND_OTHER = 'border-muted-foreground bg-background text-ink underline-offset-3 hover:underline'
 
 /** The two kinds of email the page writes, as links in the head, wrapping on a narrow window. */
 function KindLinks({ current }: { current: LetterKind }) {
@@ -429,7 +430,7 @@ function KindLinks({ current }: { current: LetterKind }) {
       <ul className="flex flex-wrap gap-2">
         {(['newsletter', 'tournament'] as const).map((kind) => (
           <li key={kind}>
-            <Link to={kindPath(kind)} aria-current={kind === current ? 'page' : undefined} className={KIND_LINK}>
+            <Link to={kindPath(kind)} aria-current={kind === current ? 'page' : undefined} className={cn(KIND_LINK, kind === current ? KIND_SHOWN : KIND_OTHER)}>
               {kind === current && <Check className="mr-1.5 size-4 flex-none" aria-hidden="true" />}
               {KIND_WORDS[kind].linkName}
             </Link>
