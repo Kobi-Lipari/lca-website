@@ -7,15 +7,17 @@
 // - the approve writes a row in the activity log naming the LCA admin as the
 //   one who acted; the delete keeps that row with the admin's name in
 //   actor_label and no id or address, clears approved_by and keeps
-//   approved_at, all in one batch;
+//   approved_at;
 // - a member the activity log does not name, approver or not, is deleted,
 //   approved_by is cleared and approved_at kept;
 // - a member with a row in the activity log and no approval is deleted the
 //   same way, and the row stays with their name;
-// - and the delete is all or nothing: a member with an entry who has also
-//   played is refused with 409, and keeps both their account and the entry
-//   (on main before this change, the entry was removed one statement at a
-//   time before the batch failed).
+// - a member with an entry who has also played is refused with 409 and
+//   keeps their account, the entry and the log line (on main before this
+//   change, the entry was removed one statement at a time before the batch
+//   failed). This shows a refusal changes nothing; the batch's own all or
+//   nothing, with a row landing after the reads, is held by
+//   test/integration/member-delete.test.ts's guard cases.
 // The mail switches are set here through getters as well, at today's values,
 // so the approve's email goes the same way whatever they ship as. Every club,
 // person, address and event is made up.
@@ -129,8 +131,8 @@ describe('a member the activity log names, since the delete was made safe', () =
   })
 
   // On main before this change, the rows the delete removed one statement at a time went before the batch that failed,
-  // so the member stayed and their entry was gone. Now the delete is one batch: a member who has played is refused, and
-  // keeps both the account and the entry.
+  // so the member stayed and their entry was gone. Now a member who has played is refused before anything is written,
+  // and keeps the account, the entry and the log line.
   it('refuses a member with an entry who has also played, and keeps the member and the entry', async () => {
     const deleter = await seedAdmin()
     const actor = await seedMember({ fullName: 'Player Five', email: 'player.five@example.org' })

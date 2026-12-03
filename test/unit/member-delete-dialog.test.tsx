@@ -127,6 +127,16 @@ function Harness({ start, onSubmit, busy = false }: { start: MemberDeleteRefusal
 const deleteButton = () => screen.getByRole('button', { name: 'Delete member' }) as HTMLButtonElement
 const heading = (name: string) => screen.getByRole('heading', { level: 3, name })
 
+describe('the words', () => {
+  it('start every refusal with "Nothing was changed.", the list\'s own and an unreadable request\'s too', () => {
+    const { signInKept, turnOffSignInKept, ...refusals } = MEMBER_DELETE_WORDS
+    for (const [key, words] of Object.entries(refusals)) expect(words.startsWith('Nothing was changed. '), key).toBe(true)
+    // The two that follow a step that went through say what was done instead.
+    expect(signInKept.startsWith('The member was deleted')).toBe(true)
+    expect(turnOffSignInKept.startsWith('Their roles were removed')).toBe(true)
+  })
+})
+
 describe('the window, kind by kind', () => {
   it('shows each kind the member has under its heading, with its words, and the server\'s words in an alert', () => {
     render(<Harness start={refused(blockers({

@@ -43,7 +43,7 @@ const BLOCKERS = {
     campaignRecipients: 0, repRequests: 0, checkMarks: 0, repliesKept: 1, namesCleared: 1, logLinesAbout: 1,
   },
 }
-const NEEDS_CHOICE = 'Choose what happens to the records below, then press Delete member.'
+const NEEDS_CHOICE = 'Nothing was changed. Choose what happens to the records below, then press Delete member.'
 
 async function axeFindings(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).include('[data-slot="member-delete"]').withTags(AXE_TAGS).analyze()

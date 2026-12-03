@@ -104,7 +104,7 @@ export interface MemberDeleteDone {
 export const NOTHING_CHANGED = 'Nothing was changed.'
 
 export const MEMBER_DELETE_WORDS = {
-  needsChoice: 'Choose what happens to the records below, then press Delete member.',
+  needsChoice: `${NOTHING_CHANGED} Choose what happens to the records below, then press Delete member.`,
   ownAccount: `${NOTHING_CHANGED} You can't delete your own account. Another LCA admin can.`,
   changed: `${NOTHING_CHANGED} Something about this member changed while the list was open. Check the list again.`,
   gone: `${NOTHING_CHANGED} This account is no longer on the site.`,
@@ -118,7 +118,7 @@ export const MEMBER_DELETE_WORDS = {
   notReady: `${NOTHING_CHANGED} Try again in a few minutes.`,
   otherRecord: `${NOTHING_CHANGED} Another record on the site still points at this account.`,
   failed: `${NOTHING_CHANGED} The delete could not be finished. Try again.`,
-  badRequest: 'The request could not be read.',
+  badRequest: `${NOTHING_CHANGED} The request could not be read.`,
   signInKept: 'The member was deleted, but their sign-in could not be removed. If they sign in again, a new empty account is made.',
   turnOffSignInKept: 'Their roles were removed, but their sign-in could not be removed, so they can still sign in, as a member.',
 } as const
