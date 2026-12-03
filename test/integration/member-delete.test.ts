@@ -34,7 +34,7 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
-import { onRequestPost as payPost } from '../../functions/api/registrations/[id]/pay'
+import { ENTRY_GONE, onRequestPost as payPost } from '../../functions/api/registrations/[id]/pay'
 import { MEMBER_DELETE_WORDS, type MemberDeleteBlockers } from '../../domain/membership/memberDelete'
 import { laggingDb } from './clubTables'
 import { seedAdmin, seedMember, seedRegistration, seedSeat, seedTournament, seedTournamentDirector } from './factories'
@@ -43,6 +43,8 @@ import { emailOutbox, invoke, resetHarness } from './harness'
 let signIns: string[] = []
 /** The sign-in service refuses the account delete, as when it is down. */
 let signInFails = false
+/** Runs while Stripe is making a checkout session, before it answers: a step that lands in Pay now's call. */
+let whileStripeAnswers: (() => Promise<void>) | null = null
 let underneath: typeof fetch
 let seq = 0
 
@@ -60,6 +62,7 @@ beforeEach(() => {
   resetHarness()
   signIns = []
   signInFails = false
+  whileStripeAnswers = null
   underneath = globalThis.fetch
   // The sign-in service's account delete answers as it does for an account it holds, and each call is counted.
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -69,6 +72,11 @@ beforeEach(() => {
       signIns.push(decodeURIComponent(url.pathname.split('/').pop() ?? ''))
       if (signInFails) return Response.json({ msg: 'example outage' }, { status: 500 })
       return Response.json({})
+    }
+    if (url.hostname === 'api.stripe.com' && url.pathname === '/v1/checkout/sessions' && request.method === 'POST' && whileStripeAnswers) {
+      const step = whileStripeAnswers
+      whileStripeAnswers = null
+      await step()
     }
     return underneath(input, init)
   }) as typeof fetch
@@ -762,6 +770,45 @@ describe('what the first review found', () => {
     expect(await exists(leaving)).toBe(true)
     expect(await n('SELECT COUNT(*) AS n FROM registrations WHERE id = ?', entry)).toBe(1)
     expect((await snapshot(leaving)).payments).toBe(before.payments)
+  })
+
+  it('refuses a delete that comes while Stripe makes Pay now\'s checkout, even for a row with no session yet', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Eighty Three')
+    const event = await seedTournament({ name: 'Sample Waiting Open', date: '2027-05-15' })
+    const entry = await seedRegistration({ tournamentId: event, memberId: leaving, paymentStatus: 'pending' })
+    // A place offered from the waiting list: a pending row with no checkout session and no mark, made days before.
+    await env.DB.prepare("INSERT INTO payments (id, member_id, amount, type, reference_id, status, created_at) VALUES (?, ?, 30, 'tournament', ?, 'pending', datetime('now', '-6 days'))")
+      .bind(`pay-${entry}`, leaving, entry).run()
+    let during: Response | null = null
+    whileStripeAnswers = async () => {
+      during = (await remove(admin, leaving)).response
+    }
+    const pay = await invoke(payPost, { method: 'POST', as: leaving, params: { id: entry } })
+    expect(pay.status).toBe(200)
+    expect(during!.status).toBe(409)
+    expect((await during!.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.pending)
+    expect(await exists(leaving)).toBe(true)
+    expect(await one<{ s: string | null }>('SELECT stripe_session_id AS s FROM payments WHERE reference_id = ?', entry)).not.toEqual({ s: null })
+  })
+
+  it('Pay now refuses, and writes no session, when the entry was removed while Stripe answered', async () => {
+    const leaving = await person('Player Eighty Four')
+    const event = await seedTournament({ name: 'Sample Gone Open', date: '2027-05-22' })
+    const entry = await seedRegistration({ tournamentId: event, memberId: leaving, paymentStatus: 'pending' })
+    await env.DB.prepare("INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_session_id) VALUES (?, ?, 30, 'tournament', ?, 'pending', 'cs_example_before')")
+      .bind(`pay-${entry}`, leaving, entry).run()
+    // As a delete that went through before the mark would leave it: the entry gone and the row without its member.
+    whileStripeAnswers = async () => {
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM registrations WHERE id = ?').bind(entry),
+        env.DB.prepare('UPDATE payments SET member_id = NULL WHERE reference_id = ?').bind(entry),
+      ])
+    }
+    const pay = await invoke(payPost, { method: 'POST', as: leaving, params: { id: entry } })
+    expect(pay.status).toBe(409)
+    expect((await pay.json<{ error: string }>()).error).toBe(ENTRY_GONE)
+    expect(await one('SELECT stripe_session_id FROM payments WHERE reference_id = ?', entry)).toEqual({ stripe_session_id: 'cs_example_before' })
   })
 
   it('refuses two choices for the same event, or the same child, as a request it cannot read', async () => {

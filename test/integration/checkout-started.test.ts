@@ -8,7 +8,10 @@
 //   write checkout_at for the rows they send to a checkout;
 // - a free entry sends nobody to a checkout and writes none;
 // - before 0075 has run, the mark is skipped with one log line naming no
-//   payment, and nothing else changes.
+//   payment, and nothing else changes; any other failure logs a plain code
+//   instead, and the payment still goes on.
+// - Pay now marks the row before Stripe is asked, so a member delete that
+//   comes while Stripe answers sees a payment in progress.
 // Stripe is the harness's stand-in; every name and address is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +20,7 @@ import { onRequestPost as membershipCheckout } from '../../functions/api/members
 import { onRequestPost as registrationsPost } from '../../functions/api/registrations'
 import { onRequestPost as batchPost } from '../../functions/api/registrations/batch'
 import { onRequestPost as payPost } from '../../functions/api/registrations/[id]/pay'
-import { CHECKOUT_UNMARKED_LOG, markCheckoutStarted } from '../../functions/utils/payments/checkoutStarted'
+import { CHECKOUT_MARK_FAILED_LOG, CHECKOUT_UNMARKED_LOG, markCheckoutStarted } from '../../functions/utils/payments/checkoutStarted'
 import { laggingDb } from './clubTables'
 import { seedMember, seedTournament } from './factories'
 import { invoke, resetHarness, stripeSessions } from './harness'
@@ -95,5 +98,14 @@ describe('before migration 0075 has run', () => {
     expect(warn.mock.calls).toEqual([[CHECKOUT_UNMARKED_LOG]])
     expect(await markOf('pay-lagging')).toEqual({ checkout_at: null, recent: null })
     expect(await env.DB.prepare("SELECT status FROM payments WHERE id = 'pay-lagging'").first()).toEqual({ status: 'pending' })
+  })
+
+  it('logs a plain code, naming no payment, for any other failure, and never throws', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const broken = { prepare: () => { throw new Error('D1_ERROR: database is locked: SQLITE_BUSY') } } as unknown as D1Database
+    await expect(markCheckoutStarted(broken, ['pay-example'])).resolves.toBeUndefined()
+    expect(error.mock.calls).toEqual([[CHECKOUT_MARK_FAILED_LOG]])
+    expect(warn).not.toHaveBeenCalled()
   })
 })

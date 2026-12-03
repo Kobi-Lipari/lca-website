@@ -75,7 +75,10 @@ const empty = (t: string) =>
  */
 const OPEN_CHECKOUT_WINDOW = "datetime('now', '-3 days')"
 const openCheckout = (p: string, keep: boolean) =>
-  `(${p}.status = 'pending' AND ${p}.stripe_session_id IS NOT NULL AND ${keep ? `COALESCE(${p}.checkout_at, ${p}.created_at)` : `${p}.created_at`} > ${OPEN_CHECKOUT_WINDOW})`
+  keep
+    // Pay now marks checkout_at before Stripe answers, so a row marked recently counts even before its session is written.
+    ? `(${p}.status = 'pending' AND CASE WHEN ${p}.checkout_at IS NOT NULL THEN ${p}.checkout_at > ${OPEN_CHECKOUT_WINDOW} ELSE ${p}.stripe_session_id IS NOT NULL AND ${p}.created_at > ${OPEN_CHECKOUT_WINDOW} END)`
+    : `(${p}.status = 'pending' AND ${p}.stripe_session_id IS NOT NULL AND ${p}.created_at > ${OPEN_CHECKOUT_WINDOW})`
 
 /**
  * A paid entry of the member's in an event still to come: the delete removes it, and a refund may be owed, so the admin

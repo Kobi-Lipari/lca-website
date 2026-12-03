@@ -10,6 +10,9 @@ import { createCheckoutSession } from '../../../utils/stripe'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { markCheckoutStarted } from '../../../utils/payments/checkoutStarted'
 
+/** Pay now for an entry that was removed while its checkout was being made. */
+export const ENTRY_GONE = 'This entry is no longer on the site, so nothing can be paid for it.'
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -66,6 +69,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   if (!tournament) return errorResponse('Tournament not found', 404)
 
+  // The checkout is marked as begun before Stripe is asked, so an LCA admin's member delete that comes while Stripe
+  // answers sees a payment in progress and waits (functions/api/admin/members/[id].ts).
+  await markCheckoutStarted(context.env.DB, [payment.id])
+
   const origin = new URL(context.request.url).origin
   try {
     const session = await createCheckoutSession(context.env.STRIPE_SECRET_KEY, {
@@ -83,11 +90,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     })
 
     // Keep the payment row pointing at the latest payable session — a future
-    // hook for expiring superseded sessions via the Stripe API.
-    await context.env.DB.prepare(
-      'UPDATE payments SET stripe_session_id = ? WHERE id = ?',
-    ).bind(session.id, payment.id).run()
-    await markCheckoutStarted(context.env.DB, [payment.id])
+    // hook for expiring superseded sessions via the Stripe API. Only while the
+    // entry is still there and the row still has its member: a member delete
+    // that went through before the mark leaves nothing to pay for, and the
+    // payer is not sent to the checkout.
+    const written = await context.env.DB.prepare(
+      `UPDATE payments SET stripe_session_id = ?
+        WHERE id = ? AND member_id IS NOT NULL AND EXISTS (SELECT 1 FROM registrations WHERE id = ?)`,
+    ).bind(session.id, payment.id, registrationId).run()
+    if (!written.meta.changes) return errorResponse(ENTRY_GONE, 409)
 
     return jsonResponse({ paymentUrl: session.url })
   } catch (err) {
