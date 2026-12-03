@@ -357,7 +357,7 @@ describe('GET /api/clubs/[id]/page: what it carries', () => {
 })
 
 describe('GET /api/clubs/[id]/page: the author and told lines', () => {
-  // K's decision 12 (checkpoint W): who keeps a club is not public, so the answer carries no author line and no
+  // decision 12 (checkpoint W): who keeps a club is not public, so the answer carries no author line and no
   // keeper's name, and the told line reads "Last checked" with its month.
   it('no author line for any keeper: the club\'s rep, the region\'s representative while it has no rep, and the LCA admins while the seat is open', async () => {
     flags.pagesOn = true

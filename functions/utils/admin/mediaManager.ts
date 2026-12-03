@@ -1,6 +1,6 @@
 // functions/utils/admin/mediaManager.ts
 //
-// The media manager (WS16 step 6; D39, from K's decisions 14, 17 and 28):
+// The media manager (WS16 step 6; D39, from decisions 14, 17 and 28):
 // the person who may write and send the LCA newsletter beside the LCA admins
 // and the president, and nothing else of Admin. The grant is a board seat,
 // Media manager, as the President seat is the president's grant
@@ -9,7 +9,7 @@
 // empty, to the active seat whose link name is MEDIA_MANAGER_SEAT. It is
 // read at each request and never remembered, so the grant ends the moment
 // the term ends or the seat is marked inactive, with nothing else to turn
-// off. K adds the seat on switch-on day the way seats are added today, with
+// off. the seat is added on switch-on day the way seats are added today, with
 // its holder on the seat screen, so no migration writes it.
 //
 // This file imports nothing, so whatever imports it takes in no other code;
@@ -19,7 +19,7 @@
 /**
  * The seat's link name, the one functions/api/governance/board.ts gives a
  * seat titled "Media manager" (slugifyRole). A second seat of that title
- * would be given 'media-manager-2', which grants nothing. If K's seat comes
+ * would be given 'media-manager-2', which grants nothing. If the seat comes
  * out under another link name, this is the one constant to change.
  */
 export const MEDIA_MANAGER_SEAT = 'media-manager'

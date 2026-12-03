@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -92,28 +92,28 @@ describe('REDESIGN_STATUS.md, checkpoint S\'s merge-safety review', () => {
     const findings = REVIEW.split('\n').filter((l) => /^ {2}- R\d+\. /.test(l))
     expect(findings.map((l) => /^ {2}- (R\d+)\. /.exec(l)?.[1])).toEqual(Array.from({ length: 10 }, (_, i) => `R${i + 1}`))
     for (const piece of [
-      'Friday, November 13, 2026', '`be9ef6d`', 'Ten findings stood', 'one lens called the first blocking', 'the choice is K\'s, with the option recommended first',
+      'Friday, November 13, 2026', '`be9ef6d`', 'Ten findings stood', 'one lens called the first blocking', 'the choice is left open, with the option recommended first',
     ]) expect(REVIEW.split('\n')[0], piece).toContain(piece)
     for (const finding of findings) expect(finding, finding.slice(0, 12)).toContain('Changed:')
     const r1 = findings[0]
     for (const piece of [
       '`migrate-db.yml`', 'lines 17 to 20', 'takes seconds and the build minutes', '`f914d8f`', 'US Chess ID', 'the officers\' emails', '`GET /api/board/my-seats`',
-      'For K', 'recommended first, the build first', 'turns "Apply database migrations" off in the Actions tab', 'sees the Pages deployment of the merge commit live',
-      'starts it by hand from the Actions tab', 'sees it green', 'two pushes', 'K\'s written yes to the window', 'K deletes no club until the run is green',
+      'Put up for decision', 'recommended first, the build first', 'turns "Apply database migrations" off in the Actions tab', 'sees the Pages deployment of the merge commit live',
+      'starts it by hand from the Actions tab', 'sees it green', 'two pushes', 'the written yes to the window', 'no club is deleted until the run is green',
     ]) expect(r1, piece).toContain(piece)
     const r2 = findings[1]
     for (const piece of [
       '`git revert -m 1`', 'never undoes a file', 'If it has to come back out', 'a change forward', '`functions/utils/clubs/memberView.ts`',
       'deletes the rows of `club_places` and `club_slug_history`', 'puts back to blank the regions 0065 filled', 'whose region was blank',
     ]) expect(r2, piece).toContain(piece)
-    for (const [i, piece] of [[2, 'at the latest in WS09 step 37'], [3, '`AND is_visible = 1`'], [3, 'line 381'], [5, 'For K'], [8, 'its 15 cases standing']] as const) {
+    for (const [i, piece] of [[2, 'at the latest in WS09 step 37'], [3, '`AND is_visible = 1`'], [3, 'line 381'], [5, 'Put up for decision'], [8, 'its 15 cases standing']] as const) {
       expect(findings[i], piece).toContain(piece)
     }
   })
 
   it('marks each sentence it added to the section\'s earlier bullets and lists, each where it belongs and saying what it must', () => {
     const where: ReadonlyArray<readonly [string, string, string, readonly string[]]> = [
-      ['step 3', STEP_3, '- **What the merge does.**', ['the other order is the usual one', 'K\'s choice 1 (a)', 'Checkpoint S\'s merge-safety review']],
+      ['step 3', STEP_3, '- **What the merge does.**', ['the other order is the usual one', 'choice 1 (a)', 'Checkpoint S\'s merge-safety review']],
       ['step 3', STEP_3, '- **What ships with every switch off.**', ['`src/pages/DashboardPage.tsx` line 340', 'My region’s clubs', '`functions/api/admin/board-seats.ts` lines 82 to 85', '`src/pages/AdminPage.tsx` line 605', 'hidden drafts']],
       ['step 3', STEP_3, '  - The staging snapshot and journal entry the generator wrote are kept', ['all three of this branch\'s staging entries']],
       ['step 4', STEP_4, '- **What the merge does.**', ['five statements one at a time', 'A plain revert']],
@@ -153,7 +153,7 @@ describe('REDESIGN_STATUS.md, checkpoint S\'s merge-safety review', () => {
     expect(workflow.split('\n').slice(16, 20).join('\n')).toContain('The\n# migration takes seconds and the site build takes minutes')
     expect(workflow).toMatch(/^ {2}workflow_dispatch:$/m)
     expect(workflow).toContain('It can also be started by\n# hand from the Actions tab')
-    // K's decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.
+    // decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.
     expect(read('src/pages/DashboardPage.tsx')).not.toContain('As regional representative you can update these clubs\' pages and news.')
     expect(read('src/areas/admin/components/BoardSeatsPanel.tsx')).toMatch(/Whoever holds the seat can\s+manage every club in those regions: the club page, news and logo\./)
     expect(read('functions/api/admin/board-seats.ts')).toContain('COUNT(*) AS clubs')

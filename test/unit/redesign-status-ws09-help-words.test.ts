@@ -1,9 +1,9 @@
 // test/unit/redesign-status-ws09-help-words.test.ts
 //
-// REDESIGN_STATUS.md records the question marks' new words, by K's note of
+// REDESIGN_STATUS.md records the question marks' new words, by the note of
 // Thursday, November 19, 2026, in the block "WS09 aside: the question
-// marks' words". This file holds the block to the tree: K's note as written,
-// the words and their fixture, the one case of K's rule, what a person
+// marks' words". This file holds the block to the tree: the note as written,
+// the words and their fixture, the one case of the rule, what a person
 // meets, what ships, the pins moved, the one entry under the deviations, the
 // two follow-ups, the Status line's clause and the checks. Like the other
 // record tests of WS09, it reads only the WS09 section, from its heading to
@@ -24,7 +24,7 @@ const BANNED = new RegExp(`\\b(${['sli' + 'ce', 'buil' + 'der', 'sco' + 'ut', 'p
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -77,12 +77,12 @@ describe('REDESIGN_STATUS.md, WS09 aside: the question marks\' words', () => {
     if (latest) expect(headings[headings.indexOf(BLOCK) + 1]).toBe(LISTS)
   })
 
-  it('opens with why in K\'s own words, quoted once, and has every part in order', () => {
+  it('opens with why in the words, quoted once, and has every part in order', () => {
     const opening = block.split('\n')[2]
     expect(opening).toContain(`wrote on Thursday, November 19, 2026 that their words must ${K_NOTE}`)
     expect(block.split(K_NOTE)).toHaveLength(2)
     const parts = [
-      '- **The words.**', '- **K\'s rule, held.**', '- **What a person meets.**', '- **What ships with every switch off.**', '- **Pins moved.**', '- Checks:', '- **Files.**', '- **Branch.**',
+      '- **The words.**', '- **The rule, held.**', '- **What a person meets.**', '- **What ships with every switch off.**', '- **Pins moved.**', '- Checks:', '- **Files.**', '- **Branch.**',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(at[i], p).toBeGreaterThan(-1)
@@ -111,9 +111,9 @@ describe('REDESIGN_STATUS.md, WS09 aside: the question marks\' words', () => {
     for (const page of ['src/pages/ClubDetailPage.tsx', 'src/pages/ClubsPage.tsx']) expect(read(page), page).toContain('club.color || LCA_GOLD')
   })
 
-  it('names the one case of K\'s rule, as the test file holds it, and what it refuses', () => {
-    const rule = bullet(block, '- **K\'s rule, held.**')
-    const title = 'keeps K\'s rule in every sentence of every bubble, the editor\'s sixteen variants and My region\'s two: nothing of how the pages are made or of what may change, and none over 300 characters'
+  it('names the one case of the rule, as the test file holds it, and what it refuses', () => {
+    const rule = bullet(block, '- **The rule, held.**')
+    const title = 'keeps the rule in every sentence of every bubble, the editor\'s sixteen variants and My region\'s two: nothing of how the pages are made or of what may change, and none over 300 characters'
     expect(rule).toContain(`"${title}"`)
     expect(read(EDITOR_TEST)).toContain(`it('${title.replace(/'/g, '\\\'')}'`)
     for (const words of ['today\'s', 'once the', 'new club pages', 'older form', 'will show', 'will be', 'not yet', 'switch', 'is drawn', 'is used once']) {
@@ -123,7 +123,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the question marks\' words', () => {
     expect(rule).toContain('longer than 300 characters')
   })
 
-  it('says only words change, every mark where it was, and that it ships behind no switch and waits for K', () => {
+  it('says only words change, every mark where it was, and that it ships behind no switch and waits for a decision', () => {
     const meets = bullet(block, '- **What a person meets.**')
     for (const piece of ['Words only.', 'Every mark stands where it stood', '`HelpMark.tsx` and `helpMarks.ts` are as they were']) expect(meets, piece).toContain(piece)
     // My region's three marks keep their names and their entries, as the closed record test reads them.
@@ -135,7 +135,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the question marks\' words', () => {
     expect(EDITOR_HELP).toContain('if (part === \'logo\') return \'Logo\'')
     expect(EDITOR_HELP).toContain('if (part === \'color\') return \'Club color\'')
     const ships = bullet(block, '- **What ships with every switch off.**')
-    for (const piece of ['behind no switch', 'the day it merges', 'waits for K\'s own word']) expect(ships, piece).toContain(piece)
+    for (const piece of ['behind no switch', 'the day it merges', 'waits for the word']) expect(ships, piece).toContain(piece)
     for (const file of ['src/areas/clubs/components/EditorHelp.tsx', 'src/areas/clubs/components/RegionHelp.tsx']) expect(read(file), file).not.toMatch(/FEATURES|features'/)
   })
 
@@ -151,7 +151,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the question marks\' words', () => {
     for (const [file, count] of listed) expect(casesIn(file), file).toBe(count)
     expect(pins).toContain('goes from 6 cases to 7')
     for (const [file, title] of [
-      [EDITOR_TEST, 'holds every sentence of K\'s new list, word for word, in each of the sixteen variants of the words, and no other'],
+      [EDITOR_TEST, 'holds every sentence of the new list, word for word, in each of the sixteen variants of the words, and no other'],
       ['test/unit/club-editor.test.tsx', 'the contact name\'s label promises a page shows the contact name only once the new club pages are on, and Help\'s mark is named as the label is'],
       ['test/unit/club-editor-pictures.test.tsx', 'says the page\'s web address stays when the club is renamed, and who may change it, in the same words with the new club pages off and on'],
       ['test/unit/club-review-leftovers.test.tsx', 'says the city shows under the name and helps people find a club near them, in the same words with the new pages off and on'],
@@ -162,23 +162,23 @@ describe('REDESIGN_STATUS.md, WS09 aside: the question marks\' words', () => {
       expect(pins, title).toContain(`"${title}"`)
       expect(read(file), file).toContain(`it('${title.replace(/'/g, '\\\'')}'`)
     }
-    expect(read('test/unit/help-marks-region.test.tsx')).toContain('holds every sentence of K\'s new list, word for word, for ${role === \'member\' ? \'a representative\' : \'an LCA admin\'}, and no other')
+    expect(read('test/unit/help-marks-region.test.tsx')).toContain('holds every sentence of the new list, word for word, for ${role === \'member\' ? \'a representative\' : \'an LCA admin\'}, and no other')
     expect(read('test/unit/redesign-status-ws09-help-marks.test.ts')).toContain('`${LOGO_WORDS} ${colorWords(pagesOn)}`')
   })
 
   it('adds one entry under the deviations and two under the follow-ups, tagged as this step', () => {
     expect(deviations).toHaveLength(1)
-    for (const piece of ['decision 16\'s build kept every old sentence word for word', 'K\'s note of Thursday, November 19, 2026']) expect(deviations[0], piece).toContain(piece)
+    for (const piece of ['decision 16\'s build kept every old sentence word for word', 'the note of Thursday, November 19, 2026']) expect(deviations[0], piece).toContain(piece)
     expect(followUps).toHaveLength(2)
     expect(followUps[0]).toContain('`ApprovalWait.tsx`')
     expect(followUps[0]).toContain('still holds its old words and opens the old way')
-    for (const piece of ['the contact name, the place\'s note, the cost, who is welcome, the two ticks and the three links', '"Visitors do not see this yet."', 'Until K answers, nothing is said.']) {
+    for (const piece of ['the contact name, the place\'s note, the cost, who is welcome, the two ticks and the three links', '"Visitors do not see this yet."', 'Until it is answered, nothing is said.']) {
       expect(followUps[1], piece).toContain(piece)
     }
   })
 
   it('gives the Status line one clause, straight before Help\'s, and keeps it ending as before', () => {
-    expect(statusLine).toContain('; the question marks\' words on My region and in the one club editor, made new by K\'s note of Thursday, November 19, 2026, are built on `redesign/ws09-help-words` and wait for K\'s word on their own pull request; Help as small question marks on My region')
+    expect(statusLine).toContain('; the question marks\' words on My region and in the one club editor, made new by the note of Thursday, November 19, 2026, are built on `redesign/ws09-help-words` and wait for the word on their own pull request; Help as small question marks on My region')
     expect(statusLine).toMatch(/\bbuilt\.$/)
   })
 

@@ -35,7 +35,7 @@ const UNFILLED = new RegExp(
   `${String.fromCharCode(0x27ea)}|${String.fromCharCode(0xab)}|${'@' + '@'}|${'_' + '_'}|${'X' + 'X_'}|${'\\[' + '\\['}|\\{[A-Z_0-9]+\\}|${'FI' + 'G_'}|${'<' + '<'}[A-Z_]+${'>' + '>'}|${'to be ' + 'measured'}|${'T' + 'BD'}|${'\\(to ' + 'write\\)'}`,
 )
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/

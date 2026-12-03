@@ -131,11 +131,11 @@ const NEW_FOLLOW_UPS = [
 const ENDED: ReadonlyArray<readonly [string, string]> = [
   ['From WS01: the LCA membership requirement (WS08 step 4).', 'Done in WS08 step 4: '],
   ['From WS01: the three follow-ups on section prices (WS08 step 4).', 'Read in WS08 step 4 and left open, '],
-  ['K migrates the preview database before checkpoint J\'s preview (WS08 step 2).', 'Resolved in WS08 step 4: '],
+  ['The preview database is migrated before checkpoint J\'s preview (WS08 step 2).', 'Resolved in WS08 step 4: '],
   ['The create\'s fee list and a section\'s own early and late prices (WS08 step 4).', 'Resolved in WS08 step 4: '],
   ['Checkpoint J\'s merge in the record (WS08 step 4).', 'Resolved in WS08 step 4: '],
   ['An empty club id refused with the LCA-run words (WS08 step 4).', 'Resolved in WS08 step 4: '],
-  ['K watches migrate-db.yml apply 0059 when checkpoint J merges (WS08 step 3).', 'Resolved in WS08 step 4: '],
+  ['The run of migrate-db.yml applying 0059 is watched when checkpoint J merges (WS08 step 3).', 'Resolved in WS08 step 4: '],
 ]
 
 /** The files this step adds: its own two, and the four of tests written once the rule was built. */
@@ -288,12 +288,12 @@ describe('REDESIGN_STATUS.md, WS08 step 4: the step block', () => {
     expect(moved).toHaveLength(2)
     for (const piece of [
       '`test/unit/preview-database.test.ts`: in its case "records both ordering rules"',
-      '`/K migrates the preview database from the branch before reviewing each checkpoint/i` to `/The preview database is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge/i`',
+      '`/the preview database is migrated from the branch before reviewing each checkpoint/i` to `/The preview database is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge/i`',
       'reads that section and not ordering rule 2, so it does not move',
     ]) expect(moved[0], piece).toContain(piece)
     for (const piece of [
       '`test/unit/redesign-status-ws08-step2-claims.test.ts`: its case "quotes ordering rule 2 word for word"',
-      '`2. **K migrates the preview database`', '`2. **The preview database is migrated from the branch`',
+      '`2. **The preview database is migrated`', '`2. **The preview database is migrated from the branch`',
       '"ordering rule 2 applies to it:"', '"ordering rule 2 now reads:"', 'with the same three checks',
     ]) expect(moved[1], piece).toContain(piece)
   })
@@ -310,7 +310,7 @@ describe('REDESIGN_STATUS.md, WS08 step 4: the step block', () => {
       'The rule reads what each tier costs and not when each tier applies',
       'a stored late date or early deadline moved earlier, a late date added under a section\'s own late price, and an early deadline cleared over a section\'s own early price',
       'a section\'s own late price above its regular price with no late date is refused',
-      'is a question for K, in the follow-up "The fee tiers\' follow-ups wait for the Fees step (WS08 step 4)"',
+      'is a question left open, in the follow-up "The fee tiers\' follow-ups wait for the Fees step (WS08 step 4)"',
     ]) expect(calls, piece).toContain(piece)
     expect(bullet(block, '- **Lint.**')).toContain('13 errors and 13 warnings, unchanged')
     const build = bullet(block, '- **Build.**')
@@ -335,7 +335,7 @@ describe('REDESIGN_STATUS.md, WS08 step 4: the lines outside the block', () => {
     expect(tail.endsWith('.')).toBe(true)
   })
 
-  it('says in the PR line that checkpoint J was merged, and keeps the parts of checkpoint K and checkpoint L until checkpoint K\'s pull request opens', () => {
+  it('says in the PR line that checkpoint J was merged, and keeps the parts of checkpoint K and checkpoint L until checkpoint the pull request opens', () => {
     expect(prLine).toContain('**PR:** checkpoint J (steps 1 to 3) was draft pull request 123, merged into `main` as `73943e1` on Wednesday, November 4, 2026; ')
     if (latestStep < 6) {
       expect(prLine.endsWith('checkpoint K (steps 4 to 6) opens as a draft pull request after WS08 step 6 and checkpoint L (steps 7 to 10) after WS08 step 10, each merged on its own.')).toBe(true)
@@ -375,11 +375,11 @@ describe('REDESIGN_STATUS.md, WS08 step 4: the lines outside the block', () => {
     }
   })
 
-  it('rewords ordering rule 2: from the branch, before anyone reviews a preview, by the cloud session or by K, through the guard, never after the merge', () => {
+  it('rewords ordering rule 2: from the branch, before anyone reviews a preview, by the cloud session through the guard, never after the merge', () => {
     expect(rules).toHaveLength(1)
     expect(rule).not.toBe('')
     for (const piece of [
-      '`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint or by K',
+      '`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint',
       'runs `scripts/db/preview-guard.ts` first, which stops it unless its target is the preview\'s own database, `lca-db-preview`',
       'Merging to `main` migrates production only', 'nothing migrates `lca-db-preview` automatically',
     ]) expect(rule, piece).toContain(piece)
@@ -416,7 +416,7 @@ describe('REDESIGN_STATUS.md, WS08 step 4: the four lists', () => {
     const at = heads.indexOf(NEW_FOLLOW_UPS[0])
     expect(heads.slice(at, at + NEW_FOLLOW_UPS.length)).toEqual(NEW_FOLLOW_UPS)
     expect(heads[at - 1]).toBe('From WS02: the hand-ons to WS08 (WS08 step 10).')
-    expect(heads[at + NEW_FOLLOW_UPS.length]).toBe('K migrates the preview database before checkpoint J\'s preview (WS08 step 2).')
+    expect(heads[at + NEW_FOLLOW_UPS.length]).toBe('The preview database is migrated before checkpoint J\'s preview (WS08 step 2).')
     const tiers = followUp(NEW_FOLLOW_UPS[0])
     for (const piece of [
       '"A section\'s own early price needs one rule"', '"Bare-name section pinned to the event fee"', '"An own early price of $0 under a larger discount"',
@@ -467,7 +467,7 @@ describe('REDESIGN_STATUS.md, WS08 step 4: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person', () => {
+  it('writes each checkpoint in full, and no person by a bare letter', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
   })

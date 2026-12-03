@@ -1,7 +1,7 @@
 // test/unit/redesign-status-ws09-w-k-notes.test.ts
 //
-// REDESIGN_STATUS.md records what K's look at the test site asked of the new
-// club page (K's decision 12), a small step of checkpoint W. Like WS09 step
+// REDESIGN_STATUS.md records what the look at the test site asked of the new
+// club page (decision 12), a small step of checkpoint W. Like WS09 step
 // 24's record test, this file reads only the WS09 section, from its heading
 // to the WS10 heading. Pinned here: the block right after step 24's and
 // before the four lists while it is the latest; the Status line's tail while
@@ -29,7 +29,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -55,7 +55,7 @@ const part = (heading: string) => {
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
 const PREVIOUS = '### WS09 step 24: the sitemap'
-const BLOCK = '### Checkpoint W: WS09 what K\'s look at the test site asked'
+const BLOCK = '### Checkpoint W: WS09 what the look at the test site asked'
 const LISTS = ['### WS09 decisions', '### WS09 deviations from the brief', '### WS09 verify items resolved', '### WS09 follow-ups']
 const block = part(BLOCK)
 const lines = ws09.split('\n')
@@ -87,7 +87,7 @@ const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${esc
 /** A file's code with its comments taken out. */
 const codeOf = (file: string) => read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
-describe('REDESIGN_STATUS.md, checkpoint W: what K\'s look at the test site asked', () => {
+describe('REDESIGN_STATUS.md, checkpoint W: what the look at the test site asked', () => {
   it('sits once, right after step 24\'s block, and before the four lists while it is the latest', () => {
     expect(block).not.toBe('')
     expect(ws09.split(`\n${BLOCK}\n`)).toHaveLength(2)
@@ -98,7 +98,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: what K\'s look at the test site aske
   it('gives the Status line its tail while it is the latest, and keeps the pull request numbers', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      for (const piece of ['on K\'s decision 12 the club page names no keeper to anyone, and a signed-in keeper still reads their own line and its told line reads "Last checked" with its month', 'the sitemap of step 24, what K\'s look at the test site asked, K\'s answers']) {
+      for (const piece of ['on decision 12 the club page names no keeper to anyone, and a signed-in keeper still reads their own line and its told line reads "Last checked" with its month', 'the sitemap of step 24, what the look at the test site asked, the answers']) {
         expect(tail, piece).toContain(piece)
       }
     }
@@ -106,10 +106,10 @@ describe('REDESIGN_STATUS.md, checkpoint W: what K\'s look at the test site aske
     for (const pr of ['pull request 130', 'pull request 131', 'pull request 132']) expect(lines.find((l) => l.startsWith('**PR:**')), pr).toContain(pr)
   })
 
-  it('opens with why, K\'s decision 12 and its day, and the branch, and has every part in order', () => {
+  it('opens with why, decision 12 and its day, and the branch, and has every part in order', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'K looked at the new club page on a test site', 'K\'s decision 12 of Tuesday, November 17, 2026 asked two things', '`ad47e8a`',
+      'the new club page was looked at on a test site', 'decision 12 of Tuesday, November 17, 2026 asked two things', '`ad47e8a`',
       'checkpoint V has merged into `main` since this branch was cut, this branch has not taken `main` in yet', 'Nothing changes with every switch off',
     ]) expect(opening, piece).toContain(piece)
     const parts = [
@@ -123,7 +123,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: what K\'s look at the test site aske
   })
 })
 
-describe('REDESIGN_STATUS.md, checkpoint W, K\'s decision 12: the parts against the files', () => {
+describe('REDESIGN_STATUS.md, checkpoint W, decision 12: the parts against the files', () => {
   it('says the author line left the page and the answer for everyone, the key with it, and the code that built it', () => {
     const who = bullet(block, '- **Who keeps a club is not public.**')
     for (const piece of ['a visitor, a member, the club\'s rep, the region\'s representative and an LCA admin', 'The key `author` leaves the answer and its contract', 'My region and the LCA admin\'s club page']) {
@@ -142,9 +142,9 @@ describe('REDESIGN_STATUS.md, checkpoint W, K\'s decision 12: the parts against 
     expect(codeOf('src/areas/clubs/components/AuthorLine.tsx')).toContain('<div className="border-b border-hairline bg-surface-2">')
   })
 
-  it('says the told line\'s words, where its month comes from, when there is none, and that it replaces the old rule by K\'s decision', () => {
+  it('says the told line\'s words, where its month comes from, when there is none, and that it replaces the old rule by decision', () => {
     const told = bullet(block, '- **Last checked.**')
-    for (const piece of ['"Last checked November 2026"', '`told_updated_at`', '`last_confirmed_at`', '`monthInWords`', 'never the time of the request', 'there is no line', 'by K\'s decision']) {
+    for (const piece of ['"Last checked November 2026"', '`told_updated_at`', '`last_confirmed_at`', '`monthInWords`', 'never the time of the request', 'there is no line', 'by decision']) {
       expect(told, piece).toContain(piece)
     }
     expect(read('functions/utils/clubs/authorLine.ts')).toContain('`Last checked ${month}`')
@@ -170,7 +170,7 @@ describe('REDESIGN_STATUS.md, checkpoint W, K\'s decision 12: the parts against 
   })
 })
 
-describe('REDESIGN_STATUS.md, checkpoint W, K\'s decision 12: the figures and the plain words', () => {
+describe('REDESIGN_STATUS.md, checkpoint W, decision 12: the figures and the plain words', () => {
   it('gives each figure of the checks once, counts that add up, and the build and the worker', () => {
     for (const piece of ['`npm run lint`', '`npm run build`', '`npm run typecheck:functions`', '`npm run check:bundle`', 'unit ', 'integration ', 'no browser run of its own']) {
       expect(checksLine.split(piece), piece).toHaveLength(2)

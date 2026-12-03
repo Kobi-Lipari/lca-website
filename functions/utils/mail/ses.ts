@@ -36,8 +36,8 @@ import type { OutgoingMail, SendResult } from './send'
 import { signAwsRequest } from './sigv4'
 
 /**
- * Amazon's region for the site's mail: us-east-1, the WS16 plan's default for K's question 9 (Q48), which K has not
- * answered otherwise. K's to change; this line and the region in Amazon's console must agree.
+ * Amazon's region for the site's mail: us-east-1, the WS16 plan's default for the question 9 (Q48), which has not been
+ * answered otherwise. To change; this line and the region in Amazon's console must agree.
  */
 export const SES_REGION = 'us-east-1'
 

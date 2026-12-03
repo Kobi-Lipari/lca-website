@@ -81,7 +81,7 @@ Three changes, output identical (snapshot hash) apart from one tie in 60 sheets:
 
 Run the migration first. Without the key, `/api/scan` answers 503; with the key but no table, it would fail with a 500. Nothing else on the site is affected either way.
 
-### Decisions made (defaults from the spec, change if K prefers)
+### Decisions made (defaults from the spec, change if another choice is preferred)
 
 - Rate limit lives in D1, not KV: one tiny table, no new binding.
 - Limit resets at midnight UTC (7pm Central in winter, 6pm in summer).
@@ -97,11 +97,11 @@ Run the migration first. Without the key, `/api/scan` answers 503; with the key 
 
 ### S1: `/scanner` page (this branch)
 
-- `src/pages/ScannerPage.tsx`, public route `/scanner`, in the navbar (after News) and the footer's Play column. K's call: visible to everyone; signed-out visitors get a "Log in to scan" prompt that returns them to the page after login.
+- `src/pages/ScannerPage.tsx`, public route `/scanner`, in the navbar (after News) and the footer's Play column. The call: visible to everyone; signed-out visitors get a "Log in to scan" prompt that returns them to the page after login.
 - Flow: take or choose a photo → preview → "Reading the handwriting…" (`/api/scan`) → "Checking the moves…" (Web Worker) → results. Unreadable sheets, daily limit, expired session and network failures each get their own message.
 - Results: players, result, move count, and how many moves need a look; move table with flagged/guessed moves in amber (what was written, and the next-best readings) and fuzzy-corrected moves outlined; "Open in lichess" (analysis board via `lichess.org/analysis/pgn/<moves>`, no API call), "Copy & open chess.com", "Copy PGN", "Scan another"; scans left today.
 - `src/lib/scanner/export.ts`: PGN headers from the scan (dates and ratings only when PGN-valid) and the lichess link. Tested.
-- Same branch, K's navbar requests: player links inline (Tournaments, Scholastic, Clubs, News, Scanner); a "More" menu holds Governance and Membership, plus Admin panel / Board inbox for the accounts that get them. Governance is a plain link that opens Board members; the old `/governance` landing page redirects there, and governance pages now show their section links as tabs on phones (the sidebar only shows on wide screens).
+- Same branch, the navbar requests: player links inline (Tournaments, Scholastic, Clubs, News, Scanner); a "More" menu holds Governance and Membership, plus Admin panel / Board inbox for the accounts that get them. Governance is a plain link that opens Board members; the old `/governance` landing page redirects there, and governance pages now show their section links as tabs on phones (the sidebar only shows on wide screens).
 
 ### Decisions made
 
@@ -113,7 +113,7 @@ Run the migration first. Without the key, `/api/scan` answers 503; with the key 
 - Tap any move → picker with what was written, the likeliest readings ("Keep X" confirms the current one), every legal move in that position, and a search box ("nf3" finds Nxf3+).
 - Picking a move re-decodes the rest of the game with every move up to and including it forced (`DecodeOptions.forcedSans`, respected by matches and inserted plies alike, so a forced move can still align with a blank cell). Moves the member fixed show green and stop counting as needing a look; fixes after the changed move are dropped, since their position may no longer arise. Undo steps back one change.
 - Decoder output is unchanged when nothing is forced (snapshot hash identical). Tests: a forced move is played and the prefix kept; forcing the true move after a legal misread (Nc3 for Nf3) makes the whole rest of the game decode exactly.
-- The "Noticed on the sheet" notes under the results were removed at K's request (they still explain an unreadable sheet).
+- The "Noticed on the sheet" notes under the results were removed at the request (they still explain an unreadable sheet).
 
 ### S3: save and share (this branch)
 

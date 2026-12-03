@@ -1,9 +1,9 @@
 // test/unit/redesign-status-ws09-regions.test.ts
 //
 // REDESIGN_STATUS.md records the club regions made the five regional seats'
-// titles, by K's decision 14, in the block "WS09 aside: the regions by the
+// titles, by decision 14, in the block "WS09 aside: the regions by the
 // five seats": what asked for it, the list, where the clubs went (a best
-// guess for K to correct), the migration, the seats, the short names and the
+// guess for to correct), the migration, the seats, the short names and the
 // seed, what does not move, what ships with no switch, the look, the way
 // back, the pins moved and the checks. Like the other record tests of WS09,
 // this file reads only the WS09 section, from its heading to the WS10
@@ -27,7 +27,7 @@ const BANNED = new RegExp(`\\b(${['sli' + 'ce', 'buil' + 'der', 'sco' + 'ut', 'p
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -84,9 +84,9 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
-  it('quotes K\'s words and names the decision with its date', () => {
+  it('quotes the words and names the decision with its date', () => {
     const asked = bullet(block, '- **Asked by.**')
-    for (const piece of ['K\'s decision 14 of Wednesday, November 18, 2026', 'change all of our regions to align with the titelse of the regional representatives', '"2 b a, make your best guess and I\'ll correct later."']) {
+    for (const piece of ['decision 14 of Wednesday, November 18, 2026', 'change all of our regions to align with the titelse of the regional representatives', '"2 b a, make your best guess and I\'ll correct later."']) {
       expect(asked, piece).toContain(piece)
     }
     expect(bullet(block, '- **Branch.**')).toContain('`redesign/regions-by-seat`, cut from `915a9ba`')
@@ -101,9 +101,9 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
     for (const gone of GONE) expect(domain, gone).not.toContain(gone)
   })
 
-  it('says each club\'s move as a best guess for K to correct, the way K corrects one, and the table the migration writes', () => {
+  it('says each club\'s move as a best guess for to correct, the way one is corrected, and the table the migration writes', () => {
     const clubs = bullet(block, '- **The clubs.**')
-    for (const piece of ['a best guess', 'for K to correct', 'not a rule of the association', 'changes its Region field in the club\'s editor', '12 in New Orleans Metro, 3 in Baton Rouge / East Central, 5 in Lafayette / South Central, 2 in Lake Charles / Southwestern and 3 in North Louisiana']) {
+    for (const piece of ['a best guess', 'for to correct', 'not a rule of the association', 'changes its Region field in the club\'s editor', '12 in New Orleans Metro, 3 in Baton Rouge / East Central, 5 in Lafayette / South Central, 2 in Lake Charles / Southwestern and 3 in North Louisiana']) {
       expect(clubs, piece).toContain(piece)
     }
     // Every town the block names is one the migration names, with the region it gives it.
@@ -169,7 +169,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
       expect(still, piece).toContain(piece)
     }
     const shipped = bullet(block, '- **What ships with no switch.**')
-    for (const piece of ['All of it, on K\'s word', 'rewrites the live database\'s stored regions', 'waits for K\'s own word', 'runs the old code on the new rows', 'A failed Pages build, or a revert of the code', 'both the migration job\'s run and the Pages deploy are checked']) expect(shipped, piece).toContain(piece)
+    for (const piece of ['All of it, on the word', 'rewrites the live database\'s stored regions', 'waits for the word', 'runs the old code on the new rows', 'A failed Pages build, or a revert of the code', 'both the migration job\'s run and the Pages deploy are checked']) expect(shipped, piece).toContain(piece)
     expect(read('.github/workflows/migrate-db.yml')).toContain('Migrations should still only')
     const worker = read('workers/daily-emails/src/index.ts')
     expect(worker).not.toMatch(/regions/)
@@ -192,9 +192,9 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
       'Lake Charles / Southwestern to Southwest Louisiana', 'Baton Rouge / East Central to South Central Louisiana',
       'Lafayette and Opelousas to South Central Louisiana, Morgan City to Bayou Region, Pineville and Bunkie to Central Louisiana',
       'Mandeville, Slidell and Picayune to North of Lake Pontchartrain, Houma to Bayou Region, and the rest stay',
-      'North Louisiana stays', 'as migration 0050 first set them', 'Baton Rouge / East Central seat\'s left empty', 'K\'s own choice',
+      'North Louisiana stays', 'as migration 0050 first set them', 'Baton Rouge / East Central seat\'s left empty', 'the choice',
       'puts back only the clubs of the towns it names', 'cannot be put back from its row', 'D1\'s Time Travel', 'Recovering data',
-      'a list of every club\'s id and region taken, on K\'s word, by whoever merges, just before the merge',
+      'a list of every club\'s id and region taken, on the word, by whoever merges, just before the merge',
     ]) expect(back, piece).toContain(piece)
     expect(read('migrations/README.md')).toContain('## Recovering data')
     expect(read('migrations/0072_regions_by_seat.sql')).toContain('puts back only the towns it names')
@@ -230,7 +230,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
   })
 
   it('moves the Status line\'s tail by one clause and keeps it ending in built', () => {
-    expect(statusLine).toContain('the regions by the five seats, by K\'s decision 14, are built on `redesign/regions-by-seat` with their data migration and wait for K\'s own word on their pull request;')
+    expect(statusLine).toContain('the regions by the five seats, by decision 14, are built on `redesign/regions-by-seat` with their data migration and wait for the word on their pull request;')
     expect(statusLine).toMatch(/\bbuilt\.$/)
   })
 

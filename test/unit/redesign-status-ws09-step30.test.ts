@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -205,7 +205,7 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the block', () => {
       for (const piece of [
         'WS09 step 30, Suggest a club and Start a club, one form with a switch at `/clubs/suggest`, routed by city or ZIP to the region\'s representatives or the LCA admins',
         'only with `CLUB_PAGES_ON` set',
-        'step 28, step 29, step 30, K\'s answers',
+        'step 28, step 29, step 30, the answers',
       ]) expect(tail, piece).toContain(piece)
     }
     expect(tail).toMatch(/\bbuilt\.$/)
@@ -281,14 +281,14 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the parts against the 
     expect(read(PLACES)).toContain('// 540 ZIP code areas (Louisiana\'s and Picayune\'s) and 490 town names, each')
   })
 
-  it('lists the five regions each with its parishes, as the table holds them, for K to confirm', () => {
+  it('lists the five regions each with its parishes, as the table holds them, for to confirm', () => {
     const parishes = bullet(block, '- **The parishes.**')
     expect(PARISH_REGIONS).toHaveLength(64)
     for (const region of REGIONS) {
       const names = PARISH_REGIONS.filter((p) => p.region === region).map((p) => p.name)
       expect(parishes, region).toContain(`  - ${region} (${names.length}): ${names.join(', ')}.`)
     }
-    for (const piece of ['for K to confirm', 'Pearl River County, Mississippi', 'The ones a reader might question', 'Tangipahoa', 'Concordia']) expect(parishes, piece).toContain(piece)
+    for (const piece of ['for to confirm', 'Pearl River County, Mississippi', 'The ones a reader might question', 'Tangipahoa', 'Concordia']) expect(parishes, piece).toContain(piece)
   })
 
   it('says where it goes, by the routing that already knows, and what the email holds, in the words the files hold', () => {

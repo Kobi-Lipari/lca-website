@@ -12,7 +12,7 @@
 // through trySendEmail, one email to each person, so no representative sees
 // another's address.
 //
-// By K's decision 7 of Sunday, November 15, 2026, the notice goes at most
+// By decision 7 of Sunday, November 15, 2026, the notice goes at most
 // once an hour for one club and one person saving. The save decides that in
 // its own batch (functions/utils/clubs/save.ts), with noticeMayGo below as
 // the half of the rule that needs the region's representatives, and the
@@ -643,7 +643,7 @@ export function relayCopyEmail(data: {
 
 // ── Reply through LCA (WS09 step 27) ─────────────────────────────
 
-/** How an answer is signed: by the role alone, never by a name (K's decision 12). */
+/** How an answer is signed: by the role alone, never by a name (decision 12). */
 export function replySignOff(by: { kind: 'region'; region: string } | { kind: 'lca' }): string {
   return by.kind === 'region' ? `LCA ${oneLine(by.region)} representative` : 'Louisiana Chess Association'
 }

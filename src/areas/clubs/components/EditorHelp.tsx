@@ -2,12 +2,12 @@
 //
 // The one club editor's Help: every explaining sentence the editor's boards
 // print beside its fields, given out by part to the small question mark
-// beside that part (HelpMark.tsx, K's decision 16), so no sentence sits
+// beside that part (HelpMark.tsx, decision 16), so no sentence sits
 // beside a control and none takes room until a person asks for it. The
 // entries are in the form's order; the logo's and the colour's entry is
 // shared between the logo's mark and the colour's.
 //
-// The sentences say only what helps a person fill in the form, as K asked
+// The sentences say only what helps a person fill in the form, as asked
 // on Thursday, November 19, 2026. Two things follow a switch: the email's
 // sentence follows clubEmailHidden, as the field's label does, and the
 // colour's follows the new club pages (clubPagesOn), since those pages and

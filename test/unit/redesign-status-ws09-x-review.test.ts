@@ -8,7 +8,7 @@
 // straight after the third taking in and before the four lists while they
 // are the latest; the section's parts in order, what the merge does, its one
 // list of what is owed before newClubs goes on, with each door's figures read
-// from the constants that hold them, and its one numbered list of what K is
+// from the constants that hold them, and its one numbered list of what is
 // asked; the review's bullets in order, one finding for each of the
 // twenty-one that stood and the six refuted; the sentences the review showed
 // false, each corrected or closed in its own block, held by their words; the
@@ -36,7 +36,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** A mark left where a figure or a word was still to come. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|\\b${'Q' + 'Q'}|\\b${'Q'}[A-Z]{3,}\\b|\\b(?:${['PI' + 'NS', 'CHE' + 'CKS', 'FI' + 'LES', 'FIND' + 'INGS'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -110,10 +110,10 @@ describe('REDESIGN_STATUS.md, checkpoint X: the section and the review, in their
 describe('the checkpoint\'s own section', () => {
   it('says what the checkpoint is, with each step and its commit, and has its parts in the form of checkpoint W\'s', () => {
     const opening = section.split('\n')[2] ?? ''
-    for (const piece of ['WS09 steps 25 to 31', '`redesign/ws09-clubs-x`', '`d0779a4`', '`01fb87d`', '`655bd3d`', '`1747c58`', '`8932948`', '`8d21b19`', '`6786cba`', '`380ff75`', '`ddfe636`', '`a3b69ed`', 'draft pull request 154', '`85f20ec`', 'waits for its own draft pull request and K\'s word']) {
+    for (const piece of ['WS09 steps 25 to 31', '`redesign/ws09-clubs-x`', '`d0779a4`', '`01fb87d`', '`655bd3d`', '`1747c58`', '`8932948`', '`8d21b19`', '`6786cba`', '`380ff75`', '`ddfe636`', '`a3b69ed`', 'draft pull request 154', '`85f20ec`', 'waits for its own draft pull request and the word']) {
       expect(opening, piece).toContain(piece)
     }
-    const parts = ['- **The steps.**', '- **What the merge carries.**', '- **What the merge does.**', '- **What ships with every switch as shipped.**', '- **Owed before newClubs goes on.**', '- **What K is asked.**', '- **The way a revert goes.**']
+    const parts = ['- **The steps.**', '- **What the merge carries.**', '- **What the merge does.**', '- **What ships with every switch as shipped.**', '- **Owed before newClubs goes on.**', '- **What is asked.**', '- **The way a revert goes.**']
     const at = parts.map((p) => section.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(at[i], p).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -143,7 +143,7 @@ describe('the checkpoint\'s own section', () => {
 
   it('carries the one whole list of what is owed before newClubs goes on, with each door\'s figures from the constants that hold them, and without the item that is met', () => {
     const owed = bullet(section, '- **Owed before newClubs goes on.**')
-    for (const piece of ['`TURNSTILE_SECRET_KEY`', '`VITE_TURNSTILE_SITE_KEY`', 'set by K\'s own hands', 'the sending service takes 100 emails a day', 'two held lines', 'step 15\'s monthly check and step 29\'s fourteen days', 'keeps an address refused apart from a message the service may have taken', 'a 500, a 502, a 504, a 408 and a request with no answer read \'never\'', '`deliverEmail` is not exported', 'A busy service and the walk to the next keeper (WS09 checkpoint X).']) {
+    for (const piece of ['`TURNSTILE_SECRET_KEY`', '`VITE_TURNSTILE_SITE_KEY`', 'set by the hands', 'the sending service takes 100 emails a day', 'two held lines', 'step 15\'s monthly check and step 29\'s fourteen days', 'keeps an address refused apart from a message the service may have taken', 'a 500, a 502, a 504, a 408 and a request with no answer read \'never\'', '`deliverEmail` is not exported', 'A busy service and the walk to the next keeper (WS09 checkpoint X).']) {
       expect(owed, piece).toContain(piece)
     }
     expect(owed).not.toContain('refuses no dead address')
@@ -161,16 +161,16 @@ describe('the checkpoint\'s own section', () => {
     expect(owed).toContain(`${figure(reps, 'REP_REQUESTS_AN_HOUR_FROM_ONE_MEMBER')} an hour from one member, ${repKeeper} an hour counted at the region and ${repKeeper} at the admins`)
     expect(owed).toContain(`${repKeeper} × A an hour and ${24 * repKeeper} × A a day`)
     expect(owed).toContain(`${toClub} × 5 = 100 emails in an hour`)
-    // The day's bound points at its own numbered choice in the list for K.
+    // The day's bound points at its own numbered choice in the list.
     const pointed = /A day's bound on the forms' emails, choice (\d+) below\./.exec(owed)?.[1]
-    const askedLines = bullet(section, '- **What K is asked.**').split('\n')
+    const askedLines = bullet(section, '- **What is asked.**').split('\n')
     const numbered = askedLines.find((l) => /^\s+\d+\. A day's bound on the forms' emails/.test(l)) ?? ''
     expect(pointed).toBeDefined()
     expect(pointed).toBe(/^\s+(\d+)\. /.exec(numbered)?.[1])
   })
 
-  it('asks K everything in one numbered list, grouped by what a person meets, with this review\'s choices among it', () => {
-    const asked = bullet(section, '- **What K is asked.**')
+  it('asks everything in one numbered list, grouped by what a person meets, with this review\'s choices among it', () => {
+    const asked = bullet(section, '- **What is asked.**')
     expect(asked).toContain('all recommended')
     const numbered = asked.split('\n').filter((l) => /^\s+\d+\. /.test(l))
     expect(numbered.map((l) => Number(/^\s+(\d+)\. /.exec(l)?.[1]))).toEqual(numbered.map((_, i) => i + 1))
@@ -180,9 +180,9 @@ describe('the checkpoint\'s own section', () => {
     const choice = (words: string) => numbered.find((l) => l.includes(words)) ?? ''
     expect(choice('Who may name a club\'s rep')).toMatch(/a region's representative and an LCA admin, built, .*member directory.*; or only with a second factor; or LCA admins alone/)
     expect(choice('reads the member directory at all')).toContain('US Chess IDs')
-    expect(choice('Help on the Contact form and the reply page')).toMatch(/small question marks, built by K's decision 16; or the Help button and panel as they were/)
+    expect(choice('Help on the Contact form and the reply page')).toMatch(/small question marks, built by decision 16; or the Help button and panel as they were/)
     expect(choice('A day\'s bound on the forms\' emails')).toMatch(/wait for the association's own sending before the forms go on, recommended, .*; or have a day's ceiling for the forms' emails built first/)
-    for (const line of numbered) expect(line, line).toMatch(/built|recommended|for K to confirm/)
+    for (const line of numbered) expect(line, line).toMatch(/built|recommended|for to confirm/)
   })
 
   it('says the way a revert goes', () => {
@@ -267,7 +267,7 @@ describe('the sentences the review showed false, each corrected in its own block
 
   it('the two follow-ups on the browser builds\' keys each gain one closing sentence and lose none', () => {
     const followUps = part('### WS09 follow-ups').split('\n')
-    const closing = ' No later step bound them: each form\'s browser spec stands the widget in and answers its own POST, so the keys are bound for the browser builds, if ever, by the change that turns the first public form on, which is K\'s.'
+    const closing = ' No later step bound them: each form\'s browser spec stands the widget in and answers its own POST, so the keys are bound for the browser builds, if ever, by the change that turns the first public form on, which is left open.'
     const keys = followUps.find((l) => l.startsWith('- **The test keys in the browser builds (WS09 step 25).**')) ?? ''
     expect(keys).toBe('- **The test keys in the browser builds (WS09 step 25).** The browser setup holds both key names empty; the step that first draws a form with the check binds the provider\'s published test keys for the browser builds, and takes the two names out of that list, or the form\'s browser test meets a refusal.' + closing)
     const form = followUps.find((l) => l.startsWith('- **The form in the browser builds (WS09 step 26).**')) ?? ''
@@ -285,15 +285,15 @@ describe('the sentences the review showed false, each corrected in its own block
 describe('the Status and PR lines', () => {
   it('say what is true on the day: checkpoint X built and reviewed and waiting for its own pull request, checkpoint W in draft pull request 154, and the question marks\' words in pull request 151', () => {
     // Since checkpoint Y's review checkpoint X waits in draft pull request 158 (ruling D11).
-    expect(statusLine).toContain('checkpoint X, steps 25 to 31, is built and reviewed on `redesign/ws09-clubs-x`, cut from checkpoint W\'s head, holds checkpoint W and `main` as it stands, at `85f20ec`, and waits in draft pull request 158 for K\'s word')
+    expect(statusLine).toContain('checkpoint X, steps 25 to 31, is built and reviewed on `redesign/ws09-clubs-x`, cut from checkpoint W\'s head, holds checkpoint W and `main` as it stands, at `85f20ec`, and waits in draft pull request 158 for the word')
     expect(statusLine).not.toContain('checkpoint X is under way')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    if (latest) expect(tail).toContain('checkpoint W taken into checkpoint X a third time, after the board seats, checkpoint X\'s review and its fixes, K\'s answers')
+    if (latest) expect(tail).toContain('checkpoint W taken into checkpoint X a third time, after the board seats, checkpoint X\'s review and its fixes, the answers')
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(statusLine).toContain('waits in draft pull request 154 for K\'s word')
-    expect(prLine).toContain('checkpoint W, steps 20 to 24, is built and reviewed on `redesign/ws09-clubs-w` and waits in draft pull request 154 for K\'s word for its merge')
-    expect(prLine).toContain('checkpoint X, steps 25 to 31, is built and reviewed on `redesign/ws09-clubs-x`, holds checkpoint W and `main` at `85f20ec`, and waits in draft pull request 158 for K\'s word for its merge')
-    expect(prLine).toContain('the question marks\' words, K\'s note on the bubbles, wait in pull request 151 for K\'s word.')
+    expect(statusLine).toContain('waits in draft pull request 154 for the word')
+    expect(prLine).toContain('checkpoint W, steps 20 to 24, is built and reviewed on `redesign/ws09-clubs-w` and waits in draft pull request 154 for the word for its merge')
+    expect(prLine).toContain('checkpoint X, steps 25 to 31, is built and reviewed on `redesign/ws09-clubs-x`, holds checkpoint W and `main` at `85f20ec`, and waits in draft pull request 158 for the word for its merge')
+    expect(prLine).toContain('the question marks\' words, the note on the bubbles, wait in pull request 151 for the word.')
     expect(prLine.endsWith('.')).toBe(true)
   })
 })

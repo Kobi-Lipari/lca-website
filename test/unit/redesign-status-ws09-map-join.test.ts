@@ -262,7 +262,7 @@ describe('REDESIGN_STATUS.md, the map circles: the Status and PR lines and the l
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
     expect(tail).toContain('the Clubs page on a narrow phone, the map\'s joined circles, are built.')
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('tags its decision and departures, and adds no follow-up', () => {

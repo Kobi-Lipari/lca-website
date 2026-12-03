@@ -37,7 +37,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|MORE|PENDING)\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -99,17 +99,17 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: th
     expect(read('test/unit/redesign-status-ws09-step1.test.ts')).toContain('|WS09 switch-on: \\S|')
   })
 
-  it('opens with why, in two sentences: the rehearsal base, and what K is asked to merge only if the clubs switch-on went cleanly', () => {
+  it('opens with why, in two sentences: the rehearsal base, and what is asked to be merged only if the clubs switch-on went cleanly', () => {
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'K is asked to merge', 'went cleanly']) expect(opening, piece).toContain(piece)
+    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'is up for merge', 'went cleanly']) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
   })
 
   it('has every part, in order', () => {
     const parts = [
       '- **The pick.**', '- **What goes on.**', '- **What the real tree asked.**', '- **The sweep.**', '- **Both states.**', '- **How it comes back off.**',
-      '- **What a representative can and cannot do, for K to read once more.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**',
-      '- **Owed, K\'s own.**', '- **What the merge carries.**', '- **Lint.**', '- **Build.**', '- Checks:', '- **Files.**', '- **Branch.**',
+      '- **What a representative can and cannot do, for to read once more.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**',
+      '- **Owed, the own.**', '- **What the merge carries.**', '- **Lint.**', '- **Build.**', '- Checks:', '- **Files.**', '- **Branch.**',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(at[i], p).toBeGreaterThan(-1)
@@ -178,7 +178,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: ag
   })
 
   it('gives what a representative can and cannot do as the first picked block does, and says this tree changes no line of it', () => {
-    const can = bullet(block, '- **What a representative can and cannot do, for K to read once more.**')
+    const can = bullet(block, '- **What a representative can and cannot do, for to read once more.**')
     // The powers and the three refusals, each as the first picked block gives them.
     const asBuilt = [
       'the setup, entries opened and closed, pairings and results, walk-ins and the waitlist, cash and check entries marked paid, emailing every entrant',
@@ -190,7 +190,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: ag
       expect(part(REGION), piece).toContain(piece)
     }
     for (const piece of [
-      'K\'s choice 2 (b) in K\'s decision 10', 'K\'s choice 3', 'K\'s choice 4', 'This tree changes no line of it', 'Nothing here widens or narrows any of it',
+      'choice 2 (b) in decision 10', 'choice 3', 'choice 4', 'This tree changes no line of it', 'Nothing here widens or narrows any of it',
     ]) expect(can, piece).toContain(piece)
     expect(part(REGION)).toContain('Nothing in this change widens or narrows any of it.')
     const registration = read('functions/api/registrations/[id].ts')
@@ -236,7 +236,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: th
     expect(pins).toContain(`\`${REGION_TEST}\` (${casesIn(REGION_TEST)})`)
     expect(casesIn(REGION_TEST)).toBe(25)
     for (const title of [
-      'sits once, right after the two wordings K chose and the block on main\'s tree, and before the four lists while it is the latest',
+      'sits once, right after the two wordings chosen and the block on main\'s tree, and before the four lists while it is the latest',
       'adds the one name to the browser builds\' list of switches that ship on',
     ]) {
       expect(pins, title).toContain(`"${title}"`)
@@ -245,10 +245,10 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: th
     expect(pins).toContain('No case meant the switch as it ships and was turned to set it')
   })
 
-  it('names what is owed by K\'s own hands', () => {
-    const owed = bullet(block, '- **Owed, K\'s own.**')
+  it('names what is owed by the hands', () => {
+    const owed = bullet(block, '- **Owed, the own.**')
     for (const piece of [
-      'K\'s word on the pull request', 'only if the clubs switch-on went cleanly', 'Telling the board', 'an LCA admin answers each submitted event', 'no page yet lets a representative name a director',
+      'the word on the pull request', 'only if the clubs switch-on went cleanly', 'Telling the board', 'an LCA admin answers each submitted event', 'no page yet lets a representative name a director',
       'The move to Amazon SES', 'regional seats', 'member accounts',
     ]) expect(owed, piece).toContain(piece)
   })
@@ -265,7 +265,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: th
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
       for (const piece of [
-        'built again on `main`\'s own tree, on `redesign/ws09-keepers-on`', 'the switch-on of `regionEvents` and `REGION_EVENTS_ON`, by K\'s decisions 10 and 11',
+        'built again on `main`\'s own tree, on `redesign/ws09-keepers-on`', 'the switch-on of `regionEvents` and `REGION_EVENTS_ON`, by decisions 10 and 11',
         'the mend that has the approval judge the person before it reads the body', 'built again on `main`\'s own tree, on `redesign/ws09-region-on`',
         'once the clubs switch-on is on `main` and went cleanly', 'WS09 step 15 follows as its own pull request',
       ]) expect(tail, piece).toContain(piece)

@@ -81,13 +81,13 @@ interface Env {
   SITE_URL?: string
   /**
    * The key the links in list mail are signed with, the same as the site's, and only while it is being changed the key
-   * before it: secrets K sets on this worker before the newsletter is switched on. Without the key the sweep sends no
+   * before it: secrets set on this worker before the newsletter is switched on. Without the key the sweep sends no
    * list campaign and its history says the key is missing (functions/utils/admin/campaigns.ts).
    */
   MAIL_LINK_SECRET?: string
   MAIL_LINK_SECRET_PREVIOUS?: string
   /**
-   * Amazon SES's sending key, the same as the site's production keys: secrets K sets on this worker before the cutover
+   * Amazon SES's sending key, the same as the site's production keys: secrets set on this worker before the cutover
    * to Amazon SES. Without them a message handed to Amazon SES makes no request and is answered as a missing key, which
    * ends a campaign's run with its rows back untried.
    */

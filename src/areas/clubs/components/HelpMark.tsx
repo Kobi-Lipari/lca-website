@@ -1,7 +1,7 @@
 // src/areas/clubs/components/HelpMark.tsx
 //
 // A small question mark beside a part of a page, and the bubble of words it
-// opens, which say what that part is for or how it is used (K's decision
+// opens, which say what that part is for or how it is used (decision
 // 16). My region and the one club editor draw one beside each part their
 // Help speaks of, in place of the one large Help panel they had; the event
 // approval panel could use it too.

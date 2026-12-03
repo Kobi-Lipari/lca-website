@@ -31,7 +31,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A month and a day with a year, which the record always writes after its weekday. */
 const DATE = /\b(January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\b/g
@@ -113,7 +113,7 @@ describe('REDESIGN_STATUS.md, WS09 step 24: the new club page in the browser', (
     expect(statusLine).toContain('the first half of WS09 step 24, the sitemap, is served only with `CLUB_PAGES_ON` set, and its browser half, the new club page on a third build of the browser tests, is built,')
     expect(statusLine).not.toContain('its browser half to come')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    if (latest) expect(tail).toContain('`main` taken in after Thursday\'s merges, the new club page in the browser, K\'s answers')
+    if (latest) expect(tail).toContain('`main` taken in after Thursday\'s merges, the new club page in the browser, the answers')
     expect(tail).toMatch(/\bbuilt\.$/)
     for (const pr of ['pull request 130', 'pull request 131', 'pull request 132', 'draft pull request 134']) expect(lines.find((l) => l.startsWith('**PR:**')), pr).toContain(pr)
   })

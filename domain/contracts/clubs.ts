@@ -62,7 +62,7 @@ export const clubListResponseSchema = z.strictObject({
  * description for a club with no statement (null for one with a statement),
  * the club's point (its first place's, or today's pin while it has no place,
  * or null) and the two ticks of Who is welcome. No keeper, no seat, no
- * person's name and no address of any kind (K's decision 12).
+ * person's name and no address of any kind (decision 12).
  */
 export const clubDirectoryItemSchema = z.strictObject({
   ...clubListItemSchema.shape,

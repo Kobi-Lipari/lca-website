@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // The pages that map over the list of club regions show the five regional
-// seats' titles with no edit of their own (K's decision 14 of Wednesday,
+// seats' titles with no edit of their own (decision 14 of Wednesday,
 // November 18, 2026): the public Clubs page's region row, the Board seats
 // panel's region buttons for a regional seat, each pressed for the one region
 // the seat covers and none of the names that are gone.

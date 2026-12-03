@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // The forms of the bar at the foot from a computer down to a tablet (WS16
-// part two, page step 5, third part; K's decision 66, item 1), beside
+// part two, page step 5, third part; decision 66, item 1), beside
 // test/unit/admin-newsletter-bar.test.tsx. Each form is chosen by a condition
 // on the bar's own row, its container, so these cases read the classes that
 // choose it and the words each form draws; where each form starts is measured
@@ -129,7 +129,7 @@ describe('"Options" short', () => {
   })
 })
 
-describe('K\'s narrow form', () => {
+describe('the narrow form', () => {
   it('hides each mark and the number its step\'s name reads by one condition, the narrowest of the forms with marks', () => {
     drawWide()
     const bar = document.querySelector('[data-slot="foot-bar"]') as HTMLElement

@@ -41,7 +41,7 @@ const UNFILLED = new RegExp(
 )
 /** The merge-pending phrases. */
 const PENDING = new RegExp(`merge into \`main\` is ${'pen' + 'ding'}|is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -174,7 +174,7 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the section and its three lines', () 
   it('says in its opening paragraph where WS09 comes from and how it runs beside the mail work', () => {
     for (const piece of [
       'the WS09 section of brief 1.4', '`docs/redesign/REDESIGN_SPEC.md`, lines 2062 to 2300', '`ws09-plan.md`', 'Thursday, November 12, 2026', '`redesign/docs-phase2`',
-      'K\'s decision 1 on that plan, of Friday, November 13, 2026', 'option (a) of each of the plan\'s nine choices', '`docs/redesign/STREAMS.md`',
+      'decision 1 on that plan, of Friday, November 13, 2026', 'option (a) of each of the plan\'s nine choices', '`docs/redesign/STREAMS.md`',
       'WS09 writes only inside this section of the record', 'Checkpoint S, steps 1 to 5, changes no page and needs no switch',
     ]) expect(openingParagraph, piece).toContain(piece)
   })
@@ -219,8 +219,8 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the map', () => {
 
   it('gives the decisions their settled words and days, and the criteria the brief\'s words', () => {
     for (const [id, piece] of [
-      ['D17', 'settled by K, Fri, Oct 9 and Thu, Oct 15, 2026'], ['D24', 'settled by K, Mon, Oct 19, 2026'], ['D26', 'settled by K, Tue, Oct 20, 2026'],
-      ['D29', 'relayed, never shown (settled by K, Mon, Oct 19, 2026'], ['Criterion 8', 'No public page, API response or page HTML carries a club\'s contact email'],
+      ['D17', 'settled by decision, Fri, Oct 9 and Thu, Oct 15, 2026'], ['D24', 'settled by decision, Mon, Oct 19, 2026'], ['D26', 'settled by decision, Tue, Oct 20, 2026'],
+      ['D29', 'relayed, never shown (settled by decision, Mon, Oct 19, 2026'], ['Criterion 8', 'No public page, API response or page HTML carries a club\'s contact email'],
       ['Criterion 2', '"N clubs match <text> · Show all 25"'], ['Criterion 16', 'A member-created event (D26) never shows on a club page'],
       ['Criterion 2', 'its phones part with WS09 step 35'], ['Criterion 3', 'Its phones part comes with WS09 step 35'],
     ] as const) expect(mapItem(id), `${id}: ${piece}`).toContain(piece)
@@ -237,7 +237,7 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the step block', () => {
     const FIXED = [MAP, STEP, ...LISTS]
     for (const fixed of FIXED) expect(headings.filter((h) => h === fixed), fixed).toHaveLength(1)
     // Checkpoint X's review adds the heading form `WS09 checkpoint X: `, as checkpoint W's did before it; checkpoint Y's review adds `WS09 checkpoint Y: `, and checkpoint Z's review `WS09 checkpoint Z: `.
-    for (const h of headings.filter((l) => !FIXED.includes(l))) expect(/^### (?:WS09 step (?:[1-9]|[1-3]\d): \S|Checkpoint [S-Z]: WS09 |WS09 checkpoint T: \S|WS09 checkpoint U: \S|WS09 checkpoint V: \S|WS09 checkpoint S, after K's second answer: \S|WS09 checkpoint W: \S|WS09 checkpoint X: \S|WS09 checkpoint Y: \S|WS09 checkpoint Z: \S|WS09 aside: \S|WS09: clubs close together \S|WS09 switch-on: \S|WS09: LCA Observers create tournaments \(decision 18\)|WS09: seat holders put up their own Board page photo \(decision 19\)|WS09: the new look's four faults, and the club page at 390 pixels \(decision 19\)|WS09 checkpoint S, after K's answers: \S)/.test(h), h).toBe(true) // moved by the map circles (choice 12 of pull request 159) // moved by the Observers' creation (decision 18) // moved by the Board page photos (decision 19) // moved by the new look's faults (decision 19)
+    for (const h of headings.filter((l) => !FIXED.includes(l))) expect(/^### (?:WS09 step (?:[1-9]|[1-3]\d): \S|Checkpoint [S-Z]: WS09 |WS09 checkpoint T: \S|WS09 checkpoint U: \S|WS09 checkpoint V: \S|WS09 checkpoint S, after the second answer: \S|WS09 checkpoint W: \S|WS09 checkpoint X: \S|WS09 checkpoint Y: \S|WS09 checkpoint Z: \S|WS09 aside: \S|WS09: clubs close together \S|WS09 switch-on: \S|WS09: LCA Observers create tournaments \(decision 18\)|WS09: seat holders put up their own Board page photo \(decision 19\)|WS09: the new look's four faults, and the club page at 390 pixels \(decision 19\)|WS09 checkpoint S, after the answers: \S)/.test(h), h).toBe(true) // moved by the map circles (choice 12 of pull request 159) // moved by the Observers' creation (decision 18) // moved by the Board page photos (decision 19) // moved by the new look's faults (decision 19)
   })
 
   it('has every part, in order', () => {
@@ -329,13 +329,13 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the lists', () => {
     expect(deviations).toContain('None in WS09 step 1.')
   })
 
-  it('records the decisions this step takes, K\'s decision 1 with its day', () => {
+  it('records the decisions this step takes, decision 1 with its day', () => {
     expect(tagged(decisions).map(head)).toEqual([
-      'K\'s nine choices on the plan (WS09 step 1).',
+      'the nine choices on the plan (WS09 step 1).',
       '38 steps in eight checkpoints (WS09 step 1).',
       'The public club answer names its columns (WS09 step 1).',
     ])
-    expect(tagged(decisions)[0]).toContain('K\'s decision 1, of Friday, November 13, 2026: "All recommendations are good"')
+    expect(tagged(decisions)[0]).toContain('decision 1, of Friday, November 13, 2026: "All recommendations are good"')
   })
 
   it('resolves the four verify items, each confirmed on the base', () => {
@@ -373,7 +373,7 @@ describe('REDESIGN_STATUS.md, WS09 step 1: plain language', () => {
     expect(ws09).not.toMatch(/\.github\//)
   })
 
-  it('calls K, the owner, K or they, never he, and names steps as "WS09 step N"', () => {
+  it('never uses he for a person, and names steps as "WS09 step N"', () => {
     expect(prose).not.toMatch(HE)
     expect(ws09).not.toMatch(/\(step \d+[;),]/)
   })

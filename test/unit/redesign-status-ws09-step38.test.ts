@@ -7,8 +7,8 @@
 // here: the step's block right after step 37's and the checkpoint's section
 // right after it, before the four lists; the Status and PR lines' clauses;
 // the block's parts in order and its own figures, which must agree with the
-// files they describe; the rehearsal's three lists; K's note for newClubs
-// and what K is asked, in the section; the moved pins against their file;
+// files they describe; the rehearsal's three lists; the note for newClubs
+// and what is asked, in the section; the moved pins against their file;
 // the Checks line in the forms the close reads; the sentences this step
 // added to the map; the tagged entries of the four lists; and the
 // plain-language rules over what the step wrote and the files it adds. It
@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'%' + '[A-Z]'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'CHECKS' + '_LINE'}|<<|>>`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -138,20 +138,20 @@ describe('REDESIGN_STATUS.md, the thirty-eighth step of WS09: the block and the 
 
   it('gives the Status and PR lines what the step makes true: checkpoint Z built and waiting, step 38 among the built', () => {
     expect(status).toContain('\n## WS09: Clubs as living listings\n')
-    expect(statusLine).toContain('and checkpoint Z, WS09 steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request, to be opened once its review\'s fixes are in, and K\'s word, merging after 159: WS09 step 37, players are not tied to clubs, takes') // moved by WS09 checkpoint Z's review: the checkpoint is reviewed
+    expect(statusLine).toContain('and checkpoint Z, WS09 steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request, to be opened once its review\'s fixes are in, and the word, merging after 159: WS09 step 37, players are not tied to clubs, takes') // moved by WS09 checkpoint Z's review: the checkpoint is reviewed
     expect(statusLine).toContain('and WS09 step 38, the browser matrix and the switch-on notes, reads both clubs pages in every look')
     // moved by the step 37 rework: main's later clauses (the Help button, the merges) now stand between this clause and the tail
-    expect(statusLine).toContain('while step 36, club photos, waits for K\'s preview bucket as a checkpoint of its own; ')
+    expect(statusLine).toContain('while step 36, club photos, waits for the preview bucket as a checkpoint of its own; ')
     expect(statusLine).not.toContain('checkpoint Z has begun')
-    expect(statusLine).toContain('waits in draft pull request 154 for K\'s word')
-    expect(statusLine).toContain('waits in draft pull request 158 for K\'s word')
-    expect(statusLine).toContain('waits in draft pull request 159 for K\'s word')
+    expect(statusLine).toContain('waits in draft pull request 154 for the word')
+    expect(statusLine).toContain('waits in draft pull request 158 for the word')
+    expect(statusLine).toContain('waits in draft pull request 159 for the word')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    if (latest) expect(tail).toContain('checkpoint Y\'s review and its fixes, step 37, step 38, K\'s answers') // guarded by WS09 checkpoint Z's review, whose round the tail names after step 38
+    if (latest) expect(tail).toContain('checkpoint Y\'s review and its fixes, step 37, step 38, the answers') // guarded by WS09 checkpoint Z's review, whose round the tail names after step 38
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(prLine).toContain('checkpoint Z, steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request and K\'s word for its merge, after 159, and step 36 waits for K\'s preview bucket as a checkpoint of its own') // moved by WS09 checkpoint Z's review: the checkpoint is reviewed
+    expect(prLine).toContain('checkpoint Z, steps 37 and 38, is built on `redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, and reviewed there, holds checkpoints Y, X and W and `main` at `85f20ec`, and waits for its own draft pull request and the word for its merge, after 159, and step 36 waits for the preview bucket as a checkpoint of its own') // moved by WS09 checkpoint Z's review: the checkpoint is reviewed
     expect(prLine).not.toContain('checkpoint Z has begun')
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
     const said = bullet(block, '- **The Status and PR lines.**')
     for (const piece of ['three clauses', 'has begun with WS09 step 37', 'its tail names step 38', 'changes in one']) expect(said, piece).toContain(piece)
   })
@@ -160,7 +160,7 @@ describe('REDESIGN_STATUS.md, the thirty-eighth step of WS09: the block and the 
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'the last step built of checkpoint Z (steps 36 to 38)', 'the close of WS09 but for club photos', '`c40402d`', 'Nothing new for a visitor', '`newClubs` with `CLUB_PAGES_ON`',
-      'Three of the four switches', 'waits for K\'s preview bucket as a checkpoint of its own', '`src/lib/features.ts` and `functions/utils/clubs/pages.ts` are the base\'s to the byte',
+      'Three of the four switches', 'waits for the preview bucket as a checkpoint of its own', '`src/lib/features.ts` and `functions/utils/clubs/pages.ts` are the base\'s to the byte',
     ]) expect(opening, piece).toContain(piece)
   })
 
@@ -280,7 +280,7 @@ describe('REDESIGN_STATUS.md, the thirty-eighth step of WS09: the parts against 
   })
 })
 
-describe('REDESIGN_STATUS.md, checkpoint Z\'s section: K\'s note for newClubs', () => {
+describe('REDESIGN_STATUS.md, checkpoint Z\'s section: the note for newClubs', () => {
   it('opens with the checkpoint\'s steps, what it holds and what waits', () => {
     const opening = zone.split('\n')[2] ?? ''
     for (const piece of ['WS09 steps 37 and 38', '`c930b20`', '`c40402d`', 'draft pull request 159', 'draft pull request 158', 'draft pull request 154', '`85f20ec`', 'its own draft pull request', 'club photos']) {
@@ -288,10 +288,10 @@ describe('REDESIGN_STATUS.md, checkpoint Z\'s section: K\'s note for newClubs', 
     }
   })
 
-  it('has the parts of checkpoint Y\'s section, in order, with K\'s note', () => {
+  it('has the parts of checkpoint Y\'s section, in order, with the note', () => {
     const parts = [
-      '- **The steps.**', '- **What the merge carries.**', '- **What the merge does.**', '- **What ships with every switch as shipped.**', '- **Not in it.**', '- **K\'s switch-on note for newClubs.**',
-      '- **What K is asked.**', '- **The way a revert goes.**',
+      '- **The steps.**', '- **What the merge carries.**', '- **What the merge does.**', '- **What ships with every switch as shipped.**', '- **Not in it.**', '- **The switch-on note for newClubs.**',
+      '- **What is asked.**', '- **The way a revert goes.**',
     ]
     const at = parts.map((p) => zone.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(at[i], p).toBeGreaterThan(-1)
@@ -299,7 +299,7 @@ describe('REDESIGN_STATUS.md, checkpoint Z\'s section: K\'s note for newClubs', 
   })
 
   it('says what must be true first, in order, what the switch turns on and does not, when, how and how it comes back out', () => {
-    const note = bullet(zone, '- **K\'s switch-on note for newClubs.**')
+    const note = bullet(zone, '- **The switch-on note for newClubs.**')
     const first = between(note, '  - What must be true first, in this order:', '  - What turning it on does at once:')
     const steps = first.split('\n').filter((l) => /^ {4}\d+\. /.test(l))
     expect(steps.map((l) => Number(/(\d+)\./.exec(l)?.[1]))).toEqual([1, 2, 3, 4, 5, 6, 7]) // moved by WS09 checkpoint Z's review, whose item 4 names three more owed things
@@ -316,16 +316,16 @@ describe('REDESIGN_STATUS.md, checkpoint Z\'s section: K\'s note for newClubs', 
     for (const piece of ['limit and spam check', 'region target', 'club photos']) expect(not, piece).toContain(piece)
     expect(sub(note, '  - When:')).toContain('between events')
     const how = sub(note, '  - How:')
-    for (const piece of ['`newClubs: true`', '`export const CLUB_PAGES_ON = true`', 'its own pull request that K merges', '`test/a11y/global-setup.ts`', '`test/unit/club-pages-switch.test.ts`']) expect(how, piece).toContain(piece)
+    for (const piece of ['`newClubs: true`', '`export const CLUB_PAGES_ON = true`', 'its own pull request that is merged', '`test/a11y/global-setup.ts`', '`test/unit/club-pages-switch.test.ts`']) expect(how, piece).toContain(piece)
     for (const piece of ['The browser suite was not rehearsed with the switches set', 'one whole `npm run test:a11y` run of its own', '`test/a11y/scopes-edges.spec.ts`', 'perhaps `test/a11y/baseline.json`']) expect(how, piece).toContain(piece)
     const back = sub(note, '  - How it comes back out:')
     for (const piece of ['the same two lines set back', 'What stays in the database', 'What the edge keeps', 'a 301 for a day']) expect(back, piece).toContain(piece)
   })
 
-  it('asks K in one numbered list, the built way first, with step 37\'s four', () => {
-    const asked = bullet(zone, '- **What K is asked.**')
+  it('asks the questions in one numbered list, the built way first, with step 37\'s four', () => {
+    const asked = bullet(zone, '- **What is asked.**')
     const numbered = asked.split('\n').filter((l) => /^ {2}\d+\. /.test(l))
-    expect(numbered.map((l) => Number(/(\d+)\./.exec(l)?.[1]))).toEqual([1, 2, 3, 4, 5, 6, 7]) // moved by WS09 checkpoint Z's review, whose ruling B4 made a choice on K's behalf
+    expect(numbered.map((l) => Number(/(\d+)\./.exec(l)?.[1]))).toEqual([1, 2, 3, 4, 5, 6, 7]) // moved by WS09 checkpoint Z's review, whose ruling B4 made a choice on the behalf
     for (const l of numbered) expect(l).toMatch(/built/)
     for (const [i, piece] of ['The roster tool', '"Family members and players from the same club"', 'no officers', 'the mail work\'s files', 'two tiles', 'The switch-on'].entries()) expect(numbered[i], piece).toContain(piece) // moved by the people rework (WS09 checkpoint Z)
     expect(asked).toContain('The choices of checkpoints W, X and Y stand in their sections')
@@ -367,7 +367,7 @@ describe('REDESIGN_STATUS.md, the thirty-eighth step of WS09: the Checks line, t
     expect(tagged(decisions).map(head)).toEqual([
       'The switch-ons: the keepers\' half turned on for the board (WS09 step 38).', 'The switch-ons: the two wordings before the switch-on (WS09 step 38).',
       'The switch-ons: the club events turned on as built (WS09 step 38).', 'An aside: the regions are the five seats\' titles (WS09 step 38).', 'An aside: Help as small question marks (WS09 step 38).',
-      'The reviews: one round of fixes after each review (WS09 step 38).', 'The matrix\'s rest in a file of its own (WS09 step 38).', 'K\'s note for the last switch (WS09 step 38).',
+      'The reviews: one round of fixes after each review (WS09 step 38).', 'The matrix\'s rest in a file of its own (WS09 step 38).', 'the note for the last switch (WS09 step 38).',
       'The Workspace\'s tile row follows what is drawn (WS09 step 38).',
     ])
     const closed = entries(decisions).filter((l) => l.endsWith(CLOSE))
@@ -393,7 +393,7 @@ describe('REDESIGN_STATUS.md, the thirty-eighth step of WS09: the Checks line, t
       'What the mail work\'s files still owe (WS09 step 38).', 'The daily worker\'s two held lines (WS09 step 38).', 'A refused address kept apart from a busy service (WS09 step 38).',
       'Club photos and the preview bucket (WS09 step 38).', 'Set the crop (WS09 step 38).', 'Road miles (WS09 step 38).', 'The publish date\'s refusal (WS09 step 38).',
       'Follow, Add to calendar and partner events (WS09 step 38).', 'The admin queue (WS09 step 38).', 'A look on a build with a maps key and on a real phone (WS09 step 38).',
-      'Today\'s club pages\' two contrast follow-ups of WS01 (WS09 step 38).', 'The browser builds after the switch-on (WS09 step 38).', 'The choices still open with K (WS09 step 38).',
+      'Today\'s club pages\' two contrast follow-ups of WS01 (WS09 step 38).', 'The browser builds after the switch-on (WS09 step 38).', 'The choices still open (WS09 step 38).',
     ])
     expect(entries(followUps).length).toBeGreaterThanOrEqual(163 + 13)
     const builds = entries(followUps).find((l) => l.startsWith('- **The browser builds after the switch-on (WS09 step 38).**')) ?? ''

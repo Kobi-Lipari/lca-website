@@ -6,7 +6,7 @@
 // Like the step record tests, this file reads only the WS09 section, from its
 // heading to the WS10 heading, but for the conflict markers, which it looks
 // for in the whole file. Pinned here: the block's place, and the fix's block
-// straight after K's answers' block and before WS09 step 6's; the block's
+// straight after the answers' block and before WS09 step 6's; the block's
 // parts and what it says ships; no conflict marker anywhere; the page's two
 // places as the fix left them; the Checks line's figures; and the
 // plain-language rules. What a later block moves (the heading after this
@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** The three forms of a conflict marker at the start of a line, written by code so that this file holds none. */
 const MARKERS = [
@@ -67,8 +67,8 @@ const part = (heading: string) => {
 }
 const BLOCK = '### WS09 checkpoint T: the Clubs page fix brought in'
 const REVIEW = '### WS09 checkpoint T: the review of the whole and its fixes'
-const ANSWERS = '### WS09 checkpoint S, after K\'s answers: the roster kept back, hidden drafts and the card'
-const FIX = '### WS09 checkpoint S, after K\'s second answer: the Clubs page on a narrow phone'
+const ANSWERS = '### WS09 checkpoint S, after the answers: the roster kept back, hidden drafts and the card'
+const FIX = '### WS09 checkpoint S, after the second answer: the Clubs page on a narrow phone'
 const STEP_6 = '### WS09 step 6: saving a listing'
 const DECISIONS = '### WS09 decisions'
 const block = part(BLOCK)
@@ -98,7 +98,7 @@ function casesIn(file: string): number {
 const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${escape(file)}\` \\((\\d+)[:,)]`).exec(files)?.[1])
 
 describe('REDESIGN_STATUS.md, WS09 checkpoint T: the merge of checkpoint S\'s Clubs page fix', () => {
-  it('sits once, right after the review\'s block, with the fix\'s block right after K\'s answers\' and before WS09 step 6\'s', () => {
+  it('sits once, right after the review\'s block, with the fix\'s block right after the answers\' and before WS09 step 6\'s', () => {
     expect(block).not.toBe('')
     expect(ws09.split(`\n${BLOCK}\n`)).toHaveLength(2)
     expect(ws09.split(`\n${FIX}\n`)).toHaveLength(2)
@@ -109,8 +109,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the merge of checkpoint S\'s Cl
     if (latestBlock === BLOCK) expect(headings[headings.indexOf(BLOCK) + 1]).toBe(DECISIONS)
     expect(ws09.split('\n').filter((l) => l.startsWith('**Status:**'))).toHaveLength(1)
     // Read until the record says checkpoints S and T have merged, when the Status line says so instead.
-    if (!ws09.includes('\n### WS09 checkpoint T: checkpoints S and T merged and live\n')) expect(statusLine).toContain('checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for K\'s look at the pictures and K\'s own word;')
-    expect(statusLine).toContain('K\'s second answer, the Clubs page on a narrow phone, the map\'s joined circles, are built.') // moved by the map circles (choice 12 of pull request 159)
+    if (!ws09.includes('\n### WS09 checkpoint T: checkpoints S and T merged and live\n')) expect(statusLine).toContain('checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for the look at the pictures and the word;')
+    expect(statusLine).toContain('the second answer, the Clubs page on a narrow phone, the map\'s joined circles, are built.') // moved by the map circles (choice 12 of pull request 159)
   })
 
   it('has every part, in order, and names what it brought in, what the merge needed by hand and what ships', () => {
@@ -124,7 +124,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the merge of checkpoint S\'s Cl
     const bullets = block.split('\n').filter((l) => l.startsWith('- '))
     expect(bullets[bullets.length - 1].startsWith('- Checks:')).toBe(true)
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['`402f7f0`', '`d23dda6`', 'K\'s decision 4, answer 1 (a)', 'none of the plan\'s 38 steps', 'merged by itself but this record', 'and nothing more']) {
+    for (const piece of ['`402f7f0`', '`d23dda6`', 'decision 4, answer 1 (a)', 'none of the plan\'s 38 steps', 'merged by itself but this record', 'and nothing more']) {
       expect(opening, piece).toContain(piece)
     }
     const files = bullet(block, '- **Files.**')

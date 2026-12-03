@@ -3,7 +3,7 @@
 // Help on the club page's Contact form and on the Reply through LCA page in
 // a real browser, on the clubs build alone (the a11y-clubs project; see
 // test/a11y/global-setup.ts): one button named Help and one panel on each,
-// as WS09 steps 26 and 27 built them, brought back on K's answer to
+// as WS09 steps 26 and 27 built them, brought back on the answer to
 // checkpoint X's choice 5.
 //
 // - On a fixture club of scripts/seed/fixtures.sql, signed out: the Contact

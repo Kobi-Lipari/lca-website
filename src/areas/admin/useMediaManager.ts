@@ -13,7 +13,7 @@
 // arrived, only for a signed-in member whose role Admin does not let in, or
 // for an LCA officer or LCA Observer who holds a seat (the seats the session
 // already has), since the seat is what counts for the media manager whatever
-// the role (K's decision 52), and only when a caller needs the
+// the role (decision 52), and only when a caller needs the
 // answer; and it asks once a session: the route and the menu share one
 // answer, kept here by the person, their sign-in session and the session's
 // assurance level. A token refreshed in the same session asks nothing more;

@@ -6,7 +6,7 @@
 // - the map: only AC12 to AC15 name a half that waits for a later part, each
 //   naming the parts the plan gives it and no other, and no other item
 //   speaks of waiting;
-// - K's two production reads: K's alone, with K's own credentials, each a
+// - the two production reads: the alone, with the credentials, each a
 //   single read-only SELECT that names no email column;
 // - the Files bullet: the parts of test/unit/creation-rules.test.ts's count
 //   add up to the count it gives;
@@ -102,12 +102,12 @@ describe('the WS08 map: which items wait for a later part', () => {
   })
 })
 
-describe('the follow-up on K\'s two production reads', () => {
-  const reads = entries(followUps).find((l) => headOf(l).startsWith('K\'s two production reads')) ?? ''
+describe('the follow-up on the two production reads', () => {
+  const reads = entries(followUps).find((l) => headOf(l).startsWith('the two production reads')) ?? ''
   const statements = [...reads.matchAll(/`(SELECT [^`]+)`/g)].map((m) => m[1])
 
-  it('leaves them to K alone, with K\'s own credentials, names reported and never emails', () => {
-    for (const words of ['K\'s alone', 'K runs them with K\'s own credentials', 'never a write', 'reports names, never emails']) {
+  it('leaves them to be run alone, with the credentials, names reported and never emails', () => {
+    for (const words of ['the alone', 'to be run with the credentials', 'never a write', 'reports names, never emails']) {
       expect(reads, words).toContain(words)
     }
   })

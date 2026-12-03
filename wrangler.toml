@@ -37,7 +37,7 @@ bucket_name = "lca-club-logos"
 # ---------------------------------------------------------------------------
 # Preview deployments (every branch except main)
 #
-# Branch previews get their own database. K created lca-db-preview on
+# Branch previews get their own database. lca-db-preview was created on
 # October 8, 2026 (region ENAM). Previews must never bind lca-db: a preview
 # bound to production writes real registrations, payments and accounts.
 # The binding name stays DB so the same code reads env.DB in both places.

@@ -48,7 +48,7 @@ function offFront(sentence: string, name: string): string {
 }
 
 /**
- * Help's part on sending later, after the six, in K's Help rule: plain and practical for a first-time use, and since the
+ * Help's part on sending later, after the six, in the Help rule: plain and practical for a first-time use, and since the
  * card points at the button (on a phone, "See the email", whose sheet holds it), it does not say where it is.
  */
 function laterStep(width: HelpWidth, scheduled: boolean): HelpStep {

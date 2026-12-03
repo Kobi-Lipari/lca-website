@@ -277,7 +277,7 @@ describe('REDESIGN_STATUS.md, the Board page photos: the Status and PR lines and
     expect(prLine).toContain('the seat holders\' own Board page photo (decision 19) is built on `redesign/board-photos`')
     expect(prLine).toContain('for a pull request of its own; the Observers\' creation of tournaments (decision 18) is built on')
     expect(statusLine.slice(statusLine.lastIndexOf('; ') + 2)).toMatch(/\bbuilt\.$/)
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('tags its decision, departures and follow-ups, in the places the other records hold their ends', () => {

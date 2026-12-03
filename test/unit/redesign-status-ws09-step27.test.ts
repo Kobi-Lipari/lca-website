@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -254,9 +254,9 @@ describe('REDESIGN_STATUS.md, WS09 step 27: the parts against the files', () => 
     expect(codeOf(LINK)).not.toMatch(/console\./)
   })
 
-  it('says how the reply is signed, by K\'s decision 12, as a deviation and a choice for K, and what the page draws', () => {
+  it('says how the reply is signed, by decision 12, as a deviation and a choice for , and what the page draws', () => {
     const signOff = bullet(block, '- **The sign-off.**')
-    for (const piece of ['K\'s decision 12 of Tuesday, November 17, 2026', '"{first name}, LCA {region} representative"', '"LCA {region} representative"', '"Louisiana Chess Association"', 'a choice for K']) {
+    for (const piece of ['decision 12 of Tuesday, November 17, 2026', '"{first name}, LCA {region} representative"', '"LCA {region} representative"', '"Louisiana Chess Association"', 'a choice put up for decision']) {
       expect(signOff, piece).toContain(piece)
     }
     expect(codeOf(EMAILS)).toContain('`LCA ${oneLine(by.region)} representative` : \'Louisiana Chess Association\'')

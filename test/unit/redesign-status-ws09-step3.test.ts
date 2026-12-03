@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'RECORD' + '_CASES'}|${'LINT' + '_FILES'}|${'UNIT' + '_TESTS'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -160,7 +160,7 @@ describe('REDESIGN_STATUS.md, WS09 step 3: the block and the Status line', () =>
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens by saying the step changes no page\'s code and ships the fill by K\'s yes', () => {
+  it('opens by saying the step changes no page\'s code and ships the fill by the yes', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'the third step of checkpoint S', 'It changes no page\'s code', '`0065_club_regions.sql`', 'Appendix C', 'admitted to the club by a regional seat alone',
@@ -268,18 +268,18 @@ describe('REDESIGN_STATUS.md, WS09 step 3: the parts', () => {
     }
   })
 
-  it('names the three changes that ship with every switch off, with K\'s yes and its day', () => {
+  it('names the three changes that ship with every switch off, with the yes and its day', () => {
     const ships = bullet(block, '- **What ships with every switch off.**')
-    expect(ships.startsWith('- **What ships with every switch off.** Three changes a person can meet, each by K\'s yes of Friday, November 13, 2026 (decision 1, choice 1 (a))')).toBe(true)
+    expect(ships.startsWith('- **What ships with every switch off.** Three changes a person can meet, each by the yes of Friday, November 13, 2026 (decision 1, choice 1 (a))')).toBe(true)
     for (const piece of [
       'today\'s public `/clubs`', 'the region pills start to filter', 'can open and save that region\'s clubs on today\'s admin club page',
       'what that person sees of the club\'s members is nothing', 'An LCA admin, an observer and the club\'s own rep see exactly what they saw before.', 'No switch is added',
       '"Roster & officers (0)"', '"Club roster · 0 members"', '"No members assigned to this club yet."', '"Officers are chosen from the roster, which is empty right now."',
       '"Listed on your public club page with their name and email, so visitors know who to contact."', 'with the line under each name blank',
-      'These words are shown to K in checkpoint S\'s note before the merge (see the follow-ups).',
+      'These words are shown in checkpoint S\'s note before the merge (see the follow-ups).',
     ]) expect(ships, piece).toContain(piece)
-    // K's choice 1 (a) keeps the roster back; it does not approve the page's words for it.
-    expect(ships).not.toContain('K\'s yes covers these words')
+    // choice 1 (a) keeps the roster back; it does not approve the page's words for it.
+    expect(ships).not.toContain('the yes covers these words')
     // The page's words the block quotes are the page's own, while this step is the latest.
     if (latestStep !== 3) return
     const page = read('src/pages/AdminClubPage.tsx')
@@ -379,7 +379,7 @@ describe('REDESIGN_STATUS.md, WS09 step 3: the map and the lists', () => {
 
   it('records the step\'s decisions, deviations, verify items and follow-ups, each tagged', () => {
     expect(tagged(decisions).map(head)).toEqual(['The regions are filled, and the roster stays with its keepers (WS09 step 3).'])
-    expect(tagged(decisions)[0]).toContain('K\'s choice 1 (a), in K\'s decision 1 of Friday, November 13, 2026')
+    expect(tagged(decisions)[0]).toContain('choice 1 (a), in decision 1 of Friday, November 13, 2026')
     expect(tagged(deviations).map(head)).toEqual(['The officers endpoint is held back too (WS09 step 3).', 'Three more tests move than the entry names (WS09 step 3).'])
     expect(tagged(verify).map(head)).toEqual([
       'A gap in the numbers (WS09 step 3).', 'Regions today (WS09 step 3).', 'Appendix C against the rows (WS09 step 3).', 'The unmatched seat (WS09 step 3).',
@@ -394,7 +394,7 @@ describe('REDESIGN_STATUS.md, WS09 step 3: the map and the lists', () => {
       'The admin club page\'s words for a roster kept back (WS09 step 3).',
     ])
     expect(tagged(followUps)[0]).toContain('no remote read was made here')
-    expect(tagged(followUps)[5]).toContain('These words are shown to K in checkpoint S\'s note before the merge.')
+    expect(tagged(followUps)[5]).toContain('These words are shown in checkpoint S\'s note before the merge.')
   })
 })
 

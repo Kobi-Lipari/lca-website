@@ -581,7 +581,7 @@ describe('the words the status map writes, on a muted panel or in a menu (step 2
     // the inset #ece4d0 (and the Facebook link blue 4.14:1), though they
     // reach 4.5:1 on its paper and card. No file a heritage page loads puts
     // them on a muted panel today (the test above). Settling it, with a
-    // darker ok and bad for heritage or a lighter inset, is K's call; once
+    // darker ok and bad for heritage or a lighter inset, is the call; once
     // it is made this test fails, and the heritage rows above can take every
     // file again.
     const h = LOOKS.heritage

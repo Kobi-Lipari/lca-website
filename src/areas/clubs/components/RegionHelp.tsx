@@ -2,14 +2,14 @@
 //
 // My region's Help (WS09 step 11): every sentence that explains the page,
 // given out by part to the small question mark beside that part
-// (HelpMark.tsx, K's decision 16), so none sits beside a control and none
+// (HelpMark.tsx, decision 16), so none sits beside a control and none
 // takes room until a person asks for it. Three marks hold the seven
 // entries: the This month bar's heading holds the monthly check and the 90
 // days, Confirm all still accurate holds its own, and the Clubs heading
 // holds what the page is, Still accurate, Open and who sees the stamps. No
 // club's card carries a mark.
 //
-// The sentences say only what helps a person use the page, as K asked on
+// The sentences say only what helps a person use the page, as asked on
 // Thursday, November 19, 2026. An LCA admin never reads "your region".
 import { HelpMark, type HelpEntry } from '@/areas/clubs/components/HelpMark'
 

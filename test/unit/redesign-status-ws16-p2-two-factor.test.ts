@@ -1,7 +1,7 @@
 // test/unit/redesign-status-ws16-p2-two-factor.test.ts
 //
 // REDESIGN_STATUS.md records that only an LCA admin is asked for a second
-// factor to send email to members, on K's decision 82. Light, as the block
+// factor to send email to members, on decision 82. Light, as the block
 // for a seat that is not shown publicly has its own record test, this file
 // reads only this block, from its heading to the next heading. Pinned: the
 // block's heading, once, directly after the block for a seat that is not
@@ -13,7 +13,7 @@
 // constant, the president's read of the other, the order of that guard, the
 // pages' helper beside presidentMayCall and the pages that call it, the
 // media manager's answer still saying whether the session has a second
-// factor, and the sentences a person reads that the block quotes. Also K's
+// factor, and the sentences a person reads that the block quotes. Also the
 // words, quoted exactly, the merge of pull request 156 the block records,
 // and the plain-language rules over the block. It pins no count.
 import { existsSync, readFileSync } from 'node:fs'
@@ -43,7 +43,7 @@ const UNFILLED = new RegExp(
   `${String.fromCharCode(0x27ea)}|${String.fromCharCode(0xab)}|${'@' + '@'}|${'_' + '_'}|${'X' + 'X_'}|${'\\[' + '\\['}|\\{[A-Z_0-9]+\\}|${'FI' + 'G_'}|${'<' + '<'}[A-Z_]+${'>' + '>'}|${'to be ' + 'measured'}|${PLACEHOLDER}|${'\\(to ' + 'write\\)'}`,
 )
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
-/** The words that would make K, the owner, or the president a he or a she. */
+/** The words that would make a person, or the president a he or a she. */
 const PRONOUNS = /\b(?:he|his|him|she|her|hers)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/
@@ -77,7 +77,7 @@ const NAMES = [
   'The reviews.', 'What was not tested.', 'Files.', 'Tests.', 'Follow-ups.', 'Checks.', 'The way back.',
 ]
 
-/** K's words, as K wrote them. */
+/** the words, as written. */
 const K_WORDS =
   "Turn off two factor for everyone but me (LCA admin). It's not that important besides the full controls. I don't want to give them any friction at the moment."
 
@@ -143,10 +143,10 @@ describe('REDESIGN_STATUS.md, WS16 part two: two-factor sign-in for LCA admins o
     for (const file of [SENDERS, AUTH, ROLES, EMAIL_PAGE, NEWSLETTER_PAGE, ADMIN_PAGE, ME_MEDIA_MANAGER]) expect(files, file).toContain(file)
   })
 
-  it("quotes K's words exactly, with the decision and the merge before it", () => {
-    expect(block).toContain(`K wrote, in K's words: "${K_WORDS}"`)
-    expect(block).toContain('At about 6:50 PM UTC on Wednesday, November 25, 2026 K wrote')
-    expect(block).toContain('It is decision 82 of K\'s decisions, on the docs branch.')
+  it("quotes the words exactly, with the decision and the merge before it", () => {
+    expect(block).toContain(`this was written, in the words: "${K_WORDS}"`)
+    expect(block).toContain('At about 6:50 PM UTC on Wednesday, November 25, 2026 this was written')
+    expect(block).toContain('It is decision 82 of decisions, on the docs branch.')
     expect(block).toContain('Pull request 156')
     expect(block).toContain('merged into `main` as `85f20ec` on Wednesday, November 25, 2026 at 3:30 AM UTC and was live by 3:33 AM UTC')
     expect(block).toContain('read from production as counts alone at 6:55 PM UTC, the seat is in use, not shown publicly, with one holder')

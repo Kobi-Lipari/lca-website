@@ -37,7 +37,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|MORE)\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -64,7 +64,7 @@ const part = (heading: string) => {
   const at = ws09.indexOf(`\n${heading}\n`)
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
-const WORDS = '### WS09 switch-on: the two wordings K chose'
+const WORDS = '### WS09 switch-on: the two wordings chosen'
 const BLOCK = '### WS09 switch-on: on main\'s tree'
 const LISTS = ['### WS09 decisions', '### WS09 deviations from the brief', '### WS09 verify items resolved', '### WS09 follow-ups']
 const block = part(BLOCK)
@@ -102,16 +102,16 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: the block', () => 
     expect(read('test/unit/redesign-status-ws09-step1.test.ts')).toContain('|WS09 switch-on: \\S|')
   })
 
-  it('opens with why, in two sentences: the rehearsal base, and what K is asked to merge', () => {
+  it('opens with why, in two sentences: the rehearsal base, and what is asked to be merged', () => {
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'K is asked to merge']) expect(opening, piece).toContain(piece)
+    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'is up for merge']) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
   })
 
   it('has every part, in order', () => {
     const parts = [
       '- **The pick.**', '- **What goes on.**', '- **What the real tree asked.**', '- **The guest\'s card.**', '- **Both states.**',
-      '- **How it comes back off.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**', '- **Owed, K\'s own.**',
+      '- **How it comes back off.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**', '- **Owed, the own.**',
       '- **What the merge carries.**', '- **Lint.**', '- **Build.**', '- Checks:', '- **Files.**', '- **Branch.**',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -124,7 +124,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: against the files'
   it('names the base, the two commits by their subjects and the one conflict with its line, as the file holds it', () => {
     const pick = bullet(block, '- **The pick.**')
     for (const piece of [
-      '`a45c951`', 'pull request 135', '`498ec7f`', '"WS09 switch-on: clubKeepers and CLUB_KEEPERS_ON go on together"', '"WS09 switch-on: the two wordings K chose"',
+      '`a45c951`', 'pull request 135', '`498ec7f`', '"WS09 switch-on: clubKeepers and CLUB_KEEPERS_ON go on together"', '"WS09 switch-on: the two wordings chosen"',
       '`test/a11y/builds.spec.ts`', `\`${SHIPPED_ON}\``, 'went on clean',
     ]) expect(pick, piece).toContain(piece)
     // The file holds the one list; what it names is the file's own, and moves with the switches.
@@ -161,14 +161,14 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: against the files'
     expect(read('functions/utils/admin/permissions.ts')).toContain('  if (member.role === \'guest\') return false\n  return isRegionalRepFor(db, member.id, clubId)')
   })
 
-  it('names the guest\'s card: the fault, the mend, what a guest now sees, the judgement call and K\'s question, against the files', () => {
+  it('names the guest\'s card: the fault, the mend, what a guest now sees, the judgement call and the question, against the files', () => {
     const card = bullet(block, '- **The guest\'s card.**')
     for (const piece of [
       'Open My region', 'straight back to the dashboard', '`authMember?.role !== \'guest\'`', 'no new request', 'judgement call', 'whether a seat alone should let a guest account into My region',
-      `\`${GUEST_TEST}\``, `\`${GUARD}\``, `\`${REGION}\``, 'Two mends', 'in both states of `clubKeepers`', 'plain row', 'ships with every switch off', 'K\'s yes',
+      `\`${GUEST_TEST}\``, `\`${GUARD}\``, `\`${REGION}\``, 'Two mends', 'in both states of `clubKeepers`', 'plain row', 'ships with every switch off', 'the yes',
     ]) expect(card, piece).toContain(piece)
     // The plain rows ship with every switch off, so the merge's list of product changes says so too.
-    expect(bullet(block, '- **What the merge carries.**')).toContain('the guest\'s plain rows of clubs on the same card, which are behind no switch and ship with every switch off, so they need K\'s yes')
+    expect(bullet(block, '- **What the merge carries.**')).toContain('the guest\'s plain rows of clubs on the same card, which are behind no switch and ship with every switch off, so they need the yes')
     const dashboard = read(DASHBOARD)
     expect(dashboard).toContain('{FEATURES.clubKeepers && authMember?.role !== \'guest\' && (\n                  <Button asChild variant="outline" className="mt-3 min-h-11 px-4">\n                    <Link to="/workspace/region">Open My region</Link>')
     expect(dashboard).toContain('{role !== \'lca_admin\' && managedClubs.length > 0 && (')
@@ -208,11 +208,11 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: the pins, the owed
     expect(pins).toContain('No case meant the switch as it ships')
   })
 
-  it('names what is owed by K\'s own hands', () => {
-    const owed = bullet(block, '- **Owed, K\'s own.**')
+  it('names what is owed by the hands', () => {
+    const owed = bullet(block, '- **Owed, the own.**')
     for (const piece of [
       'pull request', '`SIGNING_SECRET`', 'Baton Rouge', 'member accounts, not guest accounts', 'five signed-in steps',
-      'K\'s yes to what was built for the guest\'s card', 'K may ask for the links back',
+      'the yes to what was built for the guest\'s card', 'the links may be asked for back',
     ]) expect(owed, piece).toContain(piece)
     expect(owed).not.toContain('A ruling before the merge on the guest\'s card')
   })

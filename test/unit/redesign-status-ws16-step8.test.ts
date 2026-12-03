@@ -44,7 +44,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which the file holds once, in WS01 step 32's line, and this section never. */
 const PENDING = new RegExp(`checkpoint D's merge is ${'pen' + 'ding'}|merge into \`main\` is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** An assistant named in a pull request's text, or a line about how it was written. */
 const ASSISTANT = new RegExp(`\\b(?:${'assis' + 'tant'}|${'gener' + 'ated'}|${'wri' + 'tten by'})\\b`, 'i')
@@ -200,8 +200,8 @@ const closeOf = (name: string) => {
 /** The bullets of checkpoint M's section, in order; a later change adds its own line among them, which these leave room for. */
 const CHECKPOINT_BULLETS = [
   '- **WS16 step 1:**', '- **WS16 step 2:**', '- **WS16 step 3:**', '- **WS16 step 4:**', '- **WS16 step 5:**', '- **WS16 step 6:**', '- **WS16 step 7:**',
-  '- **WS16 step 8:**', '- **What the merge does with every switch off.**', '- **What needs migration 0060 on production.**', '- **K\'s list before the merge.**',
-  '- **K\'s list on switch-on day.**', '- **K\'s list for the cutover.**', '- **The switch-on change.**', '- **The cutover change.**', '- **The pull request\'s text.**',
+  '- **WS16 step 8:**', '- **What the merge does with every switch off.**', '- **What needs migration 0060 on production.**', '- **The list before the merge.**',
+  '- **The list on switch-on day.**', '- **The list for the cutover.**', '- **The switch-on change.**', '- **The cutover change.**', '- **The pull request\'s text.**',
 ]
 /** The section's opening paragraph, the line after its heading and a blank line. */
 const opening = checkpoint.split('\n')[2] ?? ''
@@ -281,7 +281,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the block', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     for (const piece of [
       '"This notification was not accepted."', 'so a prober learns nothing of the check that refused it', '"This notification could not be taken now. Send it again later."',
-      'does tell a caller that a guessed topic name is right', 'K\'s account number, which a caller would have to guess',
+      'does tell a caller that a guessed topic name is right', 'the account number, which a caller would have to guess',
       'RSASSA-PKCS1-v1_5 with SHA-1 for version 1 and with SHA-256 for version 2', 'not 256, 384 or 512 bytes', 'one GET of its SubscribeURL',
       'an UnsubscribeConfirmation answers 200 with one warning line', 'more than three hours old by its signed Timestamp', 'cannot put it back',
       'only when it reads the same once the URL parser has read it', 'lowercases an upper-case host, decodes an encoded dot, drops the default port',
@@ -317,7 +317,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the block', () => {
       'before this step no handler served that address', 'No topic is bound anywhere', '`test/unit/ses-sender.test.ts` and `test/unit/mail-seam-bytes.test.ts` hold unchanged',
       'all 232 of `dist`', '`test/a11y/baseline.json` is unchanged', 'This step adds no migration', '`deploy-worker.yml`',
     ]) expect(off, piece).toContain(piece)
-    expect(bullet(block, '- **Checkpoint M.**')).toContain('the switch-on change\'s alone, carrying `WORKERS_PLAN` `\'paid\'`, the path K is advised to take, and then the cutover change on top of it')
+    expect(bullet(block, '- **Checkpoint M.**')).toContain('the switch-on change\'s alone, carrying `WORKERS_PLAN` `\'paid\'`, the advised path, and then the cutover change on top of it')
     expect(bullet(block, '- **Checkpoint M.**')).toContain('the switch-on change\'s run carries one run of `npm run test:a11y` beside its gate')
   })
 
@@ -334,7 +334,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the block', () => {
     expect(calls.split('\n').filter((l) => /^\s+- /.test(l)).length).toBeGreaterThanOrEqual(15)
     for (const piece of [
       'before the certificate is fetched', 'where a 413 would tell a prober', '`url.href` equal to the address as written', '256, 384 or 512 bytes',
-      '`keptCertificates()`', '16,384 bytes', 'answers 500', 'a test message K publishes by hand changes nothing', '`publishedAt`', '`makeContact`',
+      '`keptCertificates()`', '16,384 bytes', 'answers 500', 'a test message published by hand changes nothing', '`publishedAt`', '`makeContact`',
       'fails no foreign key', 'where the entry wrote each address the bounce names', 'so no address outside the send is ever written', '`isSendableAddress`',
       'plain word of letters', 'in any letter case', 'OPTIONS answers 404', '`KIND_TAG` and `LIST_TAG`',
       'does not subscribe the site again by itself', '`ses-events.test.lca`', 'the one browser run being the gate\'s before the commit',
@@ -464,7 +464,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the map', () => {
     for (const piece of ['the next newsletter leaves the person out', 'until the person\'s own newer \'in\' on it', 'no report sets the person\'s own stop-all']) {
       expect(added('D35', PROVED[3][1]), piece).toContain(piece)
     }
-    expect(added('Q47', PROVED[4][1])).toContain('(b) stays K\'s to choose')
+    expect(added('Q47', PROVED[4][1])).toContain('(b) stays to choose')
     expect(added('AC15', 'Built in WS16 step 8: ')).toContain('`mail_contacts.complained_at`')
   })
 
@@ -510,16 +510,16 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the lists', () => {
       expect(entry.endsWith('.'), name).toBe(true)
     }
     expect(entries(ws16).filter((l) => l.includes(' Done in WS16 step 8:')).map(head)).toEqual(CLOSED.map(([name]) => name))
-    for (const piece of ['K\'s list on switch-on day', 'before the switch-on change', 'two-factor sign-in']) expect(closeOf(CLOSED[0][0]), piece).toContain(piece)
+    for (const piece of ['the list on switch-on day', 'before the switch-on change', 'two-factor sign-in']) expect(closeOf(CLOSED[0][0]), piece).toContain(piece)
   })
 
-  it('records D35 with K\'s date, the setting and Q47\'s two readings, and turns down a report as the stop-all', () => {
+  it('records D35 with the date, the setting and Q47\'s two readings, and turns down a report as the stop-all', () => {
     const [d35, stored, topic] = tagged(decisions)
     for (const piece of [
-      'D35, settled by K on Tuesday, November 10, 2026 (K\'s decisions 5 and 18)', '`mail_lists.main_mailer`', '`COMPLAINT_STOPS_OTHER_SENDERS`',
-      'Q47\'s reading is built as it stands, (a)', 'stays K\'s to confirm', '(b), a report never stopping one of LCA\'s main mailers', 'Turned down:',
+      'D35, settled by decision on Tuesday, November 10, 2026 (decisions 5 and 18)', '`mail_lists.main_mailer`', '`COMPLAINT_STOPS_OTHER_SENDERS`',
+      'Q47\'s reading is built as it stands, (a)', 'stays the to confirm', '(b), a report never stopping one of LCA\'s main mailers', 'Turned down:',
     ]) expect(d35, piece).toContain(piece)
-    for (const piece of ['K\'s standing rule that only what is needed is collected', '`RECEIVER_LOG`', '`receivedLog`', 'Turned down:']) expect(stored, piece).toContain(piece)
+    for (const piece of ['the standing rule that only what is needed is collected', '`RECEIVER_LOG`', '`receivedLog`', 'Turned down:']) expect(stored, piece).toContain(piece)
     for (const piece of ['`SES_SNS_TOPIC_ARN`', 'the production environment of the Pages project alone', 'never on the Preview environment or the daily-emails worker', 'twelve zeros', 'Turned down:']) {
       expect(topic, piece).toContain(piece)
     }
@@ -551,14 +551,14 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the lists', () => {
   it('hands on the first confirmation, the topic\'s name, what Not delivered reads and a removed subscription', () => {
     const [first, topic, notDelivered, removed] = HEADS.followUps.map(followUp)
     for (const piece of ['"Pending confirmation"', 'the cutover waits for the subscription\'s Confirmed and the two simulator results', 'This closes when']) expect(first, piece).toContain(piece)
-    for (const piece of ['`SES_SNS_TOPIC_ARN`', 'never on the Preview environment or the daily-emails worker', 'This closes when K has set it.']) expect(topic, piece).toContain(piece)
+    for (const piece of ['`SES_SNS_TOPIC_ARN`', 'never on the Preview environment or the daily-emails worker', 'This closes when it is set.']) expect(topic, piece).toContain(piece)
     for (const piece of ['WS16 step 9', '`OnAccountSuppressionList`', 'more than three hours old cannot put it back']) expect(notDelivered, piece).toContain(piece)
     for (const piece of ['one warning line', 'part E, step 20']) expect(removed, piece).toContain(piece)
   })
 })
 
 describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
-  it('opens waiting for its merge, or once it has merged with the merge commit and its day, never calls the merge pending, and waits for K\'s word alone', () => {
+  it('opens waiting for its merge, or once it has merged with the merge commit and its day, never calls the merge pending, and waits for the word alone', () => {
     const waiting = /^\*\*Not merged yet: checkpoint M waits for its merge into `main`\*\* \((?:a draft pull request to be opened from this branch|draft pull request \d+)\)\. /.test(opening)
     const merged = /^\*\*Merged into `main` as `[0-9a-f]{7,40}` on (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Z][a-z]+ \d{1,2}, \d{4}/.test(opening)
     expect(waiting || merged, opening.slice(0, 120)).toBe(true)
@@ -568,8 +568,8 @@ describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
       'Checkpoint M is the first of WS16\'s three checkpoints', 'waits for `mailLists`, which stays off', 'waits for `MAIL_LISTS_ON`, which stays unset, or for `MAIL_SENDER`, which stays `\'resend\'`',
       'by two later changes of their own',
     ]) expect(opening, piece).toContain(piece)
-    // Once the merge is recorded, the sentence on K's word is in the past.
-    expect(['The merge waits for K\'s word and for nothing else.', 'The merge waited for K\'s word and for nothing else.'].some((s) => opening.includes(s))).toBe(true)
+    // Once the merge is recorded, the sentence on the word is in the past.
+    expect(['The merge waits for the word and for nothing else.', 'The merge waited for the word and for nothing else.'].some((s) => opening.includes(s))).toBe(true)
   })
 
   it('has a bullet for each of its eight steps and each part, once each and in order, leaving room for the line a later change writes', () => {
@@ -602,10 +602,10 @@ describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
     ]) expect(needs, piece).toContain(piece)
   })
 
-  it('gives K\'s list before the merge, on switch-on day and for the cutover, in the checklist\'s order, agreeing word for word with the follow-ups and the decision it repeats', () => {
-    const before = bullet(checkpoint, '- **K\'s list before the merge.**')
-    const on = bullet(checkpoint, '- **K\'s list on switch-on day.**')
-    const cutover = bullet(checkpoint, '- **K\'s list for the cutover.**')
+  it('gives the list before the merge, on switch-on day and for the cutover, in the checklist\'s order, agreeing word for word with the follow-ups and the decision it repeats', () => {
+    const before = bullet(checkpoint, '- **The list before the merge.**')
+    const on = bullet(checkpoint, '- **The list on switch-on day.**')
+    const cutover = bullet(checkpoint, '- **The list for the cutover.**')
     const sections = ['(section 1)', '(sections 2 and 3)', '(section 4)', '(section 5)', '(section 6)', '(section 7)', '(section 8)', '(section 9)', '(section 10)', '(section 11)', '(section 12)']
     const at = sections.map((s) => before.indexOf(s))
     for (const [i, s] of sections.entries()) expect(at[i], s).toBeGreaterThan(-1)
@@ -614,10 +614,10 @@ describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
     expect(before).toContain('the switch-on change\'s gate with `WORKERS_PLAN` `\'paid\'` and its one browser run, and the cutover change\'s on top of it')
     expect(on).toContain('the earliest about Wednesday, November 18, 2026')
     const repeated: ReadonlyArray<readonly [string, string, string]> = [
-      ['Amazon SES\'s keys on both deployments before the cutover (WS16 step 7).', 'K sets `SES_ACCESS_KEY_ID`', 'no file of the repository holds a value for either.'],
-      ['The worker\'s link key before the switch-on (WS16 step 4).', 'K sets them as secrets of the worker', 'with the value K gave the site'],
-      ['The worker\'s link key before the switch-on (WS16 step 4).', 'Before the switch-on K also sees', 'on checkpoint M\'s merge or on a later push to `main`'],
-      ['K\'s checks in the sandbox before the cutover (WS16 step 7).', 'Before the cutover\'s pull request, K sends', 'reaches the newsletter\'s list.'],
+      ['Amazon SES\'s keys on both deployments before the cutover (WS16 step 7).', '`SES_ACCESS_KEY_ID` is set', 'no file of the repository holds a value for either.'],
+      ['The worker\'s link key before the switch-on (WS16 step 4).', 'both are set as secrets of the worker', 'with the value given to the site'],
+      ['The worker\'s link key before the switch-on (WS16 step 4).', 'Before the switch-on there is also seen', 'on checkpoint M\'s merge or on a later push to `main`'],
+      ['the checks in the sandbox before the cutover (WS16 step 7).', 'Before the cutover\'s pull request, a send is made', 'reaches the newsletter\'s list.'],
     ]
     for (const [name, from, to] of repeated) {
       const words = between(followUp(name), from, to) + to
@@ -667,18 +667,18 @@ describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
     expect(lines[lines.indexOf(line) - 1].startsWith('- **Switched on (WS16 step 8).**')).toBe(true)
     expect(line).toMatch(/^- \*\*Amazon SES sends \(WS16 step 8\)\.\*\* On (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Z][a-z]+ \d{1,2}, 2026, /)
     for (const piece of [
-      'the cutover change, a pull request of its own', '`MAIL_SENDER` to `\'ses\'`', '`WORKERS_PLAN` `\'paid\'`', 'its merge is K\'s',
+      'the cutover change, a pull request of its own', '`MAIL_SENDER` to `\'ses\'`', '`WORKERS_PLAN` `\'paid\'`', 'its merge is held for decision',
       '"Sending to members from this page is not available yet."', 'The way back is the same line back to `\'resend\'`.',
     ]) expect(line, piece).toContain(piece)
   })
 
-  it('gives the pull request\'s text: plain, what the checkpoint is, what the merge does with every switch off, what K runs before the preview and what comes after, with no tool and no line on how it was written', () => {
+  it('gives the pull request\'s text: plain, what the checkpoint is, what the merge does with every switch off, what is run before the preview and what comes after, with no tool and no line on how it was written', () => {
     expect(pullRequest.length).toBeGreaterThanOrEqual(9)
     const text = pullRequest.join('\n')
     expect(pullRequest[0]).toBe('WS16 checkpoint M: the mail engine and the LCA newsletter list')
     for (const piece of [
       'This is checkpoint M of WS16', 'nothing a visitor or a member meets changes', 'migration 0060', 'ten endpoint methods', 'Every page is today\'s.',
-      'K runs `npm run db:migrate:preview` from this branch', 'What comes after: the switch-on change', 'the cutover change', 'Checkpoints N and O follow',
+      '`npm run db:migrate:preview` is run from this branch', 'What comes after: the switch-on change', 'the cutover change', 'Checkpoints N and O follow',
     ]) expect(text, piece).toContain(piece)
     expect(text).not.toMatch(TOOLS)
     expect(text).not.toMatch(ASSISTANT)
@@ -711,7 +711,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: plain language', () => {
       expect(text).not.toMatch(/\.github\//)
       expect(proseOf(text)).not.toMatch(HE)
       expect(text).not.toMatch(/\(step \d+[;),]/)
-      // The topic K made is named in words, and no account number is written outside code.
+      // The topic made is named in words, and no account number is written outside code.
       expect(proseOf(text)).not.toMatch(/\b\d{12}\b/)
     }
     expect(ws16.split('\n').filter((l) => l.startsWith('|'))).toEqual([])
@@ -733,7 +733,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: plain language', () => {
     }
   })
 
-  it('names steps as "WS16 step N" and checkpoints in full, and K as K or they', () => {
+  it('names steps as "WS16 step N" and checkpoints in full, and no pronoun is used for a person', () => {
     for (const text of written) {
       const bare = proseOf(text).replace(/\b[Cc]heckpoints [J-O](?:, [J-O])* and [J-O]\b|\b[Cc]heckpoint [J-O]\b/g, 'checkpoint')
       expect([...bare.matchAll(/(?<![\w-])[JLMNO](?![\w-])/g)].map((m) => m[0]), text.slice(0, 60)).toEqual([])
@@ -771,7 +771,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the date and the new files', () => {
       ['harness.ts, the SNS behaviour', between(harness, ' * Amazon SNS in the site\'s region, as the receiver', 'export const stripeBehavior')],
       ['harness.ts, the SNS host', between(harness, '/** Amazon SNS\'s host in the same region', '/** What SES\'s v2 SendEmail carries')],
       ['harness.ts, the SNS catch point', between(harness, '    // Amazon SNS, in the site\'s region: the certificate', `    // ${'Anthr' + 'opic'}: the scanner`)],
-      ['types.ts, the topic on Env', between(types, '   * The name of the Amazon SNS topic K made', 'export interface MemberRow')],
+      ['types.ts, the topic on Env', between(types, '   * The name of the Amazon SNS topic made', 'export interface MemberRow')],
       ['the integration config, the made-up topic', between(config, '// A made-up topic for the receiver', '\n        },')],
     ]
     for (const [name, text] of texts) {

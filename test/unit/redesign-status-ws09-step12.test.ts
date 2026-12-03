@@ -36,7 +36,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -152,12 +152,12 @@ describe('REDESIGN_STATUS.md, WS09 checkpoints S and T: the merges', () => {
     expect(headings[headings.indexOf(MERGES) + 1]).toBe(STEP)
   })
 
-  it('records K\'s word, both pull requests with their commits and parents, the order of the build and the checks, and nothing more', () => {
+  it('records the word, both pull requests with their commits and parents, the order of the build and the checks, and nothing more', () => {
     for (const piece of [
-      'Sun, Nov 15, 2026', 'about 12:15 AM UTC', '"You can merge."', 'checkpoint S and then checkpoint T', 'ahead of the mail stream\'s checkpoint P by K\'s choice',
+      'Sun, Nov 15, 2026', 'about 12:15 AM UTC', '"You can merge."', 'checkpoint S and then checkpoint T', 'ahead of the mail stream\'s checkpoint P by choice',
       'no merge of its own and no fence day stood in the way',
-      'Pull request 130, merged as `bd808c5`, its parents `f914d8f` and `402f7f0`', 'K turned "Apply database migrations" off', 'live at 12:25 AM UTC',
-      'run 25 was started by hand on `main` on K\'s plain word and was green at 12:27 AM UTC', 'migrations 0065, 0066 and 0067 applied',
+      'Pull request 130, merged as `bd808c5`, its parents `f914d8f` and `402f7f0`', '"Apply database migrations" was turned off', 'live at 12:25 AM UTC',
+      'run 25 was started by hand on `main` on the plain word and was green at 12:27 AM UTC', 'migrations 0065, 0066 and 0067 applied',
       '25 clubs with a region and a distinct short address, 18 statements, 7 About texts, 26 places all pinned, 6 old addresses, no doubled apostrophe, and the ledger ending at 0067',
       'The Baton Rouge / East Central seat still had no region.',
       'Pull request 131, merged as `9293e2f`, its parents `bd808c5` and `bc13162`', 'It adds no migration; it was live at 12:43 AM UTC', 'every clubs switch off',
@@ -168,12 +168,12 @@ describe('REDESIGN_STATUS.md, WS09 checkpoints S and T: the merges', () => {
   it('gives the Status line this step\'s tail while this step is the latest, and the PR line the two merges', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latestStep === 12) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch; steps 1 to 12, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch; steps 1 to 12, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
     expect(statusLine).not.toContain('checkpoint S waits for its pull request')
     // Read from its start since checkpoint U's review, which names checkpoint U and WS09 step 15 after the two merges.
-    expect(prLine.startsWith('**PR:** checkpoint S (steps 1 to 5) merged into `main` as pull request 130, `bd808c5`, and checkpoint T (steps 6 to 9) as pull request 131, `9293e2f`, both on Sun, Nov 15, 2026, on K\'s word, ahead of the mail stream\'s checkpoint P by K\'s choice; the six checkpoints after them come one at a time, each merged on its own')).toBe(true)
+    expect(prLine.startsWith('**PR:** checkpoint S (steps 1 to 5) merged into `main` as pull request 130, `bd808c5`, and checkpoint T (steps 6 to 9) as pull request 131, `9293e2f`, both on Sun, Nov 15, 2026, on the word, ahead of the mail stream\'s checkpoint P by choice; the six checkpoints after them come one at a time, each merged on its own')).toBe(true)
   })
 })
 

@@ -38,7 +38,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|MORE)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -82,7 +82,7 @@ const latest = latestBlock === BLOCK
 const FEATURES_FILE = 'src/lib/features.ts'
 const PAGES_FILE = 'functions/utils/clubs/pages.ts'
 const SELF = 'test/unit/redesign-status-ws09-switch-on-keepers.test.ts'
-const SECRET_FOLLOW_UP = '- **K\'s signing secret, owed before clubKeepers goes on (WS09 step 13).** '
+const SECRET_FOLLOW_UP = '- **The signing secret, owed before clubKeepers goes on (WS09 step 13).** '
 /** The record tests whose pins of a shipped line this block moves, each with how many lines it held. */
 const LINE_PINS: ReadonlyArray<readonly [string, number]> = [
   ['step6', 1], ['step7', 1], ['step8', 1], ['step9', 2], ['step10', 2], ['step11', 1], ['step12', 1], ['step13', 1], ['step14', 2], ['u-notice', 2], ['u-reload', 1], ['v-asked', 2],
@@ -108,18 +108,18 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the block', () => {
     expect(read(recordTest('step1'))).toContain('|WS09 switch-on: \\S|')
   })
 
-  it('opens with why now, in two sentences: K\'s words passed on by the mail stream, and K\'s own yes', () => {
+  it('opens with why now, in two sentences: the words passed on by the mail stream, and the yes', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'K\'s words, passed on by the mail stream on Monday, November 16, 2026', 'the board should be able to manage and see everything they need for their clubs by Thursday, November 19, 2026',
-      'its pull request waits for K\'s own yes',
+      'the words, passed on by the mail stream on Monday, November 16, 2026', 'the board should be able to manage and see everything they need for their clubs by Thursday, November 19, 2026',
+      'its pull request waits for the yes',
     ]) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
   })
 
   it('has every part, in order', () => {
     const parts = [
-      '- **What goes on.**', '- **What a person meets.**', '- **What does not go on.**', '- **What a save does, for K to read once more.**', '- **Owed, K\'s own.**',
+      '- **What goes on.**', '- **What a person meets.**', '- **What does not go on.**', '- **What a save does, for to read once more.**', '- **Owed, the own.**',
       '- **What the merge carries.**', '- **How it comes back off.**', '- **The live check.**', '- **Both states.**', '- **Pins moved.**', '- **Files.**', '- **The pictures.**', '- Checks:',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -200,22 +200,22 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the parts against the files', () =
     }
   })
 
-  it('says what a save does, in K\'s decisions\' terms, and that nothing here changes it', () => {
-    const save = bullet(block, '- **What a save does, for K to read once more.**')
+  it('says what a save does, in decisions\' terms, and that nothing here changes it', () => {
+    const save = bullet(block, '- **What a save does, for to read once more.**')
     for (const piece of [
-      'writes today\'s public columns too', '`description`', '`meeting_schedule`', 'K\'s choice 3 (a)', 'the first save of a seeded club puts the listing\'s words on today\'s public page',
-      '"Today\'s page shows different words here. Saving puts this listing\'s words on today\'s page."', 'at most once an hour for one club and one saver, by K\'s decision 7',
+      'writes today\'s public columns too', '`description`', '`meeting_schedule`', 'choice 3 (a)', 'the first save of a seeded club puts the listing\'s words on today\'s public page',
+      '"Today\'s page shows different words here. Saving puts this listing\'s words on today\'s page."', 'at most once an hour for one club and one saver, by decision 7',
       'Nothing in this change widens or narrows any of it',
     ]) expect(save, piece).toContain(piece)
-    expect(read('functions/utils/clubs/save.ts')).toContain('// The mirror, by K\'s choice 3 (a) on the WS09 plan: a save also writes')
+    expect(read('functions/utils/clubs/save.ts')).toContain('// The mirror, by choice 3 (a) on the WS09 plan: a save also writes')
   })
 
-  it('names what is owed as K\'s own, and the refusals without the secret in the handlers\' own words', () => {
-    const owed = bullet(block, '- **Owed, K\'s own.**')
+  it('names what is owed as the own, and the refusals without the secret in the handlers\' own words', () => {
+    const owed = bullet(block, '- **Owed, the own.**')
     const noKey = /export const CHECK_NO_KEY = '((?:[^'\\]|\\.)*)'/.exec(read('functions/api/admin/clubs/monthly-check.ts'))?.[1].replace(/\\'/g, '\'')
     expect(noKey).toBeTruthy()
     for (const piece of [
-      '`SIGNING_SECRET`, set in Cloudflare by K\'s own hands before the merge', 'a different one for Preview', '"K\'s signing secret, owed before clubKeepers goes on (WS09 step 13)."',
+      '`SIGNING_SECRET`, set in Cloudflare by the hands before the merge', 'a different one for Preview', '"the signing secret, owed before clubKeepers goes on (WS09 step 13)."',
       `"Could not ask how many people the check goes to: ${noKey}"`, '"Links from the monthly check can\'t be read on the site right now. Try again later."',
       '"Baton Rouge / East Central Representative" seat\'s region', '100 emails a day', 'Amazon SES', 'Handing out the regional seats and the club rep roles in Admin',
     ]) expect(owed, piece).toContain(piece)
@@ -223,7 +223,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the parts against the files', () =
     expect(read('functions/api/clubs/confirm/[token].ts')).toContain('Links from the monthly check can\\\'t be read on the site right now. Try again later.')
   })
 
-  it('gives the live check\'s answers in the handlers\' own words, and K\'s five steps', () => {
+  it('gives the live check\'s answers in the handlers\' own words, and the five steps', () => {
     const live = bullet(block, '- **The live check.**')
     const constant = (file: string, name: string) => new RegExp(`export const ${name} = '((?:[^'\\\\]|\\\\.)*)'`).exec(read(file))?.[1].replace(/\\'/g, '\'')
     for (const [file, name] of [
@@ -319,7 +319,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the Status and PR lines, and the f
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
       for (const piece of [
-        'waits in draft pull request 134 for K\'s word for its merge', 'the switch-on of `clubKeepers` and `CLUB_KEEPERS_ON` is built on a branch of its own',
+        'waits in draft pull request 134 for the word for its merge', 'the switch-on of `clubKeepers` and `CLUB_KEEPERS_ON` is built on a branch of its own',
         'once checkpoint V and the club email switch are on `main`', 'checkpoint W is under way on `redesign/ws09-clubs-w`', 'WS09 step 15 follows as its own pull request',
       ]) expect(tail, piece).toContain(piece)
     }
@@ -329,7 +329,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the Status and PR lines, and the f
 
   it('gives the PR line checkpoint V\'s draft pull request and no merge that has not happened', () => {
     if (latest) {
-      expect(prLine.endsWith('; checkpoint V, its first step and steps 16 to 19, is built and reviewed on `redesign/ws09-clubs-v` and waits in draft pull request 134 for K\'s word for its merge, after the mail stream\'s switch-on, pull request 133; the switch-on of `clubKeepers` and `CLUB_KEEPERS_ON` is built on a branch of its own and is put to K as its own pull request once checkpoint V and the club email switch are on `main`; checkpoint W is under way on `redesign/ws09-clubs-w`, and WS09 step 15 follows as a pull request of its own.')).toBe(true)
+      expect(prLine.endsWith('; checkpoint V, its first step and steps 16 to 19, is built and reviewed on `redesign/ws09-clubs-v` and waits in draft pull request 134 for the word for its merge, after the mail stream\'s switch-on, pull request 133; the switch-on of `clubKeepers` and `CLUB_KEEPERS_ON` is built on a branch of its own and is put up as its own pull request once checkpoint V and the club email switch are on `main`; checkpoint W is under way on `redesign/ws09-clubs-w`, and WS09 step 15 follows as a pull request of its own.')).toBe(true)
       expect(prLine.match(/pull request \d+/g)).toEqual(['pull request 130', 'pull request 131', 'pull request 132', 'pull request 134', 'pull request 133'])
     }
     expect(prLine).not.toMatch(/pull request 13[34][^;]*\bmerged\b/)
@@ -339,7 +339,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the Status and PR lines, and the f
     const entry = followUps.split('\n').find((l) => l.startsWith(SECRET_FOLLOW_UP)) ?? ''
     expect(entry).not.toBe('')
     expect(entry.split('Changed at the switch-on: ')).toHaveLength(2)
-    expect(entry).toContain('Changed at the switch-on: the switch-on\'s pull request names setting `SIGNING_SECRET` as K\'s step before its merge')
+    expect(entry).toContain('Changed at the switch-on: the switch-on\'s pull request names setting `SIGNING_SECRET` as the step before its merge')
     expect(entry).not.toMatch(/\bClosed\b/)
   })
 })

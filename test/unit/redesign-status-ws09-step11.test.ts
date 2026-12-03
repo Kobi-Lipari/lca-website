@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -128,7 +128,7 @@ describe('REDESIGN_STATUS.md, WS09 step 11: the block and the Status line', () =
     expect(latestStep).toBeGreaterThanOrEqual(11)
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latestStep === 11) {
-      expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for K\'s look at the pictures and K\'s own word; checkpoint U has begun on its own branch; steps 1 to 11, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for the look at the pictures and the word; checkpoint U has begun on its own branch; steps 1 to 11, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -188,7 +188,7 @@ describe('REDESIGN_STATUS.md, WS09 step 11: the parts', () => {
     const dashboard = codeOf(DASHBOARD)
     // The switch-on on main's tree offers a guest account no Open My region.
     expect(dashboard).toContain('{FEATURES.clubKeepers && authMember?.role !== \'guest\' && (\n                  <Button asChild variant="outline" className="mt-3 min-h-11 px-4">\n                    <Link to="/workspace/region">Open My region</Link>')
-    // K's decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.
+    // decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.
     expect(read(DASHBOARD)).not.toContain('As regional representative you can update these clubs\' pages and news.')
   })
 

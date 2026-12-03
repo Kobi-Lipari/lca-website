@@ -4,7 +4,7 @@
 // crumb "Admin / Newsletter", the title, the month with the letter's state
 // in a word, and the saved line; at the right, Help and "Admin sections".
 //
-// The saved line says each state in words beside its mark (K's standing
+// The saved line says each state in words beside its mark (the standing
 // rule: status in words as well as colour): "Saving", "Saved automatically
 // at 2:15 PM" (with the day and its weekday when the save was not today),
 // "Could not save" with Try again, the server's own words for a letter it

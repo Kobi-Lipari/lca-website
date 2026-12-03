@@ -45,7 +45,7 @@ const UNFILLED = new RegExp(
 )
 /** The merge-pending phrase, which the file holds once, in WS01 step 32's line, and this section never. */
 const PENDING = new RegExp(`checkpoint D's merge is ${'pen' + 'ding'}|merge into \`main\` is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -126,7 +126,7 @@ const isCheckpoint = (h: string) => /^### Checkpoint [MNO]: WS16 (?:steps \d+ to
 const strayHeadings = (section: string) => section.split('\n').filter((l) => l.startsWith('### ') && !l.startsWith('### WS16 ') && !isCheckpoint(l) && l !== BEFORE_SWITCH_ON && l !== SWITCH_ON)
 /** Text with what sits in backticks taken out, since code is not prose. */
 const proseOf = (text: string) => text.replace(/`[^`\n]*`/g, '``')
-/** What is left of the prose once every checkpoint is named in full: a letter of WS08's or WS16's checkpoints on its own, K aside, who is the owner. */
+/** What is left of the prose once every checkpoint is named in full: a letter of WS08's or WS16's checkpoints on its own, a person aside. */
 const bareLetters = (section: string) => [...proseOf(section).replace(IN_FULL, 'checkpoint').matchAll(/(?<![\w-])[JLMNO](?![\w-])/g)].map((m) => m[0])
 
 /** The plan's list of items, in its order, with the step planned to prove each; a question's is the step that builds its default. */
@@ -213,9 +213,9 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the section and its three lines', () 
     expect(prLine).not.toMatch(/\bnone yet\b/)
   })
 
-  it('says in its opening paragraph where WS16 comes from: K\'s decisions of their day, and the section kept as its own file beside brief 1.4', () => {
+  it('says in its opening paragraph where WS16 comes from: decisions of their day, and the section kept as its own file beside brief 1.4', () => {
     for (const piece of [
-      'WS16 is new since brief 1.4', 'K\'s decisions of Tuesday, November 10, 2026', '`docs/redesign/ws16-brief-section.md`', '`redesign/docs-phase2`',
+      'WS16 is new since brief 1.4', 'decisions of Tuesday, November 10, 2026', '`docs/redesign/ws16-brief-section.md`', '`redesign/docs-phase2`',
       'Brief 1.4 itself is not edited, since four record tests pin it as closed history',
       'Every step of part one merges with `mailLists` off, `MAIL_LISTS_ON` unset and `MAIL_SENDER` `\'resend\'`',
     ]) expect(openingParagraph, piece).toContain(piece)
@@ -285,7 +285,7 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the map', () => {
 
   it('keeps the section\'s words on the addresses in what this step wrote: nothing but today\'s forms decided, the recommended one named as recommended', () => {
     expect(mapItem('Q44')).toContain('Working assumption: Not decided')
-    expect(mapItem('D36')).toContain('K had not decided them on Tuesday, November 10, 2026')
+    expect(mapItem('D36')).toContain('no decision on them had been made on Tuesday, November 10, 2026')
     const recommended = new RegExp(escape('newsletter@news.louisianachess.org'), 'g')
     /** The 40 characters in front of each mention of the recommended form in a text. */
     const before = (text: string) => [...text.matchAll(recommended)].map((m) => text.slice(Math.max(0, (m.index ?? 0) - 40), m.index))
@@ -301,9 +301,9 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the map', () => {
 
   it('gives the decisions and questions their settled words, and D41 no postal address', () => {
     for (const [id, piece] of [
-      ['D31', 'Amazon SES, through one seam (settled by K, Tuesday, November 10, 2026)'], ['D32', 'right after WS08\'s checkpoint L merges, ahead of WS09'],
-      ['D41', 'no postal address in any email'], ['Q40', '"you need to be active to get the newsletter"'], ['Q41', '(a), settled by K on Tuesday, November 10, 2026'],
-      ['Q42', 'Yes, settled by K on Tuesday, November 10, 2026'], ['AC1', 'Every email goes through one seam'],
+      ['D31', 'Amazon SES, through one seam (settled by decision, Tuesday, November 10, 2026)'], ['D32', 'right after WS08\'s checkpoint L merges, ahead of WS09'],
+      ['D41', 'no postal address in any email'], ['Q40', '"you need to be active to get the newsletter"'], ['Q41', '(a), settled by decision on Tuesday, November 10, 2026'],
+      ['Q42', 'Yes, settled by decision on Tuesday, November 10, 2026'], ['AC1', 'Every email goes through one seam'],
     ] as const) expect(mapItem(id), `${id}: ${piece}`).toContain(piece)
   })
 
@@ -425,14 +425,14 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the lists', () => {
     }
   })
 
-  it('records the decisions this step takes, D31 and D32 with K\'s date', () => {
+  it('records the decisions this step takes, D31 and D32 with the date', () => {
     expect(tagged(decisions).map(head)).toEqual([
       'Amazon SES sends the site\'s mail through one seam (WS16 step 1).',
       'WS16 right after checkpoint L, ahead of WS09 (WS16 step 1).',
       'Twelve steps in three checkpoints (WS16 step 1).',
     ])
-    expect(tagged(decisions)[0]).toContain('D31, settled by K on Tuesday, November 10, 2026')
-    expect(tagged(decisions)[1]).toContain('D32, settled by K on Tuesday, November 10, 2026')
+    expect(tagged(decisions)[0]).toContain('D31, settled by decision on Tuesday, November 10, 2026')
+    expect(tagged(decisions)[1]).toContain('D32, settled by decision on Tuesday, November 10, 2026')
   })
 
   it('records the deviation of this step', () => {
@@ -458,9 +458,9 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the lists', () => {
 
   it('records its own follow-ups, then the one it hands to WS16 step 12, each once', () => {
     const own = [
-      'K\'s address map, settled but for where replies go (WS16 step 1).',
+      'the address map, settled but for where replies go (WS16 step 1).',
       'The second list\'s name, settled before migration 0060 (WS16 step 1).',
-      'K\'s open questions for WS16, with their defaults (WS16 step 1).',
+      'the open questions for WS16, with their defaults (WS16 step 1).',
     ]
     const handed = ['The two launch scripts (WS16 step 12).']
     expect(tagged(followUps).map(head)).toEqual(own)
@@ -469,7 +469,7 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the lists', () => {
     for (const name of [...own, ...handed]) expect(heads.filter((h) => h === name), name).toHaveLength(1)
   })
 
-  it('gives K\'s answers of Wednesday, November 11, 2026 in its follow-ups, each form with the step that writes it, and writes no address there', () => {
+  it('gives the answers of Wednesday, November 11, 2026 in its follow-ups, each form with the step that writes it, and writes no address there', () => {
     /** An entry in this step's words: a later step that closes it adds a sentence of its own after them, "Done in WS16 step N: ...". */
     const asWritten = (entry: string) => entry.split(/ Done in WS16 step (?:[2-9]|1[0-2]):/)[0]
     const [addressMap, listName, openQuestions] = tagged(followUps).map(asWritten)
@@ -480,10 +480,10 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the lists', () => {
     for (const piece of ['Wednesday, November 11, 2026', '"LCA tournament email"', 'migration 0060 writes it']) expect(listName, piece).toContain(piece)
     expect(openQuestions).toContain('Q44\'s one open part (where replies go')
     expect(openQuestions).toContain('silence keeps each default.')
-    // The words that called K's answers open before K gave them: none of them stays in what this step wrote.
+    // The words that called the answers open before the answers were given: none of them stays in what this step wrote.
     for (const entry of tagged(followUps)) {
       expect(asWritten(entry), head(entry)).not.toContain('@')
-      expect(asWritten(entry), head(entry)).not.toMatch(/\bnot decided\b|Q44 aside|the address map, which K decides|switches the newsletter on writes/i)
+      expect(asWritten(entry), head(entry)).not.toMatch(/\bnot decided\b|Q44 aside|the address map, which is decided|switches the newsletter on writes/i)
     }
   })
 })
@@ -514,7 +514,7 @@ describe('REDESIGN_STATUS.md, WS16 step 1: plain language', () => {
     expect(ws16).not.toMatch(/\.github\//)
   })
 
-  it('calls K, the owner, K or they, never he', () => {
+  it('never uses he for a person', () => {
     expect(proseOf(ws16)).not.toMatch(HE)
   })
 
@@ -540,7 +540,7 @@ describe('REDESIGN_STATUS.md, WS16 step 1: plain language', () => {
 })
 
 describe('REDESIGN_STATUS.md, WS16 step 1: the date', () => {
-  it('dates the record on a real day, on or after Tuesday, November 10, 2026, the day K decided WS16', () => {
+  it('dates the record on a real day, on or after Tuesday, November 10, 2026, the day WS16 was decided', () => {
     expect(date, 'the date at the start of the date line').not.toBeNull()
     const [, year, month, day] = date!.map(Number)
     const real = new Date(Date.UTC(year, month - 1, day))

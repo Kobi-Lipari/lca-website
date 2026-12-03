@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils'
 
 export interface PageHeroProps {
   title: ReactNode
-  /** Opt-in gold chip. Omitted by default — K retired it everywhere except the homepage. */
+  /** Opt-in gold chip. Omitted by default — it is retired everywhere except the homepage. */
   eyebrow?: string | null
   subtitle?: ReactNode
   backTo?: { to: string; label: string }

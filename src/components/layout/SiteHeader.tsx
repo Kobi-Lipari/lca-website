@@ -9,7 +9,7 @@
 //
 // One navy row, 64 pixels high, that stays at the top of the window and
 // never condenses (brief 1.4; the decided board's bar that shrinks on scroll
-// gives way to K's rulings). In it, in order:
+// gives way to the rulings). In it, in order:
 //
 // - the brand link to the home page, always named "Louisiana Chess
 //   Association, home": the rook mark (LcaMark, decision D1), hidden from
@@ -34,7 +34,7 @@
 //   desktop form closes it, with the focus on the brand link, since that form
 //   has no Menu button to come back to.
 //
-// Donate is in neither form's row, at any width, as K chose on
+// Donate is in neither form's row, at any width, as chosen on
 // Monday, November 16, 2026 (decision 68): in the desktop form it is the
 // About menu's last row, and in the tablet form, which has no About menu,
 // the first of the drawer's buttons. It opens the donation dialog until the

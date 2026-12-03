@@ -135,7 +135,7 @@ describe('REDESIGN_STATUS.md, step 24: the step block', () => {
     for (const piece of ['`text-bad`', '`text-ok`', 'Categories', 'scanner', 'check-in toggle', 'light tones on navy', 'StatusBadge', 'light islands', '`text-quiet-600`', '`border-gray-300`', 'slate', 'allowlist', '`#1668d8`']) {
       expect(calls, piece).toContain(piece)
     }
-    expect(calls).toContain('K reviews these calls, with step 23\'s, before `newLook` is turned on')
+    expect(calls).toContain('These calls are reviewed, with step 23\'s, before `newLook` is turned on')
     expect(block).toMatch(/16 errors and 13 warnings before, 13 errors and 13 warnings after/)
     expect(block).not.toContain('@@')
   })
@@ -216,7 +216,7 @@ describe('REDESIGN_STATUS.md, step 24: decisions, deviations, verify items and f
       expect(followUps, name).toContain(entry)
     }
     for (const name of [
-      'K reviews the step 24 judgement calls',
+      'The the step 24 judgement calls',
       'Gold hex text is step 25\'s, every use of it',
       'StatusBadge\'s tones',
       'Heritage on a muted panel',

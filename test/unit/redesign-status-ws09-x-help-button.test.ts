@@ -1,10 +1,10 @@
 // test/unit/redesign-status-ws09-x-help-button.test.ts
 //
-// REDESIGN_STATUS.md records K's answer to checkpoint X's choice 5, one Help
+// REDESIGN_STATUS.md records the answer to checkpoint X's choice 5, one Help
 // button and one panel again on the club page's Contact form and on the reply
 // page, in the block "WS09 aside: one Help button again on the Contact form
 // and the reply page". This file holds the block to the tree: its place, its
-// parts in order, K's words quoted once, the words of the two panels as the
+// parts in order, the words quoted once, the words of the two panels as the
 // domain files give them, what did not change, the Status line's clause, the
 // two follow-ups and the checks. Like the other record tests of WS09, it
 // reads only the WS09 section, from its heading to the WS10 heading. No case
@@ -28,7 +28,7 @@ const BANNED = new RegExp(`\\b(${['sli' + 'ce', 'buil' + 'der', 'sco' + 'ut', 'p
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I', 'assis' + 'tant', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -95,7 +95,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: one Help button again on the Contact f
     if (latest) expect(headings[headings.indexOf(BLOCK) + 1]).toBe(LISTS)
   })
 
-  it('opens with the choice and K\'s answer in K\'s own words, quoted once, and has every part in order', () => {
+  it('opens with the choice and the answer in the words, quoted once, and has every part in order', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of ['choice 5', 'draft pull request 158', 'Friday, November 27, 2026', K_WORDS]) expect(opening, piece).toContain(piece)
     expect(status.split(K_WORDS)).toHaveLength(2)
@@ -106,7 +106,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: one Help button again on the Contact f
   })
 
   it('gives the Status line one clause for this aside, straight after checkpoint X\'s', () => {
-    const clause = '; one Help button again on the Contact form and the reply page, K\'s answer to checkpoint X\'s choice 5, is built on `redesign/ws09-clubs-x`'
+    const clause = '; one Help button again on the Contact form and the reply page, the answer to checkpoint X\'s choice 5, is built on `redesign/ws09-clubs-x`'
     expect(statusLine.split(clause)).toHaveLength(2)
     const x = statusLine.indexOf('; checkpoint X, steps 25 to 31, is built and reviewed on `redesign/ws09-clubs-x`')
     const mine = statusLine.indexOf(clause)
@@ -116,7 +116,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: one Help button again on the Contact f
     expect(statusLine.indexOf('; steps 1 to 14 and 16 to ', mine)).toBeGreaterThan(mine)
   })
 
-  it('adds K\'s two questions to the end of the follow-ups, tagged for this aside', () => {
+  it('adds the two questions to the end of the follow-ups, tagged for this aside', () => {
     expect(followUps.map((l) => /^- \*\*([^*]+)\*\*/.exec(l)?.[1])).toEqual([
       `The reply page's Help opening by itself ${TAG}`,
       `The other three forms' question marks ${TAG}`,
@@ -124,7 +124,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: one Help button again on the Contact f
     expect(followUpEntries.slice(-2)).toEqual(followUps)
     expect(followUps[0]).toContain('`lca-club-reply-help`')
     expect(followUps[0]).toContain('(a) it opens by itself once, as before, built; (b) it never opens by itself and nothing is kept in the browser')
-    for (const piece of ['Suggest an update (two)', 'Suggest a club (one)', 'Ask to be its named rep (one)', 'A question for K']) expect(followUps[1], piece).toContain(piece)
+    for (const piece of ['Suggest an update (two)', 'Suggest a club (one)', 'Ask to be its named rep (one)', 'A question']) expect(followUps[1], piece).toContain(piece)
     const said = bullet(block, '- **Follow-ups.**')
     for (const entry of followUps) expect(said).toContain(`"${/^- \*\*([^*]+)\*\*/.exec(entry)?.[1]}"`)
   })
@@ -227,7 +227,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: one Help button again on the Contact f
     expect(checksLine).toMatch(/no browser run of its own/)
   })
 
-  it('writes in plain words: no dashes, no working words, no tools, no old initials, and K is K or they', () => {
+  it('writes in plain words: no dashes, no working words, no tools, no old initials, and no pronoun is used for a person', () => {
     const own = [block, ...followUps, statusLine.slice(statusLine.indexOf('; one Help button again'), statusLine.indexOf('; steps 1 to 14 and 16 to '))]
     for (const text of own) {
       expect(text).not.toMatch(DASHES)

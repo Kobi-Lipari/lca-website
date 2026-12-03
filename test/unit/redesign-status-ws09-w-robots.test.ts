@@ -1,10 +1,10 @@
 // test/unit/redesign-status-ws09-w-robots.test.ts
 //
 // REDESIGN_STATUS.md records the small robots.txt that names the sitemap,
-// asked by K's decision 11, choice 3 (a), a step of checkpoint W. Like the
+// asked by decision 11, choice 3 (a), a step of checkpoint W. Like the
 // record test of the block before it, this file reads only the WS09 section,
 // from its heading to the WS10 heading. Pinned here: the block right after
-// the block of K's look at the test site and before the four lists while it
+// the block of the look at the test site and before the four lists while it
 // is the latest; the Status line's tail while it is the latest; the
 // follow-up it closes; the block's parts in order and its figures, which
 // must agree with each other and with the files they describe; and the
@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -59,7 +59,7 @@ const part = (heading: string) => {
   const at = ws09.indexOf(`\n${heading}\n`)
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
-const PREVIOUS = '### Checkpoint W: WS09 what K\'s look at the test site asked'
+const PREVIOUS = '### Checkpoint W: WS09 what the look at the test site asked'
 const BLOCK = '### Checkpoint W: WS09 robots.txt names the sitemap'
 const LISTS = ['### WS09 decisions', '### WS09 deviations from the brief', '### WS09 verify items resolved', '### WS09 follow-ups']
 const block = part(BLOCK)
@@ -72,7 +72,7 @@ const latest = headings[headings.indexOf(LISTS[0]) - 1] === BLOCK
 const followUps = ws09.includes(`\n${LISTS[3]}\n`) ? ws09.slice(ws09.indexOf(`\n${LISTS[3]}\n`) + 1) : ''
 const FOLLOW_UP = '- **How a search engine learns of the sitemap (WS09 step 24).**'
 const followUp = followUps.split('\n').find((l) => l.startsWith(FOLLOW_UP)) ?? ''
-const CLOSING = ' Closed in checkpoint W by K\'s decision 11, choice 3 (a): '
+const CLOSING = ' Closed in checkpoint W by decision 11, choice 3 (a): '
 
 const ROBOTS = 'functions/robots.txt.ts'
 const NEW_TESTS = ['test/integration/robots.test.ts', 'test/unit/robots-boundaries.test.ts', 'test/unit/redesign-status-ws09-w-robots.test.ts']
@@ -100,7 +100,7 @@ const pageRoutes = () =>
     .sort()
 
 describe('REDESIGN_STATUS.md, checkpoint W: robots.txt names the sitemap', () => {
-  it('sits once, right after the block of K\'s look at the test site, and before the four lists while it is the latest', () => {
+  it('sits once, right after the block of the look at the test site, and before the four lists while it is the latest', () => {
     expect(block).not.toBe('')
     expect(ws09.split(`\n${BLOCK}\n`)).toHaveLength(2)
     expect(headings[headings.indexOf(PREVIOUS) + 1]).toBe(BLOCK)
@@ -111,23 +111,23 @@ describe('REDESIGN_STATUS.md, checkpoint W: robots.txt names the sitemap', () =>
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
       for (const piece of [
-        'and on K\'s decision 11 a small `robots.txt` that names the sitemap is served only with `CLUB_PAGES_ON` set;',
-        'what K\'s look at the test site asked, the `robots.txt` that names the sitemap, K\'s answers',
+        'and on decision 11 a small `robots.txt` that names the sitemap is served only with `CLUB_PAGES_ON` set;',
+        'what the look at the test site asked, the `robots.txt` that names the sitemap, the answers',
       ]) expect(tail, piece).toContain(piece)
     }
     expect(tail).toMatch(/\bbuilt\.$/)
     for (const pr of ['pull request 130', 'pull request 131', 'pull request 132']) expect(lines.find((l) => l.startsWith('**PR:**')), pr).toContain(pr)
   })
 
-  it('opens with why, K\'s decision 11, its choice and its day, and has every part in order', () => {
+  it('opens with why, decision 11, its choice and its day, and has every part in order', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'K\'s decision 11 of Tuesday, November 17, 2026, choice 3 (a)', 'a small `robots.txt` naming the sitemap ship with the public club pages\' first version',
+      'decision 11 of Tuesday, November 17, 2026, choice 3 (a)', 'a small `robots.txt` naming the sitemap ship with the public club pages\' first version',
       '`functions/robots.txt.ts`', '`CLUB_PAGES_ON`', 'nothing changes with every switch off',
     ]) expect(opening, piece).toContain(piece)
     const parts = [
       '- **The file.**', '- **Behind the constant.**', '- **The same for everyone.**', '- **What ships with every switch off.**', '- **The follow-up closed.**',
-      '- **Pins moved.**', '- **Grown with no change.**', '- **The judgement calls.**', '- **What K still owes before newClubs goes on.**', '- **What the merge carries.**',
+      '- **Pins moved.**', '- **Grown with no change.**', '- **The judgement calls.**', '- **What is still owed before newClubs goes on.**', '- **What the merge carries.**',
       '- **Lint.**', '- **Build.**', '- Checks:', '- **Files.**', '- **Branch.**',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -169,14 +169,14 @@ describe('REDESIGN_STATUS.md, checkpoint W, robots.txt: the parts against the fi
     expect(bullet(block, '- **What ships with every switch off.**')).toContain('nothing a person or a crawler meets changes')
   })
 
-  it('closes step 24\'s follow-up by K\'s decision, its words kept, and takes the choice out of what K still owes', () => {
+  it('closes step 24\'s follow-up by decision, its words kept, and takes the choice out of what is still owed', () => {
     expect(followUp).not.toBe('')
     expect(followUp.startsWith(`${FOLLOW_UP} There is no \`robots.txt\` today, so nothing names \`sitemap.xml\` to a crawler`)).toBe(true)
     expect(followUp.split(CLOSING)).toHaveLength(2)
     expect(followUp.endsWith('(`test/integration/robots.test.ts`).')).toBe(true)
-    expect(followUp.slice(0, followUp.indexOf(CLOSING))).toContain('A choice for K before `newClubs` goes on.')
-    expect(bullet(block, '- **The follow-up closed.**')).toContain('"How a search engine learns of the sitemap (WS09 step 24)" is closed by K\'s decision')
-    const owed = bullet(block, '- **What K still owes before newClubs goes on.**')
+    expect(followUp.slice(0, followUp.indexOf(CLOSING))).toContain('A choice before `newClubs` goes on.')
+    expect(bullet(block, '- **The follow-up closed.**')).toContain('"How a search engine learns of the sitemap (WS09 step 24)" is closed by decision')
+    const owed = bullet(block, '- **What is still owed before newClubs goes on.**')
     expect(subBullets(owed)).toHaveLength(10)
     expect(owed).toContain('Step 24\'s thirteen, less the three now settled')
     for (const gone of ['learns of the sitemap', 'first names and last initials show', 'a representative\'s save reads']) expect(subBullets(owed).join('\n'), gone).not.toContain(gone)

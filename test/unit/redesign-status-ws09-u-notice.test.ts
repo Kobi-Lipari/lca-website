@@ -1,14 +1,14 @@
 // test/unit/redesign-status-ws09-u-notice.test.ts
 //
 // REDESIGN_STATUS.md records the save notice at most once an hour, a step of
-// WS09's checkpoint U added on K's decision 7, of Sunday, November 15, 2026.
+// WS09's checkpoint U added on decision 7, of Sunday, November 15, 2026.
 // Like the record test of the reload of a guarded page, this file reads only
 // the WS09 section, from its heading to the WS10 heading. Pinned here: the
 // block right after the reload's block, and before the four lists while it
 // is the section's latest block; the Status line's tail while it is; the
 // block's parts in order and its claims against the files they describe (the
 // save's row and its decision, the notice's sentence, the two handlers and
-// the Activity page); the figures of its Checks line; K's decision 7 in the
+// the Activity page); the figures of its Checks line; decision 7 in the
 // decisions list; item T10 and its follow-up closed and the sentences it
 // adds to earlier bullets; the two pins it moves; and the plain-language
 // rules over what it wrote and the files it adds.
@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -117,15 +117,15 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the save notice at most once an
   it('gives the Status line this block\'s tail while it is the latest', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latestBlock === BLOCK) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch, and on K\'s decision 7 the reload of a guarded page is mended at its root there and the save notice goes at most once an hour for one club and one saver, behind `clubKeepers`; steps 1 to 13, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch, and on decision 7 the reload of a guarded page is mended at its root there and the save notice goes at most once an hour for one club and one saver, behind `clubKeepers`; steps 1 to 13, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens with what was found, K\'s answer and what was built', () => {
+  it('opens with what was found, the answer and what was built', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'K\'s decision 7, of Sunday, November 15, 2026', 'What was found: the record\'s item T10', 'with no limit by club, saver or time', 'K\'s answer:',
+      'decision 7, of Sunday, November 15, 2026', 'What was found: the record\'s item T10', 'with no limit by club, saver or time', 'the answer:',
       'the notice is the second pair of eyes', 'chose the first of the four', 'an LCA admin\'s saves sending it as anyone\'s do', 'What was built:',
       'behind `CLUB_KEEPERS_ON`, which stays unset', 'decided inside the statement that writes the row', 'with every switch off nothing a person meets changes',
     ]) expect(opening, piece).toContain(piece)
@@ -142,7 +142,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the save notice at most once an
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     const calls = bullet(block, '- **Judgement calls.**')
     expect(calls.split('\n').filter((l) => /^\s+- /.test(l)).length).toBeGreaterThanOrEqual(6)
-    for (const piece of ['A failed send waits out the hour, for K\'s sheet', 'Saves within the hour reach the representative through the link and not through a second email', 'A save that moves the club to another region is decided on the region it leaves the club in']) {
+    for (const piece of ['A failed send waits out the hour, for the sheet', 'Saves within the hour reach the representative through the link and not through a second email', 'A save that moves the club to another region is decided on the region it leaves the club in']) {
       expect(calls, piece).toContain(piece)
     }
   })
@@ -326,7 +326,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the save notice at most once an
 })
 
 describe('REDESIGN_STATUS.md, WS09 checkpoint U, the save notice at most once an hour: the lists and the earlier bullets', () => {
-  it('adds what this step settles to the first part of K\'s decision 7, and tags nothing else', () => {
+  it('adds what this step settles to the first part of decision 7, and tags nothing else', () => {
     expect(tagged(decisions).map(head)).toEqual(['The five open choices (WS09 checkpoint U).'])
     const entry = tagged(decisions)[0]
     const first = entry.slice(entry.indexOf('Its five parts: '), entry.indexOf('; what a first save does to today\'s page'))
@@ -343,15 +343,15 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the save notice at most once an
     const review = part('### WS09 checkpoint T: the review of the whole and its fixes')
     const t10 = review.split('\n').find((l) => l.startsWith('  - T10. ')) ?? ''
     expect(t10).toContain(' Not fixed: ')
-    expect(t10).toContain('keeps the representative told of every saver within the hour. Closed in WS09 checkpoint U: K chose the first in K\'s decision 7')
+    expect(t10).toContain('keeps the representative told of every saver within the hour. Closed in WS09 checkpoint U: the first was chosen in decision 7')
     expect(t10.split('Closed in WS09 checkpoint U: ')).toHaveLength(2)
-    const stays = entries(followUps).find((l) => l.startsWith('- **Items T10 and P9 stay with K (WS09 step 10).**')) ?? ''
+    const stays = entries(followUps).find((l) => l.startsWith('- **Items T10 and P9 stay open (WS09 step 10).**')) ?? ''
     expect(stays).toContain('and Still accurate sends no email. Closed in WS09 checkpoint U, for T10 alone: ')
     expect(stays).toContain('this closing says nothing of P9.')
     const notice = bullet(part('### WS09 step 6: saving a listing'), '- **The notice.**')
-    expect(notice).toContain('names a mail service\'s address. Changed at checkpoint U: on K\'s decision 7 the notice goes at most once an hour')
+    expect(notice).toContain('names a mail service\'s address. Changed at checkpoint U: on decision 7 the notice goes at most once an hour')
     const decision = entries(decisions).find((l) => l.startsWith('- **The save notice goes to the region\'s representatives (WS09 step 6).**')) ?? ''
-    expect(decision).toContain('the notice names fields and never a value. Changed at checkpoint U: on K\'s decision 7, at most once an hour for one club and one saver.')
+    expect(decision).toContain('the notice names fields and never a value. Changed at checkpoint U: on decision 7, at most once an hour for one club and one saver.')
     // The reload's three and this block's two.
     if (latestBlock === BLOCK) expect(ws09.split('Changed at checkpoint U: ')).toHaveLength(6)
   })

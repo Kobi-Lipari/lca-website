@@ -196,7 +196,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: plain language', () => {
     expect(block.length).toBeGreaterThan(4000)
     for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, OWNER_SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
     // The owner rule finds what it looks for, and passes the block's own words.
-    for (const words of ['as the owner asked', "K's answer", 'asked by K.']) expect(words, words).toMatch(OWNER_SPOKEN_OF)
+    for (const words of ['as the owner asked', "the answer", 'asked.']) expect(words, words).toMatch(OWNER_SPOKEN_OF)
     for (const words of ['137.21 KiB', 'the Newsletter page', 'Kind of letter', 'a k on its own']) expect(words, words).not.toMatch(OWNER_SPOKEN_OF)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)

@@ -2,8 +2,8 @@
 //
 // Amazon SES's bounces and spam reports, applied to the site's own mail
 // tables (migration 0060) once the receiver, functions/api/mail/ses-events.ts,
-// has proved that the notification came from the topic K made (WS16 step
-// 8). The rules are K's decisions 5 and 18 (D35):
+// has proved that the notification came from the topic that was made (WS16 step
+// 8). The rules are decisions 5 and 18 (D35):
 // - A permanent bounce stops all mail to the address: one row of
 //   mail_do_not_send with the address, 'bounce', the bounce's kind as Amazon
 //   names it, and the time the row is written. A bounce Amazon names

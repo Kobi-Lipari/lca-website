@@ -9,7 +9,7 @@
 // GET answers the address, masked, the lists the person is on, each on or
 // off, and their own "Stop all optional email from LCA":
 // - the LCA newsletter is listed only while the address is in its audience,
-//   an address on an account with an active membership (K's rule, written
+//   an address on an account with an active membership (the rule, written
 //   once in functions/utils/mail/lists.ts), whatever choice the person holds
 //   on it; any other list is listed when the person holds a choice on it
 //   (none in part one until WS16 step 11); since WS16 part 3, change A

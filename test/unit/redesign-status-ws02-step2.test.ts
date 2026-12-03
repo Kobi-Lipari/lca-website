@@ -17,7 +17,7 @@
 // of the persona list, the two signed-in specs' tests and the helper's wait,
 // which covers one page. Every file the step adds is held to the dashes and
 // names rules by name. It never reads whether
-// a switch is on: that is test/unit/features.test.ts's to hold, so K turning
+// a switch is on: that is test/unit/features.test.ts's to hold, so turning
 // a switch on fails nothing here. A later step that rewrites one of the
 // eighteen comments as its part ships takes that name out of the list below.
 import { readFileSync } from 'node:fs'
@@ -235,7 +235,7 @@ describe('REDESIGN_STATUS.md, WS02 step 2: the lists', () => {
     const own = tagged(followUps)
     expect(own.map(head)).toEqual([
       'Signed-in pages and states in the browser tests (WS02 step 2).',
-      'K reads search\'s words once (WS02 step 2).',
+      'Search\'s words are read once (WS02 step 2).',
       'No help page for US Chess IDs yet (WS02 step 2).',
       'Two addresses to confirm (WS02 step 2).',
       'Children and entries in the sign-in context (WS02 step 2).',

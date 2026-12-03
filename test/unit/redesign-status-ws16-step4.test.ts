@@ -41,7 +41,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which the file holds once, in WS01 step 32's line, and this section never. */
 const PENDING = new RegExp(`checkpoint D's merge is ${'pen' + 'ding'}|merge into \`main\` is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -153,7 +153,7 @@ const CHANGED_UNIT = ['test/unit/mail-plan.test.ts', 'test/unit/mail-rules-outco
 const HEADS = {
   decisions: [
     'The senders, each form written once in one file (WS16 step 4).',
-    'Batch sizes safe on the free plan until K confirms Workers Paid (WS16 step 4).',
+    'Batch sizes safe on the free plan until Workers Paid is confirmed (WS16 step 4).',
     'Every address on an account with an active membership is on the newsletter list unless they turn it off (WS16 step 4).',
   ],
   deviations: [
@@ -428,7 +428,7 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the map', () => {
     expect(added('D36', PROVED[2][1])).toContain('`LIST_SENDERS`')
     expect(added('D37', PROVED[3][1])).toContain('`sizes()`')
     expect(added('Q41', PROVED[6][1])).toContain('answers 409 and writes nothing')
-    expect(added('Q44', PROVED[7][1])).toContain('the address map\'s choice 6, stays K\'s to decide')
+    expect(added('Q44', PROVED[7][1])).toContain('the address map\'s choice 6, stays to decide')
   })
 
   it('adds a sentence that starts "Built in WS16 step 4" to the three items later steps prove, once each, ahead of their planned steps', () => {
@@ -517,15 +517,15 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the lists', () => {
     }
   })
 
-  it('records D36, D37 and D38 with K\'s dates and what each turned down, D37 with what the free plan still cuts from the daily run', () => {
+  it('records D36, D37 and D38 with the dates and what each turned down, D37 with what the free plan still cuts from the daily run', () => {
     const [senders, sizes, list] = tagged(decisions)
-    expect(senders).toContain('D36, settled by K on Tuesday, November 10, 2026, with the forms decided by K on Wednesday, November 11, 2026, from the address map (decision 37)')
+    expect(senders).toContain('D36, settled by decision on Tuesday, November 10, 2026, with the forms decided on Wednesday, November 11, 2026, from the address map (decision 37)')
     for (const piece of ['Louisiana Chess Association <newsletter@news.louisianachess.org>', '`domain/mail/addresses.ts`', 'No other file writes a sender address', 'WS16 step 11', 'the address map\'s choice 6, which stays open']) {
       expect(senders, piece).toContain(piece)
     }
-    expect(sizes).toContain('D37, settled by K on Tuesday, November 10, 2026')
+    expect(sizes).toContain('D37, settled by decision on Tuesday, November 10, 2026')
     expect(sizes).toContain('a day with more than 25 attendee and week-before reminders together sends 25 and the rest of that day\'s are not sent, the rating lookups get what is left of 45 outside calls, and Workers Paid removes both.')
-    expect(list).toContain('D38, settled by K on Tuesday, November 10, 2026, and Q40 with it')
+    expect(list).toContain('D38, settled by decision on Tuesday, November 10, 2026, and Q40 with it')
     expect(list).toContain('"you need to be active to get the newsletter" is a rule and not a first step (decision 28)')
     for (const entry of tagged(decisions)) expect(entry, head(entry)).toContain('Turned down:')
   })
@@ -542,7 +542,7 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the lists', () => {
   it('resolves the verify items, each confirmed in the code or on its source with the day it was read, or said plainly not to be', () => {
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^(?:Confirmed\b|Not measured on Cloudflare\.)/)
     const byHead = (h: string) => tagged(verify).find((e) => head(e) === h) ?? ''
-    expect(byHead(HEADS.verify[2])).toContain('Not checked: which plan the account is on, which is K\'s to say.')
+    expect(byHead(HEADS.verify[2])).toContain('Not checked: which plan the account is on, which is to say.')
     expect(byHead(HEADS.verify[3])).toMatch(/^- \*\*[^*]+\*\* Not measured on Cloudflare\./)
     for (const piece of ['read on Wednesday, November 11, 2026', 'last updated on Tuesday, April 21, 2026', '"Returns each element within the object as an individual row."']) expect(byHead(HEADS.verify[9]), piece).toContain(piece)
     expect(byHead(HEADS.verify[10])).toContain('`git diff 16c188a e98263b`')
@@ -551,14 +551,14 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the lists', () => {
   it('records what the worker must be given and run before the switch-on and by whom, with no value written, what WS16 step 5\'s tab shows, the member delete a newsletter\'s rows wait for, and a stopped newsletter\'s row left pending', () => {
     const [key, tab, deleted, stopped] = HEADS.followUps.map(followUp)
     for (const piece of [
-      '`MAIL_LINK_SECRET`', '`MAIL_LINK_SECRET_PREVIOUS`', 'K sets them as secrets of the worker', '`npx wrangler secret put MAIL_LINK_SECRET --config workers/daily-emails/wrangler.toml`',
+      '`MAIL_LINK_SECRET`', '`MAIL_LINK_SECRET_PREVIOUS`', 'both are set as secrets of the worker', '`npx wrangler secret put MAIL_LINK_SECRET --config workers/daily-emails/wrangler.toml`',
       'no file of the repository holds a value for either', '`DEFAULT_REPLY_TO`',
       // The order of a key change, since a deployment signs only under its own key and lets a newsletter made under the old one go on.
       'with a value typed differently from the site\'s, and no key before it, it sends nothing', 'A key change sets the site\'s two keys first', 'then the worker\'s, and is made while no newsletter is sending',
       'never under the key before', 'links that do not open',
       // The worker's own code, since one still on the code before checkpoint M sends a newsletter's rows by their status alone.
       'the worker\'s live deployment is checkpoint M\'s code or later', '`deploy-worker.yml`', '"Deploy scheduled-jobs worker"', 'claims a newsletter\'s rows by their status alone',
-      'This closes when K has set the key on the worker and seen the worker on checkpoint M\'s code or later, before the switch-on.',
+      'This closes when the key is set on the worker and the worker is seen on checkpoint M\'s code or later, before the switch-on.',
     ]) {
       expect(key, piece).toContain(piece)
     }
@@ -628,7 +628,7 @@ describe('REDESIGN_STATUS.md, WS16 step 4: plain language', () => {
     }
   })
 
-  it('names steps as "WS16 step N" and checkpoints in full, and K as K or they', () => {
+  it('names steps as "WS16 step N" and checkpoints in full, and no pronoun is used for a person', () => {
     for (const text of written) {
       const bare = proseOf(text).replace(/\b[Cc]heckpoints [J-O](?:, [J-O])* and [J-O]\b|\b[Cc]heckpoint [J-O]\b/g, 'checkpoint')
       expect([...bare.matchAll(/(?<![\w-])[JLMNO](?![\w-])/g)].map((m) => m[0]), text.slice(0, 60)).toEqual([])

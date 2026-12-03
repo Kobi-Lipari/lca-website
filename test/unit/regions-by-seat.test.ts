@@ -1,6 +1,6 @@
 // test/unit/regions-by-seat.test.ts
 //
-// The club regions as the five regional representatives' seats (K's decision
+// The club regions as the five regional representatives' seats (decision
 // 14 of Wednesday, November 18, 2026):
 // - the list is the five seats' titles, in order, and isRegion takes each of
 //   them and none of the names that are gone;
@@ -11,7 +11,7 @@
 //   touches clubs.region, club_reports.region and seat_regions and nothing
 //   else, and a second run changes no row;
 // - its header says what it does, why, that the placement is a best guess
-//   K may correct, and where the way back is written.
+//   that may be corrected, and where the way back is written.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
@@ -94,7 +94,7 @@ describe('migration 0072', () => {
     expect(files.filter((f) => f < '0073').at(-1)).toBe(FILE)
   })
 
-  it('opens with a header that says what it does, why, that the placement is a best guess K may correct, and the way back', () => {
+  it('opens with a header that says what it does, why, that the placement is a best guess that may be corrected, and the way back', () => {
     const header = TEXT.split('\n').filter((l) => l.startsWith('--')).join(' ')
     expect(TEXT.startsWith(`-- ${FILE}\n`)).toBe(true)
     expect(header).toContain('No table, column, index or trigger changes')

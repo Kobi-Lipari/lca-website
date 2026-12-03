@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}|${'to be ' + 'measured'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** An assistant named in a pull request's text, or a line about how it was written. */
 const ASSISTANT = new RegExp(`\\b(?:${'assis' + 'tant'}|${'gener' + 'ated'}|${'wri' + 'tten by'})\\b`, 'i')
@@ -89,7 +89,7 @@ const PULL_REQUEST = bullet(checkpoint, "- **The pull request's text.**").split(
 
 /** The items of the fix round, in their order, each a sub-bullet of its own. */
 const ITEMS = ['R1.', 'R2.', 'R3.', 'S1.', 'S2.', 'S3.', 'S4.', 'S5.', 'S6.', 'S7.', 'S8.', 'N1.', 'N2.', 'N3.', 'N4.', 'N5.', 'Not taken:', 'K1.', 'K2.', 'K3.']
-/** K's items of part A and part B, under K1. */
+/** the items of part A and part B, under K1. */
 const K_ITEMS = ['A1.', 'A2.', 'A3.', 'A4.', 'A5.', 'A6.', 'B1.', 'B2.', 'B3.', 'B4.', 'B5.', 'B6.', 'B7.', 'B8.']
 const item = (name: string) => FIXES.split('\n').find((l) => l.startsWith(`  - ${name}`)) ?? ''
 /** The pictures' items, in their order, each a sub-bullet under the words that open them. */
@@ -127,10 +127,10 @@ const MOVED = [
 /** The entries of the lists that gain a sentence, with the sentence's start. */
 const EXTENDED: ReadonlyArray<readonly [string, string, string]> = [
   ['decisions', 'The mail tables, keyed by address and built once (WS16 step 2).', "Changed in checkpoint M's review: a contact that holds nothing"],
-  ['decisions', "The media manager is a board seat's holder (WS16 step 6).", "Changed in checkpoint M's review: K answered on Thursday, November 12, 2026 (decision 52, settling decision 49)"],
+  ['decisions', "The media manager is a board seat's holder (WS16 step 6).", "Changed in checkpoint M's review: the answer came on Thursday, November 12, 2026 (decision 52, settling decision 49)"],
   ['followUps', 'A list turned back on keeps its place on the preferences page (WS16 step 3).', "Changed in checkpoint M's review: where the 'out' being turned back on is one a spam report wrote"],
   ['followUps', "The worker's link key before the switch-on (WS16 step 4).", "Changed in checkpoint M's review: `workers/daily-emails/wrangler.toml`'s comment on secrets now names `MAIL_LINK_SECRET`"],
-  ['followUps', "The media manager's seat and role on switch-on day (WS16 step 6).", "Changed in checkpoint M's review: by K's answer of Thursday, November 12, 2026 (decision 52)"],
+  ['followUps', "The media manager's seat and role on switch-on day (WS16 step 6).", "Changed in checkpoint M's review: by answer of Thursday, November 12, 2026 (decision 52)"],
   ['followUps', "The comment on the page's call for the newsletter's test (WS16 step 7).", "Done in checkpoint M's review: the comment says that `service` asks for the test through Amazon SES"],
 ]
 const entry = (list: string, name: string) => entries(list === 'decisions' ? decisions : followUps).find((l) => head(l) === name) ?? ''
@@ -148,7 +148,7 @@ describe("REDESIGN_STATUS.md, checkpoint M's review: the section's new bullets",
     expect(checkpoint.trimEnd().split('\n').filter((l) => !l.startsWith('- **Switched on (WS16 step 8).**') && !l.startsWith('- **Amazon SES sends (WS16 step 8).**')).at(-1)!.startsWith('- Checks at the end of the checkpoint:')).toBe(true)
   })
 
-  it('gives each item of the round by its number, in order, a sub-bullet of its own, and K\'s items under K1', () => {
+  it('gives each item of the round by its number, in order, a sub-bullet of its own, and the items under K1', () => {
     const at = ITEMS.map((name) => FIXES.indexOf(`\n  - ${name}`))
     for (const [i, name] of ITEMS.entries()) expect(at[i], name).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -161,7 +161,7 @@ describe("REDESIGN_STATUS.md, checkpoint M's review: the section's new bullets",
 
   it('opens with the review, its twenty findings, the three called blocking and each refuted twice, and the switches every change waits for', () => {
     const first = FIXES.split('\n')[0]
-    for (const piece of ['Thursday, November 12, 2026', 'twenty findings', 'three of them blocking', 'refuted twice as not blocking this merge', "K's decision 52", 'waits for `mailLists`, which stays off', '`MAIL_LISTS_ON`, which stays unset', '`MAIL_SENDER`, which stays `\'resend\'`', 'a stored copy or with the code as it was']) {
+    for (const piece of ['Thursday, November 12, 2026', 'twenty findings', 'three of them blocking', 'refuted twice as not blocking this merge', "decision 52", 'waits for `mailLists`, which stays off', '`MAIL_LISTS_ON`, which stays unset', '`MAIL_SENDER`, which stays `\'resend\'`', 'a stored copy or with the code as it was']) {
       expect(first, piece).toContain(piece)
     }
   })
@@ -199,7 +199,7 @@ describe("REDESIGN_STATUS.md, checkpoint M's review: the section's new bullets",
   it('gives S5\'s words for an address, S2\'s reading of the two deploy files and the sweep, and S7\'s look as it can be done', () => {
     for (const piece of ['`amazonWords`', '"an address"', '`ADDRESS_WORDS`', 'before the cut', '`test/unit/ses-sender.test.ts`', '`test/integration/ses-path-edges.test.ts`']) expect(item('S5.'), piece).toContain(piece)
     for (const piece of ['`deploy-worker.yml`', '`migrate-db.yml`', '`phase`', 'waits one sweep', 'nothing sent twice or lost', 'before any claim']) expect(item('S2.'), piece).toContain(piece)
-    for (const piece of ["checkpoint M's own preview", "today's site", 'pictures of the real pages', 'plainly made-up answers', 'which K is sent before the merge', "K's checklist's own words are corrected the same way on the plan's branch"]) {
+    for (const piece of ["checkpoint M's own preview", "today's site", 'pictures of the real pages', 'plainly made-up answers', 'which is sent before the merge', "the checklist's own words are corrected the same way on the plan's branch"]) {
       expect(item('S7.'), piece).toContain(piece)
     }
   })
@@ -211,7 +211,7 @@ describe("REDESIGN_STATUS.md, checkpoint M's review: the section's new bullets",
     ]) expect(item('N5.'), piece).toContain(piece)
   })
 
-  it('gives K\'s part A and part B, each item\'s change, and what a person can meet of the two member pages as shipped', () => {
+  it('gives the part A and part B, each item\'s change, and what a person can meet of the two member pages as shipped', () => {
     for (const piece of ['`sendsAsMediaManager`', 'no longer refuses an officer before the seat is read', '`LIST_MAILERS_ONLY`', '`requireMailer`', 'cannot use Specific people']) expect(kItem('A1.'), piece).toContain(piece)
     for (const piece of ['only when they hold a seat', 'never for an officer with no seat', 'keeps every read-only section', 'Group email in the media manager\'s form', 'never waits on the answer']) {
       expect(kItem('A3.'), piece).toContain(piece)
@@ -329,14 +329,14 @@ describe("REDESIGN_STATUS.md, checkpoint M's review: the opening, the PR line an
     expect(PULL_REQUEST[0]).toBe('WS16 checkpoint M: the mail engine and the LCA newsletter list')
   })
 
-  it('says what K does before the merge, what to look at, what the merge does, how to go back, and the cutover\'s four conditions', () => {
+  it('says what is done before the merge, what to look at, what the merge does, how to go back, and the cutover\'s four conditions', () => {
     const text = PULL_REQUEST.join('\n')
     for (const piece of [
-      'K runs `npm run db:migrate:preview` from this branch', 'holds none of the mail secrets', 'gives the go on this pull request', 'pictures of the real pages',
+      '`npm run db:migrate:preview` is run from this branch', 'holds none of the mail secrets', 'gives the go on this pull request', 'pictures of the real pages',
       'the sign-in key set in the Preview environment, which it does not hold today', 'Watch the "Apply database migrations" run go green on the merge, and run it again at once if it fails',
       "Group email's sends wait, with nothing lost, and the newsletter's stop answers an error", '`git revert -m 1`',
       "Migration 0060 stays, and main's code as it was runs on a database that has it, its one whole-row read answering two columns more that no page reads",
-      "once Amazon has approved real sending, K's checks in the sandbox, the receiver's two checks and the site's own test through Amazon SES have passed and the account is on Workers Paid",
+      "once Amazon has approved real sending, the checks in the sandbox, the receiver's two checks and the site's own test through Amazon SES have passed and the account is on Workers Paid",
       'whoever holds the Media manager seat, signed in with a second factor, an LCA officer among them', 'Checkpoints N and O follow',
     ]) expect(text, piece).toContain(piece)
     expect(text).not.toMatch(TOOLS)

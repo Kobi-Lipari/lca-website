@@ -120,7 +120,7 @@ describe('REDESIGN_STATUS.md, step 28: the step block', () => {
     }
     const calls = bullet('- **Judgement calls.**', HEADING)
     expect(calls.split('\n').filter((l) => /^\s+- /.test(l)).length).toBeGreaterThanOrEqual(8)
-    expect(calls).toContain('K reviews these calls, with those of steps 23 to 27, before `newLook` is turned on')
+    expect(calls).toContain('These calls are reviewed, with those of steps 23 to 27, before `newLook` is turned on')
     for (const piece of ['30 pixels wide and 28 on a phone', '`aria-label`', 'no plate', 'Q9', 'empty words', 'above "Who we are"', '`slot`', 'without the switch', '`height: auto`', 'snapshot']) {
       expect(calls, piece).toContain(piece)
     }
@@ -306,7 +306,7 @@ describe('REDESIGN_STATUS.md, step 28: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 28, D1\'s other placements in one with their owners', () => {
     for (const name of [
-      'K reviews the step 28 judgement calls (step 28)',
+      'The the step 28 judgement calls (step 28)',
       'D1\'s other placements (step 28)',
       'The email preview\'s logo file (step 28; older than the step)',
       'The header\'s brand link in WS02 (step 28)',
@@ -317,12 +317,12 @@ describe('REDESIGN_STATUS.md, step 28: decisions, deviations, verify items and f
       'Pages wider than a phone, and a main inside a main (step 28; older than the step)',
     ]) expect(followUps, name).toContain(`- **${name}.**`)
     const placements = line('- **D1\'s other placements (step 28).**')
-    for (const piece of ['WS03', 'WS12', 'WS10', 'WS14', '`src/pages/ChampionsPage.tsx`', 'Board, Bylaws, Minutes and Annual meeting', 'certificates and the print kit cover', 'K places them']) {
+    for (const piece of ['WS03', 'WS12', 'WS10', 'WS14', '`src/pages/ChampionsPage.tsx`', 'Board, Bylaws, Minutes and Annual meeting', 'certificates and the print kit cover', 'These are placed']) {
       expect(placements, piece).toContain(piece)
     }
     const email = line('- **The email preview\'s logo file (step 28; older than the step).**')
-    for (const piece of ['`src/pages/AdminEmailPage.tsx`', '`/email-logo.jpg`', 'WS08', 'K decides']) expect(email, piece).toContain(piece)
-    expect(line('- **K reviews the step 28 judgement calls (step 28).**')).toContain('Q9')
+    for (const piece of ['`src/pages/AdminEmailPage.tsx`', '`/email-logo.jpg`', 'WS08', 'A decision is due']) expect(email, piece).toContain(piece)
+    expect(line('- **The the step 28 judgement calls (step 28).**')).toContain('Q9')
     const wide = line('- **Pages wider than a phone, and a main inside a main (step 28; older than the step).**')
     for (const piece of ['`/clubs`', '393 pixels wide', '`/scholastic`', '334 wide', 'WCAG 1.4.10', 'WS09', 'WS11', '`GovLayout`', 'WS14', '`HeritageLayout`', '`src/pages/AdminPage.tsx`', 'WS08', 'known-violations.json']) expect(wide, piece).toContain(piece)
   })

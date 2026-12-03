@@ -10,7 +10,7 @@
 // before the four lists, with its parts in order, every file it names and
 // figures that agree with each other; the Status line's tail while this step
 // is the latest; the sentences it adds to AC13 and AC15; its tagged entries
-// in the four lists, the follow-up for K after every follow-up step 1 wrote,
+// in the four lists, the follow-up after every follow-up step 1 wrote,
 // with what the create and the setup save answer on a database without 0059,
 // and the follow-up on a guest's assignment right after it;
 // the plain-language rules over everything it wrote; the date; and the
@@ -313,8 +313,8 @@ describe('REDESIGN_STATUS.md, WS08 step 2: the lines outside the block', () => {
     }
   })
 
-  it('records the follow-up for K after every follow-up WS08 step 1 wrote, quoting ordering rule 2, and the one on a guest\'s assignment right after it', () => {
-    const name = 'K migrates the preview database before checkpoint J\'s preview (WS08 step 2).'
+  it('records the follow-up after every follow-up WS08 step 1 wrote, quoting ordering rule 2, and the one on a guest\'s assignment right after it', () => {
+    const name = 'The preview database is migrated before checkpoint J\'s preview (WS08 step 2).'
     expect(tagged(followUps).map(head)).toEqual([name, GUEST])
     const heads = entries(followUps).map(head)
     const at = heads.indexOf(name)
@@ -324,7 +324,7 @@ describe('REDESIGN_STATUS.md, WS08 step 2: the lines outside the block', () => {
     expect(heads.slice(0, at).length).toBeGreaterThanOrEqual(10)
     const entry = entries(followUps)[at]
     for (const piece of [
-      '"K migrates the preview database from the branch before reviewing each checkpoint\'s preview. He runs `npm run db:migrate:preview` from the branch, with his own Cloudflare credentials, before he looks at the preview, not after the merge."',
+      '"the preview database is migrated from the branch before reviewing each checkpoint\'s preview. He runs `npm run db:migrate:preview` from the branch, with his own Cloudflare credentials, before he looks at the preview, not after the merge."',
       'ordering rule 2', '`migrate-db.yml`', '`lca-db-preview`', '`scripts/db/preview-guard.ts`',
       'Without 0059, the create answers 500 on the branch\'s preview for every create that passes its checks',
       'the setup save through `PATCH /api/admin/tournaments/[id]`, publishing and unpublishing included, passes', 'the migration comes before anyone uses checkpoint J\'s preview',
@@ -387,7 +387,7 @@ describe('REDESIGN_STATUS.md, WS08 step 2: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person', () => {
+  it('writes each checkpoint in full, and no person by a bare letter', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
   })

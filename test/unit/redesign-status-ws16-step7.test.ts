@@ -41,7 +41,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which the file holds once, in WS01 step 32's line, and this section never. */
 const PENDING = new RegExp(`checkpoint D's merge is ${'pen' + 'ding'}|merge into \`main\` is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** AWS's documentation key id, put together so that this file is not among the files that carry it (test/unit/ses-sender.test.ts). */
 const DOC_KEY = 'AKID' + 'EXAMPLE'
@@ -161,7 +161,7 @@ const CHANGED_INTEGRATION = ['test/integration/mail-email-choices.test.ts', 'tes
 /** The heads of this step's entries in the four lists, in their order. */
 const HEADS = {
   decisions: [
-    'The AWS account is K\'s own, and its key lives only as Cloudflare secrets (WS16 step 7).',
+    'The AWS account is the own, and its key lives only as Cloudflare secrets (WS16 step 7).',
     'The cutover is its own change, after Workers Paid (WS16 step 7).',
     'Amazon\'s region is us-east-1, in one constant (WS16 step 7).',
   ],
@@ -183,7 +183,7 @@ const HEADS = {
     'The files read as the base has them (WS16 step 7).',
   ],
   followUps: [
-    'K\'s checks in the sandbox before the cutover (WS16 step 7).',
+    'the checks in the sandbox before the cutover (WS16 step 7).',
     'Amazon SES\'s keys on both deployments before the cutover (WS16 step 7).',
     'The published review\'s transport case, on Resend until WS16 step 12 (WS16 step 7).',
     'The comment on the page\'s call for the newsletter\'s test (WS16 step 7).',
@@ -544,22 +544,22 @@ describe('REDESIGN_STATUS.md, WS16 step 7: the lists', () => {
     for (const piece of [WORDS.sesOnly, 'the media manager and the president', 'with a second factor where the guard asks one']) expect(closeOf(CLOSED[3][0]), piece).toContain(piece)
   })
 
-  it('records D33 with K\'s date and the keys as Cloudflare secrets, and turns down a key in a file or on a preview', () => {
+  it('records D33 with the date and the keys as Cloudflare secrets, and turns down a key in a file or on a preview', () => {
     const [account] = tagged(decisions)
     for (const piece of [
-      'D33, settled by K on Tuesday, November 10, 2026', '`SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY`', 'never on the Preview environment',
-      'a secret is never pasted into chat, a file or the repository', `\`${DOC_KEY}\`, which opens nothing`, 'No setting, test or file holds K\'s address or a real key', 'Turned down:',
+      'D33, settled by decision on Tuesday, November 10, 2026', '`SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY`', 'never on the Preview environment',
+      'a secret is never pasted into chat, a file or the repository', `\`${DOC_KEY}\`, which opens nothing`, 'No setting, test or file holds the address or a real key', 'Turned down:',
     ]) expect(account, piece).toContain(piece)
   })
 
-  it('records the cutover rule in its own words, and the region as K\'s to change, the constant and the console agreeing', () => {
+  it('records the cutover rule in its own words, and the region as to change, the constant and the console agreeing', () => {
     const [, cutover, region] = tagged(decisions)
     expect(cutover.startsWith('- **The cutover is its own change, after Workers Paid (WS16 step 7).**')).toBe(true)
     for (const piece of [
-      'K\'s decisions 28 and 31', 'in a pull request of its own after the change that switches the newsletter on', 'K\'s checks in the sandbox',
+      'decisions 28 and 31', 'in a pull request of its own after the change that switches the newsletter on', 'the checks in the sandbox',
       'back to `\'resend\'` the same way', 'No message is sent by both', 'land minutes apart', 'error 1102', 'Workers Paid gives 30 seconds', 'Turned down:',
     ]) expect(cutover, piece).toContain(piece)
-    for (const piece of ['`SES_REGION`', '`us-east-1`', 'It is K\'s to change', 'that one constant and the region in Amazon\'s console must agree', '`NotFoundException`', 'Turned down:']) {
+    for (const piece of ['`SES_REGION`', '`us-east-1`', 'It is to change', 'that one constant and the region in Amazon\'s console must agree', '`NotFoundException`', 'Turned down:']) {
       expect(region, piece).toContain(piece)
     }
   })
@@ -581,10 +581,10 @@ describe('REDESIGN_STATUS.md, WS16 step 7: the lists', () => {
     for (const index of [1, 2, 3, 4, 5, 6]) expect(byHead(HEADS.verify[index]), HEADS.verify[index]).toContain('read on Thursday, November 12, 2026')
   })
 
-  it('hands on K\'s checks in the sandbox, the keys on both deployments and the published review\'s case', () => {
+  it('hands on the checks in the sandbox, the keys on both deployments and the published review\'s case', () => {
     const [sandbox, keys, review] = HEADS.followUps.map(followUp)
     for (const piece of ['the box ticked', 'the mailbox simulator', 'the address alone', 'encoded words', 'DKIM-Signature', '`lca-mail`', 'WS16 step 8']) expect(sandbox, piece).toContain(piece)
-    for (const piece of ['`npx wrangler secret put SES_ACCESS_KEY_ID --config workers/daily-emails/wrangler.toml`', 'never on the Preview environment', 'This closes when K has set both keys in both places']) {
+    for (const piece of ['`npx wrangler secret put SES_ACCESS_KEY_ID --config workers/daily-emails/wrangler.toml`', 'never on the Preview environment', 'This closes when both keys have been set in both places']) {
       expect(keys, piece).toContain(piece)
     }
     for (const piece of ['`test/integration/published-review-edges.test.ts`', 'WS16 step 12']) expect(review, piece).toContain(piece)
@@ -637,7 +637,7 @@ describe('REDESIGN_STATUS.md, WS16 step 7: plain language', () => {
     }
   })
 
-  it('names steps as "WS16 step N" and checkpoints in full, and K as K or they', () => {
+  it('names steps as "WS16 step N" and checkpoints in full, and no pronoun is used for a person', () => {
     for (const text of written) {
       const bare = proseOf(text).replace(/\b[Cc]heckpoints [J-O](?:, [J-O])* and [J-O]\b|\b[Cc]heckpoint [J-O]\b/g, 'checkpoint')
       expect([...bare.matchAll(/(?<![\w-])[JLMNO](?![\w-])/g)].map((m) => m[0]), text.slice(0, 60)).toEqual([])

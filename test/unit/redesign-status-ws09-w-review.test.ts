@@ -5,7 +5,7 @@
 // of fixes it led to. Like the other record tests of WS09, this file reads only
 // the WS09 section, from its heading to the WS10 heading. Pinned here: the two
 // blocks in their places and their parts in order; the section's commits in
-// order, what the merge carries as one list, the way a revert goes and what K
+// order, what the merge carries as one list, the way a revert goes and what
 // is asked; the review's fourteen findings each by its id and the six refuted;
 // the fixes it names, against the files; the Status and PR lines as this round
 // leaves them; the criterion map's two sentences, the two deviations, the
@@ -30,7 +30,7 @@ const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt'
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A short date: a weekday, a month and a day, with the year. */
 const SHORT_DATE = /\b(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}\b/g
@@ -114,8 +114,8 @@ describe('REDESIGN_STATUS.md, checkpoint W: the two blocks', () => {
     for (const [i, hash] of COMMITS.entries()) expect(at[i], hash).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(opening.indexOf('and last the one round of fixes of its review, which the next block records')).toBeGreaterThan(at.at(-1)!)
-    for (const piece of ['`992b145`', 'draft pull request 154 for K\'s word', 'WS09 step 15', '`newClubs` and `newLook`', '`CLUB_PAGES_ON`']) expect(opening, piece).toContain(piece)
-    const parts = ['- **What the merge carries.**', '- **Owed before newClubs goes on, K\'s own.**', '- **The gate.**']
+    for (const piece of ['`992b145`', 'draft pull request 154 for the word', 'WS09 step 15', '`newClubs` and `newLook`', '`CLUB_PAGES_ON`']) expect(opening, piece).toContain(piece)
+    const parts = ['- **What the merge carries.**', '- **Owed before newClubs goes on, the own.**', '- **The gate.**']
     const where = parts.map((p) => section.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(where[i], p).toBeGreaterThan(-1)
     expect([...where].sort((a, b) => a - b)).toEqual(where)
@@ -127,7 +127,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: the two blocks', () => {
     const list = bullet(carries, '  - Everything a person or a program can meet differently')
     expect(list.split('\n').filter((l) => /^ {4}- /.test(l))).toHaveLength(9)
     for (const piece of [
-      'No migration', '`0072_regions_by_seat.sql` stays the newest', '`GET /api/clubs/{slug}` finds its club by its short address', 'K\'s choice 8 (a)',
+      'No migration', '`0072_regions_by_seat.sql` stays the newest', '`GET /api/clubs/{slug}` finds its club by its short address', 'choice 8 (a)',
       'up to two reads more', 'Step 20\'s answer, `GET /api/clubs/:id/page`, with `CLUB_KEEPERS_ON` on as `main` ships it', '`requireClubRep`', '`Cache-Control: no-store`',
       '`/sitemap.xml` and `/robots.txt` now pass through a function each', '`chunk-KS7C4IRE-B8gADeQx.js` at 41,642 bytes', '`roles-BW0GGqXX.js` at 1,280', '604,502 bytes against `main`\'s 603,205',
       'The daily-emails worker', '76.61 KiB, gzip 20.53 KiB', 'The site\'s growth against `main`', '`index-DOwZK3_c.js` at 562,337 bytes', '`index-BSav8PcT.js` at 520,712',
@@ -139,9 +139,9 @@ describe('REDESIGN_STATUS.md, checkpoint W: the two blocks', () => {
     for (const piece of ['leaves the database as it found it', 'puts back `main`\'s site', 'Were `CLUB_PAGES_ON` ever set before a revert, it goes off first', 'for up to a day']) expect(revert, piece).toContain(piece)
   })
 
-  it('the section names the four choices put to K at the pull request and what else K owes', () => {
-    const owed = bullet(section, '- **Owed before newClubs goes on, K\'s own.**')
-    const choices = bullet(owed, '  - The four choices put to K at the pull request:')
+  it('the section names the four choices put at the pull request and what else is owed', () => {
+    const owed = bullet(section, '- **Owed before newClubs goes on, the own.**')
+    const choices = bullet(owed, '  - The four choices put at the pull request:')
     expect(choices.split('\n').filter((l) => /^ {4}- /.test(l))).toHaveLength(4)
     for (const piece of [
       'step 20\'s answer goes to a club\'s keepers', 'Lake Charles / Southwestern', 'the room under Save and publish', '1,356 pixels at 1,280 by 800 and 1,256 at 1,440 by 900',
@@ -217,31 +217,31 @@ describe('REDESIGN_STATUS.md, checkpoint W\'s review: the fixes against the file
 describe('REDESIGN_STATUS.md, checkpoint W\'s review: the Status and PR lines', () => {
   it('give checkpoint W\'s own clause as it stands, the merges clause straight after it, and the tail\'s new words', () => {
     expect(statusLine).not.toContain('checkpoint W is under way')
-    const own = 'checkpoint W, steps 20 to 24, is built and reviewed on `redesign/ws09-clubs-w`, cut from checkpoint V\'s head, holds `main` as it stands and waits in draft pull request 154 for K\'s word, and WS09 step 20, the club page\'s answer behind `CLUB_PAGES_ON` and `CLUB_KEEPERS_ON`, answers 404 to everyone while both are unset and, with `CLUB_KEEPERS_ON` on as `main` ships it, answers a club\'s keepers, and WS09 steps 21 and 22,'
-    const merges = 'checkpoint V merged into `main` as pull request 134, `498ec7f`, on Tue, Nov 17, 2026, and the switch-on of `clubKeepers` and `CLUB_KEEPERS_ON` as pull request 139, `35ef23f`, on Wed, Nov 18, 2026, so the two clauses of this line that say they wait for K\'s word stand as they were written before those merges; WS09 step 15 follows as its own pull request;'
+    const own = 'checkpoint W, steps 20 to 24, is built and reviewed on `redesign/ws09-clubs-w`, cut from checkpoint V\'s head, holds `main` as it stands and waits in draft pull request 154 for the word, and WS09 step 20, the club page\'s answer behind `CLUB_PAGES_ON` and `CLUB_KEEPERS_ON`, answers 404 to everyone while both are unset and, with `CLUB_KEEPERS_ON` on as `main` ships it, answers a club\'s keepers, and WS09 steps 21 and 22,'
+    const merges = 'checkpoint V merged into `main` as pull request 134, `498ec7f`, on Tue, Nov 17, 2026, and the switch-on of `clubKeepers` and `CLUB_KEEPERS_ON` as pull request 139, `35ef23f`, on Wed, Nov 18, 2026, so the two clauses of this line that say they wait for the word stand as they were written before those merges; WS09 step 15 follows as its own pull request;'
     expect(statusLine).toContain(own)
     expect(statusLine).toContain(`only with \`CLUB_PAGES_ON\` set; ${merges}`)
     expect(statusLine.indexOf(merges)).toBeGreaterThan(statusLine.indexOf(own))
-    // What the clause says of steps 21 to 24 and of K's decisions 11 and 12 stays in its words.
+    // What the clause says of steps 21 to 24 and of decisions 11 and 12 stays in its words.
     for (const piece of [
       'are drawn only with `newClubs` and `newLook` on, and WS09 step 23, the page before any script, is written by the server only with `CLUB_PAGES_ON` set',
-      'and on K\'s decision 12 the club page names no keeper to anyone', 'and on K\'s decision 11 a small `robots.txt` that names the sitemap is served only',
+      'and on decision 12 the club page names no keeper to anyone', 'and on decision 11 a small `robots.txt` that names the sitemap is served only',
     ]) expect(statusLine, piece).toContain(piece)
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    // The third taking in of main adds its own item straight after this one, before K's answers.
+    // The third taking in of main adds its own item straight after this one, before the answers.
     expect(tail).toContain('the new club page in the browser, `main` taken in again after the saved templates, checkpoint W\'s review and its fixes, ')
     // Since checkpoint X took checkpoint W in, checkpoint X's items stand between the two pieces: both are held, in order.
     const review = tail.indexOf('the new club page in the browser, `main` taken in again after the saved templates, checkpoint W\'s review and its fixes, ')
     expect(review).toBeGreaterThanOrEqual(0)
-    expect(tail.indexOf('K\'s answers', review)).toBeGreaterThan(review)
+    expect(tail.indexOf('the answers', review)).toBeGreaterThan(review)
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
   it('give the PR line checkpoint W\'s clause in the manner of checkpoint V\'s, and change no other clause', () => {
     expect(prLine).not.toContain('under way')
     // Since checkpoint X's review the line goes on after this clause with checkpoint X's and pull request 151's.
-    expect(prLine).toContain('; checkpoint W, steps 20 to 24, is built and reviewed on `redesign/ws09-clubs-w` and waits in draft pull request 154 for K\'s word for its merge, and WS09 step 15 follows as a pull request of its own; ')
-    expect(prLine).toContain('checkpoint V, its first step and steps 16 to 19, is built and reviewed on `redesign/ws09-clubs-v` and waits in draft pull request 134 for K\'s word for its merge')
+    expect(prLine).toContain('; checkpoint W, steps 20 to 24, is built and reviewed on `redesign/ws09-clubs-w` and waits in draft pull request 154 for the word for its merge, and WS09 step 15 follows as a pull request of its own; ')
+    expect(prLine).toContain('checkpoint V, its first step and steps 16 to 19, is built and reviewed on `redesign/ws09-clubs-v` and waits in draft pull request 134 for the word for its merge')
     expect(prLine).toContain('as pull request 140, `6257419`, on Thu, Nov 19, 2026, so the three clauses of this line that say they wait stand as they were written before those merges; checkpoint W, steps 20 to 24,')
     const said = bullet(block, '- **The Status and PR lines.**')
     for (const piece of ['No other clause of either line changes', 'no pin moved for the two lines', 'pull request 134, `498ec7f`, on Tue, Nov 17, 2026', 'pull request 139, `35ef23f`, on Wed, Nov 18, 2026']) {
@@ -254,10 +254,10 @@ describe('REDESIGN_STATUS.md, checkpoint W\'s review: the map, the deviations, t
   it('ends each step 21 entry of criteria 1 and 6 with its one sentence, before the next entry', () => {
     const one = mapItem('Criterion 1')
     // WS09 step 33 adds its own sentence before the planned step, so the step 21 entry is held to its last sentence and the item to its end.
-    expect(one).toContain('held by `test/unit/club-pages-no-dates.test.tsx`. K\'s decision 12, in checkpoint W, changed it: the told line now reads "Last checked" with its month and year. ')
+    expect(one).toContain('held by `test/unit/club-pages-no-dates.test.tsx`. Decision 12, in checkpoint W, changed it: the told line now reads "Last checked" with its month and year. ')
     expect(one.endsWith('Planned: WS09 step 33.')).toBe(true)
     const six = mapItem('Criterion 6')
-    expect(six).toContain('Contact comes with its form. K\'s decision 12, in checkpoint W, took the author line away. Built in WS09 step 22:')
+    expect(six).toContain('Contact comes with its form. Decision 12, in checkpoint W, took the author line away. Built in WS09 step 22:')
   })
 
   it('adds the two deviations, tagged for checkpoint W, at the end of their list', () => {
@@ -267,12 +267,12 @@ describe('REDESIGN_STATUS.md, checkpoint W\'s review: the map, the deviations, t
     // Since checkpoint X took checkpoint W in, checkpoint X's entries follow the two: they stand together, and last while the review is the latest.
     expect(entries.slice(entries.indexOf(tagged[0]), entries.indexOf(tagged[0]) + 2)).toEqual(tagged)
     if (latest) expect(entries.slice(-2)).toEqual(tagged)
-    expect(tagged[0]).toContain('K\'s decision 12 of Tuesday, November 17, 2026')
+    expect(tagged[0]).toContain('decision 12 of Tuesday, November 17, 2026')
     expect(tagged[1]).toContain('draws no author line')
   })
 
   it('closes step 20\'s two follow-ups, gives step 23\'s its sentence, and adds two follow-ups tagged for checkpoint W', () => {
-    const closing = ' Closed in checkpoint W by K\'s decision 12, since the page and its answer name no keeper and the told line reads "Last checked" with its month whoever saved.'
+    const closing = ' Closed in checkpoint W by decision 12, since the page and its answer name no keeper and the told line reads "Last checked" with its month whoever saved.'
     for (const title of ['A child the site cannot tell (WS09 step 20).', 'The told line reads the saver\'s role as it is now (WS09 step 20).']) {
       expect(entry(followUps, title).endsWith(closing), title).toBe(true)
     }
@@ -281,7 +281,7 @@ describe('REDESIGN_STATUS.md, checkpoint W\'s review: the map, the deviations, t
     const tagged = followUps.split('\n').filter((l) => /\(WS09 checkpoint W\)\.\*\*/.test(l))
     for (const line of tagged) expect(line).toMatch(TAGGED_W)
     expect(tagged.map((l) => /^- \*\*([^*]+)\*\*/.exec(l)![1])).toEqual(['No header and no link home with scripts off (WS09 checkpoint W).', 'The Facebook field takes any web address (WS09 checkpoint W).'])
-    expect(tagged[1]).toContain('K\'s choice, put to K at checkpoint W\'s pull request')
+    expect(tagged[1]).toContain('choice, put up for decision at checkpoint W\'s pull request')
   })
 
   it('corrects the browser half\'s one false sentence, in both places it was said, and nothing else of that block', () => {

@@ -1,7 +1,7 @@
 // src/areas/admin/newsletter/FromSubjectRow.tsx
 //
 // From and Subject, an email's own labelled boxes on one row above the
-// letter's tools (board Newsletter-Page-4, P2 and P4; K's decision 48), each
+// letter's tools (board Newsletter-Page-4, P2 and P4; decision 48), each
 // shown whole, and stacked when the row has no room for both, and on a
 // tablet and a phone, under 1024 pixels, as boards P19 and P20 draw them,
 // with the phone's own sizes under 768.

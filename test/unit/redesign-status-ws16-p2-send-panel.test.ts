@@ -10,8 +10,8 @@
 // that every file it names is in the tree; and the facts a later change must
 // not let drift, each read from the source: the field kept by its name, the
 // past members' rule, the switch and its value, the size of "Add people", and
-// each new sentence the block quotes, found in its file. Also K's words,
-// quoted exactly, the merge it records, K's three choices, the dated
+// each new sentence the block quotes, found in its file. Also the words,
+// quoted exactly, the merge it records, the three choices, the dated
 // sentences left in the two older blocks, and the plain-language rules over
 // the block. It pins no count a later change would move without being wrong.
 import { existsSync, readFileSync } from 'node:fs'
@@ -77,10 +77,10 @@ const bullet = (name: string) => between(block, `\n- **${name}**`, '\n- **')
 /** The bold names of the block's bullets, in their order. */
 const NAMES = [
   'What a person can do.', 'Who receives.', 'The number.', 'The server.', 'The page.', 'Every word a person reads.', 'What is kept and logged.',
-  'The reviews.', 'What was not tested.', 'Files.', 'Tests.', "K's choices.", 'Checks.', 'The way back.',
+  'The reviews.', 'What was not tested.', 'Files.', 'Tests.', "choices.", 'Checks.', 'The way back.',
 ]
 
-/** K's three sentences, Saturday, November 28, 2026, as K wrote them. */
+/** the three sentences, Saturday, November 28, 2026, as written. */
 const K_WORDS = [
   'maybe we should change the text or design of the "Send to XXX people" button to reflect this functionality and design and not scare people into thinking it just immediately sends.',
   'Maybe the 149 people will get it thing should be interactable to add more, maybe a plus button on the right of insdie of it? what do you think would look good to make our visuals plainly show that they can add more without them risking going into sending?',
@@ -88,7 +88,7 @@ const K_WORDS = [
 ]
 
 /** The sentence an older block gains after each of its sentences this change made untrue. */
-const DATED = "Changed on Saturday, November 28, 2026, by K's decision 86, as the block for who gets it, apart from the Send, and past members records:"
+const DATED = "Changed on Saturday, November 28, 2026, by decision 86, as the block for who gets it, apart from the Send, and past members records:"
 
 const CONTRACT = 'domain/contracts/newsletter.ts'
 const LISTS = 'functions/utils/mail/lists.ts'
@@ -196,15 +196,15 @@ describe('REDESIGN_STATUS.md, WS16 part two: who gets it, true to the code', () 
   })
 })
 
-describe("REDESIGN_STATUS.md, WS16 part two: who gets it, K's words, choices and the older blocks", () => {
-  it("quotes K's three sentences exactly, names decision 86 and the merge before it", () => {
+describe("REDESIGN_STATUS.md, WS16 part two: who gets it, the words, choices and the older blocks", () => {
+  it("quotes the three sentences exactly, names decision 86 and the merge before it", () => {
     for (const words of K_WORDS) expect(opening).toContain(`"${words}"`)
-    expect(opening).toContain("K's decision 86")
+    expect(opening).toContain("decision 86")
     expect(opening).toContain('merged as `54c96cb` on Saturday, November 28, 2026 at 3:09 PM UTC and was live by 3:11 PM UTC')
   })
 
-  it("lists K's three choices, in order", () => {
-    const choices = bullet("K's choices.")
+  it("lists the three choices, in order", () => {
+    const choices = bullet("choices.")
     const parts = [
       '(1) the new words as written, or other words',
       '(2) the choice kept while the page is open, as built, or cleared each time "Who gets it" closes',

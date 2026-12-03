@@ -1,7 +1,7 @@
 // test/unit/send-later-held.test.ts
 //
 // Sending the newsletter later, what a held letter says (ws16-sending-next.md,
-// rules 17 to 19; K's decision 90, choices 5 and 6): the reasons the worker
+// rules 17 to 19; decision 90, choices 5 and 6): the reasons the worker
 // writes and the page shows, where a letter's time stands from send_at
 // alone, and the email everyone who may send gets when a scheduled letter
 // is held. Each is held to the site's words: one sentence, plain, no "we",

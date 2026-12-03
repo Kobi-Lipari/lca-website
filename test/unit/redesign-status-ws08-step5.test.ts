@@ -9,7 +9,7 @@
 // or figure from the code. Pinned here: the step's block, after WS08 step 4's
 // and before the four lists, with its parts in order, every file it names and
 // figures that agree with each other; the Status line's tail while this step
-// is the latest; the PR line as it stands until checkpoint K's pull request
+// is the latest; the PR line as it stands until checkpoint the pull request
 // opens; the two sentences this step adds to the map; its entries in the
 // decisions, deviations and verify items, no follow-up of its own, and the
 // sentence that ends WS08 step 4's follow-up on the README; the
@@ -291,10 +291,10 @@ describe('REDESIGN_STATUS.md, WS08 step 5: the step block', () => {
       'at line 1246 of the test, where the plan has line 1244', 'moves the card\'s `<span` from line 270 to 271, as measured on the base and after', 'a live line number, not history',
     ]) expect(moved[0], piece).toContain(piece)
     for (const piece of [
-      '`test/unit/preview-database.test.ts`', '"says K migrates the preview from the branch before each checkpoint review, not after the merge"',
-      '"says the preview is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge, by the cloud session that prepares it or by K"',
-      'the one of "K runs `npm run db:migrate:preview` from the branch" to one of "The preview database is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge"',
-      'the one of "before reviewing each checkpoint\'s preview, not after the merge" to one of "`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint or by K"',
+      '`test/unit/preview-database.test.ts`', '"says the preview is migrated from the branch before each checkpoint review, not after the merge"',
+      '"says the preview is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge, by the cloud session that prepares it"',
+      'the one of "`npm run db:migrate:preview` is run from the branch" to one of "The preview database is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge"',
+      'the one of "before reviewing each checkpoint\'s preview, not after the merge" to one of "`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint"',
       'the plan names one expectation, and two move with one sentence', '"never target the preview database"',
     ]) expect(moved[1], piece).toContain(piece)
     for (const piece of [
@@ -342,7 +342,7 @@ describe('REDESIGN_STATUS.md, WS08 step 5: the lines outside the block', () => {
     expect(tail.endsWith('.')).toBe(true)
   })
 
-  it('keeps the PR line: checkpoint J merged, and the parts of checkpoint K and checkpoint L until checkpoint K\'s pull request opens', () => {
+  it('keeps the PR line: checkpoint J merged, and the parts of checkpoint K and checkpoint L until checkpoint the pull request opens', () => {
     expect(prLine).toContain('**PR:** checkpoint J (steps 1 to 3) was draft pull request 123, merged into `main` as `73943e1` on Wednesday, November 4, 2026; ')
     if (latestStep < 6) {
       expect(prLine.endsWith('checkpoint K (steps 4 to 6) opens as a draft pull request after WS08 step 6 and checkpoint L (steps 7 to 10) after WS08 step 10, each merged on its own.')).toBe(true)
@@ -429,23 +429,23 @@ describe('REDESIGN_STATUS.md, WS08 step 5: the four lists', () => {
     const resolved = closing(entry, RESOLVED)
     for (const piece of [
       'migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge',
-      'from the cloud session that prepares the checkpoint or by K with K\'s own Cloudflare credentials, and never against production', 'as ordering rule 2 does',
+      'from the cloud session that prepares the checkpoint or by hand with the Cloudflare credentials, and never against production', 'as ordering rule 2 does',
       'its last line says the preview scripts run only by hand', '`test/unit/preview-database.test.ts` holds the new words',
     ]) expect(resolved, piece).toContain(piece)
     expect(resolved.endsWith('holds the new words.')).toBe(true)
   })
 
-  it('says in README.md what the record says: the words ordering rule 2 reads, K never as he or his, and no claim that only K runs the preview scripts', () => {
+  it('says in README.md what the record says: the words ordering rule 2 reads, never as he or his, and no claim that the preview scripts are run by one party only', () => {
     const readme = read('README.md')
     const start = readme.indexOf('### Safe previews')
     const safe = readme.slice(start, readme.indexOf('\n### ', start + 1)).replace(/\s+/g, ' ')
     for (const piece of [
       'The preview database is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge',
-      '`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint or by K with K\'s own Cloudflare credentials, and never against production',
-      'the preview scripts run only by hand, from the cloud session that prepares a checkpoint or by K',
+      '`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint or by hand with the Cloudflare credentials, and never against production',
+      'the preview scripts run only by hand, from the cloud session that prepares a checkpoint',
     ]) expect(safe, piece).toContain(piece)
     expect(safe).not.toMatch(/\b(?:he|his|him)\b/i)
-    expect(safe).not.toContain('only K runs')
+    expect(safe).not.toContain('only one party runs')
     expect(safe).not.toMatch(DASHES)
   })
 })
@@ -474,7 +474,7 @@ describe('REDESIGN_STATUS.md, WS08 step 5: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person', () => {
+  it('writes each checkpoint in full, and no person by a bare letter', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
   })

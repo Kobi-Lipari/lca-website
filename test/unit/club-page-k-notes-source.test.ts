@@ -1,4 +1,4 @@
-// What K's look at the test site asked of the new club page (K's decision
+// What the look at the test site asked of the new club page (decision
 // 12, checkpoint W), read from the tree: nothing in the server, the client,
 // the domain, the workers or the scripts calls the code that built the author
 // words, the keepers' own line is the only line the page's band draws, the

@@ -1,8 +1,8 @@
 // test/unit/redesign-status-ws09-switch-on-words.test.ts
 //
-// REDESIGN_STATUS.md records the two wordings K chose before the clubs
-// switch-on, K's decision 10, choices 5 and 7, in the block "WS09 switch-on:
-// the two wordings K chose". Like the other record tests of WS09, this file
+// REDESIGN_STATUS.md records the two wordings chosen before the clubs
+// switch-on, decision 10, choices 5 and 7, in the block "WS09 switch-on:
+// the two wordings chosen". Like the other record tests of WS09, this file
 // reads only the WS09 section, from its heading to the WS10 heading. Pinned
 // here: the block, right after the switch-on of clubKeepers and before the
 // four lists while it is the section's latest; its parts in order; the two
@@ -31,7 +31,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|MORE)\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -59,7 +59,7 @@ const part = (heading: string) => {
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
 const KEEPERS = '### WS09 switch-on: clubKeepers and CLUB_KEEPERS_ON'
-const BLOCK = '### WS09 switch-on: the two wordings K chose'
+const BLOCK = '### WS09 switch-on: the two wordings chosen'
 const LISTS = ['### WS09 decisions', '### WS09 deviations from the brief', '### WS09 verify items resolved', '### WS09 follow-ups']
 const block = part(BLOCK)
 const lines = ws09.split('\n')
@@ -93,9 +93,9 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: the block', ()
     expect(read('test/unit/redesign-status-ws09-step1.test.ts')).toContain('|WS09 switch-on: \\S|')
   })
 
-  it('opens with why, in two sentences: K\'s decision 10 of Tuesday, November 17, 2026, choices 5 and 7', () => {
+  it('opens with why, in two sentences: decision 10 of Tuesday, November 17, 2026, choices 5 and 7', () => {
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['K\'s decision 10 of Tuesday, November 17, 2026', 'choices 5 and 7', 'before the clubs switch-on', 'nothing else of the product']) {
+    for (const piece of ['decision 10 of Tuesday, November 17, 2026', 'choices 5 and 7', 'before the clubs switch-on', 'nothing else of the product']) {
       expect(opening, piece).toContain(piece)
     }
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
@@ -113,7 +113,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: the block', ()
 })
 
 describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: against the files', () => {
-  it('names the two wordings, each with K\'s reason, as the files hold them', () => {
+  it('names the two wordings, each with the reason, as the files hold them', () => {
     const changes = bullet(block, '- **What changes.**')
     for (const piece of [
       '"Next monthly check lands Mon, Dec 7, 2026" becomes "Next monthly check due Mon, Dec 7, 2026"', `\`${BAR}\` and its header comment`, 'WS09 step 15',
@@ -158,7 +158,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: against the fi
 
   it('says what ships with every switch off: the sentence gone for every seat holder, the bar only behind clubKeepers', () => {
     const off = bullet(block, '- **What ships with every switch off.**')
-    for (const piece of ['gone for every holder of a regional seat', 'the card reads no switch', '`GET /api/board/my-seats`', 'by K\'s own decision', 'drawn only with `clubKeepers` on']) {
+    for (const piece of ['gone for every holder of a regional seat', 'the card reads no switch', '`GET /api/board/my-seats`', 'by the decision', 'drawn only with `clubKeepers` on']) {
       expect(off, piece).toContain(piece)
     }
     expect(read(DASHBOARD)).toContain('{role !== \'lca_admin\' && managedClubs.length > 0 && (')
@@ -176,7 +176,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: the pins and t
     }
     for (const file of RECORD_TURNS) {
       const text = read(file)
-      expect(text, file).toContain('// K\'s decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.')
+      expect(text, file).toContain('// decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.')
       expect(text.match(/\)\)\.not\.toContain\((?:'As regional representative you can update these clubs\\' pages and news\.'|DASHBOARD_NEW)\)/g), file).toHaveLength(1)
     }
     // No test pins the old word of the bar.
@@ -187,7 +187,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: the pins and t
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
       for (const piece of [
-        'the switch-on of `clubKeepers` and `CLUB_KEEPERS_ON` is built on a branch of its own, with the two wordings of K\'s decision 10 built after it there',
+        'the switch-on of `clubKeepers` and `CLUB_KEEPERS_ON` is built on a branch of its own, with the two wordings of decision 10 built after it there',
         'once checkpoint V and the club email switch are on `main`', 'WS09 step 15 follows as its own pull request',
       ]) expect(tail, piece).toContain(piece)
     }
@@ -239,8 +239,8 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: plain language
     for (const time of prose.matchAll(/\b\d{1,2}:\d{2}(?: ?[A-Za-z]+)?/g)) expect(time[0]).toMatch(/^(?:1[0-2]|[1-9]):[0-5]\d (?:AM|PM)$/)
   })
 
-  it('keeps a dash, a tool\'s name, the two letters on their own and the old initials out of this file, the bar\'s file and the lines that name K\'s decision 10', () => {
-    const tenth = MOVED.flatMap(([f]) => read(f).split('\n').filter((l) => l.includes('K\'s decision 10')))
+  it('keeps a dash, a tool\'s name, the two letters on their own and the old initials out of this file, the bar\'s file and the lines that name decision 10', () => {
+    const tenth = MOVED.flatMap(([f]) => read(f).split('\n').filter((l) => l.includes('decision 10')))
     expect(tenth.length).toBeGreaterThanOrEqual(RECORD_TURNS.length)
     for (const text of [read(SELF), read(BAR), ...tenth]) {
       for (const rule of [DASHES, TOOLS, BARE, OLD_INITIALS]) expect(text).not.toMatch(rule)

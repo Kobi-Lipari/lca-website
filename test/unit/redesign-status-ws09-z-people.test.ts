@@ -332,8 +332,8 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the files, the pins and the
     expect(section).toContain('but for the one case the block ' + `"${BLOCK.slice(4)}"` + ' names')
     expect(bullet(section, '- **The steps.**')).toContain('the roster endpoint answering 410 in words')
     expect(bullet(section, '- **What the merge carries.**')).toContain('the 410 of `functions/api/admin/clubs/[id]/roster.ts`; the admin club answer without its roster')
-    expect(bullet(section, '- **K\'s switch-on note for newClubs.**')).toContain('the Workspace\'s two counts becoming one count of them')
-    const asked = bullet(section, '- **What K is asked.**').split('\n').filter((l) => /^ {2}\d+\. /.test(l))
+    expect(bullet(section, '- **The switch-on note for newClubs.**')).toContain('the Workspace\'s two counts becoming one count of them')
+    const asked = bullet(section, '- **What is asked.**').split('\n').filter((l) => /^ {2}\d+\. /.test(l))
     expect(asked).toHaveLength(7)
     expect(asked[0]).toContain('decision 19, which answers choice 1 (a) for the roster and keeps the officers')
     expect(asked[2]).toContain('choice 3 (b) of decision 19')
@@ -358,9 +358,9 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the Status and PR lines and
     expect(statusLine).toContain('takes the admin club page\'s Roster & officers tab, the roster endpoint, the roster of the admin club answer, the officers of today\'s public club answer')
     expect(statusLine).not.toContain('the roster and officers endpoints, the two lists of the admin club answer')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    expect(tail).toContain('checkpoint Z\'s review and its fixes, step 37 reworked, K\'s answers')
+    expect(tail).toContain('checkpoint Z\'s review and its fixes, step 37 reworked, the answers')
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('tags its decision, deviations, verify item and follow-ups', () => {
@@ -377,7 +377,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the Status and PR lines and
     expect(sub(block, '  - The officers\' endpoints')).toContain('The searching keeper\'s own account is never counted as a twin')
     expect(sub(block, '  - The new club page\'s answer')).toContain('A row whose member is a child\'s profile or a walk-in row is left out of `people`')
     expect(read('functions/utils/clubs/memberView.ts')).toContain('WHERE co.club_id = ? AND m.guardian_id IS NULL AND m.role != \'guest\'')
-    expect(bullet(section, '- **K\'s switch-on note for newClubs.**')).toContain('A keeper can list any member among the people who run a club on its public page, and the person is not told')
+    expect(bullet(section, '- **The switch-on note for newClubs.**')).toContain('A keeper can list any member among the people who run a club on its public page, and the person is not told')
     expect(read('src/areas/clubs/components/ClubPeoplePanel.tsx')).toContain('`${member.full_name} (${member.email})`')
     expect(tagged(deviations).map(head)).toEqual([
       'The brief\'s YourClubPage (WS09 checkpoint Z: people).', 'The page contract is in clubPage.ts (WS09 checkpoint Z: people).', 'Guests and children refused (WS09 checkpoint Z: people).',

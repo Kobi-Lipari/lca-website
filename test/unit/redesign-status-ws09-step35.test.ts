@@ -8,7 +8,7 @@
 // tail while this step is the latest; the block's parts in order and this
 // step's own figures, which must agree with the files they describe; the parts
 // of the entry the first ruling leaves out, each said with its reason, and the
-// choices owed to K; the sentences this step added to the map; the tagged
+// choices owed; the sentences this step added to the map; the tagged
 // entries of the lists; and the plain-language rules over what the step wrote
 // and the files it adds. It counts no file of the whole tree, holds no line of
 // another file by its number, and no line here reads how a switch ships.
@@ -36,7 +36,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'CHECKS' + '_LINE'}|[\\u00ab\\u00bb]|<<|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -142,7 +142,7 @@ describe('REDESIGN_STATUS.md, the thirty-fifth step of WS09: the block', () => {
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
     if (latest) {
       expect(statusLine).toContain('WS09 step 35, phones and below the fold, gives the directory on a phone the map with the list in a sheet of two rests and the Filters panel as a sheet of its own, and under the list at every width three tiles, "Not here?", only with `newClubs` and `newLook` on')
-      expect(tail).toContain('step 32, step 33, step 34, step 35, K\'s answers to checkpoint S\'s review')
+      expect(tail).toContain('step 32, step 33, step 34, step 35, the answers to checkpoint S\'s review')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -151,7 +151,7 @@ describe('REDESIGN_STATUS.md, the thirty-fifth step of WS09: the block', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'the fourth and last of the plan\'s four steps of checkpoint Y (steps 32 to 35)', '`redesign/ws09-clubs-y`', '`1ab56aa`', '`clubPagesOn()`', '`src/areas/clubs/narrowScreen.ts`', `\`${C}components/ClubDirectory.tsx\``,
-      `\`${C}components/ClubFilters.tsx\``, '"Not here?"', 'by K\'s decision 12', 'today\'s page to the byte', 'No handler file, no switch and no migration is added, and no file under `functions/` changes.',
+      `\`${C}components/ClubFilters.tsx\``, '"Not here?"', 'by decision 12', 'today\'s page to the byte', 'No handler file, no switch and no migration is added, and no file under `functions/` changes.',
     ]) expect(opening, piece).toContain(piece)
   })
 
@@ -159,7 +159,7 @@ describe('REDESIGN_STATUS.md, the thirty-fifth step of WS09: the block', () => {
     const parts = [
       '- **Files.**', '- **What the step builds.**', '- **The phone layout.**', '- **The sheet\'s two rests.**', '- **A pin\'s press.**', '- **Keyboard.**', '- **The site\'s dock.**', '- **The Filters sheet.**',
       '- **The three tiles.**', '- **With no map.**', '- **The keepers.**', '- **The browser run.**', '- **The map (criteria 2, 3 and 15 on phones).**', '- **Branch.**', '- **What the merge does.**',
-      '- **What `main`\'s code does on this step\'s database.**', '- **What a revert leaves.**', '- **What ships with every switch off.**', '- **Rulings not kept.**', '- **Not built, by K\'s decision 12.**',
+      '- **What `main`\'s code does on this step\'s database.**', '- **What a revert leaves.**', '- **What ships with every switch off.**', '- **Rulings not kept.**', '- **Not built, by decision 12.**',
       '- **Owed before newClubs goes on.**', '- **Pins moved.**', '- **Judgement calls.**', '- **Lint.**', '- **Build.**', '- Checks:',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -217,7 +217,7 @@ describe('REDESIGN_STATUS.md, the thirty-fifth step of WS09: the parts against t
     for (const piece of [`"${NOT_HERE}"`, `"${MISSING_CLUB}"`, `"${SUGGEST_A_CLUB}"`, '`/clubs/suggest`', `"${NO_CLUB_NEAR}"`, `"${START_ONE}"`, '`/clubs/suggest?kind=start`', '`START_QUERY`', `"${OUT_OF_DATE}"`, `"${OUT_OF_DATE_HOW}"`]) {
       expect(tiles, piece).toContain(piece)
     }
-    expect(bullet(block, '- **The keepers.**')).toContain('No keeper is named, by K\'s decision 12')
+    expect(bullet(block, '- **The keepers.**')).toContain('No keeper is named, by decision 12')
     const run = bullet(block, '- **The browser run.**')
     for (const piece of ['63 tests, 54 on the base', '320 by 568 and 390 by 844', 'light and dark looks at 390, at both rests, and at 1440', '`test/a11y/clubs-reflow.spec.ts`']) expect(run, piece).toContain(piece)
   })
@@ -232,14 +232,14 @@ describe('REDESIGN_STATUS.md, the thirty-fifth step of WS09: the parts against t
     for (const piece of ['Two parts of ruling two are not built as written.', '"Show the list" and "Map", are built as one button', 'the title strip and the controls in the page above the map', 'at 320 by 568', 'a pointer must scroll before it presses Filters']) {
       expect(notKept, piece).toContain(piece)
     }
-    const left = bullet(block, '- **Not built, by K\'s decision 12.**')
+    const left = bullet(block, '- **Not built, by decision 12.**')
     for (const piece of [
       '"Who keeps these listings"', 'Tuesday, November 17, 2026', 'items 3, 3a and 4', '`POST /api/contact`', '`RegionMessageSheet`', '`test/integration/contact-region.test.ts`', '`test/integration/contracts/contact.test.ts`',
       '`test/unit/contact-page-spam.test.tsx`', 'criteria 3, 4 and 5', 'three ways to write', 'item 7', 'after the review of the whole',
     ]) expect(left, piece).toContain(piece)
   })
 
-  it('names each moved pin by its file, the choices owed to K, and the build\'s figures', () => {
+  it('names each moved pin by its file, the choices owed, and the build\'s figures', () => {
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
     expect(pins).toContain('`PENDING_COUNT`, still 104')
@@ -282,12 +282,12 @@ describe('REDESIGN_STATUS.md, the thirty-fifth step of WS09: the Checks line, th
     expect(entries(map).filter((l) => l.includes('Built in WS09 step 35:')).map(head)).toEqual(['Criterion 2.', 'Criterion 3.', 'Criterion 15.'])
   })
 
-  it('tags its deviations, verify items and follow-ups, the choices for K among them', () => {
+  it('tags its deviations, verify items and follow-ups, the choices put up among them', () => {
     expect(tagged(deviations).map(head)).toEqual([
       'No row of who keeps the listings (WS09 step 35).', 'No region target on the contact (WS09 step 35).', 'The sheet\'s caption (WS09 step 35).', 'One button for the two rests (WS09 step 35).',
       'The browser specs\' names (WS09 step 35).', 'Checkpoint Y\'s own section (WS09 step 35).',
     ])
-    expect(tagged(deviations).filter((l) => l.includes('A choice for K')).map(head)).toEqual([
+    expect(tagged(deviations).filter((l) => l.includes('A choice put up for decision')).map(head)).toEqual([
       'No row of who keeps the listings (WS09 step 35).', 'No region target on the contact (WS09 step 35).', 'One button for the two rests (WS09 step 35).',
     ])
     expect(tagged(verify).map(head)).toEqual([

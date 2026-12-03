@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Sending the newsletter later on its own page (ws16-sending-next.md, Part 1; K's decisions 51, 56, 88 and 91), with
+// Sending the newsletter later on its own page (ws16-sending-next.md, Part 1; decisions 51, 56, 88 and 91), with
 // mailLater on: "Schedule it" in the Send's question, the page once a letter holds a time, the three choices of its
 // button, the last 10 minutes, a letter held or not sent yet, the chooser, the phone's sheet, the media manager's view
 // of typed addresses, Help's part on it and the activity log's words. The whole App is drawn with the server answered

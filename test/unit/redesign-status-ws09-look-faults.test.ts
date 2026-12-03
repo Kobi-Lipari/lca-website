@@ -260,7 +260,7 @@ describe('REDESIGN_STATUS.md, the new look\'s faults: the Status and PR lines an
     expect(statusLine).toContain('so nothing a person sees today changes; the seat holders\' own Board page photo, decision 19\'s answer to "4. a, a", is built on')
     expect(prLine).toContain('the new look\'s four faults and the club page at 390 pixels (decision 19) are built on `redesign/new-look-faults`, cut from `main` at `aba8920`, for a pull request of their own; the seat holders\' own Board page photo (decision 19) is built on')
     expect(statusLine.slice(statusLine.lastIndexOf('; ') + 2)).toMatch(/\bbuilt\.$/)
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('tags its decision, departures and follow-ups, in the places the other records hold their ends', () => {

@@ -31,7 +31,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)|${'DIFF' + 'MAIN'}|${'DIFF' + 'W'}\\b|${'UNIT' + 'COUNT'}|${'UNIT' + 'FILES'}|${'OWN' + 'COUNT'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -86,7 +86,7 @@ const HELD = [
   'src/pages/AdminEmailPage.tsx', 'src/pages/AdminPage.tsx', 'src/components/layout/Navbar.tsx', 'functions/utils/admin/campaigns.ts', 'test/a11y/builds.spec.ts',
   'test/a11y/signedIn.ts',
 ]
-/** The regions K's decision 14 took away, written in pieces so that a search of the tree for them does not find this file. */
+/** The regions decision 14 took away, written in pieces so that a search of the tree for them does not find this file. */
 const GONE = [['Central', 'Louisiana'], ['North of Lake', 'Pontchartrain'], ['Southwest', 'Louisiana'], ['South Central', 'Louisiana'], ['Bayou', 'Region']].map((p) => p.join(' '))
 /** What main took out with the club editor's and My region's Help panels, written in pieces for the same reason. */
 const HELP_GONE = ['EditorHelp' + 'Button', 'RegionHelp' + 'Button', 'REGION_HELP' + '_SHOWN_KEY', 'lca-club-' + 'editor-help', 'lca-my-' + 'region-help']
@@ -117,7 +117,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: main taken in after Thursday\'s merg
 
   it('gives the Status line its tail while it is the latest, and keeps the pull request numbers', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
-    if (latest) expect(tail).toContain('the written page\'s look, `main` taken in after Thursday\'s merges, K\'s answers')
+    if (latest) expect(tail).toContain('the written page\'s look, `main` taken in after Thursday\'s merges, the answers')
     expect(tail).toMatch(/\bbuilt\.$/)
     for (const pr of ['pull request 130', 'pull request 131', 'pull request 132', 'draft pull request 134']) expect(lines.find((l) => l.startsWith('**PR:**')), pr).toContain(pr)
   })
@@ -158,9 +158,9 @@ describe('REDESIGN_STATUS.md, checkpoint W taking main in: the parts against the
   it('says where the two meet, the five regions, Help and the migrations, as the tree holds them', () => {
     const meet = bullet(block, '- **Where the two meet.**')
     for (const piece of [
-      '`src/areas/clubs/components/ClubEditor.tsx`', '`src/App.tsx`', '`domain/contracts/registry.ts`', ...GONE, 'they stay', 'a question for K',
+      '`src/areas/clubs/components/ClubEditor.tsx`', '`src/App.tsx`', '`domain/contracts/registry.ts`', ...GONE, 'they stay', 'a question put up for decision',
       '`test/unit/club-editor-page-preview.test.tsx`', 'Checkpoint W changed no sentence of Help', 'are not rewritten here', '`0072_regions_by_seat.sql` the newest and no `0071`',
-      '"No schema changes, nothing to migrate"', '603,055 bytes against `main`\'s 601,754', '`functions/api/clubs/[id]/page.ts`', 'is K\'s to decide',
+      '"No schema changes, nothing to migrate"', '603,055 bytes against `main`\'s 601,754', '`functions/api/clubs/[id]/page.ts`', 'is to decide',
       '`test/integration/club-page.test.ts`', '`lg:items-stretch`', 'for checkpoint W\'s browser half to look at',
     ]) expect(meet, piece).toContain(piece)
     expect(read('functions/api/clubs/[id]/page.ts')).toContain('const keepersOn = CLUB_KEEPERS_ON')
@@ -217,7 +217,7 @@ describe('REDESIGN_STATUS.md, checkpoint W taking main in: the parts against the
   it('says what ships with every switch off and what the merge carries, and names every file it changes', () => {
     const off = bullet(block, '- **What ships with every switch off.**')
     for (const piece of [
-      'Every switch is as `main` ships it', '`CLUB_PAGES_ON` and `newClubs` stay off', 'Two things ship that `main` does not have', 'K\'s choice 8 (a)', '`GET /api/clubs/{slug}`', '`GET /api/clubs/:id/page`',
+      'Every switch is as `main` ships it', '`CLUB_PAGES_ON` and `newClubs` stay off', 'Two things ship that `main` does not have', 'choice 8 (a)', '`GET /api/clubs/{slug}`', '`GET /api/clubs/:id/page`',
       'that closed block stands as written', 'No switch is added and none changes',
     ]) expect(off, piece).toContain(piece)
     expect(off).not.toContain('nothing new')

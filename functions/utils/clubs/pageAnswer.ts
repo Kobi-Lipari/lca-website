@@ -19,12 +19,12 @@
 //
 // Today's club answer, GET /api/clubs/[id], reads the first two steps of the
 // order (clubIdByShortAddress) after its own lookup by id, so a club's short
-// address finds today's club page too (K's choice 8 (a)).
+// address finds today's club page too (choice 8 (a)).
 //
 // The answer is built from named columns, never a spread of a row, and
 // carries no email address, roster, member's id, count of members,
 // keeper's id or name, told_by, confirmed_by, stored stamp or column of the
-// approval wait. Who keeps the club is not in it at all (K's decision 12):
+// approval wait. Who keeps the club is not in it at all (decision 12):
 // where a message from the Contact form goes is one word of a closed list,
 // read by relayKind in ./relay.ts (WS09 step 26), never a name or an address.
 // Where a suggestion from Suggest an update goes is one word of a closed list

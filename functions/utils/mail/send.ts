@@ -138,7 +138,7 @@ export const REFUSAL_WORDS: Record<SendRefusal, string> = {
 export const GATE_UNREAD_WORDS = 'Not sent yet: the do-not-send list could not be read.'
 
 /**
- * The words for list mail held back while Resend sends (Q41 of the WS16 section, settled by K): Resend's terms ask bulk
+ * The words for list mail held back while Resend sends (Q41 of the WS16 section, settled): Resend's terms ask bulk
  * mail for a postal address, which no LCA email carries (D41), and for recipients who opted in, and Resend suppresses
  * an address that reports spam for every email of the account, receipts included. So list mail waits, untried, for
  * Amazon SES.

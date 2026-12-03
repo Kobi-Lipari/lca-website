@@ -1,7 +1,7 @@
 // src/areas/admin/newsletter/MoreOptions.tsx
 //
 // More options on the newsletter's own page (board Newsletter-Page-4, P14;
-// K's decisions 26, 27, 48, 50 and 52), WS16 part two, page step 5. No board
+// decisions 26, 27, 48, 50 and 52), WS16 part two, page step 5. No board
 // draws it open, so it is built in plain words from decision 27's list. It is
 // closed when the page opens, every time, and holds three rows and nothing
 // else:
@@ -17,7 +17,7 @@
 //   in that tab's words, when the count says some are.
 // - "Where replies go": the reply address, as words. It is set in
 //   domain/mail/addresses.ts and not changed here, and no page manages it
-//   yet, so it has no link (K's decision 37 asks for one; it comes with the
+//   yet, so it has no link (decision 37 asks for one; it comes with the
 //   senders page, with clubs' sending in WS09).
 //
 // From 768 pixels up it stands at the left of the bar at the foot, a bordered
@@ -34,7 +34,7 @@
 // a short window its rows scroll inside it, under the site's header.
 //
 // Under 768 pixels, on a phone, it is a part of the page at its end, under
-// the letter and its size row (K's decision 52, item 3), opened and closed in
+// the letter and its size row (decision 52, item 3), opened and closed in
 // place by its own button. It takes the focus into its field as it opens, as
 // in the bar, and Escape gives it back to the button; it covers nothing, so
 // it stays open until its button or Escape closes it.

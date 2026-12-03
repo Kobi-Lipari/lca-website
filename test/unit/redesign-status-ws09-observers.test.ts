@@ -274,7 +274,7 @@ describe('REDESIGN_STATUS.md, the Observers\' creation: the Status and PR lines 
     expect(statusLine).toContain('both off as the code ships; the map\'s joined circles, choice 12 of pull request 159 as decision 18 answered it, are built on')
     expect(prLine).toContain('for a pull request of its own; the map\'s joined circles (decision 18, choice 12 of pull request 159) are built on')
     expect(statusLine.slice(statusLine.lastIndexOf('; ') + 2)).toMatch(/\bbuilt\.$/)
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('tags its decision, departures and follow-ups, in the places the other records hold their ends', () => {

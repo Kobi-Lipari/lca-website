@@ -522,7 +522,7 @@ describe('Admin\'s page, drawn beside a copy of it as it stood at 5e7a23c', () =
   }, 120_000)
 })
 
-describe('an LCA officer who holds the Media manager seat (checkpoint M\'s review, K\'s decision 52)', () => {
+describe('an LCA officer who holds the Media manager seat (checkpoint M\'s review, decision 52)', () => {
   beforeEach(() => {
     on('GET', '/api/admin/members', { status: 200, body: { members: [{ id: 'member-list-1', email: 'player.two@example.org', full_name: 'Player Two', uscf_id: null, membership_status: 'active', membership_expiry: null, role: 'member', club_id: null, created_at: '2026-11-02 15:00:00' }] } })
     on('GET', '/api/clubs', { status: 200, body: { clubs: [] } })
@@ -595,7 +595,7 @@ describe('an LCA officer who holds the Media manager seat (checkpoint M\'s revie
   }, 60_000)
 })
 
-describe('a question that failed, asked again the next time a page needs the answer (checkpoint M\'s review, K\'s decision 52, A5)', () => {
+describe('a question that failed, asked again the next time a page needs the answer (checkpoint M\'s review, decision 52, A5)', () => {
   /** The site at an address for a person, with a button that moves within the site, as a link does, without a new load. */
   async function siteWithGo(path: string, who: AuthContextValue): Promise<(to: string) => Promise<void>> {
     let to = '/'
@@ -705,7 +705,7 @@ describe('a question that failed, asked again the next time a page needs the ans
   }, 30_000)
 })
 
-describe('an LCA officer who types Group email\'s address (checkpoint M\'s review, K\'s decision 52, A3)', () => {
+describe('an LCA officer who types Group email\'s address (checkpoint M\'s review, decision 52, A3)', () => {
   beforeEach(() => {
     flags.mailLists = true
     on('GET', '/api/admin/members', { status: 200, body: { members: [{ id: 'member-list-1', email: 'player.two@example.org', full_name: 'Player Two', uscf_id: null, membership_status: 'active', membership_expiry: null, role: 'member', club_id: null, created_at: '2026-11-02 15:00:00' }] } })

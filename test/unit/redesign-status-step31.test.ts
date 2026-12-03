@@ -373,7 +373,7 @@ describe('REDESIGN_STATUS.md, step 31: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 31, and removes none', () => {
     for (const name of [
-      'K reviews the step 31 judgement calls (step 31)',
+      'The the step 31 judgement calls (step 31)',
       'The layout shift as measured (step 31)',
       'The Georgia run (step 31)',
       'The hooks WS14 and WS10 put on (step 31)',

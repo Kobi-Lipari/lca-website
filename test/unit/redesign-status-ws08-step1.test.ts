@@ -187,7 +187,7 @@ describe('REDESIGN_STATUS.md, WS08 step 1: the section and its three lines', () 
     expect(bareLetters(ws08)).toEqual([])
   })
 
-  it('keeps K, in what this step wrote, to K the person, never in a place a checkpoint\'s letter takes', () => {
+  it('keeps what this step wrote to full words, never in a place a checkpoint\'s letter takes', () => {
     const own = [STATUS_PREFIX, block, ...[decisions, deviations, verify, followUps].flatMap((list) => tagged(list))]
     for (const text of own) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
   })
@@ -393,10 +393,10 @@ describe('REDESIGN_STATUS.md, WS08 step 1: the lists', () => {
     expect(tagged(verify)[0]).toContain('Production was not read')
   })
 
-  it('records its own follow-ups, the one it hands to WS08 step 3, then those it carries, each once and with the step that takes it, K\'s reads in K\'s hands', () => {
+  it('records its own follow-ups, the one it hands to WS08 step 3, then those it carries, each once and with the step that takes it, the reads in the hands', () => {
     const own = [
-      'K\'s two production reads before standingDirectors goes on (WS08 step 1).',
-      'K\'s questions for WS08, with their defaults (WS08 step 1).',
+      'the two production reads before standingDirectors goes on (WS08 step 1).',
+      'the questions for WS08, with their defaults (WS08 step 1).',
       'An officer president in the console part (WS08 step 1).',
     ]
     /** WS08's own follow-up this step hands on, tagged with the step that takes it. */
@@ -419,7 +419,7 @@ describe('REDESIGN_STATUS.md, WS08 step 1: the lists', () => {
     ]) expect(club, piece).toContain(piece)
     const reads = entries(followUps)[0]
     for (const piece of [
-      'K runs them with K\'s own credentials', 'never a write', 'reports names, never emails',
+      'to be run with the credentials', 'never a write', 'reports names, never emails',
       '`SELECT id, full_name, membership_status, club_id FROM members WHERE role = \'tournament_director\' ORDER BY full_name;`',
       'WHERE s.slug = \'president\';`',
     ]) expect(reads, piece).toContain(piece)

@@ -17,11 +17,11 @@
 // items, and no follow-up of its own; the plain-language rules over
 // everything the step wrote; and the date. The files the step touches are
 // read only to find them and hold them to the plain-language rules.
-// What checkpoint K's merge-safety review wrote is pinned with the step's
+// What checkpoint the merge-safety review wrote is pinned with the step's
 // own: the files of the narrowed rule and their pins in the block, the
 // decision on the president's naming, the clause that ends D21's sentence
 // in the map, the sentence that ends the follow-up on the fee tiers, the
-// follow-up for K in a judgement call, since every place in the list of
+// follow-up in a judgement call, since every place in the list of
 // follow-ups moves a closed pin, and the Checkpoint K section's words; and
 // the figures add up as the step's gate gave them or, once refilled after
 // the review's gate, with the cases the review added.
@@ -159,16 +159,16 @@ const CHANGED = ['functions/api/admin/tournaments/[id].ts', 'REDESIGN_STATUS.md'
 const MOVED = ['test/integration/directors-edges.test.ts']
 /** The closed test whose setup alone changes, so the notice's pauses take no time there, named the same way. */
 const PACED = ['test/integration/tournament-create.test.ts']
-/** The files checkpoint K's merge-safety review changed for the narrowed rule: the rules, and the unit and integration tests that hold them. */
+/** The files checkpoint the merge-safety review changed for the narrowed rule: the rules, and the unit and integration tests that hold them. */
 const REVIEWED_CODE = ['domain/events/creation.ts']
 const REVIEWED_UNIT = ['test/unit/creation-rules.test.ts', 'test/unit/creation-rules-matrix.test.ts']
 const REVIEWED_INTEGRATION = ['test/integration/directors.test.ts']
 const REVIEWED = [...REVIEWED_CODE, ...REVIEWED_UNIT, ...REVIEWED_INTEGRATION]
 /** The clause the review adds at the end of D21's sentence of WS08 step 5, before its planned step. */
-const D21_CLAUSE = '; narrowed at checkpoint K\'s review to LCA-run events the president created (WS08 step 6).'
+const D21_CLAUSE = '; narrowed at checkpoint the review to LCA-run events the president created (WS08 step 6).'
 /** The follow-up of WS08 step 4 the review adds a sentence to, and the words that sentence opens with. */
 const TIERS = 'The fee tiers\' follow-ups wait for the Fees step (WS08 step 4).'
-const TIERS_OPENS = 'For the Fees step, from checkpoint K\'s merge-safety review: '
+const TIERS_OPENS = 'For the Fees step, from checkpoint the merge-safety review: '
 const followUp = (name: string) => entries(followUps).find((l) => head(l) === name) ?? ''
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 /** A number as the record writes it, with or without its thousands' commas. */
@@ -237,14 +237,14 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the step block', () => {
     for (const name of [...MOVED, ...PACED]) expect(changed, name).toMatch(new RegExp(`\`${escape(name)}\` \\([^)]*\`setTimeout\` now calls back at once`))
     for (const name of REVIEWED) expect(changed, name).toContain(`\`${name}\``)
     for (const name of [...REVIEWED_UNIT, ...REVIEWED_INTEGRATION]) expect(changed, name).toMatch(new RegExp(`\`${escape(name)}\` \\(\\d+, (?:\\d+ before|as before): `))
-    expect(changed).toContain('at checkpoint K\'s merge-safety review, for the narrowed rule, `domain/events/creation.ts`')
+    expect(changed).toContain('at checkpoint the merge-safety review, for the narrowed rule, `domain/events/creation.ts`')
     expect(files).toContain('No other file is added or changed: nothing under `src/`, `migrations/`, `workers/`, `scripts/` or `scanner/`, nothing else under `domain/` or `functions/`, nor `package.json` or the lock file.')
     expect(files).toContain('every case reading the stored row, the activity log and the outbox after the call')
     const beyond = files.split('\n').find((l) => l.startsWith('  - Files beyond the step\'s list: ')) ?? ''
     for (const name of [...MOVED, ...PACED, ...WRITTEN_AFTER]) expect(beyond, name).toContain(`\`${name}\``)
     expect(beyond).toContain('closed with WS08 step 5')
     expect(beyond).toContain('the three files of tests written once the notice was built')
-    for (const name of [...REVIEWED, ...MOVED]) expect(closing(beyond, 'At checkpoint K\'s merge-safety review'), name).toContain(`\`${name}\``)
+    for (const name of [...REVIEWED, ...MOVED]) expect(closing(beyond, 'At checkpoint the merge-safety review'), name).toContain(`\`${name}\``)
     expect(fresh).toContain('and three files of tests written once the notice was built: ')
   })
 
@@ -302,7 +302,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the step block', () => {
     ]) expect(worker, piece).toContain(piece)
   })
 
-  it('says nothing a visitor sees ships with every switch off, and names the one pin it moves and those of checkpoint K\'s review, each with its old and new expectation and its reason', () => {
+  it('says nothing a visitor sees ships with every switch off, and names the one pin it moves and those of checkpoint the review, each with its old and new expectation and its reason', () => {
     const ships = bullet(block, '- **What ships with every switch off.**')
     expect(ships.startsWith('- **What ships with every switch off.** Nothing a visitor sees or hears.')).toBe(true)
     for (const piece of [
@@ -315,12 +315,12 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the step block', () => {
     const moved = pins.split('\n').filter((l) => /^\s+- /.test(l))
     expect(moved).toHaveLength(4)
     for (const piece of [
-      'at checkpoint K\'s merge-safety review, four more, two in that test and two in `test/unit/creation-rules-matrix.test.ts`, closed with WS08 step 1',
+      'at checkpoint the merge-safety review, four more, two in that test and two in `test/unit/creation-rules-matrix.test.ts`, closed with WS08 step 1',
       'with two cases added to `test/unit/creation-rules.test.ts`', 'because `canAssignDirectors` no longer admits the president on an event with a club',
       'Each of the review\'s is a pin on live behaviour the review changed, not on words a record wrote',
     ]) expect(pins.split('\n')[0], piece).toContain(piece)
     for (const piece of [
-      '`test/integration/directors-edges.test.ts`, at checkpoint K\'s review',
+      '`test/integration/directors-edges.test.ts`, at checkpoint the review',
       '`(rolesOn && p.seat && createdBy !== null && createdBy === p.as)` to `(rolesOn && p.seat && clubId === null && createdBy !== null && createdBy === p.as)`',
       'unless they are that club\'s rep, where the rule as WS08 step 5 wrote it admitted them', 'the president\'s naming after the move, 201 to 403',
     ]) expect(moved[1], piece).toContain(piece)
@@ -351,7 +351,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the step block', () => {
       'since `members.email` is not unique', 'the query reads `full_name` as the plan writes it', 'and not in `functions/utils/email.ts` beside the other templates',
       'passes the event\'s id through `encodeURIComponent`', '`eventDays` compares the two days as written out',
       'The publish\'s row carries its two keys on every publish while the constant is set', 'is no publish: it sends nothing and writes no row',
-      'One follow-up for K is added at checkpoint K\'s merge-safety review, "The president\'s naming on events made before the term"',
+      'One follow-up is added at checkpoint the merge-safety review, "The president\'s naming on events made before the term"',
       'should reach only events created during the current term on the President seat', '`started_at` in the term\'s row of `board_seat_assignments`',
       'until then the rule admits the LCA-run events the holder created under any grant',
       'It is written here and not as an entry of the follow-ups, since every place in that list moves a pin of a closed record test',
@@ -399,18 +399,18 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the Checkpoint K section', () => {
     expect(checkpoint).not.toContain('is pending')
     for (const piece of [
       'Every change a visitor could notice waits for `CREATION_ROLES_ON`, which stays unset, and `standingDirectors`, which stays off',
-      'an LCA admin\'s create with an empty club id, which WS08 step 4\'s deviation sets out and which K may still have wait for the constant',
+      'an LCA admin\'s create with an empty club id, which WS08 step 4\'s deviation sets out and which may still wait for the constant',
       'it stays unset until checkpoint L', 'No page draws anything new.',
       'D21 on the directors endpoint, the president naming one-event directors on an LCA-run event the president created',
     ]) expect(opening, piece).toContain(piece)
-    // Checkpoint K's review narrowed the president's naming to LCA-run events, so the section no longer says "an event the president created" alone.
+    // Checkpoint the review narrowed the president's naming to LCA-run events, so the section no longer says "an event the president created" alone.
     expect(checkpoint).not.toContain('one-event directors on an event the president created')
   })
 
-  it('has a bullet for each of its three steps and each part a checkpoint\'s section gives, once each, the step 5 bullet giving the president\'s naming as checkpoint K\'s review narrowed it', () => {
+  it('has a bullet for each of its three steps and each part a checkpoint\'s section gives, once each, the step 5 bullet giving the president\'s naming as checkpoint the review narrowed it', () => {
     for (const name of [
       '- **WS08 step 4:**', '- **WS08 step 5:**', '- **WS08 step 6:**', '- **What the merge does to production.**', '- **Before merging.**',
-      '- **Rollback.**', '- **What K looks at on a throwaway preview.**', '- **Checks at the end of the checkpoint.**',
+      '- **Rollback.**', '- **What is looked at on a throwaway preview.**', '- **Checks at the end of the checkpoint.**',
     ]) expect(checkpoint.split('\n').filter((l) => l.startsWith(name)), name).toHaveLength(1)
     expect(bullet(checkpoint, '- **WS08 step 5:**')).toContain('with the constant set, the president names and removes one-event directors on an LCA-run event the president created;')
   })
@@ -435,19 +435,19 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the Checkpoint K section', () => {
     ]) expect(production, piece).toContain(piece)
   })
 
-  it('says no preview migration is needed and K looks at nothing yet, the pages coming in checkpoint L, and how to roll the merge back', () => {
+  it('says no preview migration is needed and nothing is looked at yet, the pages coming in checkpoint L, and how to roll the merge back', () => {
     const before = bullet(checkpoint, '- **Before merging.**')
     for (const piece of [
       'No preview migration is needed: checkpoint K carries no migration, and the preview database already holds 0059', 'nothing runs on production by hand',
-      'K decides before the merge whether the empty club id waits for the constant', 'who may mark the State Championship',
+      'It is decided before the merge whether the empty club id waits for the constant', 'who may mark the State Championship',
       'migrated from the branch on Wednesday, November 4, 2026 at about 7:05 PM UTC, before checkpoint J merged, as ordering rule 2 has it',
       'The State Championship mark is written at line 225 of `functions/api/admin/tournaments/[id].ts` at `e592afe`',
       '`GET /api/champions` (`functions/api/champions.ts`), which answers the champions page', 'its "State Championship" badge',
       'the LCA admins\' notice email does not mention the mark',
     ]) expect(before, piece).toContain(piece)
     expect(checkpoint).not.toContain('before checkpoint J\'s review')
-    const preview = bullet(checkpoint, '- **What K looks at on a throwaway preview.**')
-    expect(preview.startsWith('- **What K looks at on a throwaway preview.** Nothing: checkpoint K changes no page a visitor sees, and the pages come in checkpoint L')).toBe(true)
+    const preview = bullet(checkpoint, '- **What is looked at on a throwaway preview.**')
+    expect(preview.startsWith('- **What is looked at on a throwaway preview.** Nothing: checkpoint K changes no page a visitor sees, and the pages come in checkpoint L')).toBe(true)
     for (const piece of [
       'the run of `npm run db:migrate:preview` on Wednesday, November 4, 2026, before checkpoint J merged, already migrated',
       'a standing director\'s first publish there emails every LCA admin in the preview\'s database, if the preview has an email key',
@@ -487,7 +487,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the lines outside the block', () => {
     expect(tail.endsWith('.')).toBe(true)
   })
 
-  it('keeps checkpoint J\'s part of the PR line word for word, gives checkpoint K\'s pull request as to be opened, open by its number or merged, and keeps checkpoint L\'s', () => {
+  it('keeps checkpoint J\'s part of the PR line word for word, gives checkpoint the pull request as to be opened, open by its number or merged, and keeps checkpoint L\'s', () => {
     expect(prLine.startsWith(J_PART)).toBe(true)
     const kPart = between(prLine, 'checkpoint K (steps 4 to 6)', 'checkpoint L (steps 7 to 10)')
     expect(kPart).toMatch(/to be opened|pull request \d+|merged/)
@@ -529,7 +529,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the lines outside the block', () => {
     // The words of WS08 steps 1 and 2 stand in front of the new sentences.
     expect(mapItem('AC13')).toContain('Built in WS08 step 2: the column, `tournaments.review_notified_at`, nullable, in migration 0059. Proved in WS08 step 6 by')
     expect(mapItem('D22')).toContain('and the LCA admins are told after the fact, once per event, by email. Proved in WS08 step 6 by')
-    // Checkpoint K's review ends D21's sentence of WS08 step 5 with one clause, in front of its planned step.
+    // Checkpoint the review ends D21's sentence of WS08 step 5 with one clause, in front of its planned step.
     expect(mapItem('D21').endsWith(`with it unset the president is refused, as today${D21_CLAUSE} Planned: WS08 step 5.`)).toBe(true)
   })
 })
@@ -572,7 +572,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the four lists', () => {
   it('says in each decision what it decides', () => {
     const [d22, mark, days, naming] = tagged(decisions)
     for (const piece of [
-      'At checkpoint K\'s merge-safety review, `canAssignDirectors` is narrowed', 'read from `created_by` and `club_id` through `canCreate`, as `canDeleteDraft` reads the creator\'s grant',
+      'At checkpoint the merge-safety review, `canAssignDirectors` is narrowed', 'read from `created_by` and `club_id` through `canCreate`, as `canDeleteDraft` reads the creator\'s grant',
       'an event the seat holder made earlier as a club\'s rep or as an LCA admin is not one the president drafted',
       'One case is left: an LCA-run event the holder made as an LCA admin before the term', 'With the constant unset nothing changes.',
     ]) expect(naming, piece).toContain(piece)
@@ -648,7 +648,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person, never as he or his', () => {
+  it('writes each checkpoint in full, with no lone letter for a person', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
     for (const text of prose) expect(text).not.toMatch(/\b(?:he|his|him)\b/i)
@@ -700,7 +700,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the date', () => {
 
 describe('REDESIGN_STATUS.md, WS08 step 6: the figures agree', () => {
   const files = bullet(block, '- **Files.**')
-  /** The cases checkpoint K's review added to the files named, from their counts in the Files bullet, each as before or with its count before. */
+  /** The cases checkpoint the review added to the files named, from their counts in the Files bullet, each as before or with its count before. */
   const reviewGains = (names: readonly string[]) => names.reduce((sum, name) => {
     const found = new RegExp(`\`${escape(name)}\` \\((\\d+), (?:(\\d+) before|as before): `).exec(files)
     expect(found, name).not.toBeNull()
@@ -715,7 +715,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the figures agree', () => {
     const fresh = NEW_UNIT.map((name) => Number(new RegExp(`\`${escape(name)}\` \\((\\d+): `).exec(files)?.[1]))
     for (const n of fresh) expect(Number.isNaN(n)).toBe(false)
     expect(NEW_UNIT).toHaveLength(4)
-    // The Checks line gives the step's own gate, or, once refilled after checkpoint K's review, the gate after it, with the review's cases.
+    // The Checks line gives the step's own gate, or, once refilled after checkpoint the review, the gate after it, with the review's cases.
     const counted = num(before) + fresh.reduce((a, n) => a + n, 0)
     expect([counted, counted + reviewGains(REVIEWED_UNIT)]).toContain(num(after))
     expect(Number(afterFiles) - Number(beforeFiles)).toBe(NEW_UNIT.length)
@@ -729,7 +729,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the figures agree', () => {
     const fresh = NEW_INTEGRATION.map((name) => Number(new RegExp(`\`${escape(name)}\` \\((\\d+): `).exec(files)?.[1]))
     for (const n of fresh) expect(Number.isNaN(n)).toBe(false)
     expect(NEW_INTEGRATION).toHaveLength(2)
-    // As for the unit tests: the step's own gate, or the gate after checkpoint K's review, with the review's cases.
+    // As for the unit tests: the step's own gate, or the gate after checkpoint the review, with the review's cases.
     const counted = num(before) + fresh.reduce((a, n) => a + n, 0)
     expect([counted, counted + reviewGains([...REVIEWED_INTEGRATION, ...MOVED])]).toContain(num(after))
     expect(Number(afterFiles) - Number(beforeFiles)).toBe(NEW_INTEGRATION.length)

@@ -1,14 +1,14 @@
 // src/pages/AdminNewsletterPage.tsx
 //
 // The LCA newsletter's own page, /admin/newsletter (WS16 part two, page
-// step 4): the page K approved, board Newsletter-Page-4 (K's decision 51),
+// step 4): the page approved, board Newsletter-Page-4 (decision 51),
 // on a computer. The route is registered only with the switch mailPage on
 // (src/App.tsx), so with it off nobody reaches this page.
 //
 // Who is let in: whoever the server lets send the newsletter
 // (requireListMailer): the LCA admins, the President seat's holder whatever
 // their role (decision 79), and whoever holds the Media manager seat, an
-// officer or LCA Observer among them (K's decision 52). The route lets in
+// officer or LCA Observer among them (decision 52). The route lets in
 // Admin's roles, the President seat's holder, and the media manager on the
 // server's answer, which it hands down; an LCA Observer without either seat
 // reads why here, and an officer without the seat is sent to Admin. Nobody here sees a "View only" badge. A media
@@ -56,7 +56,7 @@
 // place, which the page draws by the browser's own media query
 // (useTabletScreen), as the site's header does.
 //
-// Sending later (ws16-sending-next.md, Part 1; K's decisions 51, 56, 88 and
+// Sending later (ws16-sending-next.md, Part 1; decisions 51, 56, 88 and
 // 91), with mailLater on and the server's own switch giving the letter's time
 // in its read: the Send's question has "Schedule it" beside its last button
 // (SendQuestion.tsx), filled with the next date in the same place in the

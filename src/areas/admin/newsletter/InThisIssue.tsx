@@ -8,7 +8,7 @@
 // the second, so the reading order is the order of the parts. Each moves
 // the caret to the start of its part. The board's line beside it, "Made
 // from your headings. Updates by itself.", only explains, so it is not on
-// the page (K's decision 40). On a computer each part is 32 pixels tall; on
+// the page (decision 40). On a computer each part is 32 pixels tall; on
 // a tablet and a phone, under 1024 pixels, where a finger presses it, 44
 // pixels in both directions, and on a phone the two columns sit at the
 // strip's two edges, as board P20 draws them.

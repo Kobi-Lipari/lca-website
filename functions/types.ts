@@ -28,7 +28,7 @@ export interface Env {
   /**
    * The key the links in optional email are signed with (functions/utils/mail/links.ts), and, only while it is being
    * changed, the key before it, so links signed under the old key keep opening. Secrets of the production environment
-   * alone, set by K; never on the Preview environment, where no link is signed and every link answers that it isn't
+   * alone, set by hand; never on the Preview environment, where no link is signed and every link answers that it isn't
    * working.
    */
   MAIL_LINK_SECRET?: string
@@ -36,28 +36,28 @@ export interface Env {
   /**
    * The secret the expiring tokens in links are signed and sealed with (functions/utils/tokens.ts), and, only while it
    * is being changed, the one before it, so tokens made under the old secret keep reading; nothing is made under it.
-   * Set by K, one value for production and a different one for the Preview environment, each made from 32 random bytes
+   * Set by hand, one value for production and a different one for the Preview environment, each made from 32 random bytes
    * or more. Without it no token is made and every token read answers that the key is missing.
    */
   SIGNING_SECRET?: string
   SIGNING_SECRET_PREVIOUS?: string
   /**
-   * Amazon SES's sending key, its id and its secret (functions/utils/mail/ses.ts), for K's own AWS account. Secrets of
-   * the production environment and of the daily-emails worker alone, set by K; never on the Preview environment, where
+   * Amazon SES's sending key, its id and its secret (functions/utils/mail/ses.ts), for the AWS account. Secrets of
+   * the production environment and of the daily-emails worker alone, set by hand; never on the Preview environment, where
    * a message handed to Amazon SES makes no request and is answered as a missing key.
    */
   SES_ACCESS_KEY_ID?: string
   SES_SECRET_ACCESS_KEY?: string
   /**
-   * The name of the Amazon SNS topic K made for Amazon SES's bounces and spam reports, the one topic whose messages the
+   * The name of the Amazon SNS topic made for Amazon SES's bounces and spam reports, the one topic whose messages the
    * receiver (functions/api/mail/ses-events.ts) takes. A secret of the production environment of the Pages project
-   * alone, set by K, since the name holds K's AWS account number, which stays out of the repository; never on the
+   * alone, set by hand, since the name holds the AWS account number, which stays out of the repository; never on the
    * Preview environment or the daily-emails worker. Without it the receiver answers 404 to everything.
    */
   SES_SNS_TOPIC_ARN?: string
   /**
    * The secret of the spam check's provider (functions/utils/spamCheck.ts), which checks on the server the token a
-   * public form's widget hands it. Set by K, with the site key beside it (VITE_TURNSTILE_SITE_KEY, read by the page),
+   * public form's widget hands it. Set by hand, with the site key beside it (VITE_TURNSTILE_SITE_KEY, read by the page),
    * before the first public form goes on. Without it every form that checks refuses in words.
    */
   TURNSTILE_SECRET_KEY?: string

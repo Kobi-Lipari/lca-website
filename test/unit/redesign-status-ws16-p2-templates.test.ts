@@ -10,7 +10,7 @@
 // code cannot differ: the two limits, the endpoint's file and its four
 // methods, the route in the registry, no migration after the one the block
 // names, no new feature name, card 1's three sentences, and the words on the
-// page the block quotes, each in the file that draws or gives it. Also K's
+// page the block quotes, each in the file that draws or gives it. Also the
 // words, quoted exactly, and the plain-language rules over the block. It pins
 // no count and no figure.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -38,7 +38,7 @@ const UNFILLED = new RegExp(
   `${String.fromCharCode(0x27ea)}|${String.fromCharCode(0xab)}|${'@' + '@'}|${'_' + '_'}|${'X' + 'X_'}|${'\\[' + '\\['}|\\{[A-Z_0-9]+\\}|${'FI' + 'G_'}|${'<' + '<'}[A-Z_]+${'>' + '>'}|${'to be ' + 'measured'}|${'T' + 'BD'}|${'\\(to ' + 'write\\)'}`,
 )
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/
@@ -67,10 +67,10 @@ const blockLines = block.split('\n')
 /** The bold names of the block's bullets, in their order. */
 const NAMES = [
   'What a person can do.', 'Where a template is kept.', 'The endpoint.', 'Names.', 'Two people at once.', "The tutorial's first card.",
-  'Every word added, for K.', 'Accessibility.', 'The reviews.', 'What was not tested.', 'Files.', 'Tests.', 'Follow-ups.', 'Checks.',
+  'Every word added.', 'Accessibility.', 'The reviews.', 'What was not tested.', 'Files.', 'Tests.', 'Follow-ups.', 'Checks.',
 ]
 
-/** K's words as K typed them, typos and all: on the walkthrough, Thursday, November 19, 2026, and on templates, decision 78. */
+/** the words as typed, typos and all: on the walkthrough, Thursday, November 19, 2026, and on templates, decision 78. */
 const K_WORDS = [
   'I do not like how the text is telling you where to find it when the bubble literally poitns at it. also, some of its text sounds like its talking in their person. change all this text in the tutorial things to be straight forward and helpful for practical first time use. there should be no "we" reffered to.',
   'I think the first bubble text is the only one i have issue with. others seem fine on this gripe.',
@@ -193,7 +193,7 @@ describe("REDESIGN_STATUS.md, WS16 part two: saved templates and the tutorial's 
     expect(files).toContain('test/unit/redesign-status-ws16-p2-templates.test.ts')
   })
 
-  it("quotes K's words exactly, typos and all", () => {
+  it("quotes the words exactly, typos and all", () => {
     for (const words of K_WORDS) expect(block, words.slice(0, 40)).toContain(`"${words}"`)
   })
 })

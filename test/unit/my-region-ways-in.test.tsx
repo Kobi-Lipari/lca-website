@@ -3,7 +3,7 @@
 // The way into My region (WS09 step 11): the Dashboard's "Clubs in your
 // region" block gains "Open My region" with clubKeepers on, and with it off,
 // which is how the step ships, the block is drawn for a seat holder exactly
-// as on the base, but for the sentence K's decision 10 removed, and not at
+// as on the base, but for the sentence decision 10 removed, and not at
 // all for a member without a seat, and the Dashboard never calls My
 // region's answer. The real Dashboard runs with fetch stubbed; every name
 // and club here is made up.
@@ -39,7 +39,7 @@ const MANAGED = [
   { id: 'example-chess-club', name: 'Example Chess Club', region: 'Bayou Region' },
   { id: 'example-knights-club', name: 'Example Knights Club', region: null },
 ]
-/** The block as the base draws it for this seat holder, less the sentence K's decision 10 removed: its heading and a link to each club's admin page. */
+/** The block as the base draws it for this seat holder, less the sentence decision 10 removed: its heading and a link to each club's admin page. */
 const BASE_TEXT = ' Clubs in your regionExample Chess ClubBayou RegionManage →Example Knights ClubManage →'
 const BASE_LINKS = [['Example Chess ClubBayou RegionManage →', '/admin/clubs/example-chess-club'], ['Example Knights ClubManage →', '/admin/clubs/example-knights-club']]
 

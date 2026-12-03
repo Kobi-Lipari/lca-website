@@ -2,7 +2,7 @@
 //
 // The new club page's When and where (WS09 step 21): how the club meets,
 // quoted in the club's own words, with the told line under it as the server
-// words it (the month the listing was last checked, by K's decision 12), and
+// words it (the month the listing was last checked, by decision 12), and
 // none when the server gives none; then a map of the club's places, up to
 // two, and a row for each place with the club's note for first-timers and
 // Directions, which opens the place's point in the visitor's own maps app.

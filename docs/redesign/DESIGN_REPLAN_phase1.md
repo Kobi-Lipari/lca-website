@@ -1,7 +1,7 @@
 # Phase 1 design replan: the Tournaments list (canvas page 4) and the Tournament page (canvas page 5)
 
-**For:** K (owner) and the engineer building WS04
-**Status:** part 1 (the Tournaments list) decided by K on October 8, 2026, in two rounds; part 2 (the Tournament page) decided the same day in two rounds, with the family accounts model accepted and Registration (page 6) decided on the same basis (sections 11 and 12). The build starts with WS01.
+**For:** the engineer building WS04
+**Status:** part 1 (the Tournaments list) decided on October 8, 2026, in two rounds; part 2 (the Tournament page) decided the same day in two rounds, with the family accounts model accepted and Registration (page 6) decided on the same basis (sections 11 and 12). The build starts with WS01.
 **Date:** October 8, 2026
 **Companion:** `REDESIGN_SPEC.md` v1.2. Section 5 of this document holds the WS04 text that replaces parts of the brief. Sections 2 and 8 hold the text that replaces parts of the brief; it is applied as version 1.3 together with the Registration (page 6) decisions, so the Phase 1 brief changes land once. Until then this document wins over WS04, WS05, WS06, WS08, WS12 and WS13 where they disagree.
 
@@ -11,7 +11,7 @@ The decided boards are on canvas page 4 ("4 · Tournaments list") and copied int
 
 # Part 1: the Tournaments list (canvas page 4)
 
-## 1. What K decided
+## 1. What was decided
 
 ### Round 1: the list and its views
 
@@ -25,7 +25,7 @@ The decided boards are on canvas page 4 ("4 · Tournaments list") and copied int
 - **Reminders by bell.** Hovering or focusing an LCA row shows a bell; it opens a "Remind me" popover with one week before and one day before ticked by default, plus "before the early price ends" and "when registration opens" where they apply. Signed out, the bell asks for a log in. Partner rows get only the two date reminders. Saved reminders show a filled bell and "Reminders on · 2".
 - **Calendar, Map and Table were each drawn three ways** and picked in round 2, below.
 
-### Round 2: K's seven notes on the decided list, and the picks
+### Round 2: the seven notes on the decided list, and the picks
 
 > "Remove copy link. One uniform filter and sort line: count at the left, sort at the far right, Clear all to the right of the filters and left of sort. The text under the filters becomes a note or info. Minors abbreviated in See who's registered, full for admin and TD. The preview's bottom buttons are good. Calendar option 2, Map option 2, Table option 3 on desktop. Phones: remove the LCA event and Partner event text and the bell on rows, bell only in the preview; List B with a good preview; Map A with a preview and an obvious way back, copy link removed; filters into a Filters button tucked beside something, opening the filter sheet; the view picker becomes a Display dropdown, best judgement; Table A with the desktop notes."
 
@@ -43,7 +43,7 @@ The decided boards are on canvas page 4 ("4 · Tournaments list") and copied int
 - **List B** (rows with a sticky month band and the live count) with a full preview sheet.
 - **Map A** (map on top, list sheet below that drags up) with the pin preview rising over the lower half and "‹ Back to map" as the first thing under the thumb. No copy link.
 - **Table A** (Date and Event frozen, swipe for the rest) without the bell column and tag text; partner rows say "Organizer's site ↗".
-- **Calendar A** (month grid over the selected day's agenda) is drawn as the default because it matches the desktop pick; K can swap it for B or C with one word.
+- **Calendar A** (month grid over the selected day's agenda) is drawn as the default because it matches the desktop pick; it can be swapped for B or C with one word.
 - **One toolbar on every view, two rows:** Upcoming · Results on the first row; a **Display** dropdown (List · Calendar · Map · Table, a tick on the current one) at the left of the second row, the live count beside it, and a **Filters** button with the applied count ("Filters · 2") at the right, which opens the filter sheet (When, Type, Region with counts, Clear all, "Show 16 events"). No chip row on phones. Search stays in the app bar.
 - **Rows carry no LCA or Partner tag text and no bell.** The navy date block and the status words mark LCA events; partner rows read "Registers on the organizer's site ↗". The bell lives only in the preview's Remind me, which opens the reminders sheet with one week and one day before ticked.
 - **One preview sheet** for all four views: "‹ Back to list" (or map, table, calendar) as a 44px pill at the top left, Close at the top right, the same facts, sections and fees as desktop, See who's registered with minors abbreviated, and the full button row pinned at the bottom.
@@ -111,7 +111,7 @@ Criteria 3 to 8 stand.
 
 ---
 
-## 3. Questions for K
+## 3. Open questions
 
 Each has a default in bold; silence keeps the default.
 
@@ -135,17 +135,17 @@ Each has a default in bold; silence keeps the default.
 | `Tourn-Table-Final` | 1440 × 3550 | Compact table, side panel, other states, the drawer below 1280px | `Tourn-E`, options 1 to 3 |
 | `Tourn-Phones-Final` | 2800 × 4100 | Thirteen phone frames (List 6, Map 3, Table 2, Calendar 2) and the pieces every view shares | `Tourn-Phones`, the phone options board |
 
-Every board carries a title strip ("Built from", "Replaces", "K's feedback applied"), a numbered legend and a "K's feedback, and where it landed" checklist with items 4.1 to 4.7 as tick boxes. Sample data (entry and section counts, which events register on LCA, type counts, entrant names) is badged; event names, dates, cities and organizers are real, from the Gulf South feed.
+Every board carries a title strip ("Built from", "Replaces", "the feedback applied"), a numbered legend and a "the feedback, and where it landed" checklist with items 4.1 to 4.7 as tick boxes. Sample data (entry and section counts, which events register on LCA, type counts, entrant names) is badged; event names, dates, cities and organizers are real, from the Gulf South feed.
 
 ---
 
 # Part 2: the Tournament page (canvas page 5)
 
-**Status:** decided by K on October 8, 2026, with one unified page drawn for sign-off. The family accounts model in section 7 is a recommendation for K.
+**Status:** decided on October 8, 2026, with one unified page drawn for sign-off. The family accounts model in section 7 is a recommendation.
 
 The decided boards are on canvas page 5 ("5 · Tournament page") and copied into `docs/redesign/decided-boards`: `Event-Final-1`, `Event-Final-2`, `Event-Final-States`, `Event-Final-Family`, `Event-Final-Setup`, `Event-Partner-Final`, `Event-Festival-Final` and `Event-Phones-Final`. They replace `Event-A` to `Event-E` and `Event-Phones`.
 
-## 5. What K decided
+## 5. What was decided
 
 > "Tournament entry can be limited entry overall (default) or by section … there should also be an option in the tournament creation for the TD to apply section limits, then the overall cap would be the sum of the section limits, or still the overall one if they fill that in too, and then if they select a certain section to view it should show the entry amount and section entry cap … if the TD doesn't put in a early or late registration entry fee options, dont show them in the registration card, just the regular … only show the register my family button if they have a LCA family membership or are not logged in … let them confirm their family member list … a picker in their family list to let them pick which of their family members will be attending, which section they will be in and apply the added entry fees as normal (only the LCA membership is bundled …) … pay the combined total on behalf of their family … I like E and how it handled the limited information … this uses a man made excel sheet, be sure to prepare for human error … I really really like D … keep this available or make it creatable by admins for when we have big events … show it at the top thing of the main page … a button to go live with the page, and also enable or disable the featuring … I really really like B and how it handles the display of schedule options … available to enable, disable, and manage in the tournament creation page. Same thing for the side events block … I like B overall, but be sure it can operate as more than just a championship hub … I like the sub nav bar in B … the display we use should be determined by the options of the tournament setup … if it doesn't [have multiple schedules] I prefer A's layout … keep past champions in a navbar and not shown at the bottom … I like B's layout for the top better. But I like A's layout for the registration sidebar better … I like the share and ask the td buttons there. I like the hotel and travel side bar thing and maybe it should also be on the bottom … (if the td enables this …) … I love the link preview thing on the sidebar … only put that round alerts side bar when a person is registered … don't show that notifs on this phone option since you said we can't do sms … I prefer the who's coming block of A, but do not associate players with clubs … I really like that good to know section at the bottom. Maybe we get a unified vision for this with only one unified option … The phone stuff here looks fine, should pay attention to the changes that we are applying to the desktop version."
 
@@ -181,9 +181,9 @@ The decided boards are on canvas page 5 ("5 · Tournament page") and copied into
 
 ## 7. Family accounts: one player, one profile
 
-K asked whether LCA should force an email per family member at membership payment, or create each child as a profile linked to the family that a parent can act for and the child can claim later. Three approaches were worked through from different angles (the parent who pays, the child who grows up, the volunteers and TDs), weighed against each other, and merged into the model below. The data facts it builds on: children are already `members` rows with `guardian_id`, no login and the parent's email; the Family tier is held by the guardian and copied onto the first three children.
+The question was whether LCA should force an email per family member at membership payment, or create each child as a profile linked to the family that a parent can act for and the child can claim later. Three approaches were worked through from different angles (the parent who pays, the child who grows up, the volunteers and TDs), weighed against each other, and merged into the model below. The data facts it builds on: children are already `members` rows with `guardian_id`, no login and the parent's email; the Family tier is held by the guardian and copied onto the first three children.
 
-### 7.1 The recommendation, in K's terms
+### 7.1 The recommendation, in the terms
 
 Your instinct is right: make each child a profile linked to their family, not an account that needs an email. We recommend one player profile per person, for life. A child's profile is made from a first and last name (plus a US Chess ID if they have one) and linked to you as guardian. You register, pay and get every email for them from your own login. Being linked to you is also what tells your Maya Robichaux apart from any other.
 
@@ -215,7 +215,7 @@ Display and data minimum. On the pre-event entrants list, a player shows as firs
 
 **Buy a Family membership.** /membership > "Which one fits you?" > "Me and my children". The household optimizer (WS12) shows the math ("Family only saves with three children"). Choose Family $25 > screen "Who's covered?": the parent's own line (fixed), each saved child with a checkbox "Covered by this plan" (the first 3 ticked, a 4th tick disabled with "Family covers you and 3 children"), and an inline "Add a child" (same fields as above). An unticked child shows "Not covered · Add Scholastic for $5" as a line in the same payment. No child email is asked for. Note: "Children don't need an email. Everything comes to you. Each child can get their own login at 13 or older from My LCA." Pay on Stripe. Webhook: activates the guardian, writes family_covered on the ticked links, runs syncFamilyCoverage. Success page: "Covered through Sun, Oct 10, 2027: Danielle, Maya, Leo. One open spot." Each name appears as it will print on entry lists, with a "Fix a spelling" link, plus buttons "Register my family for an event" and "Go to My LCA". Ticks can change only at renewal, but an open spot can be filled at any time. The renewal reminder lists the covered children and flags anyone who now manages their own profile.
 
-**Register my family from an event page.** Button visibility follows K's rule exactly. "Register my family" shows to signed-out visitors and to signed-in people with an active Family membership, either their own or one held by another guardian that covers a child they guard. Everyone else sees "Register", whose step 1 still lists their saved children, so no parent is stranded. Signed out: the button opens a sheet, "How family registration works", with a sample Robichaux picker. Buttons: "Get a Family membership" and "Start: create your login". That second path creates the parent's login (name and email) and the first child in one form, then continues to the picker with no separate sign-up page. Signed in: /tournaments/:id/register (WS06 household checkout) opens on the "Who's playing?" picker, where you choose who is playing and their sections, and confirm names. Then: Byes > US Chess check > LCA membership (only if someone isn't covered) > Check your answers (one line per player at the price paid after the member discount, one total, no card processing line, per D2) > "Pay $X". One registration_orders row with payer_member_id set to the signed-in guardian, and one registrations row per player (player_kind 'dependent' for children), with eligibility_json saved per entry. Confirmation: one card per player with its own Withdraw link, and one grouped email per recipient. More than 9 players: "One order holds up to 9 players. Pay for these 9, then start a second order for the rest."
+**Register my family from an event page.** Button visibility follows the rule exactly. "Register my family" shows to signed-out visitors and to signed-in people with an active Family membership, either their own or one held by another guardian that covers a child they guard. Everyone else sees "Register", whose step 1 still lists their saved children, so no parent is stranded. Signed out: the button opens a sheet, "How family registration works", with a sample Robichaux picker. Buttons: "Get a Family membership" and "Start: create your login". That second path creates the parent's login (name and email) and the first child in one form, then continues to the picker with no separate sign-up page. Signed in: /tournaments/:id/register (WS06 household checkout) opens on the "Who's playing?" picker, where you choose who is playing and their sections, and confirm names. Then: Byes > US Chess check > LCA membership (only if someone isn't covered) > Check your answers (one line per player at the price paid after the member discount, one total, no card processing line, per D2) > "Pay $X". One registration_orders row with payer_member_id set to the signed-in guardian, and one registrations row per player (player_kind 'dependent' for children), with eligibility_json saved per entry. Confirmation: one card per player with its own Withdraw link, and one grouped email per recipient. More than 9 players: "One order holds up to 9 players. Pay for these 9, then start a second order for the rest."
 
 **How a parent sees a child's pairings, results and reminders.** There is no account switching. My LCA > Family: one card per child (next event, section, paid status, US Chess ID status and expiry, Family plan coverage, last result) and filter chips "Everyone · Maya · Leo". Each card has "Open Maya's page", which goes to /me/players/:memberId. That is the same component Maya sees on her own login (entries, byes, pairings, results history, reminders, card QR), with a strip reading "Maya Robichaux · you manage this profile". On event days the Family day view shows each child's round, board, color, opponent and result side by side, using GET /api/me/event-mode players[] read from member_guardians. On the event page, the WS07 "My players" strip reads "Maya: Board 4, White · Leo: Board 12, Black", and myRegistration widens to cover everyone the viewer acts for. Reminder and round-alert choices are set per child on Maya's page and owned by the parent.
 
@@ -369,7 +369,7 @@ Disabled until each ticked player has a section and any eligibility box their se
 - **Event-day view and alerts:** one grouped email per guardian per round, with each line starting with the child's name. The "Text me" control stays hidden until SMS exists.
 - **Claimed teen's dashboard:** her own My LCA with her entries, pairings, results, reminders, card and "I'm 18 or older: manage my profile myself" (takes effect after 7 days, and guardians are told at once).
 
-### 7.7 Questions for K on the family model
+### 7.7 Open questions on the family model
 Each has a default in bold; silence keeps the default.
 
 1. Should "Register my family" also show for a signed-in parent with saved children but no Family plan (for example two $5 Scholastic memberships, which the optimizer recommends when only the children play)? **Default: no. Keep your rule exactly. Their normal Register button already lists their children in the same picker.**
@@ -420,7 +420,7 @@ Each has a default in bold; silence keeps the default.
 ### 8.7 WS10 · Champions
 - `tournaments.championship_title` is a slug matching `state_champions.title`; the honor roll accepts `?title=` and the event page's "Past champions ↗" links there.
 
-## 9. Questions for K
+## 9. Open questions
 Each has a default in bold; silence keeps the default.
 1. **Who's coming filters.** The event page keeps A's one table sorted by rating with section chips as filters, while the page 4 preview groups by section. **Keep both as drawn**, or group the event page by section too.
 2. **Section picker with many sections.** Above four sections the card's segmented picker becomes a select. **Keep.**
@@ -465,7 +465,7 @@ Each has a default in bold; silence keeps the default.
 
 ## 12. Registration (canvas page 6), decided
 
-K: "I really like what you did with this, also great thinking on the receipts, make sure that is in there in any payment thing because we have gotten gripes about that in the past. We setup something for this previously … marry the systems as you see fit or make this one overwrite it completely (don't want duplicate receipt emails)."
+Noted: "I really like what you did with this, also great thinking on the receipts, make sure that is in there in any payment thing because we have gotten gripes about that in the past. We setup something for this previously … marry the systems as you see fit or make this one overwrite it completely (don't want duplicate receipt emails)."
 
 **Decisions**
 - **The household checkout is Reg-C with the family model of section 7:** step 1 "Who's playing?" is the picker (section 7.5 as amended in section 11), then Byes and US Chess IDs, then LCA membership (required when the event requires it and anyone lacks one; the optimizer picks the cheapest valid combination), then Check your answers (one line per player at the price paid, one total, no card-fee line, D2), then Stripe Checkout in the same tab, then one confirmation card per player with its own Withdraw link. The guest path (Reg-D) and the waitlist, holds and refunds stand as the brief has them. The Reg-A in-card flow on desktop and the Reg-B one-question sheet on phones are the same engine's other two presentations.

@@ -1,6 +1,6 @@
 // src/areas/admin/newsletter/SidePreview.tsx
 //
-// The side column on a computer (board Newsletter-Page-4, P9; K's decision
+// The side column on a computer (board Newsletter-Page-4, P9; decision
 // 29): "What members will get", always there beside the letter, with Phone
 // and Computer to set its width and Hide to put it away.
 //
@@ -47,7 +47,7 @@
 // and out of a screen reader's reach, still following the letter, so "Show
 // the email" never shows an empty frame while an email loads.
 //
-// The sheet (boards P19 and P20; K's decision 29): on a tablet and a phone,
+// The sheet (boards P19 and P20; decision 29): on a tablet and a phone,
 // under 1024 pixels, where the column is not drawn, "See the email" opens
 // "What members will get" as a sheet over the page, the head's on a tablet
 // and the bar's at the foot on a phone, and "Show the email" does the same

@@ -169,12 +169,12 @@ export const A11Y_EMPTY_SECRETS = [
   'SES_ACCESS_KEY_ID',
   'SES_SECRET_ACCESS_KEY',
   'SES_SNS_TOPIC_ARN',
-  // The spam check's two keys, each bound empty for the local server, as on the Preview environment until K sets them, so
+  // The spam check's two keys, each bound empty for the local server, as on the Preview environment until set, so
   // a form that checks refuses in words. This list reaches the server alone; the page's own key is emptied for the
   // browser builds by buildVariant below.
   'TURNSTILE_SECRET_KEY',
   'VITE_TURNSTILE_SITE_KEY',
-  // The secret of the expiring tokens in links: with none, as on the Preview environment until K sets it, no token is made.
+  // The secret of the expiring tokens in links: with none, as on the Preview environment until it is set, no token is made.
   'SIGNING_SECRET',
   'SIGNING_SECRET_PREVIOUS',
 ] as const

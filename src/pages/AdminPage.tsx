@@ -130,7 +130,7 @@ export function AdminPage() {
   // for the President seat's holder; this page asks nothing itself.
   const mediaManager = useMediaManagerAnswer()
   const asMediaManager = FEATURES.mailLists && !president && !canAccessAdmin(role) && mediaManager.mediaManager
-  // A view-only person (an LCA officer or LCA Observer) who holds the Media manager seat (K's decision 52, checkpoint
+  // A view-only person (an LCA officer or LCA Observer) who holds the Media manager seat (decision 52, checkpoint
   // M's review, decision 79), with mailLists on, keeps every read-only section and gains Group email in the media
   // manager's form; while the answer is on the way their Admin is the one their role gives, without Group email.
   const viewOnlyMediaManager = FEATURES.mailLists && !president && isViewOnlyAdmin(role) && mediaManager.mediaManager

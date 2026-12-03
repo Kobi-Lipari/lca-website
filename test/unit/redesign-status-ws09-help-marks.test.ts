@@ -1,13 +1,13 @@
 // test/unit/redesign-status-ws09-help-marks.test.ts
 //
-// REDESIGN_STATUS.md records K's decision 16 in the block "WS09 aside: Help
+// REDESIGN_STATUS.md records decision 16 in the block "WS09 aside: Help
 // as small question marks": My region's Help and the one club editor's Help
 // as small question marks beside each part, and the editor's box as tall as
 // the preview strip from lg up, within the window. This file holds the
 // block to the tree: what goes, the table of marks against the files that
 // draw them, how a mark behaves, the words and the one division, the box's
 // classes and its bound, the look and its sheets, what ships
-// with no switch and K's rule it replaces, the pins moved, the one entry
+// with no switch and the rule it replaces, the pins moved, the one entry
 // under the deviations, the Status line's tail and the checks. Like the
 // other record tests of WS09, it reads only the WS09 section, from its
 // heading to the WS10 heading. No case reads or pins a switch's shipped
@@ -28,7 +28,7 @@ const BANNED = new RegExp(`\\b(${['sli' + 'ce', 'buil' + 'der', 'sco' + 'ut', 'p
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -88,10 +88,10 @@ describe('REDESIGN_STATUS.md, WS09 aside: Help as small question marks', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
-  it('quotes K\'s decision 16 and K\'s three notes, and names the branch and its base', () => {
+  it('quotes decision 16 and the three notes, and names the branch and its base', () => {
     const asked = bullet(block, '- **Asked by.**')
     for (const piece of [
-      'K\'s decision 16, of Thursday, November 19, 2026',
+      'decision 16, of Thursday, November 19, 2026',
       '"on the manage clubs page, the stuff in the help section at the top would be better put as little question marks after each section',
       '"also, the edit box on the left of the page ends a big sooner than the strip on the right',
       '"yep its in the club edit thing too (admin/clubs/), where the help bubble is at the top right',
@@ -189,10 +189,10 @@ describe('REDESIGN_STATUS.md, WS09 aside: Help as small question marks', () => {
       'The bound and the wheel\'s passing on were added after the second review', '947 pixels tall in an 800 pixel window', 'never in view together',
     ]) expect(box, piece).toContain(piece)
     expect(read('src/lib/brand.ts')).toMatch(/ADMIN_SCROLL = '[^']*overscroll-contain/)
-    // The bound is built, not left open: the follow-ups say when and why it was added, and leave nothing on the box for K to choose.
+    // The bound is built, not left open: the follow-ups say when and why it was added, and leave nothing on the box for to choose.
     const follow = bullet(block, '- **Follow-ups.**')
-    for (const piece of ['`11-club-editor-box-1280-by-800.png`', '`15-club-editor-box-1920-by-1080.png`', '`lg:max-h-[calc(100vh-2rem)]`', '`lg:overscroll-auto`', 'added after the second review', 'nothing on the box is left for K to choose']) expect(follow, piece).toContain(piece)
-    expect(follow).not.toMatch(/K's call|If K would rather/)
+    for (const piece of ['`11-club-editor-box-1280-by-800.png`', '`15-club-editor-box-1920-by-1080.png`', '`lg:max-h-[calc(100vh-2rem)]`', '`lg:overscroll-auto`', 'added after the second review', 'nothing on the box is left for to choose']) expect(follow, piece).toContain(piece)
+    expect(follow).not.toMatch(/the call|If a different choice is wanted/)
     expect(block).not.toMatch(/has no upper bound|with no upper bound and a floor/)
     // A press on a bubble's words keeps it open where the box takes the focus, as the mark's file does it.
     expect(bullet(block, '- **How a mark behaves.**')).toContain('A press on the bubble\'s own words keeps it open')
@@ -213,9 +213,9 @@ describe('REDESIGN_STATUS.md, WS09 aside: Help as small question marks', () => {
     expect(bullet(block, '- **The look.**')).toContain('a second look at 320, 340, 360 and 390 pixels finds every label\'s distance to its box the same')
   })
 
-  it('says what ships with no switch, and that K\'s words replace K\'s rule for these two pages', () => {
+  it('says what ships with no switch, and that the words replace the rule for these two pages', () => {
     const ships = bullet(block, '- **What ships with no switch.**')
-    for (const piece of ['All of it, on K\'s word', 'behind no switch', '`clubKeepers`', 'waits for K\'s own word', 'K\'s standing rule 14', 'replaced for these two pages by K\'s own words in decision 16']) {
+    for (const piece of ['All of it, on the word', 'behind no switch', '`clubKeepers`', 'waits for the word', 'the standing rule 14', 'replaced for these two pages by the words in decision 16']) {
       expect(ships, piece).toContain(piece)
     }
     // No line this step wrote reads a switch the two Help files did not read before.
@@ -265,7 +265,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: Help as small question marks', () => {
 
   it('gives the Status line\'s tail one more clause, and keeps it ending as before', () => {
     // Since checkpoint X took checkpoint W in, checkpoint X's clauses stand between this clause and the tail: both pieces are held, in order.
-    const help = statusLine.indexOf('; Help as small question marks on My region and in the one club editor, with the editor\'s box as tall as the preview strip where the window has room, is built by K\'s decision 16 on `redesign/help-marks` and waits for K\'s word on its own pull request; ')
+    const help = statusLine.indexOf('; Help as small question marks on My region and in the one club editor, with the editor\'s box as tall as the preview strip where the window has room, is built by decision 16 on `redesign/help-marks` and waits for the word on its own pull request; ')
     expect(help).toBeGreaterThanOrEqual(0)
     expect(statusLine.indexOf('; steps 1 to 14 and 16 to ', help)).toBeGreaterThan(help)
     expect(statusLine).toMatch(/\bbuilt\.$/)

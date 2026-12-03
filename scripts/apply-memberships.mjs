@@ -1649,7 +1649,7 @@ export async function main(
 
   log(`Plan file: ${planPath}`)
   log(`Source: ${plan.source.trim()}`)
-  if (typeof plan.decidedByK === 'string' && plan.decidedByK.trim()) log(`Decided by K: ${plan.decidedByK.trim()}`)
+  if (typeof plan.decidedByK === 'string' && plan.decidedByK.trim()) log(`Decision: ${plan.decidedByK.trim()}`)
   log(`Changes made in the name of: ${lower(plan.actor.email)}`)
   log(`Today in Louisiana: ${formatDate(today)}`)
   if (keptAudit.length) log(`Audit log rows kept from an earlier run: ${keptAudit.length}, in ${auditPath}.`)

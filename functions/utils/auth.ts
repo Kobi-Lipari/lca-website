@@ -316,7 +316,7 @@ function presidentAdmitted(request: Request, authed: AuthedMember): AuthedMember
 /**
  * Whether the member sends as the media manager: they hold the Media manager
  * seat now (holdsMediaManagerSeat, read at each request), whatever their
- * role, each keeping their own role's rights. The seat is what counts (K's
+ * role, each keeping their own role's rights. The seat is what counts (per
  * decision 52, of Thursday, November 12, 2026, which settled decision 49):
  * an LCA officer or an LCA Observer, whom Admin lets in to read only, sends
  * as the media manager while they hold it. An LCA admin sends as themselves,

@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|NAME|SIZE)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -141,7 +141,7 @@ describe('REDESIGN_STATUS.md, WS09 step 14: the block', () => {
   it('gives the Status line this step\'s tail while this step is the latest', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch, and on K\'s decision 7 the reload of a guarded page is mended at its root there and the save notice goes at most once an hour for one club and one saver, behind `clubKeepers`; steps 1 to 14, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch, and on decision 7 the reload of a guarded page is mended at its root there and the save notice goes at most once an hour for one club and one saver, behind `clubKeepers`; steps 1 to 14, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -333,7 +333,7 @@ describe('REDESIGN_STATUS.md, WS09 step 14: the parts against the files', () => 
     // clubKeepers and CLUB_KEEPERS_ON went on together in the block "WS09 switch-on: clubKeepers and CLUB_KEEPERS_ON", so this step holds only that each is declared.
     expect(read('functions/utils/clubs/pages.ts')).toMatch(/^export const CLUB_KEEPERS_ON = (?:false|true)$/m)
     expect(read('src/lib/features.ts')).toMatch(/^ {2}clubKeepers: (?:false|true),$/m)
-    for (const piece of ['K\'s part', '`SIGNING_SECRET`', '32 random bytes or more']) expect(bullet(block, '- **Owed before clubKeepers goes on.**'), piece).toContain(piece)
+    for (const piece of ['the part', '`SIGNING_SECRET`', '32 random bytes or more']) expect(bullet(block, '- **Owed before clubKeepers goes on.**'), piece).toContain(piece)
   })
 
   it('names its pins, and the moved checks hold', () => {

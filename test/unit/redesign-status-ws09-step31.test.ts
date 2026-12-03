@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'OWED' + '_LIST'}|${'CHECKS' + '_LINE'}|${'STEP31' + '_CASES'}|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -173,7 +173,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the block', () => {
     expect(status).toContain('\n## WS09: Clubs as living listings\n')
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      for (const piece of ['WS09 step 31, Ask to be its named rep, lets a signed-in member ask to be named a club\'s rep', 'only with `CLUB_PAGES_ON` set', 'step 30, step 31, K\'s answers']) {
+      for (const piece of ['WS09 step 31, Ask to be its named rep, lets a signed-in member ask to be named a club\'s rep', 'only with `CLUB_PAGES_ON` set', 'step 30, step 31, the answers']) {
         expect(tail, piece).toContain(piece)
       }
     }

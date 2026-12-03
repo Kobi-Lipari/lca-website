@@ -88,7 +88,7 @@ export const EMAIL_WORDS = {
  * The most submits that go through for one person in any 24 hours, an LCA
  * admin's not counted. Each submit emails every LCA admin, and everything the
  * site sends shares a limit of 100 emails a day, so one person's drafts must
- * not use the day's sending up. K may change the number.
+ * not use the day's sending up. The number may be changed.
  */
 export const SUBMITS_A_DAY = 5
 

@@ -20,7 +20,7 @@
 //
 // How the visitor's answer comes back, how long the link works, that neither
 // address is shown and how to sign one's own name sit behind Help, one
-// button and one panel, as step 27 built it, brought back on K's answer to
+// button and one panel, as step 27 built it, brought back on the answer to
 // checkpoint X's choice 5 with the words of WS09 checkpoint X's review. Help
 // opens by itself once, the first time the message is drawn in this browser;
 // only that it has opened is kept, never anything typed.

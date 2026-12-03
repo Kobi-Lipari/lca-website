@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// The edges of the public event page on a phone (K's decision 13, choice 2 a).
+// The edges of the public event page on a phone (decision 13, choice 2 a).
 // A browser's layout is not drawn here, so the cause and the mend are held by
 // what Tailwind writes for the page's classes and by the boxes between the
 // grid and the sections table: nothing there may force a width, and the one

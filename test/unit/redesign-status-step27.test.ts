@@ -111,7 +111,7 @@ describe('REDESIGN_STATUS.md, step 27: the step block', () => {
     }
     const calls = bullet('- **Judgement calls.**', HEADING)
     expect(calls.split('\n').filter((l) => /^\s+- /.test(l)).length).toBeGreaterThanOrEqual(10)
-    expect(calls).toContain('K reviews these calls, with those of steps 23 to 26, before `newLook` is turned on')
+    expect(calls).toContain('These calls are reviewed, with those of steps 23 to 26, before `newLook` is turned on')
     for (const piece of ['Two columns are pinned', '`--row-tint`', 'tone shade words', 'no mark', '`aria-label`', 'sans face', '12px', 'on paper', 'named region', '`bounded`', 'live scope']) {
       expect(calls.toLowerCase(), piece).toContain(piece.toLowerCase())
     }
@@ -276,7 +276,7 @@ describe('REDESIGN_STATUS.md, step 27: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 27, and adds its sentences to the open ones it meets', () => {
     for (const name of [
-      'K reviews the step 27 judgement calls (step 27)',
+      'The the step 27 judgement calls (step 27)',
       'The US Chess report\'s total (step 27; older than the step)',
       'The print page\'s half scores of 10 and more (step 27; older than the step)',
       'One standings and crosstable component (step 27)',
@@ -287,9 +287,9 @@ describe('REDESIGN_STATUS.md, step 27: decisions, deviations, verify items and f
       'Dashes in the pairings list (step 27; older than the step)',
     ]) expect(followUps, name).toContain(`- **${name}.**`)
     expect(line('- **The US Chess report\'s total (step 27; older than the step).**')).toContain('WS08')
-    // Today's formatter on the print page, kept with newLook off, and K's choice about it.
+    // Today's formatter on the print page, kept with newLook off, and choice about it.
     const halves = line('- **The print page\'s half scores of 10 and more (step 27; older than the step).**')
-    for (const piece of ['10.5 prints as 1½', '`formatScore` writes 10½', 'K decides', 'test/unit/chess-data-edges.test.tsx']) expect(halves, piece).toContain(piece)
+    for (const piece of ['10.5 prints as 1½', '`formatScore` writes 10½', 'A decision is due', 'test/unit/chess-data-edges.test.tsx']) expect(halves, piece).toContain(piece)
     expect(line('- **One standings and crosstable component (step 27).**')).toContain('WS07')
     expect(line('- **The heritage faces\' glyphs (step 27).**')).toContain('Step 30')
     expect(line('- **The baseline sampler waits for content (step 27).**')).toContain('step 32')
