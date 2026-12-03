@@ -210,7 +210,7 @@ export function AnnualMeetingPage() {
               {/* One tap enters both itself — the reliable route on a phone,
                   where keying eleven digits into a live call is where people
                   give up. Hidden on wider screens, where tel: does little. */}
-              <Button asChild variant="outline" size="sm" className="mt-2 sm:hidden">
+              <Button asChild variant="outline" size="sm" className="mt-2 min-h-11 sm:hidden">
                 <a href={ONE_TAP}>
                   <Phone className="mr-1.5 size-3.5" />
                   Tap to call and join

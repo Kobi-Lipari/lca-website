@@ -238,7 +238,7 @@ export function HomePage() {
               {' · '}{nextTournament.city ?? ''}
             </span>
           </div>
-          <Button asChild size="sm" className={cn('h-7 shrink-0 text-xs', goldButtonClass)}>
+          <Button asChild size="sm" className={cn('min-h-11 shrink-0 text-xs', goldButtonClass)}>
             {nextTournament.source === 'clearinghouse' ? (
               <a href={nextTournament.link ?? undefined} target="_blank" rel="noopener noreferrer">
                 Register now

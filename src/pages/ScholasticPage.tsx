@@ -69,13 +69,13 @@ function ScholasticCard({ t }: { t: UnifiedTournament }) {
             <StatusBadge tone={status.tone} on="light">{status.label}</StatusBadge>
           )}
           {isLca ? (
-            <Button asChild size="sm" className={cn('h-7 text-xs', GOLD)}>
+            <Button asChild size="sm" className={cn('min-h-11 text-xs', GOLD)}>
               <Link to={`/tournaments/${t.id}`}>
                 {t.registration_status === 'open' ? 'Register' : 'View'}
               </Link>
             </Button>
           ) : t.link ? (
-            <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+            <Button asChild size="sm" variant="outline" className="min-h-11 text-xs">
               <a href={t.link} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-1 size-3" /> Details
               </a>
@@ -149,7 +149,7 @@ export function ScholasticPage() {
             )}
 
             <div className="mt-5">
-              <Button asChild variant="outline" className="w-full sm:w-auto">
+              <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
                 <Link to="/tournaments">View all tournaments</Link>
               </Button>
             </div>
@@ -194,7 +194,7 @@ export function ScholasticPage() {
                 Interested in bringing chess to your school, starting a scholastic club,
                 or sponsoring youth chess in Louisiana? We'd love to hear from you.
               </p>
-              <Button asChild className={cn('mt-4', GOLD)}>
+              <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
                 <Link to="/contact">Contact LCA about scholastic chess</Link>
               </Button>
             </div>

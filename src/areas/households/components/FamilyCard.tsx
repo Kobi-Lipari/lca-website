@@ -140,7 +140,7 @@ export function FamilyCard({ planActive, setup = false }: {
           )}
         </div>
         {!adding && children && !(planActive && room > 0) && (
-          <Button type="button" size="sm" variant="outline" onClick={startAdd}>
+          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add a child
           </Button>
         )}
@@ -164,7 +164,7 @@ export function FamilyCard({ planActive, setup = false }: {
               ? <><span className="font-semibold">Finish setting up your family membership:</span> add the children it covers.</>
               : <>You can add {room} more {room === 1 ? 'child' : 'children'} to your membership.</>}
           </p>
-          <Button type="button" size="sm" className={GOLD} onClick={startAdd}>
+          <Button type="button" size="sm" className={cn('min-h-11', GOLD)} onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add a child
           </Button>
         </div>

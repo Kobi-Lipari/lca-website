@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Calendar,
+  Calendar, Check,
   MapPin, Trophy, Clock, Building2, ExternalLink, Globe, Search, Users, X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -100,12 +100,14 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'flex-shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+        'inline-flex min-h-11 flex-shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
         active
           ? 'border-brand-navy bg-brand-navy text-white'
           : 'border-border bg-background text-muted-foreground hover:border-ink/40 hover:text-foreground',
       )}
     >
+      {/* The chosen chip carries a check, so it shows by shape as well as by colour. */}
+      {active && <Check className="size-3.5" aria-hidden="true" />}
       {children}
     </button>
   )
@@ -122,7 +124,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
   return (
     <div className="p-4">
       <h3 className="mb-3 text-[15px] font-semibold leading-snug">
-        <Link to={`/tournaments/${t.id}`} className="text-ink hover:underline transition-colors">
+        <Link to={`/tournaments/${t.id}`} className="-my-3 inline-flex min-h-11 items-center text-ink hover:underline transition-colors">
           {t.name}
         </Link>
       </h3>
@@ -179,11 +181,11 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
       )}
       <div className="mt-3.5 flex flex-wrap items-center gap-2">
         {regOpen && !isPast && (
-          <Button asChild size="sm" className="h-7 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
+          <Button asChild size="sm" className="min-h-11 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
             <Link to={`/tournaments/${t.id}`}>Register</Link>
           </Button>
         )}
-        <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+        <Button asChild size="sm" variant="outline" className="min-h-11 text-xs">
           <Link to={`/tournaments/${t.id}`}>
             {isPast ? 'View results' : 'Full details'}
           </Link>
@@ -242,7 +244,7 @@ function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
       </div>
       {t.link && (
         <div className="mt-3.5">
-          <Button asChild size="sm" className="h-7 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
+          <Button asChild size="sm" className="min-h-11 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
             <a href={t.link} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="mr-1.5 size-3" />
               Register / Details
@@ -572,14 +574,14 @@ export function TournamentsPage() {
           {/* View switcher — kept as one bold, full-word control rather than
               an icon-only pill, so it reads as "how you're viewing this"
               rather than blending in as a third filter dropdown. */}
-          <div className="flex h-9 rounded-lg border border-lca-gold/70 p-0.5">
+          <div className="flex rounded-lg border border-lca-gold/70 p-0.5">
             <button
               type="button"
               aria-pressed={viewMode === 'list'}
               onClick={() => setViewMode('list')}
               className={cn(
-                'flex items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors',
-                viewMode === 'list' ? 'bg-lca-gold text-brand-navy' : 'text-white/70 hover:text-white',
+                'flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors',
+                viewMode === 'list' ? 'bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4' : 'text-white/70 hover:text-white',
               )}
             >
               <Trophy className="size-3.5" /> List
@@ -589,8 +591,8 @@ export function TournamentsPage() {
               aria-pressed={viewMode === 'calendar'}
               onClick={() => setViewMode('calendar')}
               className={cn(
-                'flex items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors',
-                viewMode === 'calendar' ? 'bg-lca-gold text-brand-navy' : 'text-white/70 hover:text-white',
+                'flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors',
+                viewMode === 'calendar' ? 'bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4' : 'text-white/70 hover:text-white',
               )}
             >
               <Calendar className="size-3.5" /> Calendar
@@ -650,7 +652,7 @@ export function TournamentsPage() {
               {banner.city ? ` · ${banner.city}` : ''}
             </span>
           </div>
-          <Button asChild size="sm" className="ml-3 h-7 flex-shrink-0 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
+          <Button asChild size="sm" className="ml-3 min-h-11 flex-shrink-0 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
             <Link to={`/tournaments/${banner.id}`}>
               {banner.registration_status === 'open' ? 'Register now' : 'View details'}
             </Link>
@@ -746,9 +748,9 @@ export function TournamentsPage() {
                       aria-pressed={timeTab === tab}
                       onClick={() => { setTimeTab(tab); setSelectedId(null) }}
                       className={cn(
-                        'rounded-md px-2 py-0.5 text-xs font-semibold capitalize transition-colors',
+                        'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 py-0.5 text-xs font-semibold capitalize transition-colors',
                         timeTab === tab
-                          ? 'bg-brand-navy text-white'
+                          ? 'bg-brand-navy text-white underline decoration-2 underline-offset-4'
                           : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
@@ -761,7 +763,7 @@ export function TournamentsPage() {
                   <button
                     type="button"
                     onClick={() => handleRightSelection(null)}
-                    className="text-[11px] text-muted-foreground hover:text-foreground"
+                    className="inline-flex min-h-11 items-center text-[11px] text-muted-foreground hover:text-foreground"
                   >
                     Clear filter ×
                   </button>
@@ -779,7 +781,7 @@ export function TournamentsPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="mt-1 h-7 text-xs"
+                        className="mt-1 min-h-11 text-xs"
                         onClick={clearFilters}
                       >
                         Clear filters

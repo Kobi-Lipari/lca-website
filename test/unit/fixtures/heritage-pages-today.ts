@@ -21,7 +21,7 @@
 // when the reigning champion's card took the latest photo and the record;
 // and again after K's notes on the preview of Monday, November 16, 2026,
 // when a champion's wins came to run in one row across and a chess title
-// came to be written in its short form before the name. The About entries were made again on Thursday, November 19, 2026, when the page's count of club regions went from 7 to 5 with the regions' list.
+// came to be written in its short form before the name. The About entries were made again on Thursday, November 19, 2026, when the page's count of club regions went from 7 to 5 with the regions' list. The about, board, bylaws, minutes and meeting entries were made again for the member pages' target change: the governance links gained a 44 pixel box (min-h-11), the side link of the page shown aria-current, the tab of the page shown an underline, and the meeting page's small button min-h-11; the note is on this line so no entry's line moves.
 
 export interface DrawnToday {
   length: number
@@ -30,28 +30,28 @@ export interface DrawnToday {
 
 /** Keyed by page, visitor and the newLook switch. */
 export const HERITAGE_PAGES_TODAY: Record<string, DrawnToday> = {
-  'about visitor newLook off': { length: 4648, sha256: 'b0c07dfca0b9504a2ca17b0d780133f71b180829643d134424c8592f956492ae' },
-  'about admin newLook off': { length: 4648, sha256: 'b0c07dfca0b9504a2ca17b0d780133f71b180829643d134424c8592f956492ae' },
-  'board visitor newLook off': { length: 9282, sha256: 'f66f461d2b710f20b4f9b56d19eca95832cccb3a6a14aa0b8decae989f898d81' },
-  'board admin newLook off': { length: 17365, sha256: '1128d0415ce48e16c6b884819e7e85af1750a28e9de09e6259f1748199910dba' },
-  'bylaws visitor newLook off': { length: 5679, sha256: '659f50e115677bd5ad5898e11cb82682cee03a2e1764bd0e7d75f7064d085e45' },
-  'bylaws admin newLook off': { length: 10791, sha256: 'dadcf4e37d45a45348928c1ddffa103b96cdc2e9ba66496b4304e584a5825cd0' },
-  'minutes visitor newLook off': { length: 4552, sha256: '3bc674efc30634f06a5efe0bdf937e301d2ac91b6ab43f07e487d33b3b2c74ec' },
-  'minutes admin newLook off': { length: 9416, sha256: 'd8e67ca7439f07261faf267b01d737b64ad0f804c3b08259f899c69d2506c0e5' },
-  'meeting visitor newLook off': { length: 6884, sha256: '29379c82e4bd867195c69e71ede071126ea9e3f1c104967afc16eb880c39937e' },
-  'meeting admin newLook off': { length: 6884, sha256: '29379c82e4bd867195c69e71ede071126ea9e3f1c104967afc16eb880c39937e' },
+  'about visitor newLook off': { length: 4930, sha256: '1476564c0dbd82cd5e0a223fe5fcaa57f8ca2848f5c95af17cef2f49bc76e568' },
+  'about admin newLook off': { length: 4930, sha256: '1476564c0dbd82cd5e0a223fe5fcaa57f8ca2848f5c95af17cef2f49bc76e568' },
+  'board visitor newLook off': { length: 9564, sha256: '68d25d9b951126c442dc667b0c2270951bf715afffcae567b4e894fe63b6eaae' },
+  'board admin newLook off': { length: 17647, sha256: '278a865b3107bd089fe443d58545145497bfeec4f4776bb21dff026a0bee12b9' },
+  'bylaws visitor newLook off': { length: 5961, sha256: 'd0696af7737c64ef8f83e97e7737eb339e9efcb4af06b06e80d0e4d5e4b81804' },
+  'bylaws admin newLook off': { length: 11073, sha256: '013634a147e180c17264c50a808a9821d20f813226cb8cfb9f0e8f7eaf3e1201' },
+  'minutes visitor newLook off': { length: 4834, sha256: 'cd07370891deff9006af04c4d88afe83a98c5200e122cc7fd0fee8a47d9d6cd0' },
+  'minutes admin newLook off': { length: 9698, sha256: '885a9f3ab3edc15f4ba1ff0b3a6ef018387cbff56c1066222694bff43805eb5b' },
+  'meeting visitor newLook off': { length: 6893, sha256: '26eb3b727d328b67875fc24a2037fe9324e03a9557ec652dc9678e49ae7a9471' },
+  'meeting admin newLook off': { length: 6893, sha256: '26eb3b727d328b67875fc24a2037fe9324e03a9557ec652dc9678e49ae7a9471' },
   'champions visitor newLook off': { length: 10430, sha256: '8a8410b37bc482e79cc639dd818a4afdcb76e35af74be5063683c0361be337dc' },
   'champions admin newLook off': { length: 10430, sha256: '8a8410b37bc482e79cc639dd818a4afdcb76e35af74be5063683c0361be337dc' },
-  'about visitor newLook on': { length: 4898, sha256: '38e35e0a1e5bb88a4f4e7f97dfa0c3e98d4cf36ecb7b573ae128c801d19b133e' },
-  'about admin newLook on': { length: 4898, sha256: '38e35e0a1e5bb88a4f4e7f97dfa0c3e98d4cf36ecb7b573ae128c801d19b133e' },
-  'board visitor newLook on': { length: 9282, sha256: 'f66f461d2b710f20b4f9b56d19eca95832cccb3a6a14aa0b8decae989f898d81' },
-  'board admin newLook on': { length: 17365, sha256: '1128d0415ce48e16c6b884819e7e85af1750a28e9de09e6259f1748199910dba' },
-  'bylaws visitor newLook on': { length: 5679, sha256: '659f50e115677bd5ad5898e11cb82682cee03a2e1764bd0e7d75f7064d085e45' },
-  'bylaws admin newLook on': { length: 10791, sha256: 'dadcf4e37d45a45348928c1ddffa103b96cdc2e9ba66496b4304e584a5825cd0' },
-  'minutes visitor newLook on': { length: 4552, sha256: '3bc674efc30634f06a5efe0bdf937e301d2ac91b6ab43f07e487d33b3b2c74ec' },
-  'minutes admin newLook on': { length: 9416, sha256: 'd8e67ca7439f07261faf267b01d737b64ad0f804c3b08259f899c69d2506c0e5' },
-  'meeting visitor newLook on': { length: 6884, sha256: '29379c82e4bd867195c69e71ede071126ea9e3f1c104967afc16eb880c39937e' },
-  'meeting admin newLook on': { length: 6884, sha256: '29379c82e4bd867195c69e71ede071126ea9e3f1c104967afc16eb880c39937e' },
+  'about visitor newLook on': { length: 5180, sha256: '9dae744427e51c5b1c8ff3212f209dd15109f72648450272b0c3d50aa992cbd4' },
+  'about admin newLook on': { length: 5180, sha256: '9dae744427e51c5b1c8ff3212f209dd15109f72648450272b0c3d50aa992cbd4' },
+  'board visitor newLook on': { length: 9564, sha256: '68d25d9b951126c442dc667b0c2270951bf715afffcae567b4e894fe63b6eaae' },
+  'board admin newLook on': { length: 17647, sha256: '278a865b3107bd089fe443d58545145497bfeec4f4776bb21dff026a0bee12b9' },
+  'bylaws visitor newLook on': { length: 5961, sha256: 'd0696af7737c64ef8f83e97e7737eb339e9efcb4af06b06e80d0e4d5e4b81804' },
+  'bylaws admin newLook on': { length: 11073, sha256: '013634a147e180c17264c50a808a9821d20f813226cb8cfb9f0e8f7eaf3e1201' },
+  'minutes visitor newLook on': { length: 4834, sha256: 'cd07370891deff9006af04c4d88afe83a98c5200e122cc7fd0fee8a47d9d6cd0' },
+  'minutes admin newLook on': { length: 9698, sha256: '885a9f3ab3edc15f4ba1ff0b3a6ef018387cbff56c1066222694bff43805eb5b' },
+  'meeting visitor newLook on': { length: 6893, sha256: '26eb3b727d328b67875fc24a2037fe9324e03a9557ec652dc9678e49ae7a9471' },
+  'meeting admin newLook on': { length: 6893, sha256: '26eb3b727d328b67875fc24a2037fe9324e03a9557ec652dc9678e49ae7a9471' },
   'champions visitor newLook on': { length: 10430, sha256: '8a8410b37bc482e79cc639dd818a4afdcb76e35af74be5063683c0361be337dc' },
   'champions admin newLook on': { length: 10430, sha256: '8a8410b37bc482e79cc639dd818a4afdcb76e35af74be5063683c0361be337dc' },
 }

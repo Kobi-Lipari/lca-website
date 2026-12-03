@@ -12,6 +12,9 @@
 // one tag a line for reading; markup() joins the lines back into the exact
 // markup. The copyright sign and the About page's dashes are written as
 // escapes, so this file holds no dash character.
+// The About page's governance links were changed after: the member pages'
+// target change gave each a 44 pixel box (min-h-11), the side link of the
+// page shown aria-current, and the tab of the page shown an underline.
 
 /** Today's markup, one tag a line, joined back into one string. */
 export const markup = (literal: string) => literal.replace(/\n\s*/g, '')
@@ -188,20 +191,20 @@ export const ABOUT_TODAY = `
             <p class="text-[10px] font-semibold uppercase tracking-widest text-white/60">Governance</p>
           </div>
           <nav class="py-1">
-            <a class="block border-l-2 px-4 py-2.5 text-sm transition-colors border-lca-gold bg-lca-gold/5 font-medium text-ink" href="/about" data-discover="true">About LCA</a>
-            <a class="block border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
-            <a class="block border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
-            <a class="block border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
+            <a aria-current="page" class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-lca-gold bg-lca-gold/5 font-medium text-ink" href="/about" data-discover="true">About LCA</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
           </nav>
         </div>
       </aside>
       <main class="min-w-0 flex-1">
         <nav aria-label="Governance" class="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
           <div class="flex w-max gap-2">
-            <a aria-current="page" class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-brand-navy bg-brand-navy font-medium text-white" href="/about" data-discover="true">About LCA</a>
-            <a class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
-            <a class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
-            <a class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
+            <a aria-current="page" class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-brand-navy bg-brand-navy font-medium text-white underline decoration-2 underline-offset-4" href="/about" data-discover="true">About LCA</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
           </div>
         </nav>
         <div class="space-y-8 text-sm leading-relaxed text-muted-foreground">

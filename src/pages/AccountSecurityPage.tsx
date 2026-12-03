@@ -322,6 +322,7 @@ export function AccountSecurityPage() {
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-h-11"
                       disabled={busy}
                       onClick={() => handleRemove(f.id)}
                     >
