@@ -22,14 +22,22 @@
 // the foot line's Copy link says its outcome there too (WS09 step 22).
 // Nothing is sent anywhere by either. There is no Follow button.
 //
+// With a photo (WS09 step 36), the cover is the club's photo 1 in place of
+// the colour, cut at its centre to 1440 by 340 pixels (180 tall on a phone),
+// with its caption as its alt text and its width and height set, so the page
+// does not move as it arrives; it is the page's largest picture, so it is
+// asked for first. The tile and the h1 stand under it as before, and how the
+// club meets leaves the cover for When and where, as Club-G draws a club with
+// a photo.
+//
 // Drawn in the club editor's preview column (compact), the cover is smaller,
 // the name is words rather than a heading, and there are no buttons.
 import type { Ref } from 'react'
 import { CalendarDays, Mail, Share2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { CONTROL, SECTION_IDS, cityLine, clubInitials, copyLink, focusContactForm, pageLink } from '@/areas/clubs/clubPage'
-import type { ClubPageResponse } from '@domain/contracts'
+import { CONTROL, SECTION_IDS, cityLine, clubInitials, copyLink, focusContactForm, pageLink, photoSrc } from '@/areas/clubs/clubPage'
+import type { ClubPageResponse, ClubPhoto } from '@domain/contracts'
 
 /** The cover's quiet pattern of squares, a lighter wash over the club's colour on its right. */
 const SQUARES = {
@@ -39,12 +47,17 @@ const SQUARES = {
   WebkitMaskImage: 'linear-gradient(90deg, transparent 0, black 55%)',
 } as const
 
+/** The photo cover's size in pixels, which its frame keeps: 1440 by 340 at full width. */
+const PHOTO_COVER = { width: 1440, height: 340 } as const
+
 export function ClubCover({
-  club, statement, compact = false, headingRef, said = '', say,
+  club, statement, photo = null, compact = false, headingRef, said = '', say,
 }: {
   club: ClubPageResponse['club']
-  /** How the club meets, in its own words, drawn under the name. */
+  /** How the club meets, in its own words, drawn under the name while the cover has no photo. */
   statement: string | null
+  /** The club's photo 1, drawn as the cover with its caption as its alt text (WS09 step 36). */
+  photo?: ClubPhoto | null
   /** Drawn in the editor's preview column. */
   compact?: boolean
   /** The page's h1, which the page focuses once it has drawn. */
@@ -57,13 +70,29 @@ export function ClubCover({
   const initials = clubInitials(club.name)
   const logo = club.logo && club.logo.startsWith('/') && !club.logo.startsWith('//') ? club.logo : null
   const line = cityLine(club.city, club.region)
-  const meets = statement?.trim() ? statement.trim() : null
+  const cover = photo ? photoSrc(photo.url) : null
+  // With a photo cover, how the club meets is read in When and where.
+  const meets = !cover && statement?.trim() ? statement.trim() : null
 
   return (
     <div className="bg-ground">
-      <div aria-hidden="true" className={cn('relative overflow-hidden', compact ? 'h-16' : 'h-[200px] @3xl:h-[260px]')} style={{ backgroundColor: club.color }}>
-        <div className="absolute inset-y-0 right-0 w-2/3" style={SQUARES} />
-      </div>
+      {cover && photo ? (
+        <div className={cn('relative overflow-hidden bg-surface-2', compact ? 'h-16' : 'h-[180px] @3xl:h-[340px]')}>
+          <img
+            src={cover}
+            alt={photo.caption}
+            width={PHOTO_COVER.width}
+            height={PHOTO_COVER.height}
+            fetchPriority={compact ? undefined : 'high'}
+            decoding="async"
+            className="size-full object-cover object-center"
+          />
+        </div>
+      ) : (
+        <div aria-hidden="true" className={cn('relative overflow-hidden', compact ? 'h-16' : 'h-[200px] @3xl:h-[260px]')} style={{ backgroundColor: club.color }}>
+          <div className="absolute inset-y-0 right-0 w-2/3" style={SQUARES} />
+        </div>
+      )}
       <div className={cn('mx-auto max-w-6xl', compact ? 'px-3' : 'px-4 sm:px-6')}>
         <div className={cn('flex flex-col', compact ? 'gap-2' : 'gap-4 @xl:flex-row @xl:items-start @xl:gap-6')}>
           <div

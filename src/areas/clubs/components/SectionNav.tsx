@@ -6,8 +6,8 @@
 // it never links to nothing: About, When and where, Events and News, each
 // only when the page draws it (WS09 step 22 adds the last two), People who
 // run the club (decision 19) only when the club lists someone, and Contact
-// (WS09 step 26), which every club has; Photos joins it with the step that
-// builds it. Below 768 pixels of the
+// (WS09 step 26), which every club has; and Photos (WS09 step 36), after
+// News, only when the club has a photo. Below 768 pixels of the
 // page's width it is a row of pills, as the phone boards draw it, which
 // scrolls sideways inside itself while the page never does: each pill is 32
 // pixels tall for the eye inside a link 44 pixels tall, and the row keeps

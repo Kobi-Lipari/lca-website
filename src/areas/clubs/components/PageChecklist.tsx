@@ -2,8 +2,8 @@
 //
 // The page's checklist in the club editor's preview column: how the club
 // meets in its own words, a place pinned on the map, the email for messages,
-// a logo and a colour (a photo joins with the club's photos, in a later
-// step), each with its state in words, "Done" or "Not yet", and the count
+// a photo (while the club's photos are on, WS09 step 36), a logo and a
+// colour, each with its state in words, "Done" or "Not yet", and the count
 // done. The marks beside them are drawn for the eye alone; the words carry
 // the state, and no colour does. Its heading says "your page" only to the
 // club's own rep, and "the club's page" to anyone else who keeps the club.

@@ -13,11 +13,14 @@
 // - before 0066 has run, each new table or column missing, the delete goes
 //   on with one log line that names no member, a real missing table as
 //   well; any other failure of the batch is not taken for a missing table,
-//   and answers 409 with nothing changed.
+//   and answers 409 with nothing changed;
+// - a photo the member added to a club (migration 0077, WS09 step 36) stays
+//   on its club with no name, and before 0077 has run the delete goes on
+//   with the photos' one log line, naming no member.
 // Every club, person and address here is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLUB_REFERENCES_UNCLEARED_LOG, MEMBER_DELETE_FAILED_LOG, onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
+import { CLUB_REFERENCES_UNCLEARED_LOG, MEMBER_DELETE_FAILED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { laggingDb, MISSING_BEFORE_0066 } from './clubTables'
 import { seedAdmin, seedClub, seedMember, seedTournament } from './factories'
 import { invoke, resetHarness } from './harness'
@@ -209,5 +212,61 @@ describe('before migration 0066 has run', () => {
     expect(warn.mock.calls.map(([line]) => line)).toEqual([MEMBER_DELETE_FAILED_LOG])
     expect(await exists(k.member)).toBe(true)
     expect((await heldFor(k)).saved).toEqual({ told_by: k.member, told_updated_at: '2026-11-02 18:00:00' })
+  })
+})
+
+describe('a photo the member added to a club (WS09 step 36)', () => {
+  /** A made up photo of a made up club, added by the member. */
+  async function photoBy(member: string): Promise<{ clubId: string; id: number }> {
+    const n = ++seq
+    const clubId = await seedClub({ id: `example-photo-club-${n}`, name: `Example Photo Club ${n}` })
+    const row = await env.DB.prepare(
+      `INSERT INTO club_photos (club_id, r2_key, caption, added_by) VALUES (?, ?, 'Made up photo', ?) RETURNING id`,
+    ).bind(clubId, `photos/${clubId}/example.jpg`, member).first<{ id: number }>()
+    return { clubId, id: row!.id }
+  }
+  const photo = (id: number) => env.DB.prepare('SELECT club_id, caption, added_by FROM club_photos WHERE id = ?').bind(id).first()
+
+  it('stays on its club with no name once the member is deleted, and another member\'s keeps theirs', async () => {
+    const admin = await seedAdmin()
+    const leaving = await seedMember({ fullName: 'Player Twelve', email: 'player.twelve@example.org' })
+    const staying = await seedMember({ fullName: 'Player Thirteen', email: 'player.thirteen@example.org' })
+    const gone = await photoBy(leaving)
+    const kept = await photoBy(staying)
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(200)
+    expect(await res.response.text()).toBe(ANSWER)
+    expect(await exists(leaving)).toBe(false)
+    expect(await photo(gone.id)).toEqual({ club_id: gone.clubId, caption: 'Made up photo', added_by: null })
+    expect(await photo(kept.id)).toEqual({ club_id: kept.clubId, caption: 'Made up photo', added_by: staying })
+  })
+
+  it('keeps the name on the photo when the member\'s own delete fails', async () => {
+    const admin = await seedAdmin()
+    const member = await seedMember({ fullName: 'Player Fourteen', email: 'player.fourteen@example.org' })
+    const { id } = await photoBy(member)
+    // Since the member delete was made safe (decision 95), an event the member
+    // made needs a choice, so a delete with no body answers 409 and changes
+    // nothing, the photo's name with it.
+    await seedTournament({ name: 'Example Fall Open', date: '2026-10-24', createdBy: member })
+    const res = await remove(admin, member)
+    expect(res.status).toBe(409)
+    expect(await exists(member)).toBe(true)
+    expect(await photo(id)).toMatchObject({ added_by: member })
+  })
+
+  it('before migration 0077 has run, goes on with one log line that names no member', async () => {
+    const admin = await seedAdmin()
+    const email = 'player.fifteen@example.org'
+    const member = await seedMember({ fullName: 'Player Fifteen', email })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = await remove(admin, member, laggingDb({ name: 'club_photos', kind: 'table' }))
+    expect(res.status).toBe(200)
+    expect(await res.response.text()).toBe(ANSWER)
+    const lines = warn.mock.calls.filter(([line]) => typeof line === 'string' && line.startsWith('member delete: '))
+    expect(lines).toEqual([[PHOTOS_UNCLEARED_LOG]])
+    expect(JSON.stringify(lines)).not.toContain(email)
+    expect(JSON.stringify(lines)).not.toContain(member)
+    expect(await exists(member)).toBe(false)
   })
 })

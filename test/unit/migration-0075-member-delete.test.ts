@@ -15,8 +15,9 @@ import { describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { applyMigrations, migrationFiles, openMigratedDb } from './helpers/sqlite'
 
-// Every other file, 0076 among them, before 0075: the order production runs them in.
-const before = migrationFiles().filter((f) => !f.startsWith('0075'))
+// Every other file, 0076 among them, before 0075: the order production runs them in. The club photos' 0077 merged
+// after this change, so production runs it after 0075, and it is left out here with any later file.
+const before = migrationFiles().filter((f) => !f.startsWith('0075') && f < '0077')
 const the0075 = migrationFiles().filter((f) => f.startsWith('0075'))
 
 function columns(db: DatabaseSync, table: string): Array<{ name: string; notnull: number }> {

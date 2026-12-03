@@ -259,12 +259,12 @@ describe('REDESIGN_STATUS.md, the Board page photos: the files and the pins', ()
     expect(pins).toContain('no case is deleted, skipped or emptied')
     expect(pins).toContain('`mailSendWiden` and `mailLater` notes')
     const count = read('test/unit/redesign-status-ws02-step2.test.ts')
-    // Moved to 52 by the tournament announcements' page switch, then to 53 by change F's mailAsk.
-    expect(count).toContain("it('holds 53 switches, and the eighteen")
-    expect(count).toContain('expect(declared).toHaveLength(53)')
-    expect(count).toContain('expect(Object.keys(FEATURES)).toHaveLength(53)')
-    expect(read('test/unit/redesign-status-ws16-later.test.ts')).toContain("toContain('holds 53 switches')")
-    expect(Object.keys(FEATURES)).toHaveLength(53)
+    // Moved to 52 by the tournament announcements' page switch, then to 53 by change F's mailAsk, then to 54 by club photos.
+    expect(count).toContain("it('holds 54 switches, and the eighteen") // moved by club photos (WS09 step 36)
+    expect(count).toContain('expect(declared).toHaveLength(54)') // moved by club photos (WS09 step 36)
+    expect(count).toContain('expect(Object.keys(FEATURES)).toHaveLength(54)') // moved by club photos (WS09 step 36)
+    expect(read('test/unit/redesign-status-ws16-later.test.ts')).toContain("toContain('holds 54 switches')") // moved by club photos (WS09 step 36)
+    expect(Object.keys(FEATURES)).toHaveLength(54) // moved by club photos (WS09 step 36)
   })
 })
 
