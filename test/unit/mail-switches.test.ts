@@ -31,6 +31,11 @@
 // comment that says what it turns on and what it waits for, reading no
 // setting of its environment, and on only while MAIL_PAGE_ON is.
 //
+// mailAsk, asking LCA to announce an event (WS16 part 3, change F,
+// decision 96 (5)), has its server half there too, MAIL_ASK_ON, held to
+// mailAsk the same four ways, and on only while MAIL_TOURNAMENTS_ON is:
+// a request is for an announcement that cannot be sent otherwise.
+//
 // MAIL_SENDER, the service that sends every email, follows no switch: it
 // changes only in a pull request of its own. It is held here as written
 // once, in its one line, and assigned in no other file of the server or
@@ -52,6 +57,7 @@ import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 import {
   COMPLAINT_STOPS_OTHER_SENDERS,
+  MAIL_ASK_ON,
   MAIL_LATER_ON,
   MAIL_LISTS_ON,
   MAIL_PAGE_ON,
@@ -96,6 +102,7 @@ const PAIRS = [
   { feature: 'mailPage', constant: 'MAIL_PAGE_ON', file: FILE, value: MAIL_PAGE_ON },
   { feature: 'mailPageSend', constant: 'MAIL_PAGE_SEND_ON', file: FILE, value: MAIL_PAGE_SEND_ON },
   { feature: 'mailLater', constant: 'MAIL_LATER_ON', file: FILE, value: MAIL_LATER_ON },
+  { feature: 'mailAsk', constant: 'MAIL_ASK_ON', file: FILE, value: MAIL_ASK_ON },
 ] as const
 
 describe.each(PAIRS)('$constant follows $feature', (pair) => {
@@ -235,6 +242,33 @@ describe('MAIL_TOURNAMENTS_ON, LCA tournament email on the server (WS16 part 3, 
     expect(fault(at(false, true))).toBe('MAIL_TOURNAMENTS_ON is on while MAIL_PAGE_ON is off')
     expect(fault(at(true, true))).toBeNull()
     expect(fault(at(false, false))).toBeNull()
+  })
+})
+
+describe('MAIL_ASK_ON rests on MAIL_TOURNAMENTS_ON (WS16 part 3, change F)', () => {
+  /** What is wrong with the two constants as a file writes them: requests on while LCA tournament email is off. */
+  const askFault = (text: string): string | null => {
+    const tournaments = /^export const MAIL_TOURNAMENTS_ON = (true|false)$/m.exec(text)?.[1]
+    const ask = /^export const MAIL_ASK_ON = (true|false)$/m.exec(text)?.[1]
+    if (tournaments === undefined || ask === undefined) return 'each constant is written once'
+    return ask === 'true' && tournaments !== 'true' ? 'MAIL_ASK_ON is on while MAIL_TOURNAMENTS_ON is off' : null
+  }
+
+  it('is on only while MAIL_TOURNAMENTS_ON is, as the module exports them and as the file writes them, and ships off with mailAsk', () => {
+    if (MAIL_ASK_ON) expect(MAIL_TOURNAMENTS_ON).toBe(true)
+    expect(askFault(read(FILE))).toBeNull()
+    const at = (tournaments: boolean, ask: boolean) =>
+      read(FILE)
+        .replace(/^export const MAIL_TOURNAMENTS_ON = (?:true|false)$/m, `export const MAIL_TOURNAMENTS_ON = ${tournaments}`)
+        .replace(/^export const MAIL_ASK_ON = (?:true|false)$/m, `export const MAIL_ASK_ON = ${ask}`)
+    expect(askFault(at(false, true))).toBe('MAIL_ASK_ON is on while MAIL_TOURNAMENTS_ON is off')
+    expect(askFault(at(true, true))).toBeNull()
+    expect(askFault(at(true, false))).toBeNull()
+    expect(askFault(at(false, false))).toBeNull()
+    // The comment names the endpoint it switches and what it waits for.
+    const text = read(FILE)
+    const comment = text.slice(text.lastIndexOf('/**', text.indexOf('export const MAIL_ASK_ON')), text.indexOf('export const MAIL_ASK_ON'))
+    for (const piece of ['functions/api/admin/mail/announce-requests.ts', 'a Start from a request', 'change G']) expect(comment, piece).toContain(piece)
   })
 })
 

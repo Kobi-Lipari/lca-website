@@ -314,16 +314,17 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
     expect(switches).toContain('`myLcaRail` needs `/workspace/lookup`')
   })
 
-  it('holds 51 switches, and the eighteen comments WS02 step 1 wrote as it wrote them', () => {
+  it('holds 52 switches, and the eighteen comments WS02 step 1 wrote as it wrote them', () => {
     // The count follows the source: mailSendWiden made it 48, recorded in the block
     // "WS16 part two: the Send can reach members whose membership has ended, and extra addresses",
     // and mailLater, sending a letter later, made it 49, and boardPhotosSelf, a seat holder's own
     // photo on the Board page, made it 50, and mailExtrasThousand, the newsletter's 1,000 typed
-    // addresses, made it 51.
+    // addresses, made it 51, and mailAsk, asking LCA to announce an event (WS16 part 3, change F),
+    // made it 52.
     const file = read('src/lib/features.ts').split('\n')
     const declared = file.filter((l) => /^ {2}[a-zA-Z][a-zA-Z0-9]*: (?:true|false),$/.test(l))
-    expect(declared).toHaveLength(51) // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses
-    expect(Object.keys(FEATURES)).toHaveLength(51) // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses
+    expect(declared).toHaveLength(52) // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by change F's mailAsk
+    expect(Object.keys(FEATURES)).toHaveLength(52) // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by change F's mailAsk
     const COMMENTS: Record<string, string> = {
       clubEmailHidden: 'Today\'s club page offers "Contact this club through LCA" in place of the club\'s email.',
       rosterShortNames: 'Today\'s event page lists entrants under 18 by first name and last initial to anyone not running it.',

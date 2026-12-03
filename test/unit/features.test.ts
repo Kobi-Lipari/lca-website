@@ -49,8 +49,8 @@ const EARLIER = ['clubTournaments', 'tournamentQuickFilters', 'externalTags'] as
 /** The first part of WS08, tournament creation: its switch, held off until that part is done. */
 const WS08 = ['standingDirectors'] as const
 
-/** WS16, the mail engine and the LCA newsletter, and the newsletter's own page: each switch held off until it is switched on; mailLists left the list at the switch-on change, mailPage at the page's own switch-on change, and mailPageSend at the Send's own switch-on change. */
-const WS16 = [] as const
+/** WS16, the mail engine and the LCA newsletter, and the newsletter's own page: each switch held off until it is switched on; mailLists left the list at the switch-on change, mailPage at the page's own switch-on change, and mailPageSend at the Send's own switch-on change. mailAsk, asking LCA to announce an event (part 3, change F), is held off here. */
+const WS16 = ['mailAsk'] as const
 
 /**
  * Switches that shipped on in the change that added them. mailSendWiden, the Send's question widening one send (decision
