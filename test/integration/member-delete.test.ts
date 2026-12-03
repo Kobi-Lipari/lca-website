@@ -353,7 +353,7 @@ describe('what stays and what goes', () => {
     const leaving = await person('Player Twenty One')
     const event = await seedTournament({ name: 'Sample Full Open', date: '2027-02-13', maxPlayers: 1 })
     const entry = await seedRegistration({ tournamentId: event, memberId: leaving })
-    const paid = await payment(leaving, 'completed', entry)
+    const paid = await payment(leaving, 'completed', entry, 'tournament')
     const failed = await payment(leaving, 'failed')
     expect(await n('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', event)).toBe(1)
     // A paid entry in an event still to come: the admin says a refund may be owed.
@@ -450,10 +450,11 @@ describe('what stays and what goes', () => {
 
 describe('paid entries in events still to come', () => {
   /** A paid entry, and its payment: by card (with a payment intent) or not. */
-  async function paidEntry(member: string, event: string, card: boolean): Promise<string> {
+  async function paidEntry(member: string, event: string, card: boolean, amount = 35): Promise<string> {
     const entry = await seedRegistration({ tournamentId: event, memberId: member, paymentStatus: 'paid' })
     const id = await payment(member, 'completed', entry, 'tournament')
-    if (card) await env.DB.prepare("UPDATE payments SET amount = 35, stripe_payment_intent = 'pi_example' WHERE id = ?").bind(id).run()
+    await env.DB.prepare('UPDATE payments SET amount = ? WHERE id = ?').bind(amount, id).run()
+    if (card) await env.DB.prepare("UPDATE payments SET stripe_payment_intent = 'pi_example' WHERE id = ?").bind(id).run()
     return entry
   }
 
@@ -462,6 +463,8 @@ describe('paid entries in events still to come', () => {
     const leaving = await person('Player Sixty One')
     const coming = await seedTournament({ name: 'Sample Coming Open', date: '2027-05-08' })
     const entry = await paidEntry(leaving, coming, true)
+    // An earlier checkout for the same entry that failed: its amount is never the one shown.
+    await env.DB.prepare("INSERT INTO payments (id, member_id, amount, type, reference_id, status) VALUES ('pay-0-failed-example', ?, 99, 'tournament', ?, 'failed')").bind(leaving, entry).run()
     const before = await snapshot(leaving)
     const first = await remove(admin, leaving)
     expect(first.status).toBe(409)
@@ -482,7 +485,7 @@ describe('paid entries in events still to come', () => {
     const summer = await seedTournament({ name: 'Sample Summer Open', date: '2027-06-12' })
     const cash = await seedTournament({ name: 'Sample Cash Open', date: '2027-07-10' })
     const past = await seedTournament({ name: 'Sample Past Open', date: '2026-01-10' })
-    const entries = [await paidEntry(leaving, spring, true), await paidEntry(leaving, summer, true), await paidEntry(leaving, cash, false)]
+    const entries = [await paidEntry(leaving, spring, true), await paidEntry(leaving, summer, true, 35.5), await paidEntry(leaving, cash, false)]
     await paidEntry(leaving, past, true)
     const res = await removeSayingRefunds(admin, leaving)
     expect(res.status).toBe(200)
@@ -490,7 +493,7 @@ describe('paid entries in events still to come', () => {
     const notes = emailOutbox.filter((m) => m.subject.startsWith('Member deleted: '))
     expect(notes.map((m) => [m.to, m.subject])).toEqual([
       ['contact@louisianachess.org', 'Member deleted: Player Sixty Two (Sample Spring Open), paid $35'],
-      ['contact@louisianachess.org', 'Member deleted: Player Sixty Two (Sample Summer Open), paid $35'],
+      ['contact@louisianachess.org', 'Member deleted: Player Sixty Two (Sample Summer Open), paid $35.50'],
     ])
     expect(notes[0].html).toContain('Saturday, April 10, 2027')
     expect(notes[0].html).toContain('Decide on a refund in the Stripe dashboard.')
@@ -499,11 +502,13 @@ describe('paid entries in events still to come', () => {
     expect([...detail.paid_upcoming].sort()).toEqual([...entries].sort())
   })
 
-  it('needs nothing said for a paid entry in an event already played, or an entry not paid', async () => {
+  it('needs nothing said for a paid entry in an event already played, an entry not paid, or a free one', async () => {
     const admin = await seedAdmin()
     const leaving = await person('Player Sixty Three')
     await paidEntry(leaving, await seedTournament({ name: 'Sample Old Open', date: '2026-02-14' }), true)
     await seedRegistration({ tournamentId: await seedTournament({ name: 'Sample Unpaid Open', date: '2027-08-14' }), memberId: leaving, paymentStatus: 'pending' })
+    // A free entry is written as paid, with a completed payment of nothing.
+    await paidEntry(leaving, await seedTournament({ name: 'Sample Free Open', date: '2027-09-11' }), false, 0)
     const res = await remove(admin, leaving)
     expect(res.status).toBe(200)
     expect(emailOutbox).toHaveLength(0)

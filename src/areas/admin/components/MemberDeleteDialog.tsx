@@ -22,6 +22,7 @@ import type { ApiAdminMember } from '@/lib/api'
 import {
   MEMBER_DELETE_WORDS,
   NOTHING_CHANGED,
+  dollars,
   type BlockerEvent,
   type MemberDeleteBlockers,
   type MemberDeleteChoices,
@@ -446,7 +447,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
                 <p id={owedId}>Paid entries in events still to come: {blockers.paidUpcoming.count.toLocaleString('en-US')}. A refund may be owed.</p>
                 <ul className="list-disc space-y-1 pl-5">
                   {blockers.paidUpcoming.items.map((u) => (
-                    <li key={u.id}>{u.name}, {dayOf(u.date)}{u.amount !== null ? `: paid $${u.amount}` : ''}</li>
+                    <li key={u.id}>{u.name}, {dayOf(u.date)}{u.amount !== null ? `: paid ${dollars(u.amount)}` : ''}</li>
                   ))}
                 </ul>
                 <More count={blockers.paidUpcoming.count} shown={blockers.paidUpcoming.items.length} words={(n) => `And ${counted(n, 'more entry', 'more entries')}.`} />

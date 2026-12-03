@@ -100,6 +100,11 @@ export interface MemberDeleteDone {
   turnedOff?: true
 }
 
+/** An amount of money in words: "$35", or "$35.50" when it has cents. */
+export function dollars(amount: number): string {
+  return Number.isInteger(amount) ? `$${amount}` : `$${amount.toFixed(2)}`
+}
+
 /** Every refusal starts with these words: the server changed nothing. */
 export const NOTHING_CHANGED = 'Nothing was changed.'
 

@@ -32,6 +32,7 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiAdminMember } from '@/lib/api'
 import {
   MEMBER_DELETE_WORDS,
+  dollars,
   type MemberDeleteBlockers,
   type MemberDeleteCounts,
   type MemberDeleteRefusal,
@@ -128,6 +129,13 @@ const deleteButton = () => screen.getByRole('button', { name: 'Delete member' })
 const heading = (name: string) => screen.getByRole('heading', { level: 3, name })
 
 describe('the words', () => {
+  it('give an amount with its cents when it has any', () => {
+    expect(dollars(35)).toBe('$35')
+    expect(dollars(35.5)).toBe('$35.50')
+    expect(dollars(0.25)).toBe('$0.25')
+  })
+
+
   it('start every refusal with "Nothing was changed.", the list\'s own and an unreadable request\'s too', () => {
     const { signInKept, turnOffSignInKept, ...refusals } = MEMBER_DELETE_WORDS
     for (const [key, words] of Object.entries(refusals)) expect(words.startsWith('Nothing was changed. '), key).toBe(true)
@@ -264,11 +272,11 @@ describe('the window, kind by kind', () => {
     const onSubmit = vi.fn()
     render(<Harness onSubmit={onSubmit} start={refused(blockers({
       registrations: { count: 2, items: [{ id: 'reg-1', name: 'Sample Spring Open', date: '2027-03-13' }, { id: 'reg-2', name: 'Sample Fall Swiss', date: '2026-10-24' }] },
-      paidUpcoming: { count: 1, items: [{ id: 'reg-1', name: 'Sample Spring Open', date: '2027-03-13', amount: 30 }] },
+      paidUpcoming: { count: 1, items: [{ id: 'reg-1', name: 'Sample Spring Open', date: '2027-03-13', amount: 30.5 }] },
     }))} />)
     expect(heading('Paid entries in events still to come')).toBeTruthy()
     expect(screen.getByText('Paid entries in events still to come: 1. A refund may be owed.')).toBeTruthy()
-    expect(screen.getByText(/Sample Spring Open, .*: paid \$30/)).toBeTruthy()
+    expect(screen.getByText(/Sample Spring Open, .*: paid \$30.50/)).toBeTruthy()
     expect(deleteButton().disabled).toBe(true)
     expect(screen.getByText('Say that a refund may be owed for the paid entries.')).toBeTruthy()
     const box = screen.getByRole('checkbox', { name: 'A refund may be owed for these entries' }) as HTMLInputElement
