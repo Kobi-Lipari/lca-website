@@ -468,6 +468,10 @@ describe('Amazon\'s code and words', () => {
     expect(words('Rejected player.two@[192.0.2.1].')).toBe(`Rejected ${ADDRESS_WORDS}.`)
     expect(words('Rejected (player.two@[192.0.2.1]).')).toBe(`Rejected (${ADDRESS_WORDS}).`)
     for (const line of ['Rejected player.two@[192.0.2.1].', 'Rejected (player.two@[192.0.2.1]).']) expect(words(line)).not.toMatch(/192|@|player/)
+    // An apostrophe in the name part goes with the address; apostrophes round it stay.
+    expect(words("Rejected 'x.o'neil@example.org'.")).toBe(`Rejected '${ADDRESS_WORDS}'.`)
+    expect(words("Rejected x.o'neil@example.org.")).toBe(`Rejected ${ADDRESS_WORDS}.`)
+    expect(words("Rejected x.o'neil@example.org.")).not.toMatch(/neil|x\.o/)
   })
 
   it('reads the words from message or Message, a page that is not JSON as its text, each on one line and cut to the length named', () => {

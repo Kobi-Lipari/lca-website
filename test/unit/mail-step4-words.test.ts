@@ -158,12 +158,15 @@ describe('the newsletter\'s sender', () => {
 })
 
 describe('what the new code may print or record', () => {
-  it('has no log line in the newsletter\'s files, and the one in the campaign sender is the gate\'s constant', () => {
+  it('has no log line in the newsletter\'s files but the test\'s two warnings of Amazon\'s words, and the one in the campaign sender is the gate\'s constant', () => {
     for (const file of ['functions/utils/mail/lists.ts', 'functions/utils/mail/newsletterAnswers.ts', 'functions/api/admin/mail/newsletter.ts', 'functions/api/admin/mail/newsletter/stop.ts']) {
       expect(read(file), file).not.toMatch(/\bconsole\./)
     }
     // Since the small mail change the test writes Amazon's refusal, in Amazon's words alone, and nothing else.
-    const testLines = read('functions/api/admin/mail/newsletter/test.ts').match(/console\.\w+\([^\n]*\)/g) ?? []
+    const testFile = read('functions/api/admin/mail/newsletter/test.ts')
+    // Every console call in the file, however it is laid out, so that a call split over lines cannot slip in.
+    expect(testFile.match(/\bconsole\./g)).toHaveLength(2)
+    const testLines = testFile.match(/console\.\w+\([^\n]*\)/g) ?? []
     expect(testLines).toEqual(Array.from({ length: 2 }, () => 'console.warn(`newsletter test: not sent, ${result.error}`)'))
     const calls = read('functions/utils/admin/campaigns.ts').match(/console\.\w+\([^)]*\)/g) ?? []
     expect(calls).toEqual(['console.warn(GATE_UNREAD_LOG)'])

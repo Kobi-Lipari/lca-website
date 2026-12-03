@@ -26,6 +26,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
+import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { STOPPED_WORDS, processCampaign, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
 import { linkKeyCheck } from '../../functions/utils/mail/links'
@@ -344,6 +345,39 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
     const everything = JSON.stringify({ answer, errors: rows.map((r) => r.error), campaign: await campaignOf(id), summary, logged })
     for (const named of [tester, ...readers]) expect(everything, named).not.toContain(named)
     expect(everything).not.toContain('@ses-edges.test.lca')
+  })
+
+  it('writes a refusal whose words name an address in brackets to the log as "(an address)", with no @, for the newsletter\'s test and Group email\'s', async () => {
+    // Made-up addresses in Amazon's words, one in round brackets and one with an apostrophe in square brackets.
+    const underneath = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input as RequestInfo, init)
+      if (new URL(request.url).hostname !== SES) return await underneath(input as RequestInfo, init)
+      return Response.json(
+        { __type: 'com.amazonaws.email.v2#MessageRejected', message: "Rejected (player.two@example.org) and [x.o'neil@example.net]." },
+        { status: 400, headers: { 'x-amzn-errortype': 'MessageRejected:http://internal.amazon.com/coral/com.amazon.coral.service/' } },
+      )
+    }) as typeof fetch
+    unwrap.push(() => {
+      globalThis.fetch = underneath
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const words = 'Amazon SES 400 MessageRejected: Rejected (an address) and [an address].'
+    const admin = await seedAdmin()
+
+    flags.sender = 'resend'
+    const newsletter = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
+    expect(newsletter.status).toBe(424)
+    expect(await newsletter.json()).toEqual({ error: `Failed to send test email: ${words}` })
+
+    flags.sender = 'ses'
+    const group = await invoke(campaignTestPost, { as: admin, method: 'POST', body: { email: address('tester'), ...SAMPLE } })
+    expect(group.status).toBe(424)
+    expect(await group.json()).toEqual({ error: `Failed to send test email: ${words}` })
+
+    const lines = warn.mock.calls.map(([line]) => String(line)).filter((line) => / test: not sent, /.test(line))
+    expect(lines).toEqual([`newsletter test: not sent, ${words}`, `group email test: not sent, ${words}`])
+    for (const line of lines) expect(line).not.toMatch(/@|player|neil/)
   })
 
   it('with MAIL_SENDER already \'ses\', a test without the box goes through Amazon SES too, from the same newsletter line, and never reaches Resend', async () => {
