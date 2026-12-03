@@ -295,8 +295,8 @@ describe('REDESIGN_STATUS.md, WS09 step 21: the parts against the files', () => 
   it('names its pins with their figures, and the moved checks hold', () => {
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
-    // Moved at WS09 step 27, whose page is the 42nd, at WS09 step 30, whose page is the 43rd, and at WS09 step 33, whose page is the 44th: 40 at this step, a later figure now.
-    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(45)') // 45 since Add past members (decision 103)
+    // Moved at WS09 step 27, whose page is the 42nd, at WS09 step 30, whose page is the 43rd, at WS09 step 33, whose page is the 44th, by Add past members (decision 103), whose page is the 45th, and by decision 104, whose child's page is the 46th: 40 at this step, a later figure now.
+    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(46)')
     expect(read('test/unit/redesign-status-ws09-step20.test.ts')).toContain('/clubPage(?!sOn\\b)|getClubPage|authorLine|nearestClubs|clubPageSections/')
     // Moved at WS09 step 28, whose two routes are the 112th and 113th: 111 before it, a later figure now.
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.

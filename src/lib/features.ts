@@ -286,6 +286,17 @@ const SWITCHES = {
 
   /** Admin's "Add past members" tool, which makes an account with no password and a placeholder name for each address that has none; the sign-up and login words that send a person with such an account to Forgot password; and the "Finish your profile" step at that person's first sign-in. Turned on with MEMBER_IMPORT_ON in functions/utils/admin/switches.ts, in the same change; test/unit/admin-switches.test.ts holds the two equal. */
   memberImport: false,
+
+  /**
+   * A parent switches to a child's page (decision 104): the "Switch to"
+   * control on the dashboard and on the child's page, the child's page at
+   * /family/:childId, the banner that says whose page it is, the event
+   * page's family panel opening with that child chosen, and "Add a child" on
+   * the dashboard for any adult account. Off until it is turned on with
+   * FAMILY_VIEW_ON in functions/utils/familyView.ts, in the same change;
+   * test/unit/family-view-switch.test.ts holds the two equal.
+   */
+  familyView: false,
 } as const
 
 /** The name of one switch. */

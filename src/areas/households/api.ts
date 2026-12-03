@@ -75,3 +75,47 @@ export async function removeChild(childId: string): Promise<ApiChild[]> {
   const data = await handleResponse<{ children: ApiChild[] }>(response)
   return data.children
 }
+
+/** One of the child's entries on the child's page, in the names GET /api/me uses for an entry (childPageEntrySchema). */
+export interface ApiChildPageEntry {
+  id: string
+  tournament_id: string
+  section: string
+  payment_status: 'pending' | 'paid' | 'refunded'
+  withdrawn_at: string | null
+  waitlisted_at: string | null
+  registered_at: string
+  tournament_name: string
+  tournament_date: string
+  /** The event's last day, or null for a one-day event. */
+  tournament_end_date: string | null
+  tournament_location: string | null
+  tournament_status: string
+}
+
+/** What GET /api/me/children/:id answers (childPageResponseSchema in domain/contracts/me.ts): one of your own children, with the child's entries. */
+export interface ApiChildPage {
+  child: {
+    id: string
+    full_name: string
+    uscf_id: string | null
+    uscf_rating: number | null
+    uscf_expiration: string | null
+    membership_status: string
+    membership_expiry: string | null
+    membership_type: string | null
+  }
+  registrations: ApiChildPageEntry[]
+}
+
+/**
+ * The child's page (decision 104): the child's details and the child's own
+ * entries. A 404 for a child that is not yours, an unknown id, or while the
+ * page is switched off on the server.
+ */
+export async function getChildPage(childId: string): Promise<ApiChildPage> {
+  const response = await fetch(`/api/me/children/${encodeURIComponent(childId)}`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse<ApiChildPage>(response)
+}

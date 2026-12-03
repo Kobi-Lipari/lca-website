@@ -261,7 +261,9 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
 
   it('is carried by the two banners and by the chrome\'s parts built so far: since WS02 step 5 the new header and its two menus, since WS02 step 6 the app bar, the Menu sheet and the notice of the bars\' own boundary, and since WS02 step 8 the footer', () => {
     const carriers = tsxFiles(ROOT).filter((file) => read(file).includes('data-ring-ground'))
+    // Since decision 104 the family view's navy banner carries it too.
     expect(carriers.sort()).toEqual([
+      'src/areas/households/components/FamilyViewBanner.tsx',
       'src/components/AnnouncementBanner.tsx',
       'src/components/ImpersonationBanner.tsx',
       'src/components/layout/AboutMenu.tsx',
@@ -867,7 +869,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       'src/components/StatusBadge.tsx:65 text-status-partner',
       'src/components/StatusBadge.tsx:66 text-status-lca',
       'src/components/ui/filter-chip.tsx:63 text-status-soon',
-      'src/pages/TournamentDetailPage.tsx:845 text-status-open',
+      'src/pages/TournamentDetailPage.tsx:851 text-status-open',
     ])
     expect(lonely).toEqual([])
   })

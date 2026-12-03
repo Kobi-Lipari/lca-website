@@ -34,6 +34,7 @@ import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useNow } from '@/hooks/useNow'
 import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'
+import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
@@ -239,6 +240,11 @@ export function TournamentDetailPage() {
   const navigate = useNavigate()
   const { user, member: authMember } = useAuth()
   const finishProfile = useFinishProfileFirst()
+  // While a parent has switched to a child's page (decision 104), the child
+  // is entered through the family panel alone, and the parent's own entry and
+  // reminder show no controls: the single Register form always enters the
+  // person signed in, and a withdrawal cannot be undone by the parent.
+  const { viewing } = useFamilyView()
 
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
   const [roster, setRoster] = useState<ApiRosterPlayer[]>([])
@@ -708,7 +714,7 @@ export function TournamentDetailPage() {
             {/* My registration — bye rounds */}
             {myRegistration && (
               <div className="rounded-xl border border-ink/20 bg-ink/5 p-6">
-                <h2 className="text-lg font-bold text-ink">Your registration</h2>
+                <h2 className="text-lg font-bold text-ink">{viewing ? authMember?.full_name ?? 'Your registration' : 'Your registration'}</h2>
                 <dl className="mt-3 space-y-2 text-sm">
                   <div className="flex gap-4">
                     <dt className="font-medium text-ink">Section</dt>
@@ -721,7 +727,7 @@ export function TournamentDetailPage() {
                     </dd>
                   </div>
                 </dl>
-                {!myWithdrawn && <div className="mt-4">
+                {!myWithdrawn && !viewing && <div className="mt-4">
                   <p className="mb-2 text-sm font-medium text-ink">Bye rounds</p>
                   <ByeRoundsEditor
                     registration={myRegistration}
@@ -809,7 +815,7 @@ export function TournamentDetailPage() {
             <div className="overflow-hidden rounded-xl border shadow-sm">
               <div className="bg-brand-navy px-5 py-4">
                 <h2 className="font-semibold text-white">
-                  {myRegistration ? 'Your registration' : 'Register'}
+                  {myRegistration && !viewing ? 'Your registration' : 'Register'}
                 </h2>
                 {(tournament.registration_closes_at || tournament.registration_deadline) && !myRegistration && (
                   <p className="mt-0.5 text-xs text-white/50">
@@ -853,14 +859,24 @@ export function TournamentDetailPage() {
                 </dl>
 
                 {/* Already registered */}
-                {myRegistration && !confirmation && myWithdrawn && (
+                {myRegistration && !confirmation && viewing && (
+                  <div className="mt-5 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm">
+                    <h3 className="font-medium text-ink">{authMember?.full_name}</h3>
+                    <p className="text-muted-foreground">
+                      {myWithdrawn
+                        ? 'Withdrawn'
+                        : `${myWaitlisted ? 'Waitlisted' : 'Registered'} · ${myRegistration.section}${myWaitlisted ? '' : myRegistration.payment_status === 'paid' ? ' · paid' : myRegistration.payment_status === 'refunded' ? ' · refunded' : ' · payment pending'}`}
+                    </p>
+                  </div>
+                )}
+                {myRegistration && !confirmation && myWithdrawn && !viewing && (
                   <div className="mt-5 space-y-2 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
                     <p className="font-medium text-foreground">You've withdrawn from this tournament.</p>
                     <p>To be put back in, contact the tournament director.</p>
                     {registerError && <p className="text-destructive">{registerError}</p>}
                   </div>
                 )}
-                {myRegistration && !confirmation && !myWithdrawn && (
+                {myRegistration && !confirmation && !myWithdrawn && !viewing && (
                   <div className="mt-5 space-y-3">
                     <div className={cn(
                       'flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium',
@@ -916,7 +932,7 @@ export function TournamentDetailPage() {
                 )}
 
                 {/* Registration open form */}
-                {!myRegistration && regStatus === 'open' && tournament.status === 'upcoming' && (
+                {!myRegistration && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
                   confirmation ? (
                     <div className="mt-5 space-y-4 rounded-lg border border-ok-200 bg-ok-50 p-4">
                       <div className="flex items-start gap-2">
@@ -1064,6 +1080,7 @@ export function TournamentDetailPage() {
                     selfRating={authMember.uscf_rating ?? null}
                     selfRegistered={!!myRegistration || !!confirmation}
                     finishProfile={finishProfile}
+                    viewing={viewing}
                   />
                 )}
 
@@ -1075,7 +1092,7 @@ export function TournamentDetailPage() {
                         ? 'Registration is closed.'
                         : 'Registration isn\'t open yet.'}
                     </p>
-                    {user && regStatus !== 'closed' && (
+                    {user && regStatus !== 'closed' && !viewing && (
                       <Button
                         type="button"
                         variant="outline"
