@@ -82,7 +82,7 @@ const count = (n: number) => n.toLocaleString('en-US')
  * reached nobody says it could not be sent and what to do, as the page's Send does for a refusal with no words.
  */
 export function sentWords(row: Pick<NewsletterRow, 'sentCount' | 'totalRecipients'>, words: KindWords = NEWSLETTER_KIND_WORDS): string {
-  if (row.sentCount === 0 && row.totalRecipients > 0) return words.sendFailed
+  if (row.sentCount === 0 && row.totalRecipients > 0) return words.kind === 'newsletter' ? 'The newsletter could not be sent. Try again in a moment.' : words.sendFailed
   if (row.sentCount === row.totalRecipients) return `Sent to ${count(row.totalRecipients)} ${row.totalRecipients === 1 ? 'person' : 'people'}.`
   return `Sent to ${count(row.sentCount)} of ${count(row.totalRecipients)} ${row.totalRecipients === 1 ? 'person' : 'people'}.`
 }

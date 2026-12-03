@@ -1462,7 +1462,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     typeof count === 'number'
       ? sendAsking?.mode === 'now' && stored
         ? keptLine(count, stored.alsoEnded, stored.extraCount, stored.extraEmails !== null, kindWords)
-        : (lineFor(count, askedChoice) ?? `${(sendAsking?.willGet ?? count).toLocaleString('en-US')} on ${kindWords.list}`)
+        : (lineFor(count, askedChoice) ??
+          (tournament ? `${(sendAsking?.willGet ?? count).toLocaleString('en-US')} on ${kindWords.list}` : `${(sendAsking?.willGet ?? count).toLocaleString('en-US')} on the LCA newsletter list`))
       : ''
   // Sending later's pieces: the date offered, the button in Send's box, and the head's line.
   const offered = later && !timed ? suggestedTime(later.lastSentAt, now) : null

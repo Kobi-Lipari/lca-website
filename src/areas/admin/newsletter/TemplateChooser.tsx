@@ -863,7 +863,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
           Pinned templates
         </h3>
         <ul className={CHOICES}>
-          {(tournament ? TOURNAMENT_STARTERS : NEWSLETTER_STARTERS).filter((id) => id !== 'blank').map((id) => choice(id))}
+          {(tournament ? TOURNAMENT_STARTERS.filter((id) => id !== 'blank') : NEWSLETTER_STARTERS.filter((id) => id !== 'blank')).map((id) => choice(id))}
           {saved.state === 'ready' &&
             saved.templates.map((template) => {
               const it = savedChoice(template)
@@ -937,7 +937,8 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
             </button>
           )}
         </div>
-        {naming === 'letter' ? (
+        {/* The start step has no letter on the page to save. */}
+        {inline ? null : naming === 'letter' ? (
           nameForm
         ) : naming === null ? (
           <div className="mt-2">
@@ -1176,8 +1177,7 @@ function ReplaceQuestion({ asking, onAnswer, returnTo, replacing }: { asking: Ch
           >
             <DialogPrimitive.Title className="text-lg font-bold">Replace this letter?</DialogPrimitive.Title>
             <DialogPrimitive.Description className={cn('mt-2 text-[15px] text-ink', replacing && '[overflow-wrap:anywhere]')}>
-              {replacing ? `The announcement of ${replacing} is replaced. ` : ''}
-              {words.keptUnder}
+              {words.kind === 'newsletter' ? 'Your words are kept under Your last newsletters.' : `${replacing ? `The announcement of ${replacing} is replaced. ` : ''}${words.keptUnder}`}
             </DialogPrimitive.Description>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button

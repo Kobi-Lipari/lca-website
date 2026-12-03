@@ -161,6 +161,7 @@ function goesTo(choice: SendChoice, words: KindWords = NEWSLETTER_KIND_WORDS): s
   const more: string[] = []
   if (choice.alsoEnded) more.push('past members')
   if (choice.extraEmails.length > 0) more.push(choice.extraEmails.length === 1 ? 'the extra address' : 'the extra addresses')
+  if (words.kind === 'newsletter') return `the LCA newsletter list and also to ${more.join(' and ')}. Each person gets it once. Anyone who chose out or cannot get mail is left out`
   return `${words.list} and also to ${more.join(' and ')}. Each person gets it once. Anyone who chose out or cannot get mail is left out`
 }
 
@@ -409,7 +410,9 @@ export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, wor
           title: about ? `Send this tournament announcement to ${people}?` : `Send to ${people}?`,
           description: widened(asked)
             ? `“${asking?.subject ?? ''}” goes${from} to ${goesTo(asked, kind)}.${announces} ${kind.cannotTakeBack}`
-            : `“${asking?.subject ?? ''}” goes${from} to ${kind.list}.${announces} ${kind.cannotTakeBack}`,
+            : about
+              ? `“${asking?.subject ?? ''}” goes${from} to ${kind.list}.${announces} ${kind.cannotTakeBack}`
+              : `“${asking?.subject ?? ''}” goes to the LCA newsletter list. A sent newsletter cannot be taken back.`,
           no: 'Not now',
           yes: review ? `Send to ${people}` : 'Send',
         })

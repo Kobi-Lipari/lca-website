@@ -95,7 +95,7 @@ export function WhoGetsIt({ open, choice, listCount, total, reading, error, extr
             className="my-auto w-[min(28rem,100%)] rounded-xl border border-border bg-background p-5 text-ink shadow-xl outline-none"
           >
             <DialogPrimitive.Title className="text-lg font-bold">Who gets it</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="mt-2 text-[15px] text-ink">{words.List}: {people}</DialogPrimitive.Description>
+            <DialogPrimitive.Description className="mt-2 text-[15px] text-ink">{words.kind === 'newsletter' ? <>The LCA newsletter list: {people}</> : `${words.List}: ${people}`}</DialogPrimitive.Description>
             <WidenControls
               choice={choice}
               // The page holds the choice: each change goes to it, and comes back drawn.

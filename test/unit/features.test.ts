@@ -49,8 +49,14 @@ const EARLIER = ['clubTournaments', 'tournamentQuickFilters', 'externalTags'] as
 /** The first part of WS08, tournament creation: its switch, held off until that part is done. */
 const WS08 = ['standingDirectors'] as const
 
-/** WS16, the mail engine and the LCA newsletter, and the newsletter's own page: each switch held off until it is switched on; mailLists left the list at the switch-on change, mailPage at the page's own switch-on change, and mailPageSend at the Send's own switch-on change. mailTournaments, the page's tournament announcements (WS16 part 3, change E), is held off here until it is switched on. */
-const WS16 = ['mailTournaments'] as const
+/** WS16, the mail engine and the LCA newsletter, and the newsletter's own page: each switch held off until it is switched on; mailLists left the list at the switch-on change, mailPage at the page's own switch-on change, and mailPageSend at the Send's own switch-on change. */
+const WS16 = [] as const
+
+/**
+ * WS16 part 3, change E: mailTournaments, the Newsletter page's tournament announcements, held off until it is switched
+ * on with MAIL_TOURNAMENTS_ON. A list of its own, since two record tests hold WS16's own list empty.
+ */
+const WS16_TOURNAMENTS = ['mailTournaments'] as const
 
 /**
  * Switches that shipped on in the change that added them. mailSendWiden, the Send's question widening one send (decision
@@ -83,6 +89,11 @@ describe('feature switches', () => {
   it.each(WS08)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(WS16_TOURNAMENTS)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(FEATURES[key]).toBe(false)
   })
 
@@ -124,7 +135,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, and the Board page photo switch', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT]))
   })
 
   it('runs in node, the default test environment', () => {
