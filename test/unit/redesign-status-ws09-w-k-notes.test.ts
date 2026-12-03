@@ -109,7 +109,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: what the look at the test site asked
   it('opens with why, decision 12 and its day, and the branch, and has every part in order', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'the new club page was looked at on a test site', 'decision 12 of Tuesday, November 17, 2026 asked two things', '`ad47e8a`',
+      'the new club page was looked at on a test site', 'Decision 12 of Tuesday, November 17, 2026 asked two things', '`ad47e8a`',
       'checkpoint V has merged into `main` since this branch was cut, this branch has not taken `main` in yet', 'Nothing changes with every switch off',
     ]) expect(opening, piece).toContain(piece)
     const parts = [

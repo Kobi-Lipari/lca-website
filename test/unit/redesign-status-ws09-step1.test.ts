@@ -335,7 +335,7 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the lists', () => {
       '38 steps in eight checkpoints (WS09 step 1).',
       'The public club answer names its columns (WS09 step 1).',
     ])
-    expect(tagged(decisions)[0]).toContain('decision 1, of Friday, November 13, 2026: "All recommendations are good"')
+    expect(tagged(decisions)[0]).toContain('Decision 1, of Friday, November 13, 2026: "All recommendations are good"')
   })
 
   it('resolves the four verify items, each confirmed on the base', () => {

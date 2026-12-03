@@ -91,7 +91,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: Help as small question marks', () => {
   it('quotes decision 16 and the three notes, and names the branch and its base', () => {
     const asked = bullet(block, '- **Asked by.**')
     for (const piece of [
-      'decision 16, of Thursday, November 19, 2026',
+      'Decision 16, of Thursday, November 19, 2026',
       '"on the manage clubs page, the stuff in the help section at the top would be better put as little question marks after each section',
       '"also, the edit box on the left of the page ends a big sooner than the strip on the right',
       '"yep its in the club edit thing too (admin/clubs/), where the help bubble is at the top right',

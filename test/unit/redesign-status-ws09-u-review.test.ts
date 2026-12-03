@@ -233,7 +233,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the review of the whole and its
     expect(read('src/areas/admin/components/AuditLogPanel.tsx')).toContain('club_monthly_check_sent: { label: \'Sent the monthly check\', icon: Mail, className: \'bg-info-100 text-info-800\' },')
     expect(read('functions/utils/clubs/monthlyCheck.ts')).not.toMatch(/admin\/audit|recordAdminAction/)
     const c2 = bullet(review, '- **Findings and fixes.**').split('\n').find((l) => l.startsWith('  - C2. ')) ?? ''
-    expect(c2).toContain('decision 7, that Still accurate writes no row in the activity log, is about Still accurate and is untouched: this row is for a bulk send by an admin.')
+    expect(c2).toContain('Decision 7, that Still accurate writes no row in the activity log, is about Still accurate and is untouched: this row is for a bulk send by an admin.')
     expect(part(LISTS[0])).toContain('Still accurate writes no row in the activity log')
   })
 

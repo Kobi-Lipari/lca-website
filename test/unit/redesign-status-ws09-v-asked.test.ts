@@ -339,7 +339,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V, what checkpoint U\'s pictures a
     expect(tagged(decisions).map(head)).toEqual(['Checkpoint U\'s three choices (WS09 checkpoint V).'])
     const entry = tagged(decisions)[0]
     for (const piece of [
-      'decision 8, of Sunday, November 15, 2026, about 5:20 PM UTC', '"All recommended"', 'checkpoint U merges into `main` now',
+      'Decision 8, of Sunday, November 15, 2026, about 5:20 PM UTC', '"All recommended"', 'checkpoint U merges into `main` now',
       'an LCA admin who also holds a regional seat is emailed that seat\'s clubs, not every club', 'a save notice that fails to send is not tried again within the hour',
       'the small things the pictures showed are fixed as the first step of checkpoint V', 'It does not cover any switch, WS09 step 15\'s pull request, any later merge',
     ]) expect(entry, piece).toContain(piece)

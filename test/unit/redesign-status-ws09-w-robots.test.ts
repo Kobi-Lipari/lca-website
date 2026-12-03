@@ -122,7 +122,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: robots.txt names the sitemap', () =>
   it('opens with why, decision 11, its choice and its day, and has every part in order', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'decision 11 of Tuesday, November 17, 2026, choice 3 (a)', 'a small `robots.txt` naming the sitemap ship with the public club pages\' first version',
+      'Decision 11 of Tuesday, November 17, 2026, choice 3 (a)', 'a small `robots.txt` naming the sitemap ship with the public club pages\' first version',
       '`functions/robots.txt.ts`', '`CLUB_PAGES_ON`', 'nothing changes with every switch off',
     ]) expect(opening, piece).toContain(piece)
     const parts = [

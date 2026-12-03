@@ -86,7 +86,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
 
   it('quotes the words and names the decision with its date', () => {
     const asked = bullet(block, '- **Asked by.**')
-    for (const piece of ['decision 14 of Wednesday, November 18, 2026', 'change all of our regions to align with the titelse of the regional representatives', '"2 b a, make your best guess and I\'ll correct later."']) {
+    for (const piece of ['Decision 14 of Wednesday, November 18, 2026', 'change all of our regions to align with the titelse of the regional representatives', '"2 b a, make your best guess and I\'ll correct later."']) {
       expect(asked, piece).toContain(piece)
     }
     expect(bullet(block, '- **Branch.**')).toContain('`redesign/regions-by-seat`, cut from `915a9ba`')
@@ -134,7 +134,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
     const body = sql.replace(/^--.*$/gm, '')
     expect(body).not.toMatch(/\b(CREATE|ALTER|DROP|PRAGMA)\b/i)
     expect(sql).toContain('a best guess')
-    expect(sql).toContain('decision 14 of Wednesday, November 18, 2026')
+    expect(sql).toContain('Decision 14 of Wednesday, November 18, 2026')
     expect(readdirSync(join(ROOT, 'migrations')).filter((f) => f.startsWith('0072_'))).toEqual(['0072_regions_by_seat.sql'])
     // The README names the file and the number the generator gives next.
     const readme = read('migrations/README.md').replace(/\s+/g, ' ')

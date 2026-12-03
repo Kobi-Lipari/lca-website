@@ -214,7 +214,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after the second answer: the mea
     expect(seenBefore).toContain('507 pixels with the base\'s classes and 496 with this block\'s. Changed after the second answer: ')
     for (const piece of ['the page at 320 pixels was 340 pixels wide, 20 more than the window', '324 pixels wide', 'the next block mends it']) expect(marked[0], piece).toContain(piece)
     const decision = bullet(decisions, '- **The Clubs page on a narrow phone (WS09 checkpoint S).**')
-    for (const piece of ['decision 4, answer 1 (a), of Saturday, November 14, 2026, about 12:15 PM UTC: "Recommend is fine for everything."', 'ships with every switch off']) {
+    for (const piece of ['Decision 4, answer 1 (a), of Saturday, November 14, 2026, about 12:15 PM UTC: "Recommend is fine for everything."', 'ships with every switch off']) {
       expect(decision, piece).toContain(piece)
     }
     // Decision 4 follows the decisions of WS09 step 5 and, while this block is the latest, comes last.

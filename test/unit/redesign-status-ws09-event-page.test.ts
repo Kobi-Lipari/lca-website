@@ -155,7 +155,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: the block', (
 
   it('names who asked, when, and that two labels were pointed out where the page held six', () => {
     const asked = bullet(block, '- **Asked by.**')
-    for (const piece of ['decision 13, choice 2 a', 'Wednesday, November 18, 2026, about 3:12 PM UTC', '`docs/redesign/ws09-k-decisions.md`', 'Two such labels were reported', 'all six are changed']) {
+    for (const piece of ['Decision 13, choice 2 a', 'Wednesday, November 18, 2026, about 3:12 PM UTC', '`docs/redesign/ws09-k-decisions.md`', 'Two such labels were reported', 'all six are changed']) {
       expect(asked, piece).toContain(piece)
     }
     const branch = bullet(block, '- **Branch.**')

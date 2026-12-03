@@ -142,7 +142,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the block', () => 
   it('opens with why now, in two sentences: decisions 10 and 11, and the yes only if the clubs switch-on went cleanly', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'decisions 10 and 11 of Tuesday, November 17, 2026', 'sooner than the site\'s move to Amazon SES', 'the morning of Thursday, November 19, 2026',
+      'Decisions 10 and 11 of Tuesday, November 17, 2026', 'sooner than the site\'s move to Amazon SES', 'the morning of Thursday, November 19, 2026',
       'its pull request waits for the yes, given only if the clubs switch-on went cleanly',
     ]) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)

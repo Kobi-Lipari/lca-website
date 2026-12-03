@@ -150,7 +150,7 @@ describe('REDESIGN_STATUS.md, before the switch-on: the block', () => {
         '`src/areas/membership/components/EmailChoiceParts.tsx`', 'nothing else wears `focus:ring-ring`', '"Done." box', 'the heading of a link that does not work takes none',
       ]],
       ['F4.', ['no longer look like an empty text box', '`mt-0.5 text-sm text-ink`', 'no border and no fill', '14px', 'the 6px above them that the test note under the test box has', 'carries 4px under it', 'adds 2px', 'The words are unchanged.']],
-      ['F5.', ['"View only, except the newsletter"', '"View only"', "the seat's answer true", 'an officer while the answer is on its way', "choice of these words is open", 'the recommended words are built']],
+      ['F5.', ['"View only, except the newsletter"', '"View only"', "the seat's answer true", 'an officer while the answer is on its way', "Choice of these words is open", 'the recommended words are built']],
       ['Not built:', ['"40 sent"', '"Not sent yet"', "the pictures' own mix of answers", "the server's words are unchanged"]],
     ]
     for (const [name, words] of pieces) for (const piece of words) expect(spot(name), `${name} ${piece}`).toContain(piece)

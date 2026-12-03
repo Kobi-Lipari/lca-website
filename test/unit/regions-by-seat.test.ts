@@ -98,7 +98,7 @@ describe('migration 0072', () => {
     const header = TEXT.split('\n').filter((l) => l.startsWith('--')).join(' ')
     expect(TEXT.startsWith(`-- ${FILE}\n`)).toBe(true)
     expect(header).toContain('No table, column, index or trigger changes')
-    expect(header).toContain('decision 14 of Wednesday, November 18, 2026')
+    expect(header).toContain('Decision 14 of Wednesday, November 18, 2026')
     expect(header).toContain('best guess')
     expect(header).toContain('club\'s editor')
     expect(header).toContain('The way back')
