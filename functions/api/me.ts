@@ -116,9 +116,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // has never loaded their dashboard has a Supabase user and no members row.
   // The earlier US Chess ID tells us below whether it just changed.
   const before = await getMemberById(context.env.DB, authResult.id)
-  if (!before) {
-    await upsertMemberFromAuth(context.env.DB, authResult, context.env)
-  }
+  // The row as it stood before this save: read again once made, so a row made here with the placeholder from the
+  // sign-in's own record still has the sign-in record renamed below.
+  const made = before ? null : await upsertMemberFromAuth(context.env.DB, authResult, context.env)
 
   const updated = await updateMemberProfile(context.env.DB, authResult.id, {
     fullName: body.fullName?.trim(),
@@ -133,7 +133,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   // An account made ahead by Admin's "Add past members" carries the placeholder in its sign-in's own record too, where
   // the Support page and the sign-in service's emails could read it: the first real name replaces it there as well.
-  if (before?.full_name === PAST_MEMBER_NAME && updated.full_name !== PAST_MEMBER_NAME) {
+  if ((before ?? made)?.full_name === PAST_MEMBER_NAME && updated.full_name !== PAST_MEMBER_NAME) {
     await syncSupabaseUserFullName(context.env, authResult.id, updated.full_name)
   }
 

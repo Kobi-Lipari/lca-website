@@ -423,7 +423,7 @@ function MembersSection() {
         description="Edit roles, clubs, and membership; log in as a member to see what they see."
         action={canImport ? (
           <div className="flex flex-wrap items-start gap-2">
-            <Button ref={importButton} type="button" variant="outline" size="sm" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
+            <Button ref={importButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
               <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Add past members
             </Button>
             <MembersExportMenu />

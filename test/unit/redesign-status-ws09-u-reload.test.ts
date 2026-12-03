@@ -98,9 +98,10 @@ const READERS = [GUARD, 'src/components/layout/headerParts.ts', 'src/areas/admin
 /**
  * Readers a later change added: Add past members' "Finish your profile" step (decision 103), whose one check in
  * profileStep.ts waits for the member before deciding and answers "go on" whenever memberImport is off, read by
- * ProtectedRoute and the step's own page.
+ * ProtectedRoute, the step's own page, and the hook that sends a person to the step from an event's Register and
+ * Notify buttons.
  */
-const LATER_READERS = ['src/components/auth/ProtectedRoute.tsx', 'src/components/auth/profileStep.ts', 'src/pages/FinishProfilePage.tsx']
+const LATER_READERS = ['src/components/auth/ProtectedRoute.tsx', 'src/components/auth/profileStep.ts', 'src/pages/FinishProfilePage.tsx', 'src/components/auth/useFinishProfileFirst.ts']
 
 /** A test file's cases as vitest counts them: each plain `it(` and each row of an `it.each` table, named or written in place. */
 function casesIn(file: string): number {

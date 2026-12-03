@@ -45,7 +45,10 @@ export function PastMembersImport({ onClose, onAdded, onRunningChange }: PastMem
   const [status, setStatus] = useState<string | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  /** Set from Stop until the run ends: the request in flight is let finish, and none follows it. */
+  const [stopping, setStopping] = useState(false)
   const stopAsked = useRef(false)
+  const stopButton = useRef<HTMLButtonElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const statusLine = useRef<HTMLParagraphElement>(null)
@@ -62,6 +65,19 @@ export function PastMembersImport({ onClose, onAdded, onRunningChange }: PastMem
   useEffect(() => {
     onRunningChange?.(running)
   }, [running, onRunningChange])
+
+  // A run starts from Add as accounts, which is turned off while it runs: the focus goes to Stop, the one control left.
+  useEffect(() => {
+    if (running) stopButton.current?.focus()
+  }, [running])
+
+  function stop() {
+    stopAsked.current = true
+    setStopping(true)
+    setStatus('Stopping after this request.')
+    // Stop is turned off now, so the focus goes to the line that says so, and stays in the panel.
+    requestAnimationFrame(() => statusLine.current?.focus())
+  }
 
   const pieces = piecesOf(text)
 
@@ -96,6 +112,7 @@ export function PastMembersImport({ onClose, onAdded, onRunningChange }: PastMem
     let checked = 0
     let counts = NO_COUNTS
     stopAsked.current = false
+    setStopping(false)
     setRunning(true)
     setStatus(progressWords(0, total))
     try {
@@ -107,13 +124,13 @@ export function PastMembersImport({ onClose, onAdded, onRunningChange }: PastMem
         const answer = await importPastMembers({ runId, addresses: request })
         counts = addCounts(counts, answer)
         if (answer.failed > 0) {
-          // The request that stopped was looked through as far as its failure, so it counts as checked.
-          checked += request.length
+          // The server stops a request at its first failure and does not say where, so only the requests answered in
+          // full count as checked. Adding the same list again skips whatever this one did.
           setStatus(stoppedWords(checked, total, counts))
           return
         }
         checked += request.length
-        setStatus(progressWords(checked, total))
+        if (!stopAsked.current) setStatus(progressWords(checked, total))
       }
       setStatus(doneWords(counts))
       setText('')
@@ -124,6 +141,7 @@ export function PastMembersImport({ onClose, onAdded, onRunningChange }: PastMem
       setStatus(`${reason.replace(/\.?$/, '.')} ${stoppedWords(checked, total, counts)}`)
     } finally {
       setRunning(false)
+      setStopping(false)
       if (counts.added > 0) onAdded?.()
       // Stop goes away with the run, and Add as accounts is off once the box is cleared: the focus is kept on the
       // panel, on the line that says how the run ended.
@@ -177,6 +195,13 @@ export function PastMembersImport({ onClose, onAdded, onRunningChange }: PastMem
             finished. Add the same list again later to try them again.
           </p>
           <p>
+            Take anyone who asked to be removed off the list first. A deleted account is made again if its address is
+            added.
+          </p>
+          <p>
+            Use a file with only the addresses. Every other word counts as not an address and toward the 2,000.
+          </p>
+          <p>
             The list is not stored. Only the counts are kept, in the activity log. At most 2,000 addresses at a time. If
             a run stops, add the same list again: what is done is skipped.
           </p>
@@ -224,7 +249,7 @@ export function PastMembersImport({ onClose, onAdded, onRunningChange }: PastMem
           Add as accounts
         </Button>
         {running && (
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => { stopAsked.current = true }}>
+          <Button ref={stopButton} type="button" variant="outline" className="min-h-11" onClick={stop} disabled={stopping}>
             Stop
           </Button>
         )}

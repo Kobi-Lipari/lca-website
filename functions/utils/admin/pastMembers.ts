@@ -9,12 +9,16 @@
 //
 // Nothing here logs an address or the sign-in service's own words: a
 // failure is logged by its code alone, and the counts are all that leave.
+// The sign-in client is the quiet one, so a request that cannot be made is
+// not written to the console whole by the library either.
 
 import type { Env, MemberRow } from '../../types'
 import { isSendableAddress, normalizeAddress, SITE_DOMAIN } from '../../../domain/mail/address'
 import { PAST_MEMBER_NAME, type PastMemberCounts } from '../../../domain/members/pastMember'
 import { MEMBER_ADDRESS } from '../mail/lists'
 import { getSupabaseAdmin } from '../supabase'
+import { isValidUscfId } from '../uscf'
+import { validateFullName } from './members'
 
 /** Counts with nothing in them yet. */
 export function noCounts(): PastMemberCounts {
@@ -120,7 +124,7 @@ function addressRefused(error: { code?: string; status?: number }): boolean {
  */
 async function makeSignIn(env: Env, address: string): Promise<Made> {
   try {
-    const { data, error } = await getSupabaseAdmin(env).auth.admin.createUser({
+    const { data, error } = await getSupabaseAdmin(env, { quiet: true }).auth.admin.createUser({
       email: address,
       email_confirm: true,
       user_metadata: { full_name: PAST_MEMBER_NAME, role: 'member', club_id: null },
@@ -142,7 +146,25 @@ async function makeSignIn(env: Env, address: string): Promise<Made> {
   }
 }
 
-type Found = { kind: 'found'; id: string } | { kind: 'none' } | { kind: 'failed' }
+/** What a found sign-in user's own record gives its new row: the name and US Chess ID the person signed up with. */
+interface Given {
+  fullName: string
+  uscfId: string | null
+}
+
+type Found = { kind: 'found'; id: string; given: Given } | { kind: 'none' } | { kind: 'failed' }
+
+/**
+ * The name and US Chess ID a sign-in user's own record holds, as its row should start: a name the profile would take
+ * and not the placeholder, else the placeholder; an ID only when it is a valid one.
+ */
+function givenOf(metadata: unknown): Given {
+  const meta = metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>) : {}
+  const name = typeof meta.full_name === 'string' ? meta.full_name.trim() : ''
+  const fullName = name && !validateFullName(name) && name !== PAST_MEMBER_NAME ? name : PAST_MEMBER_NAME
+  const uscfId = typeof meta.uscf_id === 'string' && isValidUscfId(meta.uscf_id) ? meta.uscf_id.trim() : null
+  return { fullName, uscfId }
+}
 
 /**
  * The id of the sign-in user with this address, read from the admin API's list of users filtered by the address. The
@@ -161,9 +183,9 @@ async function findSignIn(env: Env, address: string): Promise<Found> {
       console.warn(`Add past members: the sign-in users could not be read (status ${response.status})`)
       return { kind: 'failed' }
     }
-    const body = (await response.json()) as { users?: Array<{ id?: unknown; email?: unknown }> }
+    const body = (await response.json()) as { users?: Array<{ id?: unknown; email?: unknown; user_metadata?: unknown }> }
     const user = (body.users ?? []).find((u) => typeof u.email === 'string' && normalizeAddress(u.email) === address)
-    return user && typeof user.id === 'string' && user.id ? { kind: 'found', id: user.id } : { kind: 'none' }
+    return user && typeof user.id === 'string' && user.id ? { kind: 'found', id: user.id, given: givenOf(user.user_metadata) } : { kind: 'none' }
   } catch (err) {
     console.warn(`Add past members: the sign-in users could not be read (${codeOf(err)})`)
     return { kind: 'failed' }
@@ -173,22 +195,25 @@ async function findSignIn(env: Env, address: string): Promise<Found> {
 /** Removes a sign-in user this run made whose member row could not be written, so none is left without a row. */
 async function removeSignIn(env: Env, id: string): Promise<void> {
   try {
-    const { error } = await getSupabaseAdmin(env).auth.admin.deleteUser(id)
+    const { error } = await getSupabaseAdmin(env, { quiet: true }).auth.admin.deleteUser(id)
     if (error) console.warn(`Add past members: a sign-in user made in this run could not be removed (${codeOf(error)})`)
   } catch (err) {
     console.warn(`Add past members: a sign-in user made in this run could not be removed (${codeOf(err)})`)
   }
 }
 
+/** What a row made here starts with when nothing else is known: the placeholder name and no US Chess ID. */
+const PLACEHOLDER: Given = { fullName: PAST_MEMBER_NAME, uscfId: null }
+
 /** Writes the member row with the sign-in user's id; true when a row was written. */
-async function writeRow(db: D1Database, id: string, address: string): Promise<boolean> {
+async function writeRow(db: D1Database, id: string, address: string, given: Given = PLACEHOLDER): Promise<boolean> {
   try {
     const result = await db
       .prepare(
-        `INSERT OR IGNORE INTO members (id, email, full_name, membership_status, membership_expiry, role)
-         VALUES (?, ?, ?, 'expired', NULL, 'member')`,
+        `INSERT OR IGNORE INTO members (id, email, full_name, uscf_id, membership_status, membership_expiry, role)
+         VALUES (?, ?, ?, ?, 'expired', NULL, 'member')`,
       )
-      .bind(id, address, PAST_MEMBER_NAME)
+      .bind(id, address, given.fullName, given.uscfId)
       .run()
     return (result.meta?.changes ?? 0) === 1
   } catch (err) {
@@ -256,7 +281,8 @@ async function addOne(env: Env, address: string, counts: PastMemberCounts): Prom
     return false
   }
   // A sign-in user with this address and no member row: a run stopped between the two, or a person who signed up
-  // and never opened a page. It is found and given its row; its sign-in is never removed here.
+  // and never opened a page. It is found and given its row, with the name and US Chess ID the person signed up with
+  // when its record holds them; its sign-in is never removed here.
   const found = await findSignIn(env, address)
   if (found.kind === 'failed') {
     counts.failed += 1
@@ -266,7 +292,7 @@ async function addOne(env: Env, address: string, counts: PastMemberCounts): Prom
     counts.signInOnly += 1
     return true
   }
-  if (await writeRow(env.DB, found.id, address)) {
+  if (await writeRow(env.DB, found.id, address, found.given)) {
     counts.added += 1
     return true
   }
@@ -279,10 +305,18 @@ async function addOne(env: Env, address: string, counts: PastMemberCounts): Prom
   return false
 }
 
-/** True when the member row with this id holds this address, spelled as the newsletter spells a member's. */
+/**
+ * True when the member row with this id holds this address, spelled as the newsletter spells a member's. A read that
+ * fails counts as no row, so the sign-in user just made is removed and none is left without a row.
+ */
 async function rowHolds(db: D1Database, id: string, address: string): Promise<boolean> {
-  const row = await db.prepare(`SELECT m.id FROM members m WHERE m.id = ? AND ${MEMBER_ADDRESS} = ?`).bind(id, address).first<Pick<MemberRow, 'id'>>()
-  return row !== null
+  try {
+    const row = await db.prepare(`SELECT m.id FROM members m WHERE m.id = ? AND ${MEMBER_ADDRESS} = ?`).bind(id, address).first<Pick<MemberRow, 'id'>>()
+    return row !== null
+  } catch (err) {
+    console.warn(`Add past members: a member row could not be read (${codeOf(err)})`)
+    return false
+  }
 }
 
 /** True when a member row has this id. */
@@ -291,16 +325,19 @@ async function rowExists(db: D1Database, id: string): Promise<boolean> {
   return row !== null
 }
 
-/**
- * Adds one request's counts to its run's one line in the activity log, made at the run's first request. The line's id
- * comes from the admin's id and the run's id, so the totals are the server's own, a run is one line however many
- * requests it took, and no admin's run adds to another's line. Never throws, as recordAdminAction never does.
- */
 /** The id of a run's one activity line: the admin's id and the run's, so two admins' runs never share a line. */
 export function importLineId(actorId: string, runId: string): string {
   return `aud-import-${actorId}-${runId}`
 }
 
+/** What the activity page shows in the line's target column, in place of a member: no address, ever. */
+export const IMPORT_LINE_LABEL = 'Past members'
+
+/**
+ * Adds one request's counts to its run's one line in the activity log, made at the run's first request. The line's id
+ * comes from the admin's id and the run's id, so the totals are the server's own, a run is one line however many
+ * requests it took, and no admin's run adds to another's line. Never throws, as recordAdminAction never does.
+ */
 export async function recordImportCounts(db: D1Database, actor: MemberRow, runId: string, counts: PastMemberCounts): Promise<void> {
   const sum = (key: keyof PastMemberCounts) =>
     `'$.${key}', coalesce(json_extract(admin_audit_log.detail, '$.${key}'), 0) + json_extract(excluded.detail, '$.${key}')`
@@ -308,11 +345,11 @@ export async function recordImportCounts(db: D1Database, actor: MemberRow, runId
     await db
       .prepare(
         `INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_member_id, target_label, detail)
-         VALUES (?, ?, ?, 'members_import', NULL, NULL, ?)
+         VALUES (?, ?, ?, 'members_import', NULL, ?, ?)
          ON CONFLICT(id) DO UPDATE SET detail = json_set(admin_audit_log.detail,
            ${(Object.keys(counts) as Array<keyof PastMemberCounts>).map(sum).join(',\n           ')})`,
       )
-      .bind(importLineId(actor.id, runId), actor.id, actor.email, JSON.stringify(counts))
+      .bind(importLineId(actor.id, runId), actor.id, actor.email, IMPORT_LINE_LABEL, JSON.stringify(counts))
       .run()
   } catch (err) {
     console.warn(`admin audit write failed (members_import): ${codeOf(err)}`)

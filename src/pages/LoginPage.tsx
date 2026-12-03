@@ -191,15 +191,26 @@ export function LoginPage() {
             ) : (
             <form onSubmit={handleSubmit}>
               <CardContent className="space-y-4">
-                {error && (
-                  <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                    {error}
-                  </p>
-                )}
-                {error && passwordRefused && FEATURES.memberImport && (
-                  <p className="text-sm text-muted-foreground">
-                    No password yet? Use Forgot password to set one.
-                  </p>
+                {/* With memberImport on, the refusal and the line on a first password are one alert, read out together. */}
+                {FEATURES.memberImport ? (
+                  error && (
+                    <div role="alert" className="space-y-2">
+                      <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                        {error}
+                      </p>
+                      {passwordRefused && (
+                        <p className="text-sm text-muted-foreground">
+                          No password yet? Use Forgot password to set one.
+                        </p>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  error && (
+                    <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      {error}
+                    </p>
+                  )
                 )}
 
                 <div className="space-y-2">

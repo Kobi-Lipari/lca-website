@@ -2,7 +2,7 @@
 // The member directory table. Fully editable for admins; a read-only
 // lookup (name, email, membership) for everyone else who can open it.
 import { useState } from 'react'
-import { LogIn, Search, Trash2 } from 'lucide-react'
+import { Check, LogIn, Search, Trash2 } from 'lucide-react'
 
 import { Input } from '@/components/ui/input'
 import { MemberSeatsCell } from '@/areas/admin/components/MemberSeatsCell'
@@ -196,10 +196,15 @@ export function MembersTable({ members, admin }: {
                 disabled={!!query}
                 aria-pressed={filter === f}
                 className={cn(
-                  'rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors',
+                  // With memberImport on, the choices read in sentence case ("No name yet"), and the one chosen shows
+                  // a check mark too, so it is told by shape as well as by colour.
+                  FEATURES.memberImport
+                    ? 'inline-flex items-center gap-1 rounded-md px-3 py-1 text-xs font-medium transition-colors'
+                    : 'rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors',
                   filter === f ? 'bg-brand-navy text-white' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
+                {FEATURES.memberImport && filter === f && <Check className="size-3.5" aria-hidden="true" />}
                 {label}
               </button>
             ))}

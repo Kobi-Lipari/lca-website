@@ -35,12 +35,17 @@ interface Choice {
   ticks: GradeTicks
 }
 
-export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered }: {
+export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfileFirst }: {
   tournament: ApiTournamentDetail
   selfName: string
   selfUscfId: string | null
   selfRating?: number | null
   selfRegistered: boolean
+  /**
+   * Run as the checkout is pressed: true when the person was sent to "Finish your profile" first and the press stops
+   * (useFinishProfileFirst, decision 103). The page hands it down, so this panel needs no router of its own.
+   */
+  finishProfileFirst?: () => boolean
 }) {
   const [children, setChildren] = useState<ApiChild[] | null>(null)
   const [choices, setChoices] = useState<Record<string, Choice>>({})
@@ -103,6 +108,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const blocked = picked.some((p) => problemOf(p) || gradeUnconfirmed(p))
 
   async function submit() {
+    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
+    if (finishProfileFirst?.()) return
     setSubmitting(true)
     setError(null)
     try {

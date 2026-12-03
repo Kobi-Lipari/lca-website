@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
+import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import {
   createRegistration,
   getTournament,
@@ -237,6 +238,7 @@ export function TournamentDetailPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, member: authMember } = useAuth()
+  const finishProfileFirst = useFinishProfileFirst()
 
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
   const [roster, setRoster] = useState<ApiRosterPlayer[]>([])
@@ -306,6 +308,8 @@ export function TournamentDetailPage() {
     e.preventDefault()
     if (!id || !selectedSection) return
     if (!user) { navigate('/login', { state: { from: location.pathname } }); return }
+    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
+    if (finishProfileFirst()) return
     if (tournament?.is_rated && !authMember?.uscf_id) {
       setRegisterError('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.')
       return
@@ -384,6 +388,8 @@ export function TournamentDetailPage() {
 
   async function handleToggleReminder() {
     if (!id || !user) return
+    // Asking for a notice needs a name, as an entry does; taking one off never does.
+    if (!reminderOptedIn && finishProfileFirst()) return
     setTogglingReminder(true)
     try {
       if (reminderOptedIn) {
@@ -1049,6 +1055,7 @@ export function TournamentDetailPage() {
                     selfUscfId={authMember.uscf_id ?? null}
                     selfRating={authMember.uscf_rating ?? null}
                     selfRegistered={!!myRegistration || !!confirmation}
+                    finishProfileFirst={finishProfileFirst}
                   />
                 )}
 

@@ -11,12 +11,13 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestPost as importPost } from '../../functions/api/admin/members/import'
 import { onRequestPatch as mePatch, onRequestPost as mePost } from '../../functions/api/me'
+import { onRequestPatch as namePatch } from '../../functions/api/admin/members/[id]/name'
 import { listCounts } from '../../functions/utils/mail/lists'
-import { importLineId } from '../../functions/utils/admin/pastMembers'
+import { IMPORT_LINE_LABEL, importLineId } from '../../functions/utils/admin/pastMembers'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
 import { seedMember } from './factories'
-import { invoke, resetHarness } from './harness'
+import { authBehavior, invoke, resetHarness } from './harness'
 
 const flags = vi.hoisted(() => ({ importOn: false }))
 vi.mock('../../functions/utils/admin/switches', async (importOriginal) => {
@@ -43,6 +44,8 @@ interface AdminService {
   race?: boolean
   /** Set: the service refuses this address as not one it takes. */
   refuse?: string
+  /** The own record (user_metadata) of a sign-in user the service already holds, by address, as the list answers it. */
+  metadata?: Map<string, Record<string, unknown>>
 }
 
 let service: AdminService
@@ -96,7 +99,9 @@ beforeEach(() => {
         const filter = url.searchParams.get('filter') ?? ''
         lookups.push(filter)
         if (service.find === 'error') return Response.json({ code: 'unexpected_failure', msg: 'made-up failure' }, { status: 500, headers: VERSION })
-        const users = [...service.users].filter(([email]) => email.includes(filter)).map(([email, id]) => ({ id, email }))
+        const users = [...service.users]
+          .filter(([email]) => email.includes(filter))
+          .map(([email, id]) => ({ id, email, user_metadata: service.metadata?.get(email) ?? {} }))
         return Response.json({ users, aud: 'authenticated' }, { headers: VERSION })
       }
     }
@@ -120,6 +125,7 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = underneath
   flags.importOn = false
+  authBehavior.extraMetadata = {}
   vi.restoreAllMocks()
 })
 
@@ -377,6 +383,9 @@ describe('the activity line', () => {
     const line = results![0] as Record<string, unknown>
     expect(line.id).toBe(importLineId(admin, run))
     expect(line.target_member_id).toBeNull()
+    // The activity page shows this in the target column, so the line never reads as a dash.
+    expect(line.target_label).toBe(IMPORT_LINE_LABEL)
+    expect(IMPORT_LINE_LABEL).toBe('Past members')
     expect(JSON.parse(String(line.detail))).toEqual({ added: 3, already: 1, signInOnly: 0, doNotSend: 0, notAddress: 1, failed: 0 })
     for (const column of ['id', 'action', 'target_member_id', 'target_label', 'detail']) expect(String(line[column])).not.toContain('@')
   })
@@ -451,5 +460,159 @@ describe('the profile of an imported account', () => {
     const { results } = await env.DB.prepare('SELECT id, full_name, membership_status FROM members WHERE id = ? OR lower(email) = ?').bind(id, email).all()
     expect(results).toHaveLength(1)
     expect(results![0]).toMatchObject({ id, full_name: PAST_MEMBER_NAME, membership_status: 'expired' })
+  })
+})
+
+/**
+ * The database, with the statements whose text matches `fails` throwing when run, as a database that is down part
+ * way would. Every other statement runs for real.
+ */
+function failing(fails: RegExp[]): D1Database {
+  const db = env.DB
+  const broken = (sql: string) => {
+    const statement = {
+      bind: () => statement,
+      run: () => Promise.reject(new Error(`made-up database failure for ${sql.slice(0, 20)}`)),
+      first: () => Promise.reject(new Error('made-up database failure')),
+      all: () => Promise.reject(new Error('made-up database failure')),
+      raw: () => Promise.reject(new Error('made-up database failure')),
+    }
+    return statement
+  }
+  return new Proxy(db, {
+    get(target, key) {
+      if (key === 'prepare') return (sql: string) => (fails.some((f) => f.test(sql)) ? broken(sql) : target.prepare(sql))
+      const value = Reflect.get(target, key) as unknown
+      return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value
+    },
+  }) as D1Database
+}
+
+describe('a sign-in user made in a request is never left without a row', () => {
+  it('removes it when the row\'s insert and the read that follows both throw', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    const id = crypto.randomUUID()
+    service.nextId = id
+    const DB = failing([/INSERT OR IGNORE INTO members/, /SELECT m\.id FROM members m WHERE m\.id/])
+    const res = await invoke(importPost, { method: 'POST', as: admin, body: { runId: runId(), addresses: [email, address()] }, env: { DB } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ added: 0, already: 0, signInOnly: 0, doNotSend: 0, notAddress: 0, failed: 1 })
+    expect(created).toHaveLength(1)
+    expect(removed).toEqual([id])
+    expect(service.users.has(email)).toBe(false)
+    expect(await rowFor(email)).toBeNull()
+  })
+})
+
+describe('a sign-in user found with no row', () => {
+  it('starts its row with the name and US Chess ID the person signed up with', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    const id = crypto.randomUUID()
+    service.users.set(email, id)
+    service.metadata = new Map([[email, { full_name: '  Player Three ', uscf_id: '12345678', role: 'member' }]])
+    const res = await send(admin, [email])
+    expect(await res.json()).toEqual({ added: 1, already: 0, signInOnly: 0, doNotSend: 0, notAddress: 0, failed: 0 })
+    const row = await rowFor(email)
+    expect(row).toMatchObject({ id, full_name: 'Player Three', uscf_id: '12345678', membership_status: 'expired', role: 'member' })
+  })
+
+  it('keeps the placeholder when the record holds the placeholder, no name, or a name the profile would refuse', async () => {
+    const admin = await seedAdmin()
+    for (const meta of [{ full_name: PAST_MEMBER_NAME }, {}, { full_name: '   ' }, { full_name: 'x'.repeat(101) }, { full_name: 7, uscf_id: 'not-an-id' }]) {
+      const email = address()
+      service.users.set(email, crypto.randomUUID())
+      service.metadata = new Map([[email, meta as Record<string, unknown>]])
+      expect((await (await send(admin, [email])).json()).added).toBe(1)
+      expect(await rowFor(email)).toMatchObject({ full_name: PAST_MEMBER_NAME, uscf_id: null })
+    }
+  })
+})
+
+describe('nothing is logged with an address or the sign-in service\'s words', () => {
+  /** Every line written to the console's warnings and errors while `work` runs. */
+  async function logged(work: () => Promise<unknown>): Promise<string[]> {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await work()
+      return [...warn.mock.calls, ...error.mock.calls].map((args) => args.map((a) => (a instanceof Error ? `${a.message} ${a.stack ?? ''}` : typeof a === 'string' ? a : JSON.stringify(a))).join(' '))
+    } finally {
+      warn.mockRestore()
+      error.mockRestore()
+    }
+  }
+
+  /** What no line may hold: an address, the one sent, or any of the made-up service's own error words. */
+  function expectClean(lines: string[], email: string, { quiet = false } = {}) {
+    // A failure is logged, by its code; a clash removed cleanly logs nothing.
+    if (!quiet) expect(lines.length).toBeGreaterThan(0)
+    for (const line of lines) {
+      expect(line).not.toContain('@')
+      expect(line).not.toContain(email)
+      expect(line).not.toContain(email.split('@')[0])
+      for (const words of ['made-up failure', 'network down', 'made-up database failure', 'already been registered']) expect(line).not.toContain(words)
+    }
+  }
+
+  it('when making the sign-in user answers 500', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    service.create = 'error'
+    expectClean(await logged(() => send(admin, [email])), email)
+  })
+
+  it('when making the sign-in user throws', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    service.create = 'throw'
+    expectClean(await logged(() => send(admin, [email])), email)
+  })
+
+  it('when finding a sign-in user answers 500', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    service.users.set(email, crypto.randomUUID())
+    service.find = 'error'
+    expectClean(await logged(() => send(admin, [email])), email)
+  })
+
+  it('when the new row clashes with a row already there', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    const taken = crypto.randomUUID()
+    await seedMember({ id: taken, email: address() })
+    service.nextId = taken
+    expectClean(await logged(() => send(admin, [email])), email, { quiet: true })
+  })
+
+  it('when the row\'s insert and its read both throw', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    const DB = failing([/INSERT OR IGNORE INTO members/, /SELECT m\.id FROM members m WHERE m\.id/])
+    expectClean(await logged(() => invoke(importPost, { method: 'POST', as: admin, body: { runId: runId(), addresses: [email] }, env: { DB } })), email)
+  })
+})
+
+describe('the placeholder is never typed in as a name', () => {
+  it('Admin\'s name change refuses it and leaves the name and the sign-in record alone', async () => {
+    const admin = await seedAdmin()
+    const who = await seedMember({ id: crypto.randomUUID(), fullName: 'Player Four' })
+    const res = await invoke(namePatch, { method: 'PATCH', as: admin, params: { id: who }, body: { fullName: ` ${PAST_MEMBER_NAME} ` } })
+    expect(res.status).toBe(400)
+    expect(((await env.DB.prepare('SELECT full_name FROM members WHERE id = ?').bind(who).first<{ full_name: string }>())!).full_name).toBe('Player Four')
+    expect(renamed).toHaveLength(0)
+  })
+
+  it('PATCH /api/me renames the sign-in record when the row is first made in the same save', async () => {
+    // A sign-in user with the placeholder in its own record and no member row yet.
+    const id = crypto.randomUUID()
+    authBehavior.extraMetadata = { full_name: PAST_MEMBER_NAME, role: 'member', club_id: null }
+    const res = await invoke(mePatch, { method: 'PATCH', as: id, body: { fullName: 'Player Five' } })
+    expect(res.status).toBe(200)
+    expect((await res.json<{ member: { full_name: string } }>()).member.full_name).toBe('Player Five')
+    expect(renamed.map((r) => r.id)).toEqual([id])
+    expect(renamed[0].body).toMatchObject({ user_metadata: { full_name: 'Player Five' } })
   })
 })

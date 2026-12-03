@@ -5,8 +5,8 @@
 // the person gives theirs. With the switch on the heading counts such
 // accounts ("2 total, of which 1 with no name yet") and a third choice,
 // "No name yet", lists only them; the choices say which is chosen with
-// aria-pressed. With the switch off the table is as it was. Every member
-// here is made up.
+// aria-pressed and a check mark, in sentence case. With the switch off the
+// table is as it was. Every member here is made up.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiAdminMember } from '@/lib/api'
@@ -92,6 +92,20 @@ describe('with memberImport on', () => {
     expect(pressed()).toEqual(['true', 'false', 'false'])
   })
 
+  it('writes the choices in sentence case, not capitalised by style', () => {
+    draw()
+    for (const name of ['Active only', 'All members', 'No name yet']) expect(choice(name).className).not.toContain('capitalize')
+  })
+
+  it('marks the choice made with a check mark as well as colour, one at a time', () => {
+    draw()
+    const checks = () => ['Active only', 'All members', 'No name yet'].map((n) => choice(n).querySelectorAll('svg').length)
+    expect(checks()).toEqual([1, 0, 0])
+    fireEvent.click(choice('No name yet'))
+    expect(checks()).toEqual([0, 0, 1])
+    expect(choice('No name yet').querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+  })
+
   it('says only the total when no account is without a name', () => {
     draw([NAMED, member('player-three', 'Player Three', 'none')])
     fireEvent.click(choice('All members'))
@@ -136,6 +150,12 @@ describe('with memberImport off', () => {
     fireEvent.click(choice('All members'))
     expect(heading()).toBe('Members · 2 total')
     expect(document.body.textContent).not.toContain('no name yet')
+  })
+
+  it('keeps the choices as they were: capitalised by style, with no check mark', () => {
+    draw()
+    expect(choice('Active only').className).toContain('capitalize')
+    expect(choice('Active only').querySelector('svg')).toBeNull()
   })
 
   it('still says which choice is made with aria-pressed', () => {

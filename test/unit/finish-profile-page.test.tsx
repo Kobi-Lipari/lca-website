@@ -5,8 +5,9 @@
 // page takes focus on arrival, asks for a name and refuses an empty one or
 // the placeholder, saves through updateMe, reads the member again and goes
 // back to the page it was handed, shows the server's refusal in an alert,
-// and lets the person sign out. The sign-in context, the save and the US
-// Chess search are stood in for; every person here is made up.
+// and lets the person sign out. The US Chess search is the real one, with
+// its two calls answered here; the sign-in context and the save are stood
+// in for. Every person here is made up.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -40,23 +41,15 @@ vi.mock('@/contexts/auth-context', () => ({
     signOut: calls.signOut,
   }),
 }))
-// The US Chess search stands in as two buttons: one types an ID, one picks a record.
-vi.mock('@/areas/membership/components/UscfSearchInput', () => ({
-  default: ({ onSelect, onIdInput }: { onSelect: (p: unknown) => void; onIdInput?: (has: boolean) => void }) => (
-    <div>
-      <button type="button" onClick={() => onIdInput?.(true)}>type an id</button>
-      <button
-        type="button"
-        onClick={() => {
-          onIdInput?.(true)
-          onSelect({ uscfId: '12345678', fullName: 'Player One', rating: 1500 })
-        }}
-      >
-        pick a record
-      </button>
-    </div>
-  ),
-}))
+
+/** The made-up record the US Chess lookup answers. */
+const RECORD = {
+  uscfId: '12345678', fullName: 'Player One', firstName: 'Player', lastName: 'One', rating: 1500, ratingType: 'Regular',
+  isProvisional: false, expirationDate: null, state: 'LA', status: 'Active',
+}
+/** How the US Chess calls answer in a case: with the record, with none, or as a service that is down. */
+const uscf = vi.hoisted(() => ({ answer: 'record' as 'record' | 'none' | 'down' }))
+let underneath: typeof fetch
 
 const { FinishProfilePage } = await import('@/pages/FinishProfilePage')
 
@@ -90,10 +83,34 @@ beforeEach(() => {
     calls.order.push('refreshMember')
   })
   calls.signOut.mockReset().mockResolvedValue(undefined)
+  uscf.answer = 'record'
+  underneath = globalThis.fetch
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input)
+    const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
+    if (uscf.answer === 'down') return json({ upstreamUnavailable: true, player: null, players: [] })
+    if (url.startsWith('/api/uscf/lookup')) return json({ player: uscf.answer === 'record' ? RECORD : null })
+    if (url.startsWith('/api/uscf/search')) return json({ players: uscf.answer === 'record' ? [RECORD, { ...RECORD, uscfId: '12345679' }] : [] })
+    throw new Error(`no call to ${url} is expected`)
+  }) as typeof fetch
 })
 afterEach(() => {
   cleanup()
+  globalThis.fetch = underneath
 })
+
+/** Picks the made-up record through the real search box, by its ID, as a person would. */
+async function pickRecord() {
+  fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'US Chess ID' }), { target: { value: '12345678' } })
+  await screen.findByText('Rating 1500 will be saved to your profile.', undefined, { timeout: 3000 })
+}
+
+/** Types an ID too short to look up, so the box holds an ID and no record is chosen. */
+function typeAnId() {
+  fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'US Chess ID' }), { target: { value: '12' } })
+}
 
 describe('arriving', () => {
   it('shows the heading "Finish your profile" and gives it the focus', () => {
@@ -112,6 +129,32 @@ describe('arriving', () => {
   it('writes US Chess, never USCF', () => {
     draw()
     expect(document.body.textContent).not.toContain('USCF')
+    expect(document.body.textContent).toContain('US Chess ID')
+  })
+
+  it('names the search box\'s inputs, for the name search and for the ID', () => {
+    draw()
+    expect(screen.getByRole('textbox', { name: 'Last name' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'First name (optional)' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
+    expect(screen.getByRole('textbox', { name: 'US Chess ID' })).toBeTruthy()
+    expect((screen.getByRole('textbox', { name: 'US Chess ID' }) as HTMLInputElement).placeholder).toBe('Enter your 8-digit US Chess ID…')
+  })
+
+  it('writes US Chess, with no dash, in the search\'s answers too: matches, none found, and a service that is down', async () => {
+    draw()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Last name' }), { target: { value: 'One' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Search US Chess' }))
+    await screen.findByText('2 matches. Select yours:')
+    uscf.answer = 'none'
+    fireEvent.click(screen.getByRole('button', { name: 'Search US Chess' }))
+    await screen.findByText(/No matching US Chess records found/)
+    expect(document.body.textContent).not.toContain('USCF')
+    uscf.answer = 'down'
+    fireEvent.click(screen.getByRole('button', { name: 'Search US Chess' }))
+    await screen.findByText('The US Chess lookup service is currently unavailable.')
+    expect(document.body.textContent).not.toContain('USCF')
+    expect(document.body.textContent).not.toMatch(/[\u2013\u2014]/)
   })
 })
 
@@ -187,8 +230,7 @@ describe('saving', () => {
 
   it('sends the US Chess ID with the name when a record is chosen', async () => {
     draw()
-    fireEvent.click(screen.getByRole('button', { name: 'pick a record' }))
-    expect(screen.getByText('Rating 1500 will be saved to your profile.')).toBeTruthy()
+    await pickRecord()
     typeName('Player One')
     fireEvent.click(save())
     await waitFor(() => expect(calls.updateMe).toHaveBeenCalledWith({ fullName: 'Player One', uscfId: '12345678' }))
@@ -196,7 +238,7 @@ describe('saving', () => {
 
   it('asks for a record to be chosen, or the ID box cleared, when an ID is typed and none chosen', () => {
     draw()
-    fireEvent.click(screen.getByRole('button', { name: 'type an id' }))
+    typeAnId()
     typeName('Player One')
     fireEvent.click(save())
     expect(screen.getByRole('alert').textContent).toBe(

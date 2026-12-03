@@ -18,9 +18,14 @@ import {
 
 interface RegistrationReminderButtonProps {
   tournamentId: string
+  /**
+   * Run as a notice is asked for: true when the person was sent to "Finish your profile" first and the press stops
+   * (useFinishProfileFirst, decision 103). The page hands it down, so this button needs no router of its own.
+   */
+  finishProfileFirst?: () => boolean
 }
 
-export function RegistrationReminderButton({ tournamentId }: RegistrationReminderButtonProps) {
+export function RegistrationReminderButton({ tournamentId, finishProfileFirst }: RegistrationReminderButtonProps) {
   const { user } = useAuth()
   // Signed out is always opted out, so it is derived rather than written
   // into state by an effect. fetched holds only what the server said.
@@ -45,6 +50,8 @@ export function RegistrationReminderButton({ tournamentId }: RegistrationReminde
 
   async function toggle() {
     if (!user) return
+    // Asking for a notice needs a name (an account made ahead finishes its profile first); taking one off never does.
+    if (!optedIn && finishProfileFirst?.()) return
     setBusy(true)
     try {
       if (optedIn) {

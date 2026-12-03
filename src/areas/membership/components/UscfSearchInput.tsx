@@ -44,6 +44,11 @@ interface Props {
   onIdChange?: (id: string) => void
   initialUscfId?: string
   className?: string
+  /**
+   * Set: every word the box shows says "US Chess", never "USCF", and the count of matches has no dash. "Finish your
+   * profile" sets it (memberImport); other pages keep their words until they are changed on their own.
+   */
+  usChessWords?: boolean
 }
 
 type SearchMode = 'id' | 'name'
@@ -145,7 +150,10 @@ export default function UscfSearchInput({
   onIdChange,
   initialUscfId,
   className,
+  usChessWords = false,
 }: Props) {
+  /** The name of the rating body in the box's words. */
+  const body = usChessWords ? 'US Chess' : 'USCF'
   // Name search by default: hardly anyone knows their USCF ID by heart.
   // Someone who already has one on file starts on the ID tab instead, so
   // the value they came to edit is the one they are shown.
@@ -255,8 +263,8 @@ export default function UscfSearchInput({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          subject: 'USCF lookup unavailable',
-          body: 'The USCF lookup service appears to be down. I was unable to look up my USCF ID during registration.',
+          subject: `${body} lookup unavailable`,
+          body: `The ${body} lookup service appears to be down. I was unable to look up my ${body} ID during registration.`,
           name: 'Member',
           email: 'unknown@unknown.com',
         }),
@@ -266,7 +274,7 @@ export default function UscfSearchInput({
       // must not stop the person finishing what they were doing.
     }
     alert(
-      'The LCA support team has been notified. You can continue without a USCF ID for now.',
+      `The LCA support team has been notified. You can continue without a ${body} ID for now.`,
     )
   }
 
@@ -274,7 +282,7 @@ export default function UscfSearchInput({
     <div className={cn('space-y-3', className)}>
       <div className="flex items-center justify-between">
         <Label>
-          USCF ID{' '}
+          {body} ID{' '}
           <span className="text-muted-foreground text-xs font-normal">
             (optional)
           </span>
@@ -311,7 +319,8 @@ export default function UscfSearchInput({
       {mode === 'id' && (
         <div className="relative">
           <Input
-            placeholder="Enter your 8-digit USCF ID…"
+            placeholder={`Enter your 8-digit ${body} ID…`}
+            aria-label={`${body} ID`}
             value={idInput}
             onChange={(e) => {
               const next = e.target.value
@@ -341,11 +350,13 @@ export default function UscfSearchInput({
           <div className="grid grid-cols-2 gap-2">
             <Input
               placeholder="Last name *"
+              aria-label="Last name"
               value={lastNameInput}
               onChange={(e) => { setLastNameInput(e.target.value); reset() }}
             />
             <Input
               placeholder="First name (optional)"
+              aria-label="First name (optional)"
               value={firstNameInput}
               onChange={(e) => { setFirstNameInput(e.target.value); reset() }}
             />
@@ -361,7 +372,7 @@ export default function UscfSearchInput({
             {status === 'loading' ? (
               <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Searching…</>
             ) : (
-              <><Search className="h-4 w-4 mr-2" />Search USCF</>
+              <><Search className="h-4 w-4 mr-2" />Search {body}</>
             )}
           </Button>
           {errorMsg && (
@@ -375,7 +386,7 @@ export default function UscfSearchInput({
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-2">
           <div className="flex items-center gap-2 text-destructive text-sm">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>The USCF lookup service is currently unavailable.</span>
+            <span>The {body} lookup service is currently unavailable.</span>
           </div>
           <Button
             size="sm"
@@ -386,7 +397,7 @@ export default function UscfSearchInput({
             Notify LCA Support
           </Button>
           <p className="text-xs text-muted-foreground">
-            You can continue without a USCF ID and add it later from your
+            You can continue without a {body} ID and add it later from your
             profile.
           </p>
         </div>
@@ -396,7 +407,7 @@ export default function UscfSearchInput({
       {status === 'not_found' && (
         <p className="text-xs text-destructive flex items-center gap-1">
           <AlertCircle className="h-3.5 w-3.5" />
-          No matching USCF records found. Double-check your ID or try searching
+          No matching {body} records found. Double-check your ID or try searching
           by name.
         </p>
       )}
@@ -406,7 +417,7 @@ export default function UscfSearchInput({
         <div className="space-y-2">
           {results.length > 1 && (
             <p className="text-xs text-muted-foreground">
-              {results.length} matches — select yours:
+              {usChessWords ? `${results.length} matches. Select yours:` : `${results.length} matches \u2014 select yours:`}
             </p>
           )}
           {results.map((p) => (

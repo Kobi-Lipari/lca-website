@@ -472,3 +472,60 @@ describe('counts only', () => {
     await act(async () => first.resolve(answer({ added: 1 })))
   })
 })
+
+describe('how far a stopped run got', () => {
+  it('counts only the requests answered in full: the 6th failing on its 3rd address reads "Stopped after 125 of 760"', async () => {
+    for (let i = 0; i < 5; i += 1) api.importPastMembers.mockResolvedValueOnce(answer({ added: 25 }))
+    // The server stops the 6th at its 3rd address: two added, one could not be.
+    api.importPastMembers.mockResolvedValueOnce(answer({ added: 2, failed: 1 }))
+    draw()
+    paste(addresses(760).join('\n'))
+    fireEvent.click(addButton())
+    await waitFor(() => expect(status().textContent).toMatch(/^Stopped/))
+    expect(status().textContent).toBe(
+      'Stopped after 125 of 760. Added 127. Already had an account 0. Not an address 0. Could not be added: 1. Nothing is lost: adding the same list again skips what is done.',
+    )
+    expect(api.importPastMembers).toHaveBeenCalledTimes(6)
+  })
+})
+
+describe('the focus and Stop while a request is out', () => {
+  it('moves the focus to Stop as a run starts', async () => {
+    const first = deferred<PastMemberCounts>()
+    api.importPastMembers.mockReturnValueOnce(first.promise)
+    draw()
+    paste(addresses(30).join('\n'))
+    fireEvent.click(addButton())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stop' })))
+    await act(async () => first.resolve(answer({ added: 25 })))
+  })
+
+  it('turns Stop off and says "Stopping after this request." until the request in flight is answered', async () => {
+    const first = deferred<PastMemberCounts>()
+    api.importPastMembers.mockReturnValueOnce(first.promise)
+    draw()
+    paste(addresses(60).join('\n'))
+    fireEvent.click(addButton())
+    const stopButton = screen.getByRole('button', { name: 'Stop' }) as HTMLButtonElement
+    fireEvent.click(stopButton)
+    expect(stopButton.disabled).toBe(true)
+    expect(status().textContent).toBe('Stopping after this request.')
+    // The focus leaves the turned-off button for the line that says so.
+    await waitFor(() => expect(document.activeElement).toBe(status()))
+    await act(async () => first.resolve(answer({ added: 25 })))
+    await waitFor(() => expect(status().textContent).toMatch(/^Stopped after 25 of 60\./))
+    expect(api.importPastMembers).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Help on whom to leave off and what a file should hold', () => {
+  it('says to take off anyone who asked to be removed, and to use a file of addresses only', () => {
+    draw()
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }))
+    const text = document.getElementById(screen.getByRole('button', { name: 'Help' }).getAttribute('aria-controls') ?? '')?.textContent ?? ''
+    expect(text).toContain('Take anyone who asked to be removed off the list first. A deleted account is made again if its address is added.')
+    expect(text).toContain('Use a file with only the addresses. Every other word counts as not an address and toward the 2,000.')
+    expect(text).not.toMatch(/\bwe\b/i)
+    expect(text).not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`))
+  })
+})

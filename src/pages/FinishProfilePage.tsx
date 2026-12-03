@@ -149,6 +149,7 @@ export function FinishProfilePage() {
                   onSelect={(player) => setUscfPlayer(player)}
                   onIdInput={(hasInput) => setUscfIdTyped(hasInput)}
                   initialUscfId=""
+                  usChessWords
                 />
 
                 {uscfPlayer && (

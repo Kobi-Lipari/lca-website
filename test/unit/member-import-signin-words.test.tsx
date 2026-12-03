@@ -79,14 +79,16 @@ describe('RegisterPage, an address that already has an account', () => {
     field('password', 'a-long-made-up-password')
     field('confirmPassword', 'a-long-made-up-password')
     fireEvent.submit(document.querySelector('form') as HTMLFormElement)
-    return (await screen.findByText('You already have an account')).parentElement as HTMLElement
+    // The notice's first line: with the switch on the address's own words, said once; off, the old heading.
+    const first = flags.memberImport ? 'This address already has an account.' : 'You already have an account'
+    return (await screen.findByText(first)).parentElement as HTMLElement
   }
 
   it('with the switch on says to use Forgot password and that a link is sent', async () => {
     const notice = await registerAlready()
-    expect(notice.textContent).toContain(
-      'This address already has an account. To set your password, use Forgot password. A link is sent to this address.',
-    )
+    // Two lines: the first says the address has an account, the second what to do.
+    const lines = [...notice.querySelectorAll('p')].map((p) => p.textContent?.replace(/\s+/g, ' ').trim()).join(' ')
+    expect(lines).toBe('This address already has an account. To set your password, use Forgot password. A link is sent to this address.')
   })
 
   it('with the switch on links to Forgot password and to Log in', async () => {
@@ -96,6 +98,17 @@ describe('RegisterPage, an address that already has an account', () => {
     const login = within(notice).getByRole('link', { name: 'Log in' })
     expect(login.getAttribute('href')).toBe('/login')
     expect(within(notice).queryByRole('link', { name: 'Reset password' })).toBeNull()
+  })
+
+  it('with the switch on says it has an account once, not twice', async () => {
+    const notice = await registerAlready()
+    expect(notice.textContent?.match(/already ha(s|ve) an account/g)).toHaveLength(1)
+    expect(notice.textContent).not.toContain('You already have an account')
+  })
+
+  it('with the switch on gives both buttons a 44 pixel target', async () => {
+    const notice = await registerAlready()
+    for (const name of ['Forgot password', 'Log in']) expect(within(notice).getByRole('link', { name }).className).toContain('min-h-11')
   })
 
   it('with the switch on does not echo the address back', async () => {
@@ -132,6 +145,13 @@ describe('LoginPage, a refused sign-in', () => {
   it('with the switch on says "No password yet? Use Forgot password to set one."', async () => {
     await refuse()
     expect(screen.getByText('No password yet? Use Forgot password to set one.')).toBeTruthy()
+  })
+
+  it('with the switch on puts the refusal and the line in one alert, read out together', async () => {
+    await refuse()
+    const alerts = screen.getAllByRole('alert')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0].textContent).toBe('Invalid login credentialsNo password yet? Use Forgot password to set one.')
   })
 
   it('with the switch off does not', async () => {
@@ -175,25 +195,55 @@ describe('ForgotPasswordPage, a refused reset email', () => {
 
   it('with the switch on says a 429 in plain words', async () => {
     await ask({ status: 429, message: 'email rate limit exceeded' })
-    await waitFor(() => expect(screen.getByText('Too many requests just now. Try again in an hour.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Too many requests just now. Try again later.')).toBeTruthy())
     expect(screen.queryByText('email rate limit exceeded')).toBeNull()
   })
 
   it('with the switch on says a rate-limit code in plain words too', async () => {
     await ask({ code: 'over_email_send_rate_limit', message: 'raw words' })
-    await waitFor(() => expect(screen.getByText('Too many requests just now. Try again in an hour.')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Too many requests just now. Try again later.')).toBeTruthy())
   })
 
   it('with the switch off shows the service\'s own message', async () => {
     flags.memberImport = false
     await ask({ status: 429, message: 'email rate limit exceeded' })
     await waitFor(() => expect(screen.getByText('email rate limit exceeded')).toBeTruthy())
-    expect(screen.queryByText('Too many requests just now. Try again in an hour.')).toBeNull()
+    expect(screen.queryByText('Too many requests just now. Try again later.')).toBeNull()
+  })
+
+  it('with the switch on names no time, since the same refusal comes for a short wait as for the hourly cap', async () => {
+    await ask({ status: 429, message: 'email rate limit exceeded' })
+    await waitFor(() => expect(screen.getByText('Too many requests just now. Try again later.')).toBeTruthy())
+    expect(document.body.textContent).not.toMatch(/hour|minute/)
   })
 
   it('with the switch on shows the service\'s own message for any other refusal', async () => {
     await ask({ status: 500, message: 'Something broke' })
     await waitFor(() => expect(screen.getByText('Something broke')).toBeTruthy())
-    expect(screen.queryByText('Too many requests just now. Try again in an hour.')).toBeNull()
+    expect(screen.queryByText('Too many requests just now. Try again later.')).toBeNull()
+  })
+})
+
+describe('ForgotPasswordPage, its own words', () => {
+  function draw() {
+    render(
+      <MemoryRouter>
+        <ForgotPasswordPage />
+      </MemoryRouter>,
+    )
+  }
+
+  it('with the switch on never says "we", and says a link to set or reset the password is sent', () => {
+    draw()
+    expect(document.body.textContent).not.toMatch(/\bwe\b|we'll/i)
+    expect(document.body.textContent).toContain('Enter your email. A link to set or reset your password is sent to it.')
+    expect(document.body.textContent).toContain('A reset link is sent to your email address.')
+  })
+
+  it('with the switch off says what it said before', () => {
+    flags.memberImport = false
+    draw()
+    expect(document.body.textContent).toContain("Enter your email and we'll send you a link to reset your password.")
+    expect(document.body.textContent).toContain("We'll send a reset link to your email address.")
   })
 })

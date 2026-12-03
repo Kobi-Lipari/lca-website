@@ -7,9 +7,10 @@
 // its bullets, in order; that every file it names is in the tree; the claims
 // that keep the record and the code from drifting, each read from the source:
 // the switch and its server half both off, the placeholder name, the sizes of
-// a request and a run, the words a person meets, no migration and the handler
-// count; and the plain-language rules over what the block wrote. Its date is
-// the commit's day.
+// a request and a run, the words a person meets, the refusal of entries and
+// notices to an account with no name yet, no migration, the handler count
+// and the worker's measured size; and the plain-language rules over what the
+// block wrote. Its date is the commit's day, and its mends are dated too.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -72,7 +73,7 @@ const block = status.includes(`\n${BLOCK}\n`) ? between(status.slice(status.inde
 const bullet = (name: string) => between(block, `\n- **${name}**`, '\n- **')
 
 const NAMES = [
-  'The tool.', 'The server.', 'Sign-in.', 'Counts in Admin.', 'The placeholder name.', 'Delete member.', 'Families.', 'Other sign-in providers.',
+  'The tool.', 'The server.', 'Sign-in.', 'Events.', 'Counts in Admin.', 'The placeholder name.', 'Delete member.', 'Families.', 'Other sign-in providers.',
   'Settings it depends on.', 'The hand check.', 'Migration.', "The worker's size.", 'Files.', 'Tests.', 'The way back.',
 ]
 
@@ -103,6 +104,7 @@ describe('REDESIGN_STATUS.md, Add past members: its place and its parts', () => 
     expect(block).toContain('This block, dated Wednesday, December 2, 2026, about 7:55 PM CST')
     expect(block).toContain('cut from `main` at `ac98b2c`')
     expect(block).toContain('(decision 103)')
+    expect(block).toContain('their mends are in this block, made on Wednesday, December 2, 2026, about 9:10 PM CST')
   })
 })
 
@@ -122,7 +124,10 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     const words: Array<[string, string]> = [
       ['src/pages/RegisterPage.tsx', 'To set your'],
       ['src/pages/LoginPage.tsx', 'No password yet? Use Forgot password to set one.'],
-      ['src/pages/ForgotPasswordPage.tsx', 'Too many requests just now. Try again in an hour.'],
+      ['src/pages/ForgotPasswordPage.tsx', 'Too many requests just now. Try again later.'],
+      ['src/pages/ForgotPasswordPage.tsx', 'Enter your email. A link to set or reset your password is sent to it.'],
+      ['src/areas/admin/components/PastMembersImport.tsx', 'Stopping after this request.'],
+      ['functions/utils/finishProfile.ts', 'Finish your profile first: add your name, then try again.'],
       ['functions/api/me.ts', "'Enter your name.'"],
       ['src/areas/admin/components/MembersTable.tsx', "'No name yet'"],
       ['src/areas/admin/components/MembersTable.tsx', 'with no name yet'],
@@ -130,6 +135,17 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     for (const [file, piece] of words) expect(read(file), `${file}: ${piece}`).toContain(piece)
     expect(bullet('Sign-in.')).toContain('"No password yet? Use Forgot password to set one."')
     expect(bullet('Counts in Admin.')).toContain('"No name yet"')
+    expect(bullet('Sign-in.')).toContain('"Too many requests just now. Try again later."')
+    expect(read('src/pages/ForgotPasswordPage.tsx')).not.toContain('Try again in an hour')
+    expect(bullet('Events.')).toContain('"Finish your profile first: add your name, then try again."')
+    expect(bullet('The tool.')).toContain('"Stopped after 125 of 760"')
+  })
+
+  it('names the three handlers that refuse an account with no name yet, and each reads the one rule', () => {
+    for (const file of ['functions/api/registrations.ts', 'functions/api/registrations/batch.ts', 'functions/api/tournaments/[id]/remind.ts']) {
+      expect(bullet('Events.'), file).toContain(`\`${file}\``)
+      expect(read(file), file).toMatch(/if \(mustFinishProfile\(\w+(?:\.member)?\)\) return finishProfileFirst\(\)/)
+    }
   })
 
   it('has no migration, and the handler files are 120', () => {
@@ -139,9 +155,10 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     expect(read('test/unit/routes.test.ts')).toContain('finds the 120 handler files')
   })
 
-  it("says the worker's size was not measured, and why the bundle barely moves", () => {
-    expect(bullet("The worker's size.")).toContain('Not measured')
-    expect(bullet("The worker's size.")).toContain('The dry run is owed before the merge.')
+  it("gives the worker's measured size under its guard, and why the bundle barely moves", () => {
+    expect(bullet("The worker's size.")).toContain('153.56 KiB, gzip 41.32 KiB, with `index.js` at 157,250 bytes')
+    expect(bullet("The worker's size.")).toContain('under the guard of 160 KiB, gzip 48 KiB')
+    expect(bullet("The worker's size.")).not.toMatch(/not measured|owed/i)
     expect(read('functions/utils/mail/lists.ts')).toMatch(/^export const MEMBER_ADDRESS = /m)
     expect(read('workers/daily-emails/src/index.ts')).not.toContain('pastMember')
   })

@@ -149,18 +149,17 @@ export function RegisterPage() {
                     {existingEmail && (
                     <div className="rounded-lg border border-lca-gold/50 bg-lca-gold/10 px-3 py-3 text-sm">
                       <p className="font-medium text-ink">
-                        You already have an account
+                        This address already has an account.
                       </p>
                       <p className="mt-1 text-muted-foreground">
-                        This address already has an account. To set your
-                        password, use Forgot password. A link is sent to this
-                        address.
+                        To set your password, use Forgot password. A link is
+                        sent to this address.
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <Button asChild size="sm" className={goldButtonClass}>
+                        <Button asChild size="sm" className={cn('min-h-11', goldButtonClass)}>
                           <Link to="/forgot-password">Forgot password</Link>
                         </Button>
-                        <Button asChild size="sm" variant="outline">
+                        <Button asChild size="sm" variant="outline" className="min-h-11">
                           <Link to="/login">Log in</Link>
                         </Button>
                       </div>
