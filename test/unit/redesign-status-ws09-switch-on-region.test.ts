@@ -199,7 +199,9 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: what ships', () =>
     for (const file of [...SITE_READERS, ...SERVER_READERS]) expect(on, file).toContain(`\`${file}\``)
     // No file of the site reads the switch but through regionEventsOn(), and no worker reads the constant.
     expect(filesUnder('src').filter((f) => /FEATURES\.regionEvents\b/.test(code(read(f))))).toEqual([])
-    expect(filesUnder('workers').filter((f) => /REGION_EVENTS_ON|clubs\/pages/.test(read(f)))).toEqual([])
+    // moved by the worker's two lines (WS09 steps 15 and 29): the worker reads CLUB_KEEPERS_ON from clubs/pages, and not REGION_EVENTS_ON
+    expect(filesUnder('workers').filter((f) => /REGION_EVENTS_ON|clubs\/pages/.test(read(f)))).toEqual(['workers/daily-emails/src/index.ts'])
+    expect(read('workers/daily-emails/src/index.ts')).not.toMatch(/REGION_EVENTS_ON/)
   })
 })
 

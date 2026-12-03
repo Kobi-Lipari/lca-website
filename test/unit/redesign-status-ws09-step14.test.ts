@@ -177,7 +177,8 @@ describe('REDESIGN_STATUS.md, WS09 step 14: the block', () => {
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
     for (const piece of [`\`${STILL}\``, `\`${HEADERS}\``, `\`${CHECK_TEST}\``, 'No file the mail stream holds is touched', ...HELD.map((f) => `\`${f}\``)]) expect(beyond, piece).toContain(piece)
     for (const file of HELD) expect(read(file), file).not.toMatch(/club_check_marks|monthlyCheck|monthly-check|clubs\/confirm/)
-    for (const file of ['src/lib/features.ts', 'test/unit/contracts-pending.ts', 'test/unit/mail-worker-closure.test.ts']) expect(read(file), file).not.toMatch(/monthly-check|monthlyCheck|clubs\/confirm/)
+    // moved by the worker's two lines (WS09 steps 15 and 29): the closure test now names the two jobs' files
+    for (const file of ['src/lib/features.ts', 'test/unit/contracts-pending.ts']) expect(read(file), file).not.toMatch(/monthly-check|monthlyCheck|clubs\/confirm/)
   })
 })
 
