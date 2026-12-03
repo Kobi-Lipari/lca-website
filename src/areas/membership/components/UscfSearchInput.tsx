@@ -1,10 +1,10 @@
 // src/areas/membership/components/UscfSearchInput.tsx
-import { useState, useEffect, useRef } from 'react'
+import { useId, useState, useEffect, useRef } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Loader2, AlertCircle, Search, CheckCircle } from 'lucide-react'
+import { Loader2, AlertCircle, Search, CheckCircle, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface UscfPlayerResult {
@@ -158,6 +158,7 @@ export default function UscfSearchInput({
   const [selectedPlayer, setSelectedPlayer] = useState<UscfPlayerResult | null>(null)
   const [errorMsg, setErrorMsg] = useState('')
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const ids = { id: useId(), last: useId(), first: useId() }
 
   const reset = () => {
     setStatus('idle')
@@ -255,8 +256,8 @@ export default function UscfSearchInput({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          subject: 'USCF lookup unavailable',
-          body: 'The USCF lookup service appears to be down. I was unable to look up my USCF ID during registration.',
+          subject: 'US Chess lookup unavailable',
+          body: 'The US Chess lookup service appears to be down. I was unable to look up my US Chess ID during registration.',
           name: 'Member',
           email: 'unknown@unknown.com',
         }),
@@ -266,44 +267,39 @@ export default function UscfSearchInput({
       // must not stop the person finishing what they were doing.
     }
     alert(
-      'The LCA support team has been notified. You can continue without a USCF ID for now.',
+      'The LCA support team has been notified. You can continue without a US Chess ID for now.',
     )
   }
 
   return (
     <div className={cn('space-y-3', className)}>
       <div className="flex items-center justify-between">
-        <Label>
-          USCF ID{' '}
+        {/* The words name the ID box while it is shown; the name boxes carry labels of their own. */}
+        <Label htmlFor={mode === 'id' ? ids.id : undefined}>
+          US Chess ID{' '}
           <span className="text-muted-foreground text-xs font-normal">
             (optional)
           </span>
         </Label>
-        <div className="flex gap-1 text-xs">
-          <button
-            type="button"
-            onClick={() => { setMode('id'); reset() }}
-            className={cn(
-              'px-2 py-1 rounded transition-colors',
-              mode === 'id'
-                ? 'bg-brand-navy text-white'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            By ID
-          </button>
-          <button
-            type="button"
-            onClick={() => { setMode('name'); reset() }}
-            className={cn(
-              'px-2 py-1 rounded transition-colors',
-              mode === 'name'
-                ? 'bg-brand-navy text-white'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            By name
-          </button>
+        {/* The chosen way is pressed, underlined and checked, so it shows by more than its colour. */}
+        <div role="group" aria-label="Find a US Chess ID" className="flex gap-1 text-xs">
+          {([['id', 'By ID'], ['name', 'By name']] as const).map(([value, words]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={mode === value}
+              onClick={() => { setMode(value); reset() }}
+              className={cn(
+                'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2 rounded transition-colors',
+                mode === value
+                  ? 'bg-brand-navy text-white underline underline-offset-4 decoration-2'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {mode === value && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+              {words}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -311,7 +307,9 @@ export default function UscfSearchInput({
       {mode === 'id' && (
         <div className="relative">
           <Input
-            placeholder="Enter your 8-digit USCF ID…"
+            id={ids.id}
+            inputMode="numeric"
+            placeholder="12345678"
             value={idInput}
             onChange={(e) => {
               const next = e.target.value
@@ -339,29 +337,38 @@ export default function UscfSearchInput({
       {mode === 'name' && (
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            <Input
-              placeholder="Last name *"
-              value={lastNameInput}
-              onChange={(e) => { setLastNameInput(e.target.value); reset() }}
-            />
-            <Input
-              placeholder="First name (optional)"
-              value={firstNameInput}
-              onChange={(e) => { setFirstNameInput(e.target.value); reset() }}
-            />
+            <div className="space-y-1">
+              <Label htmlFor={ids.last} className="text-xs">Last name</Label>
+              <Input
+                id={ids.last}
+                value={lastNameInput}
+                onChange={(e) => { setLastNameInput(e.target.value); reset() }}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={ids.first} className="text-xs">
+                First name{' '}
+                <span className="text-muted-foreground font-normal">(optional)</span>
+              </Label>
+              <Input
+                id={ids.first}
+                value={firstNameInput}
+                onChange={(e) => { setFirstNameInput(e.target.value); reset() }}
+              />
+            </div>
           </div>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="w-full"
+            className="w-full min-h-11"
             onClick={handleNameSearch}
             disabled={status === 'loading' || lastNameInput.trim().length < 2}
           >
             {status === 'loading' ? (
               <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Searching…</>
             ) : (
-              <><Search className="h-4 w-4 mr-2" />Search USCF</>
+              <><Search className="h-4 w-4 mr-2" />Search US Chess</>
             )}
           </Button>
           {errorMsg && (
@@ -375,18 +382,18 @@ export default function UscfSearchInput({
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 space-y-2">
           <div className="flex items-center gap-2 text-destructive text-sm">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>The USCF lookup service is currently unavailable.</span>
+            <span>The US Chess lookup service is currently unavailable.</span>
           </div>
           <Button
             size="sm"
             variant="outline"
-            className="w-full text-xs"
+            className="w-full min-h-11 text-xs"
             onClick={handleNotifySupport}
           >
             Notify LCA Support
           </Button>
           <p className="text-xs text-muted-foreground">
-            You can continue without a USCF ID and add it later from your
+            You can continue without a US Chess ID and add it later from your
             profile.
           </p>
         </div>
@@ -396,7 +403,7 @@ export default function UscfSearchInput({
       {status === 'not_found' && (
         <p className="text-xs text-destructive flex items-center gap-1">
           <AlertCircle className="h-3.5 w-3.5" />
-          No matching USCF records found. Double-check your ID or try searching
+          No matching US Chess records found. Double-check your ID or try searching
           by name.
         </p>
       )}
@@ -406,7 +413,7 @@ export default function UscfSearchInput({
         <div className="space-y-2">
           {results.length > 1 && (
             <p className="text-xs text-muted-foreground">
-              {results.length} matches — select yours:
+              {results.length} matches. Select yours:
             </p>
           )}
           {results.map((p) => (
@@ -436,7 +443,7 @@ export default function UscfSearchInput({
           <button
             type="button"
             onClick={handleClear}
-            className="text-xs text-ok-green-700 underline mt-1"
+            className="inline-flex min-h-11 items-center text-xs text-ok-green-700 underline mt-1"
           >
             Change
           </button>

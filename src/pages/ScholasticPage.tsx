@@ -170,7 +170,7 @@ export function ScholasticPage() {
               >
                 <h3 className="font-semibold text-ink">K-12 rated play</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  LCA-sanctioned scholastic tournaments are USCF-rated and open to players
+                  LCA-sanctioned scholastic tournaments are US Chess rated and open to players
                   in grades K–12. Sections are organized by grade level to ensure fair,
                   age-appropriate competition.
                 </p>

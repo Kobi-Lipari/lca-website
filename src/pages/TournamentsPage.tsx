@@ -163,7 +163,7 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
           })}
           {t.is_rated === 1 && (
             <span className="rounded-full border border-info-200 bg-info-50 px-2 py-0.5 text-[11px] font-medium text-info-800">
-              USCF Rated
+              US Chess Rated
             </span>
           )}
         </div>
@@ -623,7 +623,7 @@ export function TournamentsPage() {
           {FEATURES.tournamentQuickFilters && (
             <>
               <Chip active={ratedOnly} onClick={() => { setRatedOnly(v => !v); setSelectedId(null) }}>
-                USCF rated
+                US Chess rated
               </Chip>
               <Chip active={registerHereOnly} onClick={() => { setRegisterHereOnly(v => !v); setSelectedId(null) }}>
                 Register on this site

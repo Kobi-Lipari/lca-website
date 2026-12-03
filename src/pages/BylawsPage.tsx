@@ -33,7 +33,7 @@ export function BylawsPage() {
         <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
           <div>
             <h2 className="mb-2 text-base font-bold text-ink">Tournament rules</h2>
-            <p>All LCA-sanctioned tournaments are conducted under USCF Official Rules of Chess. Specific time controls, pairing systems, and tiebreak methods are listed on each tournament's detail page.</p>
+            <p>All LCA-sanctioned tournaments are conducted under the US Chess Official Rules of Chess. Specific time controls, pairing systems, and tiebreak methods are listed on each tournament's detail page.</p>
           </div>
           <div>
             <h2 className="mb-2 text-base font-bold text-ink">Electronic devices</h2>

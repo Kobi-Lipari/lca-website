@@ -223,7 +223,10 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: against the f
     expect(read(membership)).toContain('Add your US Chess ID to your profile')
     expect(read(manage)).toContain('US Chess-rated events')
     expect(read(PAGE)).toContain('<FamilyRegistrationPanel')
-    expect(read(family)).toMatch(OLD_INITIALS)
+    // The record named the panel as still printing the old initials; the change that made the US Chess search box's
+    // words the default everywhere took them out of it, so it now prints US Chess.
+    expect(read(family)).not.toMatch(OLD_INITIALS)
+    expect(read(family)).toContain('a US Chess ID')
   })
 
   it('says what does not move and what ships with every switch off, and the page\'s test holds the base by its sha256', () => {

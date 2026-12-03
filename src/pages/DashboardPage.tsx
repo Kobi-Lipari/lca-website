@@ -184,7 +184,7 @@ export function DashboardPage() {
           // that did land — and leave the form open so they can correct the
           // address without retyping everything.
           setSaveError(
-            `Saved your name and USCF details, but the email address was not changed: ${emailError.message}`,
+            `Saved your name and US Chess details, but the email address was not changed: ${emailError.message}`,
           )
           return
         }
@@ -469,7 +469,7 @@ export function DashboardPage() {
                     {/* Show current USCF ID if they haven't changed it */}
                     {!uscfPlayer && member?.uscf_id && (
                       <p className="text-xs text-muted-foreground">
-                        Current USCF ID: {member.uscf_id}
+                        Current US Chess ID: {member.uscf_id}
                         {member.uscf_rating != null && ` · Rating: ${member.uscf_rating}`}
                       </p>
                     )}
@@ -512,13 +512,13 @@ export function DashboardPage() {
                     </div>
                     {member?.uscf_id && (
                       <div>
-                        <dt className="font-medium text-ink">USCF ID</dt>
+                        <dt className="font-medium text-ink">US Chess ID</dt>
                         <dd className="text-muted-foreground">{member.uscf_id}</dd>
                       </div>
                     )}
                     {member?.uscf_rating != null && (
                       <div>
-                        <dt className="font-medium text-ink">USCF Rating</dt>
+                        <dt className="font-medium text-ink">US Chess Rating</dt>
                         <dd className="text-muted-foreground">
                           {member.uscf_rating}
                           {member.uscf_rating_updated_at && (

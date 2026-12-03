@@ -11,7 +11,8 @@
 // address is the one the test environment gives the imported file. Written
 // one tag a line for reading; markup() joins the lines back into the exact
 // markup. The copyright sign and the About page's dashes are written as
-// escapes, so this file holds no dash character.
+// escapes, so this file holds no dash character. The About page's words were changed here on
+// Thursday, December 3, 2026, when the page came to say US Chess, never USCF.
 
 /** Today's markup, one tag a line, joined back into one string. */
 export const markup = (literal: string) => literal.replace(/\n\s*/g, '')
@@ -207,7 +208,7 @@ export const ABOUT_TODAY = `
         <div class="space-y-8 text-sm leading-relaxed text-muted-foreground">
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">Who we are</h2>
-            <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with the United States Chess Federation (USCF). We serve chess players of all ages and skill levels across the state.</p>
+            <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>
           </div>
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">Our mission</h2>
@@ -216,16 +217,16 @@ export const ABOUT_TODAY = `
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">What we do</h2>
             <ul class="ml-4 list-disc space-y-2">
-              <li>Sanction and organize USCF-rated chess tournaments across Louisiana</li>
+              <li>Sanction and organize US Chess rated tournaments across Louisiana</li>
               <li>Support affiliated chess clubs in 5 regions statewide</li>
               <li>Promote scholastic chess in K\u201312 schools</li>
               <li>Maintain official ratings and membership records</li>
-              <li>Represent Louisiana in national USCF governance</li>
+              <li>Represent Louisiana in national US Chess governance</li>
             </ul>
           </div>
           <div>
-            <h2 class="mb-3 text-xl font-bold text-ink">USCF affiliation</h2>
-            <p>The LCA is a USCF-affiliated state organization. All LCA-sanctioned tournaments count toward USCF national ratings. LCA members in good standing are eligible to participate in national USCF events.</p>
+            <h2 class="mb-3 text-xl font-bold text-ink">US Chess affiliation</h2>
+            <p>The LCA is a US Chess affiliated state organization. All LCA-sanctioned tournaments count toward US Chess national ratings. LCA members in good standing are eligible to participate in national US Chess events.</p>
           </div>
           <div class="rounded-xl border-[3px] border-lca-gold bg-brand-navy p-6 text-white">
             <h3 class="mb-2 font-semibold">Get involved</h3>
