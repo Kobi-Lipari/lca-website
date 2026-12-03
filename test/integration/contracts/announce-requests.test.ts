@@ -182,13 +182,18 @@ describe('POST /api/admin/mail/announce-requests', () => {
     const refusals = [
       [{ ...DRAFT, bodyHtml: '<p>Sample</p><textarea>' }, 400],
       [{ ...DRAFT, bodyHtml: starterLetter('club-tournament') }, 400],
-      [{ ...DRAFT, bodyHtml: `<p>${'é'.repeat(130_000)}</p>` }, 413],
+      // Within the input bound but over the letter's own cap once cleaned: the cleaner's 413.
+      [{ ...DRAFT, bodyHtml: `<p>${'a'.repeat(100_000)}</p>` }, 413],
     ] as const
     for (const [body, status] of refusals) {
       const res = await invoke(onRequestPost, { method: 'POST', as: rep, path: at(eventId), body, env: KEYED })
       expect(res.status, JSON.stringify(body).slice(0, 60)).toBe(status)
       await expectContract(res, errorBodySchema)
     }
+    // Over the input bound in UTF-8 bytes: the contract's own 400, with the field's words.
+    const over = await invoke(onRequestPost, { method: 'POST', as: rep, path: at(eventId), body: { ...DRAFT, bodyHtml: `<p>${'é'.repeat(130_000)}</p>` }, env: KEYED })
+    expect(over.status).toBe(400)
+    await expectContract(over, fieldErrorBodySchema)
     await env.DB.prepare('UPDATE tournaments SET is_visible = 0 WHERE id = ?').bind(eventId).run()
     const hidden = await invoke(onRequestPost, { method: 'POST', as: rep, path: at(eventId), body: DRAFT, env: KEYED })
     expect(hidden.status).toBe(409)

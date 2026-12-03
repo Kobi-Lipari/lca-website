@@ -125,6 +125,18 @@ describe('AnnouncementDraftEditor', () => {
     await waitFor(() => expect(screen.getByTestId('saved').textContent).toContain('https://example.org/sample'))
   })
 
+  it('shows words given after it was drawn, a late load or a save\'s cleaned words, without counting them as a change', async () => {
+    const changes: Array<{ subject: string; bodyHtml: string }> = []
+    const onChange = (draft: { subject: string; bodyHtml: string }) => changes.push(draft)
+    const { rerender } = render(<AnnouncementDraftEditor subject="Sample Winter Open" bodyHtml="<h2>The details</h2><p>First words</p>" onChange={onChange} />)
+    const words = await screen.findByRole('textbox', { name: 'The announcement' })
+    expect(words.textContent).toContain('First words')
+    rerender(<AnnouncementDraftEditor subject="Sample Winter Open" bodyHtml="<h2>The details</h2><p>Words the server cleaned</p>" onChange={onChange} />)
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'The announcement' }).textContent).toContain('Words the server cleaned'))
+    expect(screen.getByRole('textbox', { name: 'The announcement' }).textContent).not.toContain('First words')
+    expect(JSON.stringify(changes)).toBe('[]')
+  })
+
   it('shuts every control while disabled', async () => {
     render(<Holder disabled />)
     await screen.findByRole('toolbar')
