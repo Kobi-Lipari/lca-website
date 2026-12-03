@@ -16,6 +16,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { Button } from '@/components/ui/button'
 import { HoldRootInert } from '@/areas/admin/newsletter/SendQuestion'
+import { AuditActionLabel } from '@/areas/admin/components/AuditLogPanel'
 import { formatDate, formatTime } from '@/lib/format'
 import type { ApiAdminMember } from '@/lib/api'
 import {
@@ -61,12 +62,6 @@ function whenOf(stamp: string): string {
   const day = formatDate(stamp, { year: true, stored: 'utc' })
   const time = formatTime(stamp, { stored: 'utc' })
   return time && time !== stamp ? `${day}, ${time}` : day
-}
-
-/** A log line's action, from its stored key: "tournament_create" reads "Tournament create". */
-function actionWords(action: string): string {
-  const words = action.replace(/_/g, ' ').trim()
-  return words ? words[0].toUpperCase() + words.slice(1) : action
 }
 
 /** The people an event may go to: the LCA admins, then its own directors, each once. */
@@ -423,7 +418,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
                 <p>Kept, with their name.</p>
                 <ul className="list-disc space-y-1 pl-5">
                   {blockers.logLines.items.map((l) => (
-                    <li key={l.id}>{whenOf(l.date)}: {actionWords(l.action)}{l.words ? `, ${l.words}` : ''}</li>
+                    <li key={l.id}>{whenOf(l.date)}: <AuditActionLabel action={l.action} />{l.words ? `, ${l.words}` : ''}</li>
                   ))}
                 </ul>
                 <More count={blockers.logLines.count} shown={blockers.logLines.items.length} words={(n) => `And ${n.toLocaleString('en-US')} more.`} />

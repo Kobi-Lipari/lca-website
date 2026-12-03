@@ -389,3 +389,15 @@ const OWN_PHOTO_META: typeof ACTION_META = {
   board_photo_self_added: { label: 'Put up own Board page photo', icon: UserCog, className: 'bg-info-100 text-info-800' },
   board_photo_self_removed: { label: 'Removed own Board page photo', icon: UserCog, className: 'bg-muted text-muted-foreground' },
 }
+
+/**
+ * An activity log line's action in the words this page gives it, for the member delete's window (decision 95), so the
+ * two never read differently: the labels stay here, where the activity page reads them. A key with no label reads as
+ * its own words, "tournament_create" as "Tournament create".
+ */
+export function AuditActionLabel({ action }: { action: string }) {
+  const label = actionMeta(action)?.label
+  if (label) return <>{label}</>
+  const words = action.replace(/_/g, ' ').trim()
+  return <>{words ? words[0].toUpperCase() + words.slice(1) : action}</>
+}

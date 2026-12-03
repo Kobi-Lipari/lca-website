@@ -148,7 +148,7 @@ describe('the window, kind by kind', () => {
 
     expect(heading('Activity log lines they wrote')).toBeTruthy()
     expect(screen.getByText('Kept, with their name.')).toBeTruthy()
-    expect(screen.getByText('Mon, Nov 2, 2026, 9:00 AM: Tournament create, Sample Fall Swiss')).toBeTruthy()
+    expect(screen.getByText('Mon, Nov 2, 2026, 9:00 AM: Created event, Sample Fall Swiss')).toBeTruthy()
     expect(screen.getByText('And 2 more.')).toBeTruthy()
 
     expect(heading('Payments')).toBeTruthy()
