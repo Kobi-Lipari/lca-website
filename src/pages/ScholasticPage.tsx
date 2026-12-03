@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { PageHero } from '@/components/PageHero'
 import { StatusBadge } from '@/components/StatusBadge'
 import { TOURNAMENT_STATUS } from '@/areas/events/tournamentStatus'
+import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { isScholasticTournament } from '@/areas/events/scholastic'
 import { cn } from '@/lib/utils'
@@ -93,9 +94,8 @@ export function ScholasticPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch('/api/clearinghouse?upcoming=true')
-      .then((r) => r.json())
-      .then((d: { tournaments: UnifiedTournament[] }) => {
+    getClearinghouse(true)
+      .then((d) => {
         const scholastic = (d.tournaments ?? [])
           .filter((t) => isScholasticTournament(t.name, t.sections))
           // LCA events first, then soonest first within each group
@@ -170,7 +170,7 @@ export function ScholasticPage() {
               >
                 <h3 className="font-semibold text-ink">K-12 rated play</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  LCA-sanctioned scholastic tournaments are USCF-rated and open to players
+                  LCA-sanctioned scholastic tournaments are US Chess rated and open to players
                   in grades K–12. Sections are organized by grade level to ensure fair,
                   age-appropriate competition.
                 </p>

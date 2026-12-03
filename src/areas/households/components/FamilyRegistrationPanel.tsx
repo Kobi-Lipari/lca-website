@@ -23,8 +23,7 @@ import { createBatchRegistration, getMyChildren, type ApiChild, type ApiTourname
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { effectiveRules, eligibilityProblem, needsGrade } from '@/lib/sectionRules'
-import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
-import { confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
+import { confirmedRange, GradeConfirm, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection } from '@/lib/pricing'
 import { useNow } from '@/hooks/useNow'
 import { FEATURES } from '@/lib/features'
@@ -261,7 +260,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
 
           {missingUscf.length > 0 && (
             <p className="text-xs text-destructive">
-              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a USCF ID.{' '}
+              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a US Chess ID.{' '}
               <Link to={addIdAt} className="underline">Add it on your profile</Link>
             </p>
           )}

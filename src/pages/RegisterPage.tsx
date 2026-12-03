@@ -56,7 +56,7 @@ export function RegisterPage() {
     }
 
     if (uscfIdTyped && !uscfPlayer) {
-      setError('Please select a valid USCF record from the search results, or clear the USCF ID field.')
+      setError('Please select a valid US Chess record from the search results, or clear the US Chess ID field.')
       setSubmitting(false)
       return
     }
