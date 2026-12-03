@@ -105,16 +105,13 @@ afterAll(() => {
   globalThis.fetch = harnessFetch
 })
 
-/** The middle of an hour, held still, so every call of a case lands in one hour. */
-function holdHour(at?: string) {
+/**
+ * The middle of an hour, held still, so every call of a case lands in one hour. With no hour given it is a fixed one,
+ * before the case on Sunday, March 14, 2027, so that case clears the earlier hours' counts whatever the day of the run.
+ */
+function holdHour(at = '2026-12-03T18:30:00.000Z') {
   vi.useFakeTimers({ toFake: ['Date'] })
-  if (at) {
-    vi.setSystemTime(new Date(at))
-    return
-  }
-  const middle = new Date()
-  middle.setUTCMinutes(30, 0, 0)
-  vi.setSystemTime(middle)
+  vi.setSystemTime(new Date(at))
 }
 
 beforeEach(() => {
