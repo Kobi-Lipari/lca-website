@@ -263,7 +263,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the parts against the files', () => 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(119)')
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(120)') // 120 since Add past members (decision 103)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('\'GET /clubs/[id]\'')
     if (!latest) return

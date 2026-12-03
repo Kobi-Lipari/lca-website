@@ -811,7 +811,7 @@ export async function adminGetAuditLog(params?: {
 
 // Kept with the call it serves rather than at the head of the file, so the
 // lines of this block stay together. An import is hoisted wherever it sits.
-import type { TournamentApprovalRequest, TournamentApprovalResponse } from '@domain/contracts'
+import type { MemberImportRequest, MemberImportResponse, TournamentApprovalRequest, TournamentApprovalResponse } from '@domain/contracts'
 
 /**
  * POST /api/admin/tournaments/:id/approval: one of the wait's three moves,
@@ -840,4 +840,19 @@ export async function moveTournamentApproval(
     if (typeof noteError === 'string' && err instanceof Error) Object.assign(err, { noteError })
     throw err
   }
+}
+
+/**
+ * POST /api/admin/members/import: one request of Admin's "Add past members"
+ * (decision 103), at most 25 pieces of text with the run's id. Answers this
+ * request's counts alone, never an address. A refusal rejects with the
+ * server's own words.
+ */
+export async function importPastMembers(body: MemberImportRequest): Promise<MemberImportResponse> {
+  const response = await fetch('/api/admin/members/import', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return handleResponse<MemberImportResponse>(response)
 }

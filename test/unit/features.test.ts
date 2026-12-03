@@ -70,6 +70,14 @@ const WS09 = ['newClubs'] as const
  */
 const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 
+/**
+ * Admin's "Add past members", the sign-in words for such an account and the "Finish your profile" step (decision 103):
+ * held off until it is turned on by the word in chat. Turning it on takes its name out of this list and flips
+ * MEMBER_IMPORT_ON in functions/utils/admin/switches.ts in the same change; test/unit/admin-switches.test.ts holds the two
+ * equal.
+ */
+const MEMBER_IMPORT = ['memberImport'] as const
+
 /** The newsletter's "Add people" taking 1,000 typed addresses where it took 200: on since it was added; the server takes 1,000 either way. */
 const TYPED_LIMIT = ['mailExtrasThousand'] as const
 
@@ -104,6 +112,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(MEMBER_IMPORT)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
   it.each(TYPED_LIMIT)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -124,7 +138,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, and the Board page photo switch', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...MEMBER_IMPORT]))
   })
 
   it('runs in node, the default test environment', () => {

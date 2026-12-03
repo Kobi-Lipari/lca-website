@@ -76,8 +76,12 @@ const SPACE_GROUPS: readonly (readonly number[])[] = SPACE_CODE_POINTS.reduce<nu
   return groups
 }, [])
 
-/** A member row's address as the mail tables keep it, trimmed and lowercased, the row aliased m. */
-const MEMBER_ADDRESS = `lower(trim(m.email, ${SPACES}))`
+/**
+ * A member row's address as the mail tables keep it, trimmed and lowercased, the row aliased m. Exported for Admin's
+ * "Add past members" (functions/api/admin/members/import.ts), which asks with the same spelling whether an address is
+ * already on an account.
+ */
+export const MEMBER_ADDRESS = `lower(trim(m.email, ${SPACES}))`
 
 /**
  * SQL that is true when the trimmed, lowercased address `address` stands for is a list address: one @ with something

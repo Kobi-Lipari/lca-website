@@ -13,10 +13,10 @@
 // before a section is drawn, so nothing of another section is asked for.
 // The President seat's holder whose role Admin does not let in gets the same
 // one section, with Group email's whole form (decision 79).
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, Users,
+  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserPlus, Users,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -69,6 +69,7 @@ import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { useViewOnly } from '@/hooks/useViewOnly'
 import { ChampionsPanel } from '@/areas/admin/components/ChampionsPanel'
 import { MembersExportMenu } from '@/areas/admin/components/MembersExportMenu'
+import { PastMembersImport } from '@/areas/admin/components/PastMembersImport'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -284,7 +285,7 @@ function ErrorNote({ error }: { error: string | null }) {
 // ── Members ──────────────────────────────────────────────────────────────────
 
 function MembersSection() {
-  const { startImpersonation } = useAuth()
+  const { startImpersonation, role } = useAuth()
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
@@ -296,6 +297,11 @@ function MembersSection() {
   const [error, setError] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void } | null>(null)
+  // Admin's "Add past members" (memberImport): an LCA admin who is not view-only, as the server allows.
+  const canImport = FEATURES.memberImport && !viewOnly && role === 'lca_admin'
+  const [importOpen, setImportOpen] = useState(false)
+  const [importRunning, setImportRunning] = useState(false)
+  const importButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -412,7 +418,25 @@ function MembersSection() {
   return (
     <>
       {confirm && <ConfirmDialog message={confirm.message} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
-      <SectionHeading title="Members" description="Edit roles, clubs, and membership; log in as a member to see what they see." action={<MembersExportMenu />} />
+      <SectionHeading
+        title="Members"
+        description="Edit roles, clubs, and membership; log in as a member to see what they see."
+        action={canImport ? (
+          <div className="flex flex-wrap items-start gap-2">
+            <Button ref={importButton} type="button" variant="outline" size="sm" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
+              <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Add past members
+            </Button>
+            <MembersExportMenu />
+          </div>
+        ) : <MembersExportMenu />}
+      />
+      {canImport && importOpen && (
+        <PastMembersImport
+          onClose={() => { setImportOpen(false); importButton.current?.focus() }}
+          onAdded={() => { adminGetMembers().then(setMembers).catch(() => {}) }}
+          onRunningChange={setImportRunning}
+        />
+      )}
       <ErrorNote error={error} />
       {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
         <MembersTable

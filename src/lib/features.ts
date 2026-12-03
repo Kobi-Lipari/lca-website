@@ -266,6 +266,13 @@ const SWITCHES = {
 
   /** "Add people" on the newsletter page takes up to 1,000 typed or pasted addresses for one send, where it took 200 (decisions 85 and 86); the server takes 1,000 either way. On since it was added, for the first newsletter's send on Wednesday, December 2, 2026; Group email keeps 200. */
   mailExtrasThousand: true,
+
+  // Redesign, members (decision 103). Held off until it is turned on by the
+  // word in chat, in a change of its own that flips MEMBER_IMPORT_ON in
+  // functions/utils/admin/switches.ts in the same change.
+
+  /** Admin's "Add past members" tool, which makes an account with no password and a placeholder name for each address that has none; the sign-up and login words that send a person with such an account to Forgot password; and the "Finish your profile" step at that person's first sign-in. Turned on with MEMBER_IMPORT_ON in functions/utils/admin/switches.ts, in the same change; test/unit/admin-switches.test.ts holds the two equal. */
+  memberImport: false,
 } as const
 
 /** The name of one switch. */

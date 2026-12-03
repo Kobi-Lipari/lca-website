@@ -185,7 +185,7 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'newsletter_held':
       return typeof parsed.reason === 'string' ? parsed.reason : null
     default:
-      return null
+      return entry.action === 'members_import' ? importWords(parsed) : null
   }
 }
 
@@ -250,7 +250,7 @@ export function AuditLogPanel() {
       </p>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
+        {[...FILTERS, ...IMPORT_FILTERS].map((f) => (
           <Button
             key={f.value}
             type="button"
@@ -346,7 +346,7 @@ export function AuditLogPanel() {
  * are today's.
  */
 function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
-  const meta = ACTION_META[action] ?? OWN_PHOTO_META[action]
+  const meta = ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action]
   if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
   if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
   if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }
@@ -361,4 +361,25 @@ function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
 const OWN_PHOTO_META: typeof ACTION_META = {
   board_photo_self_added: { label: 'Put up own Board page photo', icon: UserCog, className: 'bg-info-100 text-info-800' },
   board_photo_self_removed: { label: 'Removed own Board page photo', icon: UserCog, className: 'bg-muted text-muted-foreground' },
+}
+
+/**
+ * A run of Admin's "Add past members" (decision 103, memberImport), read by actionMeta after OWN_PHOTO_META: one line
+ * per run, with its counts. Its filter is offered only with the switch on, after the others.
+ */
+const IMPORT_META: typeof ACTION_META = {
+  members_import: { label: 'Added past members', icon: UserPlus, className: 'bg-info-100 text-info-800' },
+}
+
+const IMPORT_FILTERS: { value: string; label: string }[] = FEATURES.memberImport ? [{ value: 'members_import', label: 'Added past members' }] : []
+
+/** A run of "Add past members" in words, from its counts: "Added 540, already had an account 200, not an address 20". */
+function importWords(parsed: Record<string, unknown>): string {
+  const n = (key: string) => (typeof parsed[key] === 'number' ? (parsed[key] as number) : 0)
+  const parts = [`Added ${n('added')}`, `already had an account ${n('already')}`]
+  if (n('signInOnly') > 0) parts.push(`has a sign-in but no account ${n('signInOnly')}`)
+  if (n('doNotSend') > 0) parts.push(`on the do-not-send list ${n('doNotSend')}`)
+  if (n('notAddress') > 0) parts.push(`not an address ${n('notAddress')}`)
+  if (n('failed') > 0) parts.push(`could not be added ${n('failed')}`)
+  return parts.join(', ')
 }

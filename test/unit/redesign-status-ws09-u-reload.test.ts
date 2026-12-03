@@ -95,6 +95,12 @@ const UNCHANGED = ['test/unit/signed-in-header.test.tsx', 'test/unit/wizard-refr
 const HELD = ['src/pages/AdminEmailPage.tsx', 'src/pages/AdminPage.tsx', 'src/components/layout/Navbar.tsx', 'functions/utils/admin/campaigns.ts', 'test/a11y/builds.spec.ts', 'test/a11y/signedIn.ts']
 /** Every reader of memberLoading under src/ but the context itself. */
 const READERS = [GUARD, 'src/components/layout/headerParts.ts', 'src/areas/admin/useMediaManager.ts', 'src/pages/ManageClubPage.tsx']
+/**
+ * Readers a later change added: Add past members' "Finish your profile" step (decision 103), whose one check in
+ * profileStep.ts waits for the member before deciding and answers "go on" whenever memberImport is off, read by
+ * ProtectedRoute and the step's own page.
+ */
+const LATER_READERS = ['src/components/auth/ProtectedRoute.tsx', 'src/components/auth/profileStep.ts', 'src/pages/FinishProfilePage.tsx']
 
 /** A test file's cases as vitest counts them: each plain `it(` and each row of an `it.each` table, named or written in place. */
 function casesIn(file: string): number {
@@ -202,11 +208,15 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the reload of a guarded page: t
 
   it('lists every reader of memberLoading under src/ with what it draws in the new first draw, and no other', () => {
     const readers = walk('src').filter((f) => /\.(?:ts|tsx)$/.test(f) && f !== CONTEXT && /\bmemberLoading\b/.test(read(f))).sort()
-    expect(readers).toEqual([...READERS].sort())
+    expect(readers).toEqual([...READERS, ...LATER_READERS].sort())
     const who = bullet(block, '- **Who reads it.**')
     for (const file of READERS) expect(who, file).toContain(`\`${file}\``)
     for (const piece of ['`src/components/auth/ProtectedRoute.tsx`', 'reads `loading` and `user` alone', 'the loading line', '`joinSlotOf`', 'asks nothing']) expect(who, piece).toContain(piece)
-    expect(read('src/components/auth/ProtectedRoute.tsx')).not.toMatch(/memberLoading|member\b/)
+    // Since Add past members (decision 103), ProtectedRoute reads the member only to ask profileStep, which answers
+    // 'go-on' with memberImport off, so with the switch off it still decides by `loading` and `user` alone.
+    expect(read('src/components/auth/ProtectedRoute.tsx').match(/memberLoading/g)).toHaveLength(2)
+    expect(read('src/components/auth/ProtectedRoute.tsx')).toContain('profileStep({ member, memberLoading, impersonating })')
+    expect(read('src/components/auth/profileStep.ts')).toContain("if (!FEATURES.memberImport) return 'go-on'")
   })
 
   it('names the cases that hold each claim, as the tests name them', () => {

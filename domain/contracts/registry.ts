@@ -71,6 +71,7 @@ import {
   unsubscribeLinkResponseSchema,
   unsubscribeResponseSchema,
 } from './mail'
+import { memberImportRequestSchema, memberImportResponseSchema } from './members'
 import { mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
@@ -183,6 +184,9 @@ export const contracts = {
       request: newsletterTestRequestSchema.or(newsletterTestLetterRequestSchema),
       response: newsletterTestResponseSchema.or(newsletterTestLetterResponseSchema),
     },
+  },
+  'admin/members/import': {
+    POST: { request: memberImportRequestSchema, response: memberImportResponseSchema },
   },
   'admin/tournaments': {
     POST: { request: createTournamentRequestSchema, response: adminTournamentResponseSchema },

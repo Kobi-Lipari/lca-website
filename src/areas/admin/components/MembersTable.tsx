@@ -14,12 +14,24 @@ import type {
 } from '@/lib/api'
 import { MEMBER_ROLES, ROLE_LABELS, STANDING_DIRECTOR_LINE, type MemberRole } from '@/areas/admin/roles'
 import { FEATURES } from '@/lib/features'
+import { needsProfile } from '@domain/members/pastMember'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL } from '@/lib/brand'
 
 // ── Members tab content (membership-focused, searchable + filterable; edit controls admin-only) ────
 
-type MembershipFilter = 'active' | 'all'
+/** 'unclaimed' is "No name yet": accounts Admin's "Add past members" made that still carry the placeholder name (memberImport). */
+type MembershipFilter = 'active' | 'all' | 'unclaimed'
+
+/** The choices beside the search, in order, with their words. "No name yet" only with memberImport on. */
+function filterChoices(): { value: MembershipFilter; label: string }[] {
+  const choices: { value: MembershipFilter; label: string }[] = [
+    { value: 'active', label: 'Active only' },
+    { value: 'all', label: 'All members' },
+  ]
+  if (FEATURES.memberImport) choices.push({ value: 'unclaimed', label: 'No name yet' })
+  return choices
+}
 
 /**
  * Inline name editor for the members table.
@@ -127,7 +139,20 @@ export function MembersTable({ members, admin }: {
     ? members.filter(matches)
     : filter === 'active'
       ? members.filter((m) => m.membership_status === 'active')
-      : members
+      : filter === 'unclaimed'
+        ? members.filter((m) => needsProfile(m))
+        : members
+  // Accounts made ahead that nobody has given a name yet, counted in the total's heading with memberImport on.
+  const unclaimed = FEATURES.memberImport ? members.filter((m) => needsProfile(m)).length : 0
+  const heading = query
+    ? `· ${filtered.length} match${filtered.length !== 1 ? 'es' : ''} of ${members.length}`
+    : filter === 'active'
+      ? `· ${filtered.length} active`
+      : filter === 'unclaimed'
+        ? `· ${filtered.length} with no name yet`
+        : unclaimed > 0
+          ? `· ${filtered.length} total, of which ${unclaimed} with no name yet`
+          : `· ${filtered.length} total`
 
   // With standingDirectors on, the role select of a member who holds the
   // standing director role has the one line on what it allows beside it, as
@@ -149,9 +174,7 @@ export function MembersTable({ members, admin }: {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           Members{' '}
-          {query
-            ? `· ${filtered.length} match${filtered.length !== 1 ? 'es' : ''} of ${members.length}`
-            : filter === 'active' ? `· ${filtered.length} active` : `· ${filtered.length} total`}
+          {heading}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
@@ -165,18 +188,19 @@ export function MembersTable({ members, admin }: {
             />
           </div>
           <div className={cn('flex gap-1.5 rounded-lg border p-1', query && 'opacity-50')}>
-            {(['active', 'all'] as MembershipFilter[]).map((f) => (
+            {filterChoices().map(({ value: f, label }) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
                 disabled={!!query}
+                aria-pressed={filter === f}
                 className={cn(
                   'rounded-md px-3 py-1 text-xs font-medium capitalize transition-colors',
                   filter === f ? 'bg-brand-navy text-white' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {f === 'active' ? 'Active only' : 'All members'}
+                {label}
               </button>
             ))}
           </div>
