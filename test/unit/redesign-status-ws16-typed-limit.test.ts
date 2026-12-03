@@ -69,7 +69,7 @@ const block = status.includes(`\n${BLOCK}\n`) ? between(status.slice(status.inde
 /** One bullet of the block, by its bold name, to the next bullet. */
 const bullet = (name: string) => between(block, `\n- **${name}**`, '\n- **')
 
-const NAMES = ['The limit.', 'Group email.', 'Other limits.', 'The page.', 'The switch.', "The worker's size.", 'Files.', 'Tests.', 'The way back.']
+const NAMES = ['The limit.', 'Group email.', 'Other limits.', 'The page.', 'A pasted column.', 'The switch.', "The worker's size.", 'Files.', 'Tests.', 'The way back.']
 
 const CAMPAIGNS = 'functions/utils/admin/campaigns.ts'
 const QUESTION = 'src/areas/admin/newsletter/SendQuestion.tsx'
