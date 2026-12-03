@@ -117,6 +117,9 @@ export function MembersTable({ members, admin }: {
 }) {
   const isAdmin = !!admin
   const canEdit = isAdmin && !admin!.viewOnly
+  // With the club pages on (newClubs and newLook together, as clubPagesOn in src/areas/clubs/switches.ts reads them,
+  // which this area may not import), players are not tied to clubs (decision 19): no club column and no club select.
+  const clubColumn = isAdmin && !(FEATURES.newClubs && FEATURES.newLook)
   const [filter, setFilter] = useState<MembershipFilter>('active')
   const [search, setSearch] = useState('')
 
@@ -221,7 +224,7 @@ export function MembersTable({ members, admin }: {
               <th className="px-3 py-2.5 font-semibold">Membership</th>
               <th className="px-3 py-2.5 font-semibold">Expires</th>
               {isAdmin && <th className="px-3 py-2.5 font-semibold">Role</th>}
-              {isAdmin && <th className="px-3 py-2.5 font-semibold">Club</th>}
+              {clubColumn && <th className="px-3 py-2.5 font-semibold">Club</th>}
               {isAdmin && <th className="px-3 py-2.5 font-semibold">Board seats</th>}
               {canEdit && <th className="w-10 px-3 py-2.5" />}
               {canEdit && <th className="w-10 px-3 py-2.5" />}
@@ -230,7 +233,7 @@ export function MembersTable({ members, admin }: {
           <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={isAdmin ? 9 : 4} className="px-3 py-8 text-center text-muted-foreground">
+                <td colSpan={isAdmin ? (clubColumn ? 9 : 8) : 4} className="px-3 py-8 text-center text-muted-foreground">
                   {query
                     ? <>No members match "{search.trim()}".</>
                     : filter === 'active' ? 'No active members found.' : 'No members found.'}
@@ -285,7 +288,7 @@ export function MembersTable({ members, admin }: {
                   {isAdmin && !canEdit && (
                     <td className="px-3 py-2.5 text-sm">{ROLE_LABELS[m.role as MemberRole] ?? m.role}</td>
                   )}
-                  {isAdmin && !canEdit && (
+                  {clubColumn && !canEdit && (
                     <td className="px-3 py-2.5 text-sm text-muted-foreground">
                       {admin!.clubs.find((c) => c.id === m.club_id)?.name ?? 'No club'}
                     </td>
@@ -317,7 +320,7 @@ export function MembersTable({ members, admin }: {
                       )}
                     </td>
                   )}
-                  {canEdit && (
+                  {canEdit && clubColumn && (
                     <td className="px-3 py-2.5">
                       <select
                         className="max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
