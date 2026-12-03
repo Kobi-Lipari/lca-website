@@ -154,6 +154,8 @@ const TEMPLATES: Record<string, () => { html: string }> = {
   supportReplyNotificationEmail: () => email.supportReplyNotificationEmail({ siteUrl: SITE, name: 'Player One', ticketId: 'ticket-1', subject: 'A question', replyBody: 'Thanks for writing.', hasAccount: false }),
   memberFollowUpStaffEmail: () => email.memberFollowUpStaffEmail({ siteUrl: SITE, ticketId: 'ticket-1', ticketNumber: 1001, name: 'Player One', email: 'player.one@example.org', subject: 'A question', body: 'One more thing.' }),
   newsletterHeldEmail: () => email.newsletterHeldEmail({ siteUrl: SITE, month: 'January 2027', due: 'Monday, January 4, 2027 at 9:00 AM', reason: 'Not sent: it has no subject.' }),
+  // WS16 part 3, change F: the one email to a representative whose announcement was sent.
+  announcementSentEmail: () => email.announcementSentEmail({ siteUrl: SITE, eventName: 'Sample Winter Open', eventUrl: `${SITE}/tournaments/sample`, count: 412, when: 'Saturday, January 9, 2027 at 7:00 PM' }),
 }
 
 beforeEach(() => {
@@ -297,9 +299,17 @@ describe('renderEmail and the list footer', () => {
     expect(html).toBe(renderEmailBefore(layout))
   })
 
-  it('covers each of the eleven templates functions/utils/email.ts exports, and nothing else', () => {
+  it('writes the count of the announcement-sent email with commas, as the status line does (WS16 part 3, change F)', () => {
+    const many = email.announcementSentEmail({ siteUrl: SITE, eventName: 'Sample Winter Open', eventUrl: `${SITE}/tournaments/sample`, count: 1234, when: 'Saturday, January 9, 2027 at 7:00 PM' })
+    expect(many.text).toContain('Sent to 1,234 people on Saturday, January 9, 2027 at 7:00 PM.')
+    expect(many.html).toContain('Sent to 1,234 people on Saturday, January 9, 2027 at 7:00 PM.')
+    const one = email.announcementSentEmail({ siteUrl: SITE, eventName: 'Sample Winter Open', eventUrl: `${SITE}/tournaments/sample`, count: 1, when: 'Saturday, January 9, 2027 at 7:00 PM' })
+    expect(one.text).toContain('Sent to 1 person on ')
+  })
+
+  it('covers each of the twelve templates functions/utils/email.ts exports, and nothing else', () => {
     const templates = Object.keys(email).filter((name) => /Email$/.test(name) && !/^(?:send|trySend)Email$/.test(name)).sort()
     expect(templates).toEqual(Object.keys(TEMPLATES).sort())
-    expect(templates).toHaveLength(11)
+    expect(templates).toHaveLength(12) // moved by change F's announcementSentEmail
   })
 })

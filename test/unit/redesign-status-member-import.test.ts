@@ -155,11 +155,18 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     }
   })
 
-  it('has no migration, and the handler files are 120', () => {
+  it('has no migration, and the handler files are 123 since main was taken in', () => {
     expect(readdirSync(join(ROOT, 'migrations')).some((f) => /member.?import/i.test(f))).toBe(false)
     expect(bullet('Migration.')).toContain('None.')
-    expect(bullet('The server.')).toContain('the 120th handler file')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 120 handler files')
+    expect(bullet('The server.')).toContain('the 123rd handler file since `main` was taken in')
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 123 handler files')
+    expect(block).toContain('`main` was taken in at `6d11808`')
+  })
+
+  it('says Delete member came in with main, and that an imported account is deleted whole', () => {
+    expect(bullet('Delete member.')).toContain('Pull request 170 merged first and came in with `main`.')
+    expect(bullet('Delete member.')).not.toMatch(/is open, not merged|owed to whichever/)
+    expect(read('test/integration/member-import.test.ts')).toContain("describe('an imported account and Delete member (decision 95)'")
   })
 
   it("gives the worker's measured size under its guard, and why the bundle barely moves", () => {

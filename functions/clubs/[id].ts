@@ -17,7 +17,8 @@
 // canonical link, the share card and one JSON-LD block, each of the club's
 // words escaped for an attribute, and in its body, before any script, the
 // club's page in plain HTML (functions/utils/clubs/pageHtml.ts), all from
-// the one answer the app draws. A word the club pages keep for their own
+// the one answer the app draws. The share card is the club's photo 1 when it
+// has photos (WS09 step 36), else its logo, else the site's own card. A word the club pages keep for their own
 // addresses, an unknown part, a part too long and any failure give the plain
 // shell, as today. Nothing here reads a cookie, so every reader gets the
 // same bytes.
@@ -26,7 +27,7 @@ import { clip, withLinkPreview } from '../utils/events/linkPreview'
 import { resolveSiteUrl } from '../utils/site'
 import { CLUB_PAGES_ON } from '../utils/clubs/pages'
 import { addressAsGiven, asSlug, clubAddress, clubNamedBy, clubPageAnswer } from '../utils/clubs/pageAnswer'
-import { clubJsonLd, clubPageBody, clubPagePath, escapeHtml, pageDescription, pageTitle } from '../utils/clubs/pageHtml'
+import { clubJsonLd, clubPageBody, clubPagePath, escapeHtml, pageDescription, pageTitle, sharePhoto } from '../utils/clubs/pageHtml'
 import { isReservedSlug } from '../../domain/clubs/slug'
 
 interface ClubPreviewRow {
@@ -165,14 +166,16 @@ async function clubPage(context: Parameters<PagesFunction<Env>>[0]): Promise<Res
     // The canonical link and og:url are the slug's address, built as the preview builds every address.
     const pageRequest = new Request(new URL(clubPagePath(answer.club.slug), context.request.url))
     const description = pageDescription(answer)
+    // The share card (WS09 step 36): photo 1, which the card crops at its centre; else the logo uploaded through the
+    // site, by today's rule, drawn as a small square card; else the site's own card.
+    const cover = sharePhoto(answer)
     const page = withLinkPreview(
       shell,
       {
         title: answer.club.name,
         description,
-        // The logo uploaded through the site, by today's rule; else the site's own card.
-        image: answer.club.logo,
-        imageIsSquare: true,
+        image: cover ?? answer.club.logo,
+        imageIsSquare: cover === null,
         root: clubPageBody(answer),
       },
       context.env,

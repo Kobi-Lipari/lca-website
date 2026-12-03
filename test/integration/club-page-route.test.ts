@@ -10,8 +10,9 @@
 // block, each of today's tags once); the body inside the root element, with
 // only the sections that have something in them; a club's words escaped in
 // the HTML and in the JSON-LD block; no email or roster, and the people who
-// run the club by role and name alone (decision 19); the same
-// bytes for every reader; and the plain shell for a reserved word, an
+// run the club by role and name alone (decision 19); the share card and
+// the JSON-LD image from photo 1 once the club has photos, and as before
+// with none (WS09 step 36); the same bytes for every reader; and the plain shell for a reserved word, an
 // unknown part, a part too long and any failure. CLUB_PAGES_ON is set and
 // unset here through a getter on a mock of its module, as
 // test/integration/club-page.test.ts does; no case reads how it ships.
@@ -269,6 +270,59 @@ describe('GET /clubs/[id] with CLUB_PAGES_ON set: the head and the body', () => 
     for (const event of answer.events) expect(rootOf(html), event.name).toContain(`<a href="/tournaments/${encodeURIComponent(event.id)}">${event.name}</a>`)
     for (const place of answer.places) expect(rootOf(html), place.name).toContain(`<p>${place.name}</p>`)
     expect(answer.events.length).toBe((jsonLdOf(html).event as unknown[]).length)
+  })
+})
+
+/** A made up photo of the club, as the upload stores its row, at its place in the club's order; answers its upload's random id, the last part of its address. */
+async function givePhoto(clubId: string, caption: string, sort: number): Promise<string> {
+  const keyId = crypto.randomUUID()
+  await env.DB.prepare('INSERT INTO club_photos (club_id, r2_key, caption, sort) VALUES (?, ?, ?, ?)')
+    .bind(clubId, `photos/${clubId}/${keyId}.jpg`, caption, sort).run()
+  return keyId
+}
+
+describe('GET /clubs/[id] with CLUB_PAGES_ON set: the share card and the image (WS09 step 36)', () => {
+  it('with photos, the share card is photo 1 as a large card and the JSON-LD names it as the image', async () => {
+    flags.pagesOn = true
+    const club = await makeClub({ name: 'Example Chess Club Photos' })
+    await giveEverything(club.id)
+    const second = await givePhoto(club.id, 'Made up photo 2', 1)
+    const first = await givePhoto(club.id, 'Made up cover', 0)
+    const html = await served({ part: club.slug ?? '' })
+    const head = headOf(html)
+    const cover = `${SITE}/api/clubs/${club.id}/photos/${first}`
+    expect(head).toContain(`property="og:image" content="${cover}"`)
+    expect(head).toContain(`name="twitter:image" content="${cover}"`)
+    // A photo is cropped by the card at its centre, so it is drawn as the large card, with no banner's size.
+    expect(head).toContain('name="twitter:card" content="summary_large_image"')
+    expect(head).not.toContain('og:image:width')
+    expect(head).not.toContain(`/photos/${second}`)
+    expect(head).not.toContain('/logo?v=1')
+    expect(count(html, 'property="og:image"')).toBe(1)
+    expect(jsonLdOf(html).image).toBe(cover)
+    // The body the server writes is as before: the photos are drawn by the app.
+    expect(rootOf(html)).not.toContain('Made up cover')
+  })
+
+  it('with none, the share card is the logo, else the site\'s card, and the JSON-LD has no image', async () => {
+    flags.pagesOn = true
+    const logo = await makeClub()
+    await giveEverything(logo.id)
+    const withLogo = await served({ part: logo.slug ?? '' })
+    expect(headOf(withLogo)).toContain(`property="og:image" content="${SITE}/api/clubs/${logo.id}/logo?v=1"`)
+    expect(headOf(withLogo)).toContain('name="twitter:card" content="summary"')
+    expect(jsonLdOf(withLogo)).not.toHaveProperty('image')
+    const bare = await makeClub()
+    const plain = await served({ part: bare.slug ?? '' })
+    expect(headOf(plain)).toContain(`property="og:image" content="${SITE}/og-default.jpg"`)
+    expect(jsonLdOf(plain)).not.toHaveProperty('image')
+  })
+
+  it('with CLUB_PAGES_ON unset, a club with photos keeps today\'s preview byte for byte', async () => {
+    const club = await makeClub()
+    await giveEverything(club.id)
+    await givePhoto(club.id, 'Made up cover', 0)
+    expect(await route({ part: club.id })).toEqual(await base({ part: club.id }))
   })
 })
 

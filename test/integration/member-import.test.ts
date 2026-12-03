@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestPost as importPost } from '../../functions/api/admin/members/import'
 import { onRequestPatch as mePatch, onRequestPost as mePost } from '../../functions/api/me'
 import { onRequestPatch as namePatch } from '../../functions/api/admin/members/[id]/name'
+import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { listCounts } from '../../functions/utils/mail/lists'
 import { IMPORT_LINE_LABEL, importLineId } from '../../functions/utils/admin/pastMembers'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
@@ -635,5 +636,28 @@ describe('the placeholder is never typed in as a name', () => {
     expect((await res.json<{ member: { full_name: string } }>()).member.full_name).toBe('Player Five')
     expect(renamed.map((r) => r.id)).toEqual([id])
     expect(renamed[0].body).toMatchObject({ user_metadata: { full_name: 'Player Five' } })
+  })
+})
+
+describe('an imported account and Delete member (decision 95)', () => {
+  it('is deleted whole: its row goes, its sign-in user is removed, and the same address can be added again', async () => {
+    const admin = await seedAdmin()
+    const email = address()
+    expect((await (await send(admin, [email])).json()).added).toBe(1)
+    const id = service.users.get(email)!
+    expect((await rowFor(email))!.id).toBe(id)
+
+    const res = await invoke(memberDelete, { method: 'DELETE', as: admin, params: { id } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ success: true, authDeleted: true })
+    expect(removed).toEqual([id])
+    expect(await rowFor(email)).toBeNull()
+    expect(service.users.has(email)).toBe(false)
+
+    // A deleted account is made again if its address is added later, which Help warns of.
+    created = []
+    expect((await (await send(admin, [email])).json()).added).toBe(1)
+    expect(created).toHaveLength(1)
+    expect((await rowFor(email))!.id).not.toBe(id)
   })
 })

@@ -13,7 +13,7 @@
 // reaches an outside service, and every address and name is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
+import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { contactFor } from '../../functions/utils/mail/lists'
 import { campaignOf, rowsOf, stageCampaign } from './campaignRuns'
@@ -163,6 +163,26 @@ describe('the deleted account\'s contact', () => {
       ['earlier', 'sent', contact],
     ])
     expect(await campaignOf(id)).toMatchObject({ total_recipients: 2, skipped_count: 1 })
+  })
+
+  it('takes the address out of a sending tournament list send as well as the newsletter\'s, in the same delete, and leaves a send on neither list', async () => {
+    const admin = await seedAdmin()
+    const email = address('leaving')
+    const leaving = await seedMember({ email, fullName: 'Player One' })
+    const staying = address('staying')
+    await seedMember({ email: staying, fullName: 'Player Two' })
+    const letter = await stageCampaign({ listId: NEWSLETTER_LIST_ID, recipients: [{ email }, { email: staying }] })
+    const tournaments = await stageCampaign({ listId: TOURNAMENTS_LIST_ID, recipients: [{ email }, { email: staying }] })
+    const group = await stageCampaign({ listId: null, recipients: [{ email }, { email: staying }] })
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(200)
+    expect(await res.response.clone().text()).toBe('{"success":true,"authDeleted":false}')
+    for (const id of [letter, tournaments]) {
+      expect((await rowsOf(id)).map((r) => r.email), id).toEqual([staying])
+      expect(await campaignOf(id), id).toMatchObject({ total_recipients: 1, skipped_count: 1 })
+    }
+    // A send on no list is not a list's send: its rows are its own (the member delete takes only member_id rows from it).
+    expect((await rowsOf(group)).map((r) => r.email).sort()).toEqual([email, staying].sort())
   })
 
   it('removes the contact the same way with MAIL_LISTS_ON set, the delete answering as before', async () => {

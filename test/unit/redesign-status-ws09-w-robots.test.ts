@@ -191,7 +191,7 @@ describe('REDESIGN_STATUS.md, checkpoint W, robots.txt: the parts against the fi
     expect(pageRoutes()).toEqual(['functions/clubs/[id].ts', 'functions/news/[slug].ts', ROBOTS, 'functions/sitemap.xml.ts', 'functions/tournaments/[id].ts'])
     const coverage = read('test/unit/contract-coverage.test.ts')
     expect(coverage).toContain("'GET /robots.txt':\n    \"Page route: serves the plain text robots.txt that names the sitemap to search engines, or passes on to the site's HTML, not JSON.\",")
-    expect(coverage).toContain('for (const reason of Object.values(EXCLUDED)) expect(reason).toMatch(/HTML/)')
+    expect(coverage).toContain('for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)') // moved by club photos (WS09 step 36)
     expect(read('test/unit/routes.test.ts')).toContain("expect(real).toContain('robots.txt')")
     expect(read('test/unit/listing-rule.test.ts')).not.toContain('robots')
     expect(Object.keys(contracts).filter((key) => /robots/i.test(key))).toEqual([])

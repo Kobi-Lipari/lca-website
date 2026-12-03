@@ -128,7 +128,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change A: the claims, read from the c
     expect(read(SWITCHES)).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON = false`')
     expect(bullet('The switch.')).toContain('the count of 49 switches does not move')
-    expect(read('src/lib/features.ts')).not.toContain('mailTournaments')
+    // The page's switch came with change E, and ships off.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
     expect(block).toContain('ships off')
   })
 
@@ -170,7 +171,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change A: the claims, read from the c
 
   it('keeps the handler count it gives', () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
-    expect(handlerFiles()).toHaveLength(120) // the record's 119, and Add past members' (decision 103) since
+    expect(handlerFiles()).toHaveLength(123) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103)
   })
 
   it('gives both of the worker\'s sizes exactly as measured, each under the guard of decision 94', () => {

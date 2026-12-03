@@ -30,6 +30,7 @@ import { getDb } from '../../db/client'
 import { payments, registrations } from '../../db/schema'
 import { loadSections, runBatch, sectionWithRules } from '../../utils/events/sectionsRepo'
 import { batchRegistrationRequestSchema } from '../../../domain/contracts/registration'
+import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 
 const MAX_ENTRIES = 9
 
@@ -230,6 +231,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     )
   }
   await runBatch(orm, statements)
+  await markCheckoutStarted(context.env.DB, rows.filter((r) => r.amount > 0).map((r) => r.paymentId))
 
   // Free entries are confirmed now; paid ones when Stripe reports payment.
   const confirmedNow = rows.filter((r) => r.amount <= 0).map((r) => r.registrationId)

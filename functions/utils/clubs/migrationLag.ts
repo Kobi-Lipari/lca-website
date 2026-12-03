@@ -13,7 +13,11 @@
 // on the monthly check's confirm endpoints, live wherever CLUB_KEEPERS_ON is
 // on, and catches a missing table in the same way;
 // test/integration/rate-limit-lagging-run.test.ts runs them on a database
-// with no rate_limits table.
+// with no rate_limits table. The member delete and the club delete read
+// migration 0077's club_photos (WS09 step 36) the same way, each with a log
+// line of its own, and so does the club page's answer
+// (functions/utils/clubs/photos.ts); test/unit/club-tables-lagging-run.test.ts
+// runs the two deletes on a database built to 0076.
 
 /** True when a D1 error says a table or a column is not there: "no such table: x" or "no such column: x". */
 export function isMissingTableOrColumn(err: unknown): boolean {

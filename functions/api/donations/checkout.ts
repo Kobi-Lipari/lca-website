@@ -3,6 +3,7 @@ import type { Env } from '../../types'
 import { optionalAuthedMember } from '../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { createCheckoutSession } from '../../utils/stripe'
+import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 
 /**
  * Only the amount comes from the body.
@@ -63,6 +64,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     `INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_session_id)
      VALUES (?, ?, ?, 'donation', 'donation', 'pending', ?)`,
   ).bind(paymentId, memberId, amount, session.id).run()
+  await markCheckoutStarted(context.env.DB, [paymentId])
 
   return jsonResponse({ paymentId, paymentUrl: session.url })
 }

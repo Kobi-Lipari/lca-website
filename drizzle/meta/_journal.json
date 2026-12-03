@@ -148,6 +148,20 @@
       "when": 1796199042106,
       "tag": "0020_ws16_club_event",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796262741780,
+      "tag": "0021_member_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796276946540,
+      "tag": "0022_club_photos",
+      "breakpoints": true
     }
   ]
 }

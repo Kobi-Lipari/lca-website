@@ -26,7 +26,8 @@
 // id, and an answer of named columns with no email address or roster, its
 // events the club's listed events through listedWhere. With CLUB_PAGES_ON
 // set it also carries the people who run the club (decision 19), by role
-// and name alone.
+// and name alone, and the club's photos (WS09 step 36), by address and
+// caption, which the keepers' preview also gets while CLUB_PHOTOS_ON is set.
 //
 // Headers: while the page is not public (both constants unset, or
 // CLUB_KEEPERS_ON alone) every answer, the 404s included, carries

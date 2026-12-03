@@ -230,7 +230,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     }
     expect(read('src/areas/clubs/components/EditorPlaces.tsx')).toContain('<fieldset data-place="2" ')
     expect(read('functions/utils/clubs/migrationLag.ts')).toContain('and a parent\'s delete of a child profile')
-    expect(read('test/unit/club-tables-lagging-run.test.ts')).toContain('expect(lines(warn)).toEqual([CHILD_CLUB_REFERENCES_UNCLEARED_LOG])')
+    expect(read('test/unit/club-tables-lagging-run.test.ts')).toContain('expect(lines(warn)).toEqual([CHILD_PHOTOS_UNCLEARED_LOG, CHILD_CLUB_REFERENCES_UNCLEARED_LOG])') // moved by club photos (WS09 step 36)
   })
 
   it('names its pins, and the moved checks hold', () => {

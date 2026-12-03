@@ -62,7 +62,9 @@ describe('the limit and the spam check, as the tree holds them', () => {
     const REP = 'functions/api/clubs/[id]/rep-requests.ts'
     // Moved by the people rework (WS09 checkpoint Z): the keepers' search for the people who run a club calls the limit alone, counted by the keeper.
     const PEOPLE = 'functions/api/admin/clubs/[id]/officers.ts'
-    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE].sort())
+    // Moved by WS16 part 3, change F: asking LCA to announce an event calls the limit alone, counted by the member.
+    const ASK = 'functions/api/admin/mail/announce-requests.ts'
+    expect(importsOf(LIMIT).sort()).toEqual([CONTACT, CONFIRM, REPLY, SPAM, SUGGEST, ANSWER, NEW_CLUB, REP, PEOPLE, ASK].sort())
     expect(importsOf(SPAM).sort()).toEqual([CONTACT, SUGGEST, NEW_CLUB].sort())
     expect(codeOf(CONFIRM)).toContain('const counted = await limit(context.env, context.request, LINK_LIMIT_ROUTE, { perHour: LINK_CALLS_AN_HOUR })')
     // Only once the token holds: after the forged link's refusal and before the club is read.

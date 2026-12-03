@@ -322,7 +322,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the pins', () => {
     const keepers = read(recordTest('switch-on-keepers'))
     expect(keepers).toContain('expect([FEATURES.newClubs, pages.CLUB_PAGES_ON]).toEqual([false, false])')
     expect(keepers).toContain('expect(read(PAGES_FILE)).toMatch(/^export const REGION_EVENTS_ON = (?:false|true)$/m)')
-    expect(keepers).toContain('expect(features).toMatch(/^const WS09 = \\[\'newClubs\'(?:, \'regionEvents\')?\\] as const$/m)')
+    expect(keepers).toContain('expect(features).toMatch(/^const WS09 = \\[\'newClubs\'(?:, \'regionEvents\')?(?:, \'clubPhotos\')?\\] as const$/m)') // moved by club photos (WS09 step 36)
     expect(keepers).not.toMatch(/FEATURES\.regionEvents\b/)
     expect(read(recordTest('step2'))).toContain('between(text, \'  // Redesign, clubs.\', \'regionEvents: \')')
     expect(pins).toContain('the file\'s cases go from 25 to 24')
@@ -343,7 +343,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the pins', () => {
     const reads = /\bFEATURES\.regionEvents\)\.toBe\(|\bREGION_EVENTS_ON\)\.toBe\(true\)/
     expect(files.filter((f) => reads.test(read(f)))).toEqual([])
     const features = read('test/unit/features.test.ts')
-    expect(features).toContain('const WS09 = [\'newClubs\'] as const')
+    expect(features).toContain('const WS09 = [\'newClubs\', \'clubPhotos\'] as const') // moved by club photos (WS09 step 36)
     expect(features).toContain('// regionEvents has been turned on that way too, with REGION_EVENTS_ON.')
   })
 
