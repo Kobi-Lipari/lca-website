@@ -49,7 +49,7 @@ interface Present {
   checkMarks: boolean // 0069: club_check_marks
   approvals: boolean // 0070: tournaments.approved_by
   announce: boolean // 0076: announce_requests
-  keep: boolean // 0075: admin_audit_log.actor_label and payments.payer_name
+  keep: boolean // 0075: admin_audit_log.actor_label, payments.payer_name and payments.checkout_at
 }
 
 /**
@@ -62,10 +62,15 @@ const empty = (t: string) =>
 
 /**
  * A payment still in progress: an open checkout. Every paid entry writes a pending row when its checkout starts, and
- * one whose checkout was left is never moved on, so only a row with a checkout session from the last day counts
- * (a checkout session lasts at most a day). An older pending row is kept as a record, as completed and failed ones are.
+ * one whose checkout was left is never moved on, so only a row with a checkout session begun in the last three days
+ * counts: a checkout session lasts at most a day, and Stripe retries a late webhook for up to three. "Pay now" and a
+ * place from the waiting list reuse an older row, so the time is checkout_at, which every checkout writes (0075), and
+ * created_at for a row with none or before 0075 has run. An older pending row is kept as a record, as completed and
+ * failed ones are.
  */
-const openCheckout = (p: string) => `(${p}.status = 'pending' AND ${p}.stripe_session_id IS NOT NULL AND ${p}.created_at > datetime('now', '-1 day'))`
+const OPEN_CHECKOUT_WINDOW = "datetime('now', '-3 days')"
+const openCheckout = (p: string, keep: boolean) =>
+  `(${p}.status = 'pending' AND ${p}.stripe_session_id IS NOT NULL AND ${keep ? `COALESCE(${p}.checkout_at, ${p}.created_at)` : `${p}.created_at`} > ${OPEN_CHECKOUT_WINDOW})`
 
 /** One kind of row that names the member: where it is, and whether it counts as a name emptied on a record that stays. */
 interface Part {
@@ -79,8 +84,8 @@ interface Part {
 function partsOf(present: Present): Part[] {
   const parts: Part[] = [
     { key: 'games', table: 'tournament_games', where: 'x.white_member_id = ?1 OR x.black_member_id = ?1' },
-    { key: 'pending', table: 'payments', where: `x.member_id = ?1 AND ${openCheckout('x')}` },
-    { key: 'unfinished', table: 'payments', where: `x.member_id = ?1 AND x.status = 'pending' AND NOT ${openCheckout('x')}` },
+    { key: 'pending', table: 'payments', where: `x.member_id = ?1 AND ${openCheckout('x', present.keep)}` },
+    { key: 'unfinished', table: 'payments', where: `x.member_id = ?1 AND x.status = 'pending' AND NOT ${openCheckout('x', present.keep)}` },
     { key: 'completed', table: 'payments', where: "x.member_id = ?1 AND x.status = 'completed'" },
     { key: 'failed', table: 'payments', where: "x.member_id = ?1 AND x.status = 'failed'" },
     { key: 'eventsEmpty', table: 'tournaments', where: `x.created_by = ?1 AND ${empty('x')}` },
@@ -174,12 +179,12 @@ const choiceFor = (t: string, field: 'action' | 'to') =>
   `(SELECT json_extract(j.value, '$.${field}') FROM json_each(?2, '$.events') j WHERE json_extract(j.value, '$.id') = ${t}.id LIMIT 1)`
 
 /** The conditions that stop a delete, each a SQL truth value, read once for the words and again by the guard inside the batch. */
-function conditions(parts: Part[]) {
+function conditions(parts: Part[], present: Present) {
   return {
     gone: 'NOT EXISTS (SELECT 1 FROM members WHERE id = ?1)',
     changed: `(${fingerprintSql(parts)}) IS NOT ?3`,
     games: 'EXISTS (SELECT 1 FROM tournament_games WHERE white_member_id = ?1 OR black_member_id = ?1)',
-    pending: `EXISTS (SELECT 1 FROM payments p WHERE p.member_id = ?1 AND ${openCheckout('p')})`,
+    pending: `EXISTS (SELECT 1 FROM payments p WHERE p.member_id = ?1 AND ${openCheckout('p', present.keep)})`,
     notEmpty: `EXISTS (SELECT 1 FROM tournaments t WHERE t.created_by = ?1 AND ${choiceFor('t', 'action')} = 'delete' AND NOT ${empty('t')})`,
     // Every event the member made has a choice that holds: delete for an empty one, or a new owner who may have it.
     // An event with no choice of its own goes to the owner given for the rest; a delete with no body gives none.
@@ -498,10 +503,10 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     checkMarks: await has('SELECT member_id FROM club_check_marks LIMIT 0'),
     approvals: approvalsClear.length > 0,
     announce: await has('SELECT requested_by, started_by, closed_by FROM announce_requests LIMIT 0'),
-    keep: await has('SELECT a.actor_label, p.payer_name FROM admin_audit_log a, payments p LIMIT 0'),
+    keep: await has('SELECT a.actor_label, p.payer_name, p.checkout_at FROM admin_audit_log a, payments p LIMIT 0'),
   }
   const parts = partsOf(present)
-  const conds = conditions(parts)
+  const conds = conditions(parts, present)
   const { blockers, fingerprint, counts } = await readBlockers(context.env.DB, existing, parts)
   const db = context.env.DB
 

@@ -1,9 +1,10 @@
 -- 0075_member_delete.sql
 --
 -- Hand-written migration (npm run db:generate -- member delete --custom
--- --number 0075), staged as drizzle/0020_member_delete.sql. The number 0075
--- is held for the member delete (decision 95); the clubs work takes 0076 or
--- later.
+-- --number 0075), staged as drizzle/0020_member_delete.sql and recorded,
+-- once main's 0076 was taken in, as entry 21 of drizzle/meta/_journal.json
+-- with drizzle/meta/0021_snapshot.json. The number 0075 is held for the
+-- member delete (decision 95); main's 0076 came after it.
 --
 -- The admin's member delete keeps two kinds of record once the member is
 -- gone, each with the member's name as it was:
@@ -17,6 +18,12 @@
 --    takes nothing else with it.
 -- 2. Completed and failed payments. member_id has been nullable since 0019;
 --    the new payer_name holds the payer's name once member_id is emptied.
+--
+-- And one column the delete reads: payments.checkout_at, the time a
+-- checkout last began for the row. "Pay now" and a place offered from the
+-- waiting list reuse an older pending row, so its created_at says nothing
+-- of a checkout begun today. Every checkout writes it; a row from before
+-- has none, and the delete reads created_at for it.
 --
 -- Nothing switches foreign keys off: the new table's references to members
 -- are checked as each row is copied, and every copied row already met them.
@@ -49,3 +56,5 @@ CREATE INDEX idx_admin_audit_action
   ON admin_audit_log(action, created_at DESC);
 
 ALTER TABLE payments ADD COLUMN payer_name TEXT;
+
+ALTER TABLE payments ADD COLUMN checkout_at TEXT;

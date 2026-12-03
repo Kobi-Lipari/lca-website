@@ -6,13 +6,17 @@
 //   new actor_label; every row written before it comes through as it was;
 // - the three indexes are there again, on the same columns;
 // - the new table still checks its references to members;
-// - payments gains payer_name, and its rows keep every other value.
+// - payments gains payer_name and checkout_at, and its rows keep every other
+//   value;
+// - it runs after 0076, as production runs it: main's 0076 is applied
+//   there before this change merges.
 // Every name and address here is made up.
 import { describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { applyMigrations, migrationFiles, openMigratedDb } from './helpers/sqlite'
 
-const before = migrationFiles().filter((f) => f < '0075')
+// Every other file, 0076 among them, before 0075: the order production runs them in.
+const before = migrationFiles().filter((f) => !f.startsWith('0075'))
 const the0075 = migrationFiles().filter((f) => f.startsWith('0075'))
 
 function columns(db: DatabaseSync, table: string): Array<{ name: string; notnull: number }> {
@@ -20,8 +24,9 @@ function columns(db: DatabaseSync, table: string): Array<{ name: string; notnull
 }
 
 describe('migration 0075', () => {
-  it('is one file, the member delete', () => {
+  it('is one file, the member delete, and runs here after 0076', () => {
     expect(the0075).toEqual(['0075_member_delete.sql'])
+    expect(before.at(-1)).toBe('0076_ws16_club_event.sql')
   })
 
   it('keeps every activity log line and payment written before it, and makes the actor columns nullable', () => {
@@ -42,8 +47,9 @@ describe('migration 0075', () => {
     const audit = Object.fromEntries(columns(db, 'admin_audit_log').map((c) => [c.name, c.notnull]))
     expect(audit).toMatchObject({ actor_id: 0, actor_email: 0, actor_label: 0, action: 1, created_at: 1 })
 
-    const { payer_name: payerName, ...rest } = db.prepare("SELECT * FROM payments WHERE id = 'pay-1'").get() as Record<string, unknown>
+    const { payer_name: payerName, checkout_at: checkoutAt, ...rest } = db.prepare("SELECT * FROM payments WHERE id = 'pay-1'").get() as Record<string, unknown>
     expect(payerName).toBeNull()
+    expect(checkoutAt).toBeNull()
     expect([rest]).toEqual(paymentsBefore)
 
     // A line whose actor is gone: no id, no address, the name kept.

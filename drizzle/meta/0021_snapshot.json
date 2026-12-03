@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "50c42723-df40-4125-8e60-b83686f2522d",
+  "id": "fd5be425-62f7-4bff-999b-fef0785ea354",
   "prevId": "6e71d0d8-c684-49ae-afdb-38057b279e5c",
   "tables": {
     "admin_audit_log": {
@@ -2969,6 +2969,13 @@
         },
         "payer_name": {
           "name": "payer_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "checkout_at": {
+          "name": "checkout_at",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

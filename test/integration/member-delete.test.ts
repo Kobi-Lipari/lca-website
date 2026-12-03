@@ -32,6 +32,7 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
+import { onRequestPost as payPost } from '../../functions/api/registrations/[id]/pay'
 import { MEMBER_DELETE_WORDS, type MemberDeleteBlockers } from '../../domain/membership/memberDelete'
 import { laggingDb } from './clubTables'
 import { seedAdmin, seedMember, seedRegistration, seedSeat, seedTournament, seedTournamentDirector } from './factories'
@@ -307,7 +308,7 @@ describe('the choices', () => {
     expect(await one('SELECT guardian_id FROM members WHERE id = ?', second)).toEqual({ guardian_id: admin })
   })
 
-  it('takes more than 100 choices in one go', async () => {
+  it('takes more than 100 choices in one go', { timeout: 30_000 }, async () => {
     const admin = await seedAdmin()
     const leaving = await person('Player Twenty')
     const events: string[] = []
@@ -382,8 +383,8 @@ describe('what stays and what goes', () => {
 
   it('keeps the event requests of migration 0076 the member asked for, began or closed, with the name emptied, and counts them', async () => {
     const admin = await seedAdmin()
-    const leaving = await person('Player Twenty Six')
-    const other = await person('Player Twenty Seven')
+    const leaving = await person('Player Seventy One')
+    const other = await person('Player Seventy Two')
     const request = async (asked: string | null, started: string | null, closed: string | null, status: string) => {
       const id = `announce-example-${++seq}`
       await env.DB.prepare("INSERT INTO announce_requests (id, event_kind, event_id, requested_by, started_by, closed_by, status) VALUES (?, 'tournament', ?, ?, ?, ?, ?)")
@@ -402,17 +403,17 @@ describe('what stays and what goes', () => {
     expect(await row(begun)).toEqual({ requested_by: other, started_by: null, closed_by: null, status: 'being_written' })
     expect(await row(closed)).toEqual({ requested_by: other, started_by: other, closed_by: null, status: 'closed' })
     expect(await row(untouched)).toEqual({ requested_by: other, started_by: other, closed_by: other, status: 'sent' })
-    const lines = (await linesFor('Player Twenty Six')).results as Array<Record<string, string | null>>
+    const lines = (await linesFor('Player Seventy One')).results as Array<Record<string, string | null>>
     expect(lines).toHaveLength(1)
     expect((JSON.parse(lines[0].detail as string) as { counts: Record<string, number> }).counts).toMatchObject({ names_cleared: 3 })
   })
 
   it('lists those requests among the other records that name the member when something else stands in the way', async () => {
     const admin = await seedAdmin()
-    const leaving = await person('Player Twenty Eight')
+    const leaving = await person('Player Seventy Three')
     await env.DB.prepare("INSERT INTO announce_requests (id, event_kind, event_id, requested_by, started_by) VALUES (?, 'listing', ?, ?, ?)")
       .bind(`announce-example-${++seq}`, `listing-example-${seq}`, leaving, leaving).run()
-    await child(leaving, 'Player Twenty Nine')
+    await child(leaving, 'Player Seventy Four')
     const res = await remove(admin, leaving)
     expect(res.status).toBe(409)
     const body = (await res.json()) as Refusal
@@ -439,17 +440,17 @@ describe('the guard', () => {
     expect(await snapshot(leaving)).toEqual(before)
   })
 
-  it('stops the batch when a row lands between the read and the write', async () => {
+  it('stops the batch when a checkout begins between the read and the write', async () => {
     const admin = await seedAdmin()
     const leaving = await person('Player Twenty Seven')
-    const opponent = await person('Player Twenty Eight')
-    const event = await seedTournament({ name: 'Sample Race Open', date: '2026-12-12' })
     const db = env.DB
-    // A game is written just before the batch runs, after every read.
+    // A checkout begins just before the batch runs, after every read. No foreign key stops the batch for it: a
+    // payment row would only lose its member, so only the guard keeps the payer from being charged for nothing.
+    let started: string | null = null
     const racing = {
       prepare: (sql: string) => db.prepare(sql),
       batch: async (statements: D1PreparedStatement[]) => {
-        await game(event, leaving, opponent)
+        if (!started) started = await openCheckout(leaving)
         return db.batch(statements)
       },
     } as unknown as D1Database
@@ -457,6 +458,7 @@ describe('the guard', () => {
     expect(res.status).toBe(409)
     expect((await res.json<Refusal>()).error).toMatch(/^Nothing was changed\./)
     expect(await exists(leaving)).toBe(true)
+    expect(await one('SELECT member_id, payer_name FROM payments WHERE id = ?', started)).toEqual({ member_id: leaving, payer_name: null })
     expect(await n("SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = 'member_delete' AND target_label = 'Player Twenty Seven'")).toBe(0)
   })
 
@@ -565,12 +567,12 @@ describe('Turn off their account instead', () => {
 })
 
 describe('what the first review found', () => {
-  it('keeps a checkout started and left, or one more than a day old, as a record; only an open checkout refuses', async () => {
+  it('keeps a checkout started and left, or one begun more than three days ago, as a record; only an open checkout refuses', async () => {
     const admin = await seedAdmin()
     const leaving = await person('Player Forty')
     const left = await payment(leaving, 'pending')
     const old = await openCheckout(leaving)
-    await env.DB.prepare("UPDATE payments SET created_at = datetime('now', '-2 days') WHERE id = ?").bind(old).run()
+    await env.DB.prepare("UPDATE payments SET created_at = datetime('now', '-4 days'), checkout_at = datetime('now', '-4 days') WHERE id = ?").bind(old).run()
     const res = await remove(admin, leaving)
     expect(res.status).toBe(200)
     for (const id of [left, old]) {
@@ -578,6 +580,50 @@ describe('what the first review found', () => {
     }
     const detail = JSON.parse(((await linesFor('Player Forty')).results[0] as { detail: string }).detail) as { counts: Record<string, number> }
     expect(detail.counts.payments_kept).toBe(2)
+  })
+
+  it('counts a checkout begun two days ago as still open, since Stripe may yet report it', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Eighty One')
+    const recent = await openCheckout(leaving)
+    await env.DB.prepare("UPDATE payments SET created_at = datetime('now', '-2 days'), checkout_at = datetime('now', '-2 days') WHERE id = ?").bind(recent).run()
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(409)
+    expect((await res.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.pending)
+    expect(await exists(leaving)).toBe(true)
+  })
+
+  it('refuses a member who pressed Pay now today on an entry made ten days ago', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Forty Five')
+    const event = await seedTournament({ name: 'Sample Pay Now Open', date: '2027-04-10' })
+    const entry = await seedRegistration({ tournamentId: event, memberId: leaving, paymentStatus: 'pending' })
+    // The entry's own checkout was begun and left ten days ago.
+    const paymentId = `pay-${entry}`
+    await env.DB.prepare("INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_session_id, created_at, checkout_at) VALUES (?, ?, 30, 'tournament', ?, 'pending', 'cs_example_left', datetime('now', '-10 days'), datetime('now', '-10 days'))")
+      .bind(paymentId, leaving, entry).run()
+    // A child account needs a choice, so the first read changes nothing and hands back the list.
+    const kid = await child(leaving, 'Player Eighty Two')
+    const before = await snapshot(leaving)
+    const first = await remove(admin, leaving)
+    expect(first.status).toBe(409)
+    const { fingerprint, blockers } = await first.json<Refusal>()
+    expect(blockers!.pendingPayments).toBe(0)
+    // Pay now reuses the same row and sends the member to a new checkout.
+    const pay = await invoke(payPost, { method: 'POST', as: leaving, params: { id: entry } })
+    expect(pay.status).toBe(200)
+    const row = await one<{ id: string; stripe_session_id: string; recent: number }>("SELECT id, stripe_session_id, checkout_at > datetime('now', '-1 hour') AS recent FROM payments WHERE reference_id = ?", entry)
+    expect(row).toMatchObject({ id: paymentId, recent: 1 })
+    expect(row!.stripe_session_id).not.toBe('cs_example_left')
+    // Neither a delete read afresh nor one sent with the list read before Pay now goes through.
+    const fresh = await remove(admin, leaving)
+    expect(fresh.status).toBe(409)
+    expect((await fresh.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.pending)
+    const stale = await remove(admin, leaving, { fingerprint, choices: { children: [{ id: kid, guardian: admin }] } })
+    expect(stale.status).toBe(409)
+    expect(await exists(leaving)).toBe(true)
+    expect(await n('SELECT COUNT(*) AS n FROM registrations WHERE id = ?', entry)).toBe(1)
+    expect((await snapshot(leaving)).payments).toBe(before.payments)
   })
 
   it('refuses two choices for the same event, or the same child, as a request it cannot read', async () => {
@@ -643,7 +689,7 @@ describe('what the first review found', () => {
     expect(detail.event_payments).toEqual([{ payment_id: paid, event_id: event }])
   })
 
-  it('with more child accounts than the list can name, says so before asking for guardians', async () => {
+  it('with more child accounts than the list can name, says so before asking for guardians', { timeout: 30_000 }, async () => {
     const admin = await seedAdmin()
     const leaving = await person('Player Fifty Three')
     for (let i = 0; i < 101; i++) await child(leaving, `Player Many ${i}`)

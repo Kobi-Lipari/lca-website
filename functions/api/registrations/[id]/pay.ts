@@ -8,6 +8,7 @@ import {
 import { canActFor } from '../../../utils/family'
 import { createCheckoutSession } from '../../../utils/stripe'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
+import { markCheckoutStarted } from '../../../utils/payments/checkoutStarted'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -86,6 +87,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     await context.env.DB.prepare(
       'UPDATE payments SET stripe_session_id = ? WHERE id = ?',
     ).bind(session.id, payment.id).run()
+    await markCheckoutStarted(context.env.DB, [payment.id])
 
     return jsonResponse({ paymentUrl: session.url })
   } catch (err) {
