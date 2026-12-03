@@ -130,12 +130,14 @@ describe('on a database built to 0060 alone', () => {
   it('deletes a member with one log line, naming no member', async () => {
     const db = database(TO_0060)
     const warn = quiet()
-    const res = await call(memberDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-one' })
+    // The child's profile: since the member delete was made safe (decision 95), a guardian's own delete asks for a new
+    // guardian for each child first, so the member with nothing in the way here is the child.
+    const res = await call(memberDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-two' })
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('{"success":true,"authDeleted":false}')
     expect(lines(warn).filter((l) => l === CLUB_REFERENCES_UNCLEARED_LOG)).toHaveLength(1)
     expect(CLUB_REFERENCES_UNCLEARED_LOG).not.toMatch(/player|@/i)
-    expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-one'`).get()).toEqual({ n: 0 })
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-two'`).get()).toEqual({ n: 0 })
   })
 
   it('deletes a club with one log line, naming no club', async () => {
@@ -205,6 +207,10 @@ describe('on a database built to 0076, before the club photos of 0077 (WS09 step
     const db = database(TO_0076)
     const warn = quiet()
     db.exec(`UPDATE clubs SET told_by = 'player-one' WHERE id = 'example-chess-club'`)
+    // Player One is Player Two's guardian in these rows, and since the member delete was made safe (decision 95)
+    // a member with a child needs a choice first; the child is unlinked so the delete runs with no body, as this case means.
+    // Moved by club photos (WS09 step 36), taking in the mail stream's member delete.
+    db.exec(`UPDATE members SET guardian_id = NULL WHERE id = 'player-two'`)
     const res = await call(memberDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-one' })
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('{"success":true,"authDeleted":false}')

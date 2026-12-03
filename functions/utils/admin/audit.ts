@@ -103,6 +103,17 @@ export type AdminAction =
   | 'newsletter_time_changed'
   | 'newsletter_unscheduled'
   | 'newsletter_held'
+  // The admin's member delete (decision 95): the member's name, role, the
+  // counts of each kind of row and each choice made (an event's new owner
+  // or "deleted", a child's new guardian), never an email address. A
+  // delete's line names the member only in target_label, as the account is
+  // gone; "Turn off their account instead" names the member, who stays.
+  | 'member_delete'
+  | 'member_turn_off'
+  // After either, when the sign-in account could not be removed: the member's
+  // name and id (the sign-in's own id), and which step it followed, so the
+  // sign-in can be found and removed by hand. Never an email address.
+  | 'member_signin_left'
 
 export interface AuditEntry {
   action: AdminAction

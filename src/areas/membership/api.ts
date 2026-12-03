@@ -10,9 +10,9 @@
 // so pages and components may keep importing from '@/lib/api'. A type
 // another area owns is imported from that area's api.ts, never from
 // '@/lib/api', which re-exports this file. The calls added since the split,
-// getTournamentCreation and requestPayoutAccount, and the four a link in
-// optional email opens its page with, are listed with their types in
-// test/unit/fixtures/api-added-since-split.json.
+// getTournamentCreation and requestPayoutAccount, the four a link in
+// optional email opens its page with, and adminDeleteMemberStep, are listed
+// with their types in test/unit/fixtures/api-added-since-split.json.
 
 // Types only: a runtime import of the contracts would bring zod into the site
 // bundle, which npm run check:bundle refuses.
@@ -284,6 +284,52 @@ export async function adminDeleteMember(memberId: string): Promise<void> {
     headers: await authHeaders(),
   })
   return handleResponse(response)
+}
+
+/**
+ * One step of Admin's member delete (decision 95): what DELETE
+ * /api/admin/members/:id answered. 'done' is a delete or a turn off that went
+ * through; 'refused' is a 409, with the list (Blockers) and its fingerprint
+ * when there is something to choose, or the words alone. The shapes are
+ * MemberDeleteDone and MemberDeleteRefusal in domain/membership/memberDelete.ts;
+ * this module imports only the contracts from domain, so the page names the
+ * list's type when it calls.
+ */
+export type ApiMemberDeleteStep<Blockers = unknown> =
+  | { kind: 'done'; result: { success: true; authDeleted: boolean; turnedOff?: true } }
+  | { kind: 'refused'; refusal: { error: string; blockers?: Blockers; fingerprint?: string }; status: number }
+
+/**
+ * Deletes a member, or answers what stands in the way. With no body it is
+ * the first try; with { fingerprint, choices } or { fingerprint, turnOff }
+ * (MemberDeleteRequest) it sends the admin's choices from the dialog. A 409
+ * is answered, not thrown, since its body holds the list; any other failure
+ * throws ApiError.
+ */
+export async function adminDeleteMemberStep<Blockers = unknown>(
+  memberId: string,
+  body?: { fingerprint: string; choices: object } | { fingerprint: string; turnOff: true },
+): Promise<ApiMemberDeleteStep<Blockers>> {
+  const response = await fetch(`/api/admin/members/${memberId}`, {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  })
+  if (response.status === 409) {
+    type Body = { error?: unknown; blockers?: Blockers; fingerprint?: unknown } | null
+    let data: Body
+    try {
+      data = (await response.json()) as Body
+    } catch {
+      data = null
+    }
+    const error = typeof data?.error === 'string' && data.error ? data.error : `Request failed (${response.status})`
+    const refusal = data?.blockers && typeof data.fingerprint === 'string'
+      ? { error, blockers: data.blockers, fingerprint: data.fingerprint }
+      : { error }
+    return { kind: 'refused', refusal, status: response.status }
+  }
+  return { kind: 'done', result: await handleResponse<{ success: true; authDeleted: boolean; turnedOff?: true }>(response) }
 }
 
 // ── Member export (admins and observers) ───────────────────────────────────

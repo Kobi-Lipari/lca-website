@@ -12,14 +12,15 @@
 //   visitor are refused and nothing moves;
 // - before 0066 has run, each new table or column missing, the delete goes
 //   on with one log line that names no member, a real missing table as
-//   well; any other failure of the batch is not taken for a missing table;
+//   well; any other failure of the batch is not taken for a missing table,
+//   and answers 409 with nothing changed;
 // - a photo the member added to a club (migration 0077, WS09 step 36) stays
 //   on its club with no name, and before 0077 has run the delete goes on
 //   with the photos' one log line, naming no member.
 // Every club, person and address here is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLUB_REFERENCES_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
+import { CLUB_REFERENCES_UNCLEARED_LOG, MEMBER_DELETE_FAILED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { laggingDb, MISSING_BEFORE_0066 } from './clubTables'
 import { seedAdmin, seedClub, seedMember, seedTournament } from './factories'
 import { invoke, resetHarness } from './harness'
@@ -107,15 +108,19 @@ describe('deleting a member named in the club tables', () => {
   })
 
   it('keeps every club reference of a member whose own delete still fails, as one batch', async () => {
-    // tournaments.created_by names a member with no delete action and the
-    // delete has never cleared it, so a member who made an event still cannot
-    // be deleted; the batch keeps the club tables as they were.
+    // Changed when the member delete was made safe (decision 95): an event the
+    // member made needs a choice, so a delete with no body answers 409 with the
+    // list and changes nothing; the club tables stay as they were.
     const admin = await seedAdmin()
     const k = await keeper('Player Ten')
-    await seedTournament({ name: 'Example Fall Open', date: '2026-10-24', createdBy: k.member })
+    const event = await seedTournament({ name: 'Example Fall Open', date: '2026-10-24', createdBy: k.member })
     const before = await heldFor(k)
     expect(before.asked).toEqual({ member_id: k.member, status: 'open' })
-    await expect(remove(admin, k.member)).rejects.toThrow(/FOREIGN KEY constraint failed/)
+    const res = await remove(admin, k.member)
+    expect(res.status).toBe(409)
+    const body = await res.json<{ blockers: { events: { count: number; items: Array<{ id: string }> } } }>()
+    expect(body.blockers.events.count).toBe(1)
+    expect(body.blockers.events.items.map((e) => e.id)).toEqual([event])
     expect(await exists(k.member)).toBe(true)
     expect(await heldFor(k)).toEqual(before)
   })
@@ -200,8 +205,11 @@ describe('before migration 0066 has run', () => {
       dump: () => db.dump(),
     } as unknown as D1Database
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    await expect(remove(admin, k.member, failing)).rejects.toThrow(/database is locked/)
-    expect(warn).not.toHaveBeenCalled()
+    // Since the member delete was made safe (decision 95), any failure of the batch answers 409 and says nothing changed.
+    const res = await remove(admin, k.member, failing)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: 'Nothing was changed. The delete could not be finished. Try again.' })
+    expect(warn.mock.calls.map(([line]) => line)).toEqual([MEMBER_DELETE_FAILED_LOG])
     expect(await exists(k.member)).toBe(true)
     expect((await heldFor(k)).saved).toEqual({ told_by: k.member, told_updated_at: '2026-11-02 18:00:00' })
   })
@@ -237,8 +245,13 @@ describe('a photo the member added to a club (WS09 step 36)', () => {
     const admin = await seedAdmin()
     const member = await seedMember({ fullName: 'Player Fourteen', email: 'player.fourteen@example.org' })
     const { id } = await photoBy(member)
+    // Since the member delete was made safe (decision 95), an event the member
+    // made needs a choice, so a delete with no body answers 409 and changes
+    // nothing, the photo's name with it.
     await seedTournament({ name: 'Example Fall Open', date: '2026-10-24', createdBy: member })
-    await expect(remove(admin, member)).rejects.toThrow(/FOREIGN KEY constraint failed/)
+    const res = await remove(admin, member)
+    expect(res.status).toBe(409)
+    expect(await exists(member)).toBe(true)
     expect(await photo(id)).toMatchObject({ added_by: member })
   })
 

@@ -1,7 +1,7 @@
 -- 0077_club_photos.sql
 --
 -- Hand-written migration (npm run db:generate -- <name> --custom), staged as
--- drizzle/0021_club_photos.sql. drizzle/meta now records functions/db/schema.ts as it
+-- drizzle/0022_club_photos.sql. drizzle/meta now records functions/db/schema.ts as it
 -- is, so write the SQL that brings the database to match it. Triggers, data
 -- changes and table rebuilds belong here; see migrations/README.md.
 --

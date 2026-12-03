@@ -2,7 +2,9 @@
 //
 // The newsletter page's count and the state of its own Send (WS16 part two,
 // page step 6), from the read Group email's newsletter tab makes, GET
-// /api/admin/mail/newsletter.
+// /api/admin/mail/newsletter. Since WS16 part 3, change E, it is the
+// kind's: the tournament kind reads LCA tournament email's count and sends
+// (?kind=tournament), and says its lines in its own words (kindWords.ts).
 //
 // - With mailPageSend off: the count is read once as the page opens and never
 //   again, as the page has always read it, and the state is 'off'.
@@ -25,6 +27,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FEATURES } from '@/lib/features'
 import { getNewsletter, type ApiNewsletter } from '@/lib/api'
+import { KIND_WORDS, NEWSLETTER_KIND_WORDS, type KindWords, type LetterKind } from './kindWords'
 import type { BarSaid } from './FootBar'
 import type { ReachRead } from './MoreOptions'
 
@@ -78,8 +81,8 @@ const count = (n: number) => n.toLocaleString('en-US')
  * "Sent to 155 people.", "Sent to 1 person.", or "Sent to 150 of 155 people." for a send that ended short. A send that
  * reached nobody says it could not be sent and what to do, as the page's Send does for a refusal with no words.
  */
-export function sentWords(row: Pick<NewsletterRow, 'sentCount' | 'totalRecipients'>): string {
-  if (row.sentCount === 0 && row.totalRecipients > 0) return 'The newsletter could not be sent. Try again in a moment.'
+export function sentWords(row: Pick<NewsletterRow, 'sentCount' | 'totalRecipients'>, words: KindWords = NEWSLETTER_KIND_WORDS): string {
+  if (row.sentCount === 0 && row.totalRecipients > 0) return words.kind === 'newsletter' ? 'The newsletter could not be sent. Try again in a moment.' : words.sendFailed
   if (row.sentCount === row.totalRecipients) return `Sent to ${count(row.totalRecipients)} ${row.totalRecipients === 1 ? 'person' : 'people'}.`
   return `Sent to ${count(row.sentCount)} of ${count(row.totalRecipients)} ${row.totalRecipients === 1 ? 'person' : 'people'}.`
 }
@@ -99,7 +102,7 @@ const POLL_MS = 3000
 const reachOf = ({ summary }: ApiNewsletter) => ({ willGet: summary.willGet, addresses: summary.addresses, turnedOff: summary.turnedOff, stoppedAll: summary.stoppedAll, doNotSend: summary.doNotSend })
 const sendingIn = (answer: ApiNewsletter) => answer.summary.recent.find((r) => r.status === 'sending') ?? null
 
-export function useNewsletterSend(mayCall: boolean): NewsletterSend {
+export function useNewsletterSend(mayCall: boolean, kind: LetterKind = 'newsletter'): NewsletterSend {
   const on = FEATURES.mailPageSend
   const [reach, setReach] = useState<ReachRead>(null)
   const [read, setRead] = useState<ApiNewsletter | null>(null)
@@ -130,7 +133,7 @@ export function useNewsletterSend(mayCall: boolean): NewsletterSend {
       const before = seen.current
       if (before && now?.id !== before) {
         const ended = answer.summary.recent.find((r) => r.id === before)
-        if (ended && stopped.current !== before) say(sentWords(ended), ended.sentCount > 0 ? 'sent' : 'not-sent')
+        if (ended && stopped.current !== before) say(sentWords(ended, KIND_WORDS[kind]), ended.sentCount > 0 ? 'sent' : 'not-sent')
         else if (ended && stopOwed.current === before) {
           stopOwed.current = null
           say(stoppedWords(ended), 'note')
@@ -139,30 +142,30 @@ export function useNewsletterSend(mayCall: boolean): NewsletterSend {
       const owed = startOwed.current
       startOwed.current = null
       const endedFirst = owed && !now ? answer.summary.recent.find(owed) : undefined
-      if (endedFirst) say(sentWords(endedFirst), endedFirst.sentCount > 0 ? 'sent' : 'not-sent')
+      if (endedFirst) say(sentWords(endedFirst, KIND_WORDS[kind]), endedFirst.sentCount > 0 ? 'sent' : 'not-sent')
       seen.current = now?.id ?? null
       const waits = now ? answer.summary.waits : null
       if (!first && now && waits && waits !== waited.current) say(waitingWords(now.subject, waits), 'note')
       waited.current = waits
     },
-    [say],
+    [say, kind],
   )
 
   const reread = useCallback(async () => {
     try {
-      const answer = await getNewsletter()
+      const answer = await getNewsletter(kind)
       if (!gone.current) take(answer, false)
       return answer
     } catch {
       return null
     }
-  }, [take])
+  }, [take, kind])
 
   // The read as the page opens. With the switch off it is the only one, exactly as before.
   useEffect(() => {
     gone.current = false
     if (!mayCall) return
-    getNewsletter().then(
+    getNewsletter(kind).then(
       (answer) => {
         if (gone.current) return
         if (on) take(answer, true)
@@ -175,7 +178,7 @@ export function useNewsletterSend(mayCall: boolean): NewsletterSend {
     return () => {
       gone.current = true
     }
-  }, [mayCall, on, take])
+  }, [mayCall, on, take, kind])
 
   const sending = on && read ? sendingIn(read) : null
   // Also while 'started' holds: when the read just after a send's answer fails, the next read that answers ends it.

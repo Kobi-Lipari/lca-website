@@ -131,7 +131,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
     expect(read(FEATURES)).toContain('mailLater')
     const the = bullet('The switch.')
     for (const piece of ['`mailLater` in `src/lib/features.ts`', '`MAIL_LATER_ON` in `functions/utils/mail/switches.ts`', 'both true', 'the count of 49 switches']) expect(the, piece).toContain(piece)
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 52 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses // moved by club photos (WS09 step 36)
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 54 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36)
     expect(read('test/a11y/builds.spec.ts')).toContain("'mailLater'")
   })
 
@@ -197,7 +197,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
 
   it('gives the handler count the tree holds', () => {
     expect(bullet('Files.')).toContain('The handler files are 119')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 121 handler files') // moved by club photos (WS09 step 36)
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 122 handler files') // moved by change F, which adds announce-requests.ts, and by club photos (WS09 step 36)
   })
 
   it('holds the page words it quotes, each in its file', () => {
