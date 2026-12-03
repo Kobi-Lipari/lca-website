@@ -2696,9 +2696,12 @@ export function TournamentManagePage() {
           </div>
         )}
 
-        <Button asChild variant="outline">
-          <Link to={`/tournaments/${id}`}>View public tournament page</Link>
-        </Button>
+        {/* In a box of its own: the link the button draws is inline, so the section's gap would not reach it. */}
+        <div>
+          <Button asChild variant="outline">
+            <Link to={`/tournaments/${id}`}>View public tournament page</Link>
+          </Button>
+        </div>
       </section>
     </div>
   )
