@@ -13,7 +13,7 @@
 // before a section is drawn, so nothing of another section is asked for.
 // The President seat's holder whose role Admin does not let in gets the same
 // one section, with Group email's whole form (decision 79).
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
   Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, Users,
@@ -29,16 +29,18 @@ import { AdminAnnouncementPanel } from '@/areas/admin/components/AdminAnnounceme
 import { AuditLogPanel } from '@/areas/admin/components/AuditLogPanel'
 import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
+import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { AdminEmailPage } from '@/pages/AdminEmailPage'
 import { AdminSupportPage } from '@/pages/AdminSupportPage'
 import {
+  ApiError,
   adminAssignBoardSeat,
   adminCreateClub,
   adminDeleteClub,
-  adminDeleteMember,
+  adminDeleteMemberStep,
   adminGetBoardSeats,
   adminGetMembers,
   adminRemoveBoardSeatHolder,
@@ -60,6 +62,7 @@ import {
 import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin, presidentMayCall, type MemberRole } from '@/areas/admin/roles'
 import { LIST_MAILERS_ONLY } from '@domain/mail/senders'
+import { MEMBER_DELETE_WORDS, type MemberDeleteBlockers, type MemberDeleteRefusal, type MemberDeleteRequest } from '@domain/membership/memberDelete'
 import { FEATURES } from '@/lib/features'
 import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
@@ -284,7 +287,7 @@ function ErrorNote({ error }: { error: string | null }) {
 // ── Members ──────────────────────────────────────────────────────────────────
 
 function MembersSection() {
-  const { startImpersonation } = useAuth()
+  const { startImpersonation, member: me } = useAuth()
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
@@ -295,7 +298,21 @@ function MembersSection() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
-  const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void } | null>(null)
+  const [confirm, setConfirm] = useState<{ message: string; onConfirm: () => void; confirmLabel?: string } | null>(null)
+  // A member delete that needs choices: the member, and the server's list with its fingerprint (decision 95).
+  const [deleting, setDeleting] = useState<{ member: ApiAdminMember; refusal: MemberDeleteRefusal } | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  // What the last delete did, or why it did nothing, in words; drawn only once there is something to say.
+  const [deleteNote, setDeleteNote] = useState<{ words: string; failed: boolean } | null>(null)
+  // The row's Delete button the delete started from, where the focus goes back to.
+  const deleteFrom = useRef<HTMLElement | null>(null)
+  const deleteNoteRef = useRef<HTMLParagraphElement>(null)
+  // A delete step that ends with the window closed, or never opened, takes the focus to its line, so it is heard.
+  useEffect(() => {
+    if (!deleteNote || deleting) return
+    const timer = setTimeout(() => deleteNoteRef.current?.focus())
+    return () => clearTimeout(timer)
+  }, [deleteNote, deleting])
 
   useEffect(() => {
     let cancelled = false
@@ -390,13 +407,65 @@ function MembersSection() {
     } finally { setSavingId(null) }
   }
 
-  function confirmDelete(message: string, action: () => Promise<void>) {
-    setConfirm({ message, onConfirm: async () => { setConfirm(null); try { await action() } catch (err) { setError(err instanceof Error ? err.message : 'Delete failed') } } })
+  function confirmDelete(message: string, action: () => Promise<void>, confirmLabel?: string) {
+    setConfirm({ message, confirmLabel, onConfirm: async () => { setConfirm(null); try { await action() } catch (err) { setError(err instanceof Error ? err.message : 'Delete failed') } } })
+  }
+
+  /**
+   * One step of a member delete: the first try, with no body, or the dialog's choices. A delete or a turn off that went
+   * through says so; a 409 with the list opens the dialog, or keeps it open with the list read again; any other refusal
+   * closes it and shows the server's words.
+   */
+  async function deleteStep(m: ApiAdminMember, body?: MemberDeleteRequest) {
+    setDeleteBusy(true)
+    // Words alone, with no list: an open window keeps the choices made and says them at its top; with none open they
+    // go to the delete's line.
+    const refusedWith = (words: string) => {
+      if (body) setDeleting((open) => (open ? { ...open, refusal: { ...open.refusal, error: words } } : null))
+      else setDeleteNote({ words, failed: true })
+    }
+    const gone = () => {
+      setDeleting(null)
+      setMembers((prev) => prev.filter((x) => x.id !== m.id))
+      setDeleteNote({ words: `${m.full_name}'s account had already been deleted.`, failed: false })
+    }
+    try {
+      const step = await adminDeleteMemberStep<MemberDeleteBlockers>(m.id, body)
+      if (step.kind === 'done') {
+        setDeleting(null)
+        if (step.result.turnedOff) {
+          // As the server does: a walk-in keeps the guest role; anyone else becomes a member.
+          setMembers((prev) => prev.map((x) => x.id === m.id ? { ...x, role: x.role === 'guest' ? 'guest' : 'member' } : x))
+          setDeleteNote({ words: step.result.authDeleted ? `${m.full_name}'s account was turned off. Their name stays on results.` : MEMBER_DELETE_WORDS.turnOffSignInKept, failed: false })
+        } else {
+          setMembers((prev) => prev.filter((x) => x.id !== m.id))
+          setDeleteNote({ words: step.result.authDeleted ? `${m.full_name}'s account was deleted.` : MEMBER_DELETE_WORDS.signInKept, failed: false })
+        }
+      } else if (step.refusal.blockers && step.refusal.fingerprint) {
+        setDeleting({ member: m, refusal: step.refusal })
+      } else if (step.refusal.error === MEMBER_DELETE_WORDS.gone) {
+        gone()
+      } else {
+        refusedWith(step.refusal.error)
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) gone()
+      else refusedWith(err instanceof Error ? err.message : 'Delete failed')
+    } finally {
+      setDeleteBusy(false)
+    }
   }
 
   function handleDeleteMember(m: ApiAdminMember) {
-    confirmDelete(`Delete member "${m.full_name}"? This will remove all their data. This cannot be undone.`,
-      async () => { await adminDeleteMember(m.id); setMembers((prev) => prev.filter((x) => x.id !== m.id)) })
+    const from = document.activeElement
+    deleteFrom.current = from instanceof HTMLElement && from !== document.body ? from : null
+    // A check before the first step: the account goes now only when nothing needs a choice; otherwise the window
+    // shows what stands in the way and nothing is deleted until its own Delete member.
+    confirmDelete(`Delete ${m.full_name}'s account? If nothing needs a choice, it is deleted now, and that can't be undone. If something does, a list shows it first.`, async () => {
+      setDeleteNote(null)
+      setError(null)
+      await deleteStep(m)
+    }, 'Continue')
   }
 
   async function handleImpersonate(m: ApiAdminMember) {
@@ -411,9 +480,31 @@ function MembersSection() {
 
   return (
     <>
-      {confirm && <ConfirmDialog message={confirm.message} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
+      {confirm && <ConfirmDialog message={confirm.message} confirmLabel={confirm.confirmLabel} onConfirm={confirm.onConfirm} onCancel={() => setConfirm(null)} />}
+      <MemberDeleteDialog
+        name={deleting?.member.full_name ?? ''}
+        refusal={deleting?.refusal ?? null}
+        members={members}
+        actingId={me?.id ?? null}
+        busy={deleteBusy}
+        onSubmit={(body) => { if (deleting) void deleteStep(deleting.member, body) }}
+        onCancel={() => setDeleting(null)}
+        returnTo={() => deleteNoteRef.current ?? (deleteFrom.current?.isConnected ? deleteFrom.current : null)}
+      />
       <SectionHeading title="Members" description="Edit roles, clubs, and membership; log in as a member to see what they see." action={<MembersExportMenu />} />
       <ErrorNote error={error} />
+      {deleteNote && (
+        <p
+          ref={deleteNoteRef}
+          role={deleteNote.failed ? 'alert' : 'status'}
+          tabIndex={-1}
+          className={deleteNote.failed
+            ? 'mb-5 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive outline-none'
+            : 'mb-5 rounded-lg bg-ok-100 px-3 py-2 text-sm text-ok outline-none'}
+        >
+          {deleteNote.words}
+        </p>
+      )}
       {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
         <MembersTable
           members={members}

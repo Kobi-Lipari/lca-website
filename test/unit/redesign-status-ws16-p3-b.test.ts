@@ -129,7 +129,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     expect(migration).toContain(`\`${MIGRATION}\``)
     const numbered = readdirSync(join(ROOT, 'migrations')).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort()
     expect(numbered.at(-1)).toBe('0076_ws16_club_event.sql')
-    expect(numbered.some((f) => f.startsWith('0075_'))).toBe(false)
+    // Since Delete member, which merges second, took main in: its 0075 stands before this 0076, the only 0075 file.
+    expect(numbered.filter((f) => f.startsWith('0075_'))).toEqual(['0075_member_delete.sql'])
     for (const piece of ['Migration 0075 is held for Delete member (decision 95)', 'Whichever of this change and Delete member merges second renumbers its own drizzle snapshot', '`drizzle/meta/0020_snapshot.json`', '`announce_requests_one_open`', 'with no CHECK']) {
       expect(migration, piece).toContain(piece)
     }

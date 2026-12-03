@@ -195,11 +195,11 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
     const size = bullet("The worker's size.")
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toEqual([
-      [153.56, 41.32],
-      [153.56, 41.32],
+      [153.95, 41.45],
+      [153.95, 41.45],
     ])
     expect(size).toContain('Unchanged.')
-    expect(size).toContain('from 181.84 kB, gzip 50.84 kB to 196.43 kB, gzip 53.52 kB')
+    expect(size).toContain('from 168.56 kB, gzip 47.81 kB to 181.57 kB, gzip 50.02 kB')
   })
 
   it('says what it waits for, the open choices settled, the owed words, and how to undo it', () => {
@@ -241,7 +241,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: plain language', () => {
     for (const rule of [DASHES, BANNED, TOOLS, ASSISTANT, BARE, OLD_INITIALS, UNFILLED, SPOKEN_OF, UTC, ADDRESS]) expect(written).not.toMatch(rule)
     // The rule finds what it looks for, and passes the block's own words.
     for (const words of [`as the ${'own' + 'er'} asked`, `${INITIAL}'s answer`, `asked by ${INITIAL}.`]) expect(words, words).toMatch(SPOKEN_OF)
-    for (const words of ['153.56 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(SPOKEN_OF)
+    for (const words of ['153.95 KiB', 'the Newsletter page', 'LCA Tournaments', 'a k on its own']) expect(words, words).not.toMatch(SPOKEN_OF)
     expect(proseOf(written)).not.toMatch(HOURS_24)
     expect(ownWordsOf(written)).not.toMatch(PRONOUN)
     expect(ownWordsOf(written)).not.toMatch(WE)

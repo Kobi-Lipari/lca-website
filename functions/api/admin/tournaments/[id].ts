@@ -335,8 +335,12 @@ async function entryCount(db: D1Database, tournamentId: string): Promise<number>
   return row?.n ?? 0
 }
 
-/** The six deletes of an event, in the order they run: the rows under it, then the event's own row. */
-const EVENT_DELETES = [
+/**
+ * The six deletes of an event, in the order they run: the rows under it, then the event's own row. The admin's member
+ * delete (functions/api/admin/members/[id].ts) runs the same six for each empty event the deleted member made and the
+ * admin chose to delete, each ending "= ?" so that delete can read the events from its choices instead.
+ */
+export const EVENT_DELETES = [
   'DELETE FROM registrations WHERE tournament_id = ?',
   'DELETE FROM tournament_games WHERE tournament_id = ?',
   'DELETE FROM tournament_directors WHERE tournament_id = ?',

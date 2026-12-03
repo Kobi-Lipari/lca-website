@@ -775,13 +775,19 @@ describe('step 4\'s deletes meet this step\'s rows', () => {
     expect(await rowById(row.id)).toMatchObject({ status: 'answered', club_id: null })
   })
 
-  it('a keeper who marked a row through the endpoint is named by the activity log, so their delete fails as main\'s does for any such member', async () => {
+  it('a keeper who marked a row through the endpoint is named by the activity log, which keeps the line with their name when they are deleted', async () => {
+    // Changed when the member delete was made safe (decision 95): before, the activity line refused the delete.
     flags.pagesOn = true
     flags.keepersOn = true
     const admin = await onlyAdmin()
     const holder = await rep(LAFAYETTE)
     expect((await post(request({ place: 'Morgan City' }))).status).toBe(200)
     expect((await handle((await lastRow()).id, holder.id)).status).toBe(200)
-    await expect(invoke(memberDelete, { method: 'DELETE', as: admin.id, params: { id: holder.id } })).rejects.toThrow(/FOREIGN KEY constraint failed/)
+    const line = await env.DB.prepare(`SELECT id FROM admin_audit_log WHERE action = 'club_request_handled' AND actor_id = ?`).bind(holder.id).first<{ id: string }>()
+    expect(line).not.toBeNull()
+    expect((await invoke(memberDelete, { method: 'DELETE', as: admin.id, params: { id: holder.id } })).status).toBe(200)
+    const kept = await env.DB.prepare('SELECT actor_id, actor_email, actor_label FROM admin_audit_log WHERE id = ?').bind(line!.id).first<{ actor_id: string | null; actor_email: string | null; actor_label: string | null }>()
+    expect(kept).toMatchObject({ actor_id: null, actor_email: null })
+    expect(kept?.actor_label).toBeTruthy()
   })
 })

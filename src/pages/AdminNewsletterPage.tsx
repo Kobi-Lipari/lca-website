@@ -1648,7 +1648,12 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         {/* The email at the side, from 1024 pixels up; under it, the email is the sheet's, and while the letter fills the window, put away. */}
         <div ref={side} hidden={bigger} className="mt-8 flex min-h-0 flex-col max-lg:hidden lg:mt-0">
           <SidePreview letter={preview} view={view} onView={onView} hidden={previewHidden} onHidden={onPreviewHidden} look={look}>
-            <CountCard count={chosenCount} add={addCard} />
+            <CountCard
+              count={chosenCount}
+              add={addCard}
+              row={timed !== null ? true : undefined}
+              rowLine={timed !== null && typeof count === 'number' ? lineFor(count, whoChoice) : null}
+            />
           </SidePreview>
         </div>
       </div>
