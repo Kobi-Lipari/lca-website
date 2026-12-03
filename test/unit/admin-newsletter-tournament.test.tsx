@@ -404,7 +404,7 @@ describe('the start step, with no announcement open', () => {
     await site('/admin/newsletter?kind=tournament')
     const group = await screen.findByRole('group', { name: 'Event' })
     on('POST', T_START, ok({ ...openLetter(), announcement: undefined }, 201))
-    fireEvent.click(within(group).getByRole('radio', { name: /Sample Winter Open/ }))
+    fireEvent.click(await within(group).findByRole('radio', { name: /Sample Winter Open/ }))
     expect(useThis('Club tournament announcement').getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(useThis('Club tournament announcement'))
     await screen.findByRole('toolbar', { name: 'Writing tools' })
@@ -419,7 +419,7 @@ describe('the start step, with no announcement open', () => {
     await site('/admin/newsletter?kind=tournament')
     const group = await screen.findByRole('group', { name: 'Event' })
     on('POST', T_START, ok({ ...openLetter(), announcement: undefined }, 201))
-    fireEvent.click(within(group).getByRole('radio', { name: /Sample Spring Swiss/ }))
+    fireEvent.click(await within(group).findByRole('radio', { name: /Sample Spring Swiss/ }))
     const club = (await within(step()).findByRole('combobox', { name: 'Club' })) as HTMLSelectElement
     await within(club).findByRole('option', { name: 'Example Chess Club' })
     expect(club.value).toBe('')
@@ -436,7 +436,7 @@ describe('the start step, with no announcement open', () => {
     await site('/admin/newsletter?kind=tournament')
     const group = await screen.findByRole('group', { name: 'Event' })
     on('POST', T_START, ok({ error: 'That club was not found. Nothing was saved.' }, 400))
-    fireEvent.click(within(group).getByRole('radio', { name: /Sample Spring Swiss/ }))
+    fireEvent.click(await within(group).findByRole('radio', { name: /Sample Spring Swiss/ }))
     const club = (await within(step()).findByRole('combobox', { name: 'Club' })) as HTMLSelectElement
     await within(club).findByRole('option', { name: 'Example Chess Club' })
     fireEvent.change(club, { target: { value: 'sample-club-1' } })
@@ -550,13 +550,13 @@ describe('an open announcement', () => {
     on('POST', T_START, ok({ ...openLetter(), announcement: undefined }, 201))
     await site('/admin/newsletter?kind=tournament')
     const group = await screen.findByRole('group', { name: 'Event' })
-    fireEvent.click(within(group).getByRole('radio', { name: /Sample Winter Open/ }))
+    fireEvent.click(await within(group).findByRole('radio', { name: /Sample Winter Open/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Use this: Club tournament announcement' }))
     await screen.findByRole('toolbar', { name: 'Writing tools' })
     // The sender alone, never "LCA's own event" for a club it does not know.
     expect(within(fromRow()).getByText('LCA Tournaments')).toBeTruthy()
     expect(within(fromRow()).queryByText(/^For /)).toBeNull()
-    expect(document.querySelector('[data-slot="event-band"]')?.textContent).toBe('Tournament announcement')
+    expect(document.querySelector('[data-slot="event-band"]')?.textContent?.trim()).toBe('Tournament announcement')
     const block = document.querySelector('[data-slot="announcement-warning"]') as HTMLElement
     expect(block.textContent).toContain("This announcement's event and club could not be read, so it cannot be sent yet.")
     await screen.findByText('8 people will get it')
