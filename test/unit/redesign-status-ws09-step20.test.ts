@@ -285,7 +285,7 @@ describe('REDESIGN_STATUS.md, WS09 step 20: the parts against the files', () => 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(119)')
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(121)') // moved by club photos (WS09 step 36)
     expect(read('test/unit/api-split-modules.test.ts')).toContain('\'/api/admin/tournaments/*/approval\', \'/api/clubs/*/page\', \'/api/clubs/confirm/*\',')
     // Checkpoint W (K's decision 12) took the author line off the page, so routing.ts's readers no longer hold authorLine.ts.
     expect(read('test/unit/club-routing-server-only.test.ts')).toContain('expect(all).not.toContain(\'functions/utils/clubs/authorLine.ts\')')

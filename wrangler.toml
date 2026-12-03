@@ -72,8 +72,10 @@ VITE_SUPABASE_URL = "https://pijwjyzlzaysjwvfpcqt.supabase.co"
 VITE_SUPABASE_ANON_KEY = "sb_publishable_f19vYEFtISf2_oBdOWSHLA_h3AY2sT3"
 VITE_GOOGLE_MAPS_API_KEY = "AIzaSyA0sTvidf63X8gWIqYn-NVklp-phgceW1g"
 
-# Still the production bucket: a logo uploaded on a preview shows on the
-# live site. A separate preview bucket is a follow-up.
+# The preview's own bucket (WS09 step 36), so a logo, a club photo or a
+# Board page photo uploaded on a preview never reaches the live site. Nothing
+# is copied into it first (decision 23): a preview shows a club's initials,
+# and no logo or photo, until one is uploaded there.
 [[env.preview.r2_buckets]]
 binding = "CLUB_LOGOS"
-bucket_name = "lca-club-logos"
+bucket_name = "lca-club-logos-preview"

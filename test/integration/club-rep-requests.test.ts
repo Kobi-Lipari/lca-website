@@ -527,6 +527,8 @@ describe('naming', () => {
     delete withoutIt.rep_wanted
     // The people who run the club come only with CLUB_PAGES_ON set, as rep_wanted does (WS09 checkpoint Z: people).
     delete withoutIt.people
+    // So do the club's photos while the photos switch is off (WS09 step 36).
+    delete withoutIt.photos
     flags.pagesOn = false
     for (const who of [admin.id, keeper!.id]) {
       const res = await invoke(pageGet, { params: { id: bare.id }, as: who })

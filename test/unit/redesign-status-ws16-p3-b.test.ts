@@ -128,7 +128,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     const migration = bullet('The migration.')
     expect(migration).toContain(`\`${MIGRATION}\``)
     const numbered = readdirSync(join(ROOT, 'migrations')).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort()
-    expect(numbered.at(-1)).toBe('0076_ws16_club_event.sql')
+    expect(numbered.at(-2)).toBe('0076_ws16_club_event.sql') // moved by club photos (WS09 step 36)
     expect(numbered.some((f) => f.startsWith('0075_'))).toBe(false)
     for (const piece of ['Migration 0075 is held for Delete member (decision 95)', 'Whichever of this change and Delete member merges second renumbers its own drizzle snapshot', '`drizzle/meta/0020_snapshot.json`', '`announce_requests_one_open`', 'with no CHECK']) {
       expect(migration, piece).toContain(piece)
@@ -164,7 +164,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
-    expect(handlerFiles()).toHaveLength(119)
+    expect(handlerFiles()).toHaveLength(121) // moved by club photos (WS09 step 36)
   })
 
   it("gives both of the worker's sizes exactly as measured, each under the guard of decision 94", () => {

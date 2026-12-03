@@ -32,20 +32,20 @@ export const CLEAR_OF_BARS = 'scroll-mt-[calc(3.5rem_+_var(--header-h,4.0625rem)
 export const CONTROLS_CLEAR_OF_BARS = '[&_:is(a,button,[tabindex],section)]:scroll-mt-[calc(3.5rem_+_var(--header-h,4.0625rem)_-_var(--header-h,0px))]'
 
 /**
- * The sections the page draws, in the nav's order. Contact came with WS09 step 26, and the people who run the club
- * with decision 19; Photos comes with a later step.
+ * The sections the page draws, in the nav's order. Contact came with WS09 step 26, the people who run the club
+ * with decision 19, and Photos with WS09 step 36.
  */
-export const DRAWN_SECTIONS = ['about', 'when_and_where', 'events', 'news', 'people', 'contact'] as const
+export const DRAWN_SECTIONS = ['about', 'when_and_where', 'events', 'news', 'photos', 'people', 'contact'] as const
 export type DrawnSection = (typeof DRAWN_SECTIONS)[number]
 
 /** Each drawn section's name in the section nav. */
-export const SECTION_LABELS: Record<DrawnSection, string> = { about: 'About', when_and_where: 'When and where', events: 'Events', news: 'News', people: PEOPLE_HEADING, contact: CONTACT_HEADING }
+export const SECTION_LABELS: Record<DrawnSection, string> = { about: 'About', when_and_where: 'When and where', events: 'Events', news: 'News', photos: 'Photos', people: PEOPLE_HEADING, contact: CONTACT_HEADING }
 
 /**
  * Each drawn section's id on the page, so /clubs/example-chess-club#when-and-where can be shared.
  * The first three are the ones the page the server writes carries too (domain/clubs/pageWords.ts).
  */
-export const SECTION_IDS: Record<DrawnSection, string> = { ...PAGE_SECTION_IDS, news: 'news', people: PEOPLE_SECTION_ID, contact: 'contact' }
+export const SECTION_IDS: Record<DrawnSection, string> = { ...PAGE_SECTION_IDS, news: 'news', photos: 'photos', people: PEOPLE_SECTION_ID, contact: 'contact' }
 
 /** The id of the Contact section's heading, where Contact the club and Message the club take the focus. */
 export const CONTACT_HEADING_ID = 'club-contact-heading'
@@ -113,17 +113,18 @@ function clearOfBarsOnceSettled(part: Element, wanted: (page: Document) => boole
   }, DOCK_SETTLES_MS)
 }
 
-/** How many of the answer's events, news rows and people who run the club there are; none where it is not said, as in the editor's preview. */
+/** How many of the answer's events, news rows, photos and people who run the club there are; none where it is not said, as in the editor's preview. */
 export interface SectionRows {
   events?: number
   news?: number
+  photos?: number
   people?: number
 }
 
 /**
  * The sections of an answer the page draws, in the nav's order: only those
- * the answer names and the page builds, and Events and News only with a row
- * to draw, so neither is ever an empty block or a link to nothing. The
+ * the answer names and the page builds, and Events, News and Photos only
+ * with a row to draw, so none is ever an empty block or a link to nothing. The
  * people who run the club are not one of the answer's named sections: they
  * are drawn whenever the answer lists someone (its `people`, sent only while
  * CLUB_PAGES_ON is set).
@@ -134,6 +135,7 @@ export function drawnSections(sections: readonly string[], rows: SectionRows = {
     if (!sections.includes(section)) return false
     if (section === 'events') return (rows.events ?? 0) > 0
     if (section === 'news') return (rows.news ?? 0) > 0
+    if (section === 'photos') return (rows.photos ?? 0) > 0
     return true
   })
 }
@@ -158,6 +160,16 @@ export function clubInitials(name: string): string {
   if (words.length === 0) return '?'
   const letters = words.length === 1 ? [...words[0]].slice(0, 2).join('') : words.slice(0, 2).map((w) => [...w][0]).join('')
   return letters.toUpperCase()
+}
+
+/**
+ * A club photo's address as the page may draw it (WS09 step 36): the path the
+ * server answers for it on this site, /api/clubs/{club}/photos/{the upload's
+ * random id}, or null for anything else, so the page never asks another site
+ * for a picture.
+ */
+export function photoSrc(url: string | null | undefined): string | null {
+  return typeof url === 'string' && /^\/api\/clubs\/[^/?#]+\/photos\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(url) ? url : null
 }
 
 /** Text with something in it once its spaces are taken off. */

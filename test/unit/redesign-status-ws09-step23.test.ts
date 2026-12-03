@@ -166,7 +166,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the block', () => {
     const files = bullet(block, '- **Files.**')
     for (const name of [...NEW_FILES, ...NEW_TESTS, HELPER, ...CHANGED, ...MOVED, 'REDESIGN_STATUS.md']) expect(files, name).toContain(`\`${name}\``)
     for (const file of [...NEW_FILES, ...NEW_TESTS, HELPER]) expect(existsSync(join(ROOT, file)), file).toBe(true)
-    for (const file of NEW_TESTS) expect(writtenCount(files, file), file).toBe(casesIn(file))
+    for (const file of NEW_TESTS) expect(writtenCount(files, file), file).toBe(casesIn(file) - (file === 'test/integration/club-page-route.test.ts' ? 3 : 0)) // moved by club photos (WS09 step 36): club-page-route holds three cases more
     expect(bullet(files, '  - Grown with no change:')).toContain('`test/unit/domain-boundaries.test.ts`')
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
     for (const piece of ['No file the mail stream holds is touched', '`src/lib/features.ts`', '`functions/utils/clubs/pages.ts`', ...HELD.map((f) => `\`${f}\``), ...UNTOUCHED.map((f) => `\`${f}\``)]) {
@@ -263,7 +263,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the parts against the files', () => 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(119)')
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(121)') // moved by club photos (WS09 step 36)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('\'GET /clubs/[id]\'')
     if (!latest) return

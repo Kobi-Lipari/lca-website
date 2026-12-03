@@ -16,6 +16,9 @@ export const CLUB_REFERENCES_UNCLEARED_LOG = 'member delete: the club tables of 
 /** The one log line for the run record of migration 0068 the delete could not clear; it names no member. */
 export const RUN_MARKS_UNCLEARED_LOG = 'member delete: the run record of migration 0068 could not be read; the delete goes on without it'
 
+/** The one log line for the club photos of migration 0077 the delete could not clear; it names no member. */
+export const PHOTOS_UNCLEARED_LOG = 'member delete: the club photos of migration 0077 could not be read; the delete goes on without them'
+
 /** The one log line for the approval column of migration 0070 the delete could not clear; it names no member. */
 export const APPROVALS_UNCLEARED_LOG = 'member delete: the approval column of migration 0070 could not be read; the delete goes on without it'
 
@@ -77,6 +80,20 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     if (!isMissingTableOrColumn(err)) throw err
     console.warn(APPROVALS_UNCLEARED_LOG)
   }
+  // Migration 0077's one reference to a member, club_photos.added_by, with no
+  // delete action: a photo this member added stays on its club's page and
+  // loses the name. The clear goes in the batch below with the approvals'
+  // clear, so a member whose delete fails keeps it. A read that changes
+  // nothing asks first whether the table is there: before 0077 has run it is
+  // not, the clear is left out and the delete goes on with one log line.
+  let photosClear: D1PreparedStatement[] = []
+  try {
+    await context.env.DB.prepare('SELECT added_by FROM club_photos LIMIT 0').all()
+    photosClear = [context.env.DB.prepare('UPDATE club_photos SET added_by = NULL WHERE added_by = ?').bind(memberId)]
+  } catch (err) {
+    if (!isMissingTableOrColumn(err)) throw err
+    console.warn(PHOTOS_UNCLEARED_LOG)
+  }
   // Migration 0066's references to a member, none with a delete action: the
   // club pages' last save and last check keep their dates and lose the name,
   // a report or a rep request this member decided keeps its outcome, and the
@@ -84,7 +101,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   // member whose own delete fails keeps every one of them. Before 0066 has
   // run the columns and tables are not there, and the member is deleted on
   // their own as before, with one log line; such a database has not reached
-  // 0070 either, as the migrations run in order.
+  // 0070 or 0077 either, as the migrations run in order.
   try {
     await context.env.DB.batch([
       context.env.DB.prepare('UPDATE clubs SET told_by = NULL WHERE told_by = ?').bind(memberId),
@@ -93,6 +110,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
       context.env.DB.prepare('UPDATE club_rep_requests SET decided_by = NULL WHERE decided_by = ?').bind(memberId),
       context.env.DB.prepare('DELETE FROM club_rep_requests WHERE member_id = ?').bind(memberId),
       ...approvalsClear,
+      ...photosClear,
       context.env.DB.prepare('DELETE FROM members WHERE id = ?').bind(memberId),
     ])
   } catch (err) {

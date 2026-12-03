@@ -22,6 +22,10 @@
 // test/unit/club-pages-switch.test.ts holds.
 // clubKeepers has been turned on that way, with CLUB_KEEPERS_ON.
 // regionEvents has been turned on that way too, with REGION_EVENTS_ON.
+// clubPhotos, a club's photos (WS09 step 36), is held off in WS09 below too;
+// it is turned on with CLUB_PHOTOS_ON in functions/utils/clubs/photoSwitch.ts,
+// in the same change that takes its name out of WS09
+// (test/unit/club-photos-switch.test.ts holds the two equal).
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 
@@ -60,8 +64,8 @@ const WS16 = [] as const
  */
 const SHIPPED_ON = ['mailSendWiden', 'mailLater'] as const
 
-/** WS09, clubs as living listings: its switch still off, held off until it is turned on in its order. */
-const WS09 = ['newClubs'] as const
+/** WS09, clubs as living listings: its switches still off, each held off until it is turned on in its order. */
+const WS09 = ['newClubs', 'clubPhotos'] as const
 
 /**
  * A seat holder's own photo on the Board page (decision 19): held off until it is turned on with BOARD_PHOTOS_SELF_ON in

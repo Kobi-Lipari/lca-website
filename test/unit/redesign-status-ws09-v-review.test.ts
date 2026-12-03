@@ -274,7 +274,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     for (const piece of ['"FOREIGN KEY constraint failed", answered 500 by the runtime', 'with `approved_by` on the event still theirs', 'its first and third cases pass there', 'because `main` never clears `approved_by`']) {
       expect(b1, piece).toContain(piece)
     }
-    expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG])')
+    expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG])') // moved by club photos (WS09 step 36)
   })
 
   it('C1 and C2: the naming refused in words with no query more, and the emails left out only while the constant is set', () => {

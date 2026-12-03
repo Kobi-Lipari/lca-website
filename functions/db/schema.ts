@@ -787,6 +787,29 @@ export const clubRepRequests = sqliteTable('club_rep_requests', {
 })
 
 /**
+ * A club's photos (migration 0077, WS09 step 36): at most six, photo 1 (the
+ * lowest sort) the cover and the share picture. The caption is the photo's
+ * alt text, so it is required. share_crop stays empty: photo 1 is cropped at
+ * its centre, and no crop is chosen. No reference has a delete action: the
+ * club delete removes a club's rows and their pictures, and the member
+ * delete clears added_by.
+ */
+export const clubPhotos = sqliteTable('club_photos', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  clubId: text('club_id').notNull().references(() => clubs.id),
+  /** The picture's key in the CLUB_LOGOS bucket, photos/{club id}/{a server-made id}.jpg. */
+  r2Key: text('r2_key').notNull(),
+  caption: text().notNull(),
+  shareCrop: text('share_crop'),
+  sort: integer().default(0).notNull(),
+  addedBy: text('added_by').references(() => members.id),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  index('idx_club_photos_club').on(table.clubId, table.sort),
+])
+
+/**
  * One row for each run of a scheduled job (functions/utils/admin/automations.ts writes it). A run that never closes
  * keeps the outcome 'failed' it was opened with and no finished_at.
  */

@@ -256,7 +256,7 @@ describe('REDESIGN_STATUS.md, the thirty-seventh step of WS09: the parts against
 
   it('gives the branch, the merge, the database, a revert and what ships', () => {
     expect(bullet(block, '- **Branch.**')).toContain('`redesign/ws09-clubs-z`, cut from checkpoint Y\'s head, `c930b20`')
-    expect(bullet(block, '- **Branch.**')).toContain('Step 36 waits for K\'s preview bucket as a checkpoint of its own. Checkpoint Y waits in draft pull request 159')
+    expect(bullet(block, '- **Branch.**')).toContain('Step 36 waits for K\'s preview bucket as a checkpoint of its own, until WS09 step 36 was built. Checkpoint Y waits in draft pull request 159') // moved by club photos (WS09 step 36)
     const merge = bullet(block, '- **What the merge does.**')
     for (const piece of ['No migration', '117 handler files', '58 of the 162 methods', '`PENDING_COUNT` still 104', '`deploy-worker.yml` runs', '76.61 KiB']) expect(merge, piece).toContain(piece)
     expect(bullet(block, '- **What `main`\'s code does on this step\'s database.**')).toContain('writes no row')

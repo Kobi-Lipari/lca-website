@@ -34,6 +34,9 @@ import { clubContactRequestSchema, clubContactResponseSchema } from './clubConta
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
 import {
+  clubPhotoRemoveRequestSchema, clubPhotosResponseSchema, clubPhotosUpdateRequestSchema, clubPhotoUploadQuerySchema,
+} from './clubPhotos'
+import {
   clubReportActionRequestSchema, clubReportActionResponseSchema, clubSuggestionRequestSchema, clubSuggestionResponseSchema,
 } from './clubReports'
 import {
@@ -133,6 +136,13 @@ export const contracts = {
   },
   'admin/clubs/[id]/confirm': {
     POST: { request: clubConfirmRequestSchema, response: clubConfirmResponseSchema },
+  },
+  'admin/clubs/[id]/photos': {
+    GET: { response: clubPhotosResponseSchema },
+    // The body is the JPEG itself, so the caption comes in the query.
+    POST: { query: clubPhotoUploadQuerySchema, response: clubPhotosResponseSchema },
+    PATCH: { request: clubPhotosUpdateRequestSchema, response: clubPhotosResponseSchema },
+    DELETE: { request: clubPhotoRemoveRequestSchema, response: clubPhotosResponseSchema },
   },
   'admin/clubs/[id]/places': {
     PUT: { request: clubPlacesRequestSchema, response: clubPlacesResponseSchema },
