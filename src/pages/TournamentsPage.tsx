@@ -13,6 +13,7 @@ import { RegistrationReminderButton } from '@/areas/registration/components/Regi
 import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import { MiniCalendar } from '@/areas/events/components/MiniCalendar'
 import { AgendaList } from '@/areas/events/components/AgendaList'
+import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { isScholasticTournament } from '@/areas/events/scholastic'
 import { clubColorTint } from '@/areas/clubs/clubColors'
@@ -401,9 +402,8 @@ export function TournamentsPage() {
   const detailRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    fetch('/api/clearinghouse?upcoming=true')
-      .then(r => r.json())
-      .then((d: { tournaments: UnifiedTournament[] }) => setTournaments(d.tournaments ?? []))
+    getClearinghouse(true)
+      .then((d) => setTournaments(d.tournaments ?? []))
       .catch(err => setError(err instanceof Error ? err.message : 'Failed to load'))
       .finally(() => setLoading(false))
   }, [])
@@ -412,9 +412,8 @@ export function TournamentsPage() {
   useEffect(() => {
     if (timeTab !== 'past' || pastFetchStarted.current) return
     pastFetchStarted.current = true
-    fetch('/api/clearinghouse?upcoming=false')
-      .then(r => r.json())
-      .then((d: { tournaments: UnifiedTournament[] }) => {
+    getClearinghouse(false)
+      .then((d) => {
         const past = (d.tournaments ?? [])
           .filter(isPastTournament)
           .sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''))

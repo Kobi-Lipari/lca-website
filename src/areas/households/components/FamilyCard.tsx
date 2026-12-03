@@ -21,8 +21,7 @@ import { Label } from '@/components/ui/label'
 import { addChild, getMyChildren, removeChild, updateChild, type ApiChild } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
-import { USCHESS_RENEW_URL } from '@/areas/membership/components/UsChessMembership'
-import { usChessState } from '@/areas/membership'
+import { USCHESS_RENEW_URL, usChessState } from '@/areas/membership'
 import { FAMILY_MEMBERSHIP_CHILDREN as LIMIT } from '@/lib/family'
 
 const STATUS: Record<string, { label: string; className: string }> = {
