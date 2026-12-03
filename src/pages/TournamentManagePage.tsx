@@ -1443,7 +1443,8 @@ export function TournamentManagePage() {
         {/* ══════════ DETAILS ══════════ */}
         {activeTab === 'details' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          {/* A box of its own, so the gaps between the sections hold inside the view-only fieldset as well. */}
+          <div className="space-y-8">
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-8">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="text-lg font-bold text-ink">Tournament details</h2>
@@ -1801,14 +1802,14 @@ export function TournamentManagePage() {
                 </Button>
               </div>
             )}
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
         {/* ══════════ REGISTRATION ══════════ */}
         {activeTab === 'registration' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          <div className="space-y-8">
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="text-lg font-bold text-ink">Visibility &amp; registration</h2>
@@ -2196,14 +2197,14 @@ export function TournamentManagePage() {
                 </div>
               </form>
             </div>
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
         {/* ══════════ ROUNDS ══════════ */}
         {activeTab === 'rounds' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          <div className="space-y-8">
             {/* Rounds count + schedule */}
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -2483,7 +2484,7 @@ export function TournamentManagePage() {
                 savedGameId={savedGameId}
               />
             </div>
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
