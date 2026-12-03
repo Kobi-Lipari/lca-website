@@ -62,7 +62,9 @@ describe('zod stays out of the bundle', () => {
   it('domain/contracts imports only zod and its own files', () => {
     for (const rel of ['common', 'events', 'registry', 'index']) {
       const source = read(`domain/contracts/${rel}.ts`)
-      for (const m of source.matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/g)) {
+      // An import is read at the start of its line or after from, so a route's key that ends in "import"
+      // ('admin/members/import', decision 103) is not taken for one.
+      for (const m of source.matchAll(/(?:from|^import)\s*['"]([^'"]+)['"]/gm)) {
         expect(m[1] === 'zod' || m[1].startsWith('./'), `${rel}.ts imports ${m[1]}`).toBe(true)
       }
     }

@@ -48,6 +48,7 @@ const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.N
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
 const ScannerPage = lazy(() => import('@/pages/ScannerPage').then(m => ({ default: m.ScannerPage })))
 const RegisterPage = lazy(() => import('@/pages/RegisterPage').then(m => ({ default: m.RegisterPage })))
+const FinishProfilePage = lazy(() => import('@/pages/FinishProfilePage').then(m => ({ default: m.FinishProfilePage })))
 const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })))
 const ScholasticPage = lazy(() => import('@/pages/ScholasticPage').then(m => ({ default: m.ScholasticPage })))
 const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => ({ default: m.SuggestClubPage })))
@@ -247,6 +248,8 @@ function App() {
             <Route path="/governance/rules" element={<Navigate to="/governance/bylaws" replace />} />
             {/* ── Protected ── */}
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+            {/* "Finish your profile" (memberImport, decision 103): the sign-in check alone, never the step's own redirect. */}
+            {FEATURES.memberImport && <Route path="/finish-profile" element={<ProtectedRoute finishingProfile><FinishProfilePage /></ProtectedRoute>} />}
             {/* A child's page (decision 104). Routed whatever familyView says: with it off the page says it is not available and reads nothing. */}
             <Route path="/family/:childId" element={<ProtectedRoute><FamilyMemberPage /></ProtectedRoute>} />
             {/* ProtectedRoute, not RoleProtectedRoute: an admin who has not

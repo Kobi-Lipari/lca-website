@@ -29,6 +29,7 @@ import { priceShownSection } from '@/lib/pricing'
 import { useNow } from '@/hooks/useNow'
 import { FEATURES } from '@/lib/features'
 import { familyPagePath, type FamilyViewChild } from '@/areas/households/familyView'
+import type { FinishProfileGate } from '@/components/auth/useFinishProfileFirst'
 
 interface Player {
   /** undefined = the signed-in member */
@@ -46,12 +47,17 @@ interface Choice {
   ticks: GradeTicks
 }
 
-export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, viewing = null }: {
+export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null }: {
   tournament: ApiTournamentDetail
   selfName: string
   selfUscfId: string | null
   selfRating?: number | null
   selfRegistered: boolean
+  /**
+   * The checks of "Finish your profile" (useFinishProfileFirst, decision 103): run as the checkout is pressed, and on
+   * its failure. The page hands them down, so this panel needs no router of its own.
+   */
+  finishProfile?: FinishProfileGate
   /** The child a parent has switched to (decision 104), from the page's useFamilyView; null otherwise. */
   viewing?: FamilyViewChild | null
 }) {
@@ -135,6 +141,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const blocked = picked.some((p) => problemOf(p) || gradeUnconfirmed(p))
 
   async function submit() {
+    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
+    if (finishProfile?.first()) return
     setSubmitting(true)
     setError(null)
     try {
@@ -158,6 +166,9 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
       // box all reflect it.
       window.setTimeout(() => window.location.reload(), 1200)
     } catch (err) {
+      // The server's refusal of an account with no name yet sends the person to the step; while an admin is logged in
+      // as them, its words show here as any failure's do.
+      if (finishProfile?.refused(err)) return
       setError(err instanceof Error ? err.message : 'Registration failed')
     } finally {
       setSubmitting(false)

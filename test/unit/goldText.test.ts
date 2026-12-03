@@ -746,7 +746,7 @@ describe('the gold guard on the tree', () => {
     expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(52)
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104).
-    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:40'])
+    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, and the word beside the News page's pin under the new look.
     expect(ink.length).toBe(83)
@@ -840,7 +840,7 @@ describe('the gold guard on the tree', () => {
       'src/pages/ChampionsPage.tsx:74 <ThickThinRule> on=light (its default) -> light',
       'src/pages/MinutesPage.tsx:21 <ThickThinRule> on=light (its default) -> light',
       'src/pages/ScholasticPage.tsx:69 <StatusBadge> on=light -> light',
-      'src/pages/TournamentsPage.tsx:555 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:557 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1154,7 +1154,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
   it('without the allowlist, exactly its two uses fail, each at its own line, and nothing else', () => {
     const problems = goldGuard(ROOT, { allowlist: [] }).problems
     // The event page's use moved a line down with the family view's import (decision 104).
-    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:40'])
+    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
     for (const p of problems) expect(p).toContain('A person decides')
     // Each entry takes exactly its own use: without one of them, only that use fails.
     for (const [i, e] of GOLD_ALLOWLIST.entries()) {
@@ -1241,7 +1241,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the tournaments filter drawn on its navy hero without on="navy"',
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n', to: '' },
-      'src/pages/TournamentsPage.tsx:555 ',
+      'src/pages/TournamentsPage.tsx:557 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [

@@ -100,6 +100,12 @@ const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${esc
 const MARK = 'moved by the people rework (WS09 checkpoint Z)'
 const markedIn = (file: string) => read(file).split('\n').filter((l) => l.includes(`// ${MARK}`)).length
 
+/**
+ * A new test that gained cases after this block was written, with its count now; the block keeps the count it gave.
+ * `test/integration/club-people.test.ts` gains one with Add past members (decision 103): the keeper's search leaves
+ * out accounts that still carry the placeholder name.
+ */
+const GROWN_SINCE: Record<string, number> = { 'test/integration/club-people.test.ts': 25 }
 /** Each new test with the count of its written cases, which its run gives too. */
 const NEW_TESTS: Record<string, number> = {
   'test/integration/club-people.test.ts': 24,
@@ -288,7 +294,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the files, the pins and the
     }
     for (const [file, count] of Object.entries(NEW_TESTS)) {
       expect(writtenCount(files, file), file).toBe(count)
-      expect(casesIn(file), file).toBe(count)
+      expect(casesIn(file), file).toBe(GROWN_SINCE[file] ?? count)
     }
     expect(writtenCount(files, SELF)).toBe(casesIn(SELF))
     expect(files).toContain('`test/unit/admin-club-page-no-roster.test.tsx` (9 to 13: ')

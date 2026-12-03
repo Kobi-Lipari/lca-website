@@ -280,6 +280,13 @@ const SWITCHES = {
   /** Asking LCA to announce an event (change F of the mail work): the Requests list on the Newsletter page, and the button and draft on the event pages (change G). Off until change G and its pictures; turned on with MAIL_ASK_ON in functions/utils/mail/switches.ts, in the same change. */
   mailAsk: false,
 
+  // Redesign, members (decision 103). Held off until it is turned on by the
+  // word in chat, in a change of its own that flips MEMBER_IMPORT_ON in
+  // functions/utils/admin/switches.ts in the same change.
+
+  /** Admin's "Add past members" tool, which makes an account with no password and a placeholder name for each address that has none; the sign-up and login words that send a person with such an account to Forgot password; and the "Finish your profile" step at that person's first sign-in. Turned on with MEMBER_IMPORT_ON in functions/utils/admin/switches.ts, in the same change; test/unit/admin-switches.test.ts holds the two equal. */
+  memberImport: false,
+
   /**
    * A parent switches to a child's page (decision 104): the "Switch to"
    * control on the dashboard and on the child's page, the child's page at
