@@ -1616,7 +1616,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
               eventBand={
                 tournament
                   ? {
-                      label: `${LOOK_WORDS.bandLabel} ${announcement?.clubName ?? LOOK_WORDS.lca}`,
+                      // Its club not read, the band claims none: neither a club's nor LCA's own.
+                      label: announcement === null ? 'Tournament announcement' : `${LOOK_WORDS.bandLabel} ${announcement.clubName ?? LOOK_WORDS.lca}`,
                       name: event?.name ?? '',
                       when: event ? [event.dates, event.city].filter((part): part is string => part !== null && part !== '').join(' · ') : '',
                     }

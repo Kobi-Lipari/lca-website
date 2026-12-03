@@ -556,6 +556,7 @@ describe('an open announcement', () => {
     // The sender alone, never "LCA's own event" for a club it does not know.
     expect(within(fromRow()).getByText('LCA Tournaments')).toBeTruthy()
     expect(within(fromRow()).queryByText(/^For /)).toBeNull()
+    expect(document.querySelector('[data-slot="event-band"]')?.textContent).toBe('Tournament announcement')
     const block = document.querySelector('[data-slot="announcement-warning"]') as HTMLElement
     expect(block.textContent).toContain("This announcement's event and club could not be read, so it cannot be sent yet.")
     await screen.findByText('8 people will get it')
