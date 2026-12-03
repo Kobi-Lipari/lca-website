@@ -98,6 +98,8 @@ import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../
 
 /** The 404 for a request that is not one of LCA tournament email's. */
 const REQUEST_NOT_FOUND_WORDS = 'That request was not found. Nothing was saved.'
+/** The 400 for a Start from a request with no version read. */
+const REQUEST_VERSION_WORDS = 'Give the version of the request you read. Nothing was saved.'
 
 /**
  * The source the contract read, as startIssue takes it: a starter's id, a past letter, a send, a saved template or,
@@ -105,7 +107,7 @@ const REQUEST_NOT_FOUND_WORDS = 'That request was not found. Nothing was saved.'
  */
 function sourceOf(from: NewsletterIssueStartRequest['from']): StartFrom {
   if (typeof from === 'string') return from
-  if (typeof from.requestId === 'string' && typeof from.version === 'number') return { requestId: from.requestId, version: from.version }
+  if (typeof from.requestId === 'string') return { requestId: from.requestId, version: Number(from.version) }
   if (typeof from.templateId === 'string') return { templateId: from.templateId }
   if (typeof from.issueId === 'string') return { issueId: from.issueId }
   return { campaignId: String(from.campaignId) }
@@ -141,6 +143,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   let asked: { event?: { kind: 'tournament' | 'listing'; id: string }; clubId?: string } = { event: start.event, clubId: start.clubId }
   if (typeof start.from === 'object' && 'requestId' in start.from) {
     if (!MAIL_ASK_ON) return pageNotFound()
+    if (typeof start.from.version !== 'number') return errorResponse(REQUEST_VERSION_WORDS, 400)
     if (kind !== 'tournament') return errorResponse(REQUEST_NOT_FOUND_WORDS, 404)
     const request = await context.env.DB
       .prepare(`SELECT event_kind, event_id, status, version FROM announce_requests WHERE id = ?1 AND event_kind = 'tournament'`)

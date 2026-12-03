@@ -40,7 +40,7 @@ import { EXAMPLE_DOMAINS, RESERVED_TOP_LEVEL_NAMES, SITE_DOMAIN } from '../../..
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID, type Choice } from '../../../domain/mail/lists'
 import { holdsTimeSql } from '../../../domain/mail/sendLater'
 import { MAX_ANNOUNCEMENTS } from '../../../domain/mail/eventFacts'
-import { STOPPED_WORDS, closeAnnounceRequest, type CampaignEnv } from '../admin/campaigns'
+import { STOPPED_WORDS, requestCloseStatement, tellRequesters, type CampaignEnv } from '../admin/campaigns'
 import { auditId } from '../admin/auditId'
 import { letterStateStatement, refusalOf, type Refusal, type StateRow } from './issues'
 
@@ -625,14 +625,12 @@ export async function sendingListCampaign(db: D1Database, listId: string): Promi
  * failed with STOPPED_WORDS and counted in failed_count, and the send is closed as the campaign sender closes one,
  * 'completed', or 'failed' when nothing went, so the sweep and the next send pass over it. A row already marked sending
  * is left to its run, which sends it; a run that holds rows it has not marked finds them failed and sends none of
- * them. Answers the number of rows stopped, or null when nothing on the list was sending. Since change F, with `env`, each
- * send it closed also closes the request it was sent for, as a send that closes by itself does (closeAnnounceRequest).
+ * them. Answers the number of rows stopped, or null when nothing on the list was sending. Since change F the same batch
+ * closes the request of a send it closed (requestCloseStatement), once no row of it is in flight, and with `env` the
+ * representative's one email follows the batch.
  */
 export async function stopListCampaign(db: D1Database, listId: string, env?: CampaignEnv): Promise<number | null> {
-  // Change F: on LCA tournament email, the sends this stop closes are read first, in the same batch, to close their requests.
-  const closing = env && listId === TOURNAMENTS_LIST_ID ? [db.prepare(`SELECT id FROM email_campaigns WHERE list_id = ?1 AND status = 'sending'`).bind(listId)] : []
   const results = await db.batch([
-    ...closing,
     db
       .prepare(
         `UPDATE email_campaigns
@@ -656,11 +654,14 @@ export async function stopListCampaign(db: D1Database, listId: string, env?: Cam
           WHERE list_id = ?1 AND status = 'sending'`,
       )
       .bind(listId),
+    // Change F: in the same batch, on LCA tournament email, the request of a send this stop closed takes its count, once no
+    // row is left in flight; while rows are in flight their run, or the sweep's write-off, closes it with the real count.
+    ...(listId === TOURNAMENTS_LIST_ID ? [requestCloseStatement(db, null)] : []),
   ])
-  const at = closing.length
-  if (!results[at + 2]?.meta.changes) return null
-  if (env && at === 1) for (const row of (results[0]?.results ?? []) as Array<{ id: string }>) await closeAnnounceRequest(env, row.id)
-  return results[at + 1]?.meta.changes ?? 0
+  if (!results[2]?.meta.changes) return null
+  // Change F: the email goes after the batch and never throws, so it can neither undo nor fail the stop.
+  if (env) await tellRequesters(env, results[3])
+  return results[1]?.meta.changes ?? 0
 }
 
 /**

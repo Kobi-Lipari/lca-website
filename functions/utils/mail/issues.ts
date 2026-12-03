@@ -52,7 +52,7 @@
 // Nothing here sends anything, and no table but newsletter_issues is
 // written, but a Start's request (change F). A save writes no activity row: the letter's own row says who
 // saved it last and when.
-import { LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, type StarterId } from '../../../domain/mail/letter'
+import { LETTER_INPUT_MAX_BYTES, LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, type StarterId } from '../../../domain/mail/letter'
 import { kindOfList, type LetterKind } from '../../../domain/mail/letterKinds'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { startSubject } from '../../../domain/mail/letterSubject'
@@ -61,7 +61,7 @@ import { cleanLetterHtml } from './letterClean'
 import { MAIL_LATER_ON } from './switches'
 
 /** The most UTF-8 bytes a letter sent to be saved may hold before it is cleaned: three times the cap, to bound the work. */
-export const LETTER_INPUT_MAX_BYTES = 3 * LETTER_MAX_BYTES
+export { LETTER_INPUT_MAX_BYTES }
 
 /** The refusals of a letter's words, each said once. The save's and the start's differ only in which letter they name. */
 export const LETTER_TOO_LONG = 'This letter is too long for one email. Make it shorter, then save again.'

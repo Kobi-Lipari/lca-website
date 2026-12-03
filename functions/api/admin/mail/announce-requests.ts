@@ -38,8 +38,9 @@
 //   nothing saved: an open request on the event (409, the unique index the
 //   last word), an event waiting for LCA's approval, hidden, over, gone or
 //   at two announcements (409), words the letter cleaner refuses (400 or
-//   413), a draft with no words of its own (400), and more than
-//   ASKS_AN_HOUR in an hour from one member (429).
+//   413), a draft with no words of its own (400), and, counted only once
+//   the draft and the event pass, more than ASKS_AN_HOUR in an hour from
+//   one member (429).
 // - PUT (requireTournamentManager): saves the draft while it is asked, at
 //   the version read; 409 in words once LCA has started on it, once it is
 //   closed, or when it was saved since.
@@ -306,14 +307,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const ask = await parseBody(context.request, announceRequestAskSchema)
   if (ask instanceof Response) return ask
 
-  const counted = await limit(context.env, context.request, LIMIT_ROUTE, { perHour: ASKS_AN_HOUR, key: authed.member.id })
-  if (!counted.ok) return errorResponse(counted.status === 429 ? ASK_BUSY_WORDS : ASK_CANNOT_NOW_WORDS, counted.status)
   const draft = await cleanedDraft(ask.subject, ask.bodyHtml)
   if (draft instanceof Response) return draft
 
   const db = context.env.DB
   const { fault, facts } = await askFault(db, eventId, Date.now())
   if (fault !== null) return errorResponse(askRefusalWords(fault), 409)
+  // Counted only once the draft and the event pass, so a refused ask uses none of the hour's requests.
+  const counted = await limit(context.env, context.request, LIMIT_ROUTE, { perHour: ASKS_AN_HOUR, key: authed.member.id })
+  if (!counted.ok) return errorResponse(counted.status === 429 ? ASK_BUSY_WORDS : ASK_CANNOT_NOW_WORDS, counted.status)
   try {
     const made = await db
       .prepare(
@@ -408,7 +410,11 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     )
     .bind(row.id, row.event_id, signedIn.member.id, reason)
     .run()
-  if (withdrawn.meta.changes !== 1) return errorResponse(CLOSED_WORDS, 409)
+  if (withdrawn.meta.changes !== 1) {
+    // A Start that took the request between the read and the write: it is being written now, not closed.
+    const now = await db.prepare('SELECT status FROM announce_requests WHERE id = ?1').bind(row.id).first<{ status: string }>()
+    return errorResponse(now?.status === 'being_written' ? STARTED_NO_WITHDRAW_WORDS : CLOSED_WORDS, 409)
+  }
   const body: AnnounceRequestClosed = { id: row.id, status: 'withdrawn', closedReason: reason }
   return jsonResponse(body)
 }

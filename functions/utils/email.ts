@@ -567,7 +567,7 @@ export function newsletterHeldEmail(data: {
  * No postal address (decision 96 (1)).
  */
 export function announcementSentEmail(data: { siteUrl: string; eventName: string; eventUrl: string; count: number; when: string }): EmailMessage {
-  const sent = `Sent to ${data.count} ${data.count === 1 ? 'person' : 'people'} on ${data.when}.`
+  const sent = `Sent to ${data.count.toLocaleString('en-US')} ${data.count === 1 ? 'person' : 'people'} on ${data.when}.`
   const about = `LCA sent the announcement you asked for: ${data.eventName}.`
   return {
     to: '',

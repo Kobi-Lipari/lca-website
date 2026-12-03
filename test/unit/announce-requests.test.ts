@@ -82,7 +82,7 @@ describe('the states and their words', () => {
 
   it('holds no em or en dash and never says "we"', () => {
     for (const file of ['domain/mail/announceRequests.ts', 'domain/contracts/announceRequests.ts', 'functions/api/admin/mail/announce-requests.ts']) {
-      expect(read(file), file).not.toMatch(/[–—]/)
+      expect(read(file), file).not.toMatch(/[\u2013\u2014]/)
       expect(read(file), file).not.toMatch(/\bwe\b/i)
     }
   })
@@ -110,7 +110,8 @@ describe('the contract', () => {
 
   it('takes a request at the version read as a Start\'s source, alone', () => {
     expect(newsletterIssueStartRequestSchema.safeParse({ from: { requestId: 'r1', version: 2 }, monthLabel: '' }).success).toBe(true)
-    expect(newsletterIssueStartRequestSchema.safeParse({ from: { requestId: 'r1' }, monthLabel: '' }).success).toBe(false)
+    // With no version the contract lets it through: the handler answers 404 while requests are off, else 400 in words.
+    expect(newsletterIssueStartRequestSchema.safeParse({ from: { requestId: 'r1' }, monthLabel: '' }).success).toBe(true)
     expect(newsletterIssueStartRequestSchema.safeParse({ from: { requestId: 'r1', version: 2, issueId: 'i1' }, monthLabel: '' }).success).toBe(false)
   })
 })

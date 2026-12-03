@@ -235,7 +235,8 @@ const startFromSchema = z
   .union(
     [
       z.enum(STARTER_IDS), z.looseObject({ issueId: requestIdSchema }), z.looseObject({ campaignId: requestIdSchema }), z.looseObject({ templateId: requestIdSchema }),
-      z.looseObject({ requestId: requestIdSchema, version: versionSchema }),
+      // The version is checked by the handler, after the switch, so a Start from a request while requests are off is 404.
+      z.looseObject({ requestId: requestIdSchema, version: versionSchema.optional() }),
     ],
     { error: CHOOSE_WORDS },
   )

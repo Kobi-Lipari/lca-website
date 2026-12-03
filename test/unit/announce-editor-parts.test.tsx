@@ -156,6 +156,6 @@ describe('the parts\' files', () => {
   })
 
   it('hold no em or en dash', () => {
-    for (const file of files) expect(read(file), file).not.toMatch(/[–—]/)
+    for (const file of files) expect(read(file), file).not.toMatch(/[\u2013\u2014]/)
   })
 })

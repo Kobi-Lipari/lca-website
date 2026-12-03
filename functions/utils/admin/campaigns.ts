@@ -437,8 +437,9 @@ async function runCampaign(
 }
 
 /**
- * What a campaign has left after a run, and its close once nothing is: two statements, one when something is left. Since
- * change F, a close that took the campaign from sending also closes the request it was sent for (closeAnnounceRequest).
+ * What a campaign has left after a run, and its close once nothing is: one statement when something is left, and when
+ * nothing is, one batch that closes it and, since change F, the request it was sent for (requestCloseStatement), even when
+ * a stop closed the campaign first and this run's rows were the last in flight; then the requester's one email.
  */
 async function remainingAfterRun(env: CampaignEnv, campaignId: string): Promise<number> {
   const db = env.DB
@@ -453,48 +454,72 @@ async function remainingAfterRun(env: CampaignEnv, campaignId: string): Promise<
     // sense the admin cares about, and the schema already has a status for
     // it. Guarding on status = 'sending' keeps this idempotent, so a sweep
     // arriving late cannot reopen or relabel a finished campaign.
-    const closed = await db
-      .prepare(
-        `UPDATE email_campaigns
-            SET status = CASE
-                  WHEN sent_count = 0 AND failed_count > 0 THEN 'failed'
-                  ELSE 'completed'
-                END,
-                completed_at = datetime('now')
-          WHERE id = ? AND status = 'sending'
-         RETURNING list_id`,
-      )
-      .bind(campaignId)
-      .first<{ list_id: string | null }>()
-    if (closed?.list_id === TOURNAMENTS_LIST_ID) await closeAnnounceRequest(env, campaignId)
+    const [, requests] = await db.batch([
+      db
+        .prepare(
+          `UPDATE email_campaigns
+              SET status = CASE
+                    WHEN sent_count = 0 AND failed_count > 0 THEN 'failed'
+                    ELSE 'completed'
+                  END,
+                  completed_at = datetime('now')
+            WHERE id = ? AND status = 'sending'`,
+        )
+        .bind(campaignId),
+      // Change F: in the same batch, the request this campaign was sent for takes its count, once.
+      requestCloseStatement(db, campaignId),
+    ])
+    await tellRequesters(env, requests)
   }
 
   return remaining
 }
 
 /**
- * The close of a representative's request (WS16 part 3, change F, decision 96 (5)), the one step the campaign's close
- * above and the newsletter page's stop (stopListCampaign in ../mail/lists) both take once a campaign on LCA tournament
- * email has left sending: the request the mark closed as sent takes the campaign's final count, once (where its count
- * is still empty). When that wrote the row, the campaign completed and reached anyone, and the representative is still
- * a member, one email tells them: one try, logged and never retried if refused, and never a reason to fail the close.
- * A campaign that failed, or reached no one, sends none and leaves the count 0.
+ * The close of a representative's request (WS16 part 3, change F, decision 96 (5)), one statement taken in the batch of
+ * every step that can end a campaign's send: the run's close (remainingAfterRun), the Newsletter page's stop
+ * (stopListCampaign in ../mail/lists) and the sweep's write-off of a closed campaign's rows (sweepUnderRules). The
+ * request the mark closed as sent takes its campaign's final count, once (where its count is still empty), only once
+ * the campaign on LCA tournament email has left sending and holds no row still pending, so a stop never counts rows
+ * still in flight. With `campaignId` null it closes every such request. It answers, for the one email, the count, the
+ * time, the event, the requester's address and the event's name.
  */
-export async function closeAnnounceRequest(env: CampaignEnv, campaignId: string): Promise<void> {
-  const row = await env.DB
+export function requestCloseStatement(db: D1Database, campaignId: string | null): D1PreparedStatement {
+  return db
     .prepare(
-      `UPDATE announce_requests SET sent_count = (SELECT sent_count FROM email_campaigns WHERE id = ?1), updated_at = datetime('now')
-       WHERE campaign_id = ?1 AND status = 'sent' AND sent_count IS NULL AND EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1 AND list_id = ?2 AND status <> 'sending')
-       RETURNING sent_count n, sent_at, event_id, (SELECT m.email FROM members m, email_campaigns c WHERE m.id = requested_by AND c.id = ?1 AND c.status = 'completed') email,
-                 (SELECT json_extract(filter_json, '$.event.name') FROM email_campaigns WHERE id = ?1) name`,
+      `UPDATE announce_requests SET sent_count = (SELECT sent_count FROM email_campaigns WHERE id = announce_requests.campaign_id), updated_at = datetime('now')
+        WHERE status = 'sent' AND sent_count IS NULL AND (?1 IS NULL OR campaign_id = ?1)
+          AND EXISTS (SELECT 1 FROM email_campaigns c WHERE c.id = announce_requests.campaign_id AND c.list_id = ?2 AND c.status <> 'sending'
+                        AND NOT EXISTS (SELECT 1 FROM email_campaign_recipients r WHERE r.campaign_id = c.id AND r.status = 'pending'))
+       RETURNING sent_count n, sent_at, event_id,
+                 (SELECT email FROM members WHERE id = requested_by) email,
+                 (SELECT json_extract(filter_json, '$.event.name') FROM email_campaigns WHERE id = announce_requests.campaign_id) name`,
     )
     .bind(campaignId, TOURNAMENTS_LIST_ID)
-    .first<{ n: number; sent_at: string; event_id: string; email: string | null; name: string }>()
-  if (!row?.email || row.n < 1) return
-  const siteUrl = resolveSiteUrl(env)
-  const when = sendAtWords(row.sent_at)?.when ?? row.sent_at
-  const url = `${siteUrl}/tournaments/${encodeURIComponent(row.event_id)}`
-  await trySendEmail(env, { ...announcementSentEmail({ siteUrl, eventName: row.name, eventUrl: url, count: row.n, when }), to: row.email })
+}
+
+/**
+ * The one email to each representative whose request a close just counted, when the send reached anyone (a send that
+ * failed or reached no one counts 0) and the representative is still a member: one try each, logged and never tried again if refused. Never throws, so it
+ * can never undo or fail the close that came before it.
+ */
+export async function tellRequesters(env: CampaignEnv, closed: D1Result | undefined): Promise<void> {
+  try {
+    const siteUrl = resolveSiteUrl(env)
+    for (const row of (closed?.results ?? []) as Array<{ n: number; sent_at: string; event_id: string; email: string | null; name: string }>) {
+      if (!row.email || row.n < 1) continue
+      const when = sendAtWords(row.sent_at)?.when ?? row.sent_at
+      const url = `${siteUrl}/tournaments/${encodeURIComponent(row.event_id)}`
+      await trySendEmail(env, { ...announcementSentEmail({ siteUrl, eventName: row.name, eventUrl: url, count: row.n, when }), to: row.email })
+    }
+  } catch (err) {
+    console.warn(err instanceof Error ? err.message : String(err))
+  }
+}
+
+/** The close of one campaign's request on its own, for a caller with no batch of its own: the statement, then the email. */
+export async function closeAnnounceRequest(env: CampaignEnv, campaignId: string): Promise<void> {
+  await tellRequesters(env, await requestCloseStatement(env.DB, campaignId).run())
 }
 
 // ── Under the engine's rules ─────────────────────────────────────────────────
@@ -1245,10 +1270,13 @@ async function sweepUnderRules(
   budget?: number,
 ): Promise<{ campaignsTouched: number; sent: number; failed: number }> {
   const { sweepBatch, sweepCampaigns } = sizes()
-  const [closedCampaigns, closedRows, sending] = await env.DB.batch([
+  const [closedCampaigns, closedRows, sending, requests] = await env.DB.batch([
     ...writeOffClosed(env.DB),
     env.DB.prepare(`SELECT id FROM email_campaigns WHERE status = 'sending' ORDER BY created_at ASC LIMIT ?`).bind(sweepCampaigns),
+    // Change F: a stopped send whose last rows in flight were just written off closes its request here.
+    requestCloseStatement(env.DB, null),
   ])
+  await tellRequesters(env, requests)
   const results = (sending?.results ?? []) as Array<{ id: string }>
 
   let campaignsTouched = closedCampaigns?.meta.changes ?? 0

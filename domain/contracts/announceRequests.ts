@@ -22,12 +22,9 @@
 // loose, as every request schema is.
 import { z } from 'zod'
 import { REQUEST_STATES } from '../mail/announceRequests'
-import { LETTER_MAX_BYTES, SUBJECT_MAX } from '../mail/letter'
+import { LETTER_INPUT_MAX_BYTES, SUBJECT_MAX } from '../mail/letter'
 import { idSchema, storedTimestampSchema } from './common'
 import { plainField, REQUEST_ID_MAX } from './newsletter'
-
-/** The most characters a request's words may hold before they are cleaned: the letter's own input bound. */
-export const ANNOUNCE_WORDS_INPUT_MAX = 3 * LETTER_MAX_BYTES
 
 const SUBJECT_EMPTY_WORDS = 'Write a subject.'
 const WORDS_WORDS = 'Add the announcement as HTML.'
@@ -35,8 +32,8 @@ const WORDS_TOO_LONG = 'This announcement is too long for one email. Make it sho
 
 /** A request's subject: the letter's plain field, and never empty. */
 const subjectSchema = plainField('subject', SUBJECT_MAX).refine((text) => text !== '', SUBJECT_EMPTY_WORDS)
-/** A request's words as sent to be saved, bounded before the server cleans them. */
-const wordsSchema = z.string({ error: WORDS_WORDS }).max(ANNOUNCE_WORDS_INPUT_MAX, WORDS_TOO_LONG)
+/** A request's words as sent to be saved, bounded in UTF-8 bytes by the letter's own input bound before the server cleans them. */
+const wordsSchema = z.string({ error: WORDS_WORDS }).refine((text) => new TextEncoder().encode(text).byteLength <= LETTER_INPUT_MAX_BYTES, WORDS_TOO_LONG)
 const requestIdSchema = idSchema.max(REQUEST_ID_MAX)
 const versionSchema = z.number({ error: 'Give the version of the request you read.' }).int().positive()
 

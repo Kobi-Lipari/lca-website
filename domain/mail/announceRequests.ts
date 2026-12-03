@@ -128,8 +128,8 @@ export const askRefusalWords = (fault: AskFault): string => nothingSaved(WHY_NOT
 
 /** The 400 for a partner listing named for a request (change F, open choice B): only a tournament has someone who manages it. */
 export const LISTING_ASK_WORDS = 'Only a tournament on this site can be asked for. Nothing was saved.'
-/** The 400 for a request with no event named in its address. */
-export const NO_EVENT_ASK_WORDS = 'Name the tournament in the address. Nothing was saved.'
+/** The 400 for a request that names no tournament, or names one the wrong way. */
+export const NO_EVENT_ASK_WORDS = 'That event was not found. Nothing was saved.'
 /** The 400 for a draft whose words are empty or the untouched starter. */
 export const EMPTY_DRAFT_WORDS = 'Write the announcement under its headings before you save it. Nothing was saved.'
 /** The 409 for a save once LCA has started on the announcement. */
@@ -138,7 +138,7 @@ export const STARTED_WORDS = 'LCA has started on this announcement, so it cannot
 export const CLOSED_WORDS = 'This request is closed, so it cannot be changed. Nothing was saved.'
 /** The 409 for a save made from an older read. */
 export const CHANGED_WORDS = 'This request was saved somewhere else after you opened it, so your words were not saved.'
-/** The 429 for too many requests and saves from one account in an hour. */
+/** The 429 for too many requests opened from one account in an hour (a save is not counted). */
 export const ASK_BUSY_WORDS = 'Too many requests from this account. Try again in an hour. Nothing was saved.'
 /** The 503 when requests cannot be counted now (the shared rate limiter has no key). */
 export const ASK_CANNOT_NOW_WORDS = 'Requests cannot be taken right now. Try again later. Nothing was saved.'

@@ -625,7 +625,9 @@ describe('(d) the draft, through the cleaner on every save', () => {
     expect(await res.json<{ error: string }>()).toEqual({ error: expect.stringMatching(/email cannot keep/) })
     expect(await requestsOf(eventId)).toEqual([])
     const big = await post(rep, eventId, { subject: DRAFT.subject, bodyHtml: `<h2>The details</h2><p>${'é'.repeat(130_000)}</p>` })
-    expect(big.status).toBe(413)
+    // Over the letter's input bound in UTF-8 bytes (130,000 characters, 260,000 bytes), refused by the contract itself.
+    expect(big.status).toBe(400)
+    expect(JSON.stringify(await big.json())).toContain('This announcement is too long for one email.')
     expect(await requestsOf(eventId)).toEqual([])
   })
 

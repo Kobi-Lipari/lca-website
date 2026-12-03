@@ -183,6 +183,11 @@ export default function DraftWords({ bodyHtml, onChange, disabled, labelledBy, l
   useEffect(() => {
     editor?.setEditable(!disabled)
   }, [editor, disabled])
+  // Words given from outside after the editor was made (a late load, a save that answers cleaned words, a read again
+  // after a refusal) replace what it shows, without counting as a change, so the next save sends what is shown.
+  useEffect(() => {
+    if (editor && !editor.isDestroyed && bodyHtml !== editor.getHTML()) editor.commands.setContent(bodyHtml, { emitUpdate: false })
+  }, [editor, bodyHtml])
   const marks = useEditorState({
     editor,
     selector: ({ editor: at }) => ({
