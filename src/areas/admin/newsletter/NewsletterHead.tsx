@@ -4,7 +4,7 @@
 // crumb "Admin / Newsletter", the title, the month with the letter's state
 // in a word, and the saved line; at the right, Help and "Admin sections".
 //
-// The saved line says each state in words beside its mark (K's standing
+// The saved line says each state in words beside its mark (the standing
 // rule: status in words as well as colour): "Saving", "Saved automatically
 // at 2:15 PM" (with the day and its weekday when the save was not today),
 // "Could not save" with Try again, the server's own words for a letter it
@@ -42,6 +42,13 @@
 // saved line is one element in both, so its two regions stay in place as the
 // letter is made bigger and smaller, and a refusal on it is never read out
 // again by a change of size.
+//
+// With mailTournaments on (WS16 part 3, change E), the head carries the two
+// kinds of email the page writes, "Newsletter" and "Tournament
+// announcements", as two links in a nav named "Kind of email", the one on
+// show marked as the current page; they wrap, never scroll. The crumb's last
+// step and the title are the kind's (kindWords.ts), and the title takes the
+// focus after the kind is changed. With the switch off nothing of it is drawn.
 
 import { useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router-dom'
@@ -51,6 +58,8 @@ import { zonedParts } from '@domain/format/date'
 import { formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { QUIET_BUTTON } from './SidePreview'
+import { KIND_WORDS, useKindWords, type KindWords, type LetterKind } from './kindWords'
+import { kindPath } from './announcement'
 import type { SaveLine } from './useIssue'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
@@ -79,7 +88,7 @@ function savedWords(stored: string): string {
 }
 
 /** Who changed the letter and when, by the reason of the 409, in plain words. */
-function conflictWords(line: Extract<SaveLine, { kind: 'conflict' }>): string {
+function conflictWords(line: Extract<SaveLine, { kind: 'conflict' }>, words: KindWords): string {
   const who = line.by ?? 'Someone'
   const what =
     line.reason === 'sent'
@@ -89,7 +98,7 @@ function conflictWords(line: Extract<SaveLine, { kind: 'conflict' }>): string {
         : line.reason === 'scheduled'
           ? 'scheduled this letter'
           : line.reason === 'sending'
-            ? 'sent a newsletter'
+            ? words.sentOne
             : 'changed this letter'
   return `${who} ${what} ${whenWords(line.at)}`
 }
@@ -100,6 +109,9 @@ function afterConflict(line: Extract<SaveLine, { kind: 'conflict' }>): string {
   return `${kept} Your words stay here for you to copy.`
 }
 
+/** What the saved line says once "Take the new details" has put the letter read again on the page (change E). */
+export const RETAKEN_WORDS = "The event's details were taken. Check the subject and the letter."
+
 /** The sentence a read of their letter that failed adds to a refusal, in a part of its own. */
 const READ_FAILED = 'Their letter could not be read. Press "Show their letter" to try again.'
 
@@ -107,7 +119,7 @@ const READ_FAILED = 'Their letter could not be read. Press "Show their letter" t
  * The quiet words of a line, read out politely, and the words of a refusal, read out at once: its first sentence, in
  * bold, and the sentences that follow it.
  */
-function wordsOf(line: SaveLine): { quiet: string; urgent: string; after: string } {
+function wordsOf(line: SaveLine, words: KindWords = KIND_WORDS.newsletter): { quiet: string; urgent: string; after: string } {
   switch (line.kind) {
     case 'saving':
       return { quiet: 'Saving', urgent: '', after: '' }
@@ -123,10 +135,13 @@ function wordsOf(line: SaveLine): { quiet: string; urgent: string; after: string
       // Sending later (rule 8): the words stay on the page, not saved, said in words.
       return { quiet: '', urgent: line.words, after: '' }
     case 'conflict':
-      return { quiet: '', urgent: `${conflictWords(line)}.`, after: afterConflict(line) }
+      return { quiet: '', urgent: `${conflictWords(line, words)}.`, after: afterConflict(line) }
     case 'started':
       // A letter the chooser started (page step 5, second part), said once the page has drawn it.
       return { quiet: `Started from ${line.from}`, urgent: '', after: '' }
+    case 'retaken':
+      // A tournament announcement whose event's new details were taken (change E), said once the page has drawn it.
+      return { quiet: RETAKEN_WORDS, urgent: '', after: '' }
     default:
       return { quiet: '', urgent: '', after: '' }
   }
@@ -163,7 +178,7 @@ export interface SavedLineProps {
  */
 export function SavedLine({ line, onTryAgain, onShowTheirs, className }: SavedLineProps) {
   const [asking, setAsking] = useState(false)
-  const { quiet, urgent, after } = wordsOf(line)
+  const { quiet, urgent, after } = wordsOf(line, useKindWords())
   const conflict = line.kind === 'conflict' ? line : null
   const failures = conflict?.readFailures ?? 0
   return (
@@ -267,6 +282,10 @@ export interface NewsletterHeadProps {
   scheduled?: boolean
   /** Sending later's own line under the month and the saved line (LaterLine), or nothing. */
   later?: ReactNode
+  /** With mailTournaments on: the kind on show, whose link is the current page among the two; left out, no links are drawn. */
+  kinds?: LetterKind
+  /** The title's ref, which takes the focus after the kind is changed. */
+  titleRef?: Ref<HTMLHeadingElement>
 }
 
 /**
@@ -291,7 +310,7 @@ export function MonthState({ month, state, scheduled = false, className }: { mon
  */
 export function SavedLineNotice({ line }: { line: SaveLine }) {
   const [asOpened] = useState(line)
-  const { urgent, after } = wordsOf(line)
+  const { urgent, after } = wordsOf(line, useKindWords())
   const said = line !== asOpened && urgent !== ''
   const failures = line.kind === 'conflict' ? line.readFailures : 0
   return (
@@ -312,7 +331,8 @@ export function SavedLineNotice({ line }: { line: SaveLine }) {
 const CRUMB_LINK =
   'rounded-sm font-medium text-ink underline decoration-ink/40 underline-offset-3 outline-none hover:decoration-ink focus-visible:ring-3 focus-visible:ring-focus max-lg:-my-2.5 max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center'
 
-export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail, sheetOpen = false, phone = false, seeRef, onHelp, helpOpen = false, helpRef, scheduled = false, later }: NewsletterHeadProps) {
+export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail, sheetOpen = false, phone = false, seeRef, onHelp, helpOpen = false, helpRef, scheduled = false, later, kinds, titleRef }: NewsletterHeadProps) {
+  const words = useKindWords()
   return (
     <div className={cn('border-b border-border bg-background', bigger && 'flex-none px-5 py-2')}>
       {/*
@@ -334,16 +354,21 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
                   Admin
                 </Link>
                 <span aria-hidden="true">/</span>
-                <span aria-current="page" className="font-semibold text-ink">Newsletter</span>
+                <span aria-current="page" className="font-semibold text-ink">{words.heading}</span>
               </p>
             </nav>
           )}
           <div className={bigger ? 'flex flex-wrap items-center gap-x-4 gap-y-1' : 'mt-1.5 flex flex-wrap items-baseline gap-x-[18px] gap-y-1'}>
-            {!bigger && <h1 className="text-[30px] font-bold leading-tight tracking-[-0.015em] text-ink max-md:text-[26px]">Newsletter</h1>}
+            {!bigger && (
+              <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="text-[30px] font-bold leading-tight tracking-[-0.015em] text-ink outline-none max-md:text-[26px]">
+                {words.heading}
+              </h1>
+            )}
             {month !== undefined && state !== undefined && <MonthState month={month} state={state} scheduled={scheduled} className={bigger ? undefined : 'max-md:basis-full'} />}
             {saved && <SavedLine {...saved} className={bigger ? undefined : '-ml-1 max-md:ml-0 max-md:basis-full'} />}
             {later}
           </div>
+          {kinds !== undefined && !bigger && <KindLinks current={kinds} />}
         </div>
         {bigger ? (
           onSeeEmail && (
@@ -389,5 +414,29 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
         )}
       </div>
     </div>
+  )
+}
+
+
+/** A kind's link, 44 pixels tall, the one on show marked as the current page and drawn as the chosen one, not by colour alone. */
+const KIND_LINK = 'inline-flex min-h-11 items-center rounded-lg border px-3.5 text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-focus'
+const KIND_SHOWN = 'border-ink bg-brand-navy text-white'
+const KIND_OTHER = 'border-muted-foreground bg-background text-ink underline-offset-3 hover:underline'
+
+/** The two kinds of email the page writes, as links in the head, wrapping on a narrow window. */
+function KindLinks({ current }: { current: LetterKind }) {
+  return (
+    <nav aria-label="Kind of email" className="mt-2">
+      <ul className="flex flex-wrap gap-2">
+        {(['newsletter', 'tournament'] as const).map((kind) => (
+          <li key={kind}>
+            <Link to={kindPath(kind)} aria-current={kind === current ? 'page' : undefined} className={cn(KIND_LINK, kind === current ? KIND_SHOWN : KIND_OTHER)}>
+              {kind === current && <Check className="mr-1.5 size-4 flex-none" aria-hidden="true" />}
+              {KIND_WORDS[kind].linkName}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }

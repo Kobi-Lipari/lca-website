@@ -45,6 +45,7 @@ import { DEFAULT_REPLY_TO } from '@domain/mail/addresses'
 import { cn } from '@/lib/utils'
 import type { FocusCarry } from './FootBar'
 import { OneLineField } from './FromSubjectRow'
+import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
 import { PREHEADER_MAX } from './letterRules'
 
 /** The newsletter's count as GET /api/admin/mail/newsletter gives it: the addresses it goes to, and those left out. */
@@ -70,11 +71,11 @@ function whoGetsIt(reach: ReachRead): string {
  * How many are left out and why, in the newsletter tab's own words, or nothing when the count names none: those who
  * turned the newsletter off, or stopped all mail of its kind, and the addresses that no longer receive mail.
  */
-function leftOutWords(reach: ReachRead): string {
+function leftOutWords(reach: ReachRead, words: KindWords = NEWSLETTER_KIND_WORDS): string {
   if (reach === null || reach === 'failed') return ''
   const off = reach.turnedOff + reach.stoppedAll
   const parts: string[] = []
-  if (off > 0) parts.push(`${count(off)} who turned the newsletter off`)
+  if (off > 0) parts.push(`${count(off)} ${words.turnedOff}`)
   if (reach.doNotSend > 0) parts.push(`${count(reach.doNotSend)} that no longer ${reach.doNotSend === 1 ? 'receives' : 'receive'} mail`)
   return parts.length > 0 ? `Left out: ${parts.join(' and ')}.` : ''
 }
@@ -262,7 +263,7 @@ export function MoreOptions({ place, open, onOpenChange, preheader, onPreheaderC
 /** The three rows: the inbox preview line, who gets it, and where replies go. */
 function Rows({ preheader, onPreheaderChange, reach, carry }: Pick<MoreOptionsProps, 'preheader' | 'onPreheaderChange' | 'reach' | 'carry'>) {
   const fieldId = useId()
-  const left = leftOutWords(reach)
+  const left = leftOutWords(reach, useKindWords())
   return (
     <div className="grid gap-4">
       <div className="grid gap-1.5">

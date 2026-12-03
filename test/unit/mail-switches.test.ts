@@ -25,11 +25,15 @@
 // only while MAIL_PAGE_SEND_ON is.
 //
 // MAIL_TOURNAMENTS_ON, LCA tournament email on the Newsletter page's
-// endpoints and in the worker (WS16 part 3, change A, decision 96), has no
-// page half yet: the page's own switch comes with the page (change E). Until
-// then it is held here as written once, as true or false, by a one-line
-// comment that says what it turns on and what it waits for, reading no
-// setting of its environment, and on only while MAIL_PAGE_ON is.
+// endpoints and in the worker (WS16 part 3, change A, decision 96), is held
+// here as written once, as true or false, by a one-line comment that says
+// what it turns on and what it waits for, reading no setting of its
+// environment, and on only while MAIL_PAGE_ON is. Its page half,
+// mailTournaments in src/lib/features.ts, came with the page (change E): the
+// page's switch is on only while MAIL_TOURNAMENTS_ON is and mailPage is, as
+// the modules export them and as the two files write them, so a change that
+// turns the page half on alone turns this file red. The server's file is the
+// worker's, so its comment is left as change A wrote it.
 //
 // MAIL_SENDER, the service that sends every email, follows no switch: it
 // changes only in a pull request of its own. It is held here as written
@@ -215,8 +219,37 @@ describe('MAIL_TOURNAMENTS_ON, LCA tournament email on the server (WS16 part 3, 
     }
   })
 
-  it('has no page half in src/lib/features.ts yet: the page\'s own switch is change E\'s', () => {
-    expect(read('src/lib/features.ts')).not.toMatch(/mailTournaments/)
+  it('has its page half in src/lib/features.ts since change E: mailTournaments, written once, as true or false', () => {
+    expect(typeof FEATURES.mailTournaments).toBe('boolean')
+    expect(switchWritten('mailTournaments')).toBe(FEATURES.mailTournaments)
+  })
+
+  it('the page half is on only while MAIL_TOURNAMENTS_ON is and mailPage is, as the modules export them and as the files write them', () => {
+    if (FEATURES.mailTournaments) {
+      expect(MAIL_TOURNAMENTS_ON).toBe(true)
+      expect(FEATURES.mailPage).toBe(true)
+    }
+    /** What is wrong with the page's switch as the two files write it: on while the server's or the page's own is off. */
+    const fault = (features: string, server: string): string | null => {
+      const page = /^ {2}mailPage: (true|false),$/m.exec(features)?.[1]
+      const tournaments = /^ {2}mailTournaments: (true|false),$/m.exec(features)?.[1]
+      const serverOn = /^export const MAIL_TOURNAMENTS_ON = (true|false)$/m.exec(server)?.[1]
+      if (page === undefined || tournaments === undefined || serverOn === undefined) return 'each switch is written once'
+      if (tournaments === 'true' && serverOn !== 'true') return 'mailTournaments is on while MAIL_TOURNAMENTS_ON is off'
+      return tournaments === 'true' && page !== 'true' ? 'mailTournaments is on while mailPage is off' : null
+    }
+    expect(fault(read('src/lib/features.ts'), read(FILE))).toBeNull()
+    // Made-up copies: the page half turned on alone is refused; with the server's on as well it passes.
+    const pages = (page: boolean, tournaments: boolean) =>
+      read('src/lib/features.ts')
+        .replace(/^ {2}mailPage: (?:true|false),$/m, `  mailPage: ${page},`)
+        .replace(/^ {2}mailTournaments: (?:true|false),$/m, `  mailTournaments: ${tournaments},`)
+    const server = (on: boolean) => read(FILE).replace(/^export const MAIL_TOURNAMENTS_ON = (?:true|false)$/m, `export const MAIL_TOURNAMENTS_ON = ${on}`)
+    expect(fault(pages(true, true), server(false))).toBe('mailTournaments is on while MAIL_TOURNAMENTS_ON is off')
+    expect(fault(pages(false, true), server(true))).toBe('mailTournaments is on while mailPage is off')
+    expect(fault(pages(true, true), server(true))).toBeNull()
+    expect(fault(pages(true, false), server(true))).toBeNull()
+    expect(fault(pages(true, false), server(false))).toBeNull()
   })
 
   it('is on only while MAIL_PAGE_ON is, as the module exports them and as the file writes them', () => {

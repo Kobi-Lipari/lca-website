@@ -151,7 +151,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
   it('the switch stays off', () => {
     expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
-    expect(read('src/lib/features.ts')).not.toContain('mailTournaments')
+    // The page's switch came with change E, and ships off.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
   })
 
   it('quotes the words a person reads as the code writes them', () => {
