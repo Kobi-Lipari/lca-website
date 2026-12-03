@@ -12,7 +12,8 @@
 // - The list counts from Friday, November 27, 2026, 9:29 PM CST: a stop or a spam report before it is not listed.
 // - Clear takes a bounce or an LCA admin's stop off and writes one Admin activity row naming the address masked and
 //   the reason; a spam report, an address not listed and one from before the start are refused, writing nothing.
-// - The bounce rate counts the bounces since the start, cleared ones too, over the messages sent since the start.
+// - The bounce rate counts the bounces of addresses a list or group message went to since the start, Amazon's own
+//   suppressions left out and cleared ones kept, over those messages.
 // Every address and name here is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -70,14 +71,14 @@ async function complaint(addr: string, at: string) {
 }
 
 /** Sent messages since the start, each to a made-up member, in one campaign. */
-async function sent(count: number, at = '2026-12-01 15:00:00') {
+async function sent(count: number, at = '2026-12-01 15:00:00', to: string[] = []) {
   const by = await member()
   const campaign = `campaign-nd-${++seq}`
   await env.DB.prepare(`INSERT INTO email_campaigns (id, subject, body_html, filter_json, created_by) VALUES (?, 'Sample newsletter', '<p>Example</p>', '{}', ?)`)
     .bind(campaign, by).run()
   for (let i = 0; i < count; i++) {
     await env.DB.prepare(`INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email, status, sent_at) VALUES (?, ?, ?, ?, 'sent', ?)`)
-      .bind(`recipient-nd-${++seq}`, campaign, by, address('reader'), at).run()
+      .bind(`recipient-nd-${++seq}`, campaign, by, to[i] ?? address('reader'), at).run()
   }
 }
 
@@ -167,7 +168,7 @@ describe('with the mail tools on', () => {
     }
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM mail_do_not_send').first<{ n: number }>())!.n).toBe(0)
     const rows = await clearedRows()
-    expect(rows).toEqual(people.map((actor, i) => ({ actor_id: actor, target_label: `${addresses[i][0]}...@sample.test.lca`, detail: JSON.stringify({ reason: i === 1 ? 'admin' : 'bounce' }) })))
+    expect(rows).toEqual(people.map((actor, i) => ({ actor_id: actor, target_label: `${addresses[i][0]}...@sample.test.lca`, detail: JSON.stringify({ reason: i === 1 ? 'admin' : 'bounce', counted: false }) })))
   })
 
   it('refuses to clear a spam report, an address not listed, one from before the start, one cleared already, and a body with no address, writing nothing', async () => {
@@ -192,18 +193,23 @@ describe('with the mail tools on', () => {
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM mail_do_not_send').first<{ n: number }>())!.n).toBe(1)
   })
 
-  it('gives the bounce rate from the bounces since the start, cleared ones included, over the messages sent since then', async () => {
+  it('counts a bounce only for an address a message went to since the start, leaves out Amazon\'s own suppressions, and keeps a cleared one', async () => {
     const admin = await seedAdmin()
     expect((await list(admin)).body.bounceRate).toEqual({ bounces: 0, sent: 0, percent: null })
-    await sent(40)
-    await sent(5, BEFORE)
-    await stop(address('old'), 'bounce', BEFORE)
-    const one = address('one')
-    await stop(one, 'bounce', '2026-12-01 12:00:00')
-    await stop(address('two'), 'bounce', '2026-12-01 12:00:00')
+    const one = address('one'), two = address('two'), suppressed = address('suppressed'), elsewhere = address('elsewhere'), early = address('early')
+    await sent(40, '2026-12-01 15:00:00', [one, `  ${two.toUpperCase()} `, suppressed])
+    await sent(5, BEFORE, [early])
+    await stop(one, 'bounce', '2026-12-01 16:00:00')
+    await stop(two, 'bounce', '2026-12-01 16:00:00', 'NoEmail')
+    await stop(suppressed, 'bounce', '2026-12-01 16:00:00', 'OnAccountSuppressionList')
+    // A bounce of mail the lists did not send (a reply to a typed address), one whose only message came before the start, and a stop.
+    await stop(elsewhere, 'bounce', '2026-12-01 16:00:00')
+    await stop(early, 'bounce', '2026-12-01 16:00:00')
     await stop(address('three'), 'admin', '2026-12-01 12:00:00', null)
     expect((await list(admin)).body.bounceRate).toEqual({ bounces: 2, sent: 40, percent: 5 })
     await clear(admin, one)
+    await clear(admin, elsewhere)
     expect((await list(admin)).body.bounceRate).toEqual({ bounces: 2, sent: 40, percent: 5 })
+    expect((await clearedRows()).map((r) => JSON.parse(r.detail))).toEqual([{ reason: 'bounce', counted: true }, { reason: 'bounce', counted: false }])
   })
 })

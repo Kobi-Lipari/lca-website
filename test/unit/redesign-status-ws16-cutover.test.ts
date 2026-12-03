@@ -48,6 +48,7 @@ describe('REDESIGN_STATUS.md, the cutover to Amazon SES', () => {
     const text = block()
     expect(bullet(text, '- **The clean period.**')).toContain('about 30 days (D31), that is, until about Sunday, December 27, 2026')
     expect(new Date(Date.UTC(2026, 11, 27)).getUTCDay()).toBe(0)
+    expect(bullet(text, '- **The night of the cutover.**')).toContain('the services in use proved afterwards')
     expect(bullet(text, '- **The night of the cutover.**')).toContain('2:36 AM UTC on Saturday, November 28, 2026 (decision 84)')
   })
 
@@ -86,12 +87,18 @@ describe('REDESIGN_STATUS.md, WS16\'s status line as the cutover\'s record corre
     for (const piece of [
       'steps 1 to 8 are built and merged, switched on by the switch-on change.',
       'every email has gone through Amazon SES since the cutover on Friday, November 27, 2026 at 9:29 PM CST',
-      "part 3's changes A to F joined `main` by pull request 182 on Thursday, December 3, 2026",
+      "part 3's changes A to F joined `main` in pull requests 169, 171, 174, 177, 185 and 182, from Wednesday, December 2 to Thursday, December 3, 2026",
       'Checkpoint N is built again from its plan (decision 107)', '`mailTools` and `MAIL_TOOLS_ON`, shipped off', 'checkpoint O is not built.',
     ]) expect(line, piece).toContain(piece)
     // The stale words are gone: change A is no longer waiting, and N is no longer unbuilt.
     expect(line).not.toContain('waits in a draft pull request')
     expect(line).not.toContain('checkpoints N and O are not built')
     expect(line).not.toMatch(/[\u2013\u2014]/)
+  })
+
+  it('gives the PR line change A merged as 169, no longer waiting', () => {
+    const pr = status.split('\n').find((l) => l.startsWith('**PR:** checkpoint M (steps 1 to 8) was draft pull request 126')) ?? ''
+    expect(pr).toContain("Part 3's change A followed from `redesign/ws16-p3-a-kinds` as pull request 169, on Wednesday, December 2, 2026 at 1:33 AM CST, and changes B to F after it.")
+    expect(pr).not.toContain('waits in a draft pull request')
   })
 })

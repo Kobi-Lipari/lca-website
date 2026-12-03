@@ -202,7 +202,7 @@ describe('REDESIGN_STATUS.md, WS16: the lines change A mended', () => {
     const st = line('**Status:** in progress: part one, the mail engine')
     const pr = line('**PR:** checkpoint M (steps 1 to 8) was draft pull request 126')
     // Since the cutover's record (decision 107) the line names changes A to F as joined and checkpoint N as built again.
-    for (const piece of ['merged up to pull request 165, checkpoint Q, sending later, on Tuesday, December 1, 2026;', "part 3's changes A to F joined `main` by pull request 182", 'checkpoint O is not built']) expect(st, piece).toContain(piece)
+    for (const piece of ['merged up to pull request 165, checkpoint Q, sending later, on Tuesday, December 1, 2026;', "part 3's changes A to F joined `main` in pull requests 169, 171, 174, 177, 185 and 182", 'checkpoint O is not built']) expect(st, piece).toContain(piece)
     // One plain sentence: the merge named once.
     expect(st).not.toContain('has merged to pull request 165')
     expect(st.match(/\bmerged\b/g)).toHaveLength(2)

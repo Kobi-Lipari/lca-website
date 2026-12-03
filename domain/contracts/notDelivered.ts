@@ -22,7 +22,8 @@ export const notDeliveredAddressSchema = z.strictObject({
 /**
  * GET /api/admin/mail/not-delivered: the list since `since`, newest first, at most `limit` rows, with `more` true
  * when there were more; and the bounce rate Amazon watches, from what the site records since then: the permanent
- * bounces (those cleared since included) over the messages sent to lists and groups; percent null before any went.
+ * bounces of addresses a list or group message went to (Amazon's own suppressions left out, those cleared since kept)
+ * over those messages; percent null before any went.
  */
 export const notDeliveredResponseSchema = z.strictObject({
   since: storedTimestampSchema,

@@ -30,6 +30,9 @@ function bounceWords(detail: string | null): string {
 
 const TALL = 'min-h-11'
 
+/** Where the focus goes after a clear: the status line, not a row. */
+const STATUS = 'status-line'
+
 export function NotDeliveredPanel() {
   const headingId = useId()
   const [answer, setAnswer] = useState<NotDeliveredResponse | null>(null)
@@ -38,6 +41,10 @@ export function NotDeliveredPanel() {
   const [clearing, setClearing] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   const questionRef = useRef<HTMLParagraphElement>(null)
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  // Each row's Clear button, so the focus goes back to it when the question closes; and where the focus goes next.
+  const clearRefs = useRef(new Map<string, HTMLButtonElement>())
+  const focusNext = useRef<string | null>(null)
 
   async function load() {
     try {
@@ -58,16 +65,33 @@ export function NotDeliveredPanel() {
     if (asking) questionRef.current?.focus()
   }, [asking])
 
+  // After each drawing: move the focus where a closed question or a clear left it to go, once.
+  useEffect(() => {
+    const next = focusNext.current
+    if (next === null) return
+    focusNext.current = null
+    if (next === STATUS) statusRef.current?.focus()
+    else clearRefs.current.get(next)?.focus()
+  })
+
+  function keep(key: string) {
+    focusNext.current = key
+    setAsking(null)
+  }
+
   async function clear(address: string) {
     setClearing(true)
     setError(null)
     try {
       await adminClearNotDelivered(address)
       setDone(`${address} was cleared. Mail goes to it again.`)
+      focusNext.current = STATUS
       setAsking(null)
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The address could not be cleared. Try again in a moment.')
+      focusNext.current = asking
+      setAsking(null)
     } finally {
       setClearing(false)
     }
@@ -84,9 +108,10 @@ export function NotDeliveredPanel() {
         <h2 id={headingId} className="text-xl font-bold text-ink">Not delivered</h2>
       </div>
       <p className="max-w-3xl text-sm text-muted-foreground">
-        Addresses mail no longer goes to{since ? `, since ${since}` : ''}. A bounce means the mailbox does not exist or
-        will not take mail. A spam report means the person marked a message as spam; it stays, and the person can turn
-        their email back on from their email choices.
+        Addresses that bounced or that an LCA admin stopped{since ? `, since ${since}` : ''}: no mail goes to them. A
+        bounce means the mailbox does not exist or will not take mail. A spam report means the person marked a message as
+        spam: the list it came from stops, and so do lists other than the LCA newsletter and LCA tournament email. It
+        stays, and the person can turn those lists back on from their email choices.
       </p>
 
       {rate && (
@@ -104,7 +129,7 @@ export function NotDeliveredPanel() {
         </div>
       )}
 
-      {done && <p role="status" className="mt-4 text-sm text-ink">{done}</p>}
+      <p ref={statusRef} tabIndex={-1} role="status" className={cn('text-sm text-ink outline-none', done && 'mt-4')}>{done ?? ''}</p>
       {error && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
       {answer === null && !error ? (
@@ -134,20 +159,25 @@ export function NotDeliveredPanel() {
                     {row.reason === 'bounce' && <p className="mt-1 text-xs text-muted-foreground">{bounceWords(row.detail)}</p>}
                   </div>
                   {row.clearable && asking !== key && (
-                    <Button type="button" variant="outline" aria-label={`Clear ${row.address}`} className={cn(TALL, 'shrink-0')} onClick={() => { setDone(null); setAsking(key) }}>
+                    <Button
+                      type="button" variant="outline" aria-label={`Clear ${row.address}`} className={cn(TALL, 'shrink-0')}
+                      ref={(el) => { if (el) clearRefs.current.set(key, el); else clearRefs.current.delete(key) }}
+                      onClick={() => { setDone(null); setAsking(key) }}
+                    >
                       <RotateCcw className="mr-1.5 size-4" aria-hidden="true" /> Clear
                     </Button>
                   )}
                   {asking === key && (
                     <div className="rounded-lg border bg-muted/30 p-3 sm:max-w-sm">
                       <p ref={questionRef} tabIndex={-1} className="text-sm text-ink outline-none">
-                        Clear {row.address}? Mail will go to it again. If it is still dead, the next message bounces and the bounce rate rises.
+                        Clear {row.address}? Mail will go to it again. If it is still dead, the next message bounces and the bounce rate
+                        {rate?.percent != null ? `, ${rate.percent.toLocaleString('en-US')}% now,` : ''} rises.
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <Button type="button" className={TALL} disabled={clearing} onClick={() => clear(row.address)}>
+                        <Button type="button" className={TALL} aria-disabled={clearing} onClick={() => { if (!clearing) void clear(row.address) }}>
                           {clearing ? 'Clearing...' : 'Yes, clear it'}
                         </Button>
-                        <Button type="button" variant="outline" className={TALL} disabled={clearing} onClick={() => setAsking(null)}>
+                        <Button type="button" variant="outline" className={TALL} aria-disabled={clearing} onClick={() => { if (!clearing) keep(key) }}>
                           Keep it
                         </Button>
                       </div>

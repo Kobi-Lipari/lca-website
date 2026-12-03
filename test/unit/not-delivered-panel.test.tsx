@@ -77,6 +77,10 @@ describe('the panel', () => {
     // Clear for a bounce and a stop, none for a spam report.
     expect(within(panel).getAllByRole('button', { name: /^Clear / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Clear gone-one@example.org', 'Clear stopped-one@example.org'])
     expect(panel.textContent).not.toMatch(/[\u2013\u2014]/)
+    // A spam report is said to stop only what it stops.
+    expect(panel.textContent).toContain('the list it came from stops, and so do lists other than the LCA newsletter and LCA tournament email')
+    // The status region is there before anything is said in it, so a reader announces what comes.
+    expect(within(panel).getByRole('status').textContent).toBe('')
   })
 
   it('asks before clearing, keeps the address on "Keep it", and clears it on "Yes, clear it"', async () => {
@@ -85,13 +89,18 @@ describe('the panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear gone-one@example.org' }))
     expect(screen.getByText(/Clear gone-one@example.org\? Mail will go to it again\./)).toBeTruthy()
     expect(document.activeElement?.textContent).toContain('Clear gone-one@example.org?')
+    expect(screen.getByText(/the bounce rate, 0\.8% now, rises\./)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Keep it' }))
+    await settle()
     expect(calls.filter((c) => c.method === 'POST')).toEqual([])
+    // The focus goes back to the row's own Clear button, not to the top of the page.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Clear gone-one@example.org' }))
     fireEvent.click(screen.getByRole('button', { name: 'Clear gone-one@example.org' }))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yes, clear it' })) })
     await settle()
     expect(calls.filter((c) => c.method === 'POST')).toEqual([{ url: '/api/admin/mail/not-delivered/clear', method: 'POST', body: JSON.stringify({ address: 'gone-one@example.org' }) }])
     expect(screen.getByRole('status').textContent).toBe('gone-one@example.org was cleared. Mail goes to it again.')
+    expect(document.activeElement).toBe(screen.getByRole('status'))
     expect(screen.queryByText('gone-one@example.org')).toBeNull()
   })
 
