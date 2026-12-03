@@ -199,7 +199,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
       [153.56, 41.32],
     ])
     expect(size).toContain('Unchanged.')
-    expect(size).toContain('from 181.84 kB, gzip 50.84 kB to 193.46 kB, gzip 52.83 kB')
+    expect(size).toContain('from 181.84 kB, gzip 50.84 kB to 194.01 kB, gzip 52.94 kB')
   })
 
   it('says what it waits for, the open choices settled, the owed words, and how to undo it', () => {
