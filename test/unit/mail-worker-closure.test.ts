@@ -27,7 +27,9 @@
 // list's writes, the schedule's reads, the rule of who may send and the run
 // record, and only those: the audit log's helpers and the answers the
 // newsletter's endpoints share stay out, with the id of an activity row in
-// a file of its own (functions/utils/admin/auditId.ts).
+// a file of its own (functions/utils/admin/auditId.ts). Since WS09 steps 15
+// and 29 the worker runs the clubs' monthly check and the 14 days, and takes in the
+// eleven files CLUB_FILES names, and only those, still with no package.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import ts from 'typescript'
@@ -49,7 +51,7 @@ function resolveImport(from: string, specifier: string): string | null {
 }
 
 /** Every file an entry reaches through relative imports, the packages it names, and the specifiers none of them could find. */
-function closure(entry: string): { files: Set<string>; packages: string[]; missing: string[] } {
+function closure(entry: string, skip: (from: string, file: string) => boolean = () => false): { files: Set<string>; packages: string[]; missing: string[] } {
   const files = new Set<string>()
   const packages: string[] = []
   const missing: string[] = []
@@ -64,6 +66,7 @@ function closure(entry: string): { files: Set<string>; packages: string[]; missi
         continue
       }
       const found = resolveImport(file, specifier)
+      if (found && skip(file, found)) continue
       if (found) queue.push(found)
       else missing.push(`${file}: ${specifier}`)
     }
@@ -74,6 +77,13 @@ function closure(entry: string): { files: Set<string>; packages: string[]; missi
 /** The seam: deliver(), the two transports and Amazon SES's signer, the switches, the rules that read them and the answer's kinds. */
 const SEAM = ['send', 'resend', 'ses', 'sigv4', 'switches', 'rules', 'outcome'].map((name) => `functions/utils/mail/${name}.ts`)
 const ADDRESSES = 'domain/mail/addresses.ts'
+/** What the clubs' two jobs bring into the worker (WS09 steps 15 and 29): the monthly check and the 14 days, and what they reach. */
+const CLUB_FILES = [
+  'domain/clubs/contactMessage.ts', 'domain/clubs/monthlyCheck.ts', 'domain/clubs/regionCards.ts', 'domain/clubs/suggestion.ts',
+  'domain/format/clock.ts', 'functions/utils/clubs/emails.ts', 'functions/utils/clubs/migrationLag.ts',
+  'functions/utils/clubs/monthlyCheck.ts', 'functions/utils/clubs/reportClock.ts', 'functions/utils/clubs/routing.ts',
+  'functions/utils/tokens.ts',
+]
 /** The files the two earlier closure tests keep out of the worker: the sign-in client and what reaches it, the answer helpers, the audit log, the tickets and the creation rules. */
 const KEPT_OUT = [
   'functions/utils/admin/members.ts', 'functions/utils/supabase.ts', 'functions/utils/response.ts', 'functions/utils/admin/audit.ts',
@@ -121,6 +131,17 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
     for (const file of later) expect([...files], file).toContain(file)
     for (const file of ['functions/utils/mail/newsletterAnswers.ts', 'functions/utils/admin/audit.ts', 'functions/utils/response.ts']) expect([...files], file).not.toContain(file)
     expect(specifiersOf('functions/utils/admin/auditId.ts')).toEqual([])
+  })
+
+  it('reach the two club jobs\' eleven files, and through them no endpoint of the clubs', () => {
+    // The walk with the worker's own club imports left out, and only where the worker's entry names them: the two jobs,
+    // the due test it reads before the check and the switch it reads before the clock's share.
+    const imports = [
+      'functions/utils/clubs/monthlyCheck.ts', 'functions/utils/clubs/reportClock.ts', 'domain/clubs/monthlyCheck.ts', 'functions/utils/clubs/pages.ts',
+    ]
+    const before = closure(ENTRY, (from, file) => from === ENTRY && imports.includes(file)).files
+    expect([...files].filter((file) => !before.has(file)).sort()).toEqual(CLUB_FILES)
+    expect([...files].filter((file) => file.startsWith('functions/api/clubs/') || file === 'functions/utils/clubs/suggestions.ts')).toEqual([])
   })
 
   it('reach none of the receiver of Amazon\'s reports, which the worker never runs: its endpoint, the check of SNS\'s signature and the code that applies a report', () => {

@@ -12,8 +12,8 @@
 // - functions/utils/clubs/reportClock.ts kept to the rule
 //   test/unit/mail-worker-closure.test.ts holds for a file the daily-emails
 //   worker reaches: relative imports only, no package, nothing under
-//   functions/api or domain/contracts; and nothing under workers/ calls it
-//   yet, since its one line there waits for the mail work's word.
+//   functions/api or domain/contracts; and the daily run of the worker
+//   calls it, since the worker's lines of WS09 steps 15 and 29.
 // Every club and word is made up.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -167,12 +167,15 @@ describe('package-free, as the worker\'s closure walk reads it', () => {
     expect([...check.files].filter((f) => /^functions\/api\/|^domain\/contracts\/|^functions\/utils\/(?:auth|response|supabase)\.ts$/.test(f))).toEqual([])
   })
 
-  it('is outside the worker\'s bundle today, so the worker\'s dry run cannot move with it', () => {
-    expect(closure(WORKER).files.has(ENTRY)).toBe(false)
+  it('is in the worker\'s bundle, with everything it reaches', () => {
+    const worker = closure(WORKER).files
+    for (const file of check.files) expect(worker.has(file), file).toBe(true)
   })
 
-  it('is called by nothing under workers/ yet: its one line waits for the mail work\'s word', () => {
-    for (const file of codeFiles('workers')) expect(readFileSync(join(ROOT, file), 'utf8'), file).not.toMatch(/runReportClock|clubs\/reportClock/)
+  it('is called under workers/ by the worker\'s daily run alone', () => {
+    const callers = codeFiles('workers').filter((file) => /runReportClock/.test(readFileSync(join(ROOT, file), 'utf8')))
+    expect(callers).toEqual([WORKER])
+    expect(readFileSync(join(ROOT, WORKER), 'utf8').match(/runReportClock\(/g)).toHaveLength(1)
   })
 
   it('reads the switch inside the function, at each call, and the rule from the domain alone', () => {
