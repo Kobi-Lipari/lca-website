@@ -199,7 +199,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
       [153.56, 41.32],
     ])
     expect(size).toContain('Unchanged.')
-    expect(size).toContain('from 181.84 kB, gzip 50.84 kB to 195.60 kB, gzip 53.33 kB')
+    expect(size).toContain('from 181.84 kB, gzip 50.84 kB to 196.43 kB, gzip 53.52 kB')
   })
 
   it('says what it waits for, the open choices settled, the owed words, and how to undo it', () => {
@@ -225,6 +225,11 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
       expect(mends, piece).toContain(piece)
     }
     expect(bullet('The questions.')).toContain('a scheduled letter never reaches it')
+    expect(mends).toContain('A last read of `88bf375` found no fault')
+    expect(read('src/areas/admin/newsletter/SidePreview.tsx')).toContain("export const UNREAD_PREVIEW = 'The email is shown once the letter is read again.'")
+    expect(mends).toContain('"The email is shown once the letter is read again."')
+    expect(read('src/areas/admin/newsletter/useIssue.ts')).toContain(`export const TAKE_CLOSED_WORDS = "The event's details were not taken: the letter is closed for changes."`)
+    expect(mends).toContain(`"The event's details were not taken: the letter is closed for changes."`)
   })
 })
 
