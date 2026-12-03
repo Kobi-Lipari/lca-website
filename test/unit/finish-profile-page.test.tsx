@@ -102,14 +102,14 @@ afterEach(() => {
 /** Picks the made-up record through the real search box, by its ID, as a person would. */
 async function pickRecord() {
   fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'US Chess ID' }), { target: { value: '12345678' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'US Chess ID (optional)' }), { target: { value: '12345678' } })
   await screen.findByText('Rating 1500 will be saved to your profile.', undefined, { timeout: 3000 })
 }
 
 /** Types an ID too short to look up, so the box holds an ID and no record is chosen. */
 function typeAnId() {
   fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'US Chess ID' }), { target: { value: '12' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'US Chess ID (optional)' }), { target: { value: '12' } })
 }
 
 describe('arriving', () => {
@@ -137,8 +137,8 @@ describe('arriving', () => {
     expect(screen.getByRole('textbox', { name: 'Last name' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'First name (optional)' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
-    expect(screen.getByRole('textbox', { name: 'US Chess ID' })).toBeTruthy()
-    expect((screen.getByRole('textbox', { name: 'US Chess ID' }) as HTMLInputElement).placeholder).toBe('Enter your 8-digit US Chess ID…')
+    expect(screen.getByRole('textbox', { name: 'US Chess ID (optional)' })).toBeTruthy()
+    expect((screen.getByRole('textbox', { name: 'US Chess ID (optional)' }) as HTMLInputElement).placeholder).toBe('12345678')
   })
 
   it('says which search is chosen, By ID or By name, by aria-pressed and an underline, not by colour alone', () => {
