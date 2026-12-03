@@ -12,6 +12,7 @@
 import { CLOSE_MINUTES, GIVE_UP_HOURS, NOT_SENT_YET_MINUTES, centralDayTime, fromSendAt, sendAtWords, suggestNext, type SuggestedTime } from '@domain/mail/sendLater'
 import { zonedParts } from '@domain/format/date'
 import type { ApiNewsletterLater } from '@/lib/api'
+import { NEWSLETTER_KIND_WORDS, type KindWords } from './kindWords'
 
 const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
@@ -209,14 +210,14 @@ export function chooserScheduled(sendAt: string): string {
 }
 
 /** Who a letter goes to, in the question's one line, from what is stored or chosen: typed addresses named by count alone when they are not shown. */
-export function keptLine(listCount: number, alsoEnded: boolean, extras: number, shown: boolean): string {
+export function keptLine(listCount: number, alsoEnded: boolean, extras: number, shown: boolean, words: KindWords = NEWSLETTER_KIND_WORDS): string {
   const more: string[] = []
   if (alsoEnded) more.push('past members')
   if (extras > 0) {
     const kind = shown ? 'extra' : 'typed'
     more.push(extras === 1 ? `1 ${kind} address` : `${extras.toLocaleString('en-US')} ${kind} addresses`)
   }
-  const list = `${listCount.toLocaleString('en-US')} on the LCA newsletter list`
+  const list = `${listCount.toLocaleString('en-US')} on ${words.list}`
   return more.length === 0 ? list : `${listCount.toLocaleString('en-US')} on the list, plus ${more.join(' and ')}`
 }
 

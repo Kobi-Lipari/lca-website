@@ -69,6 +69,8 @@ test.describe('which build is served', () => {
     expect(switches!.newNav).toBe(testInfo.project.name === 'a11y-on')
     // Switches the site has not turned on stay off in both.
     expect(switches!.themeScholastic).toBe(false)
+    // Off until the change that turns it on, which adds it to SHIPPED_ON.
+    expect(switches!.boardPhotosSelf).toBe(false)
   })
 
   test('the two builds are different files, and the served page comes from this project\'s folder', async ({ request }, testInfo) => {

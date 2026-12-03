@@ -208,9 +208,9 @@ export const SEND_INTERVAL_MS = 400
 type SendOutcome =
   | { ok: true }
   /** Worth another go later: rate limits, upstream 5xx, network errors. */
-  | { ok: false; retryable: true; error: string }
+  | { ok: false; retryable: true; error: string; fromSes?: true }
   /** Will never succeed: malformed or rejected address, bad payload. */
-  | { ok: false; retryable: false; error: string }
+  | { ok: false; retryable: false; error: string; fromSes?: true }
 
 /**
  * Sends one campaign email through the mail seam, in the request shape Group
@@ -245,7 +245,7 @@ async function sendOne(
   if (result.gateUnread || result.limitRefused) return { ok: false, retryable: true, error: result.error }
   // Amazon SES's answers, and a message for it on a deployment without its keys, carry their own words, which name the
   // service; only Resend's answers take today's form, word for word.
-  if (result.fromSes || result.keyMissing) return { ok: false, retryable: classifyToday(result) === 'later', error: result.error }
+  if (result.fromSes || result.keyMissing) return { ok: false, retryable: classifyToday(result) === 'later', error: result.error, ...(result.fromSes ? { fromSes: true as const } : {}) }
   return {
     ok: false,
     retryable: classifyToday(result) === 'later',
@@ -262,10 +262,10 @@ export async function sendTestEmail(
   to: string,
   subject: string,
   bodyHtml: string,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true } | { ok: false; error: string; fromSes?: true }> {
   const html = wrapBrandedEmail(env, subject, bodyHtml)
   const result = await sendOne(env, to, subject, html)
-  return result.ok ? { ok: true } : { ok: false, error: result.error }
+  return result.ok ? { ok: true } : { ok: false, error: result.error, ...(result.fromSes ? { fromSes: true as const } : {}) }
 }
 
 export interface CampaignRunResult {

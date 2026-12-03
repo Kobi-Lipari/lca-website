@@ -267,8 +267,10 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     expect(inBatch.indexOf('...approvalsClear,')).toBeGreaterThan(inBatch.indexOf('DELETE FROM club_rep_requests WHERE member_id = ?'))
     expect(inBatch.indexOf('...approvalsClear,')).toBeLessThan(inBatch.indexOf('DELETE FROM members WHERE id = ?'))
     expect(code.match(/UPDATE tournaments SET approved_by = NULL WHERE approved_by = \?/g)).toHaveLength(1)
-    expect(code).not.toMatch(/created_by = NULL/)
-    expect(read('test/integration/member-delete-approver.test.ts')).toContain('await expect(remove(deleter, approver)).rejects.toThrow(/FOREIGN KEY constraint failed/)')
+    // Since the member delete was made safe (decision 95) the names on records that stay are emptied in the same batch,
+    // and a delete of an approver the activity log names goes through, keeping the line with their name.
+    expect(code).toContain("db.prepare('UPDATE email_campaigns SET created_by = NULL WHERE created_by = ?').bind(memberId)")
+    expect(read('test/integration/member-delete-approver.test.ts')).toContain('const res = await remove(deleter, approver)\n    expect(res.status).toBe(200)')
     expect(read('migrations/0029_admin_audit_log.sql')).toMatch(/actor_id\s+TEXT NOT NULL REFERENCES members\(id\)/)
     const b1 = bullet(review, '- **Findings and fixes.**').split('\n').find((l) => l.startsWith('  - B1. ')) ?? ''
     for (const piece of ['"FOREIGN KEY constraint failed", answered 500 by the runtime', 'with `approved_by` on the event still theirs', 'its first and third cases pass there', 'because `main` never clears `approved_by`']) {
@@ -421,10 +423,12 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     ]) expect(deleted, piece).toContain(piece)
     // Each claim against the code: the clears one at a time before the batch, and the case that holds main's behaviour.
     const del = codeOf(DELETE)
+    // Closed when the member delete was made safe (decision 95): no statement runs alone before the batch any more, and the
+    // approver test's last case holds the all or nothing delete instead of the fault.
     for (const table of ['registrations', 'payments', 'club_officers', 'tournament_directors', 'tournament_reminders', 'tournament_attendee_reminders', 'support_tickets', 'board_seat_assignments', 'email_campaign_recipients']) {
-      expect(del.indexOf(`await context.env.DB.prepare('DELETE FROM ${table} WHERE member_id = ?').bind(memberId).run()`), table).toBeLessThan(del.indexOf('await context.env.DB.batch(['))
+      expect(del, table).not.toContain(`await context.env.DB.prepare('DELETE FROM ${table} WHERE member_id = ?').bind(memberId).run()`)
     }
-    expect(read('test/integration/member-delete-approver.test.ts')).toContain('main\'s behaviour today and a known fault')
+    expect(read('test/integration/member-delete-approver.test.ts')).toContain('On main before this change, the rows the delete removed one statement at a time went before the batch that failed')
     expect(entry(followUps, `- **${FOLLOW_UPS[1]}**`)).toContain('The manage page lists no directors.')
     expect(read('src/pages/WorkspacePage.tsx')).toContain('canAssignDirectors={ownClub}')
     expect(entry(followUps, `- **${FOLLOW_UPS[2]}**`)).toContain('"Draft. Not sent for LCA review yet."')

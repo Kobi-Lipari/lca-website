@@ -139,8 +139,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change F: the claims, read from the c
     expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_ASK_ON = false$/m)
     expect(read('src/lib/features.ts')).toMatch(/^ {2}mailAsk: false,$/m)
     if (MAIL_ASK_ON) expect(MAIL_TOURNAMENTS_ON).toBe(true)
-    for (const piece of ['`MAIL_ASK_ON`', '`mailAsk`', 'on only while `MAIL_TOURNAMENTS_ON` is', 'The switch count moves to 52']) expect(bullet('The switches.'), piece).toContain(piece)
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('expect(Object.keys(FEATURES)).toHaveLength(52)')
+    for (const piece of ['`MAIL_ASK_ON`', '`mailAsk`', 'on only while `MAIL_TOURNAMENTS_ON` is', 'The switch count moves to 53']) expect(bullet('The switches.'), piece).toContain(piece)
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('expect(Object.keys(FEATURES)).toHaveLength(53)')
   })
 
   it('gives the handler count the tree holds, and the handler answers 404 first while switched off', { timeout: 30_000 }, () => {
@@ -192,8 +192,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change F: the claims, read from the c
     const size = bullet("The worker's size.")
     const sizes = [...size.matchAll(/(\d+\.\d\d) KiB, gzip (\d+\.\d\d) KiB/g)].map((m) => [Number(m[1]), Number(m[2])])
     expect(sizes).toHaveLength(2)
-    expect(sizes[0]).toEqual([153.56, 41.32])
-    expect(sizes[1]).toEqual([156.89, 42.07])
+    expect(sizes[0]).toEqual([153.95, 41.45])
+    expect(sizes[1]).toEqual([157.28, 42.20])
     // A little over the brief's 3 KiB after the first round of mends, which put the close in three batches.
     expect(sizes[1]![0]! - sizes[0]![0]!).toBeLessThan(3.5)
     expect(size).toContain('160 KiB, gzip 48 KiB (decision 94)')
