@@ -78,7 +78,7 @@ test('the member delete window at 390 by 844: nothing for axe, no sideways scrol
   await expect(row).toHaveCount(1, { timeout: 15_000 })
 
   await row.getByRole('button', { name: 'Delete member' }).click()
-  await expect(page.getByText("Delete Player One's account? If nothing needs a choice, it is deleted now. If something does, a list shows it first.")).toBeVisible()
+  await expect(page.getByText("Delete Player One's account? If nothing needs a choice, it is deleted now, and that can't be undone. If something does, a list shows it first.")).toBeVisible()
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(windowOf(page)).toBeVisible()
   await expect(windowOf(page).getByRole('alert')).toHaveText(NEEDS_CHOICE)

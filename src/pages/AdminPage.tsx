@@ -461,7 +461,7 @@ function MembersSection() {
     deleteFrom.current = from instanceof HTMLElement && from !== document.body ? from : null
     // A check before the first step: the account goes now only when nothing needs a choice; otherwise the window
     // shows what stands in the way and nothing is deleted until its own Delete member.
-    confirmDelete(`Delete ${m.full_name}'s account? If nothing needs a choice, it is deleted now. If something does, a list shows it first.`, async () => {
+    confirmDelete(`Delete ${m.full_name}'s account? If nothing needs a choice, it is deleted now, and that can't be undone. If something does, a list shows it first.`, async () => {
       setDeleteNote(null)
       setError(null)
       await deleteStep(m)

@@ -475,15 +475,14 @@ async function membersPage() {
 
 /**
  * Presses the row's Delete button, from the keyboard's focus, and Continue in the check that follows. The check says
- * the account goes now only when nothing needs a choice, and never that it can't be undone, since a list may come first.
+ * the account goes now, for good, when nothing needs a choice, and that a list comes first when something does.
  */
 async function deleteRow(name: string) {
   const row = screen.getByLabelText(`Name for ${name}`).closest('tr')!
   const button = within(row).getByRole('button', { name: 'Delete member' })
   button.focus()
   fireEvent.click(button)
-  expect(screen.getByText(`Delete ${name}'s account? If nothing needs a choice, it is deleted now. If something does, a list shows it first.`)).toBeTruthy()
-  expect(screen.queryByText(/can't be undone/)).toBeNull()
+  expect(screen.getByText(`Delete ${name}'s account? If nothing needs a choice, it is deleted now, and that can't be undone. If something does, a list shows it first.`)).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
