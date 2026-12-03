@@ -1176,7 +1176,7 @@ function ReplaceQuestion({ asking, onAnswer, returnTo, replacing }: { asking: Ch
             className="my-auto w-[min(28rem,100%)] rounded-xl border border-border bg-background p-5 text-ink shadow-xl outline-none"
           >
             <DialogPrimitive.Title className="text-lg font-bold">Replace this letter?</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="mt-2 text-[15px] text-ink [overflow-wrap:anywhere]">
+            <DialogPrimitive.Description className={cn('mt-2 text-[15px] text-ink', replacing && '[overflow-wrap:anywhere]')}>
               {replacing ? `The announcement of ${replacing} is replaced. ` : ''}
               {words.keptUnder}
             </DialogPrimitive.Description>
