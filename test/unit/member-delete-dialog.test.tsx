@@ -241,6 +241,15 @@ describe('the window, kind by kind', () => {
     expect(screen.queryByRole('button', { name: 'Turn off their account instead' })).toBeNull()
   })
 
+  it('says in Help that the same address can sign up again as a new account, and where a sign-in left is found', () => {
+    render(<Harness start={refused(blockers({ children: { count: 1, items: [CHILD] } }))} />)
+    const help = document.querySelector('[data-slot="member-delete-help"]') as HTMLDetailsElement
+    expect(help.tagName).toBe('DETAILS')
+    expect(within(help).getByText('Help').tagName).toBe('SUMMARY')
+    expect(help.textContent).toContain('The same email address can sign up again later, and that makes a new, empty account.')
+    expect(help.textContent).toContain('the activity log says so, with the account')
+  })
+
   it('with paid entries in events still to come, waits until the admin says a refund may be owed, and sends that', () => {
     const onSubmit = vi.fn()
     render(<Harness onSubmit={onSubmit} start={refused(blockers({

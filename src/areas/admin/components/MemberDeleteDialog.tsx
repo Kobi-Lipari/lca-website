@@ -478,6 +478,15 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
               </Kind>
             )}
 
+            <details className="mt-5 text-[15px] text-ink" data-slot="member-delete-help">
+              <summary className={`min-h-11 cursor-pointer py-2 font-semibold ${FOCUS}`}>Help</summary>
+              <div className="space-y-2 pb-1">
+                <p>Deleting removes the account and its sign-in. The same email address can sign up again later, and that makes a new, empty account.</p>
+                <p>Turning off an account removes its sign-in and its roles and keeps the name on results. The same email address can sign up again too, as a new account.</p>
+                <p>If a sign-in can&apos;t be removed, the activity log says so, with the account&apos;s id, so it can be removed by hand.</p>
+              </div>
+            </details>
+
             {waitsFor && <p id={waitsId} className="mt-5 text-[15px] text-ink">{waitsFor}</p>}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" className="min-h-11 px-4 text-[15px]" disabled={busy} onClick={onCancel}>Cancel</Button>

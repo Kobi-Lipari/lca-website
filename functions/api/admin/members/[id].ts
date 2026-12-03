@@ -2,6 +2,7 @@
 import type { Env, MemberRow } from '../../../types'
 import { isResponse, requireAdmin } from '../../../utils/auth'
 import { auditId } from '../../../utils/admin/auditId'
+import { recordAdminAction } from '../../../utils/admin/audit'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
 import { TOURNAMENTS_LIST_ID } from '../../../../domain/mail/lists'
 import { forgetEmptyContact, leaveSendingList, leaveSendingNewsletter } from '../../../utils/mail/lists'
@@ -432,6 +433,21 @@ async function noteRefunds(env: Env, fullName: string, entries: Array<{ name: st
   }
 }
 
+/**
+ * A second activity line when the sign-in could not be removed, so it can be found and removed by hand later: the
+ * member's name and id, which is the sign-in's own id, and the step it followed. A turned off member is still there and
+ * is named as the target; a deleted one only by name. Never an email address. Written by recordAdminAction, which
+ * never throws.
+ */
+async function signInLeft(db: D1Database, actor: MemberRow, member: MemberRow, after: 'delete' | 'turn_off'): Promise<void> {
+  await recordAdminAction(db, actor, {
+    action: 'member_signin_left',
+    targetMemberId: after === 'turn_off' ? member.id : null,
+    targetLabel: member.full_name,
+    detail: { member_id: member.id, after },
+  })
+}
+
 /** The sign-in account goes last. A child's profile and a guest have none, so there is nothing to remove. */
 async function removeSignIn(env: Env, member: MemberRow): Promise<boolean> {
   if (member.id.startsWith('child-') || member.role === 'guest') return true
@@ -579,6 +595,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
       return failedBatch(err, db, conds, memberId, '{}', fingerprint, parts, today)
     }
     const authDeleted = await removeSignIn(context.env, existing)
+    if (!authDeleted) await signInLeft(context.env.DB, authResult.member, existing, 'turn_off')
     return jsonResponse({ success: true, turnedOff: true, authDeleted })
   }
 
@@ -746,6 +763,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
   // account rather than an account pointing at nothing. The page says so in
   // words when it could not be removed.
   const authDeleted = await removeSignIn(context.env, existing)
+  if (!authDeleted) await signInLeft(context.env.DB, authResult.member, existing, 'delete')
 
   return jsonResponse({ success: true, authDeleted })
 }

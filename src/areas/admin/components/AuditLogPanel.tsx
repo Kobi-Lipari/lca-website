@@ -360,16 +360,21 @@ function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
 const MEMBER_ACTION_META: typeof ACTION_META = {
   member_delete: { label: 'Deleted member', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
   member_turn_off: { label: 'Turned off account', icon: UserMinus, className: 'bg-muted text-muted-foreground' },
+  member_signin_left: { label: 'Sign-in not removed', icon: ShieldAlert, className: 'bg-bad-100 text-bad-800' },
 }
 
-/** The detail of a member delete or turn off: the role they had. */
+/** The detail of a member delete or turn off: the role they had; of a sign-in left, the step and the sign-in's id. */
 function memberDetail(entry: ApiAuditEntry): string | null {
-  if (entry.action !== 'member_delete' && entry.action !== 'member_turn_off') return null
+  if (entry.action !== 'member_delete' && entry.action !== 'member_turn_off' && entry.action !== 'member_signin_left') return null
   let parsed: Record<string, unknown>
   try {
     parsed = JSON.parse(entry.detail ?? '{}') as Record<string, unknown>
   } catch {
     return null
+  }
+  if (entry.action === 'member_signin_left') {
+    const step = parsed.after === 'turn_off' ? 'After turning off the account' : 'After the delete'
+    return `${step}. Remove sign-in ${String(parsed.member_id ?? '')} by hand`
   }
   // A turn off leaves the role Member, so both read the role they had.
   return `Was ${roleLabel(parsed.role)}`

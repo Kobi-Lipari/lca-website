@@ -39,12 +39,15 @@ import { seedAdmin, seedMember, seedRegistration, seedSeat, seedTournament, seed
 import { emailOutbox, invoke, resetHarness } from './harness'
 
 let signIns: string[] = []
+/** The sign-in service refuses the account delete, as when it is down. */
+let signInFails = false
 let underneath: typeof fetch
 let seq = 0
 
 beforeEach(() => {
   resetHarness()
   signIns = []
+  signInFails = false
   underneath = globalThis.fetch
   // The sign-in service's account delete answers as it does for an account it holds, and each call is counted.
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -52,6 +55,7 @@ beforeEach(() => {
     const url = new URL(request.url)
     if (url.origin === 'https://test-supabase.local' && url.pathname.startsWith('/auth/v1/admin/users/') && request.method === 'DELETE') {
       signIns.push(decodeURIComponent(url.pathname.split('/').pop() ?? ''))
+      if (signInFails) return Response.json({ msg: 'example outage' }, { status: 500 })
       return Response.json({})
     }
     return underneath(input, init)
@@ -598,6 +602,51 @@ describe('who may delete, and the sign-in', () => {
     const plain = await person('Player Thirty Six')
     expect((await remove(admin, plain, undefined, laggingDb({ name: 'payer_name', kind: 'column' }))).status).toBe(200)
     expect(await exists(plain)).toBe(false)
+  })
+})
+
+describe('a sign-in that could not be removed', () => {
+  const leftLines = (label: string) =>
+    env.DB.prepare("SELECT actor_id, target_member_id, target_label, detail FROM admin_audit_log WHERE action = 'member_signin_left' AND target_label = ?").bind(label).all<Record<string, string | null>>()
+
+  it('after a delete, answers authDeleted false and writes a second line with the sign-in\'s id, naming no address', async () => {
+    const admin = await seedAdmin()
+    const leaving = await seedMember({ id: crypto.randomUUID(), fullName: 'Player Sixty Four', email: 'player.sixty.four@example.org' })
+    signInFails = true
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ success: true, authDeleted: false })
+    expect(signIns).toEqual([leaving])
+    expect(await exists(leaving)).toBe(false)
+    const lines = (await leftLines('Player Sixty Four')).results
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({ actor_id: admin, target_member_id: null, target_label: 'Player Sixty Four' })
+    expect(JSON.parse(lines[0].detail!)).toEqual({ member_id: leaving, after: 'delete' })
+    expect(lines[0].detail).not.toContain('@')
+  })
+
+  it('after a turn off, answers authDeleted false and writes the line naming the member, who stays', async () => {
+    const admin = await seedAdmin()
+    const leaving = await seedMember({ id: crypto.randomUUID(), fullName: 'Player Sixty Five', email: 'player.sixty.five@example.org', role: 'club_rep' })
+    const opponent = await person('Player Sixty Six')
+    await game(await seedTournament({ name: 'Sample Turn Off Open', date: '2026-03-14' }), leaving, opponent)
+    const { fingerprint } = await (await remove(admin, leaving)).json<Refusal>()
+    signInFails = true
+    const res = await remove(admin, leaving, { fingerprint, turnOff: true })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ success: true, turnedOff: true, authDeleted: false })
+    expect(await exists(leaving)).toBe(true)
+    const lines = (await leftLines('Player Sixty Five')).results
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toMatchObject({ actor_id: admin, target_member_id: leaving })
+    expect(JSON.parse(lines[0].detail!)).toEqual({ member_id: leaving, after: 'turn_off' })
+  })
+
+  it('writes no such line when the sign-in was removed', async () => {
+    const admin = await seedAdmin()
+    const leaving = await seedMember({ id: crypto.randomUUID(), fullName: 'Player Sixty Seven', email: 'player.sixty.seven@example.org' })
+    expect(await (await remove(admin, leaving)).json()).toEqual({ success: true, authDeleted: true })
+    expect((await leftLines('Player Sixty Seven')).results).toHaveLength(0)
   })
 })
 

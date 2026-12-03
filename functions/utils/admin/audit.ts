@@ -110,6 +110,10 @@ export type AdminAction =
   // gone; "Turn off their account instead" names the member, who stays.
   | 'member_delete'
   | 'member_turn_off'
+  // After either, when the sign-in account could not be removed: the member's
+  // name and id (the sign-in's own id), and which step it followed, so the
+  // sign-in can be found and removed by hand. Never an email address.
+  | 'member_signin_left'
 
 export interface AuditEntry {
   action: AdminAction
