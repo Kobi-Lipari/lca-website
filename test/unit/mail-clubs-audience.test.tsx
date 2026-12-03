@@ -6,9 +6,8 @@
 // are flipped inside this one file through getters on the mocked FEATURES,
 // so both sides are drawn from the same code, and the site's calls are
 // mocked through '@/lib/api'. Drawn here, each with the switch on and off:
-// Group email's subtitle, its "Leave ... at their defaults" line, the club
-// picker and "All clubs", whether the clubs are asked for, and the filter
-// the review sends; the members table's Club column and club select, for an
+// Group email, which since decision 107 offers no member groups and so no
+// club picker either way, and asks for no clubs; the members table's Club column and club select, for an
 // LCA admin who edits, an observer who reads, and the Workspace's Member
 // lookup, which draws no club either way; Admin's Members heading line; and
 // the new club form's sentence. Every name, club and address is made up.
@@ -66,6 +65,7 @@ const { MembersTable } = await import('@/areas/admin/components/MembersTable')
 const DASH = String.fromCharCode(0x2014)
 const TODAY_SUBTITLE = `Send an email to members ${DASH} everyone, or a targeted group by role, club, or membership status.`
 const ON_SUBTITLE = 'Send an email to members: everyone, or a targeted group by role or membership status.'
+const PEOPLE_SUBTITLE = 'Send an email to specific people: members by name, or any email address.'
 const TODAY_FORM_LINE = "You'll add the description, meeting details, logo and officers on the next screen."
 const ON_FORM_LINE = "You'll add the description, meeting details, logo and the people who run the club on the next screen."
 
@@ -123,40 +123,25 @@ afterEach(() => {
 })
 
 describe('Group email', () => {
-  it('with the club pages off, is today\'s: the club picker, "All clubs", the three-menu line, and the clubs sent', async () => {
-    draw(<AdminEmailPage embedded />)
-    await screen.findByText('All clubs')
-    expect(screen.getByText(TODAY_SUBTITLE)).toBeTruthy()
-    expect(screen.getByText('Leave all three at their defaults to reach everyone.')).toBeTruthy()
-    expect(api.getClubs).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Review recipients' }))
-    await screen.findByText(/This will email/)
-    expect(api.previewCampaignCount).toHaveBeenCalledWith({ roles: [], clubIds: [], membershipStatuses: [] })
-  })
+  // Since decision 107 Group email offers no member groups at all, so neither side draws a club picker: the club
+  // pages switch changes nothing on it, and the send names the people picked and no filter.
+  for (const on of [false, true]) {
+    it(`with the club pages ${on ? 'on' : 'off'}, has no club picker and no "All clubs", asks for no clubs, and sends no filter`, async () => {
+      flags.pagesOn = on
+      draw(<AdminEmailPage embedded />)
+      await screen.findByText('Specific people')
+      await act(async () => {})
+      for (const words of ['All clubs', 'All roles', 'Any status', 'Groups of members', TODAY_SUBTITLE, ON_SUBTITLE]) {
+        expect(document.body.textContent ?? '', words).not.toContain(words)
+      }
+      expect(screen.getByText(PEOPLE_SUBTITLE)).toBeTruthy()
+      expect(api.getClubs).not.toHaveBeenCalled()
+      expect(api.previewCampaignCount).not.toHaveBeenCalled()
+    })
+  }
 
-  it('with the club pages on, has no club picker and no "All clubs", asks for no clubs, and sends no club', async () => {
-    flags.pagesOn = true
-    draw(<AdminEmailPage embedded />)
-    await screen.findByText('All roles')
-    await act(async () => {})
-    expect(screen.queryByText('All clubs')).toBeNull()
-    expect(screen.getByText(ON_SUBTITLE)).toBeTruthy()
-    expect(screen.queryByText(TODAY_SUBTITLE)).toBeNull()
-    expect(screen.getByText('Leave both at their defaults to reach everyone.')).toBeTruthy()
-    expect(screen.getByText('Any status')).toBeTruthy()
-    expect(api.getClubs).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Review recipients' }))
-    await screen.findByText(/This will email/)
-    expect(api.previewCampaignCount).toHaveBeenCalledWith({ roles: [], membershipStatuses: [] })
-    for (const words of [ON_SUBTITLE, 'Leave both at their defaults to reach everyone.', ON_FORM_LINE]) expect(words).not.toMatch(/[\u2013\u2014]/)
-  })
-
-  it('with the club pages on, writes the page\'s own subtitle under its hero, not today\'s', async () => {
-    flags.pagesOn = true
-    draw(<AdminEmailPage />)
-    await screen.findByText('All roles')
-    expect(screen.getByText(ON_SUBTITLE)).toBeTruthy()
-    expect(screen.queryByText(TODAY_SUBTITLE)).toBeNull()
+  it('words the page without a dash of either kind', () => {
+    for (const words of [PEOPLE_SUBTITLE, ON_FORM_LINE]) expect(words).not.toMatch(/[\u2013\u2014]/)
   })
 })
 

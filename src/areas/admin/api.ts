@@ -201,11 +201,9 @@ export async function previewCampaignCount(
 export async function createCampaign(payload: {
   subject: string
   bodyHtml: string
-  filter: CampaignFilter
-  excludeMemberIds?: string[]
   includeMemberIds?: string[]
-  /** Only the hand-picked people and typed-in addresses; ignore the filter. */
-  onlySelected?: boolean
+  /** The hand-picked people and typed-in addresses alone: the server refuses any other send (decision 107). */
+  onlySelected: true
   /** Addresses that don't have an account. */
   extraEmails?: string[]
 }): Promise<{ campaignId: string; totalRecipients: number; status: string }> {

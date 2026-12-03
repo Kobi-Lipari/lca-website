@@ -7,7 +7,6 @@ import {
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import { RichTextEditor } from '@/areas/governance/components/RichTextEditor'
-import { MultiSelectDropdown } from '@/components/MultiSelectDropdown'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,65 +15,48 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { mediaManagerMayCall } from '@/areas/admin/roles'
-import { clubPagesOn } from '@/areas/clubs/switches'
 import { formatDate, formatTime } from '@/lib/format'
 import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
 import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { ALREADY_SENDING, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
 import {
-  getClubs,
   getCampaigns,
   createCampaign,
-  previewCampaignCount,
   sendTestCampaignEmail,
   adminGetMembers,
   getNewsletter,
   sendNewsletter,
   sendNewsletterTest,
   stopNewsletter,
-  type ApiClubListItem,
   type ApiCampaign,
   type ApiCampaignRecipient,
   type ApiAdminMember,
   type ApiNewsletter,
 } from '@/lib/api'
 
-const ROLE_OPTIONS = [
-  { value: 'member', label: 'Members' },
-  { value: 'club_rep', label: 'Club reps' },
-  { value: 'tournament_director', label: 'Tournament directors' },
-  { value: 'lca_admin', label: 'Admins' },
-]
-const STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'none', label: 'No membership' },
-  { value: 'expired', label: 'Expired' },
-]
-
 // ── The LCA newsletter list (WS16 step 5), drawn only with mailLists on ──
-// With the switch off this page is today's, element for element. With it on
-// the page opens on the newsletter tab, beside Specific people, and never
-// draws Groups of members, which waits for a list of its own (WS16 step 11).
+// With the switch off the page has Specific people alone. With it on the page
+// opens on the newsletter tab, beside Specific people. No member groups are
+// offered (decision 107): the server refuses a send that is not to people
+// picked by hand.
 // The words that only explain sit behind Help (decisions 40 and 43),
 // which opens by itself the first time a person opens the tab in a browser;
 // the words that say how things stand stay on the page. The newsletter's
 // count, its From line and its refusals are the server's, shown as given.
 
 /** Which recipients the page is writing to. */
-type Mode = 'groups' | 'people' | 'newsletter'
+type Mode = 'people' | 'newsletter'
 
-const TODAY_TABS: ReadonlyArray<readonly [Mode, string]> = [['groups', 'Groups of members'], ['people', 'Specific people']]
+const TODAY_TABS: ReadonlyArray<readonly [Mode, string]> = [['people', 'Specific people']]
 const NEWSLETTER_TABS: ReadonlyArray<readonly [Mode, string]> = [['newsletter', 'The LCA newsletter list'], ['people', 'Specific people']]
-/** The media manager's one tab (WS16 step 6): Specific people is not theirs, and Groups of members waits for WS16 step 11. */
+/** The media manager's one tab (WS16 step 6): Specific people is not theirs. */
 const MEDIA_MANAGER_TABS: ReadonlyArray<readonly [Mode, string]> = [['newsletter', 'The LCA newsletter list']]
 
 const NEWSLETTER_SUBTITLE = 'Send the LCA newsletter, or a note to specific people.'
 const MEDIA_MANAGER_SUBTITLE = 'Send the LCA newsletter.'
-/** Today's subtitle with the club pages off, its dash written as an escape. */
-const TODAY_SUBTITLE = 'Send an email to members \u2014 everyone, or a targeted group by role, club, or membership status.'
-/** Today's subtitle with the club pages on, when players are not tied to clubs (decision 19). */
-const BY_ROLE_OR_STATUS = 'Send an email to members: everyone, or a targeted group by role or membership status.'
+/** The subtitle with mailLists off: Specific people alone (decision 107). */
+const PEOPLE_SUBTITLE = 'Send an email to specific people: members by name, or any email address.'
 /** The heading over the newsletter's recent sends under the media manager's form, and the words while there are none. */
 const RECENT_NEWSLETTERS = 'Recent newsletters'
 const NO_NEWSLETTER_YET = 'No newsletter sent yet.'
@@ -336,7 +318,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const { member, user } = useAuth()
   const ownEmail = member?.email || user?.email || ''
 
-  const [clubs, setClubs] = useState<ApiClubListItem[]>([])
   const [campaigns, setCampaigns] = useState<ApiCampaign[]>([])
   const [loadingHistory, setLoadingHistory] = useState(!noSecondFactor)
   const [memberPool, setMemberPool] = useState<ApiAdminMember[]>([])
@@ -344,19 +325,12 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
 
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
-  const [roles, setRoles] = useState<string[]>([])
-  const [clubIds, setClubIds] = useState<string[]>([])
-  const [statuses, setStatuses] = useState<string[]>([])
 
   const [confirming, setConfirming] = useState(false)
-  const [previewing, setPreviewing] = useState(false)
-  const [resolvedRecipients, setResolvedRecipients] = useState<ApiCampaignRecipient[]>([])
-  const [excludedIds, setExcludedIds] = useState<Set<string>>(new Set())
   const [manuallyAdded, setManuallyAdded] = useState<ApiCampaignRecipient[]>([])
-  // 'groups' = pick by role/club/status (empty = everyone), then trim.
   // 'people' = start from nobody and add names or typed-in addresses.
-  // 'newsletter' = the LCA newsletter list, with mailLists on, where the page opens; 'groups' is never set then.
-  const [mode, setMode] = useState<Mode>(FEATURES.mailLists ? 'newsletter' : 'groups')
+  // 'newsletter' = the LCA newsletter list, with mailLists on, where the page opens.
+  const [mode, setMode] = useState<Mode>(FEATURES.mailLists ? 'newsletter' : 'people')
   // Addresses with no account behind them.
   const [extraEmails, setExtraEmails] = useState<string[]>([])
   const [addSearch, setAddSearch] = useState('')
@@ -381,11 +355,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const helpId = useId()
   const whoId = useId()
 
-  // With the club pages on, players are not tied to clubs (decision 19): no club is chosen or sent.
-  function currentFilter() {
-    return clubPagesOn() ? { roles, membershipStatuses: statuses } : { roles, clubIds, membershipStatuses: statuses }
-  }
-
   async function loadHistory() {
     try {
       setCampaigns(await getCampaigns())
@@ -400,10 +369,9 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   }
 
   useEffect(() => {
-    // The media manager's page asks for none of Group email's own lists: no clubs, no members and no history.
+    // The media manager's page asks for none of Group email's own lists: no members and no history.
     if (forMediaManager) return
     let cancelled = false
-    if (!clubPagesOn()) getClubs().then((c) => { if (!cancelled) setClubs(c) }).catch(() => {})
     // A refusal (the President seat's holder whose role may not read the member list) is said where the search answers.
     adminGetMembers().then((m) => { if (!cancelled) setMemberPool(m) }).catch(() => { if (!cancelled) setMemberPoolFailed(true) })
     // The president marked noSecondFactor is refused the history, so it is not asked for (and never shown loading).
@@ -448,43 +416,20 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     return () => clearInterval(timer)
   }, [campaigns, newsletterSending, forMediaManager, noSecondFactor])
 
-  // Final send list = whatever the filter resolved to, minus anyone X'd
-  // off, plus anyone hand-picked from the individual-member search.
+  // The send list: the members picked by name, then the typed addresses that are not theirs.
   const finalList = useMemo(() => {
-    const kept = mode === 'people' ? [] : resolvedRecipients.filter((r) => !excludedIds.has(r.id))
-    const members = [...kept, ...manuallyAdded]
+    const members = [...manuallyAdded]
     const onList = new Set(members.map((r) => r.email.toLowerCase()))
     const typed = extraEmails
       .filter((e) => !onList.has(e))
       .map((e) => ({ id: `ext:${e}`, email: e, full_name: e }))
     return [...members, ...typed]
-  }, [mode, resolvedRecipients, excludedIds, manuallyAdded, extraEmails])
+  }, [manuallyAdded, extraEmails])
 
-  async function handlePreview() {
-    if (mode === 'people') {
-      setResolvedRecipients([])
-      setExcludedIds(new Set())
-      setConfirming(true)
-      return
-    }
-    setPreviewing(true)
-    setError(null)
-    try {
-      const { recipients } = await previewCampaignCount(currentFilter())
-      setResolvedRecipients(recipients)
-      setExcludedIds(new Set())
-      setAddSearch('')
-      setConfirming(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not resolve recipients')
-    } finally {
-      setPreviewing(false)
-    }
+  function handlePreview() {
+    setConfirming(true)
   }
 
-  function excludeFromResolved(id: string) {
-    setExcludedIds((prev) => new Set(prev).add(id))
-  }
   function removeManual(id: string) {
     setManuallyAdded((prev) => prev.filter((p) => p.id !== id))
   }
@@ -508,16 +453,9 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     setExtraEmails((prev) => [...new Set([...prev, ...outsiders])])
     setAddSearch('')
   }
-  /** Empties the list in one click, so a few people can be added back. */
-  function removeAll() {
-    setExcludedIds(new Set(resolvedRecipients.map((r) => r.id)))
-    setManuallyAdded([])
-    setExtraEmails([])
-  }
   function removeFromList(r: ApiCampaignRecipient) {
     if (r.id.startsWith('ext:')) removeExtra(r.email)
-    else if (manuallyAdded.some((m) => m.id === r.id)) removeManual(r.id)
-    else excludeFromResolved(r.id)
+    else removeManual(r.id)
   }
   function addManual(m: ApiAdminMember) {
     setManuallyAdded((prev) => [...prev, { id: m.id, email: m.email, full_name: m.full_name }])
@@ -531,17 +469,13 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
       await createCampaign({
         subject: subject.trim(),
         bodyHtml: body,
-        filter: currentFilter(),
-        excludeMemberIds: mode === 'people' ? [] : [...excludedIds],
         includeMemberIds: manuallyAdded.map((m) => m.id),
-        onlySelected: mode === 'people',
+        onlySelected: true,
         extraEmails,
       })
       setSubject('')
       setBody('')
       setConfirming(false)
-      setResolvedRecipients([])
-      setExcludedIds(new Set())
       setManuallyAdded([])
       setExtraEmails([])
       await loadHistory()
@@ -674,13 +608,13 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
         <div className="mb-5">
           <h2 className="text-xl font-bold text-ink">Group email</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {clubPagesOn() ? BY_ROLE_OR_STATUS : TODAY_SUBTITLE}
+            {PEOPLE_SUBTITLE}
           </p>
         </div>
       ) : (
         <PageHero
           title="Group email"
-          subtitle={clubPagesOn() ? BY_ROLE_OR_STATUS : TODAY_SUBTITLE}
+          subtitle={PEOPLE_SUBTITLE}
         />
       )}
 
@@ -757,25 +691,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                       </>
                     )}
                   </div>
-                ) : (
-                <>
-                <p className="mb-2 mt-0.5 text-[11px] text-muted-foreground">
-                  {clubPagesOn() ? 'Leave both at their defaults to reach everyone.' : 'Leave all three at their defaults to reach everyone.'}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <MultiSelectDropdown defaultLabel="All roles" options={ROLE_OPTIONS} selected={roles} onChange={setRoles} />
-                  {!clubPagesOn() && (
-                    <MultiSelectDropdown
-                      defaultLabel="All clubs"
-                      options={clubs.map((c) => ({ value: c.id, label: c.name }))}
-                      selected={clubIds}
-                      onChange={setClubIds}
-                    />
-                  )}
-                  <MultiSelectDropdown defaultLabel="Any status" options={STATUS_OPTIONS} selected={statuses} onChange={setStatuses} />
-                </div>
-                </>
-                )}
+                ) : null}
               </div>
 
               <div>
@@ -878,15 +794,12 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                   <Button
                     type="button"
                     className={cn('w-full', GOLD)}
-                    disabled={previewing}
                     onClick={handlePreview}
                   >
-                    {previewing ? 'Resolving recipients…' : mode === 'people' ? 'Choose people' : 'Review recipients'}
+                    Choose people
                   </Button>
                   <p className="text-[10px] text-muted-foreground">
-                    {mode === 'people'
-                      ? 'Pick who gets it on the next step. Nothing is sent until you confirm.'
-                      : 'Shows exactly who the filters match, so you can remove anyone before sending. Nothing is sent from this step.'}
+                    Pick who gets it on the next step. Nothing is sent until you confirm.
                   </p>
                 </div>
               ) : (
@@ -895,33 +808,17 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                     <Users className="size-4 text-gold-ink" />
                     This will email <span className="font-bold">{finalList.length}</span> {finalList.length === 1 ? 'person' : 'people'}.
                   </p>
-                  {mode === 'groups' && (
-                    <div className="mt-1.5 flex flex-wrap gap-3 text-[11px]">
-                      {finalList.length > 0 && (
-                        <button type="button" onClick={removeAll} className="font-medium text-ink hover:underline">
-                          Remove all
-                        </button>
-                      )}
-                      {excludedIds.size > 0 && (
-                        <button type="button" onClick={() => setExcludedIds(new Set())} className="font-medium text-ink hover:underline">
-                          Restore {excludedIds.size} removed
-                        </button>
-                      )}
-                    </div>
-                  )}
 
                   {/* ── Reviewable list ── */}
                   <div className="mt-3 max-h-64 overflow-y-auto rounded-lg border bg-card">
                     {finalList.length === 0 ? (
                       <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                        {mode === 'people'
-                          ? 'Nobody yet — search for a member or type an email address below.'
-                          : 'Nobody left to send to — add someone below or adjust the filters.'}
+                        Nobody yet. Search for a member or type an email address below.
                       </p>
                     ) : (
                       finalList.map((r) => {
                         const isTyped = r.id.startsWith('ext:')
-                        const isManual = isTyped || (mode === 'groups' && manuallyAdded.some((m) => m.id === r.id))
+                        const isManual = isTyped
                         return (
                           <div key={r.id} className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 last:border-0">
                             <div className="min-w-0">

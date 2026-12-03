@@ -269,6 +269,16 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the map', () => {
     expect(mapItems.filter((l) => l.includes('Proved in WS16 step 1 by')).map((l) => l.slice(4, l.indexOf('.**')))).toEqual(PROVED.map(([id]) => id))
   })
 
+  it('words AC17 as decision 107 left it: no member groups, the filter send refused, a hand-picked send past 100', () => {
+    for (const piece of [
+      'Group email offers no member groups (decision 107',
+      'a send that is not to people picked by hand is refused in plain words, whatever its filter',
+      'reaches each of them, past 100',
+      '`test/integration/campaigns-groups-closed.test.ts`',
+    ]) expect(mapItem('AC17'), piece).toContain(piece)
+    expect(mapItem('AC17')).not.toContain('go out on the LCA tournament email list')
+  })
+
   it('names the half of AC1 the one-seam test allows, the two launch scripts, and the halves of D31 that come later', () => {
     for (const piece of ['`scripts/provision-users.mjs`', '`scripts/send-launch-emails.mjs`', 'run by hand from a terminal', 'until WS16 step 12 takes their send halves out']) {
       expect(mapItem('AC1'), piece).toContain(piece)
