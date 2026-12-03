@@ -35,7 +35,7 @@ const BANNED = new RegExp(
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** The two letters on their own. */
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
-/** A session's link or its id. */
+/** A link to how the text was made, or its id. */
 const SESSION = new RegExp(`${'sess' + 'ion_'}[0-9A-Za-z]{6,}|${'/co' + 'de/'}`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
@@ -269,7 +269,7 @@ describe('REDESIGN_STATUS.md, the club email switch-on: files, pins and checks',
 })
 
 describe('REDESIGN_STATUS.md, the club email switch-on: plain language', () => {
-  it('keeps the dashes, the working words, any tool\'s name, a session\'s link, the old initials, unfilled marks, the merge-pending phrase and a he out of the block', () => {
+  it('keeps the dashes, the working words, any name of what helped, any link to how it was made, the old initials, unfilled marks, the merge-pending phrase and a he out of the block', () => {
     expect(block.length).toBeGreaterThan(20)
     for (const rule of [DASHES, BANNED, TOOLS, BARE, SESSION, OLD_INITIALS, UNFILLED, PENDING]) expect(block).not.toMatch(rule)
     expect(proseOf(block)).not.toMatch(HE)

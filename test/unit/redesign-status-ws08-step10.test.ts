@@ -909,7 +909,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the four lists', () => {
       'The brief\'s button keeps the event at $0', 'the loaded price is one the director may keep',
       'each section\'s entry fee and the whole of the Registration tab\'s prices, both dates included',
       'an event the president priced at $25 goes back to $25, and a free one to $0, the brief\'s own case',
-      'The button keeps the words; whether it should read otherwise on an event already priced is to say.',
+      'The button keeps the words; whether it should read otherwise on an event already priced is still to be said.',
     ]) expect(keep, piece).toContain(piece)
     const [anchors, loaded, strip, tint, who, gold, wizard, lists] = tagged(verify)
     for (const piece of [

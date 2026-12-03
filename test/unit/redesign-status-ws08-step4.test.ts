@@ -375,11 +375,11 @@ describe('REDESIGN_STATUS.md, WS08 step 4: the lines outside the block', () => {
     }
   })
 
-  it('rewords ordering rule 2: from the branch, before anyone reviews a preview, by the cloud session through the guard, never after the merge', () => {
+  it('rewords ordering rule 2: from the branch, before anyone reviews a preview, by the preparing environment through the guard, never after the merge', () => {
     expect(rules).toHaveLength(1)
     expect(rule).not.toBe('')
     for (const piece of [
-      '`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint',
+      '`npm run db:migrate:preview` is run from the branch, from the environment that prepares the checkpoint',
       'runs `scripts/db/preview-guard.ts` first, which stops it unless its target is the preview\'s own database, `lca-db-preview`',
       'Merging to `main` migrates production only', 'nothing migrates `lca-db-preview` automatically',
     ]) expect(rule, piece).toContain(piece)

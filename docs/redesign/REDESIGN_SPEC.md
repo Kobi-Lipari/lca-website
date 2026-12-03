@@ -156,9 +156,9 @@ It is deliberately ambitious. Every workstream is meant to be built, phase by ph
 ## 0. Read this first (working rules for whoever builds it)
 
 ### 0.1 the standing rules (non-negotiable)
-1. **No AI references anywhere.** That covers commits, PR titles and descriptions, code comments, docs and changelogs:
-   - no `Co-Authored-By` lines naming an AI
-   - no session links
+1. **No references to how the work was made, anywhere.** That covers commits, PR titles and descriptions, code comments, docs and changelogs:
+   - no `Co-Authored-By` lines
+   - no links to how it was made
    - no "Generated with" lines
 
    Write commits and PRs as plain human-authored text.
@@ -2203,7 +2203,7 @@ CREATE TABLE club_distances (                                    -- assumed, P2.
 - The migration fills each club's slug from its name and writes today's id into `club_slug_history`. It fills `how_we_meet_text` with the meeting line `Clubs-H` shows for that club (`src/areas/clubs/clubMapData.ts`, migration 0013), and `about_text` from today's `description` for the clubs with no meeting line. It fills place 1 from `clubs.location`, `latitude` and `longitude` (0051), and leaves `told_by` empty, so every club reads "As told to LCA, {month}" until the club's rep saves it. verify: the meeting lines in `clubMapData.ts` against the `clubs` rows, and Heart of Worship's point, which the data puts near Bunkie rather than Opelousas.
 - `clubs.region` exists (0012). Production gets Appendix C's assignments from `00xx_club_regions.sql`, a numbered migration WS09 ships ahead of `00xx_club_pages.sql`, which sets a club's region only where it is blank, so a correction made on the admin club page stands; a builder runs `club_regions.sql` against the local database only (`--local`).
 - `zip_regions` holds the centres of Louisiana's ZIP codes (and Picayune's) from the Census ZIP code tabulation areas, which are public data, each with its region from Appendix C's map. The points also go to the browser, so Near me can find the nearest ZIP without sending the device's position.
-- Road miles are worked out once for each club and ZIP and cached in `club_distances`; a club's column is redone when its place 1 moves. verify: the map provider's price for about 12,500 pairs before the first run; if it is not small, P2.12's other answer (straight-line miles, with no provider call) is to choose.
+- Road miles are worked out once for each club and ZIP and cached in `club_distances`; a club's column is redone when its place 1 moves. verify: the map provider's price for about 12,500 pairs before the first run; if it is not small, P2.12's other answer (straight-line miles, with no provider call) is still to be chosen.
 - Not added: `clubs.schedule_status` (an empty statement says it), `club_schedules`, `club_schedule_exceptions`, a Tonight column, `clubs.kind`, `clubs.rep_member_id` (the club's rep is today's `club_rep` designation) and a club follows table (Follow uses WS07's `follows`, with `target_kind = 'club'`).
 - `club_news` gains its posting columns in WS10's migration; WS09 adds none.
 - Write the schema in `functions/db/schema.ts` and generate the migration (0.2); add a column that references another table with `npm run db:generate -- <name> --custom` and write the clause by hand (a WS01 follow-up on drizzle-kit).
@@ -2724,7 +2724,7 @@ CREATE TABLE membership_gifts (
 **Risks & open decisions:**
 - D4 (wallet passes).
 - Q6: Give-A as drawn, with no goals or bars. If it is answered the other way, the funds come back, and with them the treasurer's upkeep of each fund's progress.
-- The refund rule and the mailing address for checks are the board's to write, and the card's look is to confirm (Q17 and Q16).
+- The refund rule and the mailing address for checks are the board's to write, and the card's look is still to be confirmed (Q17 and Q16).
 - Tax-status wording.
 - The What your dues do tiles need photos from LCA; the icon panels stand in until then.
 - Gift memberships are new in 1.4: `Member-E`, which was picked (with Member-F's dues section), draws them in its fourth panel.

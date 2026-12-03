@@ -146,7 +146,7 @@ describe('REDESIGN_STATUS.md, before the switch-on: the block', () => {
       ['F3.', [
         'Not built:', 'stays `focus:ring-ring`, with `mailLists` on and off, the class string as on `d2c5ec0`', '`src/pages/EmailPreferencesPage.tsx` unchanged', "decision 52 asked for in B1", '`focus:ring-focus`',
         'about 2.6 to 1 on white', 'about 1.5 to 1', 'turns on `mailLists` alone and `newLook` stays off', 'undone B1', 'Under the new look `--ring` is `--focus`', "in the new look's dark themes the same gold", '`ring-ink` would be right in today\'s look and wrong',
-        "A darker ring in today's look is to ask for.",
+        "A darker ring in today's look is still to be asked for.",
         '`src/areas/membership/components/EmailChoiceParts.tsx`', 'nothing else wears `focus:ring-ring`', '"Done." box', 'the heading of a link that does not work takes none',
       ]],
       ['F4.', ['no longer look like an empty text box', '`mt-0.5 text-sm text-ink`', 'no border and no fill', '14px', 'the 6px above them that the test note under the test box has', 'carries 4px under it', 'adds 2px', 'The words are unchanged.']],
@@ -217,7 +217,7 @@ describe('REDESIGN_STATUS.md, before the switch-on: files, pins, build, worker a
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     const text = PULL_REQUEST.join('\n')
     expect(text).not.toMatch(/^#/m)
-    for (const piece of ['There is no migration', 'no file under `functions/`, `domain/` or `workers/` changes', "on the day", 'in a local production build the main script', 'It puts right four', 'stays as it is', "A darker ring in today's look is to ask for."]) {
+    for (const piece of ['There is no migration', 'no file under `functions/`, `domain/` or `workers/` changes', "on the day", 'in a local production build the main script', 'It puts right four', 'stays as it is', "A darker ring in today's look is still to be asked for."]) {
       expect(text, piece).toContain(piece)
     }
     // A size is a local build's, since Pages' own build of the same tree differs by some bytes.

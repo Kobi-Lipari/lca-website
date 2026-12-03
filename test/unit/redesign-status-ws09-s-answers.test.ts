@@ -378,7 +378,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after the answers: the Checks li
     }
   })
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials and unfilled marks out of what it wrote and the files it adds or changes', () => {
+  it('keeps the dashes, the working words, any name of what helped, the old initials and unfilled marks out of what it wrote and the files it adds or changes', () => {
     const written = [block, ...marked, statusLine].join('\n')
     for (const rule of [DASHES, BANNED, TOOLS, BARE, OLD_INITIALS, UNFILLED]) expect(written).not.toMatch(rule)
     expect(written).not.toMatch(/\.github\//)

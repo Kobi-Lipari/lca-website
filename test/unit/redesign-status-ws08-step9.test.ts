@@ -316,7 +316,7 @@ describe('REDESIGN_STATUS.md, WS08 step 9: the step block', () => {
       'the Workspace page its list and the creation answer, Admin › Tournaments the creation answer, the list and the clubs',
       'in a tab that has not loaded it yet the router keeps the page drawn again on screen, its list with it, until the code has loaded',
       '`test/unit/wizard-refresh.test.tsx` holds the second draw and the second reads on both pages, and the wait on the Workspace page',
-      'Navigating first and awaiting the refresh after would leave the guard\'s "Loading..."', 'so that order is to choose',
+      'Navigating first and awaiting the refresh after would leave the guard\'s "Loading..."', 'so that order is still to be chosen',
       'react-router 7.18.1 marks a navigate ready once its component has drawn and never unmarks it', 'a real browser on a preview with the switch on is to check',
       'with the router\'s `useNavigate` wrapped so that each navigate is noted when it is called',
       'the president after an LCA admin has removed their director row', 'The page reads no grant',

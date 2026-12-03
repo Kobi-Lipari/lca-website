@@ -255,7 +255,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after the second answer: the Che
     ]) expect(bullet(block, '- **Build.**'), piece).toContain(piece)
   })
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials and unfilled marks out of what it wrote and the files it adds or changes', () => {
+  it('keeps the dashes, the working words, any name of what helped, the old initials and unfilled marks out of what it wrote and the files it adds or changes', () => {
     const decision = bullet(decisions, '- **The Clubs page on a narrow phone (WS09 checkpoint S).**')
     const written = [block, ...marked, decision, statusLine].join('\n')
     for (const rule of [DASHES, BANNED, TOOLS, BARE, OLD_INITIALS, UNFILLED]) expect(written).not.toMatch(rule)

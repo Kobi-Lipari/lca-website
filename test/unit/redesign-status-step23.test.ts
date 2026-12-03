@@ -8,7 +8,7 @@
 // verify item is resolved, the decisions, deviations and follow-ups are
 // there, the WS01 header names the open pull request, and the plain-language
 // rules hold for the parts written for readers (no em dash, none of the
-// working words, no mention of an assistant).
+// working words, no mention of how it was written).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -218,7 +218,7 @@ describe('REDESIGN_STATUS.md, step 23: plain language', () => {
     for (const text of [block, row, ...decisions, ...tagged, deviation]) expect(text).not.toMatch(BANNED)
   })
 
-  it('uses no em dash and does not mention an assistant', () => {
+  it('uses no em dash and does not mention how it was written', () => {
     for (const text of [block, row, ...decisions, ...tagged, deviation]) {
       expect(text).not.toContain('\u2014')
       expect(text).not.toMatch(ASSISTANT)

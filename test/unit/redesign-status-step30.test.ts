@@ -15,7 +15,7 @@
 // follow-up closed and the AC11 and AC12 one given its sentence without
 // being closed; the files of the step hold no dash and name no tool; and
 // the plain-language rules hold (no em dash, none of the working words, no
-// mention of an assistant, US Chess rather than its old initials). The
+// mention of how it was written, US Chess rather than its old initials). The
 // registration of the display size is recorded with the case it costs, and
 // the devices with no Georgia (Android phones among them) with the second
 // measurement step 31 makes for them.
@@ -354,7 +354,7 @@ describe('REDESIGN_STATUS.md, step 30: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 30: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     expect(tagged.length).toBeGreaterThanOrEqual(30)
     for (const text of [block, ac11, ac12, ...decisions, ...tagged, deviation]) {

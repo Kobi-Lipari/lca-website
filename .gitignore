@@ -36,7 +36,7 @@ dist-a11y-clubs/
 test-results/
 playwright-report/
 
-# Claude Code keeps per-machine state here (settings.local.json, session
+# Per-machine state is kept here (settings.local.json, session
 # scratch). launch.json is the shared dev-server config and is meant to be
 # committed, so it is excepted rather than the whole directory ignored.
 .claude/*

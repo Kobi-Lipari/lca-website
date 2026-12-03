@@ -16,7 +16,7 @@
 // there, none renamed or removed, the dark ground follow-up closed for the
 // still hero and the carousel one given its sentence without being closed;
 // and the plain-language rules hold (no em dash, none of the working words,
-// no mention of an assistant, US Chess rather than its old initials).
+// no mention of how it was written, US Chess rather than its old initials).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -422,7 +422,7 @@ describe('REDESIGN_STATUS.md, step 29: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 29: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     expect(tagged.length).toBeGreaterThanOrEqual(30)
     for (const text of [block, ac4, ac7, ...decisions, ...tagged, deviation]) {

@@ -428,7 +428,7 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the map', () => {
     expect(added('D36', PROVED[2][1])).toContain('`LIST_SENDERS`')
     expect(added('D37', PROVED[3][1])).toContain('`sizes()`')
     expect(added('Q41', PROVED[6][1])).toContain('answers 409 and writes nothing')
-    expect(added('Q44', PROVED[7][1])).toContain('the address map\'s choice 6, stays to decide')
+    expect(added('Q44', PROVED[7][1])).toContain('the address map\'s choice 6, is still to be decided')
   })
 
   it('adds a sentence that starts "Built in WS16 step 4" to the three items later steps prove, once each, ahead of their planned steps', () => {
@@ -542,7 +542,7 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the lists', () => {
   it('resolves the verify items, each confirmed in the code or on its source with the day it was read, or said plainly not to be', () => {
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^(?:Confirmed\b|Not measured on Cloudflare\.)/)
     const byHead = (h: string) => tagged(verify).find((e) => head(e) === h) ?? ''
-    expect(byHead(HEADS.verify[2])).toContain('Not checked: which plan the account is on, which is to say.')
+    expect(byHead(HEADS.verify[2])).toContain('Not checked: which plan the account is on, which is still to be said.')
     expect(byHead(HEADS.verify[3])).toMatch(/^- \*\*[^*]+\*\* Not measured on Cloudflare\./)
     for (const piece of ['read on Wednesday, November 11, 2026', 'last updated on Tuesday, April 21, 2026', '"Returns each element within the object as an individual row."']) expect(byHead(HEADS.verify[9]), piece).toContain(piece)
     expect(byHead(HEADS.verify[10])).toContain('`git diff 16c188a e98263b`')

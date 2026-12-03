@@ -559,7 +559,7 @@ describe('REDESIGN_STATUS.md, WS16 step 7: the lists', () => {
       'decisions 28 and 31', 'in a pull request of its own after the change that switches the newsletter on', 'the checks in the sandbox',
       'back to `\'resend\'` the same way', 'No message is sent by both', 'land minutes apart', 'error 1102', 'Workers Paid gives 30 seconds', 'Turned down:',
     ]) expect(cutover, piece).toContain(piece)
-    for (const piece of ['`SES_REGION`', '`us-east-1`', 'It is to change', 'that one constant and the region in Amazon\'s console must agree', '`NotFoundException`', 'Turned down:']) {
+    for (const piece of ['`SES_REGION`', '`us-east-1`', 'It is still to be changed', 'that one constant and the region in Amazon\'s console must agree', '`NotFoundException`', 'Turned down:']) {
       expect(region, piece).toContain(piece)
     }
   })
@@ -603,7 +603,7 @@ describe('REDESIGN_STATUS.md, WS16 step 7: plain language', () => {
     for (const text of written) expect(text).not.toBe('')
   })
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials, unfilled marks and the merge-pending phrase out of what the step wrote', () => {
+  it('keeps the dashes, the working words, any name of what helped, the old initials, unfilled marks and the merge-pending phrase out of what the step wrote', () => {
     for (const text of written) {
       expect(text).not.toMatch(DASHES)
       expect(text).not.toMatch(BANNED)

@@ -449,7 +449,7 @@ describe('REDESIGN_STATUS.md, WS16 step 6: the lists', () => {
       'settled on Tuesday, November 10, 2026 (decision 28, question 4)', '`members_role_insert`', '`members_role_update`', 'migration 0057, lines 24 to 38',
       '0046 rebuilt `members` without a CHECK on role', '`MemberRole`', 'a club rep or a director could not also be the media manager', 'needs no migration and no role list',
       '`started_at`', '`ended_at`', '`appointed_by`', 'shows on the public Board page with its holder', 'which was accepted', 'one indexed row', 'an officer is refused',
-      'Q43\'s second half is still open', 'It is to change', 'masked', '`requireMailer`', 'Turned down:',
+      'Q43\'s second half is still open', 'It is still to be changed', 'masked', '`requireMailer`', 'Turned down:',
     ]) expect(seat, piece).toContain(piece)
   })
 

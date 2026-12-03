@@ -10,7 +10,7 @@
 // ScrollPanel line naming the table area as step 27's), verify items and
 // follow-ups are there; the earlier follow-ups this step closes say so under
 // their old names, none is renamed or removed; and the plain-language rules
-// hold (no em dash, none of the working words, no mention of an assistant,
+// hold (no em dash, none of the working words, no mention of how it was written,
 // US Chess rather than its old initials).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -362,7 +362,7 @@ describe('REDESIGN_STATUS.md, step 26: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 26: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     for (const text of [block, ac5, ac8, ac14, ...decisions, ...tagged, deviation]) {
       expect(text).not.toMatch(BANNED)

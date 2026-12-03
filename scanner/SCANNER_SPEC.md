@@ -2,7 +2,7 @@
 
 **Project:** Photo of a handwritten USCF scoresheet → validated PGN → one-tap lichess analysis link.
 **Ships into:** the LCA website (louisianachess.org), this repository.
-**Executor:** Claude (Sonnet/Opus sessions). This document is the source of truth. When this spec and a model's instinct disagree, the spec wins. When this spec and a later decision disagree, the decision wins.
+**Executor:** a builder. This document is the source of truth. When this spec and a builder's instinct disagree, the spec wins. When this spec and a later decision disagree, the decision wins.
 
 ---
 

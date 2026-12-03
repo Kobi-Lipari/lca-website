@@ -13,7 +13,7 @@
 // the verify items and follow-ups are there, none renamed or removed, the
 // LCA tag's rook closed and D1's other placements recorded with their
 // owners; and the plain-language rules hold (no em dash, none of the working
-// words, no mention of an assistant, US Chess rather than its old initials).
+// words, no mention of how it was written, US Chess rather than its old initials).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -321,7 +321,7 @@ describe('REDESIGN_STATUS.md, step 28: decisions, deviations, verify items and f
       expect(placements, piece).toContain(piece)
     }
     const email = line('- **The email preview\'s logo file (step 28; older than the step).**')
-    for (const piece of ['`src/pages/AdminEmailPage.tsx`', '`/email-logo.jpg`', 'WS08', 'It is decided whether']) expect(email, piece).toContain(piece)
+    for (const piece of ['`src/pages/AdminEmailPage.tsx`', '`/email-logo.jpg`', 'WS08', 'It is still to be decided whether']) expect(email, piece).toContain(piece)
     expect(line('- **The step 28 judgement calls (step 28).**')).toContain('Q9')
     const wide = line('- **Pages wider than a phone, and a main inside a main (step 28; older than the step).**')
     for (const piece of ['`/clubs`', '393 pixels wide', '`/scholastic`', '334 wide', 'WCAG 1.4.10', 'WS09', 'WS11', '`GovLayout`', 'WS14', '`HeritageLayout`', '`src/pages/AdminPage.tsx`', 'WS08', 'known-violations.json']) expect(wide, piece).toContain(piece)
@@ -341,7 +341,7 @@ describe('REDESIGN_STATUS.md, step 28: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 28: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     expect(tagged.length).toBeGreaterThanOrEqual(25)
     for (const text of [block, ac10, ...decisions, ...tagged, deviation, appearance, bullet('- **Step 26.**')]) {

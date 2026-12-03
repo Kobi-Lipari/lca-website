@@ -463,7 +463,7 @@ describe('REDESIGN_STATUS.md, WS08 step 3: the lines outside the block', () => {
     ]) expect(followUp(FOR_K[0]), piece).toContain(piece)
     for (const piece of [
       '`is_state_championship`', '(`functions/api/admin/tournaments/[id].ts`, line 169)', 'a right the brief\'s table does not list',
-      'It is decided whether only an LCA admin may mark it; if so, a later WS08 step refuses it for everyone else, with a case.',
+      'It is still to be decided whether only an LCA admin may mark it; if so, a later WS08 step refuses it for everyone else, with a case.',
     ]) expect(followUp(FOR_K[1]), piece).toContain(piece)
   })
 })

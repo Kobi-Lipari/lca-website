@@ -16,7 +16,7 @@
 // none renamed or removed, the ones the step answers closed or given a
 // sentence; the files of the step hold no dash and name no tool; and the
 // plain-language rules hold (no em dash, none of the working words, no
-// mention of an assistant, US Chess rather than its old initials).
+// mention of how it was written, US Chess rather than its old initials).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -398,7 +398,7 @@ describe('REDESIGN_STATUS.md, step 31: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 31: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     expect(tagged.length).toBeGreaterThanOrEqual(30)
     for (const text of [block, ac11, ac12, ac13, ...decisions, ...tagged, deviation]) {

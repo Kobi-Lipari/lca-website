@@ -439,7 +439,7 @@ describe('REDESIGN_STATUS.md, WS08 step 6: the Checkpoint K section', () => {
     const before = bullet(checkpoint, '- **Before merging.**')
     for (const piece of [
       'No preview migration is needed: checkpoint K carries no migration, and the preview database already holds 0059', 'nothing runs on production by hand',
-      'It is decided before the merge whether the empty club id waits for the constant', 'who may mark the State Championship',
+      'It is to be decided before the merge whether the empty club id waits for the constant', 'who may mark the State Championship',
       'migrated from the branch on Wednesday, November 4, 2026 at about 7:05 PM UTC, before checkpoint J merged, as ordering rule 2 has it',
       'The State Championship mark is written at line 225 of `functions/api/admin/tournaments/[id].ts` at `e592afe`',
       '`GET /api/champions` (`functions/api/champions.ts`), which answers the champions page', 'its "State Championship" badge',

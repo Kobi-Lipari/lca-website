@@ -396,7 +396,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     expect(admin.split('\n').filter((l) => DASHES.test(l))).toHaveLength(3)
     for (const rule of [TOOLS, BARE, OLD_INITIALS]) expect(admin).not.toMatch(rule)
     expect(bullet(block, '- **Files.**')).toContain('`src/pages/AdminClubPage.tsx` (N7)')
-    // What a save writes is to choose (P9), so the mirror is as built.
+    // What a save writes is still to be chosen (P9), so the mirror is as built.
     expect(read('functions/utils/clubs/save.ts')).toContain('The mirror, by choice 3 (a) on the WS09 plan: a save also writes')
   })
 

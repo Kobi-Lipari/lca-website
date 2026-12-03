@@ -12,7 +12,7 @@
 // Black markers line) keep their words with Done in step 27 added, as does
 // the previous step's deviation about the table area; the verify items and
 // follow-ups are there, none renamed or removed; and the plain-language rules
-// hold (no em dash, none of the working words, no mention of an assistant,
+// hold (no em dash, none of the working words, no mention of how it was written,
 // US Chess rather than its old initials).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -289,7 +289,7 @@ describe('REDESIGN_STATUS.md, step 27: decisions, deviations, verify items and f
     expect(line('- **The US Chess report\'s total (step 27; older than the step).**')).toContain('WS08')
     // Today's formatter on the print page, kept with newLook off, and choice about it.
     const halves = line('- **The print page\'s half scores of 10 and more (step 27; older than the step).**')
-    for (const piece of ['10.5 prints as 1½', '`formatScore` writes 10½', 'It is decided whether to fix it now', 'test/unit/chess-data-edges.test.tsx']) expect(halves, piece).toContain(piece)
+    for (const piece of ['10.5 prints as 1½', '`formatScore` writes 10½', 'It is still to be decided whether to fix it now', 'test/unit/chess-data-edges.test.tsx']) expect(halves, piece).toContain(piece)
     expect(line('- **One standings and crosstable component (step 27).**')).toContain('WS07')
     expect(line('- **The heritage faces\' glyphs (step 27).**')).toContain('Step 30')
     expect(line('- **The baseline sampler waits for content (step 27).**')).toContain('step 32')
@@ -313,7 +313,7 @@ describe('REDESIGN_STATUS.md, step 27: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 27: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     for (const text of [block, ac6, ac8, ...decisions, ...tagged, deviation]) {
       expect(text).not.toMatch(BANNED)

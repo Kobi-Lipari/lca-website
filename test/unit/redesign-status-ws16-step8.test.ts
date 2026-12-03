@@ -464,7 +464,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the map', () => {
     for (const piece of ['the next newsletter leaves the person out', 'until the person\'s own newer \'in\' on it', 'no report sets the person\'s own stop-all']) {
       expect(added('D35', PROVED[3][1]), piece).toContain(piece)
     }
-    expect(added('Q47', PROVED[4][1])).toContain('(b) stays to choose')
+    expect(added('Q47', PROVED[4][1])).toContain('(b) is still to be chosen')
     expect(added('AC15', 'Built in WS16 step 8: ')).toContain('`mail_contacts.complained_at`')
   })
 
@@ -517,7 +517,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the lists', () => {
     const [d35, stored, topic] = tagged(decisions)
     for (const piece of [
       'D35, settled on Tuesday, November 10, 2026 (decisions 5 and 18)', '`mail_lists.main_mailer`', '`COMPLAINT_STOPS_OTHER_SENDERS`',
-      'Q47\'s reading is built as it stands, (a)', 'stays to confirm', '(b), a report never stopping one of LCA\'s main mailers', 'Turned down:',
+      'Q47\'s reading is built as it stands, (a)', 'is still to be confirmed', '(b), a report never stopping one of LCA\'s main mailers', 'Turned down:',
     ]) expect(d35, piece).toContain(piece)
     for (const piece of ['The standing rule that only what is needed is collected:', '`RECEIVER_LOG`', '`receivedLog`', 'Turned down:']) expect(stored, piece).toContain(piece)
     for (const piece of ['`SES_SNS_TOPIC_ARN`', 'the production environment of the Pages project alone', 'never on the Preview environment or the daily-emails worker', 'twelve zeros', 'Turned down:']) {
@@ -697,7 +697,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: plain language', () => {
     for (const text of written) expect(text).not.toBe('')
   })
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials, unfilled marks and the merge-pending phrase out of what the step wrote', () => {
+  it('keeps the dashes, the working words, any name of what helped, the old initials, unfilled marks and the merge-pending phrase out of what the step wrote', () => {
     for (const text of written) {
       expect(text).not.toMatch(DASHES)
       expect(text).not.toMatch(BANNED)

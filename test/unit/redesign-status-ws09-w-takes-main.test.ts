@@ -160,7 +160,7 @@ describe('REDESIGN_STATUS.md, checkpoint W taking main in: the parts against the
     for (const piece of [
       '`src/areas/clubs/components/ClubEditor.tsx`', '`src/App.tsx`', '`domain/contracts/registry.ts`', ...GONE, 'they stay', 'a question put up for decision',
       '`test/unit/club-editor-page-preview.test.tsx`', 'Checkpoint W changed no sentence of Help', 'are not rewritten here', '`0072_regions_by_seat.sql` the newest and no `0071`',
-      '"No schema changes, nothing to migrate"', '603,055 bytes against `main`\'s 601,754', '`functions/api/clubs/[id]/page.ts`', 'is to decide',
+      '"No schema changes, nothing to migrate"', '603,055 bytes against `main`\'s 601,754', '`functions/api/clubs/[id]/page.ts`', 'is still to be decided',
       '`test/integration/club-page.test.ts`', '`lg:items-stretch`', 'for checkpoint W\'s browser half to look at',
     ]) expect(meet, piece).toContain(piece)
     expect(read('functions/api/clubs/[id]/page.ts')).toContain('const keepersOn = CLUB_KEEPERS_ON')

@@ -235,7 +235,7 @@ describe('REDESIGN_STATUS.md, step 24: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 24: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     for (const text of [block, row, ...decisions, ...tagged, deviation]) {
       expect(text).not.toMatch(BANNED)

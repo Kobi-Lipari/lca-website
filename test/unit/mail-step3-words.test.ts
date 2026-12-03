@@ -2,7 +2,7 @@
 //
 // The plain-language and secrecy rules for the files WS16 step 3 wrote or
 // changed, read over the files as they are: no em or en dash, no old
-// initials for US Chess, no name of a tool or an assistant, in code, copy or
+// initials for US Chess, no name of what helped write it, in code, copy or
 // tests; no postal address in the words an email carries; and the links' key
 // named only where it is read or bound, never in a setting file a deploy
 // reads, in the worker's folder but its Env type (since WS16 step 4, whose

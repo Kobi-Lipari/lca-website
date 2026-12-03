@@ -292,9 +292,9 @@ describe('REDESIGN_STATUS.md, WS08 step 5: the step block', () => {
     ]) expect(moved[0], piece).toContain(piece)
     for (const piece of [
       '`test/unit/preview-database.test.ts`', '"says the preview is migrated from the branch before each checkpoint review, not after the merge"',
-      '"says the preview is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge, by the cloud session that prepares it"',
+      '"says the preview is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge, by the environment that prepares it"',
       'the one of "`npm run db:migrate:preview` is run from the branch" to one of "The preview database is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge"',
-      'the one of "before reviewing each checkpoint\'s preview, not after the merge" to one of "`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint"',
+      'the one of "before reviewing each checkpoint\'s preview, not after the merge" to one of "`npm run db:migrate:preview` is run from the branch, from the environment that prepares the checkpoint"',
       'the plan names one expectation, and two move with one sentence', '"never target the preview database"',
     ]) expect(moved[1], piece).toContain(piece)
     for (const piece of [
@@ -429,7 +429,7 @@ describe('REDESIGN_STATUS.md, WS08 step 5: the four lists', () => {
     const resolved = closing(entry, RESOLVED)
     for (const piece of [
       'migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge',
-      'from the cloud session that prepares the checkpoint or by hand with the Cloudflare credentials, and never against production,', 'as ordering rule 2 does',
+      'from the environment that prepares the checkpoint or by hand with the Cloudflare credentials, and never against production,', 'as ordering rule 2 does',
       'its last line says the preview scripts run only by hand', '`test/unit/preview-database.test.ts` holds the new words',
     ]) expect(resolved, piece).toContain(piece)
     expect(resolved.endsWith('holds the new words.')).toBe(true)
@@ -441,8 +441,8 @@ describe('REDESIGN_STATUS.md, WS08 step 5: the four lists', () => {
     const safe = readme.slice(start, readme.indexOf('\n### ', start + 1)).replace(/\s+/g, ' ')
     for (const piece of [
       'The preview database is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge',
-      '`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint or by hand with Cloudflare credentials, and never against production',
-      'the preview scripts run only by hand, from the cloud session that prepares a checkpoint',
+      '`npm run db:migrate:preview` is run from the branch, from the environment that prepares the checkpoint or by hand with Cloudflare credentials, and never against production',
+      'the preview scripts run only by hand, from the environment that prepares a checkpoint',
     ]) expect(safe, piece).toContain(piece)
     expect(safe).not.toMatch(/\b(?:he|his|him)\b/i)
     expect(safe).not.toContain('"the')
