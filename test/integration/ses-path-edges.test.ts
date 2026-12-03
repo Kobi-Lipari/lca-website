@@ -358,6 +358,13 @@ describe('the test through Amazon SES, asked in ways the page never asks', () =>
 
 describe('the Amazon SES catch point holds a request to Amazon\'s form, worked out apart from the site\'s signer', () => {
   const secretKey = () => (env as unknown as Env).SES_SECRET_ACCESS_KEY as string
+  /** A midday instant, far from any midnight, so the signer and the fake Amazon read one day and one clock. */
+  const FROZEN = new Date('2026-12-02T18:00:00.000Z')
+  // Date alone is fixed, so fetch and the pauses still run; the file's afterEach puts the real clock back.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(FROZEN)
+  })
   const BODY = JSON.stringify({
     FromEmailAddress: 'Sample Sender <sender@example.org>',
     Destination: { ToAddresses: ['reader@example.org'] },
@@ -406,7 +413,7 @@ describe('the Amazon SES catch point holds a request to Amazon\'s form, worked o
   })
 
   it('refuses a wrong secret, a wrong region and a wrong service as a signature that does not match or is not formed, and takes nothing', async () => {
-    const date = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    const date = FROZEN.toISOString().slice(0, 10).replace(/-/g, '')
     expect((await post({ secret: 'a-made-up-other-secret' })).status).toBe(403)
     for (const scope of [`${date}/us-west-2/ses/aws4_request`, `${date}/us-east-1/s3/aws4_request`]) {
       expect((await post({ scope })).status, scope).toBe(400)
@@ -418,7 +425,7 @@ describe('the Amazon SES catch point holds a request to Amazon\'s form, worked o
   })
 
   it('refuses a request signed for yesterday\'s date with today\'s stamp, never a key from another day', async () => {
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10).replace(/-/g, '')
+    const yesterday = new Date(FROZEN.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10).replace(/-/g, '')
     const res = await post({ scope: `${yesterday}/us-east-1/ses/aws4_request` })
     expect(res.status).toBe(400)
     expect(emailOutbox).toEqual([])
