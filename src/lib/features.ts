@@ -273,6 +273,12 @@ const SWITCHES = {
 
   /** "Add people" on the newsletter page takes up to 1,000 typed or pasted addresses for one send, where it took 200 (decisions 85 and 86); the server takes 1,000 either way. On since it was added, for the first newsletter's send on Wednesday, December 2, 2026; Group email keeps 200. */
   mailExtrasThousand: true,
+
+  /** Tournament announcements on the Newsletter page (decision 96): a second kind of email beside the newsletter, started from an event, from LCA Tournaments. It needs mailPage on and, to do anything, the server's MAIL_TOURNAMENTS_ON in functions/utils/mail/switches.ts; on only while that is. Off until the pictures of the page are seen. */
+  mailTournaments: false,
+
+  /** Asking LCA to announce an event (change F of the mail work): the Requests list on the Newsletter page, and the button and draft on the event pages (change G). Off until change G and its pictures; turned on with MAIL_ASK_ON in functions/utils/mail/switches.ts, in the same change. */
+  mailAsk: false,
 } as const
 
 /** The name of one switch. */

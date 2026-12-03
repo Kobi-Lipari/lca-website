@@ -14,8 +14,9 @@
 //   goes, which the club delete and the member delete see to;
 // - the file was made by npm run db:generate with --custom and --number,
 //   its header naming the staged file, and drizzle/meta holds the journal's
-//   twenty-second entry and 0021_snapshot.json, staged on top of
-//   0020_snapshot.json, an announcement's club and event.
+//   twenty-third entry and 0022_snapshot.json, staged on top of
+//   0021_snapshot.json, the member delete, since the mail stream's 0075
+//   came in first.
 // Every club and person here is made up.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -120,19 +121,19 @@ describe('0077_club_photos.sql on a database that holds rows', () => {
 })
 
 describe('drizzle/meta', () => {
-  it('records the change as the journal\'s twenty-second entry, with its snapshot, and the file names the staged file', () => {
+  it('records the change as the journal\'s twenty-third entry, with its snapshot, and the file names the staged file', () => {
     const journal = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/_journal.json'), 'utf8')) as { entries: Array<{ idx: number; tag: string; when: number }> }
-    expect(journal.entries).toHaveLength(22)
-    expect(journal.entries[21]).toMatchObject({ idx: 21, tag: '0021_club_photos' })
-    expect(journal.entries[21].when).toBeGreaterThan(journal.entries[20].when)
-    expect(existsSync(join(ROOT, 'drizzle/meta/0021_snapshot.json'))).toBe(true)
+    expect(journal.entries).toHaveLength(23)
+    expect(journal.entries[22]).toMatchObject({ idx: 22, tag: '0022_club_photos' })
+    expect(journal.entries[22].when).toBeGreaterThan(journal.entries[21].when)
+    expect(existsSync(join(ROOT, 'drizzle/meta/0022_snapshot.json'))).toBe(true)
     const text = readFileSync(join(MIGRATIONS_DIR, FILE), 'utf8')
     expect(text.split('\n')[0]).toBe('-- 0077_club_photos.sql')
-    expect(text).toContain('-- Hand-written migration (npm run db:generate -- <name> --custom), staged as\n-- drizzle/0021_club_photos.sql.')
-    const snapshot = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/0021_snapshot.json'), 'utf8')) as {
+    expect(text).toContain('-- Hand-written migration (npm run db:generate -- <name> --custom), staged as\n-- drizzle/0022_club_photos.sql.')
+    const snapshot = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/0022_snapshot.json'), 'utf8')) as {
       prevId: string; tables: Record<string, { columns: Record<string, { type: string; primaryKey: boolean; notNull: boolean }>; foreignKeys: Record<string, { onDelete: string }>; indexes: Record<string, { columns: string[] }> }>
     }
-    expect(snapshot.prevId).toBe((JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/0020_snapshot.json'), 'utf8')) as { id: string }).id)
+    expect(snapshot.prevId).toBe((JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/0021_snapshot.json'), 'utf8')) as { id: string }).id)
     const table = snapshot.tables.club_photos
     expect(Object.keys(table.columns)).toEqual(['id', 'club_id', 'r2_key', 'caption', 'share_crop', 'sort', 'added_by', 'created_at'])
     expect(table.columns.caption).toMatchObject({ type: 'text', notNull: true })

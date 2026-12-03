@@ -24,7 +24,7 @@
 //   save's 409, in the save's words; one of another list, 404.
 // - (e) a letter with no subject or no words, and an email too long as
 //   drawn, are refused in words.
-// - (f) the link key and the service: today's 503 and 502, one send for one
+// - (f) the link key and the service: today's 503 and 424, one send for one
 //   press.
 // - (g) nothing is written on the letter, and no campaign.
 // - (h) with MAIL_PAGE_ON unset the new form is refused as today, and
@@ -300,12 +300,12 @@ describe('(b) to the account\'s own address and to no other', () => {
     expect({ traces: await traces(), contacts: await contacts() }).toEqual(before)
   })
 
-  it('answers an address the do-not-send list holds with the gate\'s own words, 502, as today\'s test does, sending nothing', async () => {
+  it('answers an address the do-not-send list holds with the gate\'s own words, 424, as today\'s test does, sending nothing', async () => {
     const admin = await seedAdmin()
     const letter = await saved(admin)
     await noLongerReceives(await emailOf(admin))
     const res = await testOf(admin, letter)
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: 'Failed to send test email: Not sent: this address no longer receives mail.' })
     expect(emailOutbox).toEqual([])
   })
@@ -500,13 +500,13 @@ describe('(f) the link key and the mail service', () => {
     expect(emailOutbox).toEqual([])
   })
 
-  it('answers a refusal by the service with 502 in plain words that keep the service\'s own detail out, and a lost answer with the no-clear-answer words, trying once for one press', async () => {
+  it('answers a refusal by the service with 424 in plain words that keep the service\'s own detail out, and a lost answer with the no-clear-answer words, trying once for one press', async () => {
     const admin = await seedAdmin()
     const letter = await saved(admin)
     emailBehavior.succeed = false
     emailBehavior.status = 500
     const refused = await testOf(admin, letter)
-    expect(refused.status).toBe(502)
+    expect(refused.status).toBe(424)
     const text = await refused.response.clone().text()
     expect(JSON.parse(text)).toEqual({ error: TEST_SERVICE_REFUSED })
     expect(text).not.toMatch(/Resend|Amazon|SES/)
@@ -514,9 +514,30 @@ describe('(f) the link key and the mail service', () => {
     resetHarness()
     emailBehavior.loseAnswer = 1
     const lost = await testOf(admin, letter)
-    expect(lost.status).toBe(502)
+    expect(lost.status).toBe(424)
     expect(await lost.json()).toEqual({ error: `Failed to send test email: ${NO_CLEAR_ANSWER_WORDS}` })
     expect(emailOutbox).toHaveLength(1)
+  })
+
+  it('writes Amazon\'s refusal of the page\'s test to the log once, with no address, subject or body, and answers 424 in plain words', async () => {
+    flags.sender = 'ses'
+    const admin = await seedAdmin()
+    const letter = await saved(admin)
+    emailBehavior.succeed = false
+    emailBehavior.status = 400
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const refused = await testOf(admin, letter)
+      expect(refused.status).toBe(424)
+      expect(await refused.json()).toEqual({ error: TEST_SERVICE_REFUSED })
+      const lines = warn.mock.calls.map(([words]) => String(words)).filter((words) => words.startsWith('newsletter test:'))
+      expect(lines).toEqual(['newsletter test: not sent, Amazon SES 400 MessageRejected: harness: simulated Amazon SES outage'])
+      const logged = JSON.stringify(warn.mock.calls)
+      expect(logged).not.toContain(await emailOf(admin))
+      expect(lines.join(' ')).not.toContain('@')
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('answers today\'s form refused by the service in today\'s words, byte for byte, with the switch either way', async () => {
@@ -529,7 +550,7 @@ describe('(f) the link key and the mail service', () => {
       emailBehavior.succeed = false
       emailBehavior.status = 500
       const res = await invoke(testPost, { method: 'POST', as: admin, body: { to, ...TODAY } })
-      expect(res.status, String(pageOn)).toBe(502)
+      expect(res.status, String(pageOn)).toBe(424)
       bodies.push(await res.response.clone().text())
     }
     expect(bodies[1]).toBe(bodies[0])

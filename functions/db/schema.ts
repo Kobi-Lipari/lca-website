@@ -421,6 +421,10 @@ export const payments = sqliteTable('payments', {
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
   stripeSessionId: text('stripe_session_id'),
   stripePaymentIntent: text('stripe_payment_intent'),
+  // The payer's name as it was, written when their account is deleted and member_id emptied (0075).
+  payerName: text('payer_name'),
+  // When a checkout last began for this row (0075); Pay now reuses an older row, so created_at does not say.
+  checkoutAt: text('checkout_at'),
 },
 (table) => [
   index('idx_payments_member_id').on(table.memberId),
@@ -494,8 +498,10 @@ export const boardSeatAssignments = sqliteTable('board_seat_assignments', {
 
 export const adminAuditLog = sqliteTable('admin_audit_log', {
   id: text().primaryKey(),
-  actorId: text('actor_id').notNull().references(() => members.id),
-  actorEmail: text('actor_email').notNull(),
+  // Both empty once the member who acted is deleted (0075); actor_label then holds their name as it was.
+  actorId: text('actor_id').references(() => members.id),
+  actorEmail: text('actor_email'),
+  actorLabel: text('actor_label'),
   action: text().notNull(),
   targetMemberId: text('target_member_id').references(() => members.id),
   targetLabel: text('target_label'),

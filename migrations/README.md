@@ -54,9 +54,9 @@ To change the schema:
    club pages `0066`, the club pages seed `0067`, the automation runs `0068`,
    the club check marks `0069`, the club event approval `0070`, the rate
    limits `0071`, the regions by seat `0072`, the seat listing `0073`, sending
-   later `0074`, an announcement's club and event `0076`, the club photos
-   `0077`; `0078` is next), adds a header and writes it here as
-   `0078_club_notes.sql`. Commit it
+   later `0074`, the member delete `0075`, an announcement's club and event
+   `0076`, the club photos `0077`; `0078` is next), adds a header and writes
+   it here as `0078_club_notes.sql`. Commit it
    together with the new snapshot in `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 

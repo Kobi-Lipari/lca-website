@@ -97,6 +97,9 @@ export function campaignOf(campaignId: string): Promise<CampaignCounters | null>
  * sends takes no time and a deadline is met when its time has passed. Nothing else the cases run sets a timer.
  */
 export function quickPauses(): void {
+  // vitest makes its fake clock at its first use and calls setTimeout as it does; made here first, before the stub,
+  // so that a case that holds the clock first in a run alone never meets the stub calling itself.
+  vi.isFakeTimers()
   vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void, ms?: number) => {
     if (vi.isFakeTimers()) vi.setSystemTime(Date.now() + (ms ?? 0))
     queueMicrotask(callback)

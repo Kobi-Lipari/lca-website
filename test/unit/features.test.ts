@@ -57,6 +57,12 @@ const WS08 = ['standingDirectors'] as const
 const WS16 = [] as const
 
 /**
+ * WS16 part 3, change E: mailTournaments, the Newsletter page's tournament announcements, held off until it is switched
+ * on with MAIL_TOURNAMENTS_ON. A list of its own, since two record tests hold WS16's own list empty.
+ */
+const WS16_TOURNAMENTS = ['mailTournaments'] as const
+
+/**
  * Switches that shipped on in the change that added them. mailSendWiden, the Send's question widening one send (decision
  * 85), shipped on at once on the owner's word "do this now"; the record block "WS16 part two: the Send can reach members
  * whose membership has ended, and extra addresses" says so. mailLater, sending a letter later, shipped on at once on the
@@ -74,6 +80,9 @@ const WS09 = ['newClubs', 'clubPhotos'] as const
  */
 const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 
+/** Asking LCA to announce an event (WS16 part 3, change F): held off until change G and its pictures, and turned on with MAIL_ASK_ON. */
+const ASK = ['mailAsk'] as const
+
 /** The newsletter's "Add people" taking 1,000 typed addresses where it took 200: on since it was added; the server takes 1,000 either way. */
 const TYPED_LIMIT = ['mailExtrasThousand'] as const
 
@@ -90,6 +99,11 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(WS16_TOURNAMENTS)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(FEATURES[key]).toBe(false)
+  })
+
   it.each(WS16)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -103,6 +117,12 @@ describe('feature switches', () => {
   })
 
   it.each(BOARD_PHOTOS)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(ASK)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
@@ -128,7 +148,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, and the Board page photo switch', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK]))
   })
 
   it('runs in node, the default test environment', () => {

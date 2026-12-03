@@ -97,7 +97,10 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   // or a club's rep who chose it from the club's roster, so those rows go
   // too; the new search for the people who run a club offers no child
   // profile. Before 0066 has run the profile is deleted with its club
-  // officer rows alone, with one log line.
+  // officer rows alone, with one log line. An activity log line about the
+  // child (an LCA admin renamed the profile, say) keeps its words in
+  // target_label and loses the link, as the admin's member delete does, in
+  // either batch.
   //
   // Migration 0077's one reference to a member, club_photos.added_by (WS09
   // step 36), is cleared the same way, as the admin's member delete clears
@@ -123,6 +126,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
       context.env.DB.prepare('DELETE FROM club_rep_requests WHERE member_id = ?').bind(childId),
       context.env.DB.prepare('DELETE FROM club_officers WHERE member_id = ?').bind(childId),
       ...photosClear,
+      context.env.DB.prepare('UPDATE admin_audit_log SET target_member_id = NULL WHERE target_member_id = ? AND EXISTS (SELECT 1 FROM members WHERE id = ? AND guardian_id = ?)').bind(childId, childId, authed.member.id),
       context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
     ])
   } catch (err) {
@@ -131,6 +135,7 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     await context.env.DB.batch([
       context.env.DB.prepare('DELETE FROM club_officers WHERE member_id = ?').bind(childId),
       ...photosClear,
+      context.env.DB.prepare('UPDATE admin_audit_log SET target_member_id = NULL WHERE target_member_id = ? AND EXISTS (SELECT 1 FROM members WHERE id = ? AND guardian_id = ?)').bind(childId, childId, authed.member.id),
       context.env.DB.prepare('DELETE FROM members WHERE id = ? AND guardian_id = ?').bind(childId, authed.member.id),
     ])
   }

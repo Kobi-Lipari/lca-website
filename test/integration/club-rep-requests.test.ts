@@ -730,11 +730,16 @@ describe('the deletes of WS09 step 4 still clear the table', () => {
     expect(await requestsOf(c.id)).toHaveLength(0)
   }, SLOW)
 
-  it('a member named through this door is named by an audit row, so their delete fails while main\'s audit table refers to them', async () => {
+  it('a member named through this door is named by an audit row, which keeps its words and loses the link when they are deleted', async () => {
+    // Changed when the member delete was made safe (decision 95): before, the audit row refused the delete.
     const { admin, club: c, member } = await scene(null)
     const row = await asked(c.id, member.id)
     expect((await press(c.id, row.id, { decision: 'approve', role: 'member' }, admin.id)).status).toBe(200)
-    await expect(invoke(memberDelete, { method: 'DELETE', as: admin.id, params: { id: member.id } })).rejects.toThrow(/FOREIGN KEY constraint failed/)
+    const named = await env.DB.prepare(`SELECT id, target_label FROM admin_audit_log WHERE action = 'club_rep_named' AND target_member_id = ?`).bind(member.id).first<{ id: string; target_label: string | null }>()
+    expect(named).not.toBeNull()
+    expect((await invoke(memberDelete, { method: 'DELETE', as: admin.id, params: { id: member.id } })).status).toBe(200)
+    expect(await env.DB.prepare('SELECT target_member_id, target_label FROM admin_audit_log WHERE id = ?').bind(named!.id).first())
+      .toEqual({ target_member_id: null, target_label: named!.target_label })
   }, SLOW)
 
   it('a member whose request was declined is not named by the audit row, so their delete still clears the table', async () => {

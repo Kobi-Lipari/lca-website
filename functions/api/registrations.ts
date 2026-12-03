@@ -20,6 +20,7 @@ import { payments, registrations } from '../db/schema'
 import { loadSections, sectionWithRules } from '../utils/events/sectionsRepo'
 import { createRegistrationRequestSchema } from '../../domain/contracts/registration'
 import { formatDate } from '../../domain/format'
+import { markCheckoutStarted } from '../utils/payments/checkoutStarted'
 
 /** The player's rating as it is now, read inside the insert, as before. */
 const ratingOf = (memberId: string) => sql`(SELECT uscf_rating FROM members WHERE id = ${memberId})`
@@ -247,6 +248,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       stripeSessionId: session.id,
     }),
   ])
+  await markCheckoutStarted(context.env.DB, [paymentId])
 
   const registration = await context.env.DB.prepare(
     'SELECT * FROM registrations WHERE id = ?',
