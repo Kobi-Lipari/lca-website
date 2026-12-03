@@ -7,6 +7,8 @@ import {
   validateFullName,
 } from '../utils/admin/members'
 import { isValidUscfId, refreshUscfSoon } from '../utils/uscf'
+import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
+import { syncSupabaseUserFullName } from '../utils/supabase'
 import { getDirectedTournamentIds } from '../utils/admin/permissions'
 import { listChildren } from '../utils/family'
 import {
@@ -95,6 +97,10 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   if (body.fullName !== undefined) {
     const problem = validateFullName(body.fullName)
     if (problem) return errorResponse(problem, 400)
+    // The placeholder an account made ahead by Admin's "Add past members" carries is the mark of a profile still to be
+    // finished (decision 103), so it is never taken as a person's own name: "Finish your profile" cannot be passed
+    // with it. Refused whatever MEMBER_IMPORT_ON says, so the mark stays true while the switch is off too.
+    if (body.fullName.trim() === PAST_MEMBER_NAME) return errorResponse('Enter your name.', 400)
   }
 
   // null clears the ID deliberately. Anything else has to be a real one —
@@ -110,9 +116,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // has never loaded their dashboard has a Supabase user and no members row.
   // The earlier US Chess ID tells us below whether it just changed.
   const before = await getMemberById(context.env.DB, authResult.id)
-  if (!before) {
-    await upsertMemberFromAuth(context.env.DB, authResult, context.env)
-  }
+  // The row as it stood before this save: read again once made, so a row made here with the placeholder from the
+  // sign-in's own record still has the sign-in record renamed below.
+  const made = before ? null : await upsertMemberFromAuth(context.env.DB, authResult, context.env)
 
   const updated = await updateMemberProfile(context.env.DB, authResult.id, {
     fullName: body.fullName?.trim(),
@@ -123,6 +129,12 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   if (!updated) {
     return errorResponse('Member not found', 404)
+  }
+
+  // An account made ahead by Admin's "Add past members" carries the placeholder in its sign-in's own record too, where
+  // the Support page and the sign-in service's emails could read it: the first real name replaces it there as well.
+  if ((before ?? made)?.full_name === PAST_MEMBER_NAME && updated.full_name !== PAST_MEMBER_NAME) {
+    await syncSupabaseUserFullName(context.env, authResult.id, updated.full_name)
   }
 
   // A new or changed US Chess ID: fetch its rating and expiry now.

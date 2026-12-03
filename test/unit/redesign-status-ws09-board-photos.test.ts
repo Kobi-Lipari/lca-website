@@ -259,12 +259,12 @@ describe('REDESIGN_STATUS.md, the Board page photos: the files and the pins', ()
     expect(pins).toContain('no case is deleted, skipped or emptied')
     expect(pins).toContain('`mailSendWiden` and `mailLater` notes')
     const count = read('test/unit/redesign-status-ws02-step2.test.ts')
-    // Moved to 52 by the tournament announcements' page switch, then to 53 by change F's mailAsk, then to 54 by club photos.
-    expect(count).toContain("it('holds 54 switches, and the eighteen") // moved by club photos (WS09 step 36)
-    expect(count).toContain('expect(declared).toHaveLength(54)') // moved by club photos (WS09 step 36)
-    expect(count).toContain('expect(Object.keys(FEATURES)).toHaveLength(54)') // moved by club photos (WS09 step 36)
-    expect(read('test/unit/redesign-status-ws16-later.test.ts')).toContain("toContain('holds 54 switches')") // moved by club photos (WS09 step 36)
-    expect(Object.keys(FEATURES)).toHaveLength(54) // moved by club photos (WS09 step 36)
+    // Moved to 52 by the tournament announcements' page switch, then to 53 by change F's mailAsk, then to 54 by club photos, then to 55 by Add past members (decision 103), then to 56 by familyView, a parent switching to a child's page (decision 104).
+    expect(count).toContain("it('holds 56 switches, and the eighteen") // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104)
+    expect(count).toContain('expect(declared).toHaveLength(56)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104)
+    expect(count).toContain('expect(Object.keys(FEATURES)).toHaveLength(56)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104)
+    expect(read('test/unit/redesign-status-ws16-later.test.ts')).toContain("toContain('holds 56 switches')") // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104)
+    expect(Object.keys(FEATURES)).toHaveLength(56) // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104)
   })
 })
 

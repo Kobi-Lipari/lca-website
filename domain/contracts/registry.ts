@@ -82,7 +82,8 @@ import {
   unsubscribeLinkResponseSchema,
   unsubscribeResponseSchema,
 } from './mail'
-import { mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
+import { memberImportRequestSchema, memberImportResponseSchema } from './members'
+import { childPageResponseSchema, mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
   newsletterIssueSavedResponseSchema,
@@ -208,6 +209,9 @@ export const contracts = {
       response: newsletterTestResponseSchema.or(newsletterTestLetterResponseSchema),
     },
   },
+  'admin/members/import': {
+    POST: { request: memberImportRequestSchema, response: memberImportResponseSchema },
+  },
   'admin/tournaments': {
     POST: { request: createTournamentRequestSchema, response: adminTournamentResponseSchema },
   },
@@ -284,6 +288,9 @@ export const contracts = {
   'mail/unsubscribe/[token]': {
     GET: { response: unsubscribeLinkResponseSchema },
     POST: { response: unsubscribeResponseSchema },
+  },
+  'me/children/[id]': {
+    GET: { response: childPageResponseSchema },
   },
   'me/media-manager': {
     GET: { response: mediaManagerResponseSchema },

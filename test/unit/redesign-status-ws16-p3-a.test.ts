@@ -171,7 +171,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change A: the claims, read from the c
 
   it('keeps the handler count it gives', () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
-    expect(handlerFiles()).toHaveLength(122) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36)
+    expect(handlerFiles()).toHaveLength(123) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103)
   })
 
   it('gives both of the worker\'s sizes exactly as measured, each under the guard of decision 94', () => {

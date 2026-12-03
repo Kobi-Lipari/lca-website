@@ -33,6 +33,7 @@ import { recordAdminAction } from '../../../../utils/admin/audit'
 import { admittedByRegionAlone, listClubPeople, officersWithoutEmail, ROSTER_KEPT_BACK } from '../../../../utils/clubs/memberView'
 import { CLUB_PAGES_ON } from '../../../../utils/clubs/pages'
 import { limit } from '../../../../utils/rateLimit'
+import { PAST_MEMBER_NAME } from '../../../../../domain/members/pastMember'
 
 /** The most members one find answers. */
 export const FIND_LIMIT = 10
@@ -94,7 +95,9 @@ async function findMembers(db: D1Database, text: string, keeperId: string): Prom
   // profile) has exactly the same full name, counted over every such member and not only the ten answered, so a
   // keeper can tell the two apart; the answer of Tuesday, December 1, 2026. Anyone whose name is their own
   // is answered by id and full name alone. The keeper's own account is never counted as a twin, so a keeper cannot
-  // take another member's name to read that member's email.
+  // take another member's name to read that member's email. An account made ahead by Admin's "Add past members"
+  // (decision 103) is left out until its person saves a name: every one shares the placeholder name, so each would
+  // be the others' twin and carry its email.
   const { results } = await db
     .prepare(
       `SELECT m.id, m.full_name,
@@ -102,11 +105,11 @@ async function findMembers(db: D1Database, text: string, keeperId: string): Prom
                           WHERE t.full_name = m.full_name AND t.role != 'guest' AND t.guardian_id IS NULL AND t.id != ?) > 1
                    THEN m.email END AS email
          FROM members m
-        WHERE m.role != 'guest' AND m.guardian_id IS NULL AND instr(lower(m.full_name), lower(?)) > 0
+        WHERE m.role != 'guest' AND m.guardian_id IS NULL AND m.full_name != ? AND instr(lower(m.full_name), lower(?)) > 0
         ORDER BY m.full_name COLLATE NOCASE, m.id
         LIMIT ?`,
     )
-    .bind(keeperId, text, FIND_LIMIT)
+    .bind(keeperId, PAST_MEMBER_NAME, text, FIND_LIMIT)
     .all<{ id: string; full_name: string; email: string | null }>()
   return (results ?? []).map((row) => (row.email ? { id: row.id, full_name: row.full_name, email: row.email } : { id: row.id, full_name: row.full_name }))
 }
