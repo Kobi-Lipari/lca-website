@@ -346,7 +346,7 @@ export function AuditLogPanel() {
  * are today's.
  */
 function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
-  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action]
+  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action]
   if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
   if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
   if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }
@@ -373,4 +373,14 @@ function memberDetail(entry: ApiAuditEntry): string | null {
   }
   // A turn off leaves the role Member, so both read the role they had.
   return `Was ${roleLabel(parsed.role)}`
+}
+
+/**
+ * A seat holder putting up or removing their own photo for the Board page
+ * (decision 19, boardPhotosSelf), read by actionMeta after ACTION_META. No
+ * such row is written while the switch is off.
+ */
+const OWN_PHOTO_META: typeof ACTION_META = {
+  board_photo_self_added: { label: 'Put up own Board page photo', icon: UserCog, className: 'bg-info-100 text-info-800' },
+  board_photo_self_removed: { label: 'Removed own Board page photo', icon: UserCog, className: 'bg-muted text-muted-foreground' },
 }

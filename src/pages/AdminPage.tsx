@@ -527,7 +527,7 @@ function MembersSection() {
 
 function TournamentsSection() {
   const viewOnly = useViewOnly()
-  const { role, member } = useAuth()
+  const { role, member, directedTournamentIds } = useAuth()
   const [tournaments, setTournaments] = useState<ApiTournamentListItem[]>([])
   const [clubs, setClubs] = useState<ApiClubListItem[]>([])
   const [creation, setCreation] = useState<ApiTournamentCreation | null>(null)
@@ -539,6 +539,7 @@ function TournamentsSection() {
   // The president's list is then read signed in, so it holds who created
   // each event and the president's own drafts; everyone else's list is
   // today's. A failed creation answer leaves the section as it is today.
+  // So is the list of an Observer who creates as a standing director (decision 18).
   const asksCreation = FEATURES.standingDirectors && (role === 'lca_observer' || role === 'lca_officer')
 
   useEffect(() => {
@@ -546,7 +547,7 @@ function TournamentsSection() {
     const load: Promise<readonly [ApiTournamentListItem[], ApiClubListItem[], ApiTournamentCreation | null]> = asksCreation
       ? getTournamentCreation()
         .catch(() => null)
-        .then((answer) => Promise.all([getTournaments({ signedIn: answer?.grant === 'president' }), getClubs()])
+        .then((answer) => Promise.all([getTournaments({ signedIn: answer?.grant === 'president' || answer?.grant === 'standing_director' }), getClubs()])
           .then(([list, clubList]) => [list, clubList, answer] as const))
       : Promise.all([getTournaments(), getClubs()]).then(([list, clubList]) => [list, clubList, null] as const)
     load
@@ -562,9 +563,15 @@ function TournamentsSection() {
   // signed-in answer gives an observer every draft on the site, so the
   // president's section keeps today's list, the listed events, and adds the
   // president's own drafts alone; the wizard's starting points are the same.
+  // An Observer who creates as a standing director (decision 18) gets the
+  // same New tournament and the same list, with the drafts they direct as
+  // well, and names no directors, as a standing director names none. Each
+  // event they direct opens editable; every other stays view-only.
   const president = FEATURES.standingDirectors && creation?.grant === 'president'
-  const listed = president
-    ? tournaments.filter((t) => t.is_visible === 1 || (!!member && t.created_by === member.id))
+  const standing = FEATURES.standingDirectors && creation?.grant === 'standing_director'
+  const directed = new Set(directedTournamentIds)
+  const listed = president || standing
+    ? tournaments.filter((t) => t.is_visible === 1 || (!!member && t.created_by === member.id) || (standing && directed.has(t.id)))
     : tournaments
 
   async function handleClubChange(t: ApiTournamentListItem, clubId: string | null) {
@@ -589,7 +596,7 @@ function TournamentsSection() {
       {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
         <TournamentList
           tournaments={listed}
-          canCreate={!viewOnly || president}
+          canCreate={!viewOnly || president || standing}
           canAssignDirectors={(t) => !viewOnly || (president && !!member && t.created_by === member.id && !t.club_id)}
           clubs={viewOnly ? undefined : clubs}
           onClubChange={viewOnly ? undefined : handleClubChange}

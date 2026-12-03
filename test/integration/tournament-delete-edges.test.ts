@@ -421,7 +421,9 @@ describe('with CREATION_ROLES_ON set, a creator\'s delete', () => {
   })
 
   it('the president\'s right goes with the term on the seat: refused once the term ends, the draft and its rows kept, and let through again with a new term', async () => {
-    const president = await seedSeatedObserver()
+    // An officer holds the seat here: an Observer whose term ends keeps the standing director's grant (decision 18).
+    const president = await seedMember({ role: 'lca_officer' })
+    await seedPresident(president)
     const id = await createdBy(president)
     const before = await under(id)
     await endTerms(president)

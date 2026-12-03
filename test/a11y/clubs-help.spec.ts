@@ -12,7 +12,7 @@
 //   2.0, 2.1 and 2.2 A and AA rules finds nothing, at 1,280 by 800 and at
 //   390 by 844, with the text at its own size and at 200 percent; Escape
 //   shuts it with the focus back on Help, and the open panel fits the
-//   window (at its own text size the whole page does not scroll sideways).
+//   window, and the whole page does not scroll sideways, at both text sizes.
 // - On the reply page, signed in as a made-up member (the planted session of
 //   test/a11y/signedIn.ts, read and not changed), with the link's two calls
 //   answered in the browser by a stand-in: Help opens by itself the first
@@ -54,18 +54,17 @@ async function textAt(page: Page, size: string) {
 }
 
 /**
- * The open panel fits the window and never scrolls sideways itself. At its own text size the whole page does not
- * scroll sideways either; at 200 percent on a phone the header's own buttons are wider than the window today, which
- * is the header's to mend, so only the panel is measured then.
+ * The open panel fits the window and never scrolls sideways itself, and the whole page does not scroll sideways
+ * either, at its own text size and at 200 percent: the footer's Appearance control, which once ran past the window on
+ * a phone at 200 percent, wraps there now.
  */
 async function fitsTheWindow(page: Page, panel: Locator, text: string) {
   const fit = await panel.evaluate((el) => ({ right: el.getBoundingClientRect().right, left: el.getBoundingClientRect().left, scroll: el.scrollWidth, client: el.clientWidth, window: document.documentElement.clientWidth }))
   expect(fit.left).toBeGreaterThanOrEqual(0)
   expect(fit.right).toBeLessThanOrEqual(fit.window)
   expect(fit.scroll).toBeLessThanOrEqual(fit.client)
-  if (text !== '100%') return
   const line = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
-  expect(line.scroll).toBeLessThanOrEqual(line.client)
+  expect(line.scroll, `the page at ${text}`).toBeLessThanOrEqual(line.client)
 }
 
 /** The one Help in a part of the page: a press opens the panel with the focus in it, axe finds nothing, Escape gives the focus back. */

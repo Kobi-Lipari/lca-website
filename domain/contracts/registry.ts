@@ -12,6 +12,7 @@
 // test/unit/contracts-pending.ts; when you add a contract, take its line out
 // of that list and lower the count pinned there.
 import type { ZodType } from 'zod'
+import { boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
   adminClubAnswerSchema,
   clubConfirmRequestSchema,
@@ -77,6 +78,7 @@ import {
   newsletterIssueSaveRequestSchema,
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
+  newsletterEventsResponseSchema,
   newsletterScheduleRequestSchema,
   newsletterScheduleResponseSchema,
   newsletterSendRequestSchema,
@@ -153,6 +155,7 @@ export const contracts = {
     PUT: { request: newsletterIssueSaveRequestSchema, response: newsletterIssueSavedResponseSchema },
   },
   'admin/mail/newsletter/issue/start': {
+    GET: { response: newsletterEventsResponseSchema },
     POST: { request: newsletterIssueStartRequestSchema, response: newsletterIssueResponseSchema },
   },
   'admin/mail/newsletter/issue/send': {
@@ -209,6 +212,11 @@ export const contracts = {
   },
   'admin/tournaments/[id]/walk-ins': {
     POST: { request: walkInRequestSchema, response: walkInResponseSchema },
+  },
+  // GET waits in test/unit/contracts-pending.ts; the two methods of decision 19 came with their contracts.
+  'board/my-seats': {
+    POST: { response: boardPhotoSavedResponseSchema },
+    DELETE: { response: boardPhotoRemovedResponseSchema },
   },
   clearinghouse: {
     GET: { query: clearinghouseQuerySchema, response: clearinghouseResponseSchema },

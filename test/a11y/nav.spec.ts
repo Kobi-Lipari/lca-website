@@ -3789,6 +3789,11 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       }, SITE)
     const seen: Record<string, unknown> = {}
     for (const [width, height] of SIZES) {
+      // Each width arrives at /clubs#map on a page of its own. The round before ends on /clubs, from which the browser
+      // takes /clubs#map as a move inside the same page, with no load: no clubs loading, and, on a busy machine, the
+      // move made before the page has drawn the header for the new width, so the map was brought under the phone's
+      // 56 pixel bar and the 64 pixel desktop header then took its place, leaving it 72 pixels below, not 80.
+      await page.goto('about:blank')
       await page.setViewportSize({ width, height })
       await openDrawn(page, '/clubs#map', [standIn])
       await expect(page.locator('#map'), `${width}: one #map`).toHaveCount(1)

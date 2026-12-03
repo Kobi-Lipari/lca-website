@@ -90,10 +90,10 @@ describe('scripts/db/build-local-sqlite.ts', () => {
   // default five on a busy runner. They get room, as the repository's other long cases do.
   const BUILD_TIME = 30_000
 
-  it('writes one database holding the 44 tables and the eight triggers, built from all 73 migrations', () => {
+  it('writes one database holding the 45 tables and the eight triggers, built from all 74 migrations', () => {
     const out = join(scratch(), 'nested/introspect.sqlite')
-    expect(buildLocalSqlite(out)).toEqual({ files: 73, tables: 44 })
-    expect(migrationFiles()).toHaveLength(73)
+    expect(buildLocalSqlite(out)).toEqual({ files: 74, tables: 45 })
+    expect(migrationFiles()).toHaveLength(74)
     const db = new DatabaseSync(out, { readOnly: true })
     const names = (type: string) => (db.prepare('SELECT name FROM sqlite_master WHERE type = ? ORDER BY name').all(type) as Array<{ name: string }>).map((r) => r.name)
     expect(names('trigger')).toEqual([
@@ -113,7 +113,7 @@ describe('scripts/db/build-local-sqlite.ts', () => {
     const db = new DatabaseSync(out)
     db.exec('CREATE TABLE leftover (id text)')
     db.close()
-    expect(buildLocalSqlite(out).tables).toBe(44)
+    expect(buildLocalSqlite(out).tables).toBe(45)
     const again = new DatabaseSync(out, { readOnly: true })
     expect(again.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'leftover'").get()).toEqual({ n: 0 })
     again.close()
@@ -147,7 +147,7 @@ describe('drizzle.config.ts filter, run through drizzle-kit pull', () => {
     expect(schema).toContain('sqliteTable("members"')
     expect(schema).toContain('counter_note')
     expect(schema).not.toMatch(/d1_migrations|_cf_KV|sqlite_sequence/)
-    expect((schema.match(/= sqliteTable\(/g) ?? []).length).toBe(45)
+    expect((schema.match(/= sqliteTable\(/g) ?? []).length).toBe(46)
   }, 60_000)
 })
 
@@ -196,12 +196,12 @@ describe('the runners', () => {
     expect(existsSync(join(ROOT, 'migrations/meta'))).toBe(false)
   })
 
-  it('does not change what wrangler runs: 73 files, one duplicate 0022 prefix, the last 0075', () => {
+  it('does not change what wrangler runs: 74 files, one duplicate 0022 prefix, the last 0076', () => {
     const sql = readdirSync(join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).sort()
-    expect(sql).toHaveLength(73)
+    expect(sql).toHaveLength(74)
     expect(sql[0].startsWith('0001_')).toBe(true)
     expect(sql.filter((f) => f.startsWith('0022_'))).toHaveLength(2)
-    expect(sql.at(-1)).toBe('0075_member_delete.sql')
+    expect(sql.at(-1)).toBe('0076_ws16_club_event.sql')
   })
 })
 

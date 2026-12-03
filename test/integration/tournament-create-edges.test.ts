@@ -83,14 +83,14 @@ describe('the constant and the seat are read at each request', () => {
 
   it('with the constant set, a term on the President seat that ends between two creates takes the second, and one that starts between them gives it', async () => {
     flags.rolesOn = true
-    const leaving = await seatedMember()
+    const leaving = await seatedMember('lca_officer')
     expect((await create(leaving)).status).toBe(201)
     await env.DB.prepare("UPDATE board_seat_assignments SET ended_at = datetime('now') WHERE member_id = ? AND ended_at IS NULL").bind(leaving).run()
     const refused = await create(leaving)
     expect(refused.status).toBe(403)
     expect(await refused.json()).toEqual({ error: 'Forbidden' })
 
-    const arriving = await seedMember({ role: 'lca_observer' })
+    const arriving = await seedMember({ role: 'lca_officer' })
     expect((await create(arriving)).status).toBe(403)
     await seedPresident(arriving)
     expect((await create(arriving)).status).toBe(201)
@@ -99,7 +99,7 @@ describe('the constant and the seat are read at each request', () => {
 
   it('with the constant set, a current term on another seat, the Vice President\'s, gives no create', async () => {
     flags.rolesOn = true
-    const member = await seedMember({ role: 'lca_observer' })
+    const member = await seedMember({ role: 'lca_officer' })
     const seat = await env.DB.prepare("SELECT id FROM board_members WHERE slug = 'vice-president'").first<{ id: string }>()
     expect(seat).not.toBeNull()
     await env.DB.prepare('INSERT INTO board_seat_assignments (id, seat_id, member_id) VALUES (?, ?, ?)').bind(`edge-term-${++seq}`, seat!.id, member).run()

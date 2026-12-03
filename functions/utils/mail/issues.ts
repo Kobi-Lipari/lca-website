@@ -32,10 +32,22 @@
 //   statements while a letter holds a time or a newsletter is sending (rule
 //   5); and a start writes the hash of the words it wrote (rule 13). The
 //   schedule's own writes are in ./schedule.ts.
+// - A club tournament announcement's club and event (WS16 part 3, change
+//   B, migration 0076): a Start writes club_id, event_kind, event_id and
+//   event_json on the new letter in the statement that makes it, or over the
+//   open letter it reuses, as ./eventFacts checked them; the newsletter's
+//   are all empty. A save never changes them, unless the PUT asked to take
+//   the event's details again. A template never carries them.
+// - The subject a Start writes (change D) is startSubject's
+//   (domain/mail/letterSubject.ts): the month's for the newsletter, the
+//   event's name and dates for an announcement, whatever the source; and
+//   holdsWords compares a letter's subject to the same rule.
 // Nothing here sends anything, and no table but newsletter_issues is
 // written. A save writes no activity row: the letter's own row says who
 // saved it last and when.
-import { LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, defaultSubject, type StarterId } from '../../../domain/mail/letter'
+import { LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, type StarterId } from '../../../domain/mail/letter'
+import { kindOfList, type LetterKind } from '../../../domain/mail/letterKinds'
+import { startSubject } from '../../../domain/mail/letterSubject'
 import { CLOSE_MODIFIER, GIVE_UP_MODIFIER, dropEditorForm, holdsTimeSql, sendAtWords, wordsHash } from '../../../domain/mail/sendLater'
 import { cleanLetterHtml } from './letterClean'
 import { MAIL_LATER_ON } from './switches'
@@ -89,11 +101,12 @@ export interface Letter {
   updatedAt: string
 }
 
-/** A list's open letter, with the name of who wrote to it last and when. */
+/** A list's open letter, with the name of who wrote to it last and when, and its event's stored facts (change B), if any. */
 export interface OpenIssue {
   letter: Letter
   lastSavedBy: string | null
   lastSavedAt: string
+  eventJson: string | null
 }
 
 /**
@@ -123,10 +136,11 @@ interface LetterRow {
   created_at: string
   updated_at: string
   saved_by: string | null
+  event_json: string | null
 }
 
 /** The open letter's columns and its last writer's name, as the reads below select them from `i`, joined to members as `m`. */
-const LETTER_COLUMNS = 'i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.created_at, i.updated_at, m.full_name AS saved_by'
+const LETTER_COLUMNS = 'i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.created_at, i.updated_at, m.full_name AS saved_by, i.event_json'
 /** A list's open letter, as the unique index holds it. */
 const OPEN = 'i.campaign_id IS NULL AND i.set_aside_at IS NULL'
 /**
@@ -156,6 +170,7 @@ function openOf(row: LetterRow): OpenIssue {
     },
     lastSavedBy: nameOf(row.saved_by),
     lastSavedAt: row.updated_at,
+    eventJson: row.event_json,
   }
 }
 
@@ -192,21 +207,22 @@ function untouchedStarter(body: string): boolean {
 
 /**
  * Whether a letter holds anything a person wrote: words in its body, its headings among them, an inbox preview line, or
- * a subject other than its month's. The body is a cleaned letter, so only the kept tags, as the cleaner writes them,
+ * a subject other than the one a Start gives it (startSubject, since change D): its month's for the newsletter, which a
+ * letter with no `kind` is, and its event's for an announcement, from its stored facts. The body is a cleaned letter, so only the kept tags, as the cleaner writes them,
  * are taken out; a "<" that is a word stays a word. A body that is one of LCA's starters untouched (untouchedStarter)
  * holds nothing a person wrote, so a start reuses that letter as it reuses a blank one. Where the words came from is
  * not read: a copy of a past letter or a send that nobody touched is set aside like any letter that holds words, kept
  * rather than guessed at. A copy whose words are themselves a starter's headings untouched reads as that starter and
  * is reused; its source is kept.
  */
-export function holdsWords(letter: Pick<Letter, 'monthLabel' | 'subject' | 'preheader' | 'bodyHtml'>): boolean {
+export function holdsWords(letter: Pick<Letter, 'monthLabel' | 'subject' | 'preheader' | 'bodyHtml'> & { kind?: LetterKind; eventJson?: string | null }): boolean {
   const words = letter.bodyHtml
     .replace(/<\/?(?:p|br|strong|em|h2|h3|ul|ol|li|hr|a)(?: [^<>]*)?>/g, ' ')
     .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ')
     .trim()
   if (words !== '' && !untouchedStarter(letter.bodyHtml)) return true
   if (letter.preheader.trim() !== '') return true
-  return letter.subject.trim() !== '' && letter.subject !== defaultSubject(letter.monthLabel)
+  return letter.subject.trim() !== '' && letter.subject !== startSubject(letter.kind ?? 'newsletter', letter.monthLabel, letter.eventJson ?? null)
 }
 
 /** A starter's letter: each of its headings as an h2 with an empty paragraph under it, as the editor writes a part; '' for one with none. */
@@ -373,6 +389,12 @@ export interface SaveArgs {
   bodyHtml: string
   /** The member saving it. */
   by: string
+  /**
+   * A club tournament announcement's club and facts taken again (the PUT's takeEventFacts, WS16 part 3, change B), as
+   * announcementRetaken in ./eventFacts checked them, written in the same statement as the words. Left out, a save
+   * never changes the club or the facts.
+   */
+  retaken?: { clubId: string | null; eventJson: string }
 }
 
 export type SaveResult =
@@ -412,15 +434,19 @@ export async function saveIssue(db: D1Database, args: SaveArgs): Promise<SaveRes
   // Rule 8: while MAIL_LATER_ON is set, a scheduled letter closes for changes CLOSE_MINUTES before its time, here in the
   // UPDATE's own WHERE, so no save can land between a read and the send. From GIVE_UP_HOURS past its time it is a draft
   // again (rule 19), which may be saved whether or not the worker has run: the worker never sends it.
+  const retaken = args.retaken ? ', club_id = ?12, event_json = ?13' : ''
   const [update, read] = await db.batch([
     db
       .prepare(
         `UPDATE newsletter_issues
-            SET month_label = ?4, subject = ?5, preheader = ?6, body_html = ?7, version = version + 1, updated_by = ?8, updated_at = datetime('now')
+            SET month_label = ?4, subject = ?5, preheader = ?6, body_html = ?7, version = version + 1, updated_by = ?8, updated_at = datetime('now')${retaken}
           WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
             AND (?9 = 0 OR send_at IS NULL OR send_at > datetime('now', ?10) OR send_at < datetime('now', ?11))`,
       )
-      .bind(args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, MAIL_LATER_ON ? 1 : 0, CLOSE_MODIFIER, GIVE_UP_MODIFIER),
+      .bind(
+        args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, MAIL_LATER_ON ? 1 : 0, CLOSE_MODIFIER, GIVE_UP_MODIFIER,
+        ...(args.retaken ? [args.retaken.clubId, args.retaken.eventJson] : []),
+      ),
     letterStateStatement(db, args.id, args.listId),
   ])
   const row = (read.results as StateRow[])[0]
@@ -439,7 +465,16 @@ export type StartFrom = StarterId | { issueId: string } | { campaignId: string }
 export interface StartArgs {
   listId: string
   from: StartFrom
-  /** The month the new letter is for, as the band writes it; its subject is that month's (defaultSubject). */
+  /**
+   * A club tournament announcement's club and event (WS16 part 3, change B), as announcementToStart in ./eventFacts
+   * checked them: written on the new letter in the statement that makes it, or over the open letter it reuses. Null or
+   * left out for the newsletter, whose letters carry none. Never taken from the letter or send the words come from.
+   */
+  announcement?: { clubId: string | null; eventKind: string; eventId: string; eventJson: string } | null
+  /**
+   * The month the new letter is for, as the band writes it. Its subject is startSubject's: that month's for the
+   * newsletter, and the event's for an announcement (change D).
+   */
   monthLabel: string
   /** The member starting it. */
   by: string
@@ -485,7 +520,8 @@ async function sourceWords(db: D1Database, listId: string, from: StartFrom): Pro
  * then one read of the open letter and, when a letter was open, one of that letter as it now stands. When the write made
  * nothing, the start is refused with who and when, nothing written: 'changed' when someone wrote to the open letter, or
  * made one, after it was read, and 'sent' or 'set_aside' when the letter read was sent or set aside since and nothing
- * took its place. The new letter's month is the one given, its subject that month's, and its preview line empty.
+ * took its place. The new letter's month is the one given, its subject startSubject's (the month's, or since change D an
+ * announcement's event's), and its preview line empty.
  *
  * Sending later (rule 5), while MAIL_LATER_ON is set: each of the three statements also requires, in its own WHERE,
  * that no letter of the list holds a time and that no send on the list is sending, so a scheduled letter is never set
@@ -499,9 +535,13 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   const letter = await cleanedLetter(words, 'start')
   if ('refused' in letter) return { letterRefused: letter.refused }
 
-  const subject = defaultSubject(args.monthLabel)
+  const kind = kindOfList(args.listId) ?? 'newsletter'
+  const subject = startSubject(kind, args.monthLabel, args.announcement?.eventJson ?? null)
   const hash = await wordsHash(letter.cleaned)
   const later = MAIL_LATER_ON ? 1 : 0
+  const event = args.announcement ?? null
+  /** The four columns of an announcement's club and event, bound after each statement's own: all null for the newsletter. */
+  const eventBinds = [event?.clubId ?? null, event?.eventKind ?? null, event?.eventId ?? null, event?.eventJson ?? null]
   const open = await openIssue(db, args.listId)
   /** Rule 5, written into each statement: no letter of the list (bound at ?list) holds a time and no send on it is sending. */
   const free = (list: string, laterAt: string) =>
@@ -511,18 +551,19 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   const insert = (replaces: string | null) =>
     db
       .prepare(
-        `INSERT INTO newsletter_issues (id, list_id, month_label, subject, preheader, body_html, version, created_by, updated_by, started_words_hash)
-         SELECT lower(hex(randomblob(16))), ?1, ?2, ?3, '', ?4, 1, ?5, ?5, ?7
+        `INSERT INTO newsletter_issues (id, list_id, month_label, subject, preheader, body_html, version, created_by, updated_by, started_words_hash,
+                                        club_id, event_kind, event_id, event_json)
+         SELECT lower(hex(randomblob(16))), ?1, ?2, ?3, '', ?4, 1, ?5, ?5, ?7, ?9, ?10, ?11, ?12
           WHERE NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.list_id = ?1 AND ${OPEN})
             AND (?6 IS NULL OR EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.id = ?6 AND i.set_aside_at IS NOT NULL))
             AND ${free('?1', '?8')}`,
       )
-      .bind(args.listId, args.monthLabel, subject, letter.cleaned, args.by, replaces, hash, later)
+      .bind(args.listId, args.monthLabel, subject, letter.cleaned, args.by, replaces, hash, later, ...eventBinds)
 
   let statements: D1PreparedStatement[]
   if (open === null) {
     statements = [insert(null)]
-  } else if (holdsWords(open.letter)) {
+  } else if (holdsWords({ ...open.letter, kind, eventJson: open.eventJson })) {
     statements = [
       db
         .prepare(
@@ -540,11 +581,12 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
         .prepare(
           `UPDATE newsletter_issues
               SET month_label = ?4, subject = ?5, preheader = '', body_html = ?6, version = version + 1, started_words_hash = ?8, ${NO_TIME},
-                  created_by = ?7, created_at = datetime('now'), updated_by = ?7, updated_at = datetime('now')
+                  created_by = ?7, created_at = datetime('now'), updated_by = ?7, updated_at = datetime('now'),
+                  club_id = ?10, event_kind = ?11, event_id = ?12, event_json = ?13
             WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
               AND ${free('?2', '?9')}`,
         )
-        .bind(open.letter.id, args.listId, open.letter.version, args.monthLabel, subject, letter.cleaned, args.by, hash, later),
+        .bind(open.letter.id, args.listId, open.letter.version, args.monthLabel, subject, letter.cleaned, args.by, hash, later, ...eventBinds),
     ]
   }
 

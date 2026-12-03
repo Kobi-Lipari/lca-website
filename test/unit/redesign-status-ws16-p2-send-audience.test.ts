@@ -98,7 +98,8 @@ const THIS_TEST = 'test/unit/redesign-status-ws16-p2-send-audience.test.ts'
 const QUOTED: { quote: string; files: string[]; inside?: boolean; now?: string }[] = [
   { quote: 'Also send to members whose membership has ended', files: [QUESTION], now: 'Also send to past members' },
   { quote: 'Extra addresses', files: [QUESTION] },
-  { quote: 'Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most 200.', files: [QUESTION] },
+  // Since the newsletter's limit became its own, the hint writes the number the box takes.
+  { quote: 'Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most 200.', files: [QUESTION], now: 'Type or paste addresses, with commas, spaces or new lines between them, then press Add. At most {typedLimit()' },
   { quote: 'Press Add to add the addresses typed, or clear the box.', files: [QUESTION] },
   { quote: 'Counting...', files: [QUESTION] },
   // Within the widened sentence, which the question puts together from its parts.
@@ -106,7 +107,8 @@ const QUOTED: { quote: string; files: string[]; inside?: boolean; now?: string }
   { quote: 'The number of people who will get it could not be read. Press Count again in a moment.', files: [PAGE] },
   { quote: 'Count again', files: [QUESTION] },
   { quote: 'Only an LCA admin or the president may add extra addresses.', files: [SEND] },
-  { quote: 'At most 200 typed-in addresses per email', files: [] },
+  // Written once, with its number, for Group email, the newsletter's Send and the question alike.
+  { quote: 'At most 200 typed-in addresses per email', files: ['domain/mail/typedAddresses.ts'], now: 'At most ${max.toLocaleString(\'en-US\')} typed-in addresses per email' },
   { quote: 'Not a valid email address: ', files: [CAMPAIGNS] },
   { quote: 'Say yes or no to members whose membership has ended.', files: [CONTRACT] },
   { quote: 'Give the extra addresses as a list.', files: [CONTRACT] },

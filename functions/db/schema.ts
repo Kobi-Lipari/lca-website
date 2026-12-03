@@ -890,9 +890,61 @@ export const newsletterIssues = sqliteTable('newsletter_issues', {
   pinnedAt: text('pinned_at'),
   /** The name it was pinned under. */
   pinnedName: text('pinned_name'),
+  // A club tournament announcement's club and event (WS16 part 3, change B, migration 0076). All five are empty for a
+  // newsletter and for a template; a tournament announcement's Start writes the first four in the statement that makes
+  // the letter, and the mark copies the club's name and the facts into the campaign.
+  /** The club the announcement is for: a club event's own club, or the club chosen for a partner listing; none for one of LCA's own events. */
+  clubId: text('club_id').references((): AnySQLiteColumn => clubs.id, { onDelete: 'set null' }),
+  /** 'tournament' or 'listing' (EVENT_KINDS in domain/mail/eventFacts.ts); none for a newsletter. */
+  eventKind: text('event_kind'),
+  /** The event's id in tournaments or clearinghouse, by event_kind, so with no foreign key. */
+  eventId: text('event_id'),
+  /** The event's facts copied at Start (domain/mail/eventFacts.ts), as JSON. */
+  eventJson: text('event_json'),
+  /** The representative's request the letter was started from (change F), the one link between the two. */
+  requestId: text('request_id').references((): AnySQLiteColumn => announceRequests.id, { onDelete: 'set null' }),
 },
 (table) => [
   uniqueIndex('newsletter_issues_one_open').on(table.listId).where(sql`campaign_id IS NULL AND set_aside_at IS NULL`),
+  index('newsletter_issues_event').on(table.eventKind, table.eventId),
+])
+
+/**
+ * A representative's request that LCA announce an event (decision 96 (5), WS16 part 3, migration 0076), with the whole
+ * draft the representative wrote. Created by change B so the migration's number is used once; no handler reads or
+ * writes it before change F. status has no CHECK, since a later migration could not rebuild the table to change one:
+ * its values are ANNOUNCE_REQUEST_STATUSES in domain/mail/announceRequests.ts, checked in code. At most one open
+ * request (asked, or being written) per event. A letter names its request in newsletter_issues.request_id.
+ */
+export const announceRequests = sqliteTable('announce_requests', {
+  id: text().primaryKey(),
+  /** 'tournament' or 'listing'. */
+  eventKind: text('event_kind').notNull(),
+  /** The event's id in tournaments or clearinghouse, with no foreign key. */
+  eventId: text('event_id').notNull(),
+  clubId: text('club_id').references(() => clubs.id, { onDelete: 'set null' }),
+  /** The representative who asked. */
+  requestedBy: text('requested_by').references(() => members.id, { onDelete: 'set null' }),
+  /** The LCA sender who started a letter from it. */
+  startedBy: text('started_by').references(() => members.id, { onDelete: 'set null' }),
+  /** Who closed it: sent, withdrawn or declined. */
+  closedBy: text('closed_by').references(() => members.id, { onDelete: 'set null' }),
+  subject: text().default('').notNull(),
+  /** The representative's words, as the letter cleaner wrote them. */
+  bodyHtml: text('body_html').default('').notNull(),
+  version: integer().default(1).notNull(),
+  /** ANNOUNCE_REQUEST_STATUSES, checked in code. */
+  status: text().default('asked').notNull(),
+  closedReason: text('closed_reason'),
+  /** The send it became (email_campaigns.id, with no foreign key). */
+  campaignId: text('campaign_id'),
+  sentCount: integer('sent_count'),
+  sentAt: text('sent_at'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  updatedAt: text('updated_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  uniqueIndex('announce_requests_one_open').on(table.eventKind, table.eventId).where(sql`status IN ('asked', 'being_written')`),
 ])
 
 /**

@@ -9,19 +9,21 @@
 // prompts for the empty parts; the default subject with the board's own
 // middle dot; the month's words; the cap; the plain words of everything a
 // person reads; and that every sample word in this file is plainly made up
-// (K's decision 39). The cleaner is tested inside the Workers runtime, in
+// (decision 39). The cleaner is tested inside the Workers runtime, in
 // test/integration/mail-letter-clean.test.ts. Nothing here makes a request.
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  defaultSubject, LETTER_MAX_BYTES, letterParts, monthLabel, PART_PROMPTS, STARTER_IDS, STARTERS, withAnchors, type LetterPart,
+  defaultSubject, LETTER_MAX_BYTES, letterParts, monthLabel, NEWSLETTER_STARTERS, PART_PROMPTS, STARTER_IDS, STARTER_KINDS, STARTERS, TOURNAMENT_STARTERS,
+  withAnchors, type LetterPart,
 } from '../../domain/mail/letter'
+import { LETTER_KINDS } from '../../domain/mail/letterKinds'
 
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
-/** Every sample word this file writes into a letter, each plainly made up (K's decision 39). */
+/** Every sample word this file writes into a letter, each plainly made up (decision 39). */
 const SAMPLE = {
   headingOne: 'Sample heading one',
   headingTwo: 'Sample heading two',
@@ -159,10 +161,29 @@ describe('the anchors before the parts', () => {
 })
 
 describe('the starters', () => {
-  it('are the blank letter and LCA\'s three, in the chooser\'s order, with the board\'s names', () => {
-    expect(STARTER_IDS).toEqual(['blank', 'monthly', 'results-and-thanks', 'short-notice'])
+  it('are the blank letter, LCA\'s three and, since change D, the club tournament announcement, with the boards\' names', () => {
+    expect(STARTER_IDS).toEqual(['blank', 'monthly', 'results-and-thanks', 'short-notice', 'club-tournament'])
     expect(Object.keys(STARTERS)).toEqual([...STARTER_IDS])
-    expect(STARTER_IDS.map((id) => STARTERS[id].name)).toEqual(['Blank letter', 'Monthly newsletter', 'Results and thanks', 'Short notice'])
+    expect(STARTER_IDS.map((id) => STARTERS[id].name)).toEqual(['Blank letter', 'Monthly newsletter', 'Results and thanks', 'Short notice', 'Club tournament announcement'])
+  })
+
+  it('belong to a kind (change D): the newsletter keeps its four in the chooser\'s order, the tournament kind the blank letter and its own', () => {
+    expect(STARTER_KINDS).toEqual({
+      blank: ['newsletter', 'tournament'],
+      monthly: ['newsletter'],
+      'results-and-thanks': ['newsletter'],
+      'short-notice': ['newsletter'],
+      'club-tournament': ['tournament'],
+    })
+    expect(Object.keys(STARTER_KINDS)).toEqual([...STARTER_IDS])
+    for (const id of STARTER_IDS) for (const kind of STARTER_KINDS[id]) expect(LETTER_KINDS, id).toContain(kind)
+    expect(NEWSLETTER_STARTERS).toEqual(['blank', 'monthly', 'results-and-thanks', 'short-notice'])
+    expect(TOURNAMENT_STARTERS).toEqual(['blank', 'club-tournament'])
+  })
+
+  it('give the club tournament announcement the board\'s three headings, in order (board Newsletter-Tournament-6)', () => {
+    expect(STARTERS['club-tournament'].headings).toEqual(['The details', 'Good to know', 'Who runs it'])
+    expect(names(headed(...STARTERS['club-tournament'].headings))).toEqual(['the-details', 'good-to-know', 'who-runs-it'])
   })
 
   it('give the monthly newsletter the usual six headings, in order', () => {
@@ -180,7 +201,7 @@ describe('the starters', () => {
     expect(STARTERS['short-notice'].headings).toEqual([])
   })
 
-  it('hold headings only, never a sentence that explains a control (K\'s decision 40)', () => {
+  it('hold headings only, never a sentence that explains a control (decision 40)', () => {
     for (const id of STARTER_IDS) {
       expect(Object.keys(STARTERS[id]).sort(), id).toEqual(['headings', 'name'])
       for (const heading of STARTERS[id].headings) {
@@ -231,7 +252,7 @@ describe('the words and the file', () => {
     defaultSubject(monthLabel(2026, 12)),
   ]
 
-  it('keep K\'s plain-language rules: no em or en dash, no old initials for US Chess, no time or date', () => {
+  it('keep the plain-language rules: no em or en dash, no old initials for US Chess, no time or date', () => {
     const oldInitials = new RegExp(`\\b${'US'}${'CF'}\\b`)
     for (const words of everyWord) {
       expect(words, words).not.toMatch(/[\u2013\u2014]/)
@@ -244,7 +265,7 @@ describe('the words and the file', () => {
     expect(read('domain/mail/letter.ts')).not.toMatch(/^\s*import\b|\brequire\(|\bimport\(/m)
   })
 
-  it('hold only sample words that are plainly made up (K\'s decision 39)', () => {
+  it('hold only sample words that are plainly made up (decision 39)', () => {
     const madeUp = /\b(sample|example|player one)\b|example\.org|示例/i
     for (const [key, words] of Object.entries(SAMPLE)) expect(words, key).toMatch(madeUp)
     // Nothing in this file names a real place, club or event: the names below are put together here, so the file

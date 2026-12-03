@@ -14,7 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_REPLY_TO, LIST_SENDERS } from '../../domain/mail/addresses'
-import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
+import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import {
   LINK_KEY_DIFFERS_WORDS, MAIL_KEY_MISSING_WORDS, NO_CLEAR_ANSWER_WORDS, NO_LINK_WORDS, NO_LIST_SENDER_WORDS, WRITTEN_OFF_WORDS,
 } from '../../functions/utils/admin/campaigns'
@@ -139,17 +139,18 @@ describe('the newsletter\'s words, as the entry gives them', () => {
 })
 
 describe('the newsletter\'s sender', () => {
-  it('is Louisiana Chess Association <newsletter@news.louisianachess.org>, keyed by the list\'s id, with no other list written yet', () => {
+  it('is Louisiana Chess Association <newsletter@news.louisianachess.org>, keyed by the list\'s id, beside LCA tournament email\'s since WS16 part 3, change C', () => {
     expect(LIST_SENDERS[NEWSLETTER_LIST_ID]).toEqual({ from: 'newsletter@news.louisianachess.org', name: 'Louisiana Chess Association' })
-    expect(Object.keys(LIST_SENDERS)).toEqual([NEWSLETTER_LIST_ID])
+    expect(Object.keys(LIST_SENDERS)).toEqual([NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID])
   })
 
-  it('is written once in the code a deploy reads: domain/mail/addresses.ts, marked as decided by K on Wednesday, November 11, 2026, and no other file spells it', () => {
+  it('is written once in the code a deploy reads: domain/mail/addresses.ts, marked as decided on Wednesday, November 11, 2026 by decisions 36 and 37, and no other file spells it', () => {
     const spelled = [...sourceFiles('functions'), ...sourceFiles('domain'), ...sourceFiles('src'), ...sourceFiles('workers')].filter((file) => /newsletter@news\.louisianachess\.org/.test(read(file)))
     expect(spelled).toEqual(['domain/mail/addresses.ts'])
     const comment = read('domain/mail/addresses.ts')
-    expect(comment).toMatch(/decided by K|K decided/)
+    expect(comment).toContain('decisions 36 and 37')
     expect(comment).toContain('Wednesday, November 11, 2026')
+    expect(comment).not.toMatch(/\bK\b|\bK's\b/)
     // Where replies go is still open: no new reply address is written, and replies keep going where Group email's go.
     expect(DEFAULT_REPLY_TO).toBe('LouisianaChess@gmail.com')
     expect([...new Set(read('domain/mail/addresses.ts').match(/@[a-z.]+\.(?:org|com)/g))].sort()).toEqual(['@gmail.com', '@louisianachess.org', '@news.louisianachess.org'].sort())
@@ -168,7 +169,8 @@ describe('what the new code may print or record', () => {
   it('records the send and the stop with a campaign, a count and the list, and no address, token or contact id', () => {
     const send = read('functions/api/admin/mail/newsletter.ts')
     expect(send).toContain("action: 'group_email_sent'")
-    expect(send).toContain('detail: { campaign_id: made.campaignId, recipients: made.totalRecipients, list: NEWSLETTER_LIST_ID }')
+    // Since WS16 part 3's change A the list is the one the request's kind names, the newsletter's when it names none.
+    expect(send).toContain('detail: { campaign_id: made.campaignId, recipients: made.totalRecipients, list: listId }')
     const stop = read('functions/api/admin/mail/newsletter/stop.ts')
     expect(stop).toContain("action: 'group_email_stopped'")
     expect(stop).toContain('detail: { campaign_id: sending.id, stopped }')

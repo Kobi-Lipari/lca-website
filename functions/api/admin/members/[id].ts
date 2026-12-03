@@ -3,7 +3,8 @@ import type { Env, MemberRow } from '../../../types'
 import { isResponse, requireAdmin } from '../../../utils/auth'
 import { auditId } from '../../../utils/admin/auditId'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
-import { forgetEmptyContact, leaveSendingNewsletter } from '../../../utils/mail/lists'
+import { TOURNAMENTS_LIST_ID } from '../../../../domain/mail/lists'
+import { forgetEmptyContact, leaveSendingList, leaveSendingNewsletter } from '../../../utils/mail/lists'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { deleteSupabaseUser } from '../../../utils/supabase'
 import { EVENT_DELETES } from '../tournaments/[id]'
@@ -650,14 +651,19 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     return failedBatch(err, db, conds, memberId, choicesJson, expected, parts)
   }
 
-  // A newsletter's rows name no member, so the delete above leaves them: once the member is gone, the newsletter that is
-  // sending drops their address's untried row unless another account in its audience still holds the address, as a
-  // family's does (WS16 step 7). The same batch removes the address's mail contact once no account holds the address
-  // and the contact holds no choice, no stop-all and no report's mark (checkpoint M's review). A newsletter that cannot
-  // be read leaves the delete as it was, with one log line.
+  // A list send's rows name no member, so the delete above leaves them: once the member is gone, the send in progress
+  // on each of LCA's two lists, the newsletter's (WS16 step 7) and LCA tournament email's (WS16 part 3, change A), drops
+  // their address's untried row unless another account in that list's audience still holds the address, as a family's
+  // does. The same batch removes the address's mail contact once no account holds the address and the contact holds no
+  // choice, no stop-all and no report's mark (checkpoint M's review). A send that cannot be read leaves the delete as it
+  // was, with one log line.
   const email = existing.email ?? null
   try {
-    await context.env.DB.batch([...leaveSendingNewsletter(context.env.DB, email), forgetEmptyContact(context.env.DB, email)])
+    await context.env.DB.batch([
+      ...leaveSendingNewsletter(context.env.DB, email),
+      ...leaveSendingList(context.env.DB, email, TOURNAMENTS_LIST_ID),
+      forgetEmptyContact(context.env.DB, email),
+    ])
   } catch {
     console.warn(NEWSLETTER_ROWS_UNREAD_LOG)
   }

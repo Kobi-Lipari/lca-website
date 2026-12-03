@@ -54,8 +54,9 @@ To change the schema:
    club pages `0066`, the club pages seed `0067`, the automation runs `0068`,
    the club check marks `0069`, the club event approval `0070`, the rate
    limits `0071`, the regions by seat `0072`, the seat listing `0073`, sending
-   later `0074`, the member delete `0075`; `0076` is next), adds a header and
-   writes it here as `0076_club_notes.sql`. Commit it
+   later `0074`, the member delete `0075`, an announcement's club and event
+   `0076`; `0077` is next), adds a header and writes it here as
+   `0077_club_notes.sql`. Commit it
    together with the new snapshot in `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -64,7 +65,7 @@ To give the file a number of its own, add `--number` and four digits
 The script refuses a number that is not four digits, or that a file here
 already has, says why, and writes nothing; without `--number` it numbers
 the file as in step 2, the highest prefix here plus one, so with
-`0074_send_later.sql` in this folder it gives `0075` next. Two streams of
+`0076_ws16_club_event.sql` in this folder it gives `0077` next. Two streams of
 work share this folder: `0061` to `0064` are kept for the mail work and
 `0065` to `0071` for the clubs work, and each stream makes its files with
 `--number`, so that once a clubs file is on `main` nobody is handed a number
@@ -76,12 +77,15 @@ wrangler applies each file it has not run by its name, so a database that ran
 `0072` first runs `0071` after it, and one that ran `0073` as well runs `0071`
 after both, without the gap or the order mattering. `0073`, the seat listing,
 is the mail work's, and so is `0074`, sending later. The number 0074 was
-agreed with the clubs stream on Tuesday, December 1, 2026. `0075`, the member
-delete, was held for that change by decision 95, so the clubs work takes
-`0076` or later. The clubs work's next file, `0076`, is made with `--number`
-as well, like each of its files after it, once the two streams have agreed
-it, since it lies past `0071`; the mail work's next files are numbered from
-`0076` too, so the two streams agree a number before either takes one.
+agreed with the clubs stream on Tuesday, December 1, 2026. `0075` is held
+for Delete member (decision 95), and the mail work took `0076`, an
+announcement's club and event, as agreed with the clubs stream the same day;
+gaps in the numbers are allowed, as `0062` to `0064` are unused. The clubs
+work's next file, `0077`, is made with `--number` as well, like each of its
+files after it, once the two streams have agreed it, since it lies past
+`0071`; the mail work's next files are numbered from `0077` too, so the two
+streams agree a number before either takes one. Whichever of the two merges second renumbers its own
+drizzle snapshot in `drizzle/meta`.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

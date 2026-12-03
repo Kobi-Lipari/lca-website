@@ -214,7 +214,8 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
     for (const file of moved) expect(pins, file).toMatch(new RegExp(`\`${file.replace(/[.]/g, '\\.')}\` \\(${casesIn(file) - (file === 'test/unit/nav.test.ts' ? 1 : 0)}\\), (WS\\d\\d|the officer roles work)`))
     expect(pins).toContain('`test/unit/fixtures/navPersonas.ts`, WS02\'s people list')
     expect(pins).toContain(`\`test/unit/nav-personas-edges.test.ts\` (${casesIn('test/unit/nav-personas-edges.test.ts')})`)
-    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0075_member_delete.sql')")
+    // Since WS16 part 3's change B, its 0076 is the last file.
+    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0076_ws16_club_event.sql')")
   })
 
   it('gives each figure of the checks once, the integration figure with the one todo beside it', () => {

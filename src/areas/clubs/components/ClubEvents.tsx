@@ -40,7 +40,8 @@ function EventRow({ event }: { event: ClubPageEvent }) {
         </h3>
         <p className="break-words text-sm font-semibold text-ink">{eventDates(event)}</p>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">
-          <StatusBadge status={state.status} on="light">{state.words}</StatusBadge>
+          {/* Its words wrap inside the column where one line has no room, as with the text at 200 percent on a phone. */}
+          <StatusBadge status={state.status} on="light" className="h-auto min-h-6 py-1 leading-tight whitespace-normal">{state.words}</StatusBadge>
           {/* A space between the two, which the row's gap sets out for the eye, so they are read as two. */}
           {count && <>{' '}<span>{count}</span></>}
         </p>

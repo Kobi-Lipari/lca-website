@@ -44,8 +44,31 @@
 // with reason 'closed', in words naming the time, from 10 minutes before a
 // scheduled letter's time until 6 hours after it, inside saveIssue's own
 // UPDATE (rules 8 and 19).
+//
+// Since WS16 part 3, change A (decision 96), every method takes ?kind=: no
+// kind, or 'newsletter', is the LCA newsletter as before, and 'tournament'
+// a club tournament announcement on LCA tournament email, the same way on
+// that list (letterListOf in functions/utils/mail/newsletterAnswers.ts),
+// asked right after the page's 404 and before the guard, reading the
+// address alone: 400 in words for a kind not known, and 404 for
+// 'tournament' while MAIL_TOURNAMENTS_ON is unset.
+//
+// Since WS16 part 3, change B (decision 96), a club tournament announcement
+// (?kind=tournament): GET adds `announcement`, the club's id and name, the
+// event's facts copied at Start, and, when the live facts now differ, the
+// flag and words the page shows (FACTS_CHANGED_WORDS), with the lasting
+// cause that would hold it now. A save never changes the club or the facts;
+// PUT with takeEventFacts: true copies the event's live facts again, with
+// the same checks as Start, in the save's own statement, moving the version
+// once, and refuses in plain words, nothing saved: 400 for the newsletter,
+// 409 for a letter with no event, an event that cannot be announced or one
+// that already had two announcements. Since change D, the subject moves with
+// the details only while it is the one a Start gave for the old details
+// (startSubject, domain/mail/letterSubject.ts): the subject saved is then
+// the one a Start would give for the new details, so an untouched
+// announcement stays untouched; a subject a sender wrote is kept. The page
+// reads the letter again to see it (change E).
 import type { Env } from '../../../../types'
-import { NEWSLETTER_LIST_ID } from '../../../../../domain/mail/lists'
 import { HELD_WORDS, WAITING_WORDS, timeStanding } from '../../../../../domain/mail/sendLater'
 import {
   newsletterIssueSaveRequestSchema,
@@ -57,7 +80,13 @@ import type { NewsletterLater } from '../../../../../domain/contracts/newsletter
 import { holdsPresidentSeat } from '../../../../utils/admin/presidentSeat'
 import { isResponse, requireListMailer, type AuthedMember } from '../../../../utils/auth'
 import { cleanedLetter, openIssue, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
-import { pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { NO_SENDER_HELD_WORDS, listHasSender } from '../../../../../domain/mail/letterKinds'
+import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { announcementRetaken, announcementState, letterEvent } from '../../../../utils/mail/eventFacts'
+import { FACTS_CHANGED_WORDS, NEWSLETTER_NO_EVENT_WORDS, NO_EVENT_ON_LETTER_WORDS, centralDate, storedFacts } from '../../../../../domain/mail/eventFacts'
+import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
+import { startSubject } from '../../../../../domain/mail/letterSubject'
+import type { NewsletterAnnouncement } from '../../../../../domain/contracts/newsletter'
 import { letterLater, sendFacts, type LetterLater } from '../../../../utils/mail/schedule'
 import { MAIL_LATER_ON, MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
@@ -67,47 +96,71 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 /**
  * Where a letter's time stands, from its row alone (rule 19), so a worker that stopped cannot leave a letter looking
  * scheduled for ever: from NOT_SENT_YET_MINUTES past its time "not sent yet", with the reason the worker wrote or the
- * page's own words; from GIVE_UP_HOURS past it a draft, with the reason the worker would write, which may be saved again.
+ * page's own words; from GIVE_UP_HOURS past it a draft, with the reason the worker would write, which may be saved again:
+ * for a list with no sender written, the cause it waited on (NO_SENDER_HELD_WORDS), as the worker writes it.
  */
-function standingOf(later: LetterLater | null, nowMs: number): Pick<NewsletterLater, 'status' | 'schedule' | 'heldReason'> {
+function standingOf(listId: string, later: LetterLater | null, nowMs: number): Pick<NewsletterLater, 'status' | 'schedule' | 'heldReason'> {
   const heldReason = later?.heldReason ?? null
   if (!later?.sendAt || !later.scheduledAt) return { status: 'draft', schedule: null, heldReason }
   const standing = timeStanding(later.sendAt, nowMs)
-  if (standing === 'too_late') return { status: 'draft', schedule: null, heldReason: HELD_WORDS.tooLate }
+  if (standing === 'too_late') return { status: 'draft', schedule: null, heldReason: listHasSender(listId) ? HELD_WORDS.tooLate : NO_SENDER_HELD_WORDS }
   const schedule = { sendAt: later.sendAt, scheduledBy: later.scheduledByName, scheduledAt: later.scheduledAt }
   if (standing === 'not_sent_yet') return { status: 'not_sent_yet', schedule, heldReason: heldReason ?? WAITING_WORDS.notPickedUp }
   return { status: 'scheduled', schedule, heldReason }
 }
 
 /** What GET adds about sending the open letter later, read at the request. */
-async function laterOf(db: D1Database, authed: AuthedMember, open: OpenIssue): Promise<NewsletterLater> {
-  const later = await letterLater(db, NEWSLETTER_LIST_ID, open.letter.id)
-  const facts = await sendFacts(db, NEWSLETTER_LIST_ID, open.letter.bodyHtml, later?.startedWordsHash ?? null)
+async function laterOf(db: D1Database, listId: string, authed: AuthedMember, open: OpenIssue): Promise<NewsletterLater> {
+  const later = await letterLater(db, listId, open.letter.id)
+  const facts = await sendFacts(db, listId, open.letter.bodyHtml, later?.startedWordsHash ?? null)
   const choice = later?.choice ?? null
   // Rule 22: even how many typed addresses there are is told to everyone who may send, but which only to these two.
   const seesExtras = choice !== null && choice.extras.length > 0 && (authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id)))
   return {
-    ...standingOf(later, Date.now()),
+    ...standingOf(listId, later, Date.now()),
     choice: choice ? { alsoEnded: choice.alsoEnded, extraEmails: seesExtras || choice.extras.length === 0 ? [...choice.extras] : null, extraCount: choice.extras.length } : null,
     ...facts,
   }
 }
 
+/** What GET adds about an announcement's club and event, read at the request (change B). */
+async function announcementOf(db: D1Database, listId: string, id: string): Promise<NewsletterAnnouncement | null> {
+  const letter = await letterEvent(db, listId, id)
+  if (!letter) return null
+  const state = await announcementState(db, letter, centralDate(Date.now()))
+  return {
+    clubId: letter.club_id,
+    clubName: letter.club_name,
+    event: storedFacts(letter.event_json),
+    factsChanged: state.factsChanged,
+    factsChangedWords: state.factsChanged ? FACTS_CHANGED_WORDS : null,
+    eventFault: state.cause === 'eventChanged' ? null : state.cause,
+  }
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
-  const open = await openIssue(context.env.DB, NEWSLETTER_LIST_ID)
+  const open = await openIssue(context.env.DB, listId)
   const body: NewsletterIssueResponse = open
     ? { issue: open.letter, state: 'draft', lastSavedBy: open.lastSavedBy, lastSavedAt: open.lastSavedAt }
     : { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }
-  if (open && MAIL_LATER_ON) body.later = await laterOf(context.env.DB, authed, open)
+  if (open && MAIL_LATER_ON) body.later = await laterOf(context.env.DB, listId, authed, open)
+  if (open && listId === TOURNAMENTS_LIST_ID) {
+    const announcement = await announcementOf(context.env.DB, listId, open.letter.id)
+    if (announcement) body.announcement = announcement
+  }
   return jsonResponse(body)
 }
 
 export const onRequestPut: PagesFunction<Env> = async (context) => {
   if (!MAIL_PAGE_ON) return pageNotFound()
+  const listId = letterListOf(context.request)
+  if (listId instanceof Response) return listId
   const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
@@ -117,15 +170,32 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   const letter = await cleanedLetter(save.bodyHtml)
   if ('refused' in letter) return errorResponse(letter.refused.error, letter.refused.status)
 
+  // Change B: the event's details taken again, checked as a Start checks them, before anything is written.
+  let retaken: { clubId: string | null; eventJson: string } | undefined
+  let subject = save.subject
+  if (save.takeEventFacts === true) {
+    if (listId !== TOURNAMENTS_LIST_ID) return errorResponse(NEWSLETTER_NO_EVENT_WORDS, 400)
+    if (save.id === null) return errorResponse(NO_EVENT_ON_LETTER_WORDS, 409)
+    const event = await letterEvent(context.env.DB, listId, save.id)
+    if (!event) return pageNotFound()
+    const checked = await announcementRetaken(context.env.DB, event)
+    if (checked === null) return errorResponse(NO_EVENT_ON_LETTER_WORDS, 409)
+    if ('refused' in checked) return errorResponse(checked.refused.error, checked.refused.status)
+    retaken = { clubId: checked.columns.clubId, eventJson: checked.columns.eventJson }
+    // Change D: an untouched subject follows the event's new details; one a sender wrote is kept.
+    if (subject === startSubject('tournament', save.monthLabel, event.event_json)) subject = startSubject('tournament', save.monthLabel, retaken.eventJson)
+  }
+
   const result = await saveIssue(context.env.DB, {
-    listId: NEWSLETTER_LIST_ID,
+    listId,
     id: save.id,
     version: save.version,
     monthLabel: save.monthLabel,
-    subject: save.subject,
+    subject,
     preheader: save.preheader,
     bodyHtml: letter.cleaned,
     by: authed.member.id,
+    retaken,
   })
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) {

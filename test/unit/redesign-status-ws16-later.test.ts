@@ -131,7 +131,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
     expect(read(FEATURES)).toContain('mailLater')
     const the = bullet('The switch.')
     for (const piece of ['`mailLater` in `src/lib/features.ts`', '`MAIL_LATER_ON` in `functions/utils/mail/switches.ts`', 'both true', 'the count of 49 switches']) expect(the, piece).toContain(piece)
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 49 switches')
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 51 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses
     expect(read('test/a11y/builds.spec.ts')).toContain("'mailLater'")
   })
 
@@ -277,15 +277,17 @@ describe('REDESIGN_STATUS.md, WS16: the lines that fell behind, mended with this
   it("gives the WS16 status and pull request lines the merges since checkpoint M and checkpoint Q's draft", () => {
     const pr = line('**PR:** checkpoint M (steps 1 to 8) was draft pull request 126')
     const st = line('**Status:** in progress: part one, the mail engine')
-    for (const piece of ['pull request 137', '138', '150', '153', '156', '157', '152', '155', '163', '164', '`f5fb7a5`', 'Checkpoint Q, sending later, is draft pull request 165', 'is not merged']) expect(pr, piece).toContain(piece)
-    for (const piece of ['pull request 164', 'draft pull request 165', 'checkpoints N and O are not built']) expect(st, piece).toContain(piece)
+    // Since sending later merged (WS16 part 3's change A mended both lines), 165 is given as merged.
+    for (const piece of ['pull request 137', '138', '150', '153', '156', '157', '152', '155', '163', '164', '`f5fb7a5`', 'checkpoint Q, sending later, 165', '`f937aca`']) expect(pr, piece).toContain(piece)
+    for (const piece of ['pull request 165', 'checkpoints N and O are not built']) expect(st, piece).toContain(piece)
     expect(st).toContain('steps 1 to 8 are built and merged, switched on by the switch-on change.')
   })
 
   it("gives the page half's status line the steps merged, the steps waiting and the steps not built", () => {
     const part = line('**Status of the page half:**')
     expect(part).not.toContain('four of its twelve steps')
-    for (const piece of ['steps 1 to 6, checkpoint P', 'are merged and live', 'steps 7 to 9, checkpoint Q, sending later', 'draft pull request 165', 'are not merged', 'steps 10 to 12, checkpoint R, are not built']) expect(part, piece).toContain(piece)
+    // Since sending later merged (WS16 part 3's change A mended the line), steps 7 to 9 are given as merged.
+    for (const piece of ['steps 1 to 6, checkpoint P', 'are merged and live', 'steps 7 to 9, checkpoint Q, sending later', 'pull request 165', 'steps 10 to 12, checkpoint R, are not built']) expect(part, piece).toContain(piece)
   })
 
   it('says the block for the preview notes is merged, with its commit and its time', () => {

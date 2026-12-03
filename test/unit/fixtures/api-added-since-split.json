@@ -74,6 +74,7 @@
     "getWorkspaceRegion": "clubs",
     "markClubRequestHandled": "clubs",
     "moveTournamentApproval": "admin",
+    "removeMyBoardPhoto": "governance",
     "removeNewsletterTemplate": "admin",
     "renameNewsletterTemplate": "admin",
     "requestPayoutAccount": "membership",
@@ -97,6 +98,7 @@
     "startNewsletterIssue": "admin",
     "stopNewsletter": "admin",
     "unsubscribeByLink": "membership",
-    "unsubscribeLinkStatus": "membership"
+    "unsubscribeLinkStatus": "membership",
+    "uploadMyBoardPhoto": "governance"
   }
 }

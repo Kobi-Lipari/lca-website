@@ -34,7 +34,7 @@
 // Every name, address and word here is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { letterParts, LETTER_MAX_BYTES, STARTER_IDS, STARTERS, defaultSubject } from '../../domain/mail/letter'
+import { letterParts, LETTER_MAX_BYTES, NEWSLETTER_STARTERS, STARTER_IDS, STARTERS, defaultSubject } from '../../domain/mail/letter'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as newsletterGet } from '../../functions/api/admin/mail/newsletter'
 import { onRequestGet as issueGet, onRequestOptions as issueOptions, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
@@ -580,7 +580,7 @@ describe('(c) saving', () => {
     expect(row.body_html).toBe(a.status === 200 ? `${LETTER}<p>Sample words one.</p>` : `${LETTER}<p>Sample words two.</p>`)
   })
 
-  it('holds no mark of a test: the table\'s columns are the twenty-two named, none of them a test\'s, and a save writes no other table', async () => {
+  it('holds no mark of a test: the table\'s columns are the twenty-seven named, none of them a test\'s, and a save writes no other table', async () => {
     const admin = await seedAdmin()
     const columns = (await env.DB.prepare(`SELECT name FROM pragma_table_info('newsletter_issues')`).all<{ name: string }>()).results.map((c) => c.name)
     expect(columns).toEqual([
@@ -588,6 +588,8 @@ describe('(c) saving', () => {
       'campaign_id', 'set_aside_at', 'send_at', 'scheduled_by', 'scheduled_at', 'link_check', 'held_reason', 'pinned_at', 'pinned_name',
       // Migration 0074, sending later: the hash of what a start wrote, and who a scheduled letter goes to.
       'started_words_hash', 'send_choice',
+      // Migration 0076, WS16 part 3 change B: an announcement's club and event, and the request it came from.
+      'club_id', 'event_kind', 'event_id', 'event_json', 'request_id',
     ])
     expect(columns.filter((c) => /test/i.test(c))).toEqual([])
     const before = await traces()
@@ -628,7 +630,8 @@ describe('(d) starting a letter', () => {
 
   it('starts from each of LCA\'s starters: its headings as the letter\'s parts, each over an empty paragraph, as the cleaner keeps them', async () => {
     const admin = await seedAdmin()
-    for (const id of STARTER_IDS) {
+    // The newsletter's own; the club tournament announcement's (change D) in newsletter-tournament-starter.test.ts.
+    for (const id of NEWSLETTER_STARTERS) {
       await env.DB.prepare('DELETE FROM newsletter_issues').run()
       const body = await (await start(admin, id)).json<{ issue: { bodyHtml: string } }>()
       const expected = STARTERS[id].headings.map((h) => `<h2>${h}</h2><p></p>`).join('')
@@ -731,7 +734,7 @@ describe('(d) starting a letter', () => {
 
   it('stores each starter as starterLetter writes it and the cleaner keeps it, the letter holdsWords knows, so starting it again reuses the row', async () => {
     const admin = await seedAdmin()
-    for (const id of STARTER_IDS) {
+    for (const id of NEWSLETTER_STARTERS) {
       await env.DB.prepare('DELETE FROM newsletter_issues').run()
       const made = await (await start(admin, id)).json<{ issue: { id: string } }>()
       const row = await rowOf(made.issue.id)

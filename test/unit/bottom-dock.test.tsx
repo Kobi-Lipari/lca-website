@@ -301,7 +301,7 @@ describe('the tab bar', () => {
     expect(tabBar().getAttribute('data-slot')).toBe('tab-bar')
     expect(tabBar().className.split(/\s+/)).toEqual(expect.arrayContaining(['border-t', 'border-hairline', 'bg-surface', 'text-ink', 'pb-[env(safe-area-inset-bottom)]']))
     const list = tabBar().querySelector('ul')!
-    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'h-14', 'grid-cols-4']))
+    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'min-h-14', 'grid-cols-4']))
     expect(list.children).toHaveLength(4)
     expect(tabs().map(nameOf)).toEqual(navTabs(false).map((tab) => navLabel(tab.entry)))
     expect(tabs().map(nameOf)).toEqual(['Tournaments', 'Clubs', 'Log in', 'Menu'])
@@ -792,7 +792,7 @@ describe('the app bar beside the tab bar', () => {
     expect(banner().getAttribute('data-slot')).toBe('app-bar')
     expect(barMenu()).toBeNull()
     expect([...banner().querySelectorAll('a, button')].map(nameOf)).toEqual(['Louisiana Chess Association, home'])
-    expect(banner().className.split(/\s+/)).toEqual(expect.arrayContaining(['sticky', 'top-0', 'box-content', 'h-14', 'pt-[env(safe-area-inset-top)]']))
+    expect(banner().className.split(/\s+/)).toEqual(expect.arrayContaining(['sticky', 'top-0', 'box-content', 'min-h-14', 'pt-[env(safe-area-inset-top)]']))
     expect(document.documentElement.style.getPropertyValue('--header-h')).toBe('56px')
     expect(screen.getAllByRole('navigation', { name: 'Main' })).toEqual([tabBar()])
   })
