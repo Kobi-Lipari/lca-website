@@ -285,3 +285,10 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - After: 56 switches (`familyView` last); 46 pages loaded on demand; the daily-emails worker 192.02 KiB, gzip 51.89 KiB, under the 256 KiB guard.
     - Owed: the signing key on the daily-emails worker (by hand, production only); whether a member removed by Delete member is made again by a later import of past members (a list of removed addresses the import skips is recommended); turning `memberImport` and `familyView` on waits for the word in chat; the tool footer is removed by hand from every pull request text that carries it.
 
+106. The morning's answers (Thu, Dec 3, 2026). No newsletter was scheduled, but one may be sent in the day without a schedule, so merges are kept to the night.
+    - So, decided: merges happen only between 12:00 AM and 5:00 AM CST, from now on, for both streams. Builds, reviews and full checks go on in the day.
+    - A member removed by Delete member who is in a later import of past members is made again: kept as it is, with the Help line (no list of removed addresses).
+    - The switches `memberImport` and `familyView` are turned on, in a change of their own that merges in the night window.
+    - The four small jobs of `briefs/api-queue-1.md` (pull requests 190 to 193) are reviewed, mended and merged without asking, as decision 99 allows, and said after.
+    - The Newsletter page is made easier to take in: a letter in "Your last newsletters" can be removed (a letter never sent is deleted; a sent one is taken off the list, its record kept); the strip "Pull to make taller" and "Make bigger" gives way to one button beside "Add an event or line" that makes the box bigger; the formatting tools sit behind one button, closed at first; and the card with the number of people and "Add people" is laid out plainly.
+
