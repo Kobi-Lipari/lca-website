@@ -151,7 +151,20 @@ describe('REDESIGN_STATUS.md, WS16, the small mail change: the claims, read from
     expect(A11Y_SERVER_ENV.CLOUDFLARE_CF_FETCH_ENABLED).toBe('false')
     expect(read('.github/workflows/ci.yml')).toContain("WRANGLER_HIDE_BANNER: 'true'")
     const setup = bullet("Item 5, the browser tests' setup.")
-    for (const piece of ['`WRANGLER_HIDE_BANNER`', '`CLOUDFLARE_CF_FETCH_ENABLED`', 'wrangler 4.112.0', 'miniflare `4.20260714.0`']) expect(setup, piece).toContain(piece)
+    // The versions as the lock file installs them.
+    const lock = JSON.parse(read('package-lock.json')) as { packages: Record<string, { version: string }> }
+    const wrangler = lock.packages['node_modules/wrangler']!.version
+    const miniflare = lock.packages['node_modules/miniflare']!.version
+    for (const piece of ['`WRANGLER_HIDE_BANNER`', '`CLOUDFLARE_CF_FETCH_ENABLED`', `wrangler ${wrangler}`, `miniflare \`${miniflare}\``]) expect(setup, piece).toContain(piece)
+    expect(read('node_modules/miniflare/package.json')).toContain(`"version": "${miniflare}"`)
+  })
+
+  it('keeps the brackets and apostrophes round a hidden address, in a file of plain ASCII', () => {
+    const ses = read('functions/utils/mail/ses.ts')
+    expect([...ses].every((c) => c.charCodeAt(0) < 128)).toBe(true)
+    expect(ses).toContain(".replace(/[^\\s<>\",;:]+@[^\\s<>\",;:]+/g, keepBrackets)")
+    const brackets = bullet('The brackets round a hidden address.')
+    for (const piece of ['The file holds no character outside plain ASCII.', 'o\'neil', 'is still left whole']) expect(brackets, piece).toContain(piece)
   })
 
   it('gives the count card its row on a scheduled letter', () => {

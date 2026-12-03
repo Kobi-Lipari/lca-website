@@ -6,7 +6,7 @@
 //   not_sendable), with the engine's rules on and off, and false for every
 //   other kind of result, Amazon's and Resend's answers among them; it agrees
 //   with classify that a refusal of the gate is 'never'. A 503 stays 'later'
-//   under the rules, for list mail and a reminder alike.
+//   under the rules, with or without Amazon's mark.
 // - sameAddresses in functions/utils/mail/schedule.ts compares two lists as
 //   sets of the same length, so a list that repeats an address no longer
 //   matches a different list, and a thousand addresses compare at once.
@@ -83,7 +83,7 @@ describe('addressRefused: a verdict on the address, beside classify', () => {
     })
   }
 
-  it('reads a 503 as later under the rules, for list mail and for a reminder alike, and never as a verdict on the address', () => {
+  it('reads a 503 as later under the rules, with or without Amazon\'s mark, and never as a verdict on the address', () => {
     flags.sender = 'ses'
     for (const result of [fail({ status: 503, code: 'ServiceUnavailable', fromSes: true }), fail({ status: 503 })]) {
       expect(classify(result)).toBe('later')
