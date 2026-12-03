@@ -78,7 +78,7 @@ const bullet = (name: string) => between(block, `\n- **${name}**`, '\n- **')
 const NAMES = [
   'The switch.', 'The kind in the address.', "The calls' kind.", 'Start.', 'The club.', 'The starters by kind.', 'The face.', 'The preview.', 'The warning.',
   'The questions.', 'Help.', 'The words table.', 'Only tested.', 'The pictures.', 'No migration.', "The worker's size.", 'What it waits for.', 'Judgement calls.',
-  'Files.', 'Tests.', 'The way back.',
+  "The reviews' mends.", 'Files.', 'Tests.', 'The way back.',
 ]
 
 /** The handler files under functions/api, as test/unit/routes.test.ts counts them. */
@@ -199,7 +199,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
       [153.56, 41.32],
     ])
     expect(size).toContain('Unchanged.')
-    expect(size).toContain('from 181.84 kB, gzip 50.84 kB to 194.01 kB, gzip 52.94 kB')
+    expect(size).toContain('from 181.84 kB, gzip 50.84 kB to 195.60 kB, gzip 53.33 kB')
   })
 
   it('says what it waits for, the open choices settled, the owed words, and how to undo it', () => {
@@ -212,6 +212,19 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
     }
     expect(bullet('The pictures.')).toContain('390 and 1440 pixels, light and dark')
     expect(bullet('The pictures.')).toContain('Nothing scrolls sideways at 390.')
+    expect(bullet('The pictures.')).toContain('A second look on Wednesday, December 2, 2026, about 8:45 PM CST')
+  })
+
+  it("gives the reviews' mends as the code holds them", () => {
+    const page = read('src/pages/AdminNewsletterPage.tsx')
+    expect(page).toContain('await stopNewsletter(kindWords.kind)')
+    expect(page.match(/countOnly: true \}, kindWords\.kind\)/g)).toHaveLength(2)
+    expect(read('test/integration/newsletter-tournament-page.test.ts')).toContain("vi.useFakeTimers({ toFake: ['Date'] })")
+    const mends = bullet("The reviews' mends.")
+    for (const piece of ['`3f01924`', 'Stop sent no kind', 'Friday, January 1, 2027', 'still clock', 'No other call of the page', '"Read the letter again"', '"Choose an event first."']) {
+      expect(mends, piece).toContain(piece)
+    }
+    expect(bullet('The questions.')).toContain('a scheduled letter never reaches it')
   })
 })
 
