@@ -142,7 +142,7 @@ describe('REDESIGN_STATUS.md, WS16, the small mail change: the claims, read from
     expect(schedule).toContain('const left = new Set(a)')
     expect(schedule).not.toContain('b.includes(x)')
     expect(sameAddresses(['player.one@example.org', 'player.one@example.org'], ['player.one@example.org', 'player.two@example.org'])).toBe(false)
-    expect(bullet('Item 4, a verdict on the address.')).toContain('the recommended shape is built')
+    expect(bullet('Item 4, a verdict on the address.')).toContain('The clubs stream agreed this shape on Wednesday, December 2, 2026, about 7:25 PM CST')
   })
 
   it('names the two environment keys as the setup holds them', () => {
