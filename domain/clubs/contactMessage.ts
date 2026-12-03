@@ -95,8 +95,8 @@ export function contactGoesLine(goesTo: ContactGoesTo, region: string | null): s
 
 /**
  * The words of the Contact form's Help, its two lines in the order the form is read (written in WS09 checkpoint X's
- * review, and back in one panel since K's answer to checkpoint X's choice 5): that the club's address is not shown,
- * then who answers and where. Only what helps a person send the message, as K's later word on help asks.
+ * review, and back in one panel since the answer to checkpoint X's choice 5): that the club's address is not shown,
+ * then who answers and where. Only what helps a person send the message, as the later word on help asks.
  */
 export const CONTACT_LINE_HELP = 'The club\'s address is not shown on its page. Your message is sent by email.'
 export function contactEmailHelp(goesTo: ContactGoesTo, region: string | null): string {

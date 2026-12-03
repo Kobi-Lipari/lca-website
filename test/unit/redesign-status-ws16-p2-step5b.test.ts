@@ -42,7 +42,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which this part never holds. */
 const PENDING = new RegExp(`merge into \`main\` is ${'pen' + 'ding'}|is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/
@@ -111,7 +111,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 5\'s second part, its pla
     for (const piece of ['`redesign/ws16-page`']) expect(partStatus, piece).toContain(piece)
     if (!part.includes('\n#### WS16 part two, page step 5, third part: ') && !/^#### WS16 part two, page step (?:[6-9]|1\d): /m.test(part)) {
       expect(partStatus).toBe(
-        `${PART_STATUS}four of its twelve steps are built, page step 4 in two halves, the page on a computer and then on a tablet and a phone, and the first two of page step 5's three parts, the bar at the foot and More options, and then the chooser, the question before a letter is replaced and the wiggle, with its third to follow, on the branch \`redesign/ws16-page\`, cut from \`d2c5ec0\`, the merge of checkpoint M (pull request 126), with \`main\` brought in at \`2468da5\`, pull requests 127 to 133, and again at \`498ec7f\`, pull request 134, on Tuesday, November 17, 2026; nothing of it is merged, and under K's decision 73, of the same day, a trimmed first version of checkpoint P, the page, is to merge into \`main\` this week, without waiting for the cutover or checkpoint N, to go live for the association's meeting on Thursday, November 19, 2026.`,
+        `${PART_STATUS}four of its twelve steps are built, page step 4 in two halves, the page on a computer and then on a tablet and a phone, and the first two of page step 5's three parts, the bar at the foot and More options, and then the chooser, the question before a letter is replaced and the wiggle, with its third to follow, on the branch \`redesign/ws16-page\`, cut from \`d2c5ec0\`, the merge of checkpoint M (pull request 126), with \`main\` brought in at \`2468da5\`, pull requests 127 to 133, and again at \`498ec7f\`, pull request 134, on Tuesday, November 17, 2026; nothing of it is merged, and under decision 73, of the same day, a trimmed first version of checkpoint P, the page, is to merge into \`main\` this week, without waiting for the cutover or checkpoint N, to go live for the association's meeting on Thursday, November 19, 2026.`,
       )
     }
   })
@@ -120,7 +120,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 5\'s second part, its pla
     for (const piece of [
       'the second of page step 5\'s three parts', 'built on Monday, November 16, 2026 on `a18be7e`, page step 5\'s first part', 'each with its own commit',
       'Help\'s walkthrough, "Add an event", the question for Back and Log out before unsaved words are lost', 'the page\'s full browser run',
-      'P12 and P13; K\'s decisions 26, 27, 40, 47 and 51', '"Pick a template to start from"', 'the blank letter, LCA\'s three starters and the last newsletters',
+      'P12 and P13; decisions 26, 27, 40, 47 and 51', '"Pick a template to start from"', 'the blank letter, LCA\'s three starters and the last newsletters',
       'the start endpoint that page step 3 built', 'sets the old one aside with its words kept', 'wiggles once, for about a second',
       'registered only with the switch `mailPage` on, which stays off', 'nothing in this part sends an email, it adds no endpoint and no migration',
       'no file under `functions/`, `domain/`, `workers/` or `migrations/` changes',
@@ -221,7 +221,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: what page step 5\'s second part hol
 
   it('names the differences from the board and from the entry, and the follow-ups with their owners', () => {
     const board = bullet(block, '- **Differences from the board.**')
-    for (const piece of ['picture 84', 'picture 85', 'Club tournament announcement', 'LCA tournament announcement', '"December 2026, as it is now"', 'K\'s decision 40', '44 by 44 pixels', 'no board draws the chooser open on a phone', 'the question has no board']) {
+    for (const piece of ['picture 84', 'picture 85', 'Club tournament announcement', 'LCA tournament announcement', '"December 2026, as it is now"', 'decision 40', '44 by 44 pixels', 'no board draws the chooser open on a phone', 'the question has no board']) {
       expect(board, piece).toContain(piece)
     }
     const entry = bullet(block, '- **Deviations from the entry.**')
@@ -232,7 +232,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: what page step 5\'s second part hol
       expect(entry, piece).toContain(piece)
     }
     const follow = bullet(block, '- **Follow-ups.**')
-    for (const piece of ['This step\'s third part', 'Help', 'the wiggle and Help', 'Page step 6', 'a start that carries the id and version of the letter the page read', 'Checkpoint Q', 'pinning', 'the tournament send-outs', '`src/areas/admin/api.ts`', 'K\'s choice', 'K\'s decision 66', 'a time limit for the start itself']) {
+    for (const piece of ['This step\'s third part', 'Help', 'the wiggle and Help', 'Page step 6', 'a start that carries the id and version of the letter the page read', 'Checkpoint Q', 'pinning', 'the tournament send-outs', '`src/areas/admin/api.ts`', 'choice', 'decision 66', 'a time limit for the start itself']) {
       expect(follow, piece).toContain(piece)
     }
   })

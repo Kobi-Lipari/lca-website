@@ -41,7 +41,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which this part never holds. */
 const PENDING = new RegExp(`merge into \`main\` is ${'pen' + 'ding'}|is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -132,7 +132,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s first half, what it 
       '"30 of 60 letters"', 'under the field at its right as board P4 draws it, in a line kept for it under the row, so the field keeps its whole width',
       '44 pixels tall', '`aria-pressed`', 'never the browser\'s prompt', '"The email cannot keep that address.', '"A line"', 'held to 40 characters',
       '`letterParts`', '"Write your opening here", "Add what is coming up" and "Add results or club news"', '"Click here to write the next part"', '"Pull to make taller"',
-      'held to the board\'s 1200 pixels', 'November 2026', 'K\'s decision 52', '`requireListMailer`', 'an officer without the seat is sent to Admin', '"View only"',
+      'held to the board\'s 1200 pixels', 'November 2026', 'decision 52', '`requireListMailer`', 'an officer without the seat is sent to Admin', '"View only"',
       '"Set up two-factor sign-in to send group email."', 'At 320 pixels wide nothing runs off the side', 'at 200 per cent', 'below 1024 pixels',
       'at 320 pixels its words, wider than the field, scroll inside it; the second half makes the field wrap them on a phone',
       '80 pixels at its foot for page step 5\'s bar, which is 76 pixels tall on the board', '96 pixels clear',
@@ -169,7 +169,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s first half, what it 
   it('says what the preview is and what the browser proved of its frame', () => {
     const text = bullet(block, '- **The preview.**')
     for (const piece of [
-      '`src/areas/admin/newsletter/SidePreview.tsx`', '"What members will get"', '`renderNewsletter`', '`LIST_FOOTER_WORDS`', 'no person\'s address (K\'s decision 23)',
+      '`src/areas/admin/newsletter/SidePreview.tsx`', '"What members will get"', '`renderNewsletter`', '`LIST_FOOTER_WORDS`', 'no person\'s address (decision 23)',
       'whose sandbox has no allowances', 'never fetched', 'Proved in Chromium', 'did not run', '`about:srcdoc#board-business`', 'made no request',
       'nothing in the frame took the focus by surprise', 'Tab from Hide stops once, on the frame', '400 milliseconds', 'never flashes', '390 and 640 pixels', '"Show the email" stands where Hide was',
       '"155 people will get it"', '"The number of people who will get it could not be read."',
@@ -246,7 +246,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s first half, what it 
     const deviations = bullet(block, '- **Deviations from the entry.**')
     for (const piece of [
       'Help is a button the keyboard does not stop on', 'The From box has no list', 'the tools are 28 pixels under From and Subject where the board draws 10',
-      '"Made from your headings. Updates by itself."', 'K\'s decision 40', 'Nine files beyond the step\'s list',
+      '"Made from your headings. Updates by itself."', 'decision 40', 'Nine files beyond the step\'s list',
     ]) {
       expect(deviations, piece).toContain(piece)
     }

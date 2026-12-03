@@ -4,6 +4,7 @@ import { recordAdminAction } from '../../../../utils/admin/audit'
 import { isResponse, requireAdmin } from '../../../../utils/auth'
 import { getMemberById, validateFullName } from '../../../../utils/admin/members'
 import { syncSupabaseUserFullName } from '../../../../utils/supabase'
+import { PAST_MEMBER_NAME } from '../../../../../domain/members/pastMember'
 import {
   errorResponse,
   handleOptions,
@@ -38,6 +39,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const problem = validateFullName(body?.fullName ?? '')
   if (problem) return errorResponse(problem, 400)
   const fullName = body!.fullName!.trim()
+  // The placeholder of an account made ahead marks a profile its owner has still to finish (decision 103), so it is
+  // never typed in as a name here either, as PATCH /api/me refuses it.
+  if (fullName === PAST_MEMBER_NAME) return errorResponse('Enter a real name.', 400)
 
   const before = await getMemberById(context.env.DB, memberId)
   if (!before) {

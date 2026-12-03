@@ -571,7 +571,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-describe('Amazon SES\'s two keys live only as Cloudflare secrets K sets (D33)', () => {
+describe('Amazon SES\'s two keys live only as Cloudflare secrets set (D33)', () => {
   const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
   const NAMES = /SES_ACCESS_KEY_ID|SES_SECRET_ACCESS_KEY/
 

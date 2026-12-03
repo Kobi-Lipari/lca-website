@@ -1,5 +1,5 @@
-// test/integration/club-page-k-notes.test.ts
-// What K's look at the test site asked of the new club page (K's decision
+// test/integration/club-page-notes.test.ts
+// What the look at the test site asked of the new club page (decision
 // 12, checkpoint W). Who keeps a club is not public: no answer of
 // GET /api/clubs/[id]/page and no page the server writes, GET /clubs/[id],
 // holds any form of the author line or any keeper's name, for a visitor, a

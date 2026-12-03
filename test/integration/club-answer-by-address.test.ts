@@ -2,7 +2,7 @@
 // GET /api/clubs/[id], today's club page's answer, finds a club by its id
 // first, as it always has, and then by its short address, a current slug or
 // an old one, matched as the new club page's finder matches them (WS09 step
-// 23, K's choice 8 (a)). It does so in both states of every switch, so a
+// 23, choice 8 (a)). It does so in both states of every switch, so a
 // browser sent on to a slug by a 301 still finds today's page if the switch
 // is turned back off. The answer by slug is the answer by id, byte for byte,
 // officers, events and news included, for every reader; an address that

@@ -10,8 +10,8 @@
 // - roles.ts (the pages) and auth.ts (the server) read the one
 //   PRESIDENT_NEEDS_SECOND_FACTOR and the one
 //   MEDIA_MANAGER_NEEDS_SECOND_FACTOR, set in domain/mail/senders.ts and
-//   nowhere else, so the owner's answer on the second factor is one line for
-//   each; both are unset (the owner's decision 82: only an LCA admin is asked);
+//   nowhere else, so the answer on the second factor is one line for
+//   each; both are unset (decision 82: only an LCA admin is asked);
 // - LIST_MAILERS_ONLY is set once, in domain/mail/senders.ts, and auth.ts
 //   hands it on;
 // - the pages read the President seat from the session's seats by its slug,

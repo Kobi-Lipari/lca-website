@@ -4,7 +4,7 @@
 // Bylaws page: the rook mark on a navy disc inside one thin ring of brand
 // gold. The board draws two rings with the seal's words between them; the
 // words are left out, so it adds no copy, and of the rings only the outer
-// one is kept, as K chose on the preview on Monday, November 16, 2026.
+// one is kept, as chosen on the preview on Monday, November 16, 2026.
 // Brand gold is the seal's line only, which the brief allows for rules and
 // seals.
 //

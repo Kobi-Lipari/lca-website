@@ -8,7 +8,7 @@
 // and Group email's preview (WS16 step 5) say the same words.
 //
 // The footer holds no postal address: no email the site sends carries one,
-// as K decided on Tuesday, November 10, 2026 (D41), and there is no setting,
+// as decided on Tuesday, November 10, 2026 (D41), and there is no setting,
 // slot or reminder for one. Since the footer is built here alone, a line
 // could be added later in one small change.
 

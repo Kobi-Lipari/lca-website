@@ -6,7 +6,7 @@
 // parts are pinned: the AC3 row names the proof, the step block sits in order,
 // each verify item is resolved, and the plain-language rules hold for the
 // parts written for readers (no em dash, none of the working words, no
-// mention of an assistant).
+// mention of how it was written).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -85,7 +85,7 @@ describe('REDESIGN_STATUS.md, step 21', () => {
     for (const text of [block, ...table, ...decisions, ...verify]) expect(text).not.toContain('\u2014')
   })
 
-  it('does not mention an assistant', () => {
+  it('does not mention how it was written', () => {
     for (const text of [block, row, ...decisions]) expect(text).not.toMatch(ASSISTANT)
   })
 })

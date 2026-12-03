@@ -45,7 +45,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which this part never holds. */
 const PENDING = new RegExp(`merge into \`main\` is ${'pen' + 'ding'}|is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -160,7 +160,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: the page half\'s part', () => {
   it('says what the page half is, where its plan is, its three checkpoints and its fences', () => {
     const opening = partLines[4] ?? ''
     for (const piece of [
-      '`/admin/newsletter`', 'Newsletter-Page-4', 'Newsletter-Email-6', 'K\'s decision 54', '`docs/redesign/ws16-p2-plan.md`', '`redesign/docs-phase2`',
+      '`/admin/newsletter`', 'Newsletter-Page-4', 'Newsletter-Email-6', 'decision 54', '`docs/redesign/ws16-p2-plan.md`', '`redesign/docs-phase2`',
       'checkpoint P, the page, steps 1 to 6', '`mailPage`', '`MAIL_PAGE_ON`', 'checkpoint Q, sending later, steps 7 to 9', 'steps 10 to 12, after checkpoint O',
       '`src/pages/AdminEmailPage.tsx`', '`src/pages/AdminPage.tsx`', '`functions/utils/mail/lists.ts`', '`functions/utils/admin/campaigns.ts`',
     ]) expect(opening, piece).toContain(piece)
@@ -238,7 +238,7 @@ describe('REDESIGN_STATUS.md, WS16 part two, page step 3: the block', () => {
       '`migrations/0061_newsletter_issues.sql`', '`npm run db:generate -- newsletter issues`', 'staged as `drizzle/0010_newsletter_issues.sql`', '`drizzle/meta/0010_snapshot.json`',
       'the journal\'s eleventh entry', 'the generator made none', 'twenty columns', '`newsletter_issues_one_open`', '`campaign_id IS NULL AND set_aside_at IS NULL`',
       'No CHECK, no table rebuilt, no data statement and no other table changed', '`send_at`, `scheduled_by`, `scheduled_at`, `link_check` and `held_reason` in page step 7',
-      '`pinned_at` and `pinned_name` in page step 9', 'no mark of a test (K\'s decision 56, answer 4)', 'run a second time stops at its first statement',
+      '`pinned_at` and `pinned_name` in page step 9', 'no mark of a test (decision 56, answer 4)', 'run a second time stops at its first statement',
       '`test/unit/migration-0061-newsletter-issues.test.ts`', 'ON DELETE SET NULL', '`functions/api/admin/members/[id].ts`', 'closing an account neither fails on this table nor leaves a name',
       '`test/unit/migration-safety.test.ts`', '19 to 22',
     ]) expect(migration, piece).toContain(piece)
@@ -402,7 +402,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: plain language over the part', () =
     for (const time of text.matchAll(/\b\d{1,2}:\d{2}(?::\d{2})?(?: ?[A-Za-z]+)?/g)) expect(time[0]).toMatch(/^(?:1[0-2]|[1-9]):[0-5]\d(?::[0-5]\d)? (?:AM|PM)$/)
   })
 
-  it('names checkpoints in full and K as K or they', () => {
+  it('names checkpoints in full and no pronoun is used for a person', () => {
     const bare = proseOf(part).replace(/\b[Cc]heckpoints [J-R](?:, [J-R])* and [J-R]\b|\b[Cc]heckpoint [J-R]\b/g, 'checkpoint')
     expect([...bare.matchAll(/(?<![\w-])[JLMNOPQR](?![\w-])/g)].map((m) => m[0])).toEqual([])
     expect(proseOf(part)).not.toMatch(HE)

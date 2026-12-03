@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
+import { isFinishProfileRefusal, useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import {
   createRegistration,
   getTournament,
@@ -33,6 +34,7 @@ import { priceShownSection, type Price } from '@/lib/pricing'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useNow } from '@/hooks/useNow'
 import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'
+import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
@@ -238,6 +240,12 @@ export function TournamentDetailPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, member: authMember } = useAuth()
+  const finishProfile = useFinishProfileFirst()
+  // While a parent has switched to a child's page (decision 104), the child
+  // is entered through the family panel alone, and the parent's own entry and
+  // reminder show no controls: the single Register form always enters the
+  // person signed in, and a withdrawal cannot be undone by the parent.
+  const { viewing } = useFamilyView()
 
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
   const [roster, setRoster] = useState<ApiRosterPlayer[]>([])
@@ -269,6 +277,7 @@ export function TournamentDetailPage() {
   const [nowMs, refreshNow] = useNow()
 
   const [reminderOptedIn, setReminderOptedIn] = useState(false)
+  const [reminderRefusal, setReminderRefusal] = useState<string | null>(null)
   const [togglingReminder, setTogglingReminder] = useState(false)
 
   usePageTitle(tournament?.name ?? 'Tournament')
@@ -307,6 +316,8 @@ export function TournamentDetailPage() {
     e.preventDefault()
     if (!id || !selectedSection) return
     if (!user) { navigate('/login', { state: { from: location.pathname } }); return }
+    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
+    if (finishProfile.first()) return
     if (tournament?.is_rated && !authMember?.uscf_id) {
       setRegisterError('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.')
       return
@@ -340,6 +351,9 @@ export function TournamentDetailPage() {
       setRoster(data.roster)
       setMyRegistration(data.myRegistration ?? null)
     } catch (err) {
+      // The server's refusal of an account with no name yet sends the person to "Finish your profile" (its words show
+      // while an admin is logged in as them).
+      if (finishProfile.refused(err)) return
       setRegisterError(err instanceof Error ? err.message : 'Registration failed')
     } finally {
       setRegistering(false)
@@ -385,6 +399,9 @@ export function TournamentDetailPage() {
 
   async function handleToggleReminder() {
     if (!id || !user) return
+    // Asking for a notice needs a name, as an entry does; taking one off never does.
+    if (!reminderOptedIn && finishProfile.first()) return
+    setReminderRefusal(null)
     setTogglingReminder(true)
     try {
       if (reminderOptedIn) {
@@ -394,7 +411,10 @@ export function TournamentDetailPage() {
         await optInTournamentReminder(id)
         setReminderOptedIn(true)
       }
-    } catch { /* ignore */ } finally {
+    } catch (err) {
+      // Silent, as before, but for the refusal of an account with no name yet: the step, or its words for an admin.
+      if (!finishProfile.refused(err) && isFinishProfileRefusal(err)) setReminderRefusal((err as Error).message)
+    } finally {
       setTogglingReminder(false)
     }
   }
@@ -695,7 +715,7 @@ export function TournamentDetailPage() {
             {/* My registration — bye rounds */}
             {myRegistration && (
               <div className="rounded-xl border border-ink/20 bg-ink/5 p-6">
-                <h2 className="text-lg font-bold text-ink">Your registration</h2>
+                <h2 className="text-lg font-bold text-ink">{viewing ? authMember?.full_name ?? 'Your registration' : 'Your registration'}</h2>
                 <dl className="mt-3 space-y-2 text-sm">
                   <div className="flex gap-4">
                     <dt className="font-medium text-ink">Section</dt>
@@ -708,7 +728,7 @@ export function TournamentDetailPage() {
                     </dd>
                   </div>
                 </dl>
-                {!myWithdrawn && <div className="mt-4">
+                {!myWithdrawn && !viewing && <div className="mt-4">
                   <p className="mb-2 text-sm font-medium text-ink">Bye rounds</p>
                   <ByeRoundsEditor
                     registration={myRegistration}
@@ -796,7 +816,7 @@ export function TournamentDetailPage() {
             <div className="overflow-hidden rounded-xl border shadow-sm">
               <div className="bg-brand-navy px-5 py-4">
                 <h2 className="font-semibold text-white">
-                  {myRegistration ? 'Your registration' : 'Register'}
+                  {myRegistration && !viewing ? 'Your registration' : 'Register'}
                 </h2>
                 {(tournament.registration_closes_at || tournament.registration_deadline) && !myRegistration && (
                   <p className="mt-0.5 text-xs text-white/50">
@@ -840,14 +860,24 @@ export function TournamentDetailPage() {
                 </dl>
 
                 {/* Already registered */}
-                {myRegistration && !confirmation && myWithdrawn && (
+                {myRegistration && !confirmation && viewing && (
+                  <div className="mt-5 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm">
+                    <h3 className="font-medium text-ink">{authMember?.full_name}</h3>
+                    <p className="text-muted-foreground">
+                      {myWithdrawn
+                        ? 'Withdrawn'
+                        : `${myWaitlisted ? 'Waitlisted' : 'Registered'} · ${myRegistration.section}${myWaitlisted ? '' : myRegistration.payment_status === 'paid' ? ' · paid' : myRegistration.payment_status === 'refunded' ? ' · refunded' : ' · payment pending'}`}
+                    </p>
+                  </div>
+                )}
+                {myRegistration && !confirmation && myWithdrawn && !viewing && (
                   <div className="mt-5 space-y-2 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm text-muted-foreground">
                     <p className="font-medium text-foreground">You've withdrawn from this tournament.</p>
                     <p>To be put back in, contact the tournament director.</p>
                     {registerError && <p className="text-destructive">{registerError}</p>}
                   </div>
                 )}
-                {myRegistration && !confirmation && !myWithdrawn && (
+                {myRegistration && !confirmation && !myWithdrawn && !viewing && (
                   <div className="mt-5 space-y-3">
                     <div className={cn(
                       'flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium',
@@ -903,7 +933,7 @@ export function TournamentDetailPage() {
                 )}
 
                 {/* Registration open form */}
-                {!myRegistration && regStatus === 'open' && tournament.status === 'upcoming' && (
+                {!myRegistration && !viewing && regStatus === 'open' && tournament.status === 'upcoming' && (
                   confirmation ? (
                     <div className="mt-5 space-y-4 rounded-lg border border-ok-200 bg-ok-50 p-4">
                       <div className="flex items-start gap-2">
@@ -1051,6 +1081,8 @@ export function TournamentDetailPage() {
                     selfUscfId={authMember.uscf_id ?? null}
                     selfRating={authMember.uscf_rating ?? null}
                     selfRegistered={!!myRegistration || !!confirmation}
+                    finishProfile={finishProfile}
+                    viewing={viewing}
                   />
                 )}
 
@@ -1062,7 +1094,7 @@ export function TournamentDetailPage() {
                         ? 'Registration is closed.'
                         : 'Registration isn\'t open yet.'}
                     </p>
-                    {user && regStatus !== 'closed' && (
+                    {user && regStatus !== 'closed' && !viewing && (
                       <Button
                         type="button"
                         variant="outline"
@@ -1077,6 +1109,7 @@ export function TournamentDetailPage() {
                         )}
                       </Button>
                     )}
+                    {reminderRefusal && <p role="alert" className="text-sm text-destructive">{reminderRefusal}</p>}
                     {!user && (
                       <Button asChild size="lg" className={cn('w-full', goldBtn)}>
                         <Link to="/login" state={{ from: location.pathname }}>

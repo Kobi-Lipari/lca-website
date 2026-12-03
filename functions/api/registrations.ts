@@ -8,6 +8,7 @@
 import { sql } from 'drizzle-orm'
 import type { Env } from '../types'
 import { isResponse, requireAuthedMember } from '../utils/auth'
+import { finishProfileFirst, mustFinishProfile } from '../utils/finishProfile'
 import { createCheckoutSession } from '../utils/stripe'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../utils/response'
 import { sendRegistrationConfirmations } from '../utils/registration/registrationEmails'
@@ -30,6 +31,8 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
+  // An account made ahead with no name yet would put the placeholder on the entry list (decision 103).
+  if (mustFinishProfile(authed.member)) return finishProfileFirst()
 
   // The grade range is the one the player confirmed they're in, "min-max"
   // with K = 0 (e.g. "0-8" for "8th grade or below"). We never ask the

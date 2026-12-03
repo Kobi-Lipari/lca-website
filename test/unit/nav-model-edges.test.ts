@@ -22,7 +22,7 @@
 //   brief says it does, whatever the value in its ":id"
 //
 // It reads no switch's value as a rule: the cases that use the switches as
-// written hold whatever they are, so K turning a switch on fails nothing here
+// written hold whatever they are, so turning a switch on fails nothing here
 // unless the pages its rows open are missing.
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'

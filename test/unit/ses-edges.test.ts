@@ -24,7 +24,7 @@ import { AMAZON_WORDS_MAX, SES_KEY_MISSING, amazonWords, sendThroughSes, sesBody
 
 /** The em dash and the en dash, written by code so no line of this file holds one. */
 const DASHES = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)
-/** The names of assistants and tools no source or test may carry, joined from pieces so this line names none itself. */
+/** The names of what helped write the code, which no source or test may carry, joined from pieces so this line names none itself. */
 const NO_ASSISTANT_NAMES = new RegExp(`\\b(${['cla' + 'ude', 'anthro' + 'pic', 'chat' + 'gpt', 'copi' + 'lot', 'open' + 'ai'].join('|')})\\b`, 'i')
 const ROOT = resolve(__dirname, '../..')
 /** AWS's documentation key, which opens nothing. */
@@ -260,7 +260,7 @@ describe('Amazon\'s words at the edge of the length they are kept to', () => {
 describe('the new files hold the plain words', () => {
   const FILES = ['functions/utils/mail/ses.ts', 'functions/utils/mail/sigv4.ts']
 
-  it.each(FILES)('%s has no em dash, no en dash, no old initials for US Chess and no mention of an assistant or a tool', (file) => {
+  it.each(FILES)('%s has no em dash, no en dash, no old initials for US Chess and no mention of how it was written or a tool', (file) => {
     const text = readFileSync(join(ROOT, file), 'utf8')
     expect(text).not.toMatch(DASHES)
     expect(text).not.toMatch(/\bUSCF\b/)

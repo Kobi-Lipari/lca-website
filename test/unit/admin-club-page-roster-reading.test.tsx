@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 //
 // How a person a regional seat alone admits reads the admin club page's
-// Roster and officers tab (K's answer 2 (a) to checkpoint S's choices),
+// Roster and officers tab (the answer 2 (a) to checkpoint S's choices),
 // beyond admin-club-page-roster.test.tsx: the tab is met by its button as
 // well as by the address, its words come in the order a screen reader should
 // hear them with real headings and a real list, nothing on it rests on colour
-// or on a picture alone, and its words keep K's plain-language rules. An LCA
+// or on a picture alone, and its words keep the plain-language rules. An LCA
 // admin and the club's own rep meet no kept-back words after opening the same
 // tab from the button.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -137,7 +137,7 @@ describe('what a screen reader meets on the kept-back tab', () => {
     expect(classes).not.toMatch(/\b(text|bg|border)-(red|green|amber|yellow|destructive|lca-gold)\b/)
   })
 
-  it('keeps K\'s plain-language rules: no dash, no old initials, no half as a decimal, no email', async () => {
+  it('keeps the plain-language rules: no dash, no old initials, no half as a decimal, no email', async () => {
     const body = await tab()
     const text = body.textContent ?? ''
     expect(text).not.toMatch(new RegExp(`[${String.fromCharCode(0x2013)}${String.fromCharCode(0x2014)}]`))

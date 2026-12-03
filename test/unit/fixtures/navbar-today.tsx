@@ -44,7 +44,7 @@ const moreLinks: NavLink[] = [
   // too; the menu entry was asked for on Friday, October 23, 2026.
   { label: 'State champions', href: '/champions' },
   // Support tickets and site problems. The footer links here too; the menu
-  // entry is back at K's request (Friday, October 23, 2026).
+  // entry is back at the request (Friday, October 23, 2026).
   { label: 'Support', href: '/support' },
 ]
 

@@ -1,5 +1,5 @@
 // test/integration/robots.test.ts
-// GET /robots.txt (checkpoint W, K's decision 11, choice 3 a). With
+// GET /robots.txt (checkpoint W, decision 11, choice 3 a). With
 // CLUB_PAGES_ON unset the request is passed on with context.next() and the
 // answer is what the site answers there, byte for byte, with nothing read.
 // With it set: exactly three lines, each ended by a line feed, "User-agent:

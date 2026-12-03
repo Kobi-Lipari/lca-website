@@ -5,7 +5,7 @@
 // functions/utils/clubs/pages.ts, in the block "WS09 switch-on: regionEvents
 // and REGION_EVENTS_ON". Like the other record tests of WS09, this file
 // reads only the WS09 section, from its heading to the WS10 heading. Pinned
-// here: the block, right after the two wordings K chose and the block on
+// here: the block, right after the two wordings chosen and the block on
 // main's tree, and before the four lists while it is the section's latest;
 // its parts in order; the two lines as they ship, on, and the order check empty, which this file alone holds
 // beside the list of test/unit/features.test.ts; every reader of the two
@@ -40,7 +40,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|MORE|PENDING)\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -69,7 +69,7 @@ const part = (heading: string) => {
   const at = ws09.indexOf(`\n${heading}\n`)
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
-const WORDS = '### WS09 switch-on: the two wordings K chose'
+const WORDS = '### WS09 switch-on: the two wordings chosen'
 const MAIN = '### WS09 switch-on: on main\'s tree'
 const BLOCK = '### WS09 switch-on: regionEvents and REGION_EVENTS_ON'
 const LISTS = ['### WS09 decisions', '### WS09 deviations from the brief', '### WS09 verify items resolved', '### WS09 follow-ups']
@@ -129,7 +129,7 @@ function filesUnder(dir: string): string[] {
 }
 
 describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the block', () => {
-  it('sits once, right after the two wordings K chose and the block on main\'s tree, and before the four lists while it is the latest', () => {
+  it('sits once, right after the two wordings chosen and the block on main\'s tree, and before the four lists while it is the latest', () => {
     expect(block).not.toBe('')
     expect(ws09.split(`\n${BLOCK}\n`)).toHaveLength(2)
     // On main's own tree the block "WS09 switch-on: on main's tree" stands between the two wordings and this one.
@@ -139,19 +139,19 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the block', () => 
     expect(read(recordTest('step1'))).toContain('|WS09 switch-on: \\S|')
   })
 
-  it('opens with why now, in two sentences: K\'s decisions 10 and 11, and K\'s own yes only if the clubs switch-on went cleanly', () => {
+  it('opens with why now, in two sentences: decisions 10 and 11, and the yes only if the clubs switch-on went cleanly', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'K\'s decisions 10 and 11 of Tuesday, November 17, 2026', 'sooner than the site\'s move to Amazon SES', 'the morning of Thursday, November 19, 2026',
-      'its pull request waits for K\'s own yes, given only if the clubs switch-on went cleanly',
+      'Decisions 10 and 11 of Tuesday, November 17, 2026', 'sooner than the site\'s move to Amazon SES', 'the morning of Thursday, November 19, 2026',
+      'its pull request waits for the yes, given only if the clubs switch-on went cleanly',
     ]) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
   })
 
   it('has every part, in order', () => {
     const parts = [
-      '- **What goes on.**', '- **What a person meets.**', '- **What a representative can and cannot do, for K to read once more.**', '- **What mail it can cause, for K to read once more.**',
-      '- **What does not go on.**', '- **Owed, K\'s own.**', '- **What the merge carries.**', '- **How it comes back off.**', '- **The live check.**', '- **Both states.**',
+      '- **What goes on.**', '- **What a person meets.**', '- **What a representative can and cannot do, to read once more.**', '- **What mail it can cause, to read once more.**',
+      '- **What does not go on.**', '- **Owed, still open.**', '- **What the merge carries.**', '- **How it comes back off.**', '- **The live check.**', '- **Both states.**',
       '- **Pins moved.**', '- **Files.**', '- **The pictures.**', '- Checks:',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -222,7 +222,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
     }
     expect(people[0]).toContain(`403 "${constant(APPROVAL, 'APPROVAL_CLOSED')}"`)
     expect(people[2]).toContain('never an email address')
-    expect(people[3]).toContain('K\'s choice 2 (b)')
+    expect(people[3]).toContain('choice 2 (b)')
     expect(people[4]).toContain('"No page names a director for a representative (WS09 checkpoint V)."')
     expect(people[5]).toContain('"Add a club event"')
     expect(people[6]).toContain('"Approve and publish" and "Ask for changes"')
@@ -233,8 +233,8 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
     expect(roster).not.toMatch(/\bemail\b/)
   })
 
-  it('gives what a representative may and may not do in K\'s choices and the handlers\' own words', () => {
-    const can = bullet(block, '- **What a representative can and cannot do, for K to read once more.**')
+  it('gives what a representative may and may not do in choices and the handlers\' own words', () => {
+    const can = bullet(block, '- **What a representative can and cannot do, to read once more.**')
     const registration = read(REGISTRATION)
     for (const words of ['Only an LCA admin can record refunds', 'This entry was paid by card. Ask an LCA admin to change it.']) {
       expect(registration, words).toContain(`'${words}'`)
@@ -245,13 +245,13 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
     expect(can).toContain(`("${fees}")`)
     expect(read(APPROVAL)).toContain('export const SUBMITS_A_DAY = 5\n')
     for (const piece of [
-      'K\'s choice 2 (b) in K\'s decision 10', 'a club rep\'s own included', 'supervise and correct', 'by K\'s choice 3', 'K\'s choice 4',
+      'choice 2 (b) in decision 10', 'a club rep\'s own included', 'supervise and correct', 'by choice 3', 'choice 4',
       '"You have sent 5 events for LCA review in the last day. Try again tomorrow."', 'Nothing in this change widens or narrows any of it',
     ]) expect(can, piece).toContain(piece)
   })
 
   it('says what mail it can cause as the handlers send it, and the rule of thumb', () => {
-    const mail = bullet(block, '- **What mail it can cause, for K to read once more.**')
+    const mail = bullet(block, '- **What mail it can cause, to read once more.**')
     for (const piece of [
       'one email to each LCA admin with an address on file', '400 ms apart', 'one email to the person who drafted the event', 'with the LCA admin\'s note',
       '`trySendEmail` in `functions/utils/email.ts`', 'five times the number of LCA admins a day', '`POST /api/admin/tournaments/[id]/announce`',
@@ -266,12 +266,12 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
     expect(announce).not.toMatch(/\bLIMIT\b|SUBMITS_A_DAY|budget|\.slice\(0,/)
   })
 
-  it('names what stays off, what is owed as K\'s own, and who answers a submitted event', () => {
+  it('names what stays off, what is owed as still open, and who answers a submitted event', () => {
     const not = bullet(block, '- **What does not go on.**')
     for (const piece of ['behind `newClubs` and `CLUB_PAGES_ON`', 'WS09 step 15', 'no page that names a director for a representative']) expect(not, piece).toContain(piece)
-    const owed = bullet(block, '- **Owed, K\'s own.**')
+    const owed = bullet(block, '- **Owed, still open.**')
     for (const piece of [
-      'K\'s word on this pull request, given only if the clubs switch-on went cleanly', 'K\'s decision 11 of Tuesday, November 17, 2026',
+      'the word on this pull request, given only if the clubs switch-on went cleanly', 'decision 11 of Tuesday, November 17, 2026',
       'Telling the board who answers an event a representative submits: the LCA admins', 'if no LCA admin answers, the event never lists', 'The move to Amazon SES',
     ]) expect(owed, piece).toContain(piece)
   })
@@ -293,7 +293,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
     expect(read('domain/events/approval.ts')).not.toMatch(/REGION_EVENTS_ON|regionEvents/)
   })
 
-  it('gives the live check\'s answers in the handlers\' own words, and K\'s five steps', () => {
+  it('gives the live check\'s answers in the handlers\' own words, and the five steps', () => {
     const live = bullet(block, '- **The live check.**')
     expect(read(APPROVAL)).toContain('  if (!REGION_EVENTS_ON) return errorResponse(APPROVAL_CLOSED, 403)\n\n  const authed = await requireAuthedMember(context.request, context.env)')
     expect(read('functions/utils/auth.ts')).toContain('return errorResponse(\'Unauthorized\', 401)')
@@ -401,7 +401,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the Status and PR 
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
       for (const piece of [
-        'the switch-on of `regionEvents` and `REGION_EVENTS_ON` is built after them on the same branch, by K\'s decisions 10 and 11',
+        'the switch-on of `regionEvents` and `REGION_EVENTS_ON` is built after them on the same branch, by decisions 10 and 11',
         'once the clubs switch-on is on `main` and went cleanly', 'WS09 step 15 follows as its own pull request',
       ]) expect(tail, piece).toContain(piece)
     }
@@ -410,7 +410,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the Status and PR 
   })
 
   it('gives the PR line the switch-on\'s own pull request to come, and no merge that has not happened', () => {
-    if (latest) expect(prLine).toContain('; the switch-on of `regionEvents` and `REGION_EVENTS_ON` is built after it and is put to K as its own pull request once the clubs switch-on is on `main`, live only on K\'s word there; ')
+    if (latest) expect(prLine).toContain('; the switch-on of `regionEvents` and `REGION_EVENTS_ON` is built after it and is put up as its own pull request once the clubs switch-on is on `main`, live only on the word there; ')
     expect(prLine).not.toMatch(/switch-on[^;]*\bmerged\b/)
     expect(prLine).not.toMatch(/pull request 13[34][^;]*\bmerged\b/)
   })

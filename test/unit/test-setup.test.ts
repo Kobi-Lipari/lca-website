@@ -303,7 +303,7 @@ describe('REDESIGN_STATUS.md, step 2', () => {
     expect(text).not.toMatch(/\bthe lead\b/i)
   })
 
-  it('has no AI references and no em dashes in the status file, the config, the switches or the other new test files', () => {
+  it('has no references to how it was written and no em dashes in the status file, the config, the switches or the other new test files', () => {
     for (const p of ['REDESIGN_STATUS.md', 'test/unit/features.test.ts', 'test/unit/render-smoke.test.tsx', 'vitest.config.ts', 'src/lib/features.ts']) {
       const t = read(p)
       expect(t, p).not.toMatch(/\b(claude|chatgpt|copilot|llm|anthropic|openai)\b/i)

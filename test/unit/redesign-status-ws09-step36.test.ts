@@ -35,7 +35,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its text was filled in. */
 const UNFILLED = new RegExp(`@${'@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|<<|>>|${'CASES' + '-TO-'}|${'PINS' + '-TO-'}`)
-/** The words that would make a person a he, and the word that names the owner, which new text does not use. */
+/** The words that would make a person a he, and the word that names that person's role, which new text does not use. */
 const HE = /\b(?:he|his|him|owner)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -207,7 +207,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     const drift = read('test/unit/schema-drift.test.ts')
     expect(drift).toContain('expect(userTables(db)).toHaveLength(46)')
     expect(drift).toContain('expect(counted).toBe(465)') // moved by the mail stream's pull requests 170 to 182, which came in first
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(122)') // moved by the mail stream's pull requests 170 to 182, which came in first
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103)
     for (const route of ['functions/api/admin/clubs/[id]/photos.ts', 'functions/api/clubs/[id]/photos/[photoId].ts']) expect(existsSync(join(ROOT, route)), route).toBe(true)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     expect(read('domain/contracts/registry.ts')).toContain("'admin/clubs/[id]/photos': {")
@@ -265,7 +265,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     for (const piece of ['one log line, naming no club and no member', '`added_by`', 'reads `club_photos` first with a read that changes nothing']) expect(deletes, piece).toContain(piece)
     expect(read('functions/utils/clubs/photoSwitch.ts')).toContain('export const CLUB_PHOTOS_ON = false')
     expect(FEATURES.clubPhotos).toBe(false)
-    expect(Object.keys(FEATURES)).toHaveLength(54) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182
+    expect(Object.keys(FEATURES)).toHaveLength(56) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182, then Add past members' memberImport, then by the family view (decision 104)
     expect(read('src/areas/clubs/switches.ts')).toContain('return features.clubPhotos && features.clubKeepers')
     const switches = bullet(block, '- **The switches.**')
     for (const piece of ['`clubPhotos` in `src/lib/features.ts`', '`CLUB_PHOTOS_ON` in `functions/utils/clubs/photoSwitch.ts`', '`CLUB_KEEPERS_ON`', '`CLUB_PAGES_ON`']) expect(switches, piece).toContain(piece)
@@ -310,7 +310,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the Status and PR lines, the map and
     for (const piece of ['WS09 step 36, club photos, is built on `redesign/ws09-club-photos`, cut from `main` at `2078432`, for a pull request of its own', 'merges only once that bucket exists', '`HANDOFF-ws09.md`', 'Apply database migrations run seen green before the live check', 'so the clauses of this line that say step 36 waits for the preview bucket stand as they were written before it']) {
       expect(prLine, piece).toContain(piece)
     }
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('gives criteria 7 and 9 one sentence each before their planned step, and the map keeps its 20 items', () => {
@@ -329,7 +329,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the Status and PR lines, the map and
 
   it('closes, with a narrow clause each, the sentences that said step 36 waits or the preview bucket is not bound', () => {
     expect(ws09).toContain('Whether the bucket exists was not checked: no remote read was made. WS09 step 36 has since bound it, to `lca-club-logos-preview`, with no copy of today\'s pictures (decision 23).')
-    expect((ws09.match(/waits for K's preview bucket as a checkpoint of its own, until WS09 step 36 was built\./g) ?? []).length).toBe(4)
+    expect((ws09.match(/waits for the preview bucket as a checkpoint of its own, until WS09 step 36 was built\./g) ?? []).length).toBe(4)
     expect(ws09).toContain('WS09 step 36 has since built the photos and the share card\'s photo 1, and left the crop.')
     for (const piece of [
       'WS09 step 36 has since made the binding.', 'WS09 step 36 has since been built, with decision 23 having the bucket bound and nothing copied into it.',
@@ -343,7 +343,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the Status and PR lines, the map and
 })
 
 describe('REDESIGN_STATUS.md, WS09 step 36: the lists', () => {
-  it('records the decision, with the owner\'s day and the answer by number', () => {
+  it('records the decision, with its day and the answer by number', () => {
     expect(tagged(decisions).map(head)).toEqual(['Club photos as the plan and decision 23 say (WS09 step 36).'])
     const decision = tagged(decisions)[0]
     for (const piece of ['Up to six photos a club', 'decision 23 of Wednesday, December 2, 2026, about 3:00 PM CST ("a")', '`clubPhotos` and `CLUB_PHOTOS_ON`', '`CLUB_PAGES_ON`']) expect(decision, piece).toContain(piece)
@@ -395,7 +395,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: plain language', () => {
     return [block.split('\n').slice(0, checks).join('\n'), ...tagged(decisions), ...tagged(deviations), ...tagged(verify), ...tagged(followUps), statusLine, prLine].join('\n')
   }
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials, unfilled marks, he and the owner out of what the step wrote', () => {
+  it('keeps the dashes, the working words, any tool\'s name, the old initials, unfilled marks, a he and the role word out of what the step wrote', () => {
     const text = written()
     expect(text).not.toBe('')
     expect(text).not.toMatch(DASHES)

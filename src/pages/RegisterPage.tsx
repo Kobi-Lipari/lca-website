@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
 const goldButtonClass =
@@ -142,7 +143,31 @@ export function RegisterPage() {
                     {success}
                   </p>
                 )}
-                {existingEmail && (
+                {/* With memberImport on, a live region that is on the page before the words come, so they are read out. */}
+                {FEATURES.memberImport && (
+                  <div role="status">
+                    {existingEmail && (
+                    <div className="rounded-lg border border-lca-gold/50 bg-lca-gold/10 px-3 py-3 text-sm">
+                      <p className="font-medium text-ink">
+                        This address already has an account.
+                      </p>
+                      <p className="mt-1 text-muted-foreground">
+                        To set your password, use Forgot password. A link is
+                        sent to this address.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button asChild size="sm" className={cn('min-h-11', goldButtonClass)}>
+                          <Link to="/forgot-password">Forgot password</Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline" className="min-h-11">
+                          <Link to="/login">Log in</Link>
+                        </Button>
+                      </div>
+                    </div>
+                    )}
+                  </div>
+                )}
+                {existingEmail && !FEATURES.memberImport && (
                   <div className="rounded-lg border border-lca-gold/50 bg-lca-gold/10 px-3 py-3 text-sm">
                     <p className="font-medium text-ink">
                       You already have an account

@@ -2,7 +2,7 @@
 //
 // The Clubs directory's own words (WS09 step 33), written once, so the page
 // and its tests read one wording. Every count is counted from the clubs
-// given, never typed in: the regions are those of REGIONS (five, by K's
+// given, never typed in: the regions are those of REGIONS (five, by
 // decision 14) that have a club in the answer.
 import { CLUB_REQUEST_TITLES } from '@domain/clubs/newClub'
 import { regionChoices } from '@domain/clubs/order'

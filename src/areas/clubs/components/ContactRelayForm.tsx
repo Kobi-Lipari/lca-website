@@ -12,7 +12,7 @@
 // volunteer and never shows an address: the page's answer carries only which
 // of the three it is (contact.goes_to). That the club's address is not shown,
 // and how an answer comes back, sit behind Help, one button and one panel,
-// never beside a control: as step 26 built it, brought back on K's answer to
+// never beside a control: as step 26 built it, brought back on the answer to
 // checkpoint X's choice 5, with the words of WS09 checkpoint X's review. Help
 // opens only when pressed, and the words say only what helps a person send
 // the message.

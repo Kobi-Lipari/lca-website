@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -60,7 +60,7 @@ const part = (heading: string) => {
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
 const STEP_24 = '### WS09 step 24: the sitemap'
-const W_BLOCKS = ['### Checkpoint W: WS09 what K\'s look at the test site asked', '### Checkpoint W: WS09 robots.txt names the sitemap', '### Checkpoint W: WS09 the written page reads as a page']
+const W_BLOCKS = ['### Checkpoint W: WS09 what the look at the test site asked', '### Checkpoint W: WS09 robots.txt names the sitemap', '### Checkpoint W: WS09 the written page reads as a page']
 const PREVIOUS = '### WS09 step 25: the limit and the spam check'
 const BLOCK = '### Checkpoint X: WS09 checkpoint W\'s newer commits taken in'
 const LISTS = ['### WS09 decisions', '### WS09 deviations from the brief', '### WS09 verify items resolved', '### WS09 follow-ups']
@@ -124,13 +124,13 @@ describe('REDESIGN_STATUS.md, checkpoint X: checkpoint W\'s newer commits taken 
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
       for (const piece of [
-        'is on, and checkpoint X takes in checkpoint W\'s newer commits, so its forms are built on the club page as K\'s notes left it; steps 1 to 14',
-        'the written page\'s look, step 25, checkpoint W\'s newer commits taken into checkpoint X, K\'s answers',
+        'is on, and checkpoint X takes in checkpoint W\'s newer commits, so its forms are built on the club page as the notes left it; steps 1 to 14',
+        'the written page\'s look, step 25, checkpoint W\'s newer commits taken into checkpoint X, the answers',
       ]) expect(tail, piece).toContain(piece)
     }
-    expect(tail.indexOf('on K\'s decision 12')).toBeGreaterThan(-1)
+    expect(tail.indexOf('on decision 12')).toBeGreaterThan(-1)
     // Since checkpoint X's review the clause reads that checkpoint X is built and reviewed, where it read under way.
-    expect(tail.indexOf('on K\'s decision 12')).toBeLessThan(tail.indexOf('checkpoint X, steps 25 to 31, is built and reviewed'))
+    expect(tail.indexOf('on decision 12')).toBeLessThan(tail.indexOf('checkpoint X, steps 25 to 31, is built and reviewed'))
     expect(tail).toMatch(/\bbuilt\.$/)
     for (const pr of ['pull request 130', 'pull request 131', 'pull request 132']) expect(lines.find((l) => l.startsWith('**PR:**')), pr).toContain(pr)
   })
@@ -138,7 +138,7 @@ describe('REDESIGN_STATUS.md, checkpoint X: checkpoint W\'s newer commits taken 
   it('opens with why, says it is none of the plan\'s steps, and has every part in order', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'Checkpoint X\'s branch was cut from checkpoint W\'s head at WS09 step 24\'s sitemap', 'so this merge takes them into `redesign/ws09-clubs-x`', 'as K\'s notes left it',
+      'Checkpoint X\'s branch was cut from checkpoint W\'s head at WS09 step 24\'s sitemap', 'so this merge takes them into `redesign/ws09-clubs-x`', 'as the notes left it',
       'It is none of the plan\'s 38 steps', 'it changes no code, and adds no migration, no endpoint, no contract and no switch',
     ]) expect(opening, piece).toContain(piece)
     const parts = [
@@ -164,7 +164,7 @@ describe('REDESIGN_STATUS.md, checkpoint X, W taken in: the parts against the fi
     // Each side's lines kept: step 25's sentences on the map, and checkpoint W's closing of step 24's follow-up.
     for (const id of ['Criterion 4', 'Criterion 8']) expect(map.split('\n').find((l) => l.startsWith(`- **${id}.**`)), id).toContain('Built in WS09 step 25: ')
     const followUp = followUps.split('\n').find((l) => l.startsWith('- **How a search engine learns of the sitemap (WS09 step 24).**')) ?? ''
-    expect(followUp).toContain(' Closed in checkpoint W by K\'s decision 11, choice 3 (a): ')
+    expect(followUp).toContain(' Closed in checkpoint W by decision 11, choice 3 (a): ')
     const meet = bullet(block, '- **Where the two meet.**')
     for (const piece of [
       'Nowhere in the code', '`domain/contracts/clubPage.ts` names no author key', '"Last checked"', '30 calls an hour from one place', 'still the one caller of `limit`',
@@ -202,14 +202,14 @@ describe('REDESIGN_STATUS.md, checkpoint X, W taken in: the parts against the fi
     expect(titles).toContain('\'the sitemap of step 24, step 25,\'')
     // The found and not mended: step 25's sixteen owed still hold the three checkpoint W settled; the robots.txt block's ten do not.
     expect(asked).toContain('the ten of the block of the `robots.txt` with step 25\'s three')
-    expect(subBullets(bullet(part(W_BLOCKS[1]), '- **What K still owes before newClubs goes on.**'))).toHaveLength(10)
+    expect(subBullets(bullet(part(W_BLOCKS[1]), '- **What is still owed before newClubs goes on.**'))).toHaveLength(10)
     expect(subBullets(bullet(part(PREVIOUS), '- **Owed before newClubs goes on.**'))).toHaveLength(16)
     // The Status and PR lines still read checkpoint V as waiting; the block names that and leaves both lines as they stand.
-    expect(asked).toContain('The Status line and the PR line still read checkpoint V as waiting for K\'s word for its merge')
+    expect(asked).toContain('The Status line and the PR line still read checkpoint V as waiting for the word for its merge')
     expect(asked).toContain('pull request 134, `498ec7f`, on Tue, Nov 17, 2026')
     // Checkpoint W's lines, taken in with main as it stands, name the pull request between the two pieces.
-    expect(statusLine).toContain('and waits in draft pull request 134 for K\'s word for its merge')
-    expect(lines.find((l) => l.startsWith('**PR:**'))).toContain('waits in draft pull request 134 for K\'s word for its merge')
+    expect(statusLine).toContain('and waits in draft pull request 134 for the word for its merge')
+    expect(lines.find((l) => l.startsWith('**PR:**'))).toContain('waits in draft pull request 134 for the word for its merge')
     const pins = bullet(block, '- **Pins moved.**')
     for (const piece of [
       `\`${STEP_25_TEST}\``, '"sits once, right after step 24\'s block, and before the four lists while it is the latest"', '`PREVIOUS`',

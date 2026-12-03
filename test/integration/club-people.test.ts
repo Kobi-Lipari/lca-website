@@ -17,6 +17,7 @@ import { env } from 'cloudflare:test'
 import { expectContract, invoke, resetHarness } from './harness'
 import { seedAdmin, seedClub, seedMember } from './factories'
 import { contracts } from '../../domain/contracts'
+import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
 import { onRequestGet as pageGet } from '../../functions/api/clubs/[id]/page'
 
 import {
@@ -224,6 +225,16 @@ describe('GET ?find=: members by name, for a keeper', () => {
     const renamed = await (await invoke(officersGet, { as: admin, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'player other') })).json<{ members: Array<{ id: string; email?: string }> }>()
     expect(renamed.members.find((m) => m.id === named)).toEqual({ id: named, full_name: 'Player Other' })
     expect(JSON.stringify(renamed.members)).not.toContain('@')
+  })
+
+  it('leaves out accounts made ahead by Add past members, which share the placeholder name, so no keeper reads their addresses (decision 103)', async () => {
+    const { clubId, admin } = await exampleClub()
+    await seedMember({ fullName: PAST_MEMBER_NAME, email: 'past.one@example.org' })
+    await seedMember({ fullName: PAST_MEMBER_NAME, email: 'past.two@example.org' })
+    const kept = await seedMember({ fullName: 'Player Pastime', email: 'player.pastime@example.org' })
+    const found = await (await invoke(officersGet, { as: admin, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'past') })).json<{ members: unknown[] }>()
+    expect(found.members).toEqual([{ id: kept, full_name: 'Player Pastime' }])
+    expect(JSON.stringify(found.members)).not.toContain('@')
   })
 
   it('refuses more than 100 characters in words, and takes 100', async () => {

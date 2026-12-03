@@ -153,7 +153,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const mayType = async () => authed.member.role === 'lca_admin' || (await holdsPresidentSeat(db, authed.member.id))
   /**
    * Who added a stored choice's typed addresses, for the send: nobody when there are none; the sender when they may
-   * type them (they adopt them); else the person on record while still allowed (K's decision 91); false when refused.
+   * type them (they adopt them); else the person on record while still allowed (decision 91); false when refused.
    */
   const keptBy = async (stored: SendChoice): Promise<string | null | false> => {
     if (stored.extras.length === 0) return null

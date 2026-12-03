@@ -1,12 +1,12 @@
 // test/unit/redesign-status-ws09-s-scroll.test.ts
 //
-// REDESIGN_STATUS.md records K's second answer at checkpoint S, decision 4,
-// answer 1 (a), in a block of its own, "WS09 checkpoint S, after K's second
-// answer", straight after the block of K's answers, and marks the sentence it
-// added to that block's "Seen in a browser" with "Changed after K's second
+// REDESIGN_STATUS.md records the second answer at checkpoint S, decision 4,
+// answer 1 (a), in a block of its own, "WS09 checkpoint S, after the second
+// answer", straight after the block of the answers, and marks the sentence it
+// added to that block's "Seen in a browser" with "Changed after the second
 // answer:". Like the step record tests, this file reads only the WS09 section,
 // from its heading to the WS10 heading. Pinned here: the block's place and
-// parts; what was found, K's answer and what was built in its opening; its
+// parts; what was found, the answer and what was built in its opening; its
 // claims against the page and the tests it names; the measures; the sentence
 // it marks; decision 4 in the decisions; the Status line's tail; the Checks
 // line's figures; and the plain-language rules. What a later block moves (the
@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -59,8 +59,8 @@ const part = (heading: string) => {
   const at = ws09.indexOf(`\n${heading}\n`)
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
-const ANSWERS = '### WS09 checkpoint S, after K\'s answers: the roster kept back, hidden drafts and the card'
-const BLOCK = '### WS09 checkpoint S, after K\'s second answer: the Clubs page on a narrow phone'
+const ANSWERS = '### WS09 checkpoint S, after the answers: the roster kept back, hidden drafts and the card'
+const BLOCK = '### WS09 checkpoint S, after the second answer: the Clubs page on a narrow phone'
 const LISTS = ['### WS09 decisions', '### WS09 deviations from the brief', '### WS09 verify items resolved', '### WS09 follow-ups']
 const block = part(BLOCK)
 const answers = part(ANSWERS)
@@ -71,7 +71,7 @@ const headings = ws09.split('\n').filter((l) => l.startsWith('### '))
 /** The section's latest block: the heading straight before the four lists. */
 const latestBlock = headings[headings.indexOf(LISTS[0]) - 1] ?? ''
 
-const MARK = 'Changed after K\'s second answer: '
+const MARK = 'Changed after the second answer: '
 /** The sentences this block added to a line: from the mark to the line's end. */
 const added = (line: string) => (line.includes(MARK) ? line.slice(line.indexOf(MARK)) : '')
 const marked = ws09.split('\n').filter((l) => l.includes(MARK)).map(added)
@@ -94,8 +94,8 @@ function casesIn(file: string): number {
 }
 const writtenCount = (files: string, file: string) => Number(new RegExp(`\`${escape(file)}\` \\((\\d+): `).exec(files)?.[1])
 
-describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: the block and the Status line', () => {
-  it('sits once, right after the block of K\'s answers, and before the four lists while it is the latest', () => {
+describe('REDESIGN_STATUS.md, WS09 checkpoint S after the second answer: the block and the Status line', () => {
+  it('sits once, right after the block of the answers, and before the four lists while it is the latest', () => {
     expect(block).not.toBe('')
     expect(ws09.split(`\n${BLOCK}\n`)).toHaveLength(2)
     expect(headings[headings.indexOf(ANSWERS) + 1]).toBe(BLOCK)
@@ -108,18 +108,18 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: the bl
   it('gives the Status line its tail while this block is the latest', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latestBlock === BLOCK) {
-      expect(tail).toBe('checkpoint S waits for its pull request; steps 1 to 5, K\'s answers to its review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoint S waits for its pull request; steps 1 to 5, the answers to its review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens with what was found, K\'s answer in one sentence and what the block builds', () => {
+  it('opens with what was found, the answer in one sentence and what the block builds', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'scrolled sideways by 20 pixels on a phone 320 pixels wide', 'sound at 360, 375, 390, 412, 768 and 1,280 pixels', 'on production today and was not brought by this work',
       '`main`\'s page at `f914d8f`', 'had no column template', '"1st, 3rd & 5th Tuesdays 5:30 PM"', 'made the column 324 pixels wide',
-      'K\'s decision 4, of Saturday, November 14, 2026, about 12:15 PM UTC, "Recommend is fine for everything."', 'answer 1 (a)', '`ws09-k-decisions.md`',
-      '`redesign/docs-phase2`', 'in `src/pages/ClubsPage.tsx` alone', 'none of the plan\'s 38 steps', 'ships with every switch off, on K\'s answer',
+      'decision 4, of Saturday, November 14, 2026, about 12:15 PM UTC, "Recommend is fine for everything."', 'answer 1 (a)', '`ws09-decisions.md`',
+      '`redesign/docs-phase2`', 'in `src/pages/ClubsPage.tsx` alone', 'none of the plan\'s 38 steps', 'ships with every switch off, on the answer',
     ]) expect(opening, piece).toContain(piece)
   })
 
@@ -136,7 +136,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: the bl
   })
 })
 
-describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: its claims against the files', () => {
+describe('REDESIGN_STATUS.md, WS09 checkpoint S after the second answer: its claims against the files', () => {
   it('names every file it adds and changes, each test with its count, and only files that exist', () => {
     const files = bullet(block, '- **Files.**')
     for (const name of [PAGE, ...NEW_UNIT, ...CHANGED_TESTS.map(([f]) => f), 'REDESIGN_STATUS.md']) expect(files, name).toContain(`\`${name}\``)
@@ -161,7 +161,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: its cl
     expect(source).toContain(GRID)
     expect(source).toContain(MEETING)
     expect(source).not.toMatch(/\btruncate\b/)
-    // The line of city and region is as K's answers left it, and the meeting line now takes its form.
+    // The line of city and region is as the answers left it, and the meeting line now takes its form.
     expect(source).toContain('<p className="flex items-start gap-1.5">\n            <MapPin className="mt-0.5 size-3 flex-shrink-0 text-gold-ink" />\n            <span className="min-w-0 break-words">')
     if (latestBlock !== BLOCK) return
     const line = (n: number) => source.split('\n')[n - 1] ?? ''
@@ -183,24 +183,24 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: its cl
     const sAnswers = read('test/unit/redesign-status-ws09-s-answers.test.ts')
     expect(sAnswers).toContain('if (latestStep === 5 && latestBlock === BLOCK) expect(headings[headings.indexOf(BLOCK) + 1]).toBe(LISTS[0])')
     expect(sAnswers).toContain('if (latestBlock === BLOCK) expect(card).toContain(\'<span className="truncate">{club.meeting_schedule}</span>\')')
-    expect(read('test/unit/redesign-status-ws09-step5.test.ts')).toContain('!h.startsWith(\'### WS09 checkpoint S, after K\\\'s second answer: \')')
+    expect(read('test/unit/redesign-status-ws09-step5.test.ts')).toContain('!h.startsWith(\'### WS09 checkpoint S, after the second answer: \')')
     const step1 = read('test/unit/redesign-status-ws09-step1.test.ts')
-    expect(step1).toContain('|WS09 checkpoint S, after K\'s second answer: \\S|')
+    expect(step1).toContain('|WS09 checkpoint S, after the second answer: \\S|')
     expect(step1).toContain('\\(WS09 (?:step (?:[1-9]|[1-3]\\d)|checkpoint S)\\)')
   })
 })
 
-describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: the measures and what a visitor meets', () => {
-  it('gives the measures before and after, at the widths K was told of', () => {
+describe('REDESIGN_STATUS.md, WS09 checkpoint S after the second answer: the measures and what a visitor meets', () => {
+  it('gives the measures before and after, at the widths told of', () => {
     const seen = bullet(block, '- **Seen in a browser.**')
     for (const piece of [
       '340 and 320 at 320 pixels', '360 and 360 at 360', '390 and 390 at 390', '768 and 768 at 768', '1,280 and 1,280 at 1,280', 'North of Lake Pontchartrain pressed',
       'was 324 pixels at 320 and is 288', '400 and 680 at 1,280, before and after', '624 pixels tall over 3,449 of cards', 'scrolls into view inside it', '0 pixels apart',
-      'no meeting time is cut short', 'were kept for K',
+      'no meeting time is cut short', 'were kept',
     ]) expect(seen, piece).toContain(piece)
     const ships = bullet(block, '- **What ships with every switch off.**')
     for (const piece of [
-      'K\'s decision 4, answer 1 (a)', 'At 320 pixels with no region pressed the page no longer scrolls sideways', '288 pixels wide, not 324', '"Visit club" and "Directions" sit on two rows',
+      'decision 4, answer 1 (a)', 'At 320 pixels with no region pressed the page no longer scrolls sideways', '288 pixels wide, not 324', '"Visit club" and "Directions" sit on two rows',
       'Beauregard Parish Youth Chess, Bluebonnet Chess Club, Marrero Chess Organization, Monroe Chess Club and Morgan City Chess Club', 'From 321 to 356 pixels',
       'At every width from 357 pixels up the page is as before to the pixel', '`newClubs`, `clubKeepers`, `regionEvents`, `clubEmailHidden` and the three constants stay off',
     ]) expect(ships, piece).toContain(piece)
@@ -208,13 +208,13 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: the me
     expect(bullet(block, '- **What a revert leaves.**')).toContain('by 20 pixels again')
   })
 
-  it('marks the one sentence it added to the block of K\'s answers, and records decision 4', () => {
+  it('marks the one sentence it added to the block of the answers, and records decision 4', () => {
     expect(marked).toHaveLength(1)
     const seenBefore = bullet(answers, '- **Seen in a browser.**')
-    expect(seenBefore).toContain('507 pixels with the base\'s classes and 496 with this block\'s. Changed after K\'s second answer: ')
+    expect(seenBefore).toContain('507 pixels with the base\'s classes and 496 with this block\'s. Changed after the second answer: ')
     for (const piece of ['the page at 320 pixels was 340 pixels wide, 20 more than the window', '324 pixels wide', 'the next block mends it']) expect(marked[0], piece).toContain(piece)
     const decision = bullet(decisions, '- **The Clubs page on a narrow phone (WS09 checkpoint S).**')
-    for (const piece of ['K\'s decision 4, answer 1 (a), of Saturday, November 14, 2026, about 12:15 PM UTC: "Recommend is fine for everything."', 'ships with every switch off']) {
+    for (const piece of ['Decision 4, answer 1 (a), of Saturday, November 14, 2026, about 12:15 PM UTC: "Recommend is fine for everything."', 'ships with every switch off']) {
       expect(decision, piece).toContain(piece)
     }
     // Decision 4 follows the decisions of WS09 step 5 and, while this block is the latest, comes last.
@@ -223,7 +223,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: the me
   })
 })
 
-describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: the Checks line and plain language', () => {
+describe('REDESIGN_STATUS.md, WS09 checkpoint S after the second answer: the Checks line and plain language', () => {
   it('gives each figure once, and counts that add up from the base\'s', () => {
     for (const piece of ['`npm run lint`', '`npm run build`', '`npm run typecheck:functions`', '`npm run check:bundle`', 'unit ', 'integration ', 'no browser run of its own']) {
       expect(checksLine.split(piece), piece).toHaveLength(2)
@@ -255,7 +255,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after K\'s second answer: the Ch
     ]) expect(bullet(block, '- **Build.**'), piece).toContain(piece)
   })
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials and unfilled marks out of what it wrote and the files it adds or changes', () => {
+  it('keeps the dashes, the working words, any name of what helped, the old initials and unfilled marks out of what it wrote and the files it adds or changes', () => {
     const decision = bullet(decisions, '- **The Clubs page on a narrow phone (WS09 checkpoint S).**')
     const written = [block, ...marked, decision, statusLine].join('\n')
     for (const rule of [DASHES, BANNED, TOOLS, BARE, OLD_INITIALS, UNFILLED]) expect(written).not.toMatch(rule)

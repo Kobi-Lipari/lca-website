@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// ScrollPanel (WS01 step 26), from K's October 8 note that long screens such
+// ScrollPanel (WS01 step 26), from the October 8 note that long screens such
 // as tournament setup sit in a scroll container so their content stays
 // together. It is ADMIN_SCROLL made a component: a box bounded by the
 // viewport that scrolls on its own and keeps its overscroll inside, a named

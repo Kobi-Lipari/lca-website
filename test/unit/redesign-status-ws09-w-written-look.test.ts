@@ -30,7 +30,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)|${'LINT' + 'LINE'}|${'BUILD' + 'LINE'}|${'CHECKS' + 'LINE'}|${'RECORD' + 'COUNT'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -98,7 +98,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: the written page reads as a page', (
     if (latest) {
       for (const piece of [
         'and the club page\'s written body reads as a plain page before the app draws, by one small style element of its own, only with `CLUB_PAGES_ON` set;',
-        'the `robots.txt` that names the sitemap, the written page\'s look, K\'s answers',
+        'the `robots.txt` that names the sitemap, the written page\'s look, the answers',
       ]) expect(tail, piece).toContain(piece)
     }
     expect(tail).toMatch(/\bbuilt\.$/)
@@ -169,7 +169,7 @@ describe('REDESIGN_STATUS.md, checkpoint W, the written page: the parts against 
     expect(subBullets(pins)).toHaveLength(6)
     expect(bullet(block, '- **Grown with no change.**')).toContain('None')
     const follow = bullet(block, '- **Follow-ups.**')
-    for (const piece of ['no way to the rest of the site', 'a link home is a question for K, not built here', '"The plain page before the scripts"']) expect(follow, piece).toContain(piece)
+    for (const piece of ['no way to the rest of the site', 'a link home is a question put up for decision, not built here', '"The plain page before the scripts"']) expect(follow, piece).toContain(piece)
     const pictures = bullet(block, '- **The pictures.**')
     for (const piece of ['"Example Knights Club"', '"Example Chess Club"', '320, 390 and 1280', 'in the light and on a device set to the dark', '200 percent zoom', 'No width scrolled sideways', 'step 23\'s own']) {
       expect(pictures, piece).toContain(piece)

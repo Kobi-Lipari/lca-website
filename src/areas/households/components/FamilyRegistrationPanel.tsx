@@ -5,6 +5,15 @@
 // choose each one's section and byes, and pay for everyone in one checkout.
 // Renders nothing for members without children, so the page is unchanged
 // for everyone else.
+//
+// With familyView on (decision 104): while a parent has switched to a
+// child's page, the panel opens with that child chosen, once the children
+// have loaded and only if the child is not entered yet; the parent stays
+// unticked, and after a free entry the child is not picked again. With one
+// player picked the button names them ("Register Child One, pay $20"), so
+// the parent reads whose entry it is before paying. While the view is on, a
+// list that fails to load says so in words, and "Add it on your profile"
+// points at the child's page when that child is the only one missing an ID.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, CheckCircle2, Users } from 'lucide-react'
@@ -18,6 +27,9 @@ import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
 import { confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
 import { priceShownSection } from '@/lib/pricing'
 import { useNow } from '@/hooks/useNow'
+import { FEATURES } from '@/lib/features'
+import { familyPagePath, type FamilyViewChild } from '@/areas/households/familyView'
+import type { FinishProfileGate } from '@/components/auth/useFinishProfileFirst'
 
 interface Player {
   /** undefined = the signed-in member */
@@ -35,12 +47,19 @@ interface Choice {
   ticks: GradeTicks
 }
 
-export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered }: {
+export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, selfRating = null, selfRegistered, finishProfile, viewing = null }: {
   tournament: ApiTournamentDetail
   selfName: string
   selfUscfId: string | null
   selfRating?: number | null
   selfRegistered: boolean
+  /**
+   * The checks of "Finish your profile" (useFinishProfileFirst, decision 103): run as the checkout is pressed, and on
+   * its failure. The page hands them down, so this panel needs no router of its own.
+   */
+  finishProfile?: FinishProfileGate
+  /** The child a parent has switched to (decision 104), from the page's useFamilyView; null otherwise. */
+  viewing?: FamilyViewChild | null
 }) {
   const [children, setChildren] = useState<ApiChild[] | null>(null)
   const [choices, setChoices] = useState<Record<string, Choice>>({})
@@ -52,18 +71,28 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   // fresh read on loading and on every change to who is playing or where)
   // and the total on the button is what checkout will charge.
   const [nowMs, refreshNow] = useNow()
+  const [loadFailed, setLoadFailed] = useState(false)
+  // Cleared by an entry that went through, so the switched view's child is not picked again while the page reloads.
+  const [preselect, setPreselect] = useState(true)
+  const defaultSection = tournament.sections[0]?.name ?? ''
 
   useEffect(() => {
     let cancelled = false
     getMyChildren(tournament.id)
-      .then((list) => { if (!cancelled) { setChildren(list); refreshNow() } })
-      .catch(() => { if (!cancelled) setChildren([]) })
+      .then((list) => { if (!cancelled) { setChildren(list); setLoadFailed(false); refreshNow() } })
+      .catch(() => { if (!cancelled) { setChildren([]); setLoadFailed(true) } })
     return () => { cancelled = true }
   }, [tournament.id, refreshNow])
 
+  if (FEATURES.familyView && viewing && loadFailed) {
+    return (
+      <div className="mt-6 border-t pt-5">
+        <p role="alert" className="text-sm text-destructive">The players on your account could not be loaded. Reload the page to try again.</p>
+      </div>
+    )
+  }
   if (!children || children.length === 0) return null
 
-  const defaultSection = tournament.sections[0]?.name ?? ''
   const maxByes = Math.max(tournament.rounds - 1, 0)
 
   const entered = children.filter((c) => c.registration)
@@ -75,7 +104,12 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   ]
 
   const keyOf = (p: Player) => p.memberId ?? 'self'
-  const choiceOf = (p: Player): Choice => choices[keyOf(p)] ?? { selected: false, section: defaultSection, byes: [], ticks: NO_TICKS }
+  /** A player's own name, without "(me)". */
+  const nameOf = (p: Player) => (p.memberId ? p.name : selfName)
+  // Until a choice is made for a player, the switched view's child starts chosen; players holds only those not entered.
+  const choiceOf = (p: Player): Choice => choices[keyOf(p)] ?? {
+    selected: preselect && !!viewing && p.memberId === viewing.childId, section: defaultSection, byes: [], ticks: NO_TICKS,
+  }
   const setChoice = (p: Player, patch: Partial<Choice>) => {
     setChoices((prev) => ({ ...prev, [keyOf(p)]: { ...choiceOf(p), ...patch } }))
     refreshNow()
@@ -88,6 +122,10 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const feeOf = (section: string) => priceShownSection(sectionOf(section), tournament, nowMs).amount
   const total = picked.reduce((sum, p) => sum + feeOf(choiceOf(p).section), 0)
   const missingUscf = tournament.is_rated !== 0 ? picked.filter((p) => !p.uscfId) : []
+  // The child's page holds the viewed child's ID; anyone else's is on the dashboard.
+  const addIdAt = viewing && missingUscf.length === 1 && missingUscf[0].memberId === viewing.childId
+    ? familyPagePath(viewing.childId)
+    : '/dashboard'
   /** Rating problems; the grade box is checked separately (it sits right there). */
   const problemOf = (p: Player) => {
     const s = sectionOf(choiceOf(p).section)
@@ -103,6 +141,8 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
   const blocked = picked.some((p) => problemOf(p) || gradeUnconfirmed(p))
 
   async function submit() {
+    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
+    if (finishProfile?.first()) return
     setSubmitting(true)
     setError(null)
     try {
@@ -120,11 +160,15 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
       }
       setDone({ message: result.message, paymentUrl: null })
       setChoices({})
+      setPreselect(false)
       // Free entries are confirmed immediately. Reload so the roster, the
       // spots count and (if you entered yourself) your own registration
       // box all reflect it.
       window.setTimeout(() => window.location.reload(), 1200)
     } catch (err) {
+      // The server's refusal of an account with no name yet sends the person to the step; while an admin is logged in
+      // as them, its words show here as any failure's do.
+      if (finishProfile?.refused(err)) return
       setError(err instanceof Error ? err.message : 'Registration failed')
     } finally {
       setSubmitting(false)
@@ -218,7 +262,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
           {missingUscf.length > 0 && (
             <p className="text-xs text-destructive">
               This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a USCF ID.{' '}
-              <Link to="/dashboard" className="underline">Add it on your profile</Link>
+              <Link to={addIdAt} className="underline">Add it on your profile</Link>
             </p>
           )}
           {error && <p className="text-sm text-destructive">{error}</p>}
@@ -230,9 +274,13 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
               ? 'Registering…'
               : picked.length === 0
                 ? 'Choose who is playing'
-                : total > 0
-                  ? `Register ${picked.length} · pay $${total}`
-                  : `Register ${picked.length}`}
+                : FEATURES.familyView && picked.length === 1
+                  ? total > 0
+                    ? `Register ${nameOf(picked[0])}, pay $${total}`
+                    : `Register ${nameOf(picked[0])}`
+                  : total > 0
+                    ? `Register ${picked.length} · pay $${total}`
+                    : `Register ${picked.length}`}
           </Button>
           <p className="text-center text-[11px] text-muted-foreground">One checkout for everyone you select.</p>
         </div>

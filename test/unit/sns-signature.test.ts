@@ -357,7 +357,7 @@ describe('the time, the size and the topic\'s account', () => {
   })
 })
 
-describe('the topic\'s name, a secret K sets on the production Pages project alone', () => {
+describe('the topic\'s name, a secret set on the production Pages project alone', () => {
   /** Every file under a folder, but for installed packages, build output and state no deploy reads. */
   function walk(dir: string, out: string[] = []): string[] {
     for (const name of readdirSync(join(ROOT, dir))) {

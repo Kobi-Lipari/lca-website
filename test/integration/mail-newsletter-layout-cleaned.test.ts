@@ -11,7 +11,7 @@
 // as the cleaner wrote them once the layout's rules and styles are set aside.
 // The page's side of the same check, with a DOM, is in
 // test/unit/mail-newsletter-layout.test.ts. Every sample word is plainly made
-// up (K's decision 39). Nothing here makes a request.
+// up (decision 39). Nothing here makes a request.
 import { describe, expect, it } from 'vitest'
 import { defaultSubject, letterParts, monthLabel, STARTER_IDS, STARTERS, withAnchors } from '../../domain/mail/letter'
 import { EMAIL_MAX_BYTES, renderNewsletter } from '../../domain/mail/newsletterLayout'

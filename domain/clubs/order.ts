@@ -9,7 +9,7 @@
 //     names character by character by their code points gives the same
 //     order. Two clubs of one name go by id.
 //   - Nearest first from a point, by straight-line miles
-//     (domain/clubs/distance.ts, K's choice 5), each with "about N mi"; a
+//     (domain/clubs/distance.ts, choice 5), each with "about N mi"; a
 //     club with no point comes last, A to Z, with no distance; and one thin
 //     divider, "Farther than 75 miles", before the first club farther than
 //     that, drawn only when some clubs are within it and some are not.

@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -285,7 +285,7 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the parts against the files', () => 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(122)') // moved by club photos (WS09 step 36)
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(41)
@@ -355,7 +355,7 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the map and the lists', () => {
     expect(tagged(deviations).map(head)).toEqual([
       'The tests in files of their own (WS09 step 22).', 'The count in the events pages\' words (WS09 step 22).', 'One link after the nearest clubs (WS09 step 22).',
     ])
-    expect(tagged(deviations)[1]).toContain('A choice for K at checkpoint W')
+    expect(tagged(deviations)[1]).toContain('A choice at checkpoint W')
     expect(tagged(verify).map(head)).toEqual([
       'The components (WS09 step 22).', 'Follow has no base (WS09 step 22).', 'No calendar file (WS09 step 22).', 'From the clubs (WS09 step 22).',
       'Register\'s rule (WS09 step 22).', 'The Clubs page\'s address (WS09 step 22).', 'The phone boards (WS09 step 22).',

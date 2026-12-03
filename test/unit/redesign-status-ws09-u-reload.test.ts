@@ -1,14 +1,14 @@
 // test/unit/redesign-status-ws09-u-reload.test.ts
 //
 // REDESIGN_STATUS.md records the reload of a guarded page, a step of WS09's
-// checkpoint U added on K's decision 7, of Sunday, November 15, 2026. Like
+// checkpoint U added on ecision 7, of Sunday, November 15, 2026,. Like
 // WS09 step 13's record test, this file reads only the WS09 section, from its
 // heading to the WS10 heading. Pinned here: the block right after WS09 step
 // 13's, and before the four lists while it is the section's latest block;
 // the Status line's tail while it is; the block's parts in order and its
 // claims against the files they describe (the sign-in context, the guard it
 // leaves alone, the readers of memberLoading under src/ and the tests); the
-// figures of its Checks line; K's decision 7 in the decisions list; the
+// figures of its Checks line; decision 7 in the decisions list; the
 // follow-up it closes and the sentences it adds to earlier bullets; and the
 // plain-language rules over what it wrote and the files it adds.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -31,7 +31,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -95,6 +95,13 @@ const UNCHANGED = ['test/unit/signed-in-header.test.tsx', 'test/unit/wizard-refr
 const HELD = ['src/pages/AdminEmailPage.tsx', 'src/pages/AdminPage.tsx', 'src/components/layout/Navbar.tsx', 'functions/utils/admin/campaigns.ts', 'test/a11y/builds.spec.ts', 'test/a11y/signedIn.ts']
 /** Every reader of memberLoading under src/ but the context itself. */
 const READERS = [GUARD, 'src/components/layout/headerParts.ts', 'src/areas/admin/useMediaManager.ts', 'src/pages/ManageClubPage.tsx']
+/**
+ * Readers a later change added: Add past members' "Finish your profile" step (decision 103), whose one check in
+ * profileStep.ts waits for the member before deciding and answers "go on" whenever memberImport is off, read by
+ * ProtectedRoute, the step's own page, and the hook that sends a person to the step from an event's Register and
+ * Notify buttons.
+ */
+const LATER_READERS = ['src/components/auth/ProtectedRoute.tsx', 'src/components/auth/profileStep.ts', 'src/pages/FinishProfilePage.tsx', 'src/components/auth/useFinishProfileFirst.ts']
 
 /** A test file's cases as vitest counts them: each plain `it(` and each row of an `it.each` table, named or written in place. */
 function casesIn(file: string): number {
@@ -130,16 +137,16 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the reload of a guarded page: t
   it('gives the Status line this block\'s tail while it is the latest', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latestBlock === BLOCK) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch, and on K\'s decision 7 the reload of a guarded page is mended at its root there; steps 1 to 13, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch, and on decision 7 the reload of a guarded page is mended at its root there; steps 1 to 13, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens with what was found, K\'s answer and what was built', () => {
+  it('opens with what was found, the answer and what was built', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'K\'s decision 7, of Sunday, November 15, 2026', '`loading` starts true and `memberLoading` false', '`RoleProtectedRoute`', 'the default role, no seats and no clubs',
-      'with the site\'s real sign-in client', 'K\'s answer: mend it at its root', 'What was built:', 'changes today\'s site with every switch off', '`src/contexts/AuthContext.tsx` alone',
+      'ecision 7, of Sunday, November 15, 2026,', '`loading` starts true and `memberLoading` false', '`RoleProtectedRoute`', 'the default role, no seats and no clubs',
+      'with the site\'s real sign-in client', 'he answer: mend it at its root,', 'What was built:', 'changes today\'s site with every switch off', '`src/contexts/AuthContext.tsx` alone',
     ]) expect(opening, piece).toContain(piece)
   })
 
@@ -202,11 +209,15 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the reload of a guarded page: t
 
   it('lists every reader of memberLoading under src/ with what it draws in the new first draw, and no other', () => {
     const readers = walk('src').filter((f) => /\.(?:ts|tsx)$/.test(f) && f !== CONTEXT && /\bmemberLoading\b/.test(read(f))).sort()
-    expect(readers).toEqual([...READERS].sort())
+    expect(readers).toEqual([...READERS, ...LATER_READERS].sort())
     const who = bullet(block, '- **Who reads it.**')
     for (const file of READERS) expect(who, file).toContain(`\`${file}\``)
     for (const piece of ['`src/components/auth/ProtectedRoute.tsx`', 'reads `loading` and `user` alone', 'the loading line', '`joinSlotOf`', 'asks nothing']) expect(who, piece).toContain(piece)
-    expect(read('src/components/auth/ProtectedRoute.tsx')).not.toMatch(/memberLoading|member\b/)
+    // Since Add past members (decision 103), ProtectedRoute reads the member only to ask profileStep, which answers
+    // 'go-on' with memberImport off, so with the switch off it still decides by `loading` and `user` alone.
+    expect(read('src/components/auth/ProtectedRoute.tsx').match(/memberLoading/g)).toHaveLength(2)
+    expect(read('src/components/auth/ProtectedRoute.tsx')).toContain('profileStep({ member, memberLoading, impersonating })')
+    expect(read('src/components/auth/profileStep.ts')).toContain("if (!FEATURES.memberImport) return 'go-on'")
   })
 
   it('names the cases that hold each claim, as the tests name them', () => {
@@ -238,7 +249,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the reload of a guarded page: t
     const ships = bullet(block, '- **What ships with every switch off.**')
     for (const piece of ['A visitor', 'A member', 'A club\'s rep', 'A seat holder', 'An LCA admin', 'No switch is added']) expect(ships, piece).toContain(piece)
     const does = bullet(block, '- **What the merge does.**')
-    for (const piece of ['No migration and no handler', 'Pages rebuilds the site', 'on K\'s own word']) expect(does, piece).toContain(piece)
+    for (const piece of ['No migration and no handler', 'Pages rebuilds the site', 'on the word']) expect(does, piece).toContain(piece)
     expect(bullet(block, '- **What `main`\'s code does on this step\'s database.**')).toContain('changes no table')
     expect(bullet(block, '- **What a revert leaves.**')).toContain('the window comes back')
     // clubKeepers went on in the block "WS09 switch-on: clubKeepers and CLUB_KEEPERS_ON", so this step holds only that it is declared.
@@ -303,11 +314,11 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the reload of a guarded page: t
 })
 
 describe('REDESIGN_STATUS.md, WS09 checkpoint U, the reload of a guarded page: the lists and the earlier bullets', () => {
-  it('adds K\'s decision 7 to the decisions list, last while this block is the latest, and tags nothing else', () => {
+  it('adds decision 7 to the decisions list, last while this block is the latest, and tags nothing else', () => {
     expect(tagged(decisions).map(head)).toEqual(['The five open choices (WS09 checkpoint U).'])
     const entry = tagged(decisions)[0]
     for (const piece of [
-      'K\'s decision 7, of Sunday, November 15, 2026', 'at most once an hour for one club and one saver', 'what a first save does to today\'s page is kept as built',
+      'ecision 7, of Sunday, November 15, 2026,', 'at most once an hour for one club and one saver', 'what a first save does to today\'s page is kept as built',
       'Still accurate writes no row in the activity log', 'My region asks no second sign-in factor', 'mended at its root in `src/contexts/AuthContext.tsx`',
     ]) expect(entry, piece).toContain(piece)
     if (latestBlock === BLOCK) expect(decisions.trim().split('\n').at(-1)).toBe(entry)

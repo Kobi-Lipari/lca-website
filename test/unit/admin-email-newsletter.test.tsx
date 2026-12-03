@@ -613,7 +613,7 @@ describe('the audit log\'s label for a stopped newsletter', () => {
   })
 })
 
-describe('Group email with mailLists on: checkpoint M\'s review (K\'s decision 52, part B, and the media manager\'s test)', () => {
+describe('Group email with mailLists on: checkpoint M\'s review (decision 52, part B, and the media manager\'s test)', () => {
   beforeEach(() => {
     flags.mailLists = true
   })
@@ -711,7 +711,7 @@ describe('Group email with mailLists on: checkpoint M\'s review (K\'s decision 5
   })
 })
 
-describe('the newsletter tab\'s sizes, read from the classes it wears and compiled by Tailwind (checkpoint M\'s review, K\'s decision 52, B3)', () => {
+describe('the newsletter tab\'s sizes, read from the classes it wears and compiled by Tailwind (checkpoint M\'s review, decision 52, B3)', () => {
   beforeEach(() => {
     flags.mailLists = true
   })

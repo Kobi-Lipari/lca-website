@@ -4,7 +4,7 @@
 // checkpoint L and the last of the first part: D24's two notices on today's
 // pages, behind standingDirectors, G1 for someone who may not charge an entry
 // fee and G2 under a standing director's fees, and the close of the first
-// part in the record, with the hand-ons, K's items and the Checkpoint L
+// part in the record, with the hand-ons, the items and the Checkpoint L
 // section. Like the record tests of WS08 steps 1 to 9, this file reads only
 // the WS08 section, the date at the start of the date line and one line
 // outside the section, WS02's follow-up "The Admin row without a count (WS02
@@ -27,7 +27,7 @@
 // must stand in the record under those words; the plain-language rules over
 // everything the step wrote; and the date. What checkpoint L's merge-safety
 // review wrote is pinned with the step's own: its parts of the Files and Pins
-// moved bullets, its sentences in the G1 bullet and the judgement calls, K's
+// moved bullets, its sentences in the G1 bullet and the judgement calls, the
 // items with WS08 step 1's rule for the President seat's holder, the PR line
 // by the pull request's number, the Checkpoint L section's figures on the
 // tree the review leaves, and the sentences it adds to WS08 step 7's decision
@@ -205,10 +205,10 @@ const CARRIED: ReadonlyArray<readonly [string, string]> = [
     WS02_HANDED.replace(/\.$/, ', among the judgement calls of WS08 step 10.'),
   ],
 ]
-/** The judgement calls whose head words are in bold: the four hand-ons and K's items. */
+/** The judgement calls whose head words are in bold: the four hand-ons and the items. */
 const BOLD_CALLS = [
   'To the console part (WS08 step 10).', 'To the admin home part (WS08 step 10).', 'To Phase 4 (WS08 step 10).', 'To WS09 (WS08 step 10).',
-  'K\'s items before standingDirectors goes on (WS08 step 10).',
+  'The items before standingDirectors goes on (WS08 step 10).',
 ]
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 /** A number as the record writes it, with or without its thousands' commas. */
@@ -270,7 +270,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       'with Keep it at $0, the ask for a payout account and both Save buttons held while it shows',
       'the server\'s refusal of a raised fee drawn as the same panel and never in red',
       'G2, the note under a standing director\'s fees, on the manage page and on the wizard\'s sections step',
-      'the hand-ons to the console part, the admin home part, the Phase 4 part and WS09, K\'s items before the switch goes on',
+      'the hand-ons to the console part, the admin home part, the Phase 4 part and WS09, the items before the switch goes on',
       'every map item proved, built in part or handed on', 'the Checkpoint L section below, with the text of its pull request',
       'With every switch off the manage page and the wizard are today\'s and neither asks anything new, so what a visitor sees, by switch, is nothing new',
       'with `standingDirectors` on, and `CREATION_ROLES_ON` set with it, the two notices show as this block says.',
@@ -279,7 +279,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
 
   it('has every part, in order, each once', () => {
     const parts = [
-      '- **Files.**', '- **G1.**', '- **G2.**', '- **The hand-ons.**', '- **K\'s items.**', '- **What ships with every switch off.**',
+      '- **Files.**', '- **G1.**', '- **G2.**', '- **The hand-ons.**', '- **The items.**', '- **What ships with every switch off.**',
       '- **Pins moved.**', '- **Judgement calls.**', '- **Lint.**', '- **Build.**', '- Checks:',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -326,7 +326,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
     ]) expect(review[0], piece).toContain(piece)
   })
 
-  it('gives G1 in K\'s words, as information, where it shows and for whom, what Keep it at $0 and the ask do, the refusal drawn as the panel, and the wizard\'s', () => {
+  it('gives G1 in the words, as information, where it shows and for whom, what Keep it at $0 and the ask do, the refusal drawn as the panel, and the wizard\'s', () => {
     const g1 = bullet(block, '- **G1.**')
     for (const piece of [
       '`FeeNotice` with `kind="needs-account"` draws a note, `role="note"` named by its title through `aria-labelledby`, on the info tint with the navy ink',
@@ -334,7 +334,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       'the title "Entry fees need a payout account first" as a heading, `h3`',
       'the body "LCA takes entry fees through its own Stripe account. Before your event can charge a fee, LCA sets up an account for you inside LCA\'s Stripe account, called a connected account (Stripe Connect). It keeps your event\'s money apart from LCA\'s and pays it out to you. Until then, your event can run at $0."',
       'the two buttons, "Keep it at $0", an outline button, and "Ask LCA to set up my payout account", the Button\'s gold variant, `variant="gold"`',
-      'the line "Who can charge fees for now: LCA admins, club reps, the president and standing directors.", K\'s words as brief 1.4 gives them, word for word',
+      'the line "Who can charge fees for now: LCA admins, club reps, the president and standing directors.", the words as brief 1.4 gives them, word for word',
       'the page asks `getTournamentCreation()` once as it opens, beside `getMe`, and a failed answer draws nothing',
       'G1 shows when the answer\'s `canChargeFees` is false and a typed price is above the price the page loaded, at any tier of any section',
       '`feesRaised` (`domain/events/creation.ts`) compares a list over the loaded snapshot with one over the edited state',
@@ -372,10 +372,10 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
     expect(g1).not.toContain('one per member')
   })
 
-  it('gives G2 in K\'s words, where it shows, and that no checkout sends money anywhere but LCA\'s account', () => {
+  it('gives G2 in the words, where it shows, and that no checkout sends money anywhere but LCA\'s account', () => {
     const g2 = bullet(block, '- **G2.**')
     for (const piece of [
-      '`FeeNotice` with `kind="accepted"` draws the same tint with one paragraph, K\'s words word for word',
+      '`FeeNotice` with `kind="accepted"` draws the same tint with one paragraph, the words word for word',
       '"You can charge an entry fee. Fees are paid into LCA\'s Stripe account. To have them paid straight to you, LCA sets up a connected account for you inside its Stripe account (Stripe Connect), so your event\'s money stays apart from LCA\'s. Until then, your fees wait in LCA\'s account and are paid out to you after the event."',
       'With the switch on it shows when the creation answer\'s grant is `standing_director`, once, under the manage page\'s sections table and under the wizard\'s fee table, each while there is a section, and never on the Registration tab',
       'a standing director\'s raise shows no G1 and holds no save, since the answer\'s `canChargeFees` is true',
@@ -385,7 +385,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
     ]) expect(g2, piece).toContain(piece)
   })
 
-  it('gives the hand-ons, as bold judgement calls, the map items and follow-ups they end, and K\'s items with where the questions for K are', () => {
+  it('gives the hand-ons, as bold judgement calls, the map items and follow-ups they end, and the items with where the questions are', () => {
     const handOns = bullet(block, '- **The hand-ons.**')
     for (const piece of [
       'each written among the judgement calls below with its head words in bold, since every place in the list of follow-ups moves a pin of a closed record test',
@@ -396,11 +396,11 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       'WS01\'s follow-up on schedules and the wizard\'s move and WS02\'s follow-up on the Admin row keep the words WS08 step 1 gave them, which already say each is handed on',
       'the three follow-ups tagged with this step, which WS08 step 1 carried from WS01 and WS02, among them the two those items name, each end with a sentence "Handed on in WS08 step 10 to the ... part".',
     ]) expect(handOns, piece).toContain(piece)
-    const items = bullet(block, '- **K\'s items.**')
+    const items = bullet(block, '- **The items.**')
     for (const piece of [
-      'What K does before `standingDirectors` goes on is one judgement call below, "K\'s items before standingDirectors goes on (WS08 step 10)"',
-      'K\'s two read-only production reads, the look at the pages on a throwaway preview, with the sign-in key it needs first, the payout request\'s two emails to settle, and the one change that turns the switch and the constant on together',
-      'The decisions K is asked for before checkpoint L merges are in the Checkpoint L section\'s Before merging bullet, each with the record line it comes from.',
+      'What is done before `standingDirectors` goes on is one judgement call below, "the items before standingDirectors goes on (WS08 step 10)"',
+      'the two read-only production reads, the look at the pages on a throwaway preview, with the sign-in key it needs first, the payout request\'s two emails to settle, and the one change that turns the switch and the constant on together',
+      'The decisions asked for before checkpoint L merges are in the Checkpoint L section\'s Before merging bullet, each with the record line it comes from.',
     ]) expect(items, piece).toContain(piece)
   })
 
@@ -439,7 +439,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       '"which opens one `payout_request` ticket in Admin\'s support list, one per member, as WS08 step 7 built it" to "which opens a `payout_request` ticket',
       '"now at line 554" to "at line 556 at this step\'s commit and at line 575 after the review\'s fixes"',
       '"whose holder\'s role must be `lca_observer` or `lca_officer`" to "whose holder\'s role is `lca_observer`, as the brief keeps it, or `lca_admin`, who stays an admin and creates as one"',
-      '"so K sets the role to `lca_observer` first" to "where the holder is an `lca_officer`, a `club_rep`, a `member` or an `lca_auditor`, K sets the role to `lca_observer` first"',
+      '"so the role is set to `lca_observer` first" to "where the holder is an `lca_officer`, a `club_rep`, a `member` or an `lca_auditor`, the role is set to `lca_observer` first"',
       '"(a draft pull request to be opened from this branch)" to "(draft pull request 125)"', '"Twelve files" to "Thirteen files"', '`index-CMYi2if3.js` to `index-B5Ime947.js`',
       '"`FeeNotice-BJPf5_PW.js` at 5,773" to "`FeeNotice-sQ7Arhzx.js` at 5,994"',
       'the words the list of the 41 renamed files is read after, "their only change the names of the files they import: " to "the names they take from it: "',
@@ -449,11 +449,11 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
     ]) expect(review[0], piece).toContain(piece)
   })
 
-  it('gives its judgement calls, the four hand-ons and K\'s items among them in bold, each once', () => {
+  it('gives its judgement calls, the four hand-ons and the items among them in bold, each once', () => {
     const calls = bullet(block, '- **Judgement calls.**')
     expect(calls.split('\n').filter((l) => /^\s+- /.test(l)).length).toBeGreaterThanOrEqual(20)
     for (const name of BOLD_CALLS) expect(calls.split('\n').filter((l) => l.startsWith(`  - **${name}** `)), name).toHaveLength(1)
-    // Every other judgement call is plain, so the five in bold are the step's hand-ons and K's items alone.
+    // Every other judgement call is plain, so the five in bold are the step's hand-ons and the items alone.
     expect(calls.split('\n').filter((l) => l.startsWith('  - **')).map((l) => l.slice(6, l.indexOf('**', 6)))).toEqual(BOLD_CALLS)
     for (const piece of [
       'The creation answer is read once as the manage page opens, beside `getMe`, and in the wizard as its sections step first opens, never as the wizard opens',
@@ -490,11 +490,11 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       'The pin holds closed history, so it stays as it is',
       'So every map item but those two holds a sentence of the step that proved it, built a part of it or handed it on, and those two say in WS08 step 1\'s words that they are handed on.',
       'The wizard\'s draft note keeps its em dash, at line 556 at this step\'s commit and at line 575 after the review\'s fixes',
-      'The questions for K are not answered here: WS08 step 8\'s four and WS08 step 9\'s two, and the open questions of WS08 steps 3, 4 and 6, are collected in the Checkpoint L section\'s Before merging bullet',
+      'The questions are not answered here: WS08 step 8\'s four and WS08 step 9\'s two, and the open questions of WS08 steps 3, 4 and 6, are collected in the Checkpoint L section\'s Before merging bullet',
       // What checkpoint L's merge-safety review adds to the judgement calls.
       'A third place, which checkpoint L\'s merge-safety review found: the page compares the live sections the manage answer gives, while the server\'s save reads every row, the archived ones included',
       'so a raise on an event whose only priced section is archived, or one made in the save that removes a priced section, a save the API takes and today\'s page cannot send, shows no panel and leaves Save free until the server refuses the save',
-      'K can expect G1 to appear only after the press there',
+      'G1 can be expected to appear only after the press there',
       'At checkpoint L\'s merge-safety review a failed ask puts the focus back on the ask, for every kind of press, in an effect of the panel\'s own once the render that frees it is drawn',
       'Keep it at $0 from the keyboard moves the focus to the Add button beside the custom section\'s name, the last control before the panel\'s place, in the same card',
       'the page passes the error line\'s words to `FeeNoticeStatus`, whose polite line says them in the title\'s place while the panel shows',
@@ -506,13 +506,13 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       'A member\'s reply on a resolved payout ticket reopens it beside a newer open one, as checkpoint L\'s merge-safety review found',
       '(lines 69 to 75 of `functions/api/support/[id].ts`)',
       'a request opens nothing while one of the member\'s payout requests is open or in progress, two requests in flight together open one, and a second request answers the open one',
-      'no code changes for it in this round', 'The question for K: whether the reply should leave a resolved payout request closed while another of the member\'s is open',
+      'no code changes for it in this round', 'The question: whether the reply should leave a resolved payout request closed while another of the member\'s is open',
       'its part for checkpoint L names draft pull request 125, opened from this branch on Friday, November 6, 2026 once WS08 step 10 was built, its number written at checkpoint L\'s merge-safety review',
     ]) expect(calls, piece).toContain(piece)
     expect(calls).not.toContain('now at line 554')
   })
 
-  it('gives the four hand-ons, each with what its part takes and the record lines it comes from, and K\'s items in their order', () => {
+  it('gives the four hand-ons, each with what its part takes and the record lines it comes from, and the items in their order', () => {
     const call = (name: string) => bullet(block, `  - **${name}**`)
     const [consolePart, adminHome, phase4, ws09, kItems] = BOLD_CALLS.map(call)
     for (const piece of [
@@ -521,7 +521,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       'WS01\'s three follow-ups on section prices and the question whether a save that changes when a tier applies is a raise, "The fee tiers\' follow-ups wait for the Fees step (WS08 step 4)"',
       'WS01\'s follow-up "Schedules in WS06 and WS08"', 'the console\'s check-in step, which WS01\'s follow-up on the check-in toggle gives WS08',
       'the pages joining `test/a11y/scopes.spec.ts`, as WS08 step 9 handed them on from WS02 step 2\'s follow-up on signed-in pages',
-      'the contracts for `DELETE /api/admin/tournaments/[id]` and the three methods of the directors endpoint, unless K takes them now, as "Contracts for DELETE and the directors endpoints wait for the console part (WS08 step 5)" has it',
+      'the contracts for `DELETE /api/admin/tournaments/[id]` and the three methods of the directors endpoint, unless taken now, as "Contracts for DELETE and the directors endpoints wait for the console part (WS08 step 5)" has it',
       '`publish_at` and the scheduled publish, as "The scheduled publish waits for the console part (WS08 step 6)" has it',
       '`test/unit/published-review-closure.test.ts`, whose list that run\'s import of `sendPublishedReviewNotice` makes false, rewritten with it',
       '`recordRun` on that run once WS09 builds `automation_runs`', 'D23\'s rating report stage on every event, reading `lcaAffiliateAllowed`, "D23 noted (WS08 step 1)"',
@@ -549,29 +549,29 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       '"No creator is refused a fee on create in Phase 1 (WS08 step 3)"', 'the approval before a representative\'s club event lists (Q15)',
     ]) expect(ws09, piece).toContain(piece)
     const steps = [
-      'After checkpoint L has merged, and before `standingDirectors` goes on: K\'s two read-only reads of production, one statement each and never a write, reporting names and never emails, as "K\'s two production reads before standingDirectors goes on (WS08 step 1)" gives them',
-      'first the members who hold `tournament_director` today, K taking the role from any who should not create',
+      'After checkpoint L has merged, and before `standingDirectors` goes on: the two read-only reads of production, one statement each and never a write, reporting names and never emails, as "the two production reads before standingDirectors goes on (WS08 step 1)" gives them',
+      'first the members who hold `tournament_director` today, the role being taken from any who should not create',
       'and second the President seat\'s active assignment, whose holder\'s role is `lca_observer`, as the brief keeps it, or `lca_admin`, who stays an admin and creates as one',
       'as the decision "The seat is the grant (WS08 step 1)" has it',
-      'where the holder is an `lca_officer`, a `club_rep`, a `member` or an `lca_auditor`, K sets the role to `lca_observer` first',
+      'where the holder is an `lca_officer`, a `club_rep`, a `member` or an `lca_auditor`, the role is set to `lca_observer` first',
       'and "this part does not support an officer president", as "An officer president in the console part (WS08 step 1)" says',
-      'then K\'s look at the pages on a throwaway preview, as the Checkpoint L section\'s preview bullet lists it',
+      'then the look at the pages on a throwaway preview, as the Checkpoint L section\'s preview bullet lists it',
       'for which the Preview environment needs the sign-in service\'s server key, `SUPABASE_SERVICE_ROLE_KEY`, set first',
       '`functions/utils/auth.ts` builds its sign-in client from it', 'listing no secret on Tuesday, November 10, 2026, so that every signed-in request on a preview answered 500',
-      'a preview shares the sign-in service with the live site, as `e2e-preview.yml` warns', 'how K wants to sign in there is a question for K',
+      'a preview shares the sign-in service with the live site, as `e2e-preview.yml` warns', 'how to sign in there is a question left open',
       'then the two emails of the payout request that WS08 step 7\'s judgement calls keep as they are, settled before the switch goes on',
       'the admins\' note names the member twice in its subject, and the member\'s confirmation ends its plain-text part with a dash before the association\'s name',
       'and then one change that turns `standingDirectors` on in `src/lib/features.ts` together with `CREATION_ROLES_ON` in `functions/utils/events/creation.ts` and takes `standingDirectors` out of the WS08 list in `test/unit/features.test.ts`',
       'since `test/unit/creation-switch.test.ts` and `test/unit/features.test.ts` fail anything else',
-      'The defaults of Q2, Q3, Q4 and Q37 stand until K says otherwise, as "K\'s questions for WS08, with their defaults (WS08 step 1)" sets them.',
+      'The defaults of Q2, Q3, Q4 and Q37 stand until otherwise said, as "the questions for WS08, with their defaults (WS08 step 1)" sets them.',
     ]
     const at = steps.map((piece) => kItems.indexOf(piece))
     for (const [i, piece] of steps.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
-    // WS08 step 1's rule for the seat's holder, and none other: an officer is never left as the holder, and the roles K changes are named.
+    // WS08 step 1's rule for the seat's holder, and none other: an officer is never left as the holder, and the roles that change are named.
     expect(kItems).not.toMatch(/must be `lca_observer` or `lca_officer`|where it is neither/)
     // The follow-ups' words are quoted as WS08 step 1 wrote them.
-    const reads = entries(followUps).find((l) => head(l) === 'K\'s two production reads before standingDirectors goes on (WS08 step 1).') ?? ''
+    const reads = entries(followUps).find((l) => head(l) === 'The two production reads before standingDirectors goes on (WS08 step 1).') ?? ''
     const officer = entries(followUps).find((l) => head(l) === 'An officer president in the console part (WS08 step 1).') ?? ''
     const READS_WORDS = 'an `lca_officer` president could create from the view-only Admin but not email the event\'s entrants, a `member` or `lca_auditor` has no page to create from, and a `club_rep` who holds the seat creates only its own club\'s events, or is refused when it has no club, and never the LCA-run events the brief gives the president'
     expect(reads).toContain(READS_WORDS)
@@ -695,7 +695,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the lines outside the block', () => 
     const OUTSIDE_HEAD = 'The Admin row without a count (WS02 step 17)'
     for (const name of named) {
       if (name === OUTSIDE_HEAD) expect(status.split('\n').some((l) => l.startsWith(`- **${name}.**`)), name).toBe(true)
-      else expect(ws08.includes(`- **${name}.**`), name).toBe(true)
+      else expect(ws08.includes(`- **${name.charAt(0).toUpperCase()}${name.slice(1)}.**`), name).toBe(true)
     }
   })
 })
@@ -713,15 +713,15 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the Checkpoint L section', () => {
       'D24\'s two notices, G1 for someone who may not charge a fee and G2 under a standing director\'s fees',
       'Every change a visitor could notice waits for `standingDirectors`, which stays off, and `CREATION_ROLES_ON`, which stays unset, so production behaves as today after the merge',
       'two endpoints answer that did not before, one answering only the caller\'s own grant and one refusing until the constant is set, and no page calls either while the switch is off',
-      'With checkpoint L merged the first part is whole on `main`, and the switch and the constant go on together, in one change, once K\'s items are done',
-      'as WS08 step 10\'s judgement call "K\'s items before standingDirectors goes on (WS08 step 10)" lists them', 'No page draws anything new.',
+      'With checkpoint L merged the first part is whole on `main`, and the switch and the constant go on together, in one change, once the items are done',
+      'as WS08 step 10\'s judgement call "the items before standingDirectors goes on (WS08 step 10)" lists them', 'No page draws anything new.',
     ]) expect(opening, piece).toContain(piece)
   })
 
   it('has a bullet for each of its four steps and each part a checkpoint\'s section gives, once each, in order', () => {
     const names = [
       '- **WS08 step 7:**', '- **WS08 step 8:**', '- **WS08 step 9:**', '- **WS08 step 10:**', '- **What the merge does to production.**', '- **Before merging.**',
-      '- **Rollback.**', '- **What K looks at on a throwaway preview.**', '- **Checks at the end of the checkpoint.**',
+      '- **Rollback.**', '- **What is looked at on a throwaway preview.**', '- **Checks at the end of the checkpoint.**',
     ]
     for (const name of names) expect(checkpoint.split('\n').filter((l) => l.startsWith(name)), name).toHaveLength(1)
     const at = names.map((name) => checkpoint.indexOf(`\n${name}`))
@@ -733,7 +733,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the Checkpoint L section', () => {
     for (const piece of [
       'D24\'s two notices', 'holding both Save buttons, with Keep it at $0 and the ask for a payout account, and the server\'s refusal drawn as it',
       'G2 under a standing director\'s fees, in the wizard and on the manage page of an event they created; the status line a screen reader hears as G1 shows',
-      'K\'s items; and this section, with the text of the pull request.',
+      'the items; and this section, with the text of the pull request.',
     ]) {
       expect(bullet(checkpoint, '- **WS08 step 10:**'), piece).toContain(piece)
     }
@@ -782,19 +782,19 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the Checkpoint L section', () => {
     expect(production).not.toContain('172 are the same')
   })
 
-  it('says no preview migration is needed, gives the decisions K is asked for with their record lines, what K looks at on a throwaway preview, and how to roll the merge back', () => {
+  it('says no preview migration is needed, gives the decisions asked for with their record lines, what is looked at on a throwaway preview, and how to roll the merge back', () => {
     const before = bullet(checkpoint, '- **Before merging.**')
     for (const piece of [
       'The checks of the pull request pass on its head, the build-and-test job and the `a11y` job',
       'No preview migration is needed: checkpoint L carries no migration, and the preview database already holds 0059',
       'migrated from the branch on Wednesday, November 4, 2026 at about 7:05 PM UTC, before checkpoint J merged, as ordering rule 2 has it',
-      'nothing runs on production by hand', 'The decisions K is asked for, each with the record line it comes from',
+      'nothing runs on production by hand', 'The decisions asked for, each with the record line it comes from',
       'the deviation "An empty club id is read as none with every switch off (WS08 step 4)"', 'the follow-up "Who may mark the State Championship (WS08 step 3)"',
       'the follow-up "The fee tiers\' follow-ups wait for the Fees step (WS08 step 4)"', 'the decision "The president names directors on LCA-run events alone (WS08 step 6)"',
       'WS08 step 8\'s four questions, among its judgement calls', 'WS08 step 9\'s two, among its judgement calls',
       'WS08 step 10\'s two deviations, "G1 for a price typed above the one the page loaded (WS08 step 10)" and "Keep it at $0 puts back the prices the page loaded (WS08 step 10)"',
       'and WS08 step 10\'s question, among its judgement calls, whether a member\'s reply on a resolved payout ticket should leave it closed while another of the member\'s payout requests is open',
-      'Each keeps its default until K answers, and none changes what this merge ships',
+      'Each keeps its default until an answer comes, and none changes what this merge ships',
     ]) expect(before, piece).toContain(piece)
     const rollback = bullet(checkpoint, '- **Rollback.**')
     for (const piece of [
@@ -802,7 +802,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the Checkpoint L section', () => {
       'nothing in the database needs undoing', '`POST /api/me/payout-request` answering 405 again', 'revert the revert commit',
       'the payout request refusing after the sign-in check, before the body or any ticket is read',
     ]) expect(rollback, piece).toContain(piece)
-    const preview = bullet(checkpoint, '- **What K looks at on a throwaway preview.**')
+    const preview = bullet(checkpoint, '- **What is looked at on a throwaway preview.**')
     for (const piece of [
       'With `standingDirectors` on, on a preview built from a branch that turns it on in `src/lib/features.ts` and sets `CREATION_ROLES_ON` in `functions/utils/events/creation.ts` in one change',
       'taking `standingDirectors` out of the WS08 list in `test/unit/features.test.ts` in the same change so that its checks pass',
@@ -815,7 +815,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the Checkpoint L section', () => {
       'a one-event director\'s G1 panel on the manage page after typing a price above the loaded one, with Save held and Keep it at $0 putting the price back',
       'the payout ticket in Admin › Support tickets after the ask', 'the Members page\'s role select reading "Standing director", with its one line',
       'G1 on the manage page at 320 CSS px', '"Asked. LCA has your request." read in the ask\'s button, which is inactive by then',
-      'Signing in there needs the sign-in service\'s server key in the Preview environment first, as K\'s items before the switch say.',
+      'Signing in there needs the sign-in service\'s server key in the Preview environment first, as the items before the switch say.',
       'README.md\'s Safe previews section leaves the Resend key off previews until test mail is wanted, so while the Preview environment holds no email key nothing is sent from it',
       'if it holds one, a standing director\'s first publish there emails every LCA admin in the preview\'s database, as the Checkpoint K section\'s preview bullet says: that is the email to look at, and only the preview\'s admins get it',
       'the ask\'s ticket emails its note to the contact address `wrangler.toml` gives the preview, the live site\'s own, and its confirmation to the member who asked',
@@ -865,7 +865,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the four lists', () => {
     for (const piece of [
       'A request opens nothing while one of the member\'s payout requests is open or in progress, two requests in flight together open one, and a second request answers the open one',
       'while a member\'s reply on a resolved payout ticket reopens it beside a newer open one (lines 69 to 75 of `functions/api/support/[id].ts`), so two can then stand open',
-      'WS08 step 10\'s judgement call on it puts the question to K, and no code changes for it.',
+      'WS08 step 10\'s judgement call on it puts the question up, and no code changes for it.',
     ]) expect(closing(payoutDecision, PAYOUT_OPENS), piece).toContain(piece)
     expect(splitPin.split(SPLIT_OPENS)).toHaveLength(2)
     expect(closing(splitPin, SPLIT_OPENS)).toContain('its case "gives each name to http or one of the eight areas" reads the joined map, `JOINED`, where it read the split\'s map, `MAP`')
@@ -894,7 +894,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the four lists', () => {
     for (const piece of [
       '`FeeNotice`, the one component that draws both of D24\'s notices, G1 and G2, sits in `src/areas/admin/components`, beside `TournamentList` and the wizard',
       'no import crosses into another area\'s files, which `test/unit/area-boundaries.test.ts` holds to the five it knows',
-      'The notices are information, never an error: navy words on the info tint, an "i" beside them, role note, no destructive or red class, and K\'s words, word for word, with no dash',
+      'The notices are information, never an error: navy words on the info tint, an "i" beside them, role note, no destructive or red class, and the words, word for word, with no dash',
       'the ask is the Button\'s gold variant and never the brand\'s gold classes, whose importers `test/unit/button-gold-edges.test.tsx` holds to a closed list',
       'The setup checklist\'s Fees step, which the console part builds in the workspace area, takes `FeeNotice` with it',
     ]) expect(decision, piece).toContain(piece)
@@ -909,7 +909,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the four lists', () => {
       'The brief\'s button keeps the event at $0', 'the loaded price is one the director may keep',
       'each section\'s entry fee and the whole of the Registration tab\'s prices, both dates included',
       'an event the president priced at $25 goes back to $25, and a free one to $0, the brief\'s own case',
-      'The button keeps K\'s words; whether it should read otherwise on an event already priced is K\'s to say.',
+      'The button keeps the words; whether it should read otherwise on an event already priced is still to be said.',
     ]) expect(keep, piece).toContain(piece)
     const [anchors, loaded, strip, tint, who, gold, wizard, lists] = tagged(verify)
     for (const piece of [
@@ -978,7 +978,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person, never as he or his', () => {
+  it('writes each checkpoint in full, with no lone letter for a person', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
     for (const text of prose) expect(text).not.toMatch(/\b(?:he|his|him)\b/i)

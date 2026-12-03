@@ -37,7 +37,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'CHECKS' + '_LINE'}|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -161,7 +161,7 @@ describe('REDESIGN_STATUS.md, the thirty-second step of WS09: the block', () => 
   it('sits once, right after checkpoint X\'s review, and before the four lists while it is the latest', () => {
     expect(block).not.toBe('')
     expect(ws09.split(`\n${STEP}\n`)).toHaveLength(2)
-    // K's answer to checkpoint X's choice 5 was built after this step, on checkpoint X's branch: its aside's block stands between checkpoint X's review and this one.
+    // the answer to checkpoint X'the answer to checkpoint X\'s's branch: its aside's block stands between checkpoint X's review and this one.
     expect([PREVIOUS, '### WS09 aside: one Help button again on the Contact form and the reply page']).toContain(headings[headings.indexOf(STEP) - 1])
     if (latest) expect(headings[headings.indexOf(STEP) + 1]).toBe(LISTS[0])
   })
@@ -169,11 +169,11 @@ describe('REDESIGN_STATUS.md, the thirty-second step of WS09: the block', () => 
   it('gives the Status line the clause that checkpoint Y is under way, and this step\'s tail while it is the latest', () => {
     expect(status).toContain('\n## WS09: Clubs as living listings\n')
     // Since checkpoint Y's review checkpoint X waits in draft pull request 158 and checkpoint Y is built and reviewed (ruling D11).
-    expect(statusLine).toContain('and waits in draft pull request 158 for K\'s word, checkpoint Y, steps 32 to 35, is built and reviewed on `redesign/ws09-clubs-y`, cut from checkpoint X\'s head')
+    expect(statusLine).toContain('and waits in draft pull request 158 for the word, checkpoint Y, steps 32 to 35, is built and reviewed on `redesign/ws09-clubs-y`, cut from checkpoint X\'s head')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
     if (latest) {
       expect(statusLine).toContain('WS09 step 32, the list\'s answer and the order, gives `GET /api/clubs` the new directory\'s wider answer, kept five minutes at the edge, only with `CLUB_PAGES_ON` set')
-      expect(tail).toContain('checkpoint X\'s review and its fixes, step 32, K\'s answers to checkpoint S\'s review')
+      expect(tail).toContain('checkpoint X\'s review and its fixes, step 32, the answers to checkpoint S\'s review')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -204,7 +204,7 @@ describe('REDESIGN_STATUS.md, the thirty-second step of WS09: the block', () => 
       ['- **The order.**', 'Neither order ever removes a club.'],
       ['- **The place stays on the device.**', 'The list\'s endpoint reads no parameter of the request at all'],
       ['- **What ships with every switch off.**', 'Today\'s list answer, byte for byte'],
-      ['- **The keepers.**', 'No keeper is named, by K\'s decision 12'],
+      ['- **The keepers.**', 'No keeper is named, by decision 12'],
       ['- **Build.**', 'Bundle'],
     ] as const) expect(bullet(block, name), words).toContain(words)
     expect(bullet(block, '- **Rulings not kept.**')).toBe('- **Rulings not kept.** None.')
@@ -332,7 +332,7 @@ describe('REDESIGN_STATUS.md, the thirty-second step of WS09: the parts against 
     }
   })
 
-  it('names each moved pin by its file, the choices owed to K, and the build\'s figures', () => {
+  it('names each moved pin by its file, the choices owed, and the build\'s figures', () => {
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of [...MOVED, 'test/unit/club-editor.test.tsx', 'test/unit/api-split-modules.test.ts']) expect(pins, file).toContain(`\`${file}\``)
     expect(read(MOVED[0])).toContain('const step32Added: Record<string, number> = { \'test/integration/contracts/clubs.test.ts\': 2 }')

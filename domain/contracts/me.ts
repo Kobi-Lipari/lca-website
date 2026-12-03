@@ -8,14 +8,16 @@
 //   the open one while it stays open, by its id and never its number;
 // - GET /api/me/media-manager (WS16 step 6), whether the person sends the
 //   LCA newsletter as the media manager and whether their session carries a
-//   second factor.
+//   second factor;
+// - GET /api/me/children/:id (decision 104), one of the person's own
+//   children, with the child's entries, for the child's page.
 //
 // Response schemas are strict, like the other contracts: a field the
 // endpoint starts or stops sending fails its contract test until the schema
 // says so. The request is loose, as every request schema is, so a key a page
 // sends beside the ones named here passes through and is ignored.
 import { z } from 'zod'
-import { idSchema } from './common'
+import { idSchema, storedTimestampSchema } from './common'
 
 /**
  * The grant a person creates with, the six CreationGrant names in
@@ -77,8 +79,55 @@ export const mediaManagerResponseSchema = z.strictObject({
   secondFactor: z.boolean(),
 })
 
+/**
+ * GET /api/me/children/:id (decision 104): one of the signed-in parent's own
+ * children, by the rule `id = ? AND guardian_id = <caller>`, for the child's
+ * page. child is the child's row as a parent may read it, the fields
+ * listChildren gives (functions/utils/family.ts) less created_at; never an
+ * email address. registrations are the child's own entries alone, named
+ * columns with the event's name, dates, location and status, in the names
+ * GET /api/me uses for an entry; never the parent's or another child's, and
+ * no action flags: the page works out Pay now and Withdraw from the entry,
+ * and the existing endpoints decide. Every other case, and every case while
+ * FAMILY_VIEW_ON is unset, is the one 404, { error: 'Not found' }.
+ */
+export const childPageEntrySchema = z.strictObject({
+  id: idSchema,
+  tournament_id: idSchema,
+  section: z.string(),
+  /** The CHECK on registrations.payment_status, as registrationPaymentStatusSchema in ./registration names it. */
+  payment_status: z.enum(['pending', 'paid', 'refunded']),
+  withdrawn_at: z.string().nullable(),
+  waitlisted_at: storedTimestampSchema.nullable(),
+  registered_at: storedTimestampSchema,
+  tournament_name: z.string(),
+  tournament_date: z.string(),
+  /** The event's last day, or null for a one-day event; coming and past go by it. */
+  tournament_end_date: z.string().nullable(),
+  tournament_location: z.string().nullable(),
+  tournament_status: z.string(),
+})
+
+export const childPageResponseSchema = z.strictObject({
+  child: z.strictObject({
+    id: idSchema,
+    full_name: z.string(),
+    uscf_id: z.string().nullable(),
+    uscf_rating: z.number().nullable(),
+    uscf_expiration: z.string().nullable(),
+    /** As the members row holds it: active, expired or none for a child. */
+    membership_status: z.string(),
+    membership_expiry: z.string().nullable(),
+    /** family while a family membership covers the child, else the child's own type or null. */
+    membership_type: z.string().nullable(),
+  }),
+  registrations: z.array(childPageEntrySchema),
+})
+
 export type CreationGrant = z.infer<typeof creationGrantSchema>
 export type TournamentCreationResponse = z.infer<typeof tournamentCreationResponseSchema>
 export type PayoutRequestRequest = z.infer<typeof payoutRequestRequestSchema>
 export type PayoutRequestResponse = z.infer<typeof payoutRequestResponseSchema>
 export type MediaManagerResponse = z.infer<typeof mediaManagerResponseSchema>
+export type ChildPageEntry = z.infer<typeof childPageEntrySchema>
+export type ChildPageResponse = z.infer<typeof childPageResponseSchema>

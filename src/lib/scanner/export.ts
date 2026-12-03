@@ -56,14 +56,14 @@ function fileSafe(text: string): string {
     .slice(0, 30);
 }
 
-/** Surname if the name has several words: "Kobi Lipari" → "Lipari". */
+/** Surname if the name has several words: "Mia Lopez" → "Lopez". */
 function surname(name: string | undefined): string {
   const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
   return fileSafe(words[words.length - 1] ?? '');
 }
 
 /**
- * "Lipari-vs-Smith-2026-09-14.pgn", falling back to "scanned-game-<date>"
+ * "Lopez-vs-Smith-2026-09-14.pgn", falling back to "scanned-game-<date>"
  * when the sheet has no names. The date is the day it was scanned; the
  * sheet's own date is too often unreadable or in an odd format to trust in
  * a file name.

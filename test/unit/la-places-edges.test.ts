@@ -206,7 +206,7 @@ describe('the parish table, by the rules', () => {
     expect(of(['Caddo', 'Bossier', 'Ouachita', 'Lincoln', 'Webster', 'Union'])).toEqual(Array(6).fill(NORTH))
   })
 
-  it('places the five parishes K\'s decision 14 names with the seats they are named for', () => {
+  it('places the five parishes decision 14 names with the seats they are named for', () => {
     expect(of(['Lafayette', 'St. Landry', 'St. Mary'])).toEqual([LAFAYETTE, LAFAYETTE, LAFAYETTE])
     expect(of(['Orleans', 'Jefferson', 'St. Bernard', 'Plaquemines'])).toEqual(Array(4).fill(NEW_ORLEANS))
   })

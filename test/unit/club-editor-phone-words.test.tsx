@@ -417,7 +417,7 @@ describe('the words say "your" only to the club\'s own rep', () => {
         expect(words, at).not.toMatch(YOURS)
         for (const piece of OTHERS) expect(words, `${at}: ${piece}`).toContain(piece)
         if (!settings.clubEmailHidden) expect(screen.getByLabelText('Email for messages, shown on the club\'s page today'), at).toBeTruthy()
-        // Help no longer names the address's card (K's note); its line on the name and address says "the club's" to this reader.
+        // Help no longer names the address's card (the note); its line on the name and address says "the club's" to this reader.
         expect(words, at).toContain('The city shows under the club\'s name and helps people find a club near them.')
         cleanup()
       }

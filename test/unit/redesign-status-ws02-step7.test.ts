@@ -15,7 +15,7 @@
 // tab bar's entry in the gold fixture, and the figures it states in more
 // than one place, which must agree. It reads no switch, no answer of the
 // browser tests' helper and no source text a later step is named to
-// change, so K turning a switch on, the new footer of the next step, the
+// change, so turning a switch on, the new footer of the next step, the
 // Search button beside the section's name or the event bar in the dock
 // fails nothing here.
 import { existsSync, readFileSync } from 'node:fs'
@@ -402,7 +402,7 @@ describe('REDESIGN_STATUS.md, WS02 step 7: the lists', () => {
       'The tab bar in the sweep (WS02 step 7).',
       'The Register bar in the dock (WS02 step 7).',
       'The home page\'s first visit moves its main (WS02 step 7).',
-      'K looks at the tab bar on a phone (WS02 step 7).',
+      'The tab bar is looked at on a phone (WS02 step 7).',
     ])
     const files: Record<string, string> = {
       [CARRIED[0]]: '`src/index.css`', [CARRIED[1]]: '`src/components/layout/headerParts.ts`', [CARRIED[2]]: '`test/unit/tablet-header.test.tsx`',

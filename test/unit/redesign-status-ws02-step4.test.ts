@@ -4,7 +4,7 @@
 // header and footer through one helper, test/a11y/chrome.ts, which also says
 // which chrome each test build draws; the checks that hold for today's
 // chrome alone say so through it; today's chrome under the new look keeps
-// its unit checks, three of them new, and the rest goes on K's preview list;
+// its unit checks, three of them new, and the rest goes on the preview list;
 // and the unit tests' comment stripper keeps quoted strings. Like the record
 // tests of WS02's first three steps, this file reads only the WS02 section,
 // the lines the step wrote outside its block (the Status, PR and date lines)
@@ -18,7 +18,7 @@
 // of their own; the list of browser test files; the comment stripper, called
 // as the unit tests call it; the four @source not lines; and the step's new
 // files. It never reads whether a switch is on, nor which chrome the helper
-// says a build draws, so K turning a switch on, or the step that draws the
+// says a build draws, so turning a switch on, or the step that draws the
 // new header, fails nothing here.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -248,14 +248,14 @@ describe('REDESIGN_STATUS.md, WS02 step 4: the step block', () => {
     }
   })
 
-  it('lists the eighteen checks of today\'s chrome under newLook, each sorted and each kept in jsdom or put on K\'s preview list', () => {
+  it('lists the eighteen checks of today\'s chrome under newLook, each sorted and each kept in jsdom or put on the preview list', () => {
     const eighteen = bullet(block, '- **Today\'s chrome under newLook.**').split('\n').filter((l) => /^ {2}- \d+, /.test(l))
     expect(eighteen.map((l) => Number(/^ {2}- (\d+), /.exec(l)?.[1]))).toEqual(Array.from({ length: 18 }, (_, i) => i + 1))
     for (const item of eighteen) {
       expect(item, item.slice(0, 40)).toMatch(/any chrome|today's only|today's markup/)
-      expect(item, item.slice(0, 40)).toMatch(/\b[Kk]ept\b|K's preview list/)
+      expect(item, item.slice(0, 40)).toMatch(/\b[Kk]ept\b|the preview list/)
     }
-    expect(followUps).toContain('- **K looks at today\'s chrome under newLook on a preview (WS02 step 4).**')
+    expect(followUps).toContain('- **Today\'s chrome under newLook is looked at on a preview (WS02 step 4).**')
   })
 })
 
@@ -264,7 +264,7 @@ describe('REDESIGN_STATUS.md, WS02 step 4: the lists', () => {
     expect(tagged(decisions).map(head)).toEqual([
       'One helper finds the chrome and says which one each build draws (WS02 step 4).',
       'A spec says what holds for today\'s chrome only (WS02 step 4).',
-      'Today\'s chrome under newLook keeps its unit checks, and K\'s preview takes the rest (WS02 step 4).',
+      'Today\'s chrome under newLook keeps its unit checks, and the preview takes the rest (WS02 step 4).',
       'The helper\'s answer is held by a unit test (WS02 step 4).',
       'The comment stripper keeps quoted strings (WS02 step 4).',
     ])
@@ -322,7 +322,7 @@ describe('REDESIGN_STATUS.md, WS02 step 4: the lists', () => {
     expect(tagged(followUps).map(head)).toEqual([
       'From WS02 step 3: the unit tests\' comment stripper (WS02 step 4).',
       'From WS02 step 3: who settles the short heritage page\'s shift (WS02 step 4).',
-      'K looks at today\'s chrome under newLook on a preview (WS02 step 4).',
+      'Today\'s chrome under newLook is looked at on a preview (WS02 step 4).',
       'The helper\'s answer moves with the chrome (WS02 step 4).',
     ])
     expect(entries(followUps).filter((l) => l.startsWith('- **From WS01: '))).toHaveLength(12)

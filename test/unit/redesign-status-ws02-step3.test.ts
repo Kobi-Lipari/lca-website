@@ -10,7 +10,7 @@
 // lines; the step's block with every part and every file; its decisions,
 // deviations, verify items and follow-ups, each with its tag; the five
 // follow-ups WS01 handed to this step, each closed with a sentence of its
-// own; K's yes on the stale-tab reload in the Q34 item and in its follow-up;
+// own; the yes on the stale-tab reload in the Q34 item and in its follow-up;
 // the map still holding its 23 criteria and 12 decisions, each planned for
 // exactly one step, with the four items this step fills in; the
 // plain-language rules over what the step wrote; and, checked against the
@@ -18,7 +18,7 @@
 // four @source not lines in their order, the skip link's words, the main's
 // tabindex and the loading line's class, the rule that keeps the footer from
 // being drawn while that line shows, the attribute of the chrome's rings,
-// and the step's new files. It never reads whether a switch is on, so K
+// and the step's new files. It never reads whether a switch is on, so
 // turning one on fails nothing here.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -92,15 +92,15 @@ const HANDED = [
   'From WS01: the layout shift',
 ]
 const handed = HANDED.map((name) => entries(followUps).find((l) => l.startsWith(`- **${name} (WS02 step 3).**`)) ?? '')
-const reloadFollowUp = entries(followUps).find((l) => l.startsWith('- **K\'s yes for the stale-tab reload (WS02 step 1).**')) ?? ''
+const reloadFollowUp = entries(followUps).find((l) => l.startsWith('- **The yes for the stale-tab reload (WS02 step 1).**')) ?? ''
 
 /** Everything this step wrote, each piece on its own. */
 const written = [
   block, ...tagged(decisions), ...tagged(deviations), ...tagged(verify), ...tagged(followUps), statusLine, prLine, datePart,
   ...['AC13', 'AC19', 'AC20', 'AC23'].map((id) => closing(mapItem(id), id === 'AC13' || id === 'AC19' ? 'Built in step 3:' : 'Proved in step 3')),
-  closing(mapItem('Q34'), 'K gave that yes'),
+  closing(mapItem('Q34'), 'That yes was given'),
   ...handed.map((l) => closing(l, 'Done in WS02 step 3:')),
-  closing(reloadFollowUp, 'K said yes on'),
+  closing(reloadFollowUp, 'A yes was given on'),
 ]
 /** The same, with what sits in backticks taken out, since code is not prose. */
 const prose = written.map((text) => text.replace(/`[^`\n]*`/g, '``'))
@@ -166,10 +166,10 @@ describe('REDESIGN_STATUS.md, WS02 step 3: the map', () => {
     expect(mapItem('AC19')).toContain('are proved in step 18. Planned: WS02 step 18.')
   })
 
-  it('closes the Q34 item\'s wait for K\'s yes with the day K gave it, and says the stylesheet ships with every switch off', () => {
+  it('closes the Q34 item\'s wait for the yes with the day it was given, and says the stylesheet ships with every switch off', () => {
     const q34 = mapItem('Q34')
-    expect(q34).toContain('The stale-tab reload ships with every switch off as well, an exception Q34 allows only with K\'s yes, so it waits for that yes before checkpoint E merges.')
-    expect(q34).toContain('K gave that yes on Friday, October 23, 2026, so the reload ships without a switch.')
+    expect(q34).toContain('The stale-tab reload ships with every switch off as well, an exception Q34 allows only with the yes, so it waits for that yes before checkpoint E merges.')
+    expect(q34).toContain('That yes was given on Friday, October 23, 2026, so the reload ships without a switch.')
     expect(q34).toContain('The four `@source not` lines of step 3 ship with every switch off too')
     expect(q34.endsWith('Planned: WS02 step 5.')).toBe(true)
   })
@@ -216,7 +216,7 @@ describe('REDESIGN_STATUS.md, WS02 step 3: the step block', () => {
       'with the chrome on, "Skip to content" is the first thing Tab reaches on every page',
     ]) expect(block, piece).toContain(piece)
     const ships = bullet(block, '- **What ships with every switch off.**')
-    expect(ships).toContain('K said yes to on Friday, October 23, 2026')
+    expect(ships).toContain('got a yes on Friday, October 23, 2026')
     expect(ships).toContain('the site\'s stylesheet without the rules no page uses')
   })
 
@@ -298,9 +298,9 @@ describe('REDESIGN_STATUS.md, WS02 step 3: the lists', () => {
     }
   })
 
-  it('closes the follow-up on K\'s yes for the stale-tab reload with the day K gave it', () => {
-    expect(reloadFollowUp).toContain('Checkpoint E\'s pull request asks K for this.')
-    expect(closing(reloadFollowUp, 'K said yes on')).toBe('K said yes on Friday, October 23, 2026, so the reload ships without a switch and checkpoint E waits for no other answer from K.')
+  it('closes the follow-up on the yes for the stale-tab reload with the day it was given', () => {
+    expect(reloadFollowUp).toContain('Checkpoint E\'s pull request asks for this.')
+    expect(closing(reloadFollowUp, 'A yes was given on')).toBe('A yes was given on Friday, October 23, 2026, so the reload ships without a switch and checkpoint E waits for no other answer.')
   })
 
   it('adds its own follow-ups, none of them one WS01 handed on', () => {
@@ -309,7 +309,7 @@ describe('REDESIGN_STATUS.md, WS02 step 3: the lists', () => {
       'No chrome surface inside a navy band (WS02 step 3).',
       'The header\'s height in the loading line (WS02 step 3).',
       'Other pages loaded on demand (WS02 step 3).',
-      'K looks at what `newLook` alone brings (WS02 step 3).',
+      'What `newLook` alone brings is looked at (WS02 step 3).',
       'The navigation model in the main script (WS02 step 3).',
     ])
     expect(entries(followUps).filter((l) => l.startsWith('- **From WS01: '))).toHaveLength(12)

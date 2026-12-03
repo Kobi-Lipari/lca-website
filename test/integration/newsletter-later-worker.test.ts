@@ -2,7 +2,7 @@
 //
 // Sending the newsletter later, the scheduled-jobs worker's phase
 // (ws16-sending-next.md, Part 1, rules 2, 7, 9, 13, 14, 17 to 20, 22, 26 and
-// 27; K's decisions 56, 88, 90 and 91), through the worker's own five-minute
+// 27; decisions 56, 88, 90 and 91), through the worker's own five-minute
 // run, functions/utils/mail/later.ts, the real batches and the real
 // handlers, on the D1 database every integration test builds from the
 // migrations. MAIL_LATER_ON and the mail module's other constants are read
@@ -15,7 +15,7 @@
 // - (b) holds that make a draft (rules 13, 14, 17, 20, 22 and 7): each with
 //   its reason, a moved version, one "not sent" row and one email to each
 //   person who may send. Typed addresses are judged by the person who added
-//   them, not by whoever gave the time last (K's decision 91).
+//   them, not by whoever gave the time last (decision 91).
 // - (c) waiting (rules 9 and 18): the letter stays scheduled, the reason is
 //   written once, the version is left alone.
 // - (d) too late (rule 19): 6 hours and one minute past makes a draft.

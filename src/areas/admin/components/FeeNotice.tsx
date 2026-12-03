@@ -7,7 +7,7 @@
 // sits under a standing director's fees and says where the money goes until a
 // connected account exists. Both are information, never an error: navy words
 // on the info tint, an "i" beside them, role note and no red. The words are
-// K's, as brief 1.4 gives them, word for word. The callers read
+// as brief 1.4 gives them, word for word. The callers read
 // standingDirectors; this component reads no switch.
 //
 // The ask is the Button's gold variant. It is disabled from the press until
@@ -39,7 +39,7 @@ import { Button } from '@/components/ui/button'
 /** The info tint with the navy ink, in every look (the partner tag's tint and ink under the new look). */
 const PANEL = 'rounded-lg border border-info-200 bg-info-50 px-4 py-3 text-sm text-ink'
 
-/** G1's title, K's words: the panel's heading, and what FeeNoticeStatus says while the panel shows. */
+/** G1's title, the words: the panel's heading, and what FeeNoticeStatus says while the panel shows. */
 const NEEDS_ACCOUNT_TITLE = 'Entry fees need a payout account first'
 
 /**
@@ -152,7 +152,7 @@ export function FeeNotice({ kind, onKeepFree, onAskForAccount, asked = false, ca
 
 /**
  * The line a screen reader hears when G1's panel shows: a polite status line, visually hidden, empty until `shows` is true and then
- * holding the panel's title, K's words, so the change is announced and the focus stays where it is. A live region is read out only
+ * holding the panel's title, the words, so the change is announced and the focus stays where it is. A live region is read out only
  * when what it holds changes, so the caller draws this line from before the panel can show, once for every place the panel may take,
  * and passes whether the panel shows. It takes no space, and drawn first in its container it changes no other child's spacing, so
  * nothing on the page moves. After a failed ask the caller passes `failure`, the words its error line draws, which the line says in

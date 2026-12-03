@@ -31,7 +31,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'UNIT' + 'COUNT'}|${'RECORD' + '_CASES'}|${'LINT' + '_FILES'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -124,7 +124,7 @@ describe('REDESIGN_STATUS.md, WS09 step 6: the block and the Status line', () =>
     for (const i of at) expect(i).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     const headings = ws09.split('\n').filter((l) => l.startsWith('### '))
-    expect(headings.slice(headings.indexOf(STEP_5) + 1).find((h) => !h.startsWith('### WS09 checkpoint S, after K\'s answers: ') && !h.startsWith('### WS09 checkpoint S, after K\'s second answer: '))).toBe(STEP)
+    expect(headings.slice(headings.indexOf(STEP_5) + 1).find((h) => !h.startsWith('### WS09 checkpoint S, after the answers: ') && !h.startsWith('### WS09 checkpoint S, after the second answer: '))).toBe(STEP)
     if (latestStep === 6) expect(headings[headings.indexOf(STEP) + 1]).toBe(LISTS[0])
   })
 
@@ -135,11 +135,11 @@ describe('REDESIGN_STATUS.md, WS09 step 6: the block and the Status line', () =>
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens by saying the step changes no page, what it builds behind the constant, and K\'s three choices that bind it', () => {
+  it('opens by saying the step changes no page, what it builds behind the constant, and the three choices that bind it', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'the first step of checkpoint T', 'It changes no page', '`CLUB_KEEPERS_ON`, which stays false', '`PUT /api/admin/clubs/[id]/places`',
-      'K\'s decision 1 of Friday, November 13, 2026', 'choice 3 (a)', 'so the mirror is built', 'choice 1 (a)', 'choice 2 (a)', 'this step turns nothing on',
+      'decision 1 of Friday, November 13, 2026', 'choice 3 (a)', 'so the mirror is built', 'choice 1 (a)', 'choice 2 (a)', 'this step turns nothing on',
     ]) expect(opening, piece).toContain(piece)
   })
 
@@ -193,7 +193,7 @@ describe('REDESIGN_STATUS.md, WS09 step 6: the parts', () => {
     const save = bullet(block, '- **One save.**')
     for (const piece of [
       'one `db.batch`', '`told_updated_at` and `last_confirmed_at` set to now', '`told_by` and `confirmed_by` set to the saver', 'the `club_edit` row',
-      'K\'s choice 3 (a)', 'each only when the new text is not empty', 'place 1\'s name and street', 'A case makes one statement of the batch fail',
+      'choice 3 (a)', 'each only when the new text is not empty', 'place 1\'s name and street', 'A case makes one statement of the batch fail',
     ]) expect(save, piece).toContain(piece)
     const code = codeOf(SAVE)
     expect(code.match(/await db\.batch\(statements\)/g) ?? []).toHaveLength(2)
@@ -406,7 +406,7 @@ describe('REDESIGN_STATUS.md, WS09 step 6: the map and the lists', () => {
     ])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed on `6c62fcf`/)
     expect(tagged(followUps).map(head)).toEqual([
-      'Today\'s fields ahead of the new ones (WS09 step 6).', 'The site\'s calls for the new save (WS09 step 6).', 'Items R3 and R4 stay with K (WS09 step 6).',
+      'Today\'s fields ahead of the new ones (WS09 step 6).', 'The site\'s calls for the new save (WS09 step 6).', 'Items R3 and R4 stay open (WS09 step 6).',
     ])
   })
 })

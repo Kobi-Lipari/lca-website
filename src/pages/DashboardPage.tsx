@@ -34,6 +34,7 @@ import { cn } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FamilyCard } from '@/areas/households/components/FamilyCard'
+import { SwitchTo } from '@/areas/households/components/SwitchTo'
 import { BoardPhotoCard } from '@/areas/governance/components/BoardPhotoCard'
 import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/components/UsChessMembership'
 import { usChessState } from '@/areas/membership/usChess'
@@ -69,6 +70,8 @@ export function DashboardPage() {
   const { user, role, member: authMember, directedTournaments, managedClubs, seats } = useAuth()
   const [member, setMember] = useState<ApiMember | null>(null)
   const [registrations, setRegistrations] = useState<ApiRegistration[]>([])
+  // The children on the account, for "Switch to" (decision 104); kept in step with the family card.
+  const [children, setChildren] = useState<Array<{ id: string; full_name: string }>>([])
   const [tickets, setTickets] = useState<ApiSupportTicket[]>([])
   const [loadingData, setLoadingData] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -101,6 +104,7 @@ export function DashboardPage() {
         const data = await getMe()
         setMember(data.member)
         setRegistrations(data.registrations)
+        setChildren(data.children ?? [])
         setFullName(data.member.full_name)
         setEmailInput(data.member.email)
         setUscfIdDraft(data.member.uscf_id ?? '')
@@ -290,6 +294,7 @@ export function DashboardPage() {
 
         {!loadingData && !loadError && (
           <>
+            <SwitchTo children={children} current="me" className="mb-8" />
             {(canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0) && (
               <div className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
                 <h2 className="text-lg font-bold text-ink">
@@ -592,6 +597,9 @@ export function DashboardPage() {
 
             <FamilyCardSlot
               planActive={member?.membership_type === 'family' && member?.membership_status === 'active'}
+              openToAll={FEATURES.familyView && !!member && !member.guardian_id && member.role !== 'guest'}
+              hadFamilyPlan={member?.membership_type === 'family'}
+              onChildrenChange={setChildren}
             />
 
             {/* Decision 19: a seat holder's own photo for the Board page. It
@@ -857,12 +865,26 @@ export function DashboardPage() {
   )
 }
 
-/** The family card, only for family memberships (it hides itself otherwise). */
-function FamilyCardSlot({ planActive }: { planActive: boolean }) {
+/**
+ * The family card, only for family memberships (it hides itself otherwise);
+ * with familyView on, for any adult account (decision 104).
+ */
+function FamilyCardSlot({ planActive, openToAll, hadFamilyPlan, onChildrenChange }: {
+  planActive: boolean
+  openToAll: boolean
+  hadFamilyPlan: boolean
+  onChildrenChange: (children: Array<{ id: string; full_name: string }>) => void
+}) {
   const [params] = useSearchParams()
   return (
     <div className="mt-6 empty:hidden">
-      <FamilyCard planActive={planActive} setup={params.get('family') === 'setup'} />
+      <FamilyCard
+        planActive={planActive}
+        setup={params.get('family') === 'setup'}
+        openToAll={openToAll}
+        hadFamilyPlan={hadFamilyPlan}
+        onChildrenChange={onChildrenChange}
+      />
     </div>
   )
 }

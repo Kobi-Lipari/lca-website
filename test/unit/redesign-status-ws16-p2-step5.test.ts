@@ -41,7 +41,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which this part never holds. */
 const PENDING = new RegExp(`merge into \`main\` is ${'pen' + 'ding'}|is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** A time on a 24-hour clock. */
 const HOURS_24 = /\b(?:1[3-9]|2[0-3]):[0-5]\d\b/
@@ -117,7 +117,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 5\'s first part, its plac
       'the first of page step 5\'s three parts, the bar at the foot of the newsletter\'s own page and More options', 'built on Sunday, November 15, 2026 on `dd557a3`, page step 4\'s second half',
       'each with its own commit', 'the chooser of templates and past newsletters behind "Pick a template", the question before a written letter is replaced, and the wiggle',
       'Help\'s walkthrough, "Add an event", the question for Back and Log out before unsaved words are lost', 'the page\'s full browser run',
-      'P11, P19 and P20; K\'s decisions 47, 48, 50 and 52', 'its three numbered steps drawn and not yet available', 'the phone\'s "See the email" moved from the head into the bar',
+      'P11, P19 and P20; decisions 47, 48, 50 and 52', 'its three numbered steps drawn and not yet available', 'the phone\'s "See the email" moved from the head into the bar',
       'the inbox preview line saved with the letter, who gets it and where replies go', 'On a computer the page above the bar looks as page step 4\'s did, by its pictures 01 to 27 taken again',
       'registered only with the switch `mailPage` on, which stays off', 'nothing in this part sends an email, it adds no endpoint and no migration',
       'no file under `functions/`, `domain/`, `workers/` or `migrations/` changes',
@@ -156,7 +156,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: what page step 5\'s first part hold
       'no press, key or touch acts on it', 'the white steps in the site\'s quiet words (`text-muted-foreground`)',
       'Send in the site\'s gold button, navy words on the brand gold, with the colour drawn out of both by 60 per cent (`grayscale-60`)',
       'in forced colours the system\'s colour for a control that cannot be used',
-      'No sentence on the page says why (K\'s decision 40)', 'The chooser behind step 1 is this step\'s second part\'s; the test and Send, steps 2 and 3, are page step 6\'s',
+      'No sentence on the page says why (decision 40)', 'The chooser behind step 1 is this step\'s second part\'s; the test and Send, steps 2 and 3, are page step 6\'s',
       'the arrow\'s other ways to send are checkpoint Q\'s', 'read once as the page opens by `GET /api/admin/mail/newsletter`, the call Group email\'s newsletter tab makes as it opens (`getNewsletter`)',
       '"3 Send to 155 people", "3 Send to 1 person", and "3 Send" while it is on its way or when it could not be read', 'with nothing held up and no error in the bar or More options for it',
     ]) expect(text, piece).toContain(piece)
@@ -221,7 +221,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: what page step 5\'s first part hold
 
   it('names the differences from the board and from the entry, the missing link of decision 37 among them, and the follow-ups with their owners', () => {
     const board = bullet(block, '- **Differences from the board.**')
-    for (const piece of ['picture 66', 'picture 67', 'picture 68', 'picture 70', 'the board\'s one bar at a tablet\'s width is in its figure "After pressing Make bigger"', 'Send\'s small arrow is a part of Send, one control', 'no board draws it open (board note E7)', 'which K\'s decision 37 asks for', 'the senders page comes with clubs\' sending in WS09', 'the plain top of the email and the other two ways to start a month, are not built']) {
+    for (const piece of ['picture 66', 'picture 67', 'picture 68', 'picture 70', 'the board\'s one bar at a tablet\'s width is in its figure "After pressing Make bigger"', 'Send\'s small arrow is a part of Send, one control', 'no board draws it open (board note E7)', 'which decision 37 asks for', 'the senders page comes with clubs\' sending in WS09', 'the plain top of the email and the other two ways to start a month, are not built']) {
       expect(board, piece).toContain(piece)
     }
     const entry = bullet(block, '- **Deviations from the entry.**')
@@ -229,7 +229,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: what page step 5\'s first part hold
       expect(entry, piece).toContain(piece)
     }
     const follow = bullet(block, '- **Follow-ups.**')
-    for (const piece of ['This step\'s second part: the chooser behind "Pick a template", which wires step 1', 'the wiggle', 'This step\'s third part: Help\'s walkthrough; "Add an event"', 'Page step 6: "Send a test to me" and Send, which wire steps 2 and 3', 'Checkpoint Q: the arrow on Send', 'With the senders page, in WS09: decision 37\'s link from where replies go', 'Page step 12: the plain top of the email', 'the chooser, a dialog, under page step 4\'s rule for one', 'K\'s choice: the bar at a tablet\'s width', 'More options at a phone\'s page end, where it is not in the bar', 'Control and Home in the letter leaves the caret under the site\'s header', 'the bar at a person\'s own text size of 24 pixels, a browser\'s largest text setting', 'so the forms\' widths go into rem']) {
+    for (const piece of ['This step\'s second part: the chooser behind "Pick a template", which wires step 1', 'the wiggle', 'This step\'s third part: Help\'s walkthrough; "Add an event"', 'Page step 6: "Send a test to me" and Send, which wire steps 2 and 3', 'Checkpoint Q: the arrow on Send', 'With the senders page, in WS09: decision 37\'s link from where replies go', 'Page step 12: the plain top of the email', 'the chooser, a dialog, under page step 4\'s rule for one', 'Choice: the bar at a tablet\'s width', 'More options at a phone\'s page end, where it is not in the bar', 'Control and Home in the letter leaves the caret under the site\'s header', 'the bar at a person\'s own text size of 24 pixels, a browser\'s largest text setting', 'so the forms\' widths go into rem']) {
       expect(follow, piece).toContain(piece)
     }
   })

@@ -8,7 +8,7 @@
 // the first half of its first follow-up, are held by
 // test/unit/redesign-status-phase0-trim.test.ts. Pinned here: the block's
 // heading and its place after the trim's follow-ups, its bullets in their
-// order and the key words of each, K's word and its day, the roster switch
+// order and the key words of each, the word and its day, the roster switch
 // kept off and why, what a club with no other way to be reached relies on,
 // the files with each test file's count, the pins moved, what is checked, the
 // Checks line's form, and the plain-language rules on all of it. It holds the
@@ -35,13 +35,13 @@ const BANNED = new RegExp(
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** The two letters on their own. */
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
-/** A session's link or its id. */
+/** A link to how the text was made, or its id. */
 const SESSION = new RegExp(`${'sess' + 'ion_'}[0-9A-Za-z]{6,}|${'/co' + 'de/'}`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}|${'to be ' + 'measured'}|${'X' + 'XX'}|${'@' + '@'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** The merge-pending phrase. */
 const PENDING = new RegExp(`is ${'pen' + 'ding'}`)
@@ -84,7 +84,7 @@ const opening = block.split('\n')[2] ?? ''
 
 const BULLETS = [
   '- **What it carries.**', '- **What the merge does to production.**', '- **A club with no other way to be reached.**', '- **The roster switch stays off.**',
-  '- **What it meets from the clubs work.**', "- **K's part.**", '- **Rollback.**', '- **Files.**', '- **Pins moved.**', '- **What is checked.**', '- Checks:',
+  '- **What it meets from the clubs work.**', "- **The part.**", '- **Rollback.**', '- **Files.**', '- **Pins moved.**', '- **What is checked.**', '- Checks:',
 ]
 const [CARRIES, PRODUCTION, NO_OTHER_WAY, ROSTER, CLUBS, K_PART, ROLLBACK, FILES, PINS, CHECKED] = BULLETS.slice(0, 10).map((name) => bullet(block, name))
 const CHECKS = block.split('\n').find((l) => l.startsWith('- Checks:')) ?? ''
@@ -125,17 +125,17 @@ describe('REDESIGN_STATUS.md, the club email switch-on: where the block stands a
     expect(block.trimEnd().split('\n').at(-1)!.startsWith('- Checks:')).toBe(true)
   })
 
-  it('opens with what the change is: the follow-up\'s first half, both halves on together, the roster switch off, K\'s word and its day, the base, and the merge K\'s', () => {
+  it('opens with what the change is: the follow-up\'s first half, both halves on together, the roster switch off, the word and its day, the base, and the merge', () => {
     for (const piece of [
-      'the first half of the one the follow-up "K looks at a preview with `clubEmailHidden` on, then with `rosterShortNames` on, and turns each on (Phase 0)" sets out',
+      'the first half of the one the follow-up "A preview is looked at with `clubEmailHidden` on, then with `rosterShortNames` on, and turns each on (Phase 0)" sets out',
       '`clubEmailHidden` in `src/lib/features.ts`', '`CLUB_EMAIL_HIDDEN` in `functions/utils/clubs/publicAnswer.ts`, on together', '`rosterShortNames` and `ROSTER_SHORT_NAMES` stay off',
-      'decision 68 of `docs/redesign/ws16-k-decisions.md`', 'on Monday, November 16, 2026, from about 8:50 PM to 9:25 PM UTC', '`preview-switches`, cut from `ccf65c3`',
+      'decision 68 of `docs/redesign/ws16-decisions.md`', 'on Monday, November 16, 2026, from about 8:50 PM to 9:25 PM UTC', '`preview-switches`, cut from `ccf65c3`',
       '"yes all that looks and works great, good job"', 'decision 67, the same day at about 8:40 PM UTC', '"everything else that is done has got my go ahead"',
-      'this change carries the club email switch alone', 'by Thursday, November 19, 2026', 'while the roster switch waits for K\'s two answers',
+      'this change carries the club email switch alone', 'by Thursday, November 19, 2026', 'while the roster switch waits for the two answers',
       'made on Monday, November 16, 2026 from `ccf65c3`', 'checkpoint U (pull request 132)', 'on top of `a4206fb`', 'picked from `6c52968`', 'made ready as a draft pull request',
     ]) expect(opening, piece).toContain(piece)
-    // The merge is K's: the block speaks of it as waiting for K's word, or, once a later change records it, as having waited.
-    expect(/the merge is K's, and (?:waits|waited) for K's word/.test(opening)).toBe(true)
+    // The merge is left open: the block speaks of it as waiting for the word, or, once a later change records it, as having waited.
+    expect(/the merge is left open, and (?:waits|waited) for the word/.test(opening)).toBe(true)
   })
 })
 
@@ -197,12 +197,12 @@ describe('REDESIGN_STATUS.md, the club email switch-on: what it carries and what
       'never giving the sender the club\'s address (D29)', 'until the clubs work\'s relay', 'and replaces the link', 'no read of production was made',
     ]) expect(NO_OTHER_WAY, piece).toContain(piece)
     for (const piece of [
-      '`rosterShortNames` and `ROSTER_SHORT_NAMES` stay off', 'K answers the two questions the roster rule leaves', 'the standings before an event\'s first result',
+      '`rosterShortNames` and `ROSTER_SHORT_NAMES` stay off', 'the two questions the roster rule leaves are answered', 'the standings before an event\'s first result',
       'the US Chess ID beside a shortened name', 'no answer to either is on record', 'held no tournament', 'a picture of them', 'the roster keeps full names for everyone',
     ]) expect(ROSTER, piece).toContain(piece)
   })
 
-  it('says what it meets from the clubs work and the mail switch-on, and gives K\'s part and the rollback', () => {
+  it('says what it meets from the clubs work and the mail switch-on, and gives the part and the rollback', () => {
     for (const piece of [
       '`switchOrderProblems` in `src/areas/clubs/switches.ts`', 'has this pair first', '`test/unit/club-pages-switch.test.ts`', '`clubKeepers` with `CLUB_KEEPERS_ON`',
       'is the next pair the order allows', 'Pull request 133, the mail switch-on', '`test/a11y/builds.spec.ts`', '`mailLists`', 'whichever of the two merges second',
@@ -210,7 +210,7 @@ describe('REDESIGN_STATUS.md, the club email switch-on: what it carries and what
       'Both changes take a case out of `test/unit/features.test.ts`', 'whichever merges second finds one case fewer there than its block gives', '25, 26 before',
     ]) expect(CLUBS, piece).toContain(piece)
     for (const piece of [
-      'K looked on Monday, November 16, 2026 (decision 68)', 'nothing to set: no secret, no setting and no migration', 'K\'s word on this pull request', 'opened signed out',
+      'The look was on Monday, November 16, 2026 (decision 68)', 'nothing to set: no secret, no setting and no migration', 'the word on this pull request', 'opened signed out',
       'shows the two links and no address', 'a link opens the contact form', 'passed on to that club by hand',
     ]) expect(K_PART, piece).toContain(piece)
     for (const piece of [
@@ -269,7 +269,7 @@ describe('REDESIGN_STATUS.md, the club email switch-on: files, pins and checks',
 })
 
 describe('REDESIGN_STATUS.md, the club email switch-on: plain language', () => {
-  it('keeps the dashes, the working words, any tool\'s name, a session\'s link, the old initials, unfilled marks, the merge-pending phrase and a he out of the block', () => {
+  it('keeps the dashes, the working words, any name of what helped, any link to how it was made, the old initials, unfilled marks, the merge-pending phrase and a he out of the block', () => {
     expect(block.length).toBeGreaterThan(20)
     for (const rule of [DASHES, BANNED, TOOLS, BARE, SESSION, OLD_INITIALS, UNFILLED, PENDING]) expect(block).not.toMatch(rule)
     expect(proseOf(block)).not.toMatch(HE)

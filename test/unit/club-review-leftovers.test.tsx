@@ -180,7 +180,7 @@ describe('Help\'s line on the city, the same with the new club pages off or on',
   )
 
   it('says the city shows under the name and helps people find a club near them, in the same words with the new pages off and on', () => {
-    // Help no longer says what today's page shows against the new pages' line (K's note), so both states draw the one sentence.
+    // Help no longer says what today's page shows against the new pages' line (the note), so both states draw the one sentence.
     for (const pagesOn of [false, true]) {
       render(marks(pagesOn))
       const words = nameAndAddress()

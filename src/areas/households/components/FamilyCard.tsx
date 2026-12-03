@@ -6,7 +6,11 @@
 // membership covers up to FAMILY_MEMBERSHIP_CHILDREN of them. Right after a
 // family membership is bought (?family=setup) it opens ready to add them.
 // Someone whose family membership has lapsed still sees the children they
-// added, so they can keep managing them.
+// added, so they can keep managing them. With familyView on (decision 104)
+// any adult account sees the card and its "Add a child", family membership
+// or not, as the server already allows; the dashboard says so with
+// openToAll, and hears of each change to the list through onChildrenChange
+// so its "Switch to" control keeps up.
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Pencil, Plus, Users, X } from 'lucide-react'
@@ -27,11 +31,17 @@ const STATUS: Record<string, { label: string; className: string }> = {
   none: { label: 'No family membership', className: 'bg-muted text-muted-foreground' },
 }
 
-export function FamilyCard({ planActive, setup = false }: {
+export function FamilyCard({ planActive, setup = false, openToAll = false, hadFamilyPlan = true, onChildrenChange }: {
   /** The member has an active family membership. */
   planActive: boolean
   /** Just bought one: open ready to add the children. */
   setup?: boolean
+  /** familyView is on and the member is an adult: the card shows with no family membership and no children. */
+  openToAll?: boolean
+  /** The member's membership is a family one, active or not; when false the card does not speak of renewing one. */
+  hadFamilyPlan?: boolean
+  /** Told the list each time it loads or changes. */
+  onChildrenChange?: (children: ApiChild[]) => void
 }) {
   const [children, setChildren] = useState<ApiChild[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -44,6 +54,10 @@ export function FamilyCard({ planActive, setup = false }: {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState({ fullName: '', uscfId: '' })
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (children) onChildrenChange?.(children)
+  }, [children, onChildrenChange])
 
   useEffect(() => {
     let cancelled = false
@@ -122,8 +136,9 @@ export function FamilyCard({ planActive, setup = false }: {
     </form>
   )
 
-  // Only for family memberships, or someone who already added children.
-  if (!planActive && (children === null || children.length === 0)) return null
+  // Only for family memberships, or someone who already added children; with
+  // familyView on, for any adult account.
+  if (!planActive && !openToAll && (children === null || children.length === 0)) return null
   const covered = Math.min(children?.length ?? 0, LIMIT)
   const room = LIMIT - covered
 
@@ -149,6 +164,10 @@ export function FamilyCard({ planActive, setup = false }: {
         <p className="mt-1 text-sm text-muted-foreground">
           Your family membership covers you and up to {LIMIT} children. Add them here and they're covered right away;
           you can then register everyone for tournaments and pay in one checkout.
+        </p>
+      ) : openToAll && !hadFamilyPlan ? (
+        <p className="mt-1 text-sm text-muted-foreground">
+          Add your children to enter them in tournaments from your account.
         </p>
       ) : (
         <p className="mt-1 text-sm text-muted-foreground">

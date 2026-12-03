@@ -276,14 +276,14 @@ describe('migration 0067: the seed on today\'s clubs', () => {
   it('a row whose description was changed keeps an empty statement', () => {
     const db = before([
       `UPDATE clubs SET description = 'Example meets on the second Saturday.' WHERE id = 'houma-chess-club'`,
-      `UPDATE clubs SET description = 'Example club text written by K.' WHERE id = 'gonzales-chess-club'`,
+      `UPDATE clubs SET description = 'Example club text.' WHERE id = 'gonzales-chess-club'`,
       `UPDATE clubs SET how_we_meet_text = 'Example statement already there.' WHERE id = 'ruston'`,
       `UPDATE clubs SET description = 'Meets Fridays at the Example Hall.', location = 'Example Hall, Slidell, LA' WHERE id = 'slidell'`,
     ].join(';\n'))
     run(db)
     const after = clubs(db)
     expect(after['houma-chess-club']).toMatchObject({ how_we_meet_text: null, about_text: null, description: 'Example meets on the second Saturday.' })
-    expect(after['gonzales-chess-club']).toMatchObject({ how_we_meet_text: null, about_text: null, description: 'Example club text written by K.' })
+    expect(after['gonzales-chess-club']).toMatchObject({ how_we_meet_text: null, about_text: null, description: 'Example club text.' })
     expect(after.ruston.how_we_meet_text).toBe('Example statement already there.')
     expect(after.slidell).toMatchObject({ how_we_meet_text: null, description: 'Meets Fridays at the Example Hall.', location: 'Example Hall, Slidell, LA' })
     // Their slug, place and told date are filled all the same, the place named from the location as it now stands.
@@ -311,7 +311,7 @@ describe('migration 0067: the seed on today\'s clubs', () => {
       expect({ ...after[id], slug: null, told_updated_at: null }, id).toEqual(was[id])
       expect(places(db, id), id).toEqual([])
     }
-    // A club whose id is a word the club pages keep gets no slug, for K to give it one.
+    // A club whose id is a word the club pages keep gets no slug, to give it one.
     expect(after.contact.slug).toBeNull()
     expect(all(db, `SELECT old_slug FROM club_slug_history WHERE club_id IN ('example-chess-club', 'example-renamed', 'contact')`)).toEqual([])
     expect(new Set(Object.values(after).map((c) => c.slug)).size).toBe(Object.keys(after).length)

@@ -1,7 +1,7 @@
 // test/unit/redesign-status-ws09-event-page.test.ts
 //
 // REDESIGN_STATUS.md records, in the block "WS09 aside: the public event page
-// on a phone", the small change K's decision 13, choice 2 a, asked for: the
+// on a phone", the small change decision 13, choice 2 a, asked for: the
 // public page of one event no longer scrolls sideways on a phone, its
 // sections box is the same named region in the tab order in both looks, its
 // side card's Format row keeps a gap from its label, and the six places it
@@ -40,7 +40,7 @@ const OLD = 'US' + 'CF'
 const OLD_INITIALS = new RegExp(`\\b${OLD}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|MORE)\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -153,9 +153,9 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: the block', (
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
-  it('names who asked, when, and that K was told of two labels where the page held six', () => {
+  it('names who asked, when, and that two labels were pointed out where the page held six', () => {
     const asked = bullet(block, '- **Asked by.**')
-    for (const piece of ['K\'s decision 13, choice 2 a', 'Wednesday, November 18, 2026, about 3:12 PM UTC', '`docs/redesign/ws09-k-decisions.md`', 'K was told of two such labels', 'all six are changed']) {
+    for (const piece of ['Decision 13, choice 2 a', 'Wednesday, November 18, 2026, about 3:12 PM UTC', '`docs/redesign/ws09-decisions.md`', 'Two such labels were reported', 'all six are changed']) {
       expect(asked, piece).toContain(piece)
     }
     const branch = bullet(block, '- **Branch.**')
@@ -231,7 +231,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: against the f
     for (const piece of [
       'to the byte but for the six wordings and the Format row\'s two classes', 'the grid\'s class and the box\'s three attributes', `\`${PAGE_TEST}\``, 'by its sha256',
       'while the page is byte for byte as this aside left it', `\`${AS_LEFT_SHA256}\``, 'in four states', 'those cases are skipped rather than failing', 'the print page and the pairings page', 'the two chips differ',
-      'K\'s to weigh', 'No switch is added or changed',
+      'still to be weighed', 'No switch is added or changed',
     ]) {
       expect(still, piece).toContain(piece)
     }
@@ -243,7 +243,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: against the f
     expect(pageTest).toContain('it.runIf(asLeft)(\'differs from the page at 01d05ed')
     expect(pageTest).not.toContain('LINES_AS_LEFT')
     const off = bullet(block, '- **What ships with every switch off.**')
-    for (const piece of ['All of it, waiting for K\'s word', 'the box\'s three attributes, the Format row\'s two classes', 'behind no switch', 'every visitor meets them']) expect(off, piece).toContain(piece)
+    for (const piece of ['All of it, waiting for the word', 'the box\'s three attributes, the Format row\'s two classes', 'behind no switch', 'every visitor meets them']) expect(off, piece).toContain(piece)
     expect(bullet(block, '- **How it comes back out.**')).toContain('A revert of this pull request\'s merge, or the one class, the box\'s three attributes, the Format row\'s two classes and the six wordings put back')
   })
 
@@ -332,7 +332,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: the pins, the
   })
 
   it('gives the Status line one clause for the aside, keeps the pull request numbers, and says no merge the record does not hold', () => {
-    expect(statusLine).toContain('an aside of K\'s decision 13, the public event page on a phone with its six wordings for US Chess, is built as a small pull request of its own and waits for K\'s word;')
+    expect(statusLine).toContain('an aside of decision 13, the public event page on a phone with its six wordings for US Chess, is built as a small pull request of its own and waits for the word;')
     expect(statusLine).toMatch(/\bbuilt\.$/)
     expect(statusLine).not.toMatch(/switch-on[^;]*\bmerged\b/)
     if (latest) {

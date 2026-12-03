@@ -68,7 +68,7 @@ describe('REDESIGN_STATUS.md, the News posts\' links and fields: where its secti
 describe('REDESIGN_STATUS.md, the News posts\' links and fields: what it records', () => {
   it('opens on decision 61, live code with no switch, before checkpoint N, an ordinary post byte for byte', () => {
     const opening = lines[6] ?? ''
-    for (const piece of ['live code with no switch', 'decision 61', 'hold a link written as a site path to the site', 'hold every field', 'before checkpoint N', 'byte for byte']) {
+    for (const piece of ['live code with no switch', 'Decision 61', 'hold a link written as a site path to the site', 'hold every field', 'before checkpoint N', 'byte for byte']) {
       expect(opening, piece).toContain(piece)
     }
   })
@@ -141,11 +141,11 @@ describe('REDESIGN_STATUS.md, the News posts\' links and fields: what it records
     ]) expect(keeps, piece).toContain(piece)
   })
 
-  it('says what ships: live code, no switch, no migration, K\'s word before the merge', () => {
+  it('says what ships: live code, no switch, no migration, the word before the merge', () => {
     const ships = bullet('What ships.')
     for (const piece of [
       'Live code, no switch', 'dropped from a body link and refused in words on a button link', 'nothing else a visitor or an admin meets changes', '`src/lib/features.ts` is not touched', 'there is no migration',
-      'Since it ships with every switch off, brief 0.2 asks K\'s yes before the merge (Q34), and the merge waits for K\'s word.',
+      'Since it ships with every switch off, brief 0.2 asks the yes before the merge (Q34), and the merge waits for the word.',
     ]) expect(ships, piece).toContain(piece)
   })
 

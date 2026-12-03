@@ -9,7 +9,7 @@
 // its bullets in their order and the key words of each, the eight files the
 // change carries and what it does not carry, the two lines of the clubs
 // work's tests with their reasons, the three merges with their commits and
-// days, K's word and its day, MAIL_SENDER staying 'resend', the files with
+// days, the word and its day, MAIL_SENDER staying 'resend', the files with
 // each test file's count beside it and the sums against the Checks line, the
 // Checks line's form, and the pull request's text with its short headings;
 // the one line, the Status line's tail and the PR line's words for the
@@ -38,13 +38,13 @@ const BANNED = new RegExp(
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** The two letters on their own. */
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
-/** A session's link or its id. */
+/** A link to how the text was made, or its id. */
 const SESSION = new RegExp(`${'sess' + 'ion_'}[0-9A-Za-z]{6,}|${'/co' + 'de/'}`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}|${'to be ' + 'measured'}|${'X' + 'XX'}|${'@' + '@'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** An assistant named in a pull request's text, or a line about how it was written. */
 const ASSISTANT = new RegExp(`\\b(?:${'assis' + 'tant'}|${'gener' + 'ated'}|${'wri' + 'tten by'})\\b`, 'i')
@@ -97,7 +97,7 @@ const STATUS_PREFIX =
   '**Status:** in progress: part one, the mail engine and the first LCA newsletter, twelve steps in three checkpoints (checkpoint M for steps 1 to 8, checkpoint N for steps 9 to 11, checkpoint O for step 12); '
 
 const BULLETS = [
-  '- **What it carries.**', '- **What the merge does to production.**', '- **What it meets from the clubs work.**', "- **K's part.**", '- **Rollback.**',
+  '- **What it carries.**', '- **What the merge does to production.**', '- **What it meets from the clubs work.**', "- **The part.**", '- **Rollback.**',
   '- **Files.**', '- **Pins moved.**', '- **Build.**', '- **Worker.**', '- **Lint.**', "- **The pull request's text.**", '- Checks:',
 ]
 const [CARRIES, PRODUCTION, CLUBS, K_PART, ROLLBACK, FILES, PINS, BUILD, WORKER, LINT, PR_TEXT] = BULLETS.slice(0, 11).map((name) => bullet(block, name))
@@ -146,16 +146,16 @@ describe('REDESIGN_STATUS.md, the switch-on: where the block stands and what it 
     expect(block.trimEnd().split('\n').at(-1)!.startsWith('- Checks:')).toBe(true)
   })
 
-  it('opens with what the change is: checkpoint M\'s switch-on change, both switches on together, Workers Paid, K\'s word and its day, the base, and the merge K\'s', () => {
+  it('opens with what the change is: checkpoint M\'s switch-on change, both switches on together, Workers Paid, the word and its day, the base, and the merge', () => {
     for (const piece of [
-      'the switch-on change that checkpoint M\'s section sets out', '"K\'s list on switch-on day"', '"The switch-on change"', '`mailLists` in `src/lib/features.ts`',
+      'the switch-on change that checkpoint M\'s section sets out', '"the list on switch-on day"', '"The switch-on change"', '`mailLists` in `src/lib/features.ts`',
       '`MAIL_LISTS_ON` in `functions/utils/mail/switches.ts`, on together', 'sets `WORKERS_PLAN` to `\'paid\'`', '`- **Switched on (WS16 step 8).**`, and its day',
-      '`MAIL_SENDER` stays `\'resend\'`', 'decision 66 of `docs/redesign/ws16-k-decisions.md`', 'on Monday, November 16, 2026 at about 5:50 AM UTC, Sunday night in Louisiana',
-      '"we can test switch on tomorrow if you are ready"', 'K\'s tomorrow being Monday, November 16, 2026', 'decision 63, that the account is on Workers Paid',
+      '`MAIL_SENDER` stays `\'resend\'`', 'decision 66 of `docs/redesign/ws16-decisions.md`', 'on Monday, November 16, 2026 at about 5:50 AM UTC, Sunday night in Louisiana',
+      '"we can test switch on tomorrow if you are ready"', 'the tomorrow being Monday, November 16, 2026', 'decision 63, that the account is on Workers Paid',
       'made on Monday, November 16, 2026 from `ccf65c3`', 'checkpoint U (pull request 132)', 'made ready as a draft pull request',
     ]) expect(opening, piece).toContain(piece)
-    // The merge is K's: the block speaks of it as waiting for K's word, or, once a later change records it, as having waited.
-    expect(/the merge is K's, and (?:waits|waited) for K's word/.test(opening)).toBe(true)
+    // The merge is left open: the block speaks of it as waiting for the word, or, once a later change records it, as having waited.
+    expect(/the merge is left open, and (?:waits|waited) for the word/.test(opening)).toBe(true)
   })
 })
 
@@ -206,7 +206,7 @@ describe('REDESIGN_STATUS.md, the switch-on: what it carries and what the merge 
         '"The LCA newsletter list"', 'draws Groups of members nowhere', '"Review recipients"', '(WS16 step 11)', 'The hiding is the page\'s alone', 'POST `/api/admin/campaigns` still takes a role, club or status filter',
         'until it is reloaded', 'drawn off while Resend sends', 'For an LCA admin alone a box sends the test through Amazon SES', 'Specific people stays, as account mail',
       ]],
-      [KINDS[2], ['an LCA officer who holds it among them', 'K\'s to add and assign', '"Group email"', 'no Specific people, no Send history column', '"View only, except the newsletter"', 'their own account\'s address', '"Set up two-factor sign-in to send group email."', '`requireListMailer`', 'today\'s five campaign methods still refuse them']],
+      [KINDS[2], ['an LCA officer who holds it among them', 'to add and assign', '"Group email"', 'no Specific people, no Send history column', '"View only, except the newsletter"', 'their own account\'s address', '"Set up two-factor sign-in to send group email."', '`requireListMailer`', 'today\'s five campaign methods still refuse them']],
       [KINDS[3], ['Nothing reaches a member\'s inbox that did not before', 'the footer of optional email', 'is carried only by the newsletter\'s test', 'Event and account mail carries no footer']],
       [KINDS[4], [
         'GET `/api/me/media-manager` once a session', 'a board seat holder whose role Admin does not let in', 'an LCA officer who holds a seat', 'it asks nothing for anyone else',
@@ -229,7 +229,7 @@ describe('REDESIGN_STATUS.md, the switch-on: what it carries and what the merge 
         '12:00 PM UTC, which is 6:00 AM Central', 'the attendee reminders, 1 then 2, first, then the week-before reminders, then the registration-open reminders', 'three sends at most', 'with no cap',
         'the member\'s dashboard shows as "Updated"', 'though the rating was not refreshed',
       ]],
-      [KINDS[7], ['It cannot go out yet', 'list mail goes out through Amazon SES alone', 'answers 409', 'writes nothing', 'Only a test goes: through Resend from noreply@louisianachess.org', 'the two one-click headers', 'part B of K\'s checklist']],
+      [KINDS[7], ['It cannot go out yet', 'list mail goes out through Amazon SES alone', 'answers 409', 'writes nothing', 'Only a test goes: through Resend from noreply@louisianachess.org', 'the two one-click headers', 'part B of the checklist']],
       [KINDS[8], ['POST `/api/mail/ses-events`', '`SES_SNS_TOPIC_ARN`', 'on the production Pages project']],
       [KINDS[9], [
         'Without `MAIL_LINK_SECRET` on the production Pages project', '"Not sent: the mail link key is missing on this deployment."', 'The worker\'s copy matters once a newsletter is sending, after the cutover',
@@ -250,10 +250,10 @@ describe('REDESIGN_STATUS.md, the switch-on: what it carries and what the merge 
     ]) expect(CLUBS, piece).toContain(piece)
   })
 
-  it('gives K\'s part by checkpoint M\'s list, before and after the merge, and the rollback by the change\'s own revert, with what stays working', () => {
+  it('gives the part by checkpoint M\'s list, before and after the merge, and the rollback by the change\'s own revert, with what stays working', () => {
     for (const piece of [
-      'Checkpoint M\'s section gives it whole, under "K\'s list on switch-on day"', 'before the merge', '`MAIL_LINK_SECRET`', 'typed the same way in both',
-      'checkpoint M\'s code or later', '"Deploy scheduled-jobs worker"', 'Bot Fight Mode checked', '"Media manager"', '`media-manager`', 'Then K\'s word on this pull request.',
+      'Checkpoint M\'s section gives it whole, under "the list on switch-on day"', 'before the merge', '`MAIL_LINK_SECRET`', 'typed the same way in both',
+      'checkpoint M\'s code or later', '"Deploy scheduled-jobs worker"', 'Bot Fight Mode checked', '"Media manager"', '`media-manager`', 'Then the word on this pull request.',
       'After the merge', 'run again from the Actions tab before anyone sends a Group email', `\`Test ${HALF} from LCA\``, 'the unsubscribe page',
       'outside louisianachess.org and outside example.com, example.net and example.org', '"Not sent: not a real address."', 'on an account with an active membership',
       '"The LCA newsletter goes to current members."',
@@ -334,9 +334,9 @@ describe('REDESIGN_STATUS.md, the switch-on: files, pins, build, worker, lint an
     ]) expect(CHECKS, piece).toContain(piece)
   })
 
-  it('gives the pull request\'s text: its title, its five short headings in order, each a line of its own, the words K needs, and no heading mark', () => {
+  it('gives the pull request\'s text: its title, its five short headings in order, each a line of its own, the words needed, and no heading mark', () => {
     expect(PULL_REQUEST[0]).toBe('WS16: the switch-on, the newsletter list turned on')
-    const headings = ['**What this is**', '**What the merge does to production**', '**What K does before and after**', '**Checks**', '**What comes after**']
+    const headings = ['**What this is**', '**What the merge does to production**', '**What is done before and after**', '**Checks**', '**What comes after**']
     const at = headings.map((h) => PULL_REQUEST.indexOf(h))
     for (const [i, h] of headings.entries()) expect(at[i], h).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -364,7 +364,7 @@ describe('REDESIGN_STATUS.md, the switch-on: the one line, the Status line and t
     expect(lineAt).toBeGreaterThan(checksAt)
     for (const piece of [
       'On Monday, November 16, 2026, `mailLists` and `MAIL_LISTS_ON` were turned on together', 'in the switch-on change, a pull request of its own', '`WORKERS_PLAN` `\'paid\'`',
-      '`MAIL_SENDER` still `\'resend\'`', '"The switch-on: the newsletter list turned on"', 'whose merge is K\'s',
+      '`MAIL_SENDER` still `\'resend\'`', '"The switch-on: the newsletter list turned on"', 'whose merge is left open.',
     ]) expect(line, piece).toContain(piece)
   })
 
@@ -386,7 +386,7 @@ describe('REDESIGN_STATUS.md, the switch-on: the one line, the Status line and t
 describe('REDESIGN_STATUS.md, the switch-on: plain language', () => {
   const written = [block, line, statusLine, prLine]
 
-  it('keeps the dashes, the working words, any tool\'s name, a session\'s link, the old initials, unfilled marks, the merge-pending phrase and a he out of what it wrote', () => {
+  it('keeps the dashes, the working words, any name of what helped, any link to how it was made, the old initials, unfilled marks, the merge-pending phrase and a he out of what it wrote', () => {
     for (const text of written) {
       expect(text.length).toBeGreaterThan(20)
       for (const rule of [DASHES, BANNED, TOOLS, BARE, SESSION, OLD_INITIALS, UNFILLED, PENDING]) expect(text).not.toMatch(rule)

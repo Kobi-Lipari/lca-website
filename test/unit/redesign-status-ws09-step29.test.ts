@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'OWED' + '_LIST'}|${'CHECKS' + '_LINE'}|${'RECORD' + '_CASES'}|${'LOOK' + '_RESULT'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -153,7 +153,7 @@ describe('REDESIGN_STATUS.md, the twenty-ninth step of WS09: the block', () => {
       for (const piece of [
         'WS09 step 29, the fourteen days, passes a suggestion no keeper has answered in 14 days on to the LCA admins',
         'only when an LCA admin presses Send overdue suggestions on in My region until its one line in the daily run lands',
-        'checkpoint W taken into checkpoint X with `main` as it stands, step 28, step 29, K\'s answers',
+        'checkpoint W taken into checkpoint X with `main` as it stands, step 28, step 29, the answers',
       ]) expect(tail, piece).toContain(piece)
     }
     expect(tail).toMatch(/\bbuilt\.$/)

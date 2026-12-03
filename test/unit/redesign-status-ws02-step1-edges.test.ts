@@ -14,7 +14,7 @@
 //   label, no working word and no old initials for US Chess; each under the
 //   step's one section comment, after the switches that were there; none of
 //   them one of WS01's 24. Only how each is declared and explained is read
-//   here, never whether it is on, so K turning one on fails nothing here; a
+//   here, never whether it is on, so turning one on fails nothing here; a
 //   later step that rewrites one of these comments, or retires the switch,
 //   as its part ships takes that name out of the list below.
 // - The dates and times the step wrote: every date carries its weekday, and
@@ -23,7 +23,7 @@
 //   hours earlier, as Central Daylight Time was that Thursday, and the merge
 //   time the Checkpoint D section gives is the pull request's own, to the
 //   minute.
-// - The stale-tab reload's record says why it came: K's admin tab of
+// - The stale-tab reload's record says why it came: the admin tab of
 //   /governance/minutes on Thursday, October 22, the "Add document" that
 //   failed, a deploy for every checkpoint from now on, and a mark that lasts
 //   as long as the tab.
@@ -230,10 +230,10 @@ describe('the stale-tab reload\'s record', () => {
   const block = between(ws02, '### WS02 step 1: the record, brief 1.4 and the stale-tab reload', '\n### ')
   const reload = bullet(block, '- **The stale-tab reload.**')
 
-  it('says why it came: K\'s admin tab of /governance/minutes on Thursday, October 22, and a deploy for every checkpoint', () => {
+  it('says why it came: the admin tab of /governance/minutes on Thursday, October 22, and a deploy for every checkpoint', () => {
     expect(reload).not.toBe('')
     for (const piece of [
-      'On Thursday, October 22, K\'s admin tab of `/governance/minutes`, open since before checkpoint D\'s deploy',
+      'On Thursday, October 22, the admin tab of `/governance/minutes`, open since before checkpoint D\'s deploy',
       '"Something went wrong" screen on "Add document"',
       'the new deployment no longer serves that file',
       'with a deploy for every checkpoint from now on',

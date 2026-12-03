@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 //
-// The words K's answers to checkpoint S's choices changed outside the admin
+// The words the answers to checkpoint S's choices changed outside the admin
 // club page. A person admitted to a club by a regional seat alone adds and
 // removes no officer (answer 2 (a)), so the dashboard's card of the clubs in
 // their region and Board seats' sentence on what a seat's holder manages no
-// longer name officers; since K's decision 10 the card has no sentence at
+// longer name officers; since decision 10 the card has no sentence at
 // all, with clubKeepers off and on. And on the public Clubs page a club card's line of
 // city and region wraps onto a second line instead of being cut short
 // (answer 6 (a)), while the card's other lines are as before.
@@ -106,7 +106,7 @@ describe('the two sentences on what a regional seat\'s holder manages', () => {
         )
         const heading = await screen.findByRole('heading', { level: 2, name: 'Clubs in your region' })
         const card = heading.parentElement as HTMLElement
-        // K's decision 10 removed the sentence and the element that held it: the heading is followed by Open My region or the list.
+        // decision 10 removed the sentence and the element that held it: the heading is followed by Open My region or the list.
         expect(card.textContent).not.toContain('As regional representative')
         expect(card.querySelectorAll('p')).toHaveLength(0)
         expect(heading.nextElementSibling?.textContent).toBe(on ? 'Open My region' : 'Example Chess ClubBayou RegionManage →')
@@ -147,7 +147,7 @@ describe('a club card on the public Clubs page', () => {
 
     // A club with no region has the city alone on that line.
     expect(screen.getByText('Example Town, LA').className.split(' ')).toContain('break-words')
-    // The meeting line wraps as this line does since K's decision 4 (clubs-page-narrow.test.tsx holds it), and the links are as before.
+    // The meeting line wraps as this line does since decision 4 (clubs-page-narrow.test.tsx holds it), and the links are as before.
     const meeting = screen.getByText('Tuesdays at 7:00 PM')
     expect(meeting.className).toBe('min-w-0 break-words')
     expect(meeting.parentElement?.className).toBe('flex items-start gap-1.5')

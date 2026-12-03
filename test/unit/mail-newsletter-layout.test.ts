@@ -21,7 +21,7 @@
 // the size of a plain letter at the cap and the layout's own cost for each
 // tag; and the rook image. The footer is built by the server's real builder
 // for a made-up person at example.org. Every sample word is the board's own
-// made-up issue or plainly made up (K's decision 39). Nothing here makes a
+// made-up issue or plainly made up (decision 39). Nothing here makes a
 // request.
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -816,7 +816,7 @@ describe('the rook', () => {
 })
 
 describe('the words and the file', () => {
-  it('writes no words of its own but the band\'s name and month, the strip\'s label and its parts, and the follow line (K\'s decision 40)', async () => {
+  it('writes no words of its own but the band\'s name and month, the strip\'s label and its parts, and the follow line (decision 40)', async () => {
     const words = (email: string) => {
       const doc = parse(email)
       doc.querySelector('body > div')?.remove()
@@ -832,7 +832,7 @@ describe('the words and the file', () => {
     ])
   })
 
-  it('keep K\'s plain-language rules in the layout, the fixture and this file: no em or en dash, no old initials for US Chess', () => {
+  it('keep the plain-language rules in the layout, the fixture and this file: no em or en dash, no old initials for US Chess', () => {
     const oldInitials = new RegExp(`\\b${'US'}${'CF'}\\b`)
     for (const file of ['domain/mail/newsletterLayout.ts', FIXTURE, 'test/unit/mail-newsletter-layout.test.ts']) {
       expect(read(file), file).not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`))
@@ -840,7 +840,7 @@ describe('the words and the file', () => {
     }
   })
 
-  it('hold only sample words that are the board\'s made-up issue or plainly made up (K\'s decision 39), every address at example.org but the follow line\'s', async () => {
+  it('hold only sample words that are the board\'s made-up issue or plainly made up (decision 39), every address at example.org but the follow line\'s', async () => {
     const email = renderNewsletter(await issue())
     const addresses = [...email.matchAll(/href="([^"#][^"]*)"/g)].map((m) => m[1])
     expect(addresses.length).toBeGreaterThan(10)

@@ -51,8 +51,8 @@ const tiers: MembershipTier[] = [
     short: 'Scholastic',
     price: MEMBERSHIP_TIER_PRICES.scholastic,
     period: 'per year',
-    description: 'For K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.',
-    // Both things K asked a Scholastic member to confirm: under 18, below the
+    description: 'Put up for decision-12 students. Same benefits as adult membership at a reduced rate to support youth chess.',
+    // Both things a Scholastic member is asked to confirm: under 18, below the
     // Adult card's 18 and up, and still a student, kindergarten to grade 12.
     confirmation: 'I am under 18 and a student in kindergarten through grade 12.',
   },
@@ -125,7 +125,7 @@ const goldButtonClass =
 
 /**
  * The tier a signed-in member's choice starts on: the one they held last,
- * as K asked on Wednesday, November 4, 2026. A member whose record says
+ * as asked on Wednesday, November 4, 2026. A member whose record says
  * Adult, Scholastic, Senior or Family starts on that tier, whether the
  * membership is active or has expired, so a family renews as a family. A
  * member with no membership yet, or whose record holds no tier or any other
@@ -144,7 +144,7 @@ const goldButtonClass =
  *
  * Before this (from Tuesday, November 3, 2026) the choice started on Adult
  * for everyone but a guardian with an active Family membership, in case a
- * child had turned 18 since they last joined. K's reason for the change: a
+ * child had turned 18 since they last joined. The reason for the change: a
  * child may have turned 18, so Scholastic asks for a confirmation rather
  * than being refused as a start. Scholastic and Senior each carry a sentence
  * the member ticks to say the tier still fits them (confirmation in the list

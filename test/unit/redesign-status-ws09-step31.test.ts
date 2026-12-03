@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'OWED' + '_LIST'}|${'CHECKS' + '_LINE'}|${'STEP31' + '_CASES'}|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -173,7 +173,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the block', () => {
     expect(status).toContain('\n## WS09: Clubs as living listings\n')
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      for (const piece of ['WS09 step 31, Ask to be its named rep, lets a signed-in member ask to be named a club\'s rep', 'only with `CLUB_PAGES_ON` set', 'step 30, step 31, K\'s answers']) {
+      for (const piece of ['WS09 step 31, Ask to be its named rep, lets a signed-in member ask to be named a club\'s rep', 'only with `CLUB_PAGES_ON` set', 'step 30, step 31, the answers']) {
         expect(tail, piece).toContain(piece)
       }
     }
@@ -359,8 +359,8 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the parts against t
     expect(pins).toContain('no earlier test file changes its count of cases')
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(122)') // moved by club photos (WS09 step 36)
-    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(122)\')') // moved by club photos (WS09 step 36)
+    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
+    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(123)\')') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
     for (const file of ['test/unit/redesign-status-step30.test.ts', 'test/unit/club-routing-server-only.test.ts', 'test/unit/mail-worker-closure.test.ts']) expect(pins, file).toContain(`\`${file}\``)
   })
 

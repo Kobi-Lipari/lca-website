@@ -1,7 +1,7 @@
 // test/integration/club-save-notice-limit.test.ts
 //
 // The save notice at most once an hour for one club and one person saving,
-// by K's decision 7 of Sunday, November 15, 2026, through the real handlers:
+// by decision 7 of Sunday, November 15, 2026, through the real handlers:
 // PATCH /api/admin/clubs/[id] and PUT /api/admin/clubs/[id]/places. The
 // hour counts from the last notice, read from the activity log's club_edit
 // rows by their created_at, and each row says in its detail whether its

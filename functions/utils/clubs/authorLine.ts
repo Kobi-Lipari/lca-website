@@ -5,7 +5,7 @@
 // alone.
 //
 // The line reads "Last checked {month}", the month in words with its year,
-// as "Last checked November 2026" (K's decision 12, which replaced the
+// as "Last checked November 2026" (decision 12, which replaced the
 // brief's two forms of the line and the rule that a public page shows no
 // month of a check). The month is that of the later of the listing's last
 // save, told_updated_at (functions/utils/clubs/save.ts), and its last Still
@@ -21,7 +21,7 @@
 // whose account is later deleted loses told_by but keeps last_confirmed_at,
 // so that save still counts.
 //
-// Who keeps a club is not on the page or in its answer (K's decision 12):
+// Who keeps a club is not on the page or in its answer (decision 12):
 // this file once built that line too, and no longer does.
 
 import { monthInWords } from '../../../domain/clubs/monthlyCheck'

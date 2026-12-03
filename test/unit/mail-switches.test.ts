@@ -46,14 +46,14 @@
 // the workers. Since WS16 step 7 that line may name either service, so the
 // cutover's change, the same line with 'ses', leaves this file green; and
 // 'ses' only with WORKERS_PLAN 'paid', since the cutover waits for Workers
-// Paid (Q42, settled by K): on the free plan the sender can only be
+// Paid (Q42, settled): on the free plan the sender can only be
 // 'resend'.
 //
 // The two settings of WS16 step 2 follow no switch either: WORKERS_PLAN,
 // the hosting plan the mail engine's budgets are sized for, and
 // COMPLAINT_STOPS_OTHER_SENDERS, what a spam report stops besides its own
 // list. Each is held as written once, with either of its values, so the
-// change that follows K's word on Workers Paid and a change of the setting
+// change that follows the word on Workers Paid and a change of the setting
 // each leave this file green, and assigned in no other file.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

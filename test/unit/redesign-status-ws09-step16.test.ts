@@ -37,7 +37,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|NAME|SIZE)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -150,18 +150,18 @@ describe('REDESIGN_STATUS.md, WS09 step 16: the block', () => {
   it('gives the Status line this step\'s tail while this step is the latest, and leaves the PR line\'s merges as they were', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026, and checkpoint U, steps 10 to 14 with the two small steps of K\'s decision 7, merged on the same day as pull request 132, and all three are live; checkpoint V is under way on `redesign/ws09-clubs-v`, its first step mending, behind `clubKeepers`, what checkpoint U\'s pictures showed, and WS09 step 16 giving the regional representative\'s grant and the four columns of the approval wait, behind `regionEvents`; WS09 step 15 follows as a pull request of its own; steps 1 to 14 and 16, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026, and checkpoint U, steps 10 to 14 with the two small steps of decision 7, merged on the same day as pull request 132, and all three are live; checkpoint V is under way on `redesign/ws09-clubs-v`, its first step mending, behind `clubKeepers`, what checkpoint U\'s pictures showed, and WS09 step 16 giving the regional representative\'s grant and the four columns of the approval wait, behind `regionEvents`; WS09 step 15 follows as a pull request of its own; steps 1 to 14 and 16, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
     // Read only while this block is the latest: the switch-on's block names checkpoint V's own pull request.
     if (latest) expect(prLine.match(/pull request \d+/g)).toEqual(['pull request 130', 'pull request 131', 'pull request 132'])
   })
 
-  it('opens by saying where the step sits, that step 15 is still to come, K\'s answer and what it builds', () => {
+  it('opens by saying where the step sits, that step 15 is still to come, the answer and what it builds', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'the first of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 with (a)',
-      'K\'s decision 1 of Friday, November 13, 2026', '`regionEvents` and `REGION_EVENTS_ON`', 'always at $0', '`0070_club_event_approval.sql`', '`regional_rep`', '`mayList`',
+      'the first of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 was answered with (a)',
+      'decision 1 of Friday, November 13, 2026', '`regionEvents` and `REGION_EVENTS_ON`', 'always at $0', '`0070_club_event_approval.sql`', '`regional_rep`', '`mayList`',
       '`approved_by`', 'No page, no email, no route, no endpoint and no switch is added',
     ]) expect(opening, piece).toContain(piece)
   })
@@ -324,7 +324,7 @@ describe('REDESIGN_STATUS.md, WS09 step 16: the parts against the files', () => 
     }
     for (const piece of ['leaves the four columns', 'read by nothing']) expect(bullet(block, '- **What a revert leaves.**'), piece).toContain(piece)
     // B2 of checkpoint V's review: a revert made with the constant set and approvals written.
-    for (const piece of ['so it does not keep `approved_by` back', 'the approving LCA admin\'s member id', 'keeps the four names in `MANAGER_ONLY_TOURNAMENT_KEYS`, reverting everything but that, or clears `approved_by`, which is a write to the production database and needs K\'s own word']) expect(bullet(block, '- **What a revert leaves.**'), piece).toContain(piece)
+    for (const piece of ['so it does not keep `approved_by` back', 'the approving LCA admin\'s member id', 'keeps the four names in `MANAGER_ONLY_TOURNAMENT_KEYS`, reverting everything but that, or clears `approved_by`, which is a write to the production database and needs the word']) expect(bullet(block, '- **What a revert leaves.**'), piece).toContain(piece)
     const ships = bullet(block, '- **What ships with every switch off.**')
     expect(ships.startsWith('- **What ships with every switch off.** Four columns more on `tournaments` once 0070 has run, which nothing live writes and which no public answer carries')).toBe(true)
     // D1 of checkpoint V's review, refuted, a clause added all the same.

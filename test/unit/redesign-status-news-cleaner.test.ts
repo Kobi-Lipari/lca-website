@@ -129,13 +129,13 @@ describe('REDESIGN_STATUS.md, the News posts\' cleaner: what it records', () => 
     ]) expect(keeps, piece).toContain(piece)
   })
 
-  it('says nothing stored is rewritten, with the read of production as a fact given, and what ships: live code, no switch, K\'s word before the merge', () => {
+  it('says nothing stored is rewritten, with the read of production as a fact given, and what ships: live code, no switch, the word before the merge', () => {
     const stored = bullet('Nothing stored is rewritten.')
     for (const piece of ['No migration is made', 'three posts', 'Thursday, November 12, 2026, before this change', 'none with a script, an image, an onerror or a tag whose inside is raw text', 'no read of production\'s database was made for this change', 'gives an empty body']) {
       expect(stored, piece).toContain(piece)
     }
     const ships = bullet('What ships.')
-    for (const piece of ['Live code, no switch', 'refused on save', 'and so is a post the rewriter cannot read', 'nothing else a visitor or an admin meets changes', 'two or three times where it ran once', 'not Cloudflare\'s count of processor time', '(Q42)', '`src/lib/features.ts` is not touched', 'there is no migration', '(Q34)', 'the merge waits for K\'s word']) {
+    for (const piece of ['Live code, no switch', 'refused on save', 'and so is a post the rewriter cannot read', 'nothing else a visitor or an admin meets changes', 'two or three times where it ran once', 'not Cloudflare\'s count of processor time', '(Q42)', '`src/lib/features.ts` is not touched', 'there is no migration', '(Q34)', 'the merge waits for the word']) {
       expect(ships, piece).toContain(piece)
     }
   })
@@ -173,7 +173,7 @@ describe('REDESIGN_STATUS.md, the News posts\' cleaner: what it records', () => 
   })
 
   it('records the two follow-ups the cleaner left, now closed by decision 61 in the links and fields section', () => {
-    const followUp = bullet('Follow-up for K: a link written as a site path.')
+    const followUp = bullet('Follow-up: a link written as a site path.')
     for (const piece of ['Not changed here', '`isSafeLink`', 'once the browser has decoded entities and dropped tabs and line breaks', 'in the same tab', 'No script runs through one', 'decision 61', 'the News posts\' links and fields']) expect(followUp, piece).toContain(piece)
     const fields = bullet('Follow-up: a post\'s fields are trusted to be text.')
     for (const piece of ['as it was at `af4a21c`', '`applyPostEdits`', 'leaves its empty draft behind', 'nothing live gets out that way', 'before checkpoint N', 'decision 61']) expect(fields, piece).toContain(piece)

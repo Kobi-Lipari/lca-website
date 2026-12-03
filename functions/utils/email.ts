@@ -526,7 +526,7 @@ const HELD_EMAIL_WORDS = {
 
 /**
  * To each person who may send the newsletter, when a scheduled newsletter was held and is a draft again (sending later,
- * K's decision 90, choice 6): which letter, by its month; when it was due, in Central, its weekday named; why, in the
+ * Decision 90, choice 6): which letter, by its month; when it was due, in Central, its weekday named; why, in the
  * held reason's own one sentence; and that it is back as a draft on the Newsletter page, with the page's link. Since
  * WS16 part 3, change A, a held club tournament announcement (`kind` 'tournament') is named as one, to the same people,
  * with the same reasons and the same link; no kind is the newsletter, word for word as before.
