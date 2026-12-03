@@ -216,7 +216,7 @@ describe('REDESIGN_STATUS.md, WS02 step 3: the step block', () => {
       'with the chrome on, "Skip to content" is the first thing Tab reaches on every page',
     ]) expect(block, piece).toContain(piece)
     const ships = bullet(block, '- **What ships with every switch off.**')
-    expect(ships).toContain('yes was given on Friday, October 23, 2026')
+    expect(ships).toContain('got a yes on Friday, October 23, 2026')
     expect(ships).toContain('the site\'s stylesheet without the rules no page uses')
   })
 

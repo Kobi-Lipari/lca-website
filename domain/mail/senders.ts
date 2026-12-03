@@ -1,6 +1,6 @@
 // domain/mail/senders.ts
 //
-// Who may send email to members (the owner's decision 79, "2 b."): an LCA
+// Who may send email to members (decision 79, "2 b."): an LCA
 // admin, the holder of the President seat and, for the newsletter alone, the
 // holder of the Media manager seat. Read by the server's two mail guards
 // (requireMailer and requireListMailer in functions/utils/auth.ts) and by the
@@ -12,17 +12,17 @@
 
 /**
  * Unset: the President seat's holder is not asked for a second factor to
- * send; a password alone sends (the owner's decision 82: only an LCA admin
+ * send; a password alone sends (decision 82: only an LCA admin
  * is asked). Set, the president needs one, as an LCA admin always does. The
- * one line to change if the owner says otherwise.
+ * one line to change if that changes.
  */
 export const PRESIDENT_NEEDS_SECOND_FACTOR = false
 
 /**
  * Unset: the Media manager seat's holder is not asked for a second factor to
- * send the newsletter; a password alone sends (the owner's decision 82).
+ * send the newsletter; a password alone sends (decision 82).
  * Set, the media manager needs one, as an LCA admin always does. The one
- * line to change if the owner says otherwise.
+ * line to change if that changes.
  */
 export const MEDIA_MANAGER_NEEDS_SECOND_FACTOR = false
 

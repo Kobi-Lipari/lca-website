@@ -118,7 +118,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after the second answer: the blo
     for (const piece of [
       'scrolled sideways by 20 pixels on a phone 320 pixels wide', 'sound at 360, 375, 390, 412, 768 and 1,280 pixels', 'on production today and was not brought by this work',
       '`main`\'s page at `f914d8f`', 'had no column template', '"1st, 3rd & 5th Tuesdays 5:30 PM"', 'made the column 324 pixels wide',
-      'decision 4, of Saturday, November 14, 2026, about 12:15 PM UTC, "Recommend is fine for everything."', 'answer 1 (a)', '`ws09-k-decisions.md`',
+      'decision 4, of Saturday, November 14, 2026, about 12:15 PM UTC, "Recommend is fine for everything."', 'answer 1 (a)', '`ws09-decisions.md`',
       '`redesign/docs-phase2`', 'in `src/pages/ClubsPage.tsx` alone', 'none of the plan\'s 38 steps', 'ships with every switch off, on the answer',
     ]) expect(opening, piece).toContain(piece)
   })

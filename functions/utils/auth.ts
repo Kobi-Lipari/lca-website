@@ -196,11 +196,11 @@ export function hasSecondFactor(request: Request): boolean {
 // the same minus emailing entrants. Everywhere below, "observer" means
 // either role; canUseMailing is the one place they differ.
 //
-// Group email and the newsletter are not an observer's (the owner's
-// decision 79): requireMailer and requireListMailer admit an LCA admin, the
+// Group email and the newsletter are not an observer's (decision
+// 79): requireMailer and requireListMailer admit an LCA admin, the
 // holder of the President seat whatever their role, and, on the newsletter
 // alone, the holder of the Media manager seat. Only an LCA admin is asked for
-// a second factor there (the owner's decision 82); the president and the
+// a second factor there (decision 82); the president and the
 // media manager are asked only while PRESIDENT_NEEDS_SECOND_FACTOR or
 // MEDIA_MANAGER_NEEDS_SECOND_FACTOR (domain/mail/senders.ts) is set, and both
 // ship unset. No second factor is required of an observer for the tools
@@ -224,7 +224,7 @@ export function canUseMailing(member: { role: string }): boolean {
  * by requireAdmin as before (the session verified twice, no seat read), and
  * the holder of the President seat, whatever their role, read at each
  * request, with a second factor while PRESIDENT_NEEDS_SECOND_FACTOR is set,
- * which ships unset (the owner's decision 82). An observer or officer
+ * which ships unset (decision 82). An observer or officer
  * without the seat gets LIST_MAILERS_ONLY; anyone else 'Forbidden'. The
  * Media manager seat counts only on the newsletter's own endpoints, under
  * requireListMailer.
@@ -250,7 +250,7 @@ export async function requireMailer(
  * MAIL_LISTS_ON is set, the media manager (WS16 step 6, sendsAsMediaManager
  * below), whatever their role, with a second factor while
  * MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set. Both constants ship unset (the
- * owner's decision 82), so only an LCA admin is asked for one.
+ * decision 82), so only an LCA admin is asked for one.
  *
  * With MAIL_LISTS_ON unset every answer is requireMailer's own and the
  * Media manager seat is not read: 401 signed out, the admin's and the

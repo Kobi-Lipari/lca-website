@@ -161,7 +161,7 @@ const CHANGED_INTEGRATION = ['test/integration/mail-email-choices.test.ts', 'tes
 /** The heads of this step's entries in the four lists, in their order. */
 const HEADS = {
   decisions: [
-    'The AWS account is LCA's own, and its key lives only as Cloudflare secrets (WS16 step 7).',
+    'The AWS account is LCA\'s own, and its key lives only as Cloudflare secrets (WS16 step 7).',
     'The cutover is its own change, after Workers Paid (WS16 step 7).',
     'Amazon\'s region is us-east-1, in one constant (WS16 step 7).',
   ],
@@ -183,7 +183,7 @@ const HEADS = {
     'The files read as the base has them (WS16 step 7).',
   ],
   followUps: [
-    '**The checks in the sandbox before the cutover (WS16 step 7).**',
+    'The checks in the sandbox before the cutover (WS16 step 7).',
     'Amazon SES\'s keys on both deployments before the cutover (WS16 step 7).',
     'The published review\'s transport case, on Resend until WS16 step 12 (WS16 step 7).',
     'The comment on the page\'s call for the newsletter\'s test (WS16 step 7).',

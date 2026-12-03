@@ -73,11 +73,11 @@ describe('the words of the lines', () => {
 
 describe('plain words in the files this step wrote', () => {
   const written = [
-    'test/unit/club-page-k-notes.test.tsx',
-    'test/unit/club-page-k-notes-source.test.ts',
-    'test/integration/club-page-k-notes.test.ts',
+    'test/unit/club-page-notes.test.tsx',
+    'test/unit/club-page-notes-source.test.ts',
+    'test/integration/club-page-notes.test.ts',
     'test/integration/club-page-last-checked.test.ts',
-    'test/unit/redesign-status-ws09-w-k-notes.test.ts',
+    'test/unit/redesign-status-ws09-w-notes.test.ts',
     'functions/utils/clubs/authorLine.ts',
     'functions/utils/clubs/pageAnswer.ts',
     'domain/contracts/clubPage.ts',

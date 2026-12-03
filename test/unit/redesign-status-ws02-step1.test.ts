@@ -217,7 +217,7 @@ describe('REDESIGN_STATUS.md, WS02 step 1: the WS02 section', () => {
     expect(files).toMatch(/`test\/unit\/redesign-status-ws02-step1\.test\.ts` \(\d+: these records/)
     expect(files).toMatch(/`test\/unit\/reload-on-stale-chunk\.test\.ts` \(\d+: /)
     expect(block).toContain('"Version 1.4, Thursday, October 22, 2026"')
-    expect(block).toContain('71f182150c8fa684cec110c6ba515a3f823b7543b0c68fc28d99374129dc7a09')
+    expect(block).toContain('39459513a67ea1b10b0700be7549a24f113a7dc59df929aa60886f72b08261cd')
     expect(block).toContain('`vite:preloadError`')
     expect(block).toContain('the build loader')
     expect(block).toContain('No switch governs the guard')
@@ -377,7 +377,7 @@ describe('REDESIGN_SPEC.md is brief 1.4', () => {
   it('keeps the WS01 deviation line of 1.3 byte for byte, as the only line that starts so', () => {
     const ws01 = spec.split('\n').filter((l) => l.startsWith('- WS01:'))
     expect(ws01).toHaveLength(1)
-    expect(createHash('sha256').update(`${ws01[0]}\n`).digest('hex')).toBe('71f182150c8fa684cec110c6ba515a3f823b7543b0c68fc28d99374129dc7a09')
+    expect(createHash('sha256').update(`${ws01[0]}\n`).digest('hex')).toBe('39459513a67ea1b10b0700be7549a24f113a7dc59df929aa60886f72b08261cd')
   })
 
   it('names 42 switches in its flag table and one row that is not a switch, each switch declared in src/lib/features.ts', () => {

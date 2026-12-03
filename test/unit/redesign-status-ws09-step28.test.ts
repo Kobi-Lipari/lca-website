@@ -266,7 +266,7 @@ describe('REDESIGN_STATUS.md, the twenty-eighth step of WS09: the parts against 
 
   it('says what the row holds and that nothing of the visitor is shown, as the files hold it', () => {
     const row = bullet(block, '- **What the row holds.**')
-    for (const piece of ['`meets`', '`venue`', '`cost`', '`contact`', '`closed`', '`other`', '2,000 characters', '254', '`reporter_email` is set to NULL in the same statement', 'until the club is deleted', ' choice put up for decision ', '`proposed_json` stays empty']) expect(row, piece).toContain(piece)
+    for (const piece of ['`meets`', '`venue`', '`cost`', '`contact`', '`closed`', '`other`', '2,000 characters', '254', '`reporter_email` is set to NULL in the same statement', 'until the club is deleted', 'is a choice at the checkpoint', '`proposed_json` stays empty']) expect(row, piece).toContain(piece)
     expect(read(RULES)).toContain('export const SUGGESTION_LIMITS = { message: 2000, email: 254 } as const')
     expect(codeOf(UTIL)).toContain('INSERT INTO club_reports (club_id, kind, field, message, region, reporter_email)')
     const hidden = bullet(block, '- **Nothing shown of the visitor.**')

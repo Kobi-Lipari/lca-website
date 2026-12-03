@@ -287,7 +287,7 @@ describe('README.md: Safe previews', () => {
 
   it('says the preview is migrated from the branch before anyone reviews a checkpoint\'s preview, not after the merge, by the cloud session that prepares it', () => {
     expect(safe).toMatch(/The preview database is migrated from the branch before anyone reviews a checkpoint's preview, not after the merge/)
-    expect(safe).toMatch(/own Cloudflare credentials/)
+    expect(safe).toMatch(/by hand with Cloudflare credentials/)
     expect(safe).toMatch(/`npm run db:migrate:preview` is run from the branch, from the cloud session that prepares the checkpoint/)
     expect(safe).toMatch(/unmigrated database shows errors/)
   })

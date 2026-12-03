@@ -150,7 +150,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the block', () => 
 
   it('has every part, in order', () => {
     const parts = [
-      '- **What goes on.**', '- **What a person meets.**', '- **What a representative can and cannot do, for to read once more.**', '- **What mail it can cause, for to read once more.**',
+      '- **What goes on.**', '- **What a person meets.**', '- **What a representative can and cannot do, to read once more.**', '- **What mail it can cause, to read once more.**',
       '- **What does not go on.**', '- **Owed, still open.**', '- **What the merge carries.**', '- **How it comes back off.**', '- **The live check.**', '- **Both states.**',
       '- **Pins moved.**', '- **Files.**', '- **The pictures.**', '- Checks:',
     ]
@@ -232,7 +232,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
   })
 
   it('gives what a representative may and may not do in choices and the handlers\' own words', () => {
-    const can = bullet(block, '- **What a representative can and cannot do, for to read once more.**')
+    const can = bullet(block, '- **What a representative can and cannot do, to read once more.**')
     const registration = read(REGISTRATION)
     for (const words of ['Only an LCA admin can record refunds', 'This entry was paid by card. Ask an LCA admin to change it.']) {
       expect(registration, words).toContain(`'${words}'`)
@@ -249,7 +249,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
   })
 
   it('says what mail it can cause as the handlers send it, and the rule of thumb', () => {
-    const mail = bullet(block, '- **What mail it can cause, for to read once more.**')
+    const mail = bullet(block, '- **What mail it can cause, to read once more.**')
     for (const piece of [
       'one email to each LCA admin with an address on file', '400 ms apart', 'one email to the person who drafted the event', 'with the LCA admin\'s note',
       '`trySendEmail` in `functions/utils/email.ts`', 'five times the number of LCA admins a day', '`POST /api/admin/tournaments/[id]/announce`',

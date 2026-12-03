@@ -150,7 +150,7 @@ describe('REDESIGN_STATUS.md, the switch-on: where the block stands and what it 
     for (const piece of [
       'the switch-on change that checkpoint M\'s section sets out', '"the list on switch-on day"', '"The switch-on change"', '`mailLists` in `src/lib/features.ts`',
       '`MAIL_LISTS_ON` in `functions/utils/mail/switches.ts`, on together', 'sets `WORKERS_PLAN` to `\'paid\'`', '`- **Switched on (WS16 step 8).**`, and its day',
-      '`MAIL_SENDER` stays `\'resend\'`', 'decision 66 of `docs/redesign/ws16-k-decisions.md`', 'on Monday, November 16, 2026 at about 5:50 AM UTC, Sunday night in Louisiana',
+      '`MAIL_SENDER` stays `\'resend\'`', 'decision 66 of `docs/redesign/ws16-decisions.md`', 'on Monday, November 16, 2026 at about 5:50 AM UTC, Sunday night in Louisiana',
       '"we can test switch on tomorrow if you are ready"', 'the tomorrow being Monday, November 16, 2026', 'decision 63, that the account is on Workers Paid',
       'made on Monday, November 16, 2026 from `ccf65c3`', 'checkpoint U (pull request 132)', 'made ready as a draft pull request',
     ]) expect(opening, piece).toContain(piece)
@@ -206,7 +206,7 @@ describe('REDESIGN_STATUS.md, the switch-on: what it carries and what the merge 
         '"The LCA newsletter list"', 'draws Groups of members nowhere', '"Review recipients"', '(WS16 step 11)', 'The hiding is the page\'s alone', 'POST `/api/admin/campaigns` still takes a role, club or status filter',
         'until it is reloaded', 'drawn off while Resend sends', 'For an LCA admin alone a box sends the test through Amazon SES', 'Specific people stays, as account mail',
       ]],
-      [KINDS[2], ['an LCA officer who holds it among them', 'the to add and assign', '"Group email"', 'no Specific people, no Send history column', '"View only, except the newsletter"', 'their own account\'s address', '"Set up two-factor sign-in to send group email."', '`requireListMailer`', 'today\'s five campaign methods still refuse them']],
+      [KINDS[2], ['an LCA officer who holds it among them', 'to add and assign', '"Group email"', 'no Specific people, no Send history column', '"View only, except the newsletter"', 'their own account\'s address', '"Set up two-factor sign-in to send group email."', '`requireListMailer`', 'today\'s five campaign methods still refuse them']],
       [KINDS[3], ['Nothing reaches a member\'s inbox that did not before', 'the footer of optional email', 'is carried only by the newsletter\'s test', 'Event and account mail carries no footer']],
       [KINDS[4], [
         'GET `/api/me/media-manager` once a session', 'a board seat holder whose role Admin does not let in', 'an LCA officer who holds a seat', 'it asks nothing for anyone else',

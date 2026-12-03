@@ -9,7 +9,7 @@
 // or figure from the code. Pinned here: the step's block, after WS08 step 4's
 // and before the four lists, with its parts in order, every file it names and
 // figures that agree with each other; the Status line's tail while this step
-// is the latest; the PR line as it stands until checkpoint the pull request
+// is the latest; the PR line as it stands until checkpoint K\'s pull request
 // opens; the two sentences this step adds to the map; its entries in the
 // decisions, deviations and verify items, no follow-up of its own, and the
 // sentence that ends WS08 step 4's follow-up on the README; the
@@ -342,7 +342,7 @@ describe('REDESIGN_STATUS.md, WS08 step 5: the lines outside the block', () => {
     expect(tail.endsWith('.')).toBe(true)
   })
 
-  it('keeps the PR line: checkpoint J merged, and the parts of checkpoint K and checkpoint L until checkpoint the pull request opens', () => {
+  it('keeps the PR line: checkpoint J merged, and the parts of checkpoint K and checkpoint L until checkpoint K\'s pull request opens', () => {
     expect(prLine).toContain('**PR:** checkpoint J (steps 1 to 3) was draft pull request 123, merged into `main` as `73943e1` on Wednesday, November 4, 2026; ')
     if (latestStep < 6) {
       expect(prLine.endsWith('checkpoint K (steps 4 to 6) opens as a draft pull request after WS08 step 6 and checkpoint L (steps 7 to 10) after WS08 step 10, each merged on its own.')).toBe(true)

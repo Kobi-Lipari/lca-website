@@ -1,6 +1,6 @@
 // test/unit/published-review-closure.test.ts
 //
-// What checkpoint the merge does to the daily-emails worker (WS08 step 6):
+// What checkpoint K's merge does to the daily-emails worker (WS08 step 6):
 // the worker's deploy runs on any change under functions/utils/ or domain/,
 // so the merge redeploys it, but it bundles nothing the first part of WS08
 // adds or changes there. This walks the worker's imports from its entry,

@@ -1,4 +1,4 @@
-// test/unit/redesign-status-ws09-w-k-notes.test.ts
+// test/unit/redesign-status-ws09-w-notes.test.ts
 //
 // REDESIGN_STATUS.md records what the look at the test site asked of the new
 // club page (decision 12), a small step of checkpoint W. Like WS09 step
@@ -66,8 +66,8 @@ const headings = lines.filter((l) => l.startsWith('### '))
 const latest = headings[headings.indexOf(LISTS[0]) - 1] === BLOCK
 
 const NEW_TESTS = [
-  'test/unit/club-page-k-notes.test.tsx', 'test/integration/club-page-k-notes.test.ts', 'test/unit/redesign-status-ws09-w-k-notes.test.ts',
-  'test/integration/club-page-last-checked.test.ts', 'test/unit/club-page-k-notes-source.test.ts',
+  'test/unit/club-page-notes.test.tsx', 'test/integration/club-page-notes.test.ts', 'test/unit/redesign-status-ws09-w-notes.test.ts',
+  'test/integration/club-page-last-checked.test.ts', 'test/unit/club-page-notes-source.test.ts',
 ]
 const CHANGED = [
   'functions/utils/clubs/authorLine.ts', 'functions/utils/clubs/pageAnswer.ts', 'domain/contracts/clubPage.ts', 'src/areas/clubs/components/AuthorLine.tsx',

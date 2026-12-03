@@ -166,7 +166,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the two blocks and the lines at
 describe('REDESIGN_STATUS.md, Checkpoint V: what it is and what it asks', () => {
   it('names its first step and its four steps, each with its commit in order, its branch, its base and step 15 still to come', () => {
     const opening = checkpoint.split('\n')[2] ?? ''
-    for (const piece of ['`redesign/ws09-clubs-v`', '`ccf65c3`', 'WS09 step 16', 'WS09 step 17', 'WS09 step 18', 'WS09 step 19', 'WS09 step 15, the worker\'s one line, is not in it', 'choice 6 with (a)', 'decision 1 of Friday, November 13, 2026']) {
+    for (const piece of ['`redesign/ws09-clubs-v`', '`ccf65c3`', 'WS09 step 16', 'WS09 step 17', 'WS09 step 18', 'WS09 step 19', 'WS09 step 15, the worker\'s one line, is not in it', 'choice 6 was answered with (a)', 'decision 1 of Friday, November 13, 2026']) {
       expect(opening, piece).toContain(piece)
     }
     const at = COMMITS.map((c) => opening.indexOf(`\`${c}\``))
@@ -238,7 +238,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
   it('names the five lenses one after another, fourteen reported, eight stood, none blocking, and the six refuted with their reasons and what was done all the same', () => {
     const what = bullet(review, '- **What this is.**')
     for (const piece of [
-      'one after another', 'what ships with every switch off (A)', 'the database and the merge (B)', 'security and privacy (C)', 'the other stream, the shared files, the mail switches and the owner\'s rules (D)',
+      'one after another', 'what ships with every switch off (A)', 'the database and the merge (B)', 'security and privacy (C)', 'the other stream, the shared files, the mail switches and the rules (D)',
       'the pages with the switches on (E)', 'A second reader tested each finding', 'Fourteen were reported and eight stood, none blocking; six were refuted', ...REFUTED,
       'a clause was added all the same', 'L5 rebuilt the spot', 'it is closed in place all the same', 'L10 now reads the event again', 'L3 now draws Submit only for a person who cannot decide',
     ]) expect(what, piece).toContain(piece)

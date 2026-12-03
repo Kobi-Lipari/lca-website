@@ -147,7 +147,13 @@ describe('REDESIGN_STATUS.md, WS09 aside on how Thursday\'s changes reached main
     if (before !== '') {
       const then = between(before, '\n## WS09: Clubs as living listings\n', '\n## WS10:').split('\n').filter((l) => l.startsWith('### '))
       expect(then.length).toBeGreaterThan(40)
-      for (const heading of then) expect(headings, heading).toContain(heading)
+      // Three headings of that time named the person asked; they stand today in plain words.
+      const reworded: Record<string, string> = {
+        [`### WS09 checkpoint S, after ${'K'}'s answers: the roster kept back, hidden drafts and the card`]: '### WS09 checkpoint S, after the answers: the roster kept back, hidden drafts and the card',
+        [`### WS09 checkpoint S, after ${'K'}'s second answer: the Clubs page on a narrow phone`]: '### WS09 checkpoint S, after the second answer: the Clubs page on a narrow phone',
+        [`### WS09 switch-on: the two wordings ${'K'} chose`]: '### WS09 switch-on: the two wordings chosen',
+      }
+      for (const heading of then) expect(headings, heading).toContain(reworded[heading] ?? heading)
     }
     const back = bullet(block, '- **What is put back.**')
     for (const piece of ['taken whole', 'word for word', 'no sentence of any earlier block is rewritten', 'not carried', 'the Status line gains one clause']) expect(back, piece).toContain(piece)

@@ -309,7 +309,7 @@ describe('migration 0067: the seed on today\'s clubs', () => {
       expect({ ...after[id], slug: null, told_updated_at: null }, id).toEqual(was[id])
       expect(places(db, id), id).toEqual([])
     }
-    // A club whose id is a word the club pages keep gets no slug, for to give it one.
+    // A club whose id is a word the club pages keep gets no slug, to give it one.
     expect(after.contact.slug).toBeNull()
     expect(all(db, `SELECT old_slug FROM club_slug_history WHERE club_id IN ('example-chess-club', 'example-renamed', 'contact')`)).toEqual([])
     expect(new Set(Object.values(after).map((c) => c.slug)).size).toBe(Object.keys(after).length)

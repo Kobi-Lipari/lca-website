@@ -458,9 +458,9 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the lists', () => {
 
   it('records its own follow-ups, then the one it hands to WS16 step 12, each once', () => {
     const own = [
-      '**The address map, settled but for where replies go (WS16 step 1).**',
+      'The address map, settled but for where replies go (WS16 step 1).',
       'The second list\'s name, settled before migration 0060 (WS16 step 1).',
-      '**The open questions for WS16, with their defaults (WS16 step 1).**',
+      'The open questions for WS16, with their defaults (WS16 step 1).',
     ]
     const handed = ['The two launch scripts (WS16 step 12).']
     expect(tagged(followUps).map(head)).toEqual(own)

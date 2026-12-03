@@ -73,7 +73,7 @@ const blockLines = block.split('\n')
 /** The bold names of the block's bullets, in their order. */
 const NAMES = [
   'What changes.', 'The column and its migration.', 'What a visitor can learn.', 'What the holder keeps.', 'Admin.',
-  'Every word added or changed.', "choices.", 'What is done after the merge.', 'The reviews.', 'What was not tested.',
+  'Every word added or changed.', "Choices.", 'What is done after the merge.', 'The reviews.', 'What was not tested.',
   'Files.', 'Tests.', 'Follow-ups.', 'Checks.', 'The way back.',
 ]
 

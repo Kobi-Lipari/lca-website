@@ -368,7 +368,7 @@ describe('REDESIGN_STATUS.md, WS09 step 13: the map and the lists', () => {
     expect(tagged(verify).map(head)).toEqual(['No expiring token exists (WS09 step 13).', 'Who expects the table (WS09 step 13).', 'The brief\'s token (WS09 step 13).', 'The table\'s columns (WS09 step 13).'])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed (?:on `ff917fa`|against)/)
     expect(tagged(followUps).map(head)).toEqual([
-      'The staging snapshot beside the mail stream\'s (WS09 step 13).', 'the signing secret, owed before clubKeepers goes on (WS09 step 13).', 'Each job\'s expected interval (WS09 step 13).',
+      'The staging snapshot beside the mail stream\'s (WS09 step 13).', 'The signing secret, owed before clubKeepers goes on (WS09 step 13).', 'Each job\'s expected interval (WS09 step 13).',
       'The worker\'s deploy at the merge (WS09 step 13).',
     ])
   })

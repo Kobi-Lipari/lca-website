@@ -281,14 +281,14 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the parts against the 
     expect(read(PLACES)).toContain('// 540 ZIP code areas (Louisiana\'s and Picayune\'s) and 490 town names, each')
   })
 
-  it('lists the five regions each with its parishes, as the table holds them, for to confirm', () => {
+  it('lists the five regions each with its parishes, as the table holds them, to confirm', () => {
     const parishes = bullet(block, '- **The parishes.**')
     expect(PARISH_REGIONS).toHaveLength(64)
     for (const region of REGIONS) {
       const names = PARISH_REGIONS.filter((p) => p.region === region).map((p) => p.name)
       expect(parishes, region).toContain(`  - ${region} (${names.length}): ${names.join(', ')}.`)
     }
-    for (const piece of ['for to confirm', 'Pearl River County, Mississippi', 'The ones a reader might question', 'Tangipahoa', 'Concordia']) expect(parishes, piece).toContain(piece)
+    for (const piece of ['to confirm', 'Pearl River County, Mississippi', 'The ones a reader might question', 'Tangipahoa', 'Concordia']) expect(parishes, piece).toContain(piece)
   })
 
   it('says where it goes, by the routing that already knows, and what the email holds, in the words the files hold', () => {

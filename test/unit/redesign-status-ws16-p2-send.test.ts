@@ -168,7 +168,7 @@ describe("REDESIGN_STATUS.md, WS16 part two: the page's own Send, its place and 
 
   it("quotes the words exactly, with the day and the time they were written", () => {
     expect(block).toContain('Tuesday, November 24, 2026')
-    expect(block).toContain(`at about 3:20 PM UTC, these words were written: "${K_WORDS}"`)
+    expect(block).toContain(`at about 3:20 PM UTC, there came the words: "${K_WORDS}"`)
     expect(block).toContain("choice 1")
   })
 })

@@ -97,7 +97,7 @@ const latestStep = Math.max(0, ...[...ws09.matchAll(/^### WS09 step (\d+): /gm)]
 const MARK = 'Changed after the answers: '
 /** The three follow-ups on items R3 and R4, each with the words it held before this merge. */
 const R3_R4: ReadonlyArray<readonly [string, string]> = [
-  ['- **Items R3 and R4 stay open (WS09 step 6).** ', 'Whether a person admitted by the region alone keeps the hidden drafts in the GET\'s answer and may remove an officer is still the to answer; this step leaves both exactly as they stand, the GET\'s events query included.'],
+  ['- **Items R3 and R4 stay open (WS09 step 6).** ', 'Whether a person admitted by the region alone keeps the hidden drafts in the GET\'s answer and may remove an officer is still to answer; this step leaves both exactly as they stand, the GET\'s events query included.'],
   ['- **Items R3 and R4 stay open (WS09 step 7).** ', 'The Roster and officers tab, its words and its Remove buttons, and the sentences on the profile page and in Board seats that name officers are untouched by this step and still wait.'],
   ['- **Items R3 and R4 stay open (WS09 step 8).** ', 'The Roster and officers tab and the sentences that name officers are untouched by this step and still wait.'],
 ]

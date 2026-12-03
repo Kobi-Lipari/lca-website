@@ -77,7 +77,7 @@ const bullet = (name: string) => between(block, `\n- **${name}**`, '\n- **')
 /** The bold names of the block's bullets, in their order. */
 const NAMES = [
   'What a person can do.', 'Who receives.', 'The number.', 'The server.', 'The page.', 'Every word a person reads.', 'What is kept and logged.',
-  'The reviews.', 'What was not tested.', 'Files.', 'Tests.', "choices.", 'Checks.', 'The way back.',
+  'The reviews.', 'What was not tested.', 'Files.', 'Tests.', "Choices.", 'Checks.', 'The way back.',
 ]
 
 /** the three sentences, Saturday, November 28, 2026, as written. */
@@ -204,7 +204,7 @@ describe("REDESIGN_STATUS.md, WS16 part two: who gets it, the words, choices and
   })
 
   it("lists the three choices, in order", () => {
-    const choices = bullet("choices.")
+    const choices = bullet("Choices.")
     const parts = [
       '(1) the new words as written, or other words',
       '(2) the choice kept while the page is open, as built, or cleared each time "Who gets it" closes',

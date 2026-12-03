@@ -144,9 +144,9 @@ describe('REDESIGN_STATUS.md, WS16 part two: two-factor sign-in for LCA admins o
   })
 
   it("quotes the words exactly, with the decision and the merge before it", () => {
-    expect(block).toContain(`this was written, in the words: "${K_WORDS}"`)
+    expect(block).toContain(`it was written, in the words: "${K_WORDS}"`)
     expect(block).toContain('At about 6:50 PM UTC on Wednesday, November 25, 2026 it was written,')
-    expect(block).toContain('It is decision 82 of decisions, on the docs branch.')
+    expect(block).toContain('It is decision 82, on the docs branch.')
     expect(block).toContain('Pull request 156')
     expect(block).toContain('merged into `main` as `85f20ec` on Wednesday, November 25, 2026 at 3:30 AM UTC and was live by 3:33 AM UTC')
     expect(block).toContain('read from production as counts alone at 6:55 PM UTC, the seat is in use, not shown publicly, with one holder')

@@ -143,7 +143,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after the answers: the block and
   it('opens with the six answers, each in one sentence, and what the block builds', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'decision 3, of Saturday, November 14, 2026, about 2:54 AM UTC', '"All recommended"', 'option (a) of each', '`ws09-k-decisions.md`', '`redesign/docs-phase2`',
+      'decision 3, of Saturday, November 14, 2026, about 2:54 AM UTC', '"All recommended"', 'option (a) of each', '`ws09-decisions.md`', '`redesign/docs-phase2`',
       'Answer 1 (a): the merge is made code first', 'starting it by hand and seeing it green',
       'Answer 2 (a): for now a person admitted to a club by a regional seat alone gets no hidden draft', 'cannot remove an officer', 'lose the word "officers"',
       'Answer 3 (a): the one read of production was made.', 'Answer 4 (a): the rehearsal on the preview database was made.',
@@ -315,9 +315,9 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint S after the answers: the sentences
       [step3, '  - The officers\' rows keep every other key', ['`rosterKeptBack`']],
       [step3, '- **What ships with every switch off.**', ['no count', 'no longer name officers', 'no hidden draft']],
       [step5, '- **Owed before the pull request.**', ['were made on Saturday, November 14, 2026']],
-      [step5, '  - R1. ', ['the choice was (a), the build first,', 'decision 3']],
+      [step5, '  - R1. ', ['the choice was (a), the build first', 'decision 3']],
       [step5, '  - R3. ', ['the choice was (a),', DASHBOARD_NEW, SEATS_NEW]],
-      [step5, '  - R4. ', ['the choice was (a),', '`AND is_visible = 1`', 'line 381 now holds no event', 'the removal of an officer is refused']],
+      [step5, '  - R4. ', ['the choice was (a):', '`AND is_visible = 1`', 'line 381 now holds no event', 'the removal of an officer is refused']],
       [step5, '  - R6. ', ['the question does not arise', 'none of the six is renamed']],
       [decisions, '- **The regions are filled, and the roster stays with its keepers (WS09 step 3).**', ['removes no officer', 'no hidden draft']],
       [verify, '- **What a filled region opens (WS09 step 3).**', ['the visible events alone']],

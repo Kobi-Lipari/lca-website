@@ -3,7 +3,7 @@
 // REDESIGN_STATUS.md records the club regions made the five regional seats'
 // titles, by decision 14, in the block "WS09 aside: the regions by the
 // five seats": what asked for it, the list, where the clubs went (a best
-// guess for to correct), the migration, the seats, the short names and the
+// guess to correct), the migration, the seats, the short names and the
 // seed, what does not move, what ships with no switch, the look, the way
 // back, the pins moved and the checks. Like the other record tests of WS09,
 // this file reads only the WS09 section, from its heading to the WS10
@@ -101,9 +101,9 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
     for (const gone of GONE) expect(domain, gone).not.toContain(gone)
   })
 
-  it('says each club\'s move as a best guess for to correct, the way one is corrected, and the table the migration writes', () => {
+  it('says each club\'s move as a best guess to correct, the way one is corrected, and the table the migration writes', () => {
     const clubs = bullet(block, '- **The clubs.**')
-    for (const piece of ['a best guess', 'for to correct', 'not a rule of the association', 'changes its Region field in the club\'s editor', '12 in New Orleans Metro, 3 in Baton Rouge / East Central, 5 in Lafayette / South Central, 2 in Lake Charles / Southwestern and 3 in North Louisiana']) {
+    for (const piece of ['a best guess', 'to correct', 'not a rule of the association', 'changes its Region field in the club\'s editor', '12 in New Orleans Metro, 3 in Baton Rouge / East Central, 5 in Lafayette / South Central, 2 in Lake Charles / Southwestern and 3 in North Louisiana']) {
       expect(clubs, piece).toContain(piece)
     }
     // Every town the block names is one the migration names, with the region it gives it.

@@ -177,7 +177,7 @@ describe('REDESIGN_STATUS.md, step 32: the acceptance table', () => {
     expect(k1d).toContain('110 lines, count pinned')
     for (const piece of ['The answer came on October 8, before step 7: the ratchet, as planned', '"Contracts are a ratchet"', '110 endpoint methods (`PENDING_COUNT`)']) expect(k1d, piece).toContain(piece)
     const ac9 = row('AC9')
-    for (const piece of ['Live half: a branch deploy\'s bindings are checked after the first push (not done yet).', 'Step 32: still the to do', '"the checks before the switches go on (step 32)"']) expect(ac9, piece).toContain(piece)
+    for (const piece of ['Live half: a branch deploy\'s bindings are checked after the first push (not done yet).', 'Step 32: still to do', '"the checks before the switches go on (step 32)"']) expect(ac9, piece).toContain(piece)
     expect(row('AC7')).toContain('Step 32: the run on a preview is still to do')
     expect(row('K5')).toContain('Step 32: the list is not emptied.')
     expect(row('T1')).toContain('Step 32: done; `test/a11y/scopes.spec.ts` reads every AC1 page in dark mode, the live look and heritage')

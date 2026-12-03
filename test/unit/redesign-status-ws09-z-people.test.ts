@@ -5,7 +5,7 @@
 // four lists while it is the latest: "WS09 checkpoint Z: the people who run a
 // club stay (step 37 reworked)". Like the other record tests of WS09, this
 // file reads only the WS09 section, from its heading to the WS10 heading.
-// Pinned here: the block's place and its parts in order; the owner's two
+// Pinned here: the block's place and its parts in order; the two
 // answers quoted as the decision gives them; the facts of each part against
 // the files; every file it names, with the counts of its new and grown
 // tests; the moved pins against the files that hold them; the sentences of
@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'%' + '[A-Z]'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|<<|>>`)
-/** The words that would make the owner a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -161,7 +161,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the block', () => {
     expect(bullet(block, '- **Judgement calls.**').split('\n').filter((l) => /^\s+- /.test(l)).length).toBeGreaterThanOrEqual(8)
   })
 
-  it('quotes the owner\'s two answers as the decision gives them, once each, and says what stays as built', () => {
+  it('quotes the two answers as the decision gives them, once each, and says what stays as built', () => {
     const why = bullet(block, '- **What it builds and why.**')
     expect(why).toContain(WORDS_3)
     expect(why).toContain(WORDS_5)
@@ -319,7 +319,7 @@ describe('REDESIGN_STATUS.md, the rework of step 37: the files, the pins and the
 
   it('mends the sentences of step 37, checkpoint Z\'s section and step 38 that the rework made false, and keeps the pins that hold the rest', () => {
     const mended = bullet(block, '- **The sentences mended.**')
-    for (const piece of ['As first built', 'Owed before newClubs goes on', 'the switch-on note for `newClubs`', 'the list of choices put to the owner', '"The tile row"', 'The roster\'s removal and the pairing rule stay true as written.']) expect(mended, piece).toContain(piece)
+    for (const piece of ['As first built', 'Owed before newClubs goes on', 'the switch-on note for `newClubs`', 'the list of choices put up for decision', '"The tile row"', 'The roster\'s removal and the pairing rule stay true as written.']) expect(mended, piece).toContain(piece)
     expect(step37.split('\n')[2]).toContain('Decision 19 reworked the officers part afterwards')
     for (const label of ['What the step builds', 'The admin club page', 'The three endpoints', 'The admin club answer', 'The Workspace\'s counts']) {
       expect(bullet(step37, `- **${label}.**`), label).toMatch(/^- \*\*[^*]+\*\* As first built, /)

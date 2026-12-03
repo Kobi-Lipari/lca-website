@@ -79,7 +79,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the question marks\' words', () => {
 
   it('opens with why in the words, quoted once, and has every part in order', () => {
     const opening = block.split('\n')[2]
-    expect(opening).toContain(`wrote on Thursday, November 19, 2026 that their words must ${K_NOTE}`)
+    expect(opening).toContain(`the words came on Thursday, November 19, 2026 that their words must ${K_NOTE}`)
     expect(block.split(K_NOTE)).toHaveLength(2)
     const parts = [
       '- **The words.**', '- **The rule, held.**', '- **What a person meets.**', '- **What ships with every switch off.**', '- **Pins moved.**', '- Checks:', '- **Files.**', '- **Branch.**',

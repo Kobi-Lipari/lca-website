@@ -3,7 +3,7 @@
 // REDESIGN_STATUS.md records WS08 step 7, the first step of checkpoint L:
 // the two endpoints the first part's pages read, GET
 // /api/me/tournament-creation and POST /api/me/payout-request, each with its
-// contract, and checkpoint the merge. Like the record tests of WS08 steps 1
+// contract, and checkpoint K\'s merge. Like the record tests of WS08 steps 1
 // to 6, this file reads only the WS08 section and the one piece of the date
 // line the step writes, the date, never every table row or heading of the
 // file, and it reads no count or figure from the code: the ratchet's figures
@@ -211,7 +211,7 @@ describe('REDESIGN_STATUS.md, WS08 step 7: the step block', () => {
       'with `CREATION_ROLES_ON` set and today\'s grants with it unset', '`POST /api/me/payout-request`, the request for a payout account',
       'which opens one support ticket of kind `payout_request` per member, in Admin\'s support list today',
       'decided by one statement so that two requests in flight together open one ticket', 'and is refused with 403 while the constant is unset',
-      'It also records checkpoint the merge', 'No page calls either endpoint yet', 'what a visitor sees, by switch, is nothing new with every switch off',
+      'It also records checkpoint K\'s merge', 'No page calls either endpoint yet', 'what a visitor sees, by switch, is nothing new with every switch off',
       'the pages that call them come with WS08 steps 8 and 10',
     ]) expect(first, piece).toContain(piece)
   })
@@ -303,7 +303,7 @@ describe('REDESIGN_STATUS.md, WS08 step 7: the step block', () => {
       'answers 401 signed out and 403, "Not available yet.", to everyone signed in, storing and sending nothing', 'where before this step it answered 405',
       'the support form and the contact form, answer, store and send as before', 'The site\'s files are the base\'s, path for path and byte for byte',
       '`deploy-worker.yml` redeploys the daily-emails worker when checkpoint L merges', 'with its bundle unchanged',
-      'gives `index.js`, 32,757 bytes, byte for byte the bundle measured before checkpoint the merge',
+      'gives `index.js`, 32,757 bytes, byte for byte the bundle measured before checkpoint K\'s merge',
     ]) expect(ships, piece).toContain(piece)
     const pins = bullet(block, '- **Pins moved.**')
     expect(pins.startsWith('- **Pins moved.** One, in `test/unit/routes.test.ts`, closed with WS02 step 9,')).toBe(true)
@@ -350,7 +350,7 @@ describe('REDESIGN_STATUS.md, WS08 step 7: the step block', () => {
   })
 })
 
-describe('REDESIGN_STATUS.md, WS08 step 7: checkpoint the merge', () => {
+describe('REDESIGN_STATUS.md, WS08 step 7: checkpoint K\'s merge', () => {
   it('opens the Checkpoint K section with the merge, its commit, its day and its time in UTC and Central', () => {
     expect(opening.startsWith(
       '**Merged into `main` as `9d3b13b` on Thursday, November 5, 2026 at 1:07 PM UTC** (pull request 124, a merge commit on head `b63cb43`), which was 7:07 AM Central. What the merge did, as seen afterwards:',
@@ -406,7 +406,7 @@ describe('REDESIGN_STATUS.md, WS08 step 7: the lines outside the block', () => {
     expect(tail.endsWith('.')).toBe(true)
   })
 
-  it('keeps checkpoint J\'s part of the PR line word for word, gives checkpoint the as merged, and keeps checkpoint L\'s', () => {
+  it('keeps checkpoint J\'s part of the PR line word for word, gives checkpoint K\'s as merged, and keeps checkpoint L\'s', () => {
     expect(prLine.startsWith(`${J_PART}${K_PART}`)).toBe(true)
     if (latestStep < 10) expect(prLine).toBe(`${J_PART}${K_PART}${L_PART}`)
     expect(prLine).not.toContain('is pending')

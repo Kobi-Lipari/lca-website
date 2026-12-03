@@ -157,7 +157,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: who may send, its place and its par
 
   it("quotes the words exactly", () => {
     for (const words of K_WORDS) expect(block, words).toContain(`"${words}"`)
-    expect(block).toContain(`the answer was, in the words: "${K_WORDS[0]}" Choice 2 (b) read: "${K_WORDS[1]}"`)
+    expect(block).toContain(`answered, in the words: "${K_WORDS[0]}" Choice 2 (b) read: "${K_WORDS[1]}"`)
     expect(block).toContain('decision 79')
   })
 })

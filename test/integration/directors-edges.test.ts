@@ -226,7 +226,7 @@ describe.each(STATES)('every person against every kind of event, with CREATION_R
         const standing = where === 'missing' ? null : await seedMember()
         if (standing) await seedTournamentDirector(id, standing)
         // The seat names only on an LCA-run event its holder created: an event with a club the holder made earlier, as a club's
-        // rep or as an LCA admin, is not one the president drafted (checkpoint the review).
+        // rep or as an LCA admin, is not one the president drafted (checkpoint K's review).
         const admits = admittedBefore(p, clubId) || (rolesOn && p.seat && clubId === null && createdBy !== null && createdBy === p.as)
         const status = !signedIn ? 401 : where === 'missing' ? 404 : null
 

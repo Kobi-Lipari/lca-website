@@ -155,7 +155,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: the block', (
 
   it('names who asked, when, and that two labels were pointed out where the page held six', () => {
     const asked = bullet(block, '- **Asked by.**')
-    for (const piece of ['Decision 13, choice 2 a', 'Wednesday, November 18, 2026, about 3:12 PM UTC', '`docs/redesign/ws09-k-decisions.md`', 'Two such labels were reported', 'all six are changed']) {
+    for (const piece of ['Decision 13, choice 2 a', 'Wednesday, November 18, 2026, about 3:12 PM UTC', '`docs/redesign/ws09-decisions.md`', 'Two such labels were reported', 'all six are changed']) {
       expect(asked, piece).toContain(piece)
     }
     const branch = bullet(block, '- **Branch.**')
@@ -231,7 +231,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: against the f
     for (const piece of [
       'to the byte but for the six wordings and the Format row\'s two classes', 'the grid\'s class and the box\'s three attributes', `\`${PAGE_TEST}\``, 'by its sha256',
       'while the page is byte for byte as this aside left it', `\`${AS_LEFT_SHA256}\``, 'in four states', 'those cases are skipped rather than failing', 'the print page and the pairings page', 'the two chips differ',
-      'the to weigh', 'No switch is added or changed',
+      'to weigh', 'No switch is added or changed',
     ]) {
       expect(still, piece).toContain(piece)
     }

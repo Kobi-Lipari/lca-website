@@ -332,7 +332,7 @@ describe("REDESIGN_STATUS.md, checkpoint M's review: the opening, the PR line an
   it('says what is done before the merge, what to look at, what the merge does, how to go back, and the cutover\'s four conditions', () => {
     const text = PULL_REQUEST.join('\n')
     for (const piece of [
-      '`npm run db:migrate:preview` is run from this branch', 'holds none of the mail secrets', 'gives the go on this pull request', 'pictures of the real pages',
+      '`npm run db:migrate:preview` is run from this branch', 'holds none of the mail secrets', 'the go is given on this pull request', 'pictures of the real pages',
       'the sign-in key set in the Preview environment, which it does not hold today', 'Watch the "Apply database migrations" run go green on the merge, and run it again at once if it fails',
       "Group email's sends wait, with nothing lost, and the newsletter's stop answers an error", '`git revert -m 1`',
       "Migration 0060 stays, and main's code as it was runs on a database that has it, its one whole-row read answering two columns more that no page reads",

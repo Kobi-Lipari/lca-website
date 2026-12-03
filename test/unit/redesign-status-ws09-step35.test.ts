@@ -287,7 +287,7 @@ describe('REDESIGN_STATUS.md, the thirty-fifth step of WS09: the Checks line, th
       'No row of who keeps the listings (WS09 step 35).', 'No region target on the contact (WS09 step 35).', 'The sheet\'s caption (WS09 step 35).', 'One button for the two rests (WS09 step 35).',
       'The browser specs\' names (WS09 step 35).', 'Checkpoint Y\'s own section (WS09 step 35).',
     ])
-    expect(tagged(deviations).filter((l) => l.includes('A choice for :')).map(head)).toEqual([
+    expect(tagged(deviations).filter((l) => /A choice[:.]/.test(l)).map(head)).toEqual([
       'No row of who keeps the listings (WS09 step 35).', 'No region target on the contact (WS09 step 35).', 'One button for the two rests (WS09 step 35).',
     ])
     expect(tagged(verify).map(head)).toEqual([

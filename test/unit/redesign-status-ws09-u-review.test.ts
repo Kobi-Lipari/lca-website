@@ -187,7 +187,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the review of the whole and its
   it('names the five lenses, thirteen reported, eleven stood, none blocking, and the two refuted with their reasons', () => {
     const what = bullet(review, '- **What this is.**')
     for (const piece of [
-      'what ships with every switch off (A)', 'the database (B)', 'security (C)', 'the other stream, the shared files and the owner\'s rules (D)', 'the pages with the switch on (E)',
+      'what ships with every switch off (A)', 'the database (B)', 'security (C)', 'the other stream, the shared files and the rules (D)', 'the pages with the switch on (E)',
       'A second reader tested each finding', 'Thirteen were reported and eleven stood, none blocking', 'B1, since', 'its 90-day prune is WS08\'s in the brief', 'D2, since the Branch line names the branch WS09 was first cut on',
     ]) expect(what, piece).toContain(piece)
     expect(ws09).toContain('**Branch:** `redesign/ws09-clubs`, cut from `main` at `af4a21c`.')

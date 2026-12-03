@@ -517,7 +517,7 @@ describe('REDESIGN_STATUS.md, WS16 step 8: the lists', () => {
     const [d35, stored, topic] = tagged(decisions)
     for (const piece of [
       'D35, settled on Tuesday, November 10, 2026 (decisions 5 and 18)', '`mail_lists.main_mailer`', '`COMPLAINT_STOPS_OTHER_SENDERS`',
-      'Q47\'s reading is built as it stands, (a)', 'stays the to confirm', '(b), a report never stopping one of LCA\'s main mailers', 'Turned down:',
+      'Q47\'s reading is built as it stands, (a)', 'stays to confirm', '(b), a report never stopping one of LCA\'s main mailers', 'Turned down:',
     ]) expect(d35, piece).toContain(piece)
     for (const piece of ['The standing rule that only what is needed is collected:', '`RECEIVER_LOG`', '`receivedLog`', 'Turned down:']) expect(stored, piece).toContain(piece)
     for (const piece of ['`SES_SNS_TOPIC_ARN`', 'the production environment of the Pages project alone', 'never on the Preview environment or the daily-emails worker', 'twelve zeros', 'Turned down:']) {
@@ -614,10 +614,10 @@ describe('REDESIGN_STATUS.md, WS16 step 8: checkpoint M\'s section', () => {
     expect(before).toContain('the switch-on change\'s gate with `WORKERS_PLAN` `\'paid\'` and its one browser run, and the cutover change\'s on top of it')
     expect(on).toContain('the earliest about Wednesday, November 18, 2026')
     const repeated: ReadonlyArray<readonly [string, string, string]> = [
-      ['Amazon SES\'s keys on both deployments before the cutover (WS16 step 7).', '"`SES_ACCESS_KEY_ID`', 'no file of the repository holds a value for either.'],
-      ['The worker\'s link key before the switch-on (WS16 step 4).', 'both are set as secrets of the worker', 'with the value given to the site'],
-      ['The worker\'s link key before the switch-on (WS16 step 4).', '"Before the switch-on it is also seen', 'on checkpoint M\'s merge or on a later push to `main`'],
-      ['**The checks in the sandbox before the cutover (WS16 step 7).**', '"Before the cutover\'s pull request,', 'reaches the newsletter\'s list.'],
+      ['Amazon SES\'s keys on both deployments before the cutover (WS16 step 7).', '`SES_ACCESS_KEY_ID`', 'no file of the repository holds a value for either.'],
+      ['The worker\'s link key before the switch-on (WS16 step 4).', 'Both are set as secrets of the worker', 'with the value given to the site'],
+      ['The worker\'s link key before the switch-on (WS16 step 4).', 'Before the switch-on it is also seen', 'on checkpoint M\'s merge or on a later push to `main`'],
+      ['The checks in the sandbox before the cutover (WS16 step 7).', 'Before the cutover\'s pull request,', 'reaches the newsletter\'s list.'],
     ]
     for (const [name, from, to] of repeated) {
       const words = between(followUp(name), from, to) + to

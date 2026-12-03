@@ -88,7 +88,7 @@ const MAIN_PRODUCT = [
 ]
 /** The club page's answer, the written page and the sitemap, none of which reads a seat. */
 const NO_SEAT = ['functions/api/clubs/[id].ts', 'functions/utils/clubs/pageAnswer.ts', 'functions/clubs/[id].ts', 'functions/utils/clubs/pageHtml.ts', 'functions/sitemap.xml.ts']
-const CLUB_PAGE_TESTS = ['test/integration/club-page.test.ts', 'test/integration/club-page-five-regions.test.ts', 'test/integration/club-page-k-notes.test.ts']
+const CLUB_PAGE_TESTS = ['test/integration/club-page.test.ts', 'test/integration/club-page-five-regions.test.ts', 'test/integration/club-page-notes.test.ts']
 const HELD = [
   'src/pages/AdminEmailPage.tsx', 'src/pages/AdminPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/components/layout/', 'src/areas/admin/newsletter/', 'functions/utils/mail/',
   'domain/mail/', 'workers/daily-emails/', 'src/lib/nav.ts', 'functions/utils/admin/campaigns.ts', 'test/a11y/builds.spec.ts', 'test/a11y/signedIn.ts', 'test/integration/harness.ts',

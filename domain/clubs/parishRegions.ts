@@ -4,7 +4,7 @@
 // a club and Start a club (WS09 step 30): the script that makes the place
 // file (scripts/data/build-la-places.ts) gives each ZIP code area the region
 // of the parish that holds the largest share of its area. It is a best guess
-// for to correct, written by these rules, taken in order:
+// to correct, written by these rules, taken in order:
 //
 //   1. a parish holding a town that migration 0072 places by name follows
 //      that town (Baton Rouge and Gonzales to Baton Rouge / East Central,

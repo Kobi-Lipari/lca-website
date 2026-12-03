@@ -182,7 +182,7 @@ describe('the checkpoint\'s own section', () => {
     expect(choice('reads the member directory at all')).toContain('US Chess IDs')
     expect(choice('Help on the Contact form and the reply page')).toMatch(/small question marks, built by decision 16; or the Help button and panel as they were/)
     expect(choice('A day\'s bound on the forms\' emails')).toMatch(/wait for the association's own sending before the forms go on, recommended, .*; or have a day's ceiling for the forms' emails built first/)
-    for (const line of numbered) expect(line, line).toMatch(/built|recommended|for to confirm/)
+    for (const line of numbered) expect(line, line).toMatch(/built|recommended|to confirm/)
   })
 
   it('says the way a revert goes', () => {

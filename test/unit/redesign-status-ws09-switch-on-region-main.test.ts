@@ -101,14 +101,14 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: th
 
   it('opens with why, in two sentences: the rehearsal base, and what is asked to be merged only if the clubs switch-on went cleanly', () => {
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'is asked to be merged.', 'went cleanly']) expect(opening, piece).toContain(piece)
+    for (const piece of ['rehearsal base', 'the same two commits', 'main\'s own tree', 'what is asked to be merged', 'went cleanly']) expect(opening, piece).toContain(piece)
     expect(opening.split(/\.(?: |$)/).filter(Boolean)).toHaveLength(2)
   })
 
   it('has every part, in order', () => {
     const parts = [
       '- **The pick.**', '- **What goes on.**', '- **What the real tree asked.**', '- **The sweep.**', '- **Both states.**', '- **How it comes back off.**',
-      '- **What a representative can and cannot do, for to read once more.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**',
+      '- **What a representative can and cannot do, to read once more.**', '- **What mail it can cause.**', '- **The pictures.**', '- **Pins moved.**',
       '- **Owed, still open.**', '- **What the merge carries.**', '- **Lint.**', '- **Build.**', '- Checks:', '- **Files.**', '- **Branch.**',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -178,7 +178,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: ag
   })
 
   it('gives what a representative can and cannot do as the first picked block does, and says this tree changes no line of it', () => {
-    const can = bullet(block, '- **What a representative can and cannot do, for to read once more.**')
+    const can = bullet(block, '- **What a representative can and cannot do, to read once more.**')
     // The powers and the three refusals, each as the first picked block gives them.
     const asBuilt = [
       'the setup, entries opened and closed, pairings and results, walk-ins and the waitlist, cash and check entries marked paid, emailing every entrant',

@@ -129,7 +129,7 @@ describe('REDESIGN_STATUS.md, the club email switch-on: where the block stands a
     for (const piece of [
       'the first half of the one the follow-up "A preview is looked at with `clubEmailHidden` on, then with `rosterShortNames` on, and turns each on (Phase 0)" sets out',
       '`clubEmailHidden` in `src/lib/features.ts`', '`CLUB_EMAIL_HIDDEN` in `functions/utils/clubs/publicAnswer.ts`, on together', '`rosterShortNames` and `ROSTER_SHORT_NAMES` stay off',
-      'decision 68 of `docs/redesign/ws16-k-decisions.md`', 'on Monday, November 16, 2026, from about 8:50 PM to 9:25 PM UTC', '`preview-switches`, cut from `ccf65c3`',
+      'decision 68 of `docs/redesign/ws16-decisions.md`', 'on Monday, November 16, 2026, from about 8:50 PM to 9:25 PM UTC', '`preview-switches`, cut from `ccf65c3`',
       '"yes all that looks and works great, good job"', 'decision 67, the same day at about 8:40 PM UTC', '"everything else that is done has got my go ahead"',
       'this change carries the club email switch alone', 'by Thursday, November 19, 2026', 'while the roster switch waits for the two answers',
       'made on Monday, November 16, 2026 from `ccf65c3`', 'checkpoint U (pull request 132)', 'on top of `a4206fb`', 'picked from `6c52968`', 'made ready as a draft pull request',

@@ -125,8 +125,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U, the save notice at most once an
   it('opens with what was found, the answer and what was built', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'decision 7, of Sunday, November 15, 2026', 'What was found: the record\'s item T10', 'with no limit by club, saver or time', 'the answer:',
-      'the notice is the second pair of eyes', 'chose the first of the four', 'an LCA admin\'s saves sending it as anyone\'s do', 'What was built:',
+      'decision 7, of Sunday, November 15, 2026', 'What was found: the record\'s item T10', 'with no limit by club, saver or time', 'The answer:',
+      'the notice is the second pair of eyes', 'the first of the four was chosen', 'an LCA admin\'s saves sending it as anyone\'s do', 'What was built:',
       'behind `CLUB_KEEPERS_ON`, which stays unset', 'decided inside the statement that writes the row', 'with every switch off nothing a person meets changes',
     ]) expect(opening, piece).toContain(piece)
   })

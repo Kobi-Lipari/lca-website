@@ -321,7 +321,7 @@ describe('REDESIGN_STATUS.md, step 28: decisions, deviations, verify items and f
       expect(placements, piece).toContain(piece)
     }
     const email = line('- **The email preview\'s logo file (step 28; older than the step).**')
-    for (const piece of ['`src/pages/AdminEmailPage.tsx`', '`/email-logo.jpg`', 'WS08', 'A decision is due']) expect(email, piece).toContain(piece)
+    for (const piece of ['`src/pages/AdminEmailPage.tsx`', '`/email-logo.jpg`', 'WS08', 'It is decided whether']) expect(email, piece).toContain(piece)
     expect(line('- **The step 28 judgement calls (step 28).**')).toContain('Q9')
     const wide = line('- **Pages wider than a phone, and a main inside a main (step 28; older than the step).**')
     for (const piece of ['`/clubs`', '393 pixels wide', '`/scholastic`', '334 wide', 'WCAG 1.4.10', 'WS09', 'WS11', '`GovLayout`', 'WS14', '`HeritageLayout`', '`src/pages/AdminPage.tsx`', 'WS08', 'known-violations.json']) expect(wide, piece).toContain(piece)

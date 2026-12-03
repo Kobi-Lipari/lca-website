@@ -159,7 +159,7 @@ describe('REDESIGN_STATUS.md, the notes from the preview: where the section stan
     const opening = lines[6] ?? ''
     for (const piece of [
       'A change of its own, outside the workstreams', 'the throwaway preview `preview-switches` on Monday, November 16, 2026',
-      'decisions 68 and 70 of `docs/redesign/ws16-k-decisions.md` on the branch `redesign/docs-phase2`', 'the "for ring 1"', 'the words "for donate 1", both decision 68',
+      'decisions 68 and 70 of `docs/redesign/ws16-decisions.md` on the branch `redesign/docs-phase2`', 'the "for ring 1"', 'the words "for donate 1", both decision 68',
       'to the right of the name from a computer\'s width and under it below that', '"FM Nicholas Matta"', 'the "do 2 for the champions page fix" of decision 70',
       'The answers of Tuesday, November 17, 2026 to the pictures of this change, decision 72 of the same file, keep all of that but where the years sit',
       'they run in a row of their own under the name and its summary at every width.',
@@ -352,7 +352,7 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
       ['the data question, outside this change', 'the 2009 Polgar representative\'s row uses the 2009 Denker representative\'s photo', '`migrations/0056_champions_import.sql` lines 183 and 184', 'Nothing here changes it.'],
       ['`src/areas/admin/components/ChampionsPanel.tsx`', '"5.5/6"', '(line 114)', '"at their first win" (line 120)', 'now shows before the name'],
       [
-        'To check:', 'US Chess\'s other master titles', '"FM" finds nobody in Find a name', 'no plain companion on the screen', 'the form picked', 'shows its year twice',
+        'The nine titles leave out', 'US Chess\'s other master titles', '"FM" finds nobody in Find a name', 'no plain companion on the screen', 'the form picked', 'shows its year twice',
         'Answered in decision 72: a heading copied from the page', '"FMFIDE Master Nicholas Matta"', 'is left as it is, for the screen reader\'s sake.',
       ],
     ]

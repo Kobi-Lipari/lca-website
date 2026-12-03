@@ -335,7 +335,7 @@ describe('REDESIGN_STATUS.md, WS08 step 4: the lines outside the block', () => {
     expect(tail.endsWith('.')).toBe(true)
   })
 
-  it('says in the PR line that checkpoint J was merged, and keeps the parts of checkpoint K and checkpoint L until checkpoint the pull request opens', () => {
+  it('says in the PR line that checkpoint J was merged, and keeps the parts of checkpoint K and checkpoint L until checkpoint K\'s pull request opens', () => {
     expect(prLine).toContain('**PR:** checkpoint J (steps 1 to 3) was draft pull request 123, merged into `main` as `73943e1` on Wednesday, November 4, 2026; ')
     if (latestStep < 6) {
       expect(prLine.endsWith('checkpoint K (steps 4 to 6) opens as a draft pull request after WS08 step 6 and checkpoint L (steps 7 to 10) after WS08 step 10, each merged on its own.')).toBe(true)

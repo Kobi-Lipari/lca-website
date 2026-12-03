@@ -83,7 +83,7 @@ const FORMS_WITH_MARKS: Array<[string, number]> = [
 ]
 /** The question marks' two files, as they stood at checkpoint X's review and stand here. */
 const MARK_FILES: Array<[string, string]> = [
-  ['src/areas/clubs/components/HelpMark.tsx', '4233435e43579faef10ba8128462f14b27462b62951da35f57461f3e7b68e6ac'],
+  ['src/areas/clubs/components/HelpMark.tsx', '51393acdc18564b739823f873b38417709ad4f1522505c2d769414010b4d37f8'],
   ['src/areas/clubs/helpMarks.ts', '9dbb3aaae370f427cfd0840f7583bb202e53c137cd6e904ef6a0ed4695abbcc3'],
 ]
 

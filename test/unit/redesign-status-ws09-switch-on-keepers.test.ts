@@ -119,7 +119,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the block', () => {
 
   it('has every part, in order', () => {
     const parts = [
-      '- **What goes on.**', '- **What a person meets.**', '- **What does not go on.**', '- **What a save does, for to read once more.**', '- **Owed, still open.**',
+      '- **What goes on.**', '- **What a person meets.**', '- **What does not go on.**', '- **What a save does, to read once more.**', '- **Owed, still open.**',
       '- **What the merge carries.**', '- **How it comes back off.**', '- **The live check.**', '- **Both states.**', '- **Pins moved.**', '- **Files.**', '- **The pictures.**', '- Checks:',
     ]
     const at = parts.map((p) => block.indexOf(`\n${p}`))
@@ -201,7 +201,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on: the parts against the files', () =
   })
 
   it('says what a save does, in decisions\' terms, and that nothing here changes it', () => {
-    const save = bullet(block, '- **What a save does, for to read once more.**')
+    const save = bullet(block, '- **What a save does, to read once more.**')
     for (const piece of [
       'writes today\'s public columns too', '`description`', '`meeting_schedule`', 'choice 3 (a)', 'the first save of a seeded club puts the listing\'s words on today\'s public page',
       '"Today\'s page shows different words here. Saving puts this listing\'s words on today\'s page."', 'at most once an hour for one club and one saver, by decision 7',

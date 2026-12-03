@@ -331,7 +331,7 @@ describe('REDESIGN_STATUS.md, WS09 step 1: the lists', () => {
 
   it('records the decisions this step takes, decision 1 with its day', () => {
     expect(tagged(decisions).map(head)).toEqual([
-      '**The nine choices on the plan (WS09 step 1).**',
+      'The nine choices on the plan (WS09 step 1).',
       '38 steps in eight checkpoints (WS09 step 1).',
       'The public club answer names its columns (WS09 step 1).',
     ])

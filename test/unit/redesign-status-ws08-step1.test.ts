@@ -396,7 +396,7 @@ describe('REDESIGN_STATUS.md, WS08 step 1: the lists', () => {
   it('records its own follow-ups, the one it hands to WS08 step 3, then those it carries, each once and with the step that takes it, the reads in the hands', () => {
     const own = [
       'The two production reads before standingDirectors goes on (WS08 step 1).',
-      '**The questions for WS08, with their defaults (WS08 step 1).**',
+      'The questions for WS08, with their defaults (WS08 step 1).',
       'An officer president in the console part (WS08 step 1).',
     ]
     /** WS08's own follow-up this step hands on, tagged with the step that takes it. */
@@ -419,7 +419,7 @@ describe('REDESIGN_STATUS.md, WS08 step 1: the lists', () => {
     ]) expect(club, piece).toContain(piece)
     const reads = entries(followUps)[0]
     for (const piece of [
-      'to be run with the credentials', 'never a write', 'reports names, never emails',
+      'to be run alone, with the credentials', 'never a write', 'reports names, never emails',
       '`SELECT id, full_name, membership_status, club_id FROM members WHERE role = \'tournament_director\' ORDER BY full_name;`',
       'WHERE s.slug = \'president\';`',
     ]) expect(reads, piece).toContain(piece)

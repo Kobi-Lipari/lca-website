@@ -485,7 +485,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the step block', () => {
       'The decision "The notices live in the admin area for now (WS08 step 10)" stands before WS08 step 7\'s entries in the decisions',
       'this step\'s two deviations and eight verify items after WS08 step 9\'s and before WS08 step 7\'s',
       `The Status line's tail is "${TAIL}"`, 'every closed record test lets a later step write the tail so long as it says "built" and ends with a full stop',
-      'The PR line keeps checkpoint J\'s and checkpoint the parts word for word, as WS08 steps 6 and 7\'s closed tests hold them',
+      'The PR line keeps checkpoint J\'s and checkpoint K\'s parts word for word, as WS08 steps 6 and 7\'s closed tests hold them',
       'WS08 step 1\'s claims test, `test/unit/redesign-status-ws08-step1-claims.test.ts` (line 87), holds that more than four map items still end with the words WS08 step 1 wrote',
       'The pin holds closed history, so it stays as it is',
       'So every map item but those two holds a sentence of the step that proved it, built a part of it or handed it on, and those two say in WS08 step 1\'s words that they are handed on.',
@@ -619,7 +619,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the lines outside the block', () => 
     expect(tail.endsWith('.')).toBe(true)
   })
 
-  it('keeps checkpoint J\'s and checkpoint the parts of the PR line word for word, and gives checkpoint L\'s pull request as to be opened, open by its number or merged', () => {
+  it('keeps checkpoint J\'s and checkpoint K\'s parts of the PR line word for word, and gives checkpoint L\'s pull request as to be opened, open by its number or merged', () => {
     expect(prLine.startsWith(`${J_PART}${K_PART}`)).toBe(true)
     const lPart = closing(prLine, 'checkpoint L (steps 7 to 10)')
     expect(lPart).toMatch(/to be opened|pull request \d+|merged/)
@@ -695,7 +695,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the lines outside the block', () => 
     const OUTSIDE_HEAD = 'The Admin row without a count (WS02 step 17)'
     for (const name of named) {
       if (name === OUTSIDE_HEAD) expect(status.split('\n').some((l) => l.startsWith(`- **${name}.**`)), name).toBe(true)
-      else expect(ws08.includes(`- **${name}.**`), name).toBe(true)
+      else expect(ws08.includes(`- **${name.charAt(0).toUpperCase()}${name.slice(1)}.**`), name).toBe(true)
     }
   })
 })
@@ -726,7 +726,7 @@ describe('REDESIGN_STATUS.md, WS08 step 10: the Checkpoint L section', () => {
     for (const name of names) expect(checkpoint.split('\n').filter((l) => l.startsWith(name)), name).toHaveLength(1)
     const at = names.map((name) => checkpoint.indexOf(`\n${name}`))
     expect([...at].sort((a, b) => a - b)).toEqual(at)
-    for (const piece of ['`GET /api/me/tournament-creation`', '`POST /api/me/payout-request`', 'refused with "Not available yet." while the constant is unset', 'the record of checkpoint the merge']) {
+    for (const piece of ['`GET /api/me/tournament-creation`', '`POST /api/me/payout-request`', 'refused with "Not available yet." while the constant is unset', 'the record of checkpoint K\'s merge']) {
       expect(bullet(checkpoint, '- **WS08 step 7:**'), piece).toContain(piece)
     }
     expect(bullet(checkpoint, '- **WS08 step 9:**')).toContain('the Danger zone for the creator of an unpublished draft with no entries')

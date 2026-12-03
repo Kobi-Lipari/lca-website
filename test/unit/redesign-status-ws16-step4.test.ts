@@ -318,7 +318,7 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the block', () => {
       // From this step Group email's send and the sweep read 0060's columns with every switch off, which checkpoint M's merge must allow for.
       'Group email\'s send and the sweep read three of the columns migration 0060 adds, with every switch off', '`list_id`', '`sending_at IS NULL`', '`contact_id`',
       'For checkpoint M\'s merge notes: 0060 must reach production with checkpoint M\'s deploy or before it', '`npm run db:migrate:preview` before Group email is tried there',
-      'sees the worker\'s live deployment on checkpoint M\'s code or later',
+      'a secret and the worker\'s live deployment on checkpoint M\'s code or later',
     ]) expect(off, piece).toContain(piece)
   })
 
@@ -551,7 +551,7 @@ describe('REDESIGN_STATUS.md, WS16 step 4: the lists', () => {
   it('records what the worker must be given and run before the switch-on and by whom, with no value written, what WS16 step 5\'s tab shows, the member delete a newsletter\'s rows wait for, and a stopped newsletter\'s row left pending', () => {
     const [key, tab, deleted, stopped] = HEADS.followUps.map(followUp)
     for (const piece of [
-      '`MAIL_LINK_SECRET`', '`MAIL_LINK_SECRET_PREVIOUS`', 'both are set as secrets of the worker', '`npx wrangler secret put MAIL_LINK_SECRET --config workers/daily-emails/wrangler.toml`',
+      '`MAIL_LINK_SECRET`', '`MAIL_LINK_SECRET_PREVIOUS`', 'Both are set as secrets of the worker', '`npx wrangler secret put MAIL_LINK_SECRET --config workers/daily-emails/wrangler.toml`',
       'no file of the repository holds a value for either', '`DEFAULT_REPLY_TO`',
       // The order of a key change, since a deployment signs only under its own key and lets a newsletter made under the old one go on.
       'with a value typed differently from the site\'s, and no key before it, it sends nothing', 'A key change sets the site\'s two keys first', 'then the worker\'s, and is made while no newsletter is sending',

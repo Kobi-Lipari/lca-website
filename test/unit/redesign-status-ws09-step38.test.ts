@@ -367,7 +367,7 @@ describe('REDESIGN_STATUS.md, the thirty-eighth step of WS09: the Checks line, t
     expect(tagged(decisions).map(head)).toEqual([
       'The switch-ons: the keepers\' half turned on for the board (WS09 step 38).', 'The switch-ons: the two wordings before the switch-on (WS09 step 38).',
       'The switch-ons: the club events turned on as built (WS09 step 38).', 'An aside: the regions are the five seats\' titles (WS09 step 38).', 'An aside: Help as small question marks (WS09 step 38).',
-      'The reviews: one round of fixes after each review (WS09 step 38).', 'The matrix\'s rest in a file of its own (WS09 step 38).', '**The note for the last switch (WS09 step 38).**',
+      'The reviews: one round of fixes after each review (WS09 step 38).', 'The matrix\'s rest in a file of its own (WS09 step 38).', 'The note for the last switch (WS09 step 38).',
       'The Workspace\'s tile row follows what is drawn (WS09 step 38).',
     ])
     const closed = entries(decisions).filter((l) => l.endsWith(CLOSE))

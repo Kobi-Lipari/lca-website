@@ -189,9 +189,9 @@ describe('REDESIGN_STATUS.md, WS09 aside: Help as small question marks', () => {
       'The bound and the wheel\'s passing on were added after the second review', '947 pixels tall in an 800 pixel window', 'never in view together',
     ]) expect(box, piece).toContain(piece)
     expect(read('src/lib/brand.ts')).toMatch(/ADMIN_SCROLL = '[^']*overscroll-contain/)
-    // The bound is built, not left open: the follow-ups say when and why it was added, and leave nothing on the box for to choose.
+    // The bound is built, not left open: the follow-ups say when and why it was added, and leave nothing on the box to choose.
     const follow = bullet(block, '- **Follow-ups.**')
-    for (const piece of ['`11-club-editor-box-1280-by-800.png`', '`15-club-editor-box-1920-by-1080.png`', '`lg:max-h-[calc(100vh-2rem)]`', '`lg:overscroll-auto`', 'added after the second review', 'nothing on the box is left for to choose']) expect(follow, piece).toContain(piece)
+    for (const piece of ['`11-club-editor-box-1280-by-800.png`', '`15-club-editor-box-1920-by-1080.png`', '`lg:max-h-[calc(100vh-2rem)]`', '`lg:overscroll-auto`', 'added after the second review', 'nothing on the box is left to choose']) expect(follow, piece).toContain(piece)
     expect(follow).not.toMatch(/the call|If a different choice is wanted/)
     expect(block).not.toMatch(/has no upper bound|with no upper bound and a floor/)
     // A press on a bubble's words keeps it open where the box takes the focus, as the mark's file does it.
