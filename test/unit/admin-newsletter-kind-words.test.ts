@@ -49,6 +49,8 @@ const FACTS = {
   city: 'Sample City', organizer: null, registersHere: true, link: null, clubId: 'sample-club-1', clubName: 'Example Chess Club',
 } as const
 const MONTH = 'December 2026'
+/** An en dash or an em dash, written by code so that this file holds neither. */
+const DASHES = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`)
 
 describe('the newsletter\'s words, each as the page wrote it before the kinds', () => {
   it.each(Object.entries(AS_BEFORE))('%s', (key, words) => {
@@ -80,7 +82,7 @@ describe('the tournament kind\'s words', () => {
       if (typeof words !== 'string' || key === 'kind') continue
       expect(words.toLowerCase(), key).not.toContain('newsletter')
       expect(words, key).not.toMatch(/\bwe\b/i)
-      expect(words, key).not.toMatch(/[–—]/)
+      expect(words, key).not.toMatch(DASHES)
     }
     expect(TOURNAMENT_KIND_WORDS.people(1)).toBe('1 person')
     expect(TOURNAMENT_KIND_WORDS.people(8)).toBe('8 people')
