@@ -1,5 +1,5 @@
 // test/integration/club-roster-kept-back-edges.test.ts
-// The edges of K's answer 2 (a) to checkpoint S's choices, beyond
+// The edges of the answer 2 (a) to checkpoint S's choices, beyond
 // club-roster-kept-back.test.ts: for a person admitted to a club by a regional
 // seat alone, GET /api/admin/clubs/[id] keeps hidden drafts out whatever the
 // event's dates and status, follows a change of visibility at once, and holds

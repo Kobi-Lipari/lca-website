@@ -36,7 +36,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|NAME|SIZE)\\b(?<!PENDING_COUNT)|${'UNIT' + 'NOW'}|${'INT' + 'NOW'}|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -176,18 +176,18 @@ describe('REDESIGN_STATUS.md, WS09 step 17: the block', () => {
   it('gives the Status line this step\'s tail while this step is the latest, and leaves the PR line\'s merges as they were', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026, and checkpoint U, steps 10 to 14 with the two small steps of K\'s decision 7, merged on the same day as pull request 132, and all three are live; checkpoint V is under way on `redesign/ws09-clubs-v`, its first step mending, behind `clubKeepers`, what checkpoint U\'s pictures showed, WS09 step 16 giving the regional representative\'s grant and the four columns of the approval wait, and WS09 step 17 the representative\'s club events on the server, created, named and run in the region and held back from listing until an LCA admin approves them, both behind `regionEvents`; WS09 step 15 follows as a pull request of its own; steps 1 to 14, 16 and 17, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026, and checkpoint U, steps 10 to 14 with the two small steps of decision 7, merged on the same day as pull request 132, and all three are live; checkpoint V is under way on `redesign/ws09-clubs-v`, its first step mending, behind `clubKeepers`, what checkpoint U\'s pictures showed, WS09 step 16 giving the regional representative\'s grant and the four columns of the approval wait, and WS09 step 17 the representative\'s club events on the server, created, named and run in the region and held back from listing until an LCA admin approves them, both behind `regionEvents`; WS09 step 15 follows as a pull request of its own; steps 1 to 14, 16 and 17, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
     // Read only while this block is the latest: the switch-on's block names checkpoint V's own pull request.
     if (latest) expect(prLine.match(/pull request \d+/g)).toEqual(['pull request 130', 'pull request 131', 'pull request 132'])
   })
 
-  it('opens by saying where the step sits, that step 15 is still to come, K\'s answer and what it builds', () => {
+  it('opens by saying where the step sits, that step 15 is still to come, the answer and what it builds', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
-      'the second of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 with (a)',
-      'K\'s decision 1 of Friday, November 13, 2026', '`regionEvents` and `REGION_EVENTS_ON`', 'always at $0', '`needs_lca_approval` 1', '`canManageTournament`',
+      'the second of the plan\'s four steps of checkpoint V (steps 16 to 19)', 'WS09 step 15, the worker\'s one line, is still to come', 'choice 6 was answered with (a)',
+      'decision 1 of Friday, November 13, 2026', '`regionEvents` and `REGION_EVENTS_ON`', 'always at $0', '`needs_lca_approval` 1', '`canManageTournament`',
       '`mayList` with `WAITING_FOR_APPROVAL`', 'an LCA admin included', 'No page, no email, no route, no table and no switch is added',
     ]) expect(opening, piece).toContain(piece)
   })
@@ -320,9 +320,9 @@ describe('REDESIGN_STATUS.md, WS09 step 17: the parts against the files', () => 
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(103)')
   })
 
-  it('gives K the paragraph on what regionEvents opens, in everyday words', () => {
+  it('gives the paragraph on what regionEvents opens, in everyday words', () => {
     const opens = bullet(block, '- **What regionEvents opens when it goes on.**')
-    for (const piece of ['For K, in everyday words', 'publishing a club\'s own event, taking it off the site', 'create an event for that club', 'choose who directs the events they create', 'whether entering needs an LCA membership', 'run every event of every club in their region', 'seeing who registered with their details', 'US Chess IDs', 'never record a refund', 'A representative of another region gets none of this.']) {
+    for (const piece of ['In everyday words', 'publishing a club\'s own event, taking it off the site', 'create an event for that club', 'choose who directs the events they create', 'whether entering needs an LCA membership', 'run every event of every club in their region', 'seeing who registered with their details', 'US Chess IDs', 'never record a refund', 'A representative of another region gets none of this.']) {
       expect(opens, piece).toContain(piece)
     }
     // C2 of checkpoint V's review: the directors' emails are kept from a representative whose one standing on the event is the region.

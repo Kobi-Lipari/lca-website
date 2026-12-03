@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 //
-// My region's Help as small question marks (K's decision 16): three marks,
+// My region's Help as small question marks (decision 16): three marks,
 // after the This month bar's heading, straight after Confirm all still
 // accurate while that button is drawn, and after the Clubs heading, and none
-// on a club's card. Together they hold every sentence of the Help list K's
+// on a club's card. Together they hold every sentence of the Help list that the
 // note of Thursday, November 19, 2026 asked for
 // (test/unit/fixtures/help-words.json, written from that list and not from
 // the code), word for word, for a representative and for an LCA admin.
@@ -83,7 +83,7 @@ const entriesOf = (mark: HTMLElement) => [...bubbleOf(mark).querySelectorAll('dl
 
 describe('My region\'s Help, behind three marks', () => {
   for (const [role, key] of [['member', 'isAdmin=false'], ['lca_admin', 'isAdmin=true']] as const) {
-    it(`holds every sentence of K's new list, word for word, for ${role === 'member' ? 'a representative' : 'an LCA admin'}, and no other`, async () => {
+    it(`holds every sentence of the new list, word for word, for ${role === 'member' ? 'a representative' : 'an LCA admin'}, and no other`, async () => {
       await page(role)
       const list = WORDS.region[key]
       expect(list).toHaveLength(7)

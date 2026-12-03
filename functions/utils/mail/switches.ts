@@ -92,8 +92,8 @@ export const MAIL_ASK_ON = false
 export const MAIL_SENDER: MailSender = 'ses'
 
 /**
- * The plan the account is on, which sizes the mail engine's budgets in ./plan: 'free' until K confirms that the account
- * is on Workers Paid, then 'paid' in the change that follows K's word. The cutover to Amazon SES waits for 'paid'
+ * The plan the account is on, which sizes the mail engine's budgets in ./plan: 'free' until it is confirmed that the account
+ * is on Workers Paid, then 'paid' in the change that follows the word. The cutover to Amazon SES waits for 'paid'
  * (WS16 step 7). test/unit/mail-switches.test.ts holds it written once, with either value.
  */
 export const WORKERS_PLAN: WorkersPlan = 'paid'
@@ -101,6 +101,6 @@ export const WORKERS_PLAN: WorkersPlan = 'paid'
 /**
  * Decision 18 of the WS16 plan (D35): a spam report always stops the list it was pressed on, and while this holds it
  * also stops the person's mail from every list that is not one of LCA's main mailers, until they turn that list back
- * on. A setting, as K asked; test/unit/mail-switches.test.ts holds it written once, with either value.
+ * on. A setting, as asked; test/unit/mail-switches.test.ts holds it written once, with either value.
  */
 export const COMPLAINT_STOPS_OTHER_SENDERS = true

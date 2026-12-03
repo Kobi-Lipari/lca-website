@@ -9,7 +9,7 @@
 // of any kind, no roster, no member's id, no count of members, no keeper's
 // id or name, no told_by or confirmed_by, no stored stamp and none of the
 // approval wait's columns. Who keeps the club is not answered at
-// all (K's decision 12); the told line comes as words built on the server.
+// all (decision 12); the told line comes as words built on the server.
 // The people who run the club (decision 19) are answered by role and name
 // alone, and only while CLUB_PAGES_ON is set. The club's photos (WS09 step
 // 36) are answered by address and caption alone, never who added them.

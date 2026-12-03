@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`@${'@'}|${'_' + '_'}|${'%' + '[A-Z]'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|<<|>>|N_${'CASES'}|${'CASES' + '-TO-'}|${'PINS' + '-TO-'}`)
-/** The words that would make a person a he, and the word that names the owner, which new text does not use. */
+/** The words that would make a person a he, and the word that names that person's role, which new text does not use. */
 const HE = /\b(?:he|his|him|owner)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -278,7 +278,7 @@ describe('REDESIGN_STATUS.md, the Board page photos: the Status and PR lines and
     expect(prLine).toContain('the seat holders\' own Board page photo (decision 19) is built on `redesign/board-photos`')
     expect(prLine).toContain('for a pull request of its own; the Observers\' creation of tournaments (decision 18) is built on')
     expect(statusLine.slice(statusLine.lastIndexOf('; ') + 2)).toMatch(/\bbuilt\.$/)
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('tags its decision, departures and follow-ups, in the places the other records hold their ends', () => {
@@ -308,8 +308,8 @@ describe('REDESIGN_STATUS.md, the Board page photos: the Status and PR lines and
   it('keeps the plain-language rules in what the block and the entries wrote', () => {
     const checks = block.split('\n').findIndex((l) => l.startsWith('- Checks:'))
     const written = [block.split('\n').slice(0, checks).join('\n'), ...tagged(decisions), ...tagged(deviations), ...tagged(followUps)].join('\n')
-    for (const [name, rule] of [['dashes', DASHES], ['working words', BANNED], ['tools', TOOLS], ['bare letters', BARE], ['old initials', OLD_INITIALS], ['unfilled', UNFILLED], ['he and owner', HE]] as const) {
-      expect(name === 'working words' || name === 'bare letters' || name === 'he and owner' || name === 'tools' ? proseOf(written) : written, name).not.toMatch(rule)
+    for (const [name, rule] of [['dashes', DASHES], ['working words', BANNED], ['tools', TOOLS], ['bare letters', BARE], ['old initials', OLD_INITIALS], ['unfilled', UNFILLED], ['he and role word', HE]] as const) {
+      expect(name === 'working words' || name === 'bare letters' || name === 'he and role word' || name === 'tools' ? proseOf(written) : written, name).not.toMatch(rule)
     }
     for (const date of written.matchAll(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 2026\b/g)) {
       expect(written.slice(Math.max(0, date.index - 12), date.index), date[0]).toMatch(/(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), $/)

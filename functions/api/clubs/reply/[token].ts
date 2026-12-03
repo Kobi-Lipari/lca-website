@@ -16,7 +16,7 @@
 //   no recipient, copy, subject or reply-to is ever read from the request.
 //   It goes through sendEmail, from LCA's own address with LCA's own
 //   reply-to, signed by the role alone ("LCA {region} representative", or
-//   "Louisiana Chess Association" for an LCA admin, by K's decision 12), with
+//   "Louisiana Chess Association" for an LCA admin, by decision 12), with
 //   no name and no address of the person answering anywhere in it.
 //
 // The guards, the same for both methods and in this order, each refusing in

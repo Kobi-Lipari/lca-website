@@ -34,7 +34,7 @@ const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt'
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make a person a he, and the word that names the owner, which new text does not use. */
+/** The words that would make a person a he, and the word that names that person's role, which new text does not use. */
 const HE = /\b(?:he|his|him|owner)\b/i
 /** The two marks a draft keeps until a figure or a quotation is filled in. */
 const TO_FILL = /\b(?:CHECKS|DECISION-102-QUOTE)-TO-FILL\b/
@@ -236,7 +236,7 @@ describe('REDESIGN_STATUS.md, WS09 steps 15 and 29: the Status and PR lines and 
     ]) expect(prLine, piece).toContain(piece)
     expect(prLine.indexOf('WS09 step 36, club photos, is built')).toBeLessThan(prLine.indexOf('WS09 steps 15 and 29, the daily worker\'s two held lines, are built'))
     expect(prLine.indexOf('WS09 steps 15 and 29, the daily worker\'s two held lines, are built')).toBeLessThan(prLine.indexOf('checkpoint X, steps 25 to 31, is built and reviewed'))
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('closes, with a narrow clause each, the sentences that said a line was held', () => {
@@ -250,7 +250,7 @@ describe('REDESIGN_STATUS.md, WS09 steps 15 and 29: the Status and PR lines and 
     expect(step14).toContain(`So a press never counts as the timed send, and a press before the first Monday does not stop Monday's email. WS09 steps 15 and 29 have since changed the first half`)
     expect(u).toContain(`Until then the check goes out only from the LCA admin's button. WS09 step 15 has since been written, ${CLAUSE}.`)
     expect(step29).toContain(`WS09 step 15, the worker's one line, is still to come (WS09 steps 15 and 29 have since written both lines, ${CLAUSE}), and step 30 is the next step.`)
-    expect(step29).toContain(`a choice for K (the daily run's line has since landed, ${CLAUSE});`)
+    expect(step29).toContain(`a choice (the daily run's line has since landed, ${CLAUSE});`)
     expect(step29).toContain(`so an unanswered suggestion waits for an admin until then. WS09 steps 15 and 29 have since written the line, with the mail stream's word, ${CLAUSE}.`)
     expect(step29).toContain(`The held line has since been written: the worker's daily run calls it, ${CLAUSE}.`)
   })
@@ -297,7 +297,7 @@ describe('REDESIGN_STATUS.md, WS09 steps 15 and 29: plain language', () => {
     return [block.split('\n').slice(0, checks).join('\n'), ...tagged(decisions), ...tagged(deviations), ...tagged(followUps)].join('\n')
   }
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials, he and the owner out of what the change wrote', () => {
+  it('keeps the dashes, the working words, any tool\'s name, the old initials, a he and the role word out of what the change wrote', () => {
     const text = written()
     expect(text).not.toBe('')
     expect(text).not.toMatch(DASHES)

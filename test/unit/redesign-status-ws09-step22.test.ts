@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -355,7 +355,7 @@ describe('REDESIGN_STATUS.md, WS09 step 22: the map and the lists', () => {
     expect(tagged(deviations).map(head)).toEqual([
       'The tests in files of their own (WS09 step 22).', 'The count in the events pages\' words (WS09 step 22).', 'One link after the nearest clubs (WS09 step 22).',
     ])
-    expect(tagged(deviations)[1]).toContain('A choice for K at checkpoint W')
+    expect(tagged(deviations)[1]).toContain('A choice at checkpoint W')
     expect(tagged(verify).map(head)).toEqual([
       'The components (WS09 step 22).', 'Follow has no base (WS09 step 22).', 'No calendar file (WS09 step 22).', 'From the clubs (WS09 step 22).',
       'Register\'s rule (WS09 step 22).', 'The Clubs page\'s address (WS09 step 22).', 'The phone boards (WS09 step 22).',

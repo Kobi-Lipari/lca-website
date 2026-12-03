@@ -7,7 +7,7 @@
 // saver, which Your club's page reads as no save; a keeper's save answers
 // with its saver and its check, and the saver's later delete clears the
 // saver and keeps the check, so that save still reads as one. And, as built
-// by K's choice 3 (a), the first save of a seeded club, even one that
+// by choice 3 (a), the first save of a seeded club, even one that
 // changes only the contact name, puts the listing's words on today's page:
 // the record says so, and the box beside today's words says so before the
 // press. CLUB_KEEPERS_ON is read through a getter on the mocked module, as
@@ -89,7 +89,7 @@ describe('the last save, as the GET and the save answer it, with CLUB_KEEPERS_ON
   })
 })
 
-describe('what a first save of a seeded club does to today\'s page, as built by K\'s choice 3 (a)', () => {
+describe('what a first save of a seeded club does to today\'s page, as built by choice 3 (a)', () => {
   it('puts the listing\'s words for how the club meets and its About on today\'s page, even when only the contact name changed', async () => {
     const { clubId, rep } = await seededClub()
     // The editor sends the five basics on every press, the unchanged ones among them.

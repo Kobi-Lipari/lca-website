@@ -1,6 +1,6 @@
 // test/unit/help-words-fixture.test.ts
 //
-// The question marks' words as K's note of Thursday, November 19, 2026 has
+// The question marks' words as the note of Thursday, November 19, 2026 has
 // them, held in the fixture itself (test/unit/fixtures/help-words.json,
 // written from the list and not from the code) before any page draws them:
 // every variant keeps the terms the old list had, in the old order; each
@@ -137,7 +137,7 @@ describe('the new list\'s fixture, as a list', () => {
     expect(one('own=true emailHidden=false pagesOn=true showAdmin=true', 'Email for messages')).toBe('Messages for the club are sent to this address. Visitors can see it on your club\'s page.')
     expect(one('own=false emailHidden=true pagesOn=true showAdmin=true', 'Logo and club color').endsWith('The club\'s own color. A club with none shows navy.')).toBe(true)
     expect(one('own=false emailHidden=true pagesOn=false showAdmin=true', 'Logo and club color').endsWith('The club\'s own color. A club with none shows LCA\'s gold.')).toBe(true)
-    // Until K answers, no sentence says the six fields are not yet seen by visitors.
+    // Until an answer comes, no sentence says the six fields are not yet seen by visitors.
     for (const [, key, term, text] of entries()) expect(text, `${key} ${term}`).not.toMatch(/visitors do not see|not shown yet|do not see this yet/i)
   })
 })
@@ -166,7 +166,7 @@ describe('the new list\'s sentences, in plain language', () => {
     expect(entries().some(([, , , text]) => text.includes('at 7:00 PM"'))).toBe(true)
   })
 
-  it('keeps K\'s rule in the fixture too: nothing of how the pages are made or may change, and none over 300 characters', () => {
+  it('keeps the rule in the fixture too: nothing of how the pages are made or may change, and none over 300 characters', () => {
     const REFUSED = ['today\'s', 'once the', 'new club pages', 'older form', 'will show', 'will be', 'not yet', 'switch', 'is drawn', 'is used once']
     for (const [group, key, term, text] of entries()) {
       expect(text.length, `${group} ${key} ${term}`).toBeLessThanOrEqual(300)

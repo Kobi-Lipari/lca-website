@@ -26,10 +26,10 @@
 // is drawn again, empty, since the sentence is the sent side's alone. Nothing
 // typed is kept in the browser's storage.
 //
-// The page names no region, no seat and no person (K's decision 12 of
+// The page names no region, no seat and no person (decision 12 of
 // Tuesday, November 17, 2026): who keeps what is not for the public. No
 // explaining sentence stands beside a control; the one mark, beside the
-// switch, says what each side is for (K's decision 16).
+// switch, says what each side is for (decision 16).
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { ApiError, sendClubRequest } from '@/lib/api'

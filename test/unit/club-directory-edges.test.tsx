@@ -251,7 +251,7 @@ describe('the words and the files, by the plain-language rules', () => {
     expect(words.listCaption(25)).toBe('All 25 clubs, A to Z. Meeting times are as each club states them; confirm before a first visit.')
   })
 
-  it('keeps today\'s "300+ members" out of the directory\'s strip and cards, as K\'s rule keeps it on the home page', async () => {
+  it('keeps today\'s "300+ members" out of the directory\'s strip and cards, as the rule keeps it on the home page', async () => {
     const { view } = await drawWithMap([row('a', 'Example A Club', 'Example City', [30, -91], 'Mondays at 7:00 PM.')])
     expect(view.container.textContent).not.toMatch(/300|members/i)
     expect(read('src/areas/clubs/directoryWords.ts')).not.toMatch(/300|members/i)

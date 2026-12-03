@@ -316,8 +316,8 @@ describe('REDESIGN_STATUS.md, WS08 step 9: the step block', () => {
       'the Workspace page its list and the creation answer, Admin › Tournaments the creation answer, the list and the clubs',
       'in a tab that has not loaded it yet the router keeps the page drawn again on screen, its list with it, until the code has loaded',
       '`test/unit/wizard-refresh.test.tsx` holds the second draw and the second reads on both pages, and the wait on the Workspace page',
-      'Navigating first and awaiting the refresh after would leave the guard\'s "Loading..."', 'so that order is K\'s to choose',
-      'react-router 7.18.1 marks a navigate ready once its component has drawn and never unmarks it', 'a real browser on a preview with the switch on is K\'s to check',
+      'Navigating first and awaiting the refresh after would leave the guard\'s "Loading..."', 'so that order is still to be chosen',
+      'react-router 7.18.1 marks a navigate ready once its component has drawn and never unmarks it', 'a real browser on a preview with the switch on is to check',
       'with the router\'s `useNavigate` wrapped so that each navigate is noted when it is called',
       'the president after an LCA admin has removed their director row', 'The page reads no grant',
       'The delete\'s way out is today\'s, `navigate(\'/admin/tournaments\')`',
@@ -325,7 +325,7 @@ describe('REDESIGN_STATUS.md, WS08 step 9: the step block', () => {
       'stand in their lists before WS08 step 7\'s entries, not after WS08 step 8\'s', 'no decision is written',
       'every place in the list of follow-ups moves a pin of a closed record test, as WS08 steps 6, 7 and 8 found, and nothing has changed since',
       'the pages join `test/a11y/scopes.spec.ts` when the console part rebuilds them',
-      'The four questions for K that WS08 step 8 wrote, and the open questions of WS08 steps 3, 4 and 6, stay as recorded',
+      'The four questions that WS08 step 8 wrote, and the open questions of WS08 steps 3, 4 and 6, stay as recorded',
       'The Status line\'s tail is "steps 1 to 9 are built."',
     ]) expect(calls, piece).toContain(piece)
     expect(bullet(block, '- **Lint.**')).toContain('13 errors and 13 warnings, unchanged')
@@ -481,7 +481,7 @@ describe('REDESIGN_STATUS.md, WS08 step 9: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person, never as he or his', () => {
+  it('writes each checkpoint in full, with no lone letter for a person', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
     for (const text of prose) expect(text).not.toMatch(/\b(?:he|his|him)\b/i)

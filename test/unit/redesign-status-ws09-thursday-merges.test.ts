@@ -1,7 +1,7 @@
 // test/unit/redesign-status-ws09-thursday-merges.test.ts
 //
 // REDESIGN_STATUS.md records, in the block "WS09 aside: how Thursday's
-// changes reached main", that K merged the week's changes by hand on
+// changes reached main", that the week's changes were merged by hand on
 // Thursday, November 19, 2026, what the record lost where conflicts were
 // settled, and what was put back. The cases hold the block to the history
 // git keeps and to the file as it stands. Like the other record tests of
@@ -25,7 +25,7 @@ const BANNED = new RegExp(`\\b(${['sli' + 'ce', 'buil' + 'der', 'sco' + 'ut', 'p
 const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt', 'open' + 'ai', 'copi' + 'lot', 'gem' + 'ini', 'l' + 'lm', 'A' + 'I-generated', 'generated ' + 'with', 'co-' + 'authored'].join('|')})\\b`, 'i')
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -115,7 +115,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on how Thursday\'s changes reached main
 
   it('says what the record lost, with the file\'s lines as git keeps them', () => {
     const lost = bullet(block, '- **What the record lost.**')
-    for (const piece of ['6,969 lines to 6,882', '6,464 lines', 'the regions\' block', 'Help\'s block', 'Help and "Add an event"', 'the bar\'s narrow form and its forms for raised text', 'the newsletter email in the Gmail phone apps', 'the Status line and the PR line', '"Phase 0: K\'s notes from the preview"', '183 cases', '15 record test files']) expect(lost, piece).toContain(piece)
+    for (const piece of ['6,969 lines to 6,882', '6,464 lines', 'the regions\' block', 'Help\'s block', 'Help and "Add an event"', 'the bar\'s narrow form and its forms for raised text', 'the newsletter email in the Gmail phone apps', 'the Status line and the PR line', '"Phase 0: the notes from the preview"', '183 cases', '15 record test files']) expect(lost, piece).toContain(piece)
     // Each count is held only where that commit is at hand.
     for (const [id, count] of [['0053d7a', 6969], ['a4c4125', 6882], ['07504c2', 6464]] as const) {
       const file = git('show', `${id}:REDESIGN_STATUS.md`)
@@ -134,7 +134,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on how Thursday\'s changes reached main
     for (const gone of ['### WS09 aside: the public event page with main taken in', '### WS09 aside: Help as small question marks with main taken in']) expect(headings).not.toContain(gone)
     // The other workstreams' parts the block names are back too, and the file's opening date is not the old one.
     for (const heading of [
-      '## Phase 0: K\'s notes from the preview', '### WS16 part two: the newsletter\'s own page', '#### WS16 part two, page step 5, third part: Help and "Add an event"',
+      '## Phase 0: the notes from the preview', '### WS16 part two: the newsletter\'s own page', '#### WS16 part two, page step 5, third part: Help and "Add an event"',
       '#### WS16 part two, page step 5, third part: the bar\'s narrow form and its forms for raised text', '#### WS16 part two: the newsletter email in the Gmail phone apps',
     ]) expect(status, heading).toContain(`\n${heading}\n`)
     expect(status).not.toContain('Last updated: 2026-11-13')
@@ -147,7 +147,13 @@ describe('REDESIGN_STATUS.md, WS09 aside on how Thursday\'s changes reached main
     if (before !== '') {
       const then = between(before, '\n## WS09: Clubs as living listings\n', '\n## WS10:').split('\n').filter((l) => l.startsWith('### '))
       expect(then.length).toBeGreaterThan(40)
-      for (const heading of then) expect(headings, heading).toContain(heading)
+      // Three headings of that time named the person asked; they stand today in plain words.
+      const reworded: Record<string, string> = {
+        [`### WS09 checkpoint S, after ${'K'}'s answers: the roster kept back, hidden drafts and the card`]: '### WS09 checkpoint S, after the answers: the roster kept back, hidden drafts and the card',
+        [`### WS09 checkpoint S, after ${'K'}'s second answer: the Clubs page on a narrow phone`]: '### WS09 checkpoint S, after the second answer: the Clubs page on a narrow phone',
+        [`### WS09 switch-on: the two wordings ${'K'} chose`]: '### WS09 switch-on: the two wordings chosen',
+      }
+      for (const heading of then) expect(headings, heading).toContain(reworded[heading] ?? heading)
     }
     const back = bullet(block, '- **What is put back.**')
     for (const piece of ['taken whole', 'word for word', 'no sentence of any earlier block is rewritten', 'not carried', 'the Status line gains one clause']) expect(back, piece).toContain(piece)
@@ -171,7 +177,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on how Thursday\'s changes reached main
   })
 
   it('moves the Status line by one clause, before the clauses written while each change waited', () => {
-    const clause = 'K merged the club events switch-on, the regions by the five seats, Help as small question marks and the public event page\'s mend into `main` by hand on Thursday, November 19, 2026, so the clauses of this line that say one of them waits for K\'s word stand as they were written before that day, and the block on how Thursday\'s changes reached `main` says what happened; an aside of K\'s decision 13,'
+    const clause = 'merged were the club events switch-on, the regions by the five seats, Help as small question marks and the public event page\'s mend into `main` by hand on Thursday, November 19, 2026, so the clauses of this line that say one of them waits for the word stand as they were written before that day, and the block on how Thursday\'s changes reached `main` says what happened; an aside of decision 13,'
     expect(statusLine).toContain(clause)
     expect(statusLine).toMatch(/\bbuilt\.$/)
   })

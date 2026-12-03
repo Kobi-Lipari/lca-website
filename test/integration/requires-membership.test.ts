@@ -1,6 +1,6 @@
 // test/integration/requires-membership.test.ts
 // tournaments.requires_lca_membership (decision D12, applied with the
-// decisions K made on October 8): on by default, and always on for an event
+// decisions of October 8): on by default, and always on for an event
 // LCA runs itself (no club); a club-run event starts with it off, existing
 // (migration 0054) and new (the admin create), unless told otherwise. It
 // round-trips through the admin create and edit and every GET that answers a

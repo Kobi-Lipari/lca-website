@@ -3,7 +3,7 @@
 // The new club page for a club with only the five basics (WS09 step 21), as
 // Club-Final-Bare draws it, since most clubs start there: the cover with the
 // club's initials, the h1, the line the site writes under it and how the
-// club meets under that, the section nav (no line of who keeps it, by K's
+// club meets under that, the section nav (no line of who keeps it, by
 // decision 12), About and When
 // and where, and since WS09 step 22 the foot line with Copy link, and
 // nothing else. No bracket, no "not listed", no empty box and no Suggest an
@@ -81,7 +81,7 @@ describe('a club with only the five basics', () => {
     expect(screen.getByText('Chess club in Example City, Louisiana · Bayou Region')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Contact the club' }).getAttribute('href')).toBe('#contact')
     expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy()
-    // Who keeps the club is not shown (K's decision 12): no words of it for a visitor.
+    // Who keeps the club is not shown (decision 12): no words of it for a visitor.
     expect(wordsOf(page)).not.toMatch(/Kept by/)
     // The nav lists the three sections, and the page draws those three and no other.
     const nav = screen.getByRole('navigation', { name: 'On this page' })

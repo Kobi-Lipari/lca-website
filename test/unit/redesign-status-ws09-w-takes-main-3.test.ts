@@ -31,7 +31,7 @@ const NAMES = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt'
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -92,7 +92,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: main taken in a third time, after wh
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
     expect(tail.split(ITEM)).toHaveLength(2)
     expect(tail).toContain(`checkpoint W's review and its fixes, ${ITEM}, `)
-    if (latest) expect(tail).toContain(`${ITEM}, K's answers to checkpoint S's review`)
+    if (latest) expect(tail).toContain(`${ITEM}, the answers to checkpoint S's review`)
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
@@ -178,13 +178,13 @@ describe('REDESIGN_STATUS.md, checkpoint W taking main in a third time: the part
     }
     const review = read(MOVED[0][0])
     expect(review).toContain('    expect(tail).toContain(\'the new club page in the browser, `main` taken in again after the saved templates, checkpoint W\\\'s review and its fixes, \')')
-    expect(review).not.toContain('checkpoint W\\\'s review and its fixes, K\\\'s answers')
+    expect(review).not.toContain('checkpoint W\\\'s review and its fixes, the answers')
   })
 
   it('says what ships with every switch off, and names every file it changes and the branch', () => {
     const off = bullet(block, '- **What ships with every switch off.**')
     for (const piece of [
-      'What the first and second takings in say, and nothing more', 'Every switch is as `main` ships it', '`CLUB_PAGES_ON` and `newClubs` stay off', 'K\'s choice 8 (a)', '`GET /api/clubs/{slug}`',
+      'What the first and second takings in say, and nothing more', 'Every switch is as `main` ships it', '`CLUB_PAGES_ON` and `newClubs` stay off', 'choice 8 (a)', '`GET /api/clubs/{slug}`',
       '`GET /api/clubs/:id/page`', '`main`\'s who may send is `main`\'s own, unchanged', 'This step adds no line of product', 'no migration, no table, no endpoint, no contract and no switch',
     ]) expect(off, piece).toContain(piece)
     const files = bullet(block, '- **Files.**')

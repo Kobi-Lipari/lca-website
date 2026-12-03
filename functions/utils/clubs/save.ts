@@ -12,7 +12,7 @@
 // whether or not a field changed. The club_edit row of the activity log is
 // written when a field changed, as today's save writes it.
 //
-// The notice at most once an hour, by K's decision 7: the row's detail also
+// The notice at most once an hour, by decision 7: the row's detail also
 // says whether this save's notice goes ("notice": true or false), and that
 // is decided inside the row's own INSERT, so the decision and the row are
 // one statement of the batch. The notice goes when noticeMayGo
@@ -22,7 +22,7 @@
 // counts from the last notice, never from the last save. Today's save
 // writes no "notice" key, so its rows never count.
 //
-// The mirror, by K's choice 3 (a) on the WS09 plan: a save also writes
+// The mirror, by choice 3 (a) on the WS09 plan: a save also writes
 // today's fields beside the new ones, so today's club pages keep showing
 // what the keepers wrote. description takes About and meeting_schedule the
 // statement of how the club meets, each only when the new text is not

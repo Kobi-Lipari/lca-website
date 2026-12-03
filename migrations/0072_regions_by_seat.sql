@@ -11,10 +11,10 @@
 -- its old region and its town (clubs.city), then the region on each club
 -- report, then the regions each regional seat covers.
 --
--- Why: K asked for it in decision 14 of Wednesday, November 18, 2026: the
+-- Why: Decision 14 of Wednesday, November 18, 2026 asked for it: the
 -- regions should line up with the regional representatives' seats, and the
 -- clubs go into them. Where each club goes is a best guess by the nearest
--- seat's city, for K to correct: an LCA admin can change any club's region
+-- seat's city, to be corrected: an LCA admin can change any club's region
 -- in the club's editor, and a seat's regions on the Board seats page.
 --
 -- The rules, in order (a town's rule comes before its old region's last
@@ -37,7 +37,7 @@
 -- The way back: reverting the code brings the seven names back to the list
 -- but not to the rows. The reverse table, by region and town, is in the
 -- WS09 section of REDESIGN_STATUS.md ("WS09 aside: the regions by the five
--- seats"). A club K has moved by hand since is K's own choice. That table
+-- seats"). A club moved by hand since stays as it was moved. That table
 -- puts back only the towns it names; for every other club the faithful way
 -- back is D1's restore point from just before this file ran (see Recovering
 -- data in migrations/README.md).

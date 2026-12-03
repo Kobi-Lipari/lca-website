@@ -57,7 +57,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which this part never holds. */
 const PENDING = new RegExp(`merge into \`main\` is ${'pen' + 'ding'}|is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -129,7 +129,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s second half, its pla
   it('opens with what this half is, its base and its day, and says page step 4 is whole with it', () => {
     for (const piece of [
       'the second half of page step 4, the page on a tablet and a phone', 'built on Saturday, November 14, 2026 on `5527d9d`, the first half\'s commit',
-      'and with it page step 4 is whole', 'P19 and P20', 'K\'s decision 51', '"See the email"', '"Back to writing"', 'the four points the first half\'s reviews left for it',
+      'and with it page step 4 is whole', 'P19 and P20', 'decision 51', '"See the email"', '"Back to writing"', 'the four points the first half\'s reviews left for it',
       'the focus proofs at a computer\'s, a tablet\'s and a phone\'s width', 'the page\'s full browser run',
       'finished the next day, Sunday, November 15, 2026, after a close and a check',
       'On a computer the page looks as the first half\'s did, by its pictures 01 to 27 taken again', 'the caret is brought into view when Tab gives the letter the focus',
@@ -168,7 +168,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s second half, what it
     const phone = bullet(block, '- **The phone.**')
     for (const piece of [
       'until it is built, the phone\'s "See the email" sits where the tablet\'s does', 'page step 5 moves it into its bar', 'each its mark alone',
-      'its word kept inside it for a screen reader', 'More options sits at the page\'s end on a phone (K\'s decision 52, item 3)', 'so none is drawn',
+      'its word kept inside it for a screen reader', 'More options sits at the page\'s end on a phone (decision 52, item 3)', 'so none is drawn',
       'The Subject\'s field wraps its words on a narrow window, under 1024 pixels', 'from 1024 pixels up it keeps its words on one line, scrolling inside it',
       'Enter types nothing, and a line break pasted becomes a space',
       'so the words either side never run together', 'Its words are 16 pixels, as at every width, so a phone\'s browser does not zoom the page in',
@@ -187,7 +187,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s second half, what it
   it('says what the sheet is, what it does with the focus and the page behind it, and what its frame is', () => {
     const sheet = bullet(block, '- **The sheet.**')
     for (const piece of [
-      '`src/areas/admin/newsletter/SidePreview.tsx`, `EmailSheet`', '"What members will get"', 'K\'s decision 29', 'Board P19 does not say what the tablet\'s button opens',
+      '`src/areas/admin/newsletter/SidePreview.tsx`, `EmailSheet`', '"What members will get"', 'decision 29', 'Board P19 does not say what the tablet\'s button opens',
       '"Back to writing"', 'the board draws no Phone, Computer or Hide there, and there are none', 'a dialog on the site\'s dialog primitive',
       'It takes the focus as it opens, on itself', 'it closes on Escape, on "Back to writing" and on a press outside it, and gives the focus back to the control that opened it',
       'Shift and Tab goes round the other way, to "Back to writing" from the frame and from the sheet itself, and never reaches the page behind',
@@ -234,7 +234,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s second half, what it
     for (const piece of ['No route', 'which Admin sends to `/admin`', 'no zod', '`test/a11y/baseline.json` is unchanged']) expect(ships, piece).toContain(piece)
     const board = bullet(block, '- **Differences from the board.**')
     for (const piece of [
-      '"Tap to edit"', 'K\'s choice 5', 'K\'s decision 40', 'the Subject\'s words are 16 pixels, 1 more than the board\'s 15', 'numbers 49 and 50',
+      '"Tap to edit"', 'choice 5', 'decision 40', 'the Subject\'s words are 16 pixels, 1 more than the board\'s 15', 'numbers 49 and 50',
       'the head stands on a white band with a rule under it', 'the count\'s line under the row is kept at every width', 'the parts of "In this issue" stand 46 pixels apart',
       'below the board\'s crop at a tablet\'s full height',
     ]) expect(board, piece).toContain(piece)
@@ -242,7 +242,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s second half, what it
     for (const piece of ['The entry\'s point 10', '`src/areas/admin/newsletter/letterRules.ts`']) expect(deviations, piece).toContain(piece)
     const calls = bullet(block, '- **Judgement calls.**')
     for (const piece of [
-      'One sheet for the tablet and the phone', 'K\'s decision 33', 'never sent again by the page itself', 'The Subject is two fields by the window\'s width',
+      'One sheet for the tablet and the phone', 'decision 33', 'never sent again by the page itself', 'The Subject is two fields by the window\'s width',
       'and the browser\'s Undo does not cross the line', 'Under 1024 pixels Undo after typing takes back one letter at a time', 'Each new email goes into a frame element of its own',
       'the new field takes the focus without the browser\'s own scroll', 'A drop is left the base\'s way',
       'so the focus goes with the frame on show also when a newer email takes the place of the frame that held it',
@@ -251,8 +251,8 @@ describe('REDESIGN_STATUS.md, WS16 part two: page step 4\'s second half, what it
     ]) expect(calls, piece).toContain(piece)
     const follow = bullet(block, '- **Follow-ups.**')
     for (const piece of [
-      'Page step 5:', 'takes "See the email" beside "Pick a template" from the head', 'More options, which a phone shows at the page\'s end (K\'s decision 52, item 3)',
-      'Page step 6:', 'K\'s decision 52, item 4', '`MAIL_PAGE_ON`', 'whether the system\'s Back, which now leaves the page at once, should first close the email\'s sheet',
+      'Page step 5:', 'takes "See the email" beside "Pick a template" from the head', 'More options, which a phone shows at the page\'s end (decision 52, item 3)',
+      'Page step 6:', 'decision 52, item 4', '`MAIL_PAGE_ON`', 'whether the system\'s Back, which now leaves the page at once, should first close the email\'s sheet',
       'pasted into the month\'s box', 'the Subject\'s Undo after typing', 'passes the focus on from the dialog\'s guard to its last control',
       'dropped onto the Subject, which joins the words either side', 'can carry the caret\'s line into the bar\'s room',
       'letters typed straight before a paste the page takes over, the caret not moved between, which join its step for Undo in Chromium',

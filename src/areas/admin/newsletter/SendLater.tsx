@@ -1,6 +1,6 @@
 // src/areas/admin/newsletter/SendLater.tsx
 //
-// Sending the newsletter later on its own page (ws16-sending-next.md, Part 1; K's decisions 26, 51, 56, 88 and 91),
+// Sending the newsletter later on its own page (ws16-sending-next.md, Part 1; decisions 26, 51, 56, 88 and 91),
 // with the switch mailLater on. Its parts, each in plain words:
 //
 // - Day and Time (ScheduleFields.tsx), drawn in the Send's question (SendQuestion.tsx) under "Schedule it", and in

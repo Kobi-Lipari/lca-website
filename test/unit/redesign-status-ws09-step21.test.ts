@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -374,7 +374,7 @@ describe('REDESIGN_STATUS.md, WS09 step 21: the map and the lists', () => {
       'The page\'s preview waits with the public pages (WS09 step 21).', 'The choice of page made in the route (WS09 step 21).',
       'Plain pins on the club page\'s map (WS09 step 21).', 'The name off the club\'s colour (WS09 step 21).',
     ])
-    expect(tagged(deviations)[0]).toContain('A choice for K at checkpoint W')
+    expect(tagged(deviations)[0]).toContain('A choice at checkpoint W')
     expect(tagged(verify).map(head)).toEqual([
       'The suggest route (WS09 step 21).', 'Gold ink without the new look (WS09 step 21).', 'The bare board (WS09 step 21).', 'The map\'s warnings (WS09 step 21).',
       'The decided board for a fuller club (WS09 step 21).', 'Directions for a place (WS09 step 21).',

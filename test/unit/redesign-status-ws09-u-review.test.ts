@@ -3,7 +3,7 @@
 // REDESIGN_STATUS.md records checkpoint U in two blocks of its own, straight
 // after WS09 step 14's block and before the decisions: "Checkpoint U: WS09
 // steps 10 to 14, My region and the monthly check", what the checkpoint is,
-// what its merge carries and what it asks of K; and "WS09 checkpoint U: the
+// what its merge carries and what it asks; and "WS09 checkpoint U: the
 // review of the whole and its fixes", its merge-safety review and the one
 // round of fixes. Like the step record tests, this file reads only the WS09
 // section, from its heading to the WS10 heading. Pinned here: the blocks'
@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|NAME|SIZE)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -108,10 +108,10 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the two blocks and the lines at
     expect(read('test/unit/redesign-status-ws09-step1.test.ts')).toContain('Checkpoint [S-Z]: WS09 |WS09 checkpoint T: \\S|WS09 checkpoint U: \\S')
   })
 
-  it('gives the Status line its tail while the review is the latest: S and T live, U built and reviewed and waiting for K\'s word, the reload live and the notice behind the switch, and step 15 on its own', () => {
+  it('gives the Status line its tail while the review is the latest: S and T live, U built and reviewed and waiting for the word, the reload live and the notice behind the switch, and step 15 on its own', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latest) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026 and are live; checkpoint U, steps 10 to 14 with the two small steps of K\'s decision 7, is built and reviewed on its own branch and waits for K\'s word for its merge: in it the reload of a guarded page is mended at its root, live with every switch off, and, behind `clubKeepers`, the save notice goes at most once an hour for one club and one saver; step 15 follows as its own pull request; steps 1 to 14, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026 and are live; checkpoint U, steps 10 to 14 with the two small steps of decision 7, is built and reviewed on its own branch and waits for the word for its merge: in it the reload of a guarded page is mended at its root, live with every switch off, and, behind `clubKeepers`, the save notice goes at most once an hour for one club and one saver; step 15 follows as its own pull request; steps 1 to 14, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
     // D1: the reload fix is never read as behind the switch.
@@ -119,12 +119,12 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the two blocks and the lines at
   })
 
   it('names checkpoint U and step 15 in the PR line, after the two merges, with no pull request number of their own', () => {
-    if (latest) expect(prLine.endsWith('; checkpoint U waits for K\'s word, and WS09 step 15 follows it as a pull request of its own.')).toBe(true)
+    if (latest) expect(prLine.endsWith('; checkpoint U waits for the word, and WS09 step 15 follows it as a pull request of its own.')).toBe(true)
     if (latest) expect(prLine.match(/pull request \d+/g)).toEqual(['pull request 130', 'pull request 131'])
   })
 })
 
-describe('REDESIGN_STATUS.md, Checkpoint U: what it is and what it asks of K', () => {
+describe('REDESIGN_STATUS.md, Checkpoint U: what it is and what it asks', () => {
   it('names its steps and the two small steps, each with its commit in order, and its branch', () => {
     const opening = checkpoint.split('\n')[2] ?? ''
     expect(opening).toContain('`redesign/ws09-clubs-u`')
@@ -159,15 +159,15 @@ describe('REDESIGN_STATUS.md, Checkpoint U: what it is and what it asks of K', (
     expect(read('public/_headers').split('\n').filter((l) => l.startsWith('/'))).toEqual(['/clubs/confirm/*', '/clubs/reply/*'])
   })
 
-  it('names what is owed before clubKeepers goes on as K\'s own, step 15 by agreement, and the days for the merge', () => {
-    const owed = bullet(checkpoint, '- **Owed before clubKeepers goes on, K\'s own.**')
+  it('names what is owed before clubKeepers goes on as still open, step 15 by agreement, and the days for the merge', () => {
+    const owed = bullet(checkpoint, '- **Owed before clubKeepers goes on, still open.**')
     for (const piece of [
-      '`SIGNING_SECRET`, set in Cloudflare by K\'s own hands', 'one value for production and a different one for Preview', '32 random bytes or more', 'The look at the picture sheets',
+      '`SIGNING_SECRET`, set in Cloudflare by the hands', 'one value for production and a different one for Preview', '32 random bytes or more', 'The look at the picture sheets',
       'the "Baton Rouge / East Central Representative" seat', 'The Baton Rouge seat, owed before checkpoint S merges (WS09 step 3).', 'until the site\'s mail moves to Amazon SES, the sending service allows 100 emails a day',
       'one email for each regional seat holder', 'seven regions', 'each press of "Send this month\'s check now" counts against the same day',
     ]) expect(owed, piece).toContain(piece)
     // The two follow-ups it points to are in the list, as written.
-    for (const start of ['- **The Baton Rouge seat, owed before checkpoint S merges (WS09 step 3).** ', '- **K\'s signing secret, owed before clubKeepers goes on (WS09 step 13).** ']) {
+    for (const start of ['- **The Baton Rouge seat, owed before checkpoint S merges (WS09 step 3).** ', '- **The signing secret, owed before clubKeepers goes on (WS09 step 13).** ']) {
       expect(followUps.split('\n').some((l) => l.startsWith(start)), start).toBe(true)
     }
     expect(read('migrations/0050_officer_role_seat_regions.sql').match(/INSERT OR IGNORE INTO seat_regions/g)).toHaveLength(7)
@@ -188,7 +188,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the review of the whole and its
   it('names the five lenses, thirteen reported, eleven stood, none blocking, and the two refuted with their reasons', () => {
     const what = bullet(review, '- **What this is.**')
     for (const piece of [
-      'what ships with every switch off (A)', 'the database (B)', 'security (C)', 'the other stream, the shared files and the owner\'s rules (D)', 'the pages with the switch on (E)',
+      'what ships with every switch off (A)', 'the database (B)', 'security (C)', 'the other stream, the shared files and the rules (D)', 'the pages with the switch on (E)',
       'A second reader tested each finding', 'Thirteen were reported and eleven stood, none blocking', 'B1, since', 'its 90-day prune is WS08\'s in the brief', 'D2, since the Branch line names the branch WS09 was first cut on',
     ]) expect(what, piece).toContain(piece)
     expect(ws09).toContain('**Branch:** `redesign/ws09-clubs`, cut from `main` at `af4a21c`.')
@@ -234,7 +234,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the review of the whole and its
     expect(read('src/areas/admin/components/AuditLogPanel.tsx')).toContain('club_monthly_check_sent: { label: \'Sent the monthly check\', icon: Mail, className: \'bg-info-100 text-info-800\' },')
     expect(read('functions/utils/clubs/monthlyCheck.ts')).not.toMatch(/admin\/audit|recordAdminAction/)
     const c2 = bullet(review, '- **Findings and fixes.**').split('\n').find((l) => l.startsWith('  - C2. ')) ?? ''
-    expect(c2).toContain('K\'s decision 7, that Still accurate writes no row in the activity log, is about Still accurate and is untouched: this row is for a bulk send by an admin.')
+    expect(c2).toContain('Decision 7, that Still accurate writes no row in the activity log, is about Still accurate and is untouched: this row is for a bulk send by an admin.')
     expect(part(LISTS[0])).toContain('Still accurate writes no row in the activity log')
   })
 
@@ -349,7 +349,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the plain-language rules in wha
     ...ws09.split('\n').filter((l) => l.includes('where the base drew the site\'s frame with an empty main area')),
   ].join('\n')
 
-  it('keeps the dashes, the working words, any tool\'s name, the old initials, unfilled marks and a he for K out of what it wrote', () => {
+  it('keeps the dashes, the working words, any tool\'s name, the old initials, unfilled marks and a pronoun for a person out of what it wrote', () => {
     for (const rule of [DASHES, BANNED, TOOLS, BARE, OLD_INITIALS, UNFILLED]) expect(written).not.toMatch(rule)
     expect(proseOf(written)).not.toMatch(HE)
   })

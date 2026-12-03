@@ -4,7 +4,7 @@
 // changed, read over the files as they are, and the words of the newsletter's
 // answers held as literal strings, so a change to one of them turns this red
 // whatever the code that imports it says: no em or en dash, no old initials
-// for US Chess, no name of a tool or an assistant, in code, copy or tests; no
+// for US Chess, no name of what helped write it, in code, copy or tests; no
 // postal address in what an email carries; the newsletter's sender written
 // once, in domain/mail/addresses.ts; no log line in the new code that could
 // carry an address, a token or a contact id; and the audit detail naming a

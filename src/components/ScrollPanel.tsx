@@ -1,6 +1,6 @@
 // src/components/ScrollPanel.tsx
 //
-// A long part of a screen in a box that scrolls on its own. K asked on
+// A long part of a screen in a box that scrolls on its own. The request came on
 // October 8 for long screens such as tournament setup to sit in a scroll
 // container, so the content stays together; on the setup board
 // (Event-Final-Setup, note 13) the form scrolls in its own container while

@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -157,7 +157,7 @@ describe('REDESIGN_STATUS.md, the twenty-eighth step of WS09: the block', () => 
     if (latest) {
       for (const piece of [
         'WS09 step 28, Suggest an update, lets a visitor tell whoever keeps a club\'s listing that it is out of date, only with `CLUB_PAGES_ON` set',
-        'checkpoint W taken into checkpoint X with `main` as it stands, step 28, K\'s answers',
+        'checkpoint W taken into checkpoint X with `main` as it stands, step 28, the answers',
       ]) expect(tail, piece).toContain(piece)
     }
     expect(tail).toMatch(/\bbuilt\.$/)
@@ -266,7 +266,7 @@ describe('REDESIGN_STATUS.md, the twenty-eighth step of WS09: the parts against 
 
   it('says what the row holds and that nothing of the visitor is shown, as the files hold it', () => {
     const row = bullet(block, '- **What the row holds.**')
-    for (const piece of ['`meets`', '`venue`', '`cost`', '`contact`', '`closed`', '`other`', '2,000 characters', '254', '`reporter_email` is set to NULL in the same statement', 'until the club is deleted', 'a choice for K', '`proposed_json` stays empty']) expect(row, piece).toContain(piece)
+    for (const piece of ['`meets`', '`venue`', '`cost`', '`contact`', '`closed`', '`other`', '2,000 characters', '254', '`reporter_email` is set to NULL in the same statement', 'until the club is deleted', 'is a choice at the checkpoint', '`proposed_json` stays empty']) expect(row, piece).toContain(piece)
     expect(read(RULES)).toContain('export const SUGGESTION_LIMITS = { message: 2000, email: 254 } as const')
     expect(codeOf(UTIL)).toContain('INSERT INTO club_reports (club_id, kind, field, message, region, reporter_email)')
     const hidden = bullet(block, '- **Nothing shown of the visitor.**')

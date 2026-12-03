@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// The one club editor's Help as small question marks (K's decision 16): every
-// sentence of the Help list K's note of Thursday, November 19, 2026 asked for
+// The one club editor's Help as small question marks (decision 16): every
+// sentence of the Help list the note of Thursday, November 19, 2026 asked for
 // (test/unit/fixtures/help-words.json, written from that list and not from
 // the code) is behind the mark beside its own part, word for word, in every
 // variant of the words: the club's own rep or anyone else, the hidden email
@@ -92,7 +92,7 @@ afterEach(() => {
 })
 
 describe('the editor\'s Help, behind a mark beside each part', () => {
-  it('holds every sentence of K\'s new list, word for word, in each of the sixteen variants of the words, and no other', () => {
+  it('holds every sentence of the new list, word for word, in each of the sixteen variants of the words, and no other', () => {
     expect(Object.keys(WORDS.editor)).toEqual(VARIANTS.map(keyOf))
     for (const variant of VARIANTS) {
       draw(variant)
@@ -125,8 +125,8 @@ describe('the editor\'s Help, behind a mark beside each part', () => {
     }
   })
 
-  it('keeps K\'s rule in every sentence of every bubble, the editor\'s sixteen variants and My region\'s two: nothing of how the pages are made or of what may change, and none over 300 characters', async () => {
-    // K's words: "never make references to how the pages are built or may change in the back end." The terms are not read: only the sentences.
+  it('keeps the rule in every sentence of every bubble, the editor\'s sixteen variants and My region\'s two: nothing of how the pages are made or of what may change, and none over 300 characters', async () => {
+    // the words: "never make references to how the pages are built or may change in the back end." The terms are not read: only the sentences.
     const REFUSED = ['today\'s', 'once the', 'new club pages', 'older form', 'will show', 'will be', 'not yet', 'switch', 'is drawn', 'is used once']
     /** Every sentence a bubble draws: its words alone, or the words of each of its entries. */
     const sentencesOf = (mark: HTMLElement) => {

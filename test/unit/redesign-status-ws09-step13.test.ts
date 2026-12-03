@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS)\\b(?<!PENDING_COUNT)|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -129,7 +129,7 @@ describe('REDESIGN_STATUS.md, WS09 step 13: the block', () => {
   it('gives the Status line this step\'s tail while this step is the latest', () => {
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latestStep === 13 && latestBlock === STEP) {
-      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch; steps 1 to 13, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoints S and T merged into `main` on Sun, Nov 15, 2026; checkpoint U goes on on its own branch; steps 1 to 13, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -284,7 +284,7 @@ describe('REDESIGN_STATUS.md, WS09 step 13: the parts against the files', () => 
     expect(ships.startsWith('- **What ships with every switch off.** One empty table and two helpers nothing calls.')).toBe(true)
     for (const piece of ['byte for byte', 'with the table there and with it not there yet', 'No switch is added']) expect(ships, piece).toContain(piece)
     const owed = bullet(block, '- **Owed before clubKeepers goes on.**')
-    for (const piece of ['K\'s part', '`SIGNING_SECRET`', 'one value for production and a different one for the Preview environment', '32 random bytes or more', 'No value is set anywhere']) {
+    for (const piece of ['The part', '`SIGNING_SECRET`', 'one value for production and a different one for the Preview environment', '32 random bytes or more', 'No value is set anywhere']) {
       expect(owed, piece).toContain(piece)
     }
     // clubKeepers went on in the block "WS09 switch-on: clubKeepers and CLUB_KEEPERS_ON", so this step holds only that it is declared.
@@ -370,7 +370,7 @@ describe('REDESIGN_STATUS.md, WS09 step 13: the map and the lists', () => {
     expect(tagged(verify).map(head)).toEqual(['No expiring token exists (WS09 step 13).', 'Who expects the table (WS09 step 13).', 'The brief\'s token (WS09 step 13).', 'The table\'s columns (WS09 step 13).'])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed (?:on `ff917fa`|against)/)
     expect(tagged(followUps).map(head)).toEqual([
-      'The staging snapshot beside the mail stream\'s (WS09 step 13).', 'K\'s signing secret, owed before clubKeepers goes on (WS09 step 13).', 'Each job\'s expected interval (WS09 step 13).',
+      'The staging snapshot beside the mail stream\'s (WS09 step 13).', 'The signing secret, owed before clubKeepers goes on (WS09 step 13).', 'Each job\'s expected interval (WS09 step 13).',
       'The worker\'s deploy at the merge (WS09 step 13).',
     ])
   })

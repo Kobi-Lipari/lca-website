@@ -29,7 +29,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}|${'to be ' + 'measured'}|PRTEXT`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** An assistant named in a pull request's text, or a line about how it was written. */
 const ASSISTANT = new RegExp(`\\b(?:${'assis' + 'tant'}|${'gener' + 'ated'}|${'wri' + 'tten by'})\\b`, 'i')
@@ -144,13 +144,13 @@ describe('REDESIGN_STATUS.md, before the switch-on: the block', () => {
       ['F1.', ['never starts or ends a line on its separator', '`RowPieces`', '`-ml-2.5 flex flex-wrap`', '`ml-2.5 whitespace-nowrap`', '`absolute right-full w-2.5 text-center`', '`overflow-hidden`', '"112 recipients"', '"2 failed"', '`aria-hidden`', 'keep their markup byte for byte', '`test/unit/helpers/tailwindPx.ts`', 'the look at 320px and wider is left to the pictures after the gate']],
       ['F2.', ['44px', '`max-sm:min-h-11`', '`RichTextEditor`', '`tallOnPhone`', 'which only the newsletter tab passes', 'the shared `Input`, gained no choice of its own', 'byte for byte as on `d2c5ec0`']],
       ['F3.', [
-        'Not built:', 'stays `focus:ring-ring`, with `mailLists` on and off, the class string as on `d2c5ec0`', '`src/pages/EmailPreferencesPage.tsx` unchanged', "K's decision 52 asked for in B1", '`focus:ring-focus`',
+        'Not built:', 'stays `focus:ring-ring`, with `mailLists` on and off, the class string as on `d2c5ec0`', '`src/pages/EmailPreferencesPage.tsx` unchanged', "decision 52 asked for in B1", '`focus:ring-focus`',
         'about 2.6 to 1 on white', 'about 1.5 to 1', 'turns on `mailLists` alone and `newLook` stays off', 'undone B1', 'Under the new look `--ring` is `--focus`', "in the new look's dark themes the same gold", '`ring-ink` would be right in today\'s look and wrong',
-        "A darker ring in today's look is K's to ask for.",
+        "A darker ring in today's look is still to be asked for.",
         '`src/areas/membership/components/EmailChoiceParts.tsx`', 'nothing else wears `focus:ring-ring`', '"Done." box', 'the heading of a link that does not work takes none',
       ]],
       ['F4.', ['no longer look like an empty text box', '`mt-0.5 text-sm text-ink`', 'no border and no fill', '14px', 'the 6px above them that the test note under the test box has', 'carries 4px under it', 'adds 2px', 'The words are unchanged.']],
-      ['F5.', ['"View only, except the newsletter"', '"View only"', "the seat's answer true", 'an officer while the answer is on its way', "K's choice of these words is open", 'the recommended words are built']],
+      ['F5.', ['"View only, except the newsletter"', '"View only"', "the seat's answer true", 'an officer while the answer is on its way', "Choice of these words is open", 'the recommended words are built']],
       ['Not built:', ['"40 sent"', '"Not sent yet"', "the pictures' own mix of answers", "the server's words are unchanged"]],
     ]
     for (const [name, words] of pieces) for (const piece of words) expect(spot(name), `${name} ${piece}`).toContain(piece)
@@ -190,7 +190,7 @@ describe('REDESIGN_STATUS.md, before the switch-on: files, pins, build, worker a
       '"steps 1 to 8 are built."', '"steps 1 to 8 are built and merged, switched off."', 'once WS16 step 8 was built', 'merged into `main` as `d2c5ec0`',
       '"**Not merged yet: checkpoint M waits for its merge into `main`** (draft pull request 126)."', BLOCK_HEADING, '"View only, except the newsletter"',
       'lines 717, 718 and 724', 'lines 752, 753 and 759',
-      '"The merge waits for K\'s word and for nothing else."', '"The merge waited for K\'s word and for nothing else."',
+      '"The merge waits for the word and for nothing else."', '"The merge waited for the word and for nothing else."',
     ]) expect(PINS, words).toContain(words)
   })
 
@@ -217,7 +217,7 @@ describe('REDESIGN_STATUS.md, before the switch-on: files, pins, build, worker a
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     const text = PULL_REQUEST.join('\n')
     expect(text).not.toMatch(/^#/m)
-    for (const piece of ['There is no migration', 'no file under `functions/`, `domain/` or `workers/` changes', "on K's own day", 'in a local production build the main script', 'It puts right four', 'stays as it is', "A darker ring in today's look is K's to ask for."]) {
+    for (const piece of ['There is no migration', 'no file under `functions/`, `domain/` or `workers/` changes', "on the day", 'in a local production build the main script', 'It puts right four', 'stays as it is', "A darker ring in today's look is still to be asked for."]) {
       expect(text, piece).toContain(piece)
     }
     // A size is a local build's, since Pages' own build of the same tree differs by some bytes.
@@ -238,13 +238,13 @@ describe('REDESIGN_STATUS.md, before the switch-on: the merge in checkpoint M\'s
   it('opens checkpoint M\'s section with the merge, in the form of checkpoint L\'s, and keeps the section\'s own words after it', () => {
     expect(opening.startsWith('**Merged into `main` as `d2c5ec0` on Thursday, November 12, 2026 at 3:26 PM UTC** (pull request 126, a merge commit on head `1cf41c2`), which was 9:26 AM Central')).toBe(true)
     for (const piece of [
-      "on K's word of that day", "the Preview environment's secrets were read, and it holds none", 'What the merge did, as seen afterwards:',
+      "on the word of that day", "the Preview environment's secrets were read, and it holds none", 'What the merge did, as seen afterwards:',
       '`22c205e`, `764f32f`, `e98263b`, `4b9d780`, `5e7a23c`, `aa731a1`, `d4818fd`, `24bcf50`, `3daa463` and `1cf41c2`',
       '`migrate-db.yml` ("Apply database migrations") started with the push at 3:26 PM UTC and succeeded at 3:27 PM UTC, applying migration 0060',
       "`mail_lists` holding LCA's two lists, `lca-newsletter` and `lca-tournaments`", '`deploy-worker.yml` ("Deploy scheduled-jobs worker")',
       '`index-BzGK14PF.js` at 554,057 bytes', '`index-rLaj86fe.js` at 554,147, 90 bytes more, the same difference as at checkpoint L, 550,257 against 550,347',
       '`index-BTmE8w6L.css` at 130,974 bytes', '`features-DxqQlIon.js` at 698 bytes, which holds `mailLists` off', '"This link isn\'t working."', 'POST `/api/mail/ses-events` answered 404',
-      "Checkpoint M is the first of WS16's three checkpoints", "The merge waited for K's word and for nothing else.",
+      "Checkpoint M is the first of WS16's three checkpoints", "The merge waited for the word and for nothing else.",
     ]) expect(opening, piece).toContain(piece)
     expect(opening).not.toContain('The merge waits')
     expect(554147 - 554057).toBe(550347 - 550257)

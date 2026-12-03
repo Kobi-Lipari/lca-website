@@ -1293,8 +1293,8 @@ describe('text for people that the script never acts on', () => {
         CF_ACCOUNT_ID: 'account-value-for-the-test',
       }
       await main([file], { env, log: (line: string) => out.push(line), error: (line: string) => err.push(line), fetchFn })
-      expect(out.slice(1, 3)).toEqual([`Source: ${SOURCE}`, 'Decided by K: Tue, Nov 3, 2026: every individual membership is adult.'])
-      expect(out.filter((line) => line.startsWith('Decided by K:'))).toHaveLength(1)
+      expect(out.slice(1, 3)).toEqual([`Source: ${SOURCE}`, 'Decision: Tue, Nov 3, 2026: every individual membership is adult.'])
+      expect(out.filter((line) => line.startsWith('Decision:'))).toHaveLength(1)
       expect(err).toEqual(['Stopped before any change: the database could not be reached: the network is not available in this test'])
     } finally {
       rmSync(work, { recursive: true, force: true })

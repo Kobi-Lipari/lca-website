@@ -2,7 +2,7 @@
 //
 // "An event", from the Add menu: a small form on the page, under the tools, where the Link field opens, with no part of
 // the page made inert. The person types the event and pastes its link; nothing is read from the site's calendar and no
-// call is made (K's decisions 24, 26 and 67). Its words become one line in the letter (eventLine.ts), put in as a
+// call is made (decisions 24, 26 and 67). Its words become one line in the letter (eventLine.ts), put in as a
 // paragraph of its own after the block that holds the caret the letter kept, so no chosen words are written over and no
 // heading or paragraph is cut in two; the caret then sits after it, and the letter saves itself as for any typing.
 //

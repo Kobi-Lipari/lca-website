@@ -4,7 +4,7 @@
 // a club and Start a club (WS09 step 30): the script that makes the place
 // file (scripts/data/build-la-places.ts) gives each ZIP code area the region
 // of the parish that holds the largest share of its area. It is a best guess
-// for K to correct, written by these rules, taken in order:
+// to correct, written by these rules, taken in order:
 //
 //   1. a parish holding a town that migration 0072 places by name follows
 //      that town (Baton Rouge and Gonzales to Baton Rouge / East Central,
@@ -24,7 +24,7 @@
 // lines from that centre, rounded. Each entry names its rule in its comment.
 //
 // Picayune's county in Mississippi is not a parish, and is kept apart: it goes
-// with New Orleans Metro, as Picayune's club does (K's decision 14).
+// with New Orleans Metro, as Picayune's club does (decision 14).
 //
 // Only the script and the tests read this file: no file under src/ imports it.
 import { REGIONS, type Region } from './regions'
@@ -88,9 +88,9 @@ export const PARISH_REGIONS: readonly ParishRegion[] = [
   { fips: '22091', name: 'St. Helena', region: BATON_ROUGE }, // 3: Baton Rouge 37 mi, New Orleans 68
   { fips: '22093', name: 'St. James', region: BATON_ROUGE }, // 3: Baton Rouge 36 mi, New Orleans 51
   { fips: '22095', name: 'St. John the Baptist', region: NEW_ORLEANS }, // 3: New Orleans 37 mi, Baton Rouge 43
-  { fips: '22097', name: 'St. Landry', region: LAFAYETTE }, // 3: Lafayette 27 mi (Opelousas, as K's decision 14 has it)
+  { fips: '22097', name: 'St. Landry', region: LAFAYETTE }, // 3: Lafayette 27 mi (Opelousas, as decision 14 has it)
   { fips: '22099', name: 'St. Martin', region: LAFAYETTE }, // 3: Lafayette 16 mi
-  { fips: '22101', name: 'St. Mary', region: LAFAYETTE }, // 3: Lafayette 44 mi, Baton Rouge 48 (Morgan City, as K's decision 14 has it)
+  { fips: '22101', name: 'St. Mary', region: LAFAYETTE }, // 3: Lafayette 44 mi, Baton Rouge 48 (Morgan City, as decision 14 has it)
   { fips: '22103', name: 'St. Tammany', region: NEW_ORLEANS }, // 2: north of Lake Pontchartrain (Mandeville, Slidell)
   { fips: '22105', name: 'Tangipahoa', region: NEW_ORLEANS }, // 2: north of Lake Pontchartrain, on its shore; Baton Rouge 44 mi, New Orleans 50
   { fips: '22107', name: 'Tensas', region: NORTH }, // 3: Monroe 55 mi

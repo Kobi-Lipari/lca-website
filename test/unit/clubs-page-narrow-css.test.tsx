@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// The public Clubs page on a narrow phone (K's decision 4, answer 1 (a), of
+// The public Clubs page on a narrow phone (decision 4, answer 1 (a), of
 // Saturday, November 14, 2026), held at the stylesheet. A test with no browser
 // cannot measure a page's width, so this reads what Tailwind itself writes
 // for the classes the page draws: the grid's one column is a column that may

@@ -6,7 +6,7 @@
 // Checkpoint D section, which comes before the Decisions; the date line
 // names the step first and still holds the older steps in its first 400
 // characters; the AC1 row is filled, and every row of the table ends with a
-// step and a proof, none of them Planned, with K's answer on K1d, the
+// step and a proof, none of them Planned, with the answer on K1d, the
 // pending halves of AC7 and AC9 and the step's sentences on K5 and T1; the
 // WS01 header and the Checkpoint D section say the merge has happened (they
 // said it was pending until checkpoint D merged, and WS02 step 1 moved these
@@ -17,7 +17,7 @@
 // renamed or removed, the ones the step was handed closed or given a
 // sentence; the files of the step hold no dash and name no tool; and the
 // plain-language rules hold (no em dash, none of the working words, no
-// mention of an assistant, US Chess rather than its old initials).
+// mention of how it was written, US Chess rather than its old initials).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -100,14 +100,14 @@ const MET = [
   'AC9 live check',
   'Contracts as endpoints change (step 7)',
   'Retiring the JSON columns',
-  'K\'s lab run on the preview (step 29)',
+  'The lab run on the preview (step 29)',
   'The Georgia run (step 31)',
   'Club colours in dark mode (step 23)',
   'A club\'s own colour as words (step 25)',
 ]
 const NEW = [
-  'K reviews the step 32 judgement calls (step 32)',
-  'K\'s checks before the switches go on (step 32)',
+  'The step 32 judgement calls (step 32)',
+  'The checks before the switches go on (step 32)',
   'Today\'s site keeps what the sweep mended under the new look (step 32; older than the step)',
   'The known-violations entries with every switch off (step 32)',
   'The pages AC1 does not name (step 32)',
@@ -171,14 +171,14 @@ describe('REDESIGN_STATUS.md, step 32: the acceptance table', () => {
     }
   })
 
-  it('gives K1d the sentence K\'s answer gives, keeps the pending halves of AC9 and AC7, and answers step 20 and step 23 on K5 and T1', () => {
+  it('gives K1d the sentence the answer gives, keeps the pending halves of AC9 and AC7, and answers step 20 and step 23 on K5 and T1', () => {
     const k1d = row('K1d')
     expect(k1d).toContain('| 7 | **Partial: ratchet.**')
     expect(k1d).toContain('110 lines, count pinned')
-    for (const piece of ['K answered on October 8, before step 7: the ratchet, as planned', '"Contracts are a ratchet"', '110 endpoint methods (`PENDING_COUNT`)']) expect(k1d, piece).toContain(piece)
+    for (const piece of ['The answer came on October 8, before step 7: the ratchet, as planned', '"Contracts are a ratchet"', '110 endpoint methods (`PENDING_COUNT`)']) expect(k1d, piece).toContain(piece)
     const ac9 = row('AC9')
-    for (const piece of ['Live half: K checks a branch deploy\'s bindings after the first push (not done yet).', 'Step 32: still K\'s to do', '"K\'s checks before the switches go on (step 32)"']) expect(ac9, piece).toContain(piece)
-    expect(row('AC7')).toContain('Step 32: K\'s run on a preview is still to do')
+    for (const piece of ['Live half: a branch deploy\'s bindings are checked after the first push (not done yet).', 'Step 32: still to do', '"the checks before the switches go on (step 32)"']) expect(ac9, piece).toContain(piece)
+    expect(row('AC7')).toContain('Step 32: the run on a preview is still to do')
     expect(row('K5')).toContain('Step 32: the list is not emptied.')
     expect(row('T1')).toContain('Step 32: done; `test/a11y/scopes.spec.ts` reads every AC1 page in dark mode, the live look and heritage')
   })
@@ -448,14 +448,14 @@ describe('REDESIGN_STATUS.md, the Checkpoint D section', () => {
     ]) expect(checkpoint, piece).toContain(piece)
   })
 
-  it('lists all 24 switches as off and says what K looks at for each switch WS01 added', () => {
+  it('lists all 24 switches as off and says what is looked at for each switch WS01 added', () => {
     const switches = bullet('  - Every switch in `src/lib/features.ts` is off', CHECKPOINT)
     const names = [...switches.slice(0, switches.indexOf(', each `false`')).matchAll(/`([a-zA-Z]+)`/g)].map((m) => m[1])
     expect(names).toHaveLength(24)
     expect(new Set(names).size).toBe(24)
     expect(switches).toContain('is off, all 24:')
-    const forK = bullet('- **For K, on a preview, switch by switch.**', CHECKPOINT)
-    for (const piece of ['`VITE_FLAGS`', 'throwaway branch', '`PHASE_0`', '`newLook`:', '`themeHeritage`, with `newLook`:', '`themeScholastic`:', '`membershipRequirementSwitch`:', '"K reviews the step 32 judgement calls"', '"K\'s checks before the switches go on (step 32)"']) {
+    const forK = bullet('- **On a preview, switch by switch.**', CHECKPOINT)
+    for (const piece of ['`VITE_FLAGS`', 'throwaway branch', '`PHASE_0`', '`newLook`:', '`themeHeritage`, with `newLook`:', '`themeScholastic`:', '`membershipRequirementSwitch`:', '"The step 32 judgement calls"', '"the checks before the switches go on (step 32)"']) {
       expect(forK, piece).toContain(piece)
     }
     // The preview is built whatever that branch's tests say, and the tests that hold a switch off are named as measured.
@@ -610,7 +610,7 @@ describe('REDESIGN_STATUS.md, step 32: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 32: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     expect(checkpoint).not.toBe('')
     expect(tagged.length).toBeGreaterThanOrEqual(30)

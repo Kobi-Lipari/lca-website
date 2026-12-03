@@ -39,7 +39,7 @@ const UNFILLED = new RegExp(
 const CAPITALS = /\b[A-Z0-9]{8,}\b/
 /** The merge-pending phrase, which the file holds once, in WS01 step 32's line, and this section never. */
 const PENDING = new RegExp(`checkpoint D's merge is ${'pen' + 'ding'}|merge into \`main\` is ${'pen' + 'ding'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -395,7 +395,7 @@ describe('REDESIGN_STATUS.md, WS16 step 6: the map', () => {
     for (const piece of ['Group email alone', 'the newsletter\'s tab alone', 'no Send history column', 'account menu', WORDS.line, '`/account/security`', 'WS16 step 10']) {
       expect(added('D39', PROVED[1][1]), piece).toContain(piece)
     }
-    for (const piece of ['read at each request', '`media-manager` exactly', 'marked inactive', '`members.role`', 'Specific people is not the media manager\'s', 'which K may still change']) {
+    for (const piece of ['read at each request', '`media-manager` exactly', 'marked inactive', '`members.role`', 'Specific people is not the media manager\'s', 'which may still be changed']) {
       expect(added('Q43', PROVED[2][1]), piece).toContain(piece)
     }
   })
@@ -435,21 +435,21 @@ describe('REDESIGN_STATUS.md, WS16 step 6: the lists', () => {
     expect(entries(ws16).filter((l) => l.includes(' Done in WS16 step 6:'))).toEqual([])
   })
 
-  it('records D39 with K\'s date and decisions 14 and 17, who sends, what waits for WS16 steps 10 and 11, and what it turned down', () => {
+  it('records D39 with the date and decisions 14 and 17, who sends, what waits for WS16 steps 10 and 11, and what it turned down', () => {
     const [firstVersion] = tagged(decisions)
     for (const piece of [
-      'D39, settled by K on Tuesday, November 10, 2026', 'the week of Monday, November 16, 2026', 'decisions 14 and 17', 'the LCA admins with a second factor, the president and the media manager with a second factor',
+      'D39, settled on Tuesday, November 10, 2026', 'the week of Monday, November 16, 2026', 'decisions 14 and 17', 'the LCA admins with a second factor, the president and the media manager with a second factor',
       'Group email alone', 'WS16 step 10', 'WS16 step 11', 'Turned down:',
     ]) expect(firstVersion, piece).toContain(piece)
   })
 
-  it('records the seat with the comparison, K\'s answer to question 4, the officer, and Q43\'s open half as K\'s to change with what would change', () => {
+  it('records the seat with the comparison, the answer to question 4, the officer, and Q43\'s open half as to change with what would change', () => {
     const [, seat] = tagged(decisions)
     for (const piece of [
-      'settled by K on Tuesday, November 10, 2026 (decision 28, question 4)', '`members_role_insert`', '`members_role_update`', 'migration 0057, lines 24 to 38',
+      'settled on Tuesday, November 10, 2026 (decision 28, question 4)', '`members_role_insert`', '`members_role_update`', 'migration 0057, lines 24 to 38',
       '0046 rebuilt `members` without a CHECK on role', '`MemberRole`', 'a club rep or a director could not also be the media manager', 'needs no migration and no role list',
-      '`started_at`', '`ended_at`', '`appointed_by`', 'shows on the public Board page with its holder', 'which K accepted', 'one indexed row', 'an officer is refused',
-      'Q43\'s second half is still K\'s', 'It is K\'s to change', 'masked', '`requireMailer`', 'Turned down:',
+      '`started_at`', '`ended_at`', '`appointed_by`', 'shows on the public Board page with its holder', 'which was accepted', 'one indexed row', 'an officer is refused',
+      'Q43\'s second half is still open', 'It is still to be changed', 'masked', '`requireMailer`', 'Turned down:',
     ]) expect(seat, piece).toContain(piece)
   })
 
@@ -523,7 +523,7 @@ describe('REDESIGN_STATUS.md, WS16 step 6: plain language', () => {
     }
   })
 
-  it('names steps as "WS16 step N" and checkpoints in full, and K as K or they', () => {
+  it('names steps as "WS16 step N" and checkpoints in full, and no pronoun is used for a person', () => {
     for (const text of written) {
       const bare = proseOf(text).replace(/\b[Cc]heckpoints [J-O](?:, [J-O])* and [J-O]\b|\b[Cc]heckpoint [J-O]\b/g, 'checkpoint')
       expect([...bare.matchAll(/(?<![\w-])[JLMNO](?![\w-])/g)].map((m) => m[0]), text.slice(0, 60)).toEqual([])
@@ -559,11 +559,11 @@ describe('REDESIGN_STATUS.md, WS16 step 6: the date and the new files', () => {
       ['auth.ts, the list mailers', between(read(older[0]), ' * The people who may send the LCA newsletter', ' * Adding, editing and removing governance documents')],
       ['auth.ts, the second factor', between(read(older[0]), 'Whether the session carries a second factor', '// ')],
       ['admin/api.ts, the media manager\'s call', between(read(older[1]), '// The media manager (WS16 step 6)', 'export type AnnouncementTone')],
-      ['AdminEmailPage.tsx, the words', between(page, 'The media manager\'s one tab (WS16 step 6)', '/** K\'s guardrails')],
+      ['AdminEmailPage.tsx, the words', between(page, 'The media manager\'s one tab (WS16 step 6)', '/** the guardrails')],
       ['AdminEmailPage.tsx, the page\'s props', between(page, '`mediaManager`, which', 'const [clubs, setClubs]')],
       ['AdminEmailPage.tsx, the calls', between(page, 'The media manager\'s page asks for none of Group email\'s own lists', '// Final send list')],
       ['AdminEmailPage.tsx, the recent sends', between(page, 'The newsletter\'s own recent sends, with the status region and the stop', '  return (')],
-      // The line's comment was reworded by the block for two-factor sign-in for LCA admins only (K's decision 82), so the
+      // The line's comment was reworded by the block for two-factor sign-in for LCA admins only (decision 82), so the
       // part is read from the branch that draws the line.
       ['AdminEmailPage.tsx, the line', between(page, '{!canSend ? (', ') : mode === \'newsletter\' ? (')],
       ['AdminEmailPage.tsx, under the tab', between(page, 'The media manager\'s page has no history column', '/* ── History')],

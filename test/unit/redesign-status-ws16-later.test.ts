@@ -291,7 +291,7 @@ describe('REDESIGN_STATUS.md, WS16: the lines that fell behind, mended with this
   })
 
   it('says the block for the preview notes is merged, with its commit and its time', () => {
-    const start = status.indexOf("## Phase 0: K's notes from the preview")
+    const start = status.indexOf("## Phase 0: the notes from the preview")
     expect(start).toBeGreaterThan(0)
     const section = status.slice(start, start + 1200)
     expect(section).toContain('merged on Wednesday, November 18, 2026 as `34d0732`.')

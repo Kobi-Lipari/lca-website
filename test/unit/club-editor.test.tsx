@@ -664,7 +664,7 @@ describe('the club editor: Help', () => {
     expect(adminWords).toContain('Page address')
     expect(adminWords).not.toContain('Kept by LCA admins')
     for (const words of EXPLAINING) expect(wordsOutsideHelp(admin).join('\n'), String(words)).not.toMatch(words)
-    // Help no longer speaks of today's page's own address (K's note); the admin's fields' entry says what the region decides.
+    // Help no longer speaks of today's page's own address (the note); the admin's fields' entry says what the region decides.
     expect(help().textContent).toContain('Only LCA admins can change these. The region decides which regional representative manages the club.')
   })
 
@@ -687,7 +687,7 @@ describe('the club editor: Help', () => {
     expect(screen.getByLabelText(CONTACT)).toBeTruthy()
     expect(screen.queryByLabelText('Contact name shown on the page')).toBeNull()
     const off = help().textContent ?? ''
-    // Help no longer says when the contact name and the note show (K's note); its words are one in both states, and the mark's name follows the label.
+    // Help no longer says when the contact name and the note show (the note); its words are one in both states, and the mark's name follows the label.
     expect(bubbleOf(mark('Contact name')).textContent).toBe('The person a visitor should ask for.')
     expect(off).toContain('Your changes show on your club\'s page right away.')
     expect(off).not.toMatch(/visitors see beside Contact/)
@@ -810,7 +810,7 @@ describe('the club editor: the rest of the listing, in the one call (WS09 step 8
     await saved()
     expect(calls()).toEqual([`PATCH ${CLUB_URL}`])
     expect(patches()[0].aboutText).toBe(long)
-    // Help no longer gives a search result's 155 characters (K's note): it gives the box's 2,000 and asks the meeting's words to be kept short.
+    // Help no longer gives a search result's 155 characters (the note): it gives the box's 2,000 and asks the meeting's words to be kept short.
     expect(help().textContent).toContain('You can write up to 2,000 characters.')
     expect(bubbleOf(mark('How the club meets, in words')).textContent).toContain('Keep it short.')
     expect(screen.getByLabelText('How the club meets, in words')).toBeTruthy()

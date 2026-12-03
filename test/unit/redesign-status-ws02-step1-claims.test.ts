@@ -11,14 +11,14 @@
 //   give them, and the "- WS01:" line's bytes, characters and halves as the
 //   verify item "Brief 1.4 and the WS01 record tests" gives them.
 // - Brief 1.4 says what the two "Done in brief 1.4:" sentences say it says:
-//   rule 0.1.8 and the 0.2 migrations line, with "K applies remote
+//   rule 0.1.8 and the 0.2 migrations line, with "Remote migrations are applied
 //   migrations" gone from the whole brief.
 // - The "The switches." bullet names the eighteen in the order the switch
 //   file declares them after the step's section comment, and the two it
 //   calls Phase 0 are the only Phase 0 rows among them in the brief's table.
 // - PHASE_0 in test/unit/features.test.ts holds only switches the brief
 //   calls Phase 0, besides the fifteen it held at the close of WS01, so it
-//   gained none of the sixteen later ones. K turning a switch on takes a
+//   gained none of the sixteen later ones. turning a switch on takes a
 //   name out of PHASE_0, which fails nothing here.
 // - The date line's date is a real day, not before WS02 step 1, and "step 18"
 //   ends where the record says it does.
@@ -114,20 +114,20 @@ describe('brief 1.4 says what the two "Done in brief 1.4:" sentences say it says
     expect(spec).not.toContain('Preview deployments share the production database')
   })
 
-  it('the 0.2 migrations line has a merge to main migrate production through the job in migrate-db.yml, and K migrate the preview by hand', () => {
+  it('the 0.2 migrations line has a merge to main migrate production through the job in migrate-db.yml, and the preview be migrated by hand', () => {
     const migrations = section02.split('\n').filter((l) => l.includes('Merging to `main` applies new migrations to the production database'))
     expect(migrations).toHaveLength(1)
     expect(migrations[0]).toContain('(the GitHub Actions job in `migrate-db.yml`)')
-    expect(migrations[0]).toContain('K applies its migrations there with `npm run db:migrate:preview`')
+    expect(migrations[0]).toContain('its migrations are applied there with `npm run db:migrate:preview`')
     for (const text of closings) {
       expect(text).toContain('through the GitHub Actions job in `migrate-db.yml`')
       expect(text).toContain('`npm run db:migrate:preview`')
     }
   })
 
-  it('"K applies remote migrations" is nowhere in brief 1.4', () => {
-    expect(spec).not.toContain('K applies remote migrations')
-    for (const text of closings) expect(text).toContain('no longer says "K applies remote migrations"')
+  it('"Remote migrations are applied" is nowhere in brief 1.4', () => {
+    expect(spec).not.toContain('Remote migrations are applied')
+    for (const text of closings) expect(text).toContain('no longer says "Remote migrations are applied"')
   })
 })
 

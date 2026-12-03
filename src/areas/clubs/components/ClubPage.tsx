@@ -39,7 +39,7 @@
 // under the cover, decided from what the session already holds (keeperFor in
 // src/areas/clubs/clubPage.ts), and only while clubKeepers is on, since the
 // pages Edit leads to exist only then. Who keeps a club is not shown to
-// anyone else (K's decision 12): with no keeper there is no band.
+// anyone else (decision 12): with no keeper there is no band.
 //
 // While the club has no named rep (the answer's rep_wanted, sent only while
 // CLUB_PAGES_ON is set) and clubPagesOn() holds, one quiet line of its own

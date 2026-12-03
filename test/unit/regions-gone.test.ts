@@ -1,6 +1,6 @@
 // test/unit/regions-gone.test.ts
 //
-// The club regions as the five regional seats' titles (K's decision 14 of
+// The club regions as the five regional seats' titles (decision 14 of
 // Wednesday, November 18, 2026), held from the outside:
 // - nothing the product ships (the site, the functions, the shared domain
 //   code, the worker, the seed and the static files) names any of the five

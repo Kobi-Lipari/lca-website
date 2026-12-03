@@ -29,7 +29,7 @@ const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt'
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -157,7 +157,7 @@ describe('REDESIGN_STATUS.md, checkpoint W taking main in again: the parts again
   it('says what ships with every switch off, and names every file it changes and the branch', () => {
     const off = bullet(block, '- **What ships with every switch off.**')
     for (const piece of [
-      'What the first taking in says, and nothing more', 'Every switch is as `main` ships it', '`CLUB_PAGES_ON` and `newClubs` stay off', 'K\'s choice 8 (a)', '`GET /api/clubs/{slug}`', '`GET /api/clubs/:id/page`',
+      'What the first taking in says, and nothing more', 'Every switch is as `main` ships it', '`CLUB_PAGES_ON` and `newClubs` stay off', 'choice 8 (a)', '`GET /api/clubs/{slug}`', '`GET /api/clubs/:id/page`',
       'This step adds no line of product', 'no migration, no table, no endpoint, no contract and no switch',
     ]) expect(off, piece).toContain(piece)
     const files = bullet(block, '- **Files.**')

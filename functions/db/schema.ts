@@ -857,7 +857,7 @@ export const clubCheckMarks = sqliteTable('club_check_marks', {
 // lives while it is written. functions/utils/mail/issues.ts reads and writes
 // it. A letter's state is read from its columns and never stored: open while
 // campaign_id and set_aside_at are both empty, sent once campaign_id is set,
-// set aside once set_aside_at is. No mark of a test is kept (K's decision
+// set aside once set_aside_at is. No mark of a test is kept (decision
 // 56, answer 4). A member's id is held by the three _by columns alone, each
 // emptied when that account is deleted, so the name shown is read from
 // members at each read and never copied here.

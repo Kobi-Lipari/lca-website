@@ -68,9 +68,9 @@ const WS16_TOURNAMENTS = ['mailTournaments'] as const
 
 /**
  * Switches that shipped on in the change that added them. mailSendWiden, the Send's question widening one send (decision
- * 85), shipped on at once on the owner's word "do this now"; the record block "WS16 part two: the Send can reach members
+ * 85), shipped on at once on the word "do this now"; the record block "WS16 part two: the Send can reach members
  * whose membership has ended, and extra addresses" says so. mailLater, sending a letter later, shipped on at once on the
- * owner's word "no need to restrict this feature" (decision 56, answer 7).
+ * word "no need to restrict this feature" (decision 56, answer 7).
  */
 const SHIPPED_ON = ['mailSendWiden', 'mailLater'] as const
 

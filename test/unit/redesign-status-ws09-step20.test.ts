@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -221,7 +221,7 @@ describe('REDESIGN_STATUS.md, WS09 step 20: the parts against the files', () => 
       '"Kept by the club\'s rep, {first name and last initial}"', '"This club hasn\'t named a rep yet · Kept by {name}, the {region} representative"',
       '"Kept by LCA admins until the {region} seat is filled"', 'line 2095', '`firstNameLastInitial`', '`guardian_id`', '`registrations.grade`', 'is never named', '"Kept by the club\'s rep"',
     ]) expect(author, piece).toContain(piece)
-    // Checkpoint W (K's decision 12) took the author line off the page and out of the answer: the file builds none of it now.
+    // Checkpoint W (decision 12) took the author line off the page and out of the answer: the file builds none of it now.
     const words = read(AUTHOR)
     expect(codeOf(AUTHOR)).not.toContain('m.guardian_id IS NOT NULL')
     for (const piece of ['`Kept by the club\'s rep, ${name}`', '`This club hasn\'t named a rep yet · Kept by ${keeper}`', '`Kept by LCA admins until the ${place} seat is filled`']) {
@@ -234,7 +234,7 @@ describe('REDESIGN_STATUS.md, WS09 step 20: the parts against the files', () => 
     for (const piece of ['"As told by the club, updated {month}"', '"As told to LCA, {month}"', '`monthInWords`', 'A representative\'s save reads "As told to LCA"', 'line 2098']) {
       expect(told, piece).toContain(piece)
     }
-    // Checkpoint W (K's decision 12) worded the told line "Last checked" and its month.
+    // Checkpoint W (decision 12) worded the told line "Last checked" and its month.
     expect(read(AUTHOR)).toContain('`Last checked ${month}`')
     expect(bullet(block, '- **Places.**')).toContain('`name`, `street`, `note`, `latitude` and `longitude`')
     expect(codeOf('functions/utils/clubs/pageAnswer.ts')).toContain('SELECT name, street, note, latitude, longitude FROM club_places WHERE club_id = ? ORDER BY sort, id LIMIT 2')
@@ -287,7 +287,7 @@ describe('REDESIGN_STATUS.md, WS09 step 20: the parts against the files', () => 
     // Moved when sending later joined: its route is the 119th, 118 before it.
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
     expect(read('test/unit/api-split-modules.test.ts')).toContain('\'/api/admin/tournaments/*/approval\', \'/api/clubs/*/page\', \'/api/clubs/confirm/*\',')
-    // Checkpoint W (K's decision 12) took the author line off the page, so routing.ts's readers no longer hold authorLine.ts.
+    // Checkpoint W (decision 12) took the author line off the page, so routing.ts's readers no longer hold authorLine.ts.
     expect(read('test/unit/club-routing-server-only.test.ts')).toContain('expect(all).not.toContain(\'functions/utils/clubs/authorLine.ts\')')
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     if (!latest) return

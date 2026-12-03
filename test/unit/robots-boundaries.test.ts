@@ -1,5 +1,5 @@
 // test/unit/robots-boundaries.test.ts
-// What the robots.txt route (checkpoint W, K's decision 11, choice 3 a) must
+// What the robots.txt route (checkpoint W, decision 11, choice 3 a) must
 // not become, read from the tree: a handler file outside functions/api that
 // answers GET alone, with no contract, no pending line, no static twin under
 // public/ and no call from the site's own code; a file that builds the

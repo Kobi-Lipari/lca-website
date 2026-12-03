@@ -13,7 +13,7 @@
 // page reads its nearest clubs by (./nearest.ts).
 //
 // It carries no keeper, no seat, no person's name and no address of any
-// kind: who keeps a club is not public (K's decision 12). It reads no part
+// kind: who keeps a club is not public (decision 12). It reads no part
 // of the request but its origin, the site's own: no query parameter, no
 // header and no cookie, so the answer is the same for every reader, and
 // nothing a visitor types or the device's position is read here. The ZIP

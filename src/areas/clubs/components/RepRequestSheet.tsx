@@ -14,7 +14,7 @@
 // telling its state by aria-pressed and a check mark, none pressed at first
 // and exactly one once a person presses one; a send with none is refused in
 // words beside the group. Then the optional note with its visible label, and
-// "Send request" with one small question mark beside it (K's decision 16).
+// "Send request" with one small question mark beside it (decision 16).
 // A refusal from the server is said once, in the sheet's one status, above
 // the button; a second press while sending does nothing. Once sent the form
 // gives way to one sentence with the focus on it, naming no person, region

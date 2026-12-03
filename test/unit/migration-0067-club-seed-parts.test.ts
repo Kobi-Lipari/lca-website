@@ -2,7 +2,7 @@
 //
 // Migration 0067's data points and rows already set, on a real SQLite
 // database built from every migration before it (WS09 step 5):
-// - each of the parts K may turn the other way (the pins with the second
+// - each of the parts that may be turned the other way (the pins with the second
 //   place's pin, the shared New Orleans point, Heart of Worship's point,
 //   Shreveport-Bossier's second place, the apostrophe mend) can be taken out
 //   of the file alone, and

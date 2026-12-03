@@ -93,7 +93,7 @@ async function listOfficers(db: D1Database, clubId: string) {
 async function findMembers(db: D1Database, text: string, keeperId: string): Promise<Array<{ id: string; full_name: string; email?: string }>> {
   // A member's email comes with them only when another member who may be chosen (neither a walk-in row nor a child
   // profile) has exactly the same full name, counted over every such member and not only the ten answered, so a
-  // keeper can tell the two apart; the owner's answer of Tuesday, December 1, 2026. Anyone whose name is their own
+  // keeper can tell the two apart; the answer of Tuesday, December 1, 2026. Anyone whose name is their own
   // is answered by id and full name alone. The keeper's own account is never counted as a twin, so a keeper cannot
   // take another member's name to read that member's email. An account made ahead by Admin's "Add past members"
   // (decision 103) is left out until its person saves a name: every one shares the placeholder name, so each would

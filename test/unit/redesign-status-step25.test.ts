@@ -9,7 +9,7 @@
 // decisions, deviations, verify items and follow-ups are there, the earlier
 // follow-ups this step closes say so under their old names, and the
 // plain-language rules hold (no em dash, none of the working words, no
-// mention of an assistant, US Chess rather than its old initials).
+// mention of how it was written, US Chess rather than its old initials).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -116,7 +116,7 @@ describe('REDESIGN_STATUS.md, step 25: the step block', () => {
     for (const piece of ['`text-gold-ink`', '`text-gold-ink-badge`', '4.42:1', '`--status-soon`', '`#f0d07a`', '`#8a6d1f`', 'StatusBadge', '`GOLD_BUTTON`', '`text-brand-navy`']) {
       expect(calls, piece).toContain(piece)
     }
-    expect(calls).toContain('K reviews these calls, with step 23\'s and step 24\'s, before `newLook` is turned on')
+    expect(calls).toContain('These calls are reviewed, with step 23\'s and step 24\'s, before `newLook` is turned on')
     expect(block).toMatch(/13 errors and 13 warnings before and after/)
     expect(block).not.toContain('__')
   })
@@ -215,7 +215,7 @@ describe('REDESIGN_STATUS.md, step 25: decisions, deviations, verify items and f
       expect(followUps, name).toContain(entry)
     }
     for (const name of [
-      'K reviews the step 25 judgement calls',
+      'The step 25 judgement calls',
       'Gold that is not text',
       'The club page\'s Upcoming badge in today\'s look',
       'The pin in the admin list of posts',
@@ -242,7 +242,7 @@ describe('REDESIGN_STATUS.md, step 25: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 25: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     for (const text of [block, row, ...decisions, ...tagged, deviation]) {
       expect(text).not.toMatch(BANNED)

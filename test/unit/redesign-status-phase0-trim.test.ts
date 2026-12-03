@@ -52,7 +52,7 @@ const SWITCH_ON = '### The switch-on: the club email switch turned on'
 const TRIM_MERGED = 'merged into `main` as `0018039` on Tuesday, November 3, 2026 at 6:34 PM UTC.'
 /** The sentence the club email switch-on added to the end of the first follow-up. */
 const CLUB_EMAIL_DONE =
-  'Done for `clubEmailHidden` on Monday, November 16, 2026: K looked at it on a preview with `CLUB_EMAIL_HIDDEN` set and said yes (decision 68), and the change in the block "The switch-on: the club email switch turned on" below turns the two on together; `rosterShortNames` stays off until K answers the two questions.'
+  'Done for `clubEmailHidden` on Monday, November 16, 2026: it was looked at on a preview with `CLUB_EMAIL_HIDDEN` set and yes was said (decision 68), and the change in the block "The switch-on: the club email switch turned on" below turns the two on together; `rosterShortNames` stays off until the two questions are answered.'
 // The trim's section runs to the next "## " heading: it was the last of the
 // file, and read to the end, until the News posts' cleaner's section came
 // after it.
@@ -181,7 +181,7 @@ describe('REDESIGN_STATUS.md, the Phase 0 trim: what it records', () => {
     for (const piece of [
       '`members.guardian_id` set', '`registrations.grade` set', '`IS NOT NULL`', '`computeStandings`', '(D3)', '"Leo Robichaux V" and "Leo Robichaux 3rd" are "Leo R."', '`v`, `2nd` and `3rd`',
       'the roster alone is shortened, as the notes for this change, brief line 1184 and Q38 have it', 'before the event\'s first result as after it',
-      'The roster rule leaves two questions for K, each a follow-up below',
+      'The roster rule leaves two questions, each a follow-up below',
     ]) {
       expect(roster, piece).toContain(piece)
     }
@@ -230,7 +230,7 @@ describe('REDESIGN_STATUS.md, the Phase 0 trim: what it records', () => {
     ]) expect(merge, piece).toContain(piece)
   })
 
-  it('records the verify items the notes asked for and the follow-ups for K, WS09, WS05 and the next WS02 step', () => {
+  it('records the verify items the notes asked for and the follow-ups, WS09, WS05 and the next WS02 step', () => {
     const verify = subsection('Phase 0 verify items resolved')
     for (const head of [
       'The officers\' email had no reader', 'The three fields had no public reader', 'The club\'s address had two readers', 'The roster had one reader',
@@ -239,12 +239,12 @@ describe('REDESIGN_STATUS.md, the Phase 0 trim: what it records', () => {
       expect(entries(verify).some((l) => l.startsWith(`- **${head}`)), head).toBe(true)
     }
     const followUps = subsection('Phase 0 follow-ups')
-    for (const piece of ['Q14', 'Q38', 'WS09', 'WS05', 'The next WS02 step records this merge', 'US Chess ID', 'its print page\'s standings', 'K answers the two questions the roster rule leaves']) {
+    for (const piece of ['Q14', 'Q38', 'WS09', 'WS05', 'The next WS02 step records this merge', 'US Chess ID', 'its print page\'s standings', 'the two questions the roster rule leaves are answered']) {
       expect(followUps, piece).toContain(piece)
     }
     // The first follow-up's club email half is done, in one sentence at its end; its roster half stays open.
     const first = entries(followUps)[0] ?? ''
-    expect(first.startsWith('- **K looks at a preview with `clubEmailHidden` on, then with `rosterShortNames` on, and turns each on (Phase 0).**')).toBe(true)
+    expect(first.startsWith('- **A preview is looked at with `clubEmailHidden` on, then with `rosterShortNames` on, and turns each on (Phase 0).**')).toBe(true)
     expect(first.endsWith(` ${CLUB_EMAIL_DONE}`)).toBe(true)
     expect(first.split(CLUB_EMAIL_DONE)).toHaveLength(2)
     expect(section).not.toMatch(/\bone question\b/)
@@ -256,9 +256,9 @@ describe('REDESIGN_STATUS.md, the Phase 0 trim: what it records', () => {
     expect(entries(decisions).length).toBeGreaterThanOrEqual(5)
   })
 
-  it('keeps the standings in full and puts the standings before an event\'s first result to K, with Q38, as a follow-up', () => {
+  it('keeps the standings in full and puts the standings before an event\'s first result, with Q38, as a follow-up', () => {
     const standings = entries(subsection('Phase 0 follow-ups')).find((l) => l.startsWith('- **The standings before an event\'s first result keep full names (Phase 0).**')) ?? ''
-    for (const piece of ['Q38\'s default', 'brief line 1184', '(D3)', '`computeStandings`', '`src/pages/TournamentPrintPage.tsx`', 'K\'s to decide with Q38', 'until K says, they keep full names']) {
+    for (const piece of ['Q38\'s default', 'brief line 1184', '(D3)', '`computeStandings`', '`src/pages/TournamentPrintPage.tsx`', 'still to be decided with Q38', 'until it is said, full names are kept']) {
       expect(standings, piece).toContain(piece)
     }
     // No decision or deviation of this change has the standings follow the roster.

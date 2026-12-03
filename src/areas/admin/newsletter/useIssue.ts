@@ -2,7 +2,7 @@
 //
 // The newsletter page's letter: reading it, saving it by itself, and the
 // version it is held to (WS16 part two, page step 4). One letter, which
-// everyone who may send sees and edits, one writer at a time (K's decision
+// everyone who may send sees and edits, one writer at a time (decision
 // 56, answer 3).
 //
 // - Reading: GET /api/admin/mail/newsletter/issue. With no letter yet the
