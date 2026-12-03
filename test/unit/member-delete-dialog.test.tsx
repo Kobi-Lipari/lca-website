@@ -8,7 +8,11 @@
 //   kinds the member has.
 // - Delete member waits until each child account has a new guardian and each
 //   event has a choice, and stays off while there are games or a payment in
-//   progress; games offer "Turn off their account instead".
+//   progress; games offer "Turn off their account instead". With a
+//   payment in progress alone, nothing in the window can help, so Delete
+//   member is left out.
+// - Paid entries in events still to come: Delete member waits until the
+//   admin says a refund may be owed, and refundsNoted is sent.
 // - "Delete the event" is offered for an empty event alone.
 // - What is sent: the fingerprint and the choices, the admin deleting as each
 //   event's owner unless another is chosen; or the fingerprint and turnOff.
@@ -66,6 +70,7 @@ function blockers(over: Partial<MemberDeleteBlockers> = {}): MemberDeleteBlocker
     logLines: { count: 0, items: [] },
     payments: { completed: 0, failed: 0, unfinished: 0 },
     registrations: { count: 0, items: [] },
+    paidUpcoming: { count: 0, items: [] },
     counts: NO_COUNTS,
     ...over,
   }
@@ -227,12 +232,32 @@ describe('the window, kind by kind', () => {
     expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', turnOff: true })
   })
 
-  it('with a payment in progress, says so and keeps Delete member off, with no choice', () => {
+  it('with a payment in progress, says so and leaves out Delete member, with no choice', () => {
     render(<Harness start={refused(blockers({ pendingPayments: 1 }), MEMBER_DELETE_WORDS.pending)} />)
     expect(heading('Payment in progress')).toBeTruthy()
     expect(screen.getByText('A payment is still in progress. Try again later.')).toBeTruthy()
-    expect(deleteButton().disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Delete member' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Turn off their account instead' })).toBeNull()
+  })
+
+  it('with paid entries in events still to come, waits until the admin says a refund may be owed, and sends that', () => {
+    const onSubmit = vi.fn()
+    render(<Harness onSubmit={onSubmit} start={refused(blockers({
+      registrations: { count: 2, items: [{ id: 'reg-1', name: 'Sample Spring Open', date: '2027-03-13' }, { id: 'reg-2', name: 'Sample Fall Swiss', date: '2026-10-24' }] },
+      paidUpcoming: { count: 1, items: [{ id: 'reg-1', name: 'Sample Spring Open', date: '2027-03-13', amount: 30 }] },
+    }))} />)
+    expect(heading('Paid entries in events still to come')).toBeTruthy()
+    expect(screen.getByText('Paid entries in events still to come: 1. A refund may be owed.')).toBeTruthy()
+    expect(screen.getByText(/Sample Spring Open, .*: paid \$30/)).toBeTruthy()
+    expect(deleteButton().disabled).toBe(true)
+    expect(screen.getByText('Say that a refund may be owed for the paid entries.')).toBeTruthy()
+    const box = screen.getByRole('checkbox', { name: 'A refund may be owed for these entries' }) as HTMLInputElement
+    expect(box.getAttribute('aria-describedby')).toBeTruthy()
+    fireEvent.click(box)
+    expect(deleteButton().disabled).toBe(false)
+    fireEvent.click(deleteButton())
+    expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', choices: { events: [], children: [], refundsNoted: true } })
   })
 
   it('sends the choices with the admin deleting as each event\'s owner, a delete where chosen, and the owner for the events not named', () => {

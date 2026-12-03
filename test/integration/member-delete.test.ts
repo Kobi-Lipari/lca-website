@@ -36,7 +36,7 @@ import { onRequestPost as payPost } from '../../functions/api/registrations/[id]
 import { MEMBER_DELETE_WORDS, type MemberDeleteBlockers } from '../../domain/membership/memberDelete'
 import { laggingDb } from './clubTables'
 import { seedAdmin, seedMember, seedRegistration, seedSeat, seedTournament, seedTournamentDirector } from './factories'
-import { invoke, resetHarness } from './harness'
+import { emailOutbox, invoke, resetHarness } from './harness'
 
 let signIns: string[] = []
 let underneath: typeof fetch
@@ -66,6 +66,14 @@ interface Refusal { error: string; blockers?: MemberDeleteBlockers; fingerprint?
 
 const remove = (as: string, id: string, body?: unknown, db?: D1Database) =>
   invoke(memberDelete, { method: 'DELETE', as, params: { id }, body, env: db ? { DB: db } : undefined })
+/** A delete whose list holds paid entries in events still to come: read the list, then say a refund may be owed. */
+async function removeSayingRefunds(as: string, id: string) {
+  const first = await remove(as, id)
+  expect(first.status).toBe(409)
+  const { fingerprint, blockers } = await first.json<Refusal>()
+  expect(blockers!.paidUpcoming.count).toBeGreaterThan(0)
+  return remove(as, id, { fingerprint, choices: { refundsNoted: true } })
+}
 const exists = async (id: string) => (await env.DB.prepare('SELECT id FROM members WHERE id = ?').bind(id).first()) !== null
 const one = <T = Record<string, unknown>>(sql: string, ...binds: unknown[]) => env.DB.prepare(sql).bind(...binds).first<T>()
 const n = async (sql: string, ...binds: unknown[]) => (await one<{ n: number }>(sql, ...binds))!.n
@@ -331,7 +339,8 @@ describe('what stays and what goes', () => {
     const paid = await payment(leaving, 'completed', entry)
     const failed = await payment(leaving, 'failed')
     expect(await n('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', event)).toBe(1)
-    expect((await remove(admin, leaving)).status).toBe(200)
+    // A paid entry in an event still to come: the admin says a refund may be owed.
+    expect((await removeSayingRefunds(admin, leaving)).status).toBe(200)
     expect(await one('SELECT member_id, payer_name, status, reference_id FROM payments WHERE id = ?', paid)).toEqual({ member_id: null, payer_name: 'Player Twenty One', status: 'completed', reference_id: entry })
     expect(await one('SELECT member_id, payer_name FROM payments WHERE id = ?', failed)).toEqual({ member_id: null, payer_name: 'Player Twenty One' })
     expect(await n('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', event)).toBe(0)
@@ -419,6 +428,68 @@ describe('what stays and what goes', () => {
     const body = (await res.json()) as Refusal
     expect(body.blockers?.counts.namesCleared).toBe(2)
     expect(await n('SELECT COUNT(*) AS n FROM announce_requests WHERE requested_by = ?1 AND started_by = ?1', leaving)).toBe(1)
+  })
+})
+
+describe('paid entries in events still to come', () => {
+  /** A paid entry, and its payment: by card (with a payment intent) or not. */
+  async function paidEntry(member: string, event: string, card: boolean): Promise<string> {
+    const entry = await seedRegistration({ tournamentId: event, memberId: member, paymentStatus: 'paid' })
+    const id = await payment(member, 'completed', entry, 'tournament')
+    if (card) await env.DB.prepare("UPDATE payments SET amount = 35, stripe_payment_intent = 'pi_example' WHERE id = ?").bind(id).run()
+    return entry
+  }
+
+  it('asks the admin to say a refund may be owed, refuses a delete that does not, and changes nothing', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Sixty One')
+    const coming = await seedTournament({ name: 'Sample Coming Open', date: '2027-05-08' })
+    const entry = await paidEntry(leaving, coming, true)
+    const before = await snapshot(leaving)
+    const first = await remove(admin, leaving)
+    expect(first.status).toBe(409)
+    const body = await first.json<Refusal>()
+    expect(body.error).toBe(MEMBER_DELETE_WORDS.needsChoice)
+    expect(body.blockers!.paidUpcoming).toEqual({ count: 1, items: [{ id: entry, name: 'Sample Coming Open', date: '2027-05-08', amount: 35 }] })
+    const unsaid = await remove(admin, leaving, { fingerprint: body.fingerprint, choices: {} })
+    expect(unsaid.status).toBe(409)
+    expect((await unsaid.json<Refusal>()).error).toBe(MEMBER_DELETE_WORDS.refunds)
+    expect(await snapshot(leaving)).toEqual(before)
+    expect(emailOutbox).toHaveLength(0)
+  })
+
+  it('once said, deletes, and tells the organizers once for each entry paid by card, naming no address', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Sixty Two')
+    const spring = await seedTournament({ name: 'Sample Spring Open', date: '2027-04-10' })
+    const summer = await seedTournament({ name: 'Sample Summer Open', date: '2027-06-12' })
+    const cash = await seedTournament({ name: 'Sample Cash Open', date: '2027-07-10' })
+    const past = await seedTournament({ name: 'Sample Past Open', date: '2026-01-10' })
+    const entries = [await paidEntry(leaving, spring, true), await paidEntry(leaving, summer, true), await paidEntry(leaving, cash, false)]
+    await paidEntry(leaving, past, true)
+    const res = await removeSayingRefunds(admin, leaving)
+    expect(res.status).toBe(200)
+    expect(await exists(leaving)).toBe(false)
+    const notes = emailOutbox.filter((m) => m.subject.startsWith('Member deleted: '))
+    expect(notes.map((m) => [m.to, m.subject])).toEqual([
+      ['contact@louisianachess.org', 'Member deleted: Player Sixty Two (Sample Spring Open), paid $35'],
+      ['contact@louisianachess.org', 'Member deleted: Player Sixty Two (Sample Summer Open), paid $35'],
+    ])
+    expect(notes[0].html).toContain('Saturday, April 10, 2027')
+    expect(notes[0].html).toContain('Decide on a refund in the Stripe dashboard.')
+    for (const note of notes) expect(note.html).not.toContain('@')
+    const detail = JSON.parse(((await linesFor('Player Sixty Two')).results[0] as { detail: string }).detail) as { paid_upcoming: string[] }
+    expect([...detail.paid_upcoming].sort()).toEqual([...entries].sort())
+  })
+
+  it('needs nothing said for a paid entry in an event already played, or an entry not paid', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Sixty Three')
+    await paidEntry(leaving, await seedTournament({ name: 'Sample Old Open', date: '2026-02-14' }), true)
+    await seedRegistration({ tournamentId: await seedTournament({ name: 'Sample Unpaid Open', date: '2027-08-14' }), memberId: leaving, paymentStatus: 'pending' })
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(200)
+    expect(emailOutbox).toHaveLength(0)
   })
 })
 
@@ -683,7 +754,7 @@ describe('what the first review found', () => {
     const event = await seedTournament({ name: 'Sample Paid Open', date: '2026-12-12' })
     const entry = await seedRegistration({ tournamentId: event, memberId: leaving })
     const paid = await payment(leaving, 'completed', entry, 'tournament')
-    expect((await remove(admin, leaving)).status).toBe(200)
+    expect((await removeSayingRefunds(admin, leaving)).status).toBe(200)
     expect(await one('SELECT id FROM registrations WHERE id = ?', entry)).toBeNull()
     const detail = JSON.parse(((await linesFor('Player Fifty Two')).results[0] as { detail: string }).detail) as { event_payments: unknown[] }
     expect(detail.event_payments).toEqual([{ payment_id: paid, event_id: event }])

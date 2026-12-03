@@ -7,6 +7,9 @@ import { TOURNAMENTS_LIST_ID } from '../../../../domain/mail/lists'
 import { forgetEmptyContact, leaveSendingList, leaveSendingNewsletter } from '../../../utils/mail/lists'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { deleteSupabaseUser } from '../../../utils/supabase'
+import { escapeHtml, trySendEmail } from '../../../utils/email'
+import { formatEventDate } from '../../../utils/emailLayout'
+import { centralToday } from '../../../utils/search'
 import { EVENT_DELETES } from '../tournaments/[id]'
 import {
   MEMBER_DELETE_MAX_CHILDREN,
@@ -72,6 +75,14 @@ const OPEN_CHECKOUT_WINDOW = "datetime('now', '-3 days')"
 const openCheckout = (p: string, keep: boolean) =>
   `(${p}.status = 'pending' AND ${p}.stripe_session_id IS NOT NULL AND ${keep ? `COALESCE(${p}.checkout_at, ${p}.created_at)` : `${p}.created_at`} > ${OPEN_CHECKOUT_WINDOW})`
 
+/**
+ * A paid entry of the member's in an event still to come: the delete removes it, and a refund may be owed, so the admin
+ * says so in the dialog and the organizers are told of each one paid by card. `today` is the date in Central time,
+ * checked to be a plain date before it is written into the statement.
+ */
+const paidUpcoming = (r: string, today: string) =>
+  `(${r}.member_id = ?1 AND ${r}.payment_status = 'paid' AND EXISTS (SELECT 1 FROM tournaments u WHERE u.id = ${r}.tournament_id AND COALESCE(u.end_date, u.date) >= '${today}'))`
+
 /** One kind of row that names the member: where it is, and whether it counts as a name emptied on a record that stays. */
 interface Part {
   key: string
@@ -81,7 +92,7 @@ interface Part {
 }
 
 /** Every kind of row that names the member, in a fixed order, on the tables this database has. */
-function partsOf(present: Present): Part[] {
+function partsOf(present: Present, today: string): Part[] {
   const parts: Part[] = [
     { key: 'games', table: 'tournament_games', where: 'x.white_member_id = ?1 OR x.black_member_id = ?1' },
     { key: 'pending', table: 'payments', where: `x.member_id = ?1 AND ${openCheckout('x', present.keep)}` },
@@ -94,6 +105,7 @@ function partsOf(present: Present): Part[] {
     { key: 'logLines', table: 'admin_audit_log', where: 'x.actor_id = ?1' },
     { key: 'logLinesAbout', table: 'admin_audit_log', where: 'x.target_member_id = ?1' },
     { key: 'registrations', table: 'registrations', where: 'x.member_id = ?1' },
+    { key: 'paidUpcoming', table: 'registrations', where: paidUpcoming('x', today) },
     { key: 'ownTickets', table: 'support_tickets', where: 'x.member_id = ?1' },
     { key: 'repliesKept', table: 'support_messages', where: 'x.sender_id = ?1 AND x.ticket_id NOT IN (SELECT s.id FROM support_tickets s WHERE s.member_id = ?1)' },
     { key: 'ratingHistory', table: 'uscf_rating_history', where: 'x.member_id = ?1' },
@@ -179,12 +191,14 @@ const choiceFor = (t: string, field: 'action' | 'to') =>
   `(SELECT json_extract(j.value, '$.${field}') FROM json_each(?2, '$.events') j WHERE json_extract(j.value, '$.id') = ${t}.id LIMIT 1)`
 
 /** The conditions that stop a delete, each a SQL truth value, read once for the words and again by the guard inside the batch. */
-function conditions(parts: Part[], present: Present) {
+function conditions(parts: Part[], present: Present, today: string) {
   return {
     gone: 'NOT EXISTS (SELECT 1 FROM members WHERE id = ?1)',
     changed: `(${fingerprintSql(parts)}) IS NOT ?3`,
     games: 'EXISTS (SELECT 1 FROM tournament_games WHERE white_member_id = ?1 OR black_member_id = ?1)',
     pending: `EXISTS (SELECT 1 FROM payments p WHERE p.member_id = ?1 AND ${openCheckout('p', present.keep)})`,
+    // Each paid entry in an event still to come is removed, so the admin says a refund may be owed before it goes.
+    refunds: `(EXISTS (SELECT 1 FROM registrations r WHERE ${paidUpcoming('r', today)}) AND IFNULL(json_extract(?2, '$.refundsNoted'), 0) <> 1)`,
     notEmpty: `EXISTS (SELECT 1 FROM tournaments t WHERE t.created_by = ?1 AND ${choiceFor('t', 'action')} = 'delete' AND NOT ${empty('t')})`,
     // Every event the member made has a choice that holds: delete for an empty one, or a new owner who may have it.
     // An event with no choice of its own goes to the owner given for the rest; a delete with no body gives none.
@@ -226,7 +240,7 @@ function said(err: unknown): string {
 }
 
 /** The list the dialog draws, and the fingerprint it is read with. */
-async function readBlockers(db: D1Database, member: MemberRow, parts: Part[]): Promise<{ blockers: MemberDeleteBlockers; fingerprint: string; counts: Record<string, number> }> {
+async function readBlockers(db: D1Database, member: MemberRow, parts: Part[], today: string): Promise<{ blockers: MemberDeleteBlockers; fingerprint: string; counts: Record<string, number> }> {
   const id = member.id
   const fingerprint = (await db.prepare(`SELECT ${fingerprintSql(parts)} AS f`).bind(id).first<{ f: string }>())?.f ?? ''
   const c = countsOf(fingerprint, parts)
@@ -263,6 +277,12 @@ async function readBlockers(db: D1Database, member: MemberRow, parts: Part[]): P
       `SELECT r.id, t.name, t.date FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE r.member_id = ?1 ORDER BY t.date DESC, r.id LIMIT ${n}`, id)
     : []
 
+  const upcoming = c.paidUpcoming
+    ? await all<{ id: string; name: string; date: string; amount: number | null }>(
+      `SELECT r.id, t.name, t.date, (SELECT p.amount FROM payments p WHERE p.reference_id = r.id AND p.type = 'tournament' ORDER BY p.id LIMIT 1) AS amount
+         FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE ${paidUpcoming('r', today)} ORDER BY t.date, r.id LIMIT ${n}`, id)
+    : []
+
   const counts: MemberDeleteCounts = {
     ownTickets: c.ownTickets,
     ratingHistory: c.ratingHistory,
@@ -294,6 +314,7 @@ async function readBlockers(db: D1Database, member: MemberRow, parts: Part[]): P
     logLines: { count: c.logLines, items: logLines.map((l) => ({ id: l.id, action: l.action, date: l.created_at, words: l.target_label })) },
     payments: { completed: c.completed, failed: c.failed, unfinished: c.unfinished },
     registrations: { count: c.registrations, items: registrations },
+    paidUpcoming: { count: c.paidUpcoming, items: upcoming.map((u) => ({ ...u, amount: u.amount === null ? null : Number(u.amount) })) },
     counts,
   }
   return { blockers, fingerprint, counts: c }
@@ -347,14 +368,18 @@ async function readBody(request: Request): Promise<Asked | null | 'bad'> {
     }
     if (new Set(choices.children.map((k) => k.id)).size !== choices.children.length) return 'bad'
   }
+  if (raw.refundsNoted !== undefined) {
+    if (typeof raw.refundsNoted !== 'boolean') return 'bad'
+    if (raw.refundsNoted) choices.refundsNoted = true
+  }
   return { turnOff: false, fingerprint: b.fingerprint, choices }
 }
 
 /** A 409 with the words and, while the member is still there, the list read again. */
-async function refusal(db: D1Database, memberId: string, parts: Part[], error: string): Promise<Response> {
+async function refusal(db: D1Database, memberId: string, parts: Part[], today: string, error: string): Promise<Response> {
   const member = await db.prepare('SELECT * FROM members WHERE id = ?').bind(memberId).first<MemberRow>()
   if (!member) return jsonResponse({ error: WORDS.gone }, 409)
-  const { blockers, fingerprint } = await readBlockers(db, member, parts)
+  const { blockers, fingerprint } = await readBlockers(db, member, parts, today)
   return jsonResponse({ error, blockers, fingerprint }, 409)
 }
 
@@ -364,6 +389,7 @@ function wordsFor(flags: Flags): string | null {
   if (flags.changed) return WORDS.changed
   if (flags.games) return WORDS.games
   if (flags.pending) return WORDS.pending
+  if (flags.refunds) return WORDS.refunds
   if (flags.notEmpty) return WORDS.notEmpty
   if (flags.owner) return WORDS.owner
   if (flags.guardian) return WORDS.guardian
@@ -377,16 +403,33 @@ async function readFlags(db: D1Database, conds: Conditions, memberId: string, ch
 }
 
 /** After a batch failed: the guard's words, or the words for any other failure. Nothing was changed either way. */
-async function failedBatch(err: unknown, db: D1Database, conds: Conditions, memberId: string, choices: string, fingerprint: string, parts: Part[]): Promise<Response> {
+async function failedBatch(err: unknown, db: D1Database, conds: Conditions, memberId: string, choices: string, fingerprint: string, parts: Part[], today: string): Promise<Response> {
   if (isGuard(err)) {
     const words = wordsFor(await readFlags(db, conds, memberId, choices, fingerprint)) ?? WORDS.changed
     if (words === WORDS.gone) return jsonResponse({ error: words }, 409)
-    return refusal(db, memberId, parts, words)
+    return refusal(db, memberId, parts, today, words)
   }
   console.warn(MEMBER_DELETE_FAILED_LOG)
   if (isMissingTableOrColumn(err)) return errorResponse(WORDS.notReady, 409)
   if (/FOREIGN KEY constraint failed/i.test(said(err))) return errorResponse(WORDS.otherRecord, 409)
   return errorResponse(WORDS.failed, 409)
+}
+
+/** One note to the organizers for each entry paid by card that went with the member, as a player's withdrawal sends. */
+async function noteRefunds(env: Env, fullName: string, entries: Array<{ name: string; date: string; end_date: string | null; card: number | null }>): Promise<void> {
+  if (!env.CONTACT_EMAIL) return
+  for (const entry of entries) {
+    if (entry.card === null) continue
+    const player = `${fullName} (${entry.name})`
+    const when = formatEventDate(entry.date, entry.end_date)
+    const paid = `$${entry.card}`
+    await trySendEmail(env, {
+      to: env.CONTACT_EMAIL,
+      subject: `Member deleted: ${player}, paid ${paid}`,
+      html: `<p>An LCA admin deleted the account of ${escapeHtml(fullName)}, and with it their entry in ${escapeHtml(entry.name)} on ${escapeHtml(when)}, paid ${paid} by card.</p><p>Decide on a refund in the Stripe dashboard. The payment stays on the site as a record with their name.</p>`,
+      text: `An LCA admin deleted the account of ${fullName}, and with it their entry in ${entry.name} on ${when}, paid ${paid} by card. Decide on a refund in Stripe; the payment stays on the site as a record with their name.`,
+    })
+  }
 }
 
 /** The sign-in account goes last. A child's profile and a guest have none, so there is nothing to remove. */
@@ -505,9 +548,11 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     announce: await has('SELECT requested_by, started_by, closed_by FROM announce_requests LIMIT 0'),
     keep: await has('SELECT a.actor_label, p.payer_name, p.checkout_at FROM admin_audit_log a, payments p LIMIT 0'),
   }
-  const parts = partsOf(present)
-  const conds = conditions(parts, present)
-  const { blockers, fingerprint, counts } = await readBlockers(context.env.DB, existing, parts)
+  const today = centralToday(Date.now())
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) return errorResponse(WORDS.failed, 409)
+  const parts = partsOf(present, today)
+  const conds = conditions(parts, present, today)
+  const { blockers, fingerprint, counts } = await readBlockers(context.env.DB, existing, parts, today)
   const db = context.env.DB
 
   // ── Turn off their account instead ─────────────────────────────────────────
@@ -531,7 +576,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
         ).bind(auditId(), memberId, existing.full_name, JSON.stringify(detail), authResult.member.id),
       ])
     } catch (err) {
-      return failedBatch(err, db, conds, memberId, '{}', fingerprint, parts)
+      return failedBatch(err, db, conds, memberId, '{}', fingerprint, parts, today)
     }
     const authDeleted = await removeSignIn(context.env, existing)
     return jsonResponse({ success: true, turnedOff: true, authDeleted })
@@ -543,7 +588,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
   if (!asked) {
     const error = counts.games ? WORDS.games
       : counts.pending ? WORDS.pending
-        : counts.eventsEmpty + counts.eventsUsed + counts.children ? WORDS.needsChoice
+        : counts.eventsEmpty + counts.eventsUsed + counts.children + counts.paidUpcoming ? WORDS.needsChoice
           : null
     if (error) return jsonResponse({ error, blockers, fingerprint }, 409)
   }
@@ -570,6 +615,14 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
         WHERE p.member_id = ? AND p.type = 'tournament' ORDER BY p.id`,
     ).bind(memberId).all<{ payment_id: string; event_id: string }>()).results ?? [])
     : []
+  // Each paid entry in an event still to come, read before it goes, for the activity line and the organizers' note.
+  const upcomingPaid = counts.paidUpcoming
+    ? ((await db.prepare(
+      `SELECT r.id, t.name, t.date, t.end_date,
+              (SELECT p.amount FROM payments p WHERE p.reference_id = r.id AND p.type = 'tournament' AND p.stripe_payment_intent IS NOT NULL ORDER BY p.id LIMIT 1) AS card
+         FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE ${paidUpcoming('r', today)} ORDER BY t.date, r.id`,
+    ).bind(memberId).all<{ id: string; name: string; date: string; end_date: string | null; card: number | null }>()).results ?? [])
+    : []
   const chosen = new Map((choices.events ?? []).map((e) => [e.id, e]))
   const detail = {
     member_id: memberId,
@@ -589,6 +642,8 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     children: (choices.children ?? []).map((k) => ({ id: k.id, guardian: k.guardian })),
     // A payment for an event names its entry, which goes; the event of each one kept is recorded here.
     event_payments: eventPayments,
+    // Paid entries in events still to come: the admin said a refund may be owed, and the organizers are told of each.
+    paid_upcoming: upcomingPaid.map((u) => u.id),
   }
 
   // Events the member made: each named for delete goes with the rows under it, by the event delete's own statements;
@@ -663,7 +718,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
       context.env.DB.prepare('DELETE FROM members WHERE id = ?').bind(memberId),
     ])
   } catch (err) {
-    return failedBatch(err, db, conds, memberId, choicesJson, expected, parts)
+    return failedBatch(err, db, conds, memberId, choicesJson, expected, parts, today)
   }
 
   // A list send's rows name no member, so the delete above leaves them: once the member is gone, the send in progress
@@ -682,6 +737,10 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
   } catch {
     console.warn(NEWSLETTER_ROWS_UNREAD_LOG)
   }
+
+  // A paid entry in an event still to come went with the member: the organizers decide on a refund, as for a player's
+  // own withdrawal (functions/api/registrations/[id].ts), with one note for each entry paid by card.
+  await noteRefunds(context.env, existing.full_name, upcomingPaid)
 
   // The sign-in account last, so a failure here leaves a sign-in with no
   // account rather than an account pointing at nothing. The page says so in

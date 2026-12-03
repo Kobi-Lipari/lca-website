@@ -49,7 +49,7 @@ export interface MemberDeleteBlockers {
   member: { id: string; fullName: string; role: string }
   /** Games played. Any game refuses the delete; turning the account off is offered instead. */
   games: NamedRows<{ id: string; name: string; date: string; games: number }>
-  /** Open checkouts, started in the last day. Any one refuses the delete, with no choice. */
+  /** Open checkouts, begun in the last three days. Any one refuses the delete, with no choice. */
   pendingPayments: number
   /** Events the member made: each is given to someone or deleted. */
   events: NamedRows<BlockerEvent>
@@ -63,6 +63,8 @@ export interface MemberDeleteBlockers {
   payments: { completed: number; failed: number; unfinished: number }
   /** Entries in events: removed. */
   registrations: NamedRows<{ id: string; name: string; date: string }>
+  /** Paid entries in events still to come, among those removed: the admin says a refund may be owed. */
+  paidUpcoming: NamedRows<{ id: string; name: string; date: string; amount: number | null }>
   counts: MemberDeleteCounts
 }
 
@@ -75,6 +77,8 @@ export interface MemberDeleteChoices {
   /** Who gets each event the list did not name (more than MEMBER_DELETE_NAMED); left out, the admin deleting. */
   rest?: string
   children?: Array<{ id: string; guardian: string }>
+  /** The admin says a refund may be owed for each paid entry in an event still to come. */
+  refundsNoted?: true
 }
 
 /** The body of a second DELETE: the choices, or "Turn off their account instead". */
@@ -107,6 +111,7 @@ export const MEMBER_DELETE_WORDS = {
   games: `${NOTHING_CHANGED} They have played games, so their account can't be deleted. Turn off their account instead.`,
   pending: `${NOTHING_CHANGED} A payment is still in progress. Try again later.`,
   owner: `${NOTHING_CHANGED} Each event can only go to an LCA admin or one of its directors.`,
+  refunds: `${NOTHING_CHANGED} This member has paid entries in events still to come. Say that a refund may be owed, then press Delete member.`,
   notEmpty: `${NOTHING_CHANGED} An event with entries or games can't be deleted. Give it to someone instead.`,
   guardian: `${NOTHING_CHANGED} Choose a new guardian for each child account: another member, not this one.`,
   tooMany: `${NOTHING_CHANGED} This member has too many child accounts to choose for here.`,

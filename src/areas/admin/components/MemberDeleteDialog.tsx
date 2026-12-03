@@ -109,8 +109,10 @@ function countLines(c: MemberDeleteBlockers['counts']): { removed: string[]; kep
   }
 }
 
-const SELECT = 'min-h-11 w-full max-w-full rounded-md border border-muted-foreground bg-background px-2 text-[15px] text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus'
-const RADIO = 'size-5 shrink-0 accent-brand-navy outline-none focus-visible:ring-3 focus-visible:ring-focus'
+// The ring is a box shadow, which forced colours take away, so an outline shows the focus there instead.
+const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-focus forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-offset-2'
+const SELECT = `min-h-11 w-full max-w-full rounded-md border border-muted-foreground bg-background px-2 text-[15px] text-ink ${FOCUS}`
+const RADIO = `size-5 shrink-0 accent-brand-navy ${FOCUS}`
 
 function Kind({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -139,6 +141,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
   const [toDelete, setToDelete] = useState<Record<string, boolean>>({})
   const [rest, setRest] = useState<string | null>(null)
   const [guardians, setGuardians] = useState<Record<string, string>>({})
+  const [refundsNoted, setRefundsNoted] = useState(false)
   const [sent, setSent] = useState<'delete' | 'turnOff' | null>(null)
   // Each answer the server gives while the window is open is said again, even in the same words as the last.
   const [heard, setHeard] = useState<{ refusal: MemberDeleteRefusal | null; times: number }>({ refusal, times: 0 })
@@ -156,6 +159,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
     setToDelete({})
     setRest(null)
     setGuardians({})
+    setRefundsNoted(false)
     setSent(null)
   }
 
@@ -194,7 +198,9 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
   const childrenChosen = blockers.children.items.every((c) => guardianFor(c.id) !== '')
   // More child accounts than the list names can't all be chosen for here.
   const tooMany = blockers.children.count > blockers.children.items.length
-  const ready = !played && !paying && !tooMany && eventsChosen && childrenChosen
+  const owed = blockers.paidUpcoming.count > 0
+  const refundsSaid = !owed || refundsNoted
+  const ready = !played && !paying && !tooMany && eventsChosen && childrenChosen && refundsSaid
   // Why Delete member waits, in words, when a choice is still to be made; games and a payment say so in their own part.
   const waitsFor = played || paying
     ? null
@@ -206,7 +212,9 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
         ? 'Choose a new guardian for each child account.'
         : !eventsChosen
           ? 'Choose who gets each event.'
-          : null
+          : !refundsSaid
+            ? 'Say that a refund may be owed for the paid entries.'
+            : null
 
   function submitDelete() {
     if (!ready || busy || !blockers) return
@@ -217,6 +225,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
       }),
       ...(moreEvents > 0 && restTo ? { rest: restTo } : {}),
       children: blockers.children.items.map((c) => ({ id: c.id, guardian: guardianFor(c.id) })),
+      ...(owed ? { refundsNoted: true as const } : {}),
     }
     setSent('delete')
     onSubmit({ fingerprint, choices })
@@ -232,6 +241,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
   const paymentsKept = blockers.payments.completed + blockers.payments.failed + blockers.payments.unfinished
   const turnOffWords = `${ids}-turn-off`
   const waitsId = `${ids}-waits`
+  const owedId = `${ids}-owed`
 
   return (
     <DialogPrimitive.Root
@@ -436,6 +446,30 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
               </Kind>
             )}
 
+            {!played && owed && (
+              <Kind title="Paid entries in events still to come">
+                <p id={owedId}>Paid entries in events still to come: {blockers.paidUpcoming.count.toLocaleString('en-US')}. A refund may be owed.</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {blockers.paidUpcoming.items.map((u) => (
+                    <li key={u.id}>{u.name}, {dayOf(u.date)}{u.amount !== null ? `: paid $${u.amount}` : ''}</li>
+                  ))}
+                </ul>
+                <More count={blockers.paidUpcoming.count} shown={blockers.paidUpcoming.items.length} words={(n) => `And ${counted(n, 'more entry', 'more entries')}.`} />
+                <label className="flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className={RADIO}
+                    checked={refundsNoted}
+                    required
+                    aria-describedby={owedId}
+                    disabled={busy}
+                    onChange={(ev) => setRefundsNoted(ev.target.checked)}
+                  />
+                  A refund may be owed for these entries
+                </label>
+              </Kind>
+            )}
+
             {removed.length + kept.length > 0 && (
               <Kind title="Other records">
                 <ul className="space-y-1">
@@ -447,7 +481,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
             {waitsFor && <p id={waitsId} className="mt-5 text-[15px] text-ink">{waitsFor}</p>}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" className="min-h-11 px-4 text-[15px]" disabled={busy} onClick={onCancel}>Cancel</Button>
-              {!played && <Button
+              {!played && !paying && <Button
                 type="button"
                 variant="gold"
                 className="min-h-11 px-4 text-[15px]"
