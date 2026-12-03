@@ -25,7 +25,7 @@ import {
   type ApiPost,
 } from '@/lib/api'
 import { downscaleImage } from '@/lib/resizeImage'
-import { formatPostDate } from '@/lib/posts'
+import { formatPostDayDate } from '@/lib/posts'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
@@ -135,7 +135,7 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
           </p>
         </div>
         {!viewOnly && (
-          <Button type="button" size="sm" className={GOLD} onClick={newPost}>
+          <Button type="button" size="sm" className={cn(GOLD, 'min-h-11')} onClick={newPost}>
             <Plus className="mr-1.5 size-3.5" /> New post
           </Button>
         )}
@@ -160,7 +160,7 @@ export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
                     <span className="truncate">{p.title}</span>
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {p.status === 'published' ? formatPostDate(p.published_at) : 'Draft'}
+                    {p.status === 'published' ? formatPostDayDate(p.published_at) : 'Draft'}
                     {p.summary ? ` · ${p.summary}` : ''}
                   </span>
                 </span>
