@@ -46,7 +46,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const sending = await sendingListCampaign(db, listId)
   if (!switchedOn && !sending) return newsletterNotFound()
 
-  const stopped = sending ? await stopListCampaign(db, listId) : null
+  const stopped = sending ? await stopListCampaign(db, listId, context.env) : null
   if (stopped === null || !sending) return errorResponse(NOTHING_SENDING, 409)
 
   await recordAdminAction(db, authed.member, {

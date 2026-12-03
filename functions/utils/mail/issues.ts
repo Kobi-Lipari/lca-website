@@ -47,6 +47,7 @@
 // saved it last and when.
 import { LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, type StarterId } from '../../../domain/mail/letter'
 import { kindOfList, type LetterKind } from '../../../domain/mail/letterKinds'
+import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { startSubject } from '../../../domain/mail/letterSubject'
 import { CLOSE_MODIFIER, GIVE_UP_MODIFIER, dropEditorForm, holdsTimeSql, sendAtWords, wordsHash } from '../../../domain/mail/sendLater'
 import { cleanLetterHtml } from './letterClean'
@@ -107,6 +108,8 @@ export interface OpenIssue {
   lastSavedBy: string | null
   lastSavedAt: string
   eventJson: string | null
+  /** The representative's request the letter was started from (change F), or null. */
+  requestId: string | null
 }
 
 /**
@@ -137,10 +140,11 @@ interface LetterRow {
   updated_at: string
   saved_by: string | null
   event_json: string | null
+  request_id?: string | null
 }
 
 /** The open letter's columns and its last writer's name, as the reads below select them from `i`, joined to members as `m`. */
-const LETTER_COLUMNS = 'i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.created_at, i.updated_at, m.full_name AS saved_by, i.event_json'
+const LETTER_COLUMNS = 'i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.created_at, i.updated_at, m.full_name AS saved_by, i.event_json, i.request_id'
 /** A list's open letter, as the unique index holds it. */
 const OPEN = 'i.campaign_id IS NULL AND i.set_aside_at IS NULL'
 /**
@@ -171,6 +175,7 @@ function openOf(row: LetterRow): OpenIssue {
     lastSavedBy: nameOf(row.saved_by),
     lastSavedAt: row.updated_at,
     eventJson: row.event_json,
+    requestId: row.request_id ?? null,
   }
 }
 
@@ -459,8 +464,11 @@ export async function saveIssue(db: D1Database, args: SaveArgs): Promise<SaveRes
   return { refused: refusalOf(row) }
 }
 
-/** Where a new letter's words come from, as the start's contract reads it: a starter, a past letter, a send, or a saved template. */
-export type StartFrom = StarterId | { issueId: string } | { campaignId: string } | { templateId: string }
+/**
+ * Where a new letter's words come from, as the start's contract reads it: a starter, a past letter, a send, or a saved
+ * template; since change F, a representative's request at the version read.
+ */
+export type StartFrom = StarterId | { issueId: string } | { campaignId: string } | { templateId: string } | { requestId: string; version: number }
 
 export interface StartArgs {
   listId: string
@@ -486,6 +494,16 @@ export type StartResult =
   | { busy: { refused: Refusal; words: string } }
   | { letterRefused: LetterRefusal }
   | { notFound: true }
+  | { requestNotWaiting: true }
+
+/** A request a letter starts from, on LCA tournament email alone, while it is asked at the version read: its subject and words. */
+async function requestSource(db: D1Database, listId: string, from: { requestId: string; version: number }): Promise<{ subject: string; body_html: string } | null> {
+  if (listId !== TOURNAMENTS_LIST_ID) return null
+  return db
+    .prepare(`SELECT subject, body_html FROM announce_requests WHERE id = ?1 AND version = ?2 AND status = 'asked' AND event_kind = 'tournament'`)
+    .bind(from.requestId, from.version)
+    .first<{ subject: string; body_html: string }>()
+}
 
 /**
  * The words a new letter starts from, as stored before they are cleaned again: a starter's, a past letter's of the list,
@@ -494,6 +512,7 @@ export type StartResult =
  */
 async function sourceWords(db: D1Database, listId: string, from: StartFrom): Promise<string | null> {
   if (typeof from === 'string') return starterLetter(from)
+  if ('requestId' in from) return (await requestSource(db, listId, from))?.body_html ?? null
   if ('templateId' in from && typeof from.templateId === 'string') {
     const row = await db.prepare(`SELECT body_html FROM newsletter_issues i WHERE i.id = ?1 AND i.list_id = ?2 AND ${SHOWN_TEMPLATE}`).bind(from.templateId, listId).first<{ body_html: string }>()
     return row?.body_html ?? null
@@ -530,18 +549,28 @@ async function sourceWords(db: D1Database, listId: string, from: StartFrom): Pro
  * switch, the letter it sets aside or reuses keeps no time (NO_TIME), and a letter set aside never counts as holding one.
  */
 export async function startIssue(db: D1Database, args: StartArgs): Promise<StartResult> {
-  const words = await sourceWords(db, args.listId, args.from)
+  const fromRequest = typeof args.from === 'object' && 'requestId' in args.from ? args.from : null
+  const request = fromRequest ? await requestSource(db, args.listId, fromRequest) : null
+  if (fromRequest && !request) return { requestNotWaiting: true }
+  const words = request ? request.body_html : await sourceWords(db, args.listId, args.from)
   if (words === null) return { notFound: true }
   const letter = await cleanedLetter(words, 'start')
   if ('refused' in letter) return { letterRefused: letter.refused }
 
   const kind = kindOfList(args.listId) ?? 'newsletter'
-  const subject = startSubject(kind, args.monthLabel, args.announcement?.eventJson ?? null)
-  const hash = await wordsHash(letter.cleaned)
+  // Change F: a request's letter takes the request's subject, and no started-words hash, since the representative's
+  // words are not words the letter was given: a letter holding them is sendable as they stand.
+  const subject = request ? request.subject : startSubject(kind, args.monthLabel, args.announcement?.eventJson ?? null)
+  const hash = request ? null : await wordsHash(letter.cleaned)
   const later = MAIL_LATER_ON ? 1 : 0
   const event = args.announcement ?? null
   /** The four columns of an announcement's club and event, bound after each statement's own: all null for the newsletter. */
   const eventBinds = [event?.clubId ?? null, event?.eventKind ?? null, event?.eventId ?? null, event?.eventJson ?? null]
+  /** The request the letter is started from and the version read (change F), bound after each write's own: both null otherwise. */
+  const requestBinds = [fromRequest?.requestId ?? null, fromRequest?.version ?? null]
+  /** Change F: every write requires the request it starts from to be still asked, at the version read. */
+  const waiting = (id: string, version: string) =>
+    `(${id} IS NULL OR EXISTS (SELECT 1 FROM announce_requests r WHERE r.id = ${id} AND r.status = 'asked' AND r.version = ${version}))`
   const open = await openIssue(db, args.listId)
   /** Rule 5, written into each statement: no letter of the list (bound at ?list) holds a time and no send on it is sending. */
   const free = (list: string, laterAt: string) =>
@@ -552,17 +581,36 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
     db
       .prepare(
         `INSERT INTO newsletter_issues (id, list_id, month_label, subject, preheader, body_html, version, created_by, updated_by, started_words_hash,
-                                        club_id, event_kind, event_id, event_json)
-         SELECT lower(hex(randomblob(16))), ?1, ?2, ?3, '', ?4, 1, ?5, ?5, ?7, ?9, ?10, ?11, ?12
+                                        club_id, event_kind, event_id, event_json, request_id)
+         SELECT lower(hex(randomblob(16))), ?1, ?2, ?3, '', ?4, 1, ?5, ?5, ?7, ?9, ?10, ?11, ?12, ?13
           WHERE NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.list_id = ?1 AND ${OPEN})
             AND (?6 IS NULL OR EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.id = ?6 AND i.set_aside_at IS NOT NULL))
-            AND ${free('?1', '?8')}`,
+            AND ${free('?1', '?8')} AND ${waiting('?13', '?14')}`,
       )
-      .bind(args.listId, args.monthLabel, subject, letter.cleaned, args.by, replaces, hash, later, ...eventBinds)
+      .bind(args.listId, args.monthLabel, subject, letter.cleaned, args.by, replaces, hash, later, ...eventBinds, ...requestBinds)
+  /**
+   * Change F: a request goes back to asked, its starter cleared and its version moved, while it is being written and no
+   * open letter carries it. `letter` is the statement's condition on the letter that carried it.
+   */
+  const backToAsked = (sql: string) =>
+    `UPDATE announce_requests SET status = 'asked', started_by = NULL, version = version + 1, updated_at = datetime('now')
+      WHERE status = 'being_written' AND ${sql}
+        AND NOT EXISTS (SELECT 1 FROM newsletter_issues j WHERE j.request_id = announce_requests.id AND j.campaign_id IS NULL AND j.set_aside_at IS NULL)`
+  /** Change F: the request the new letter carries becomes being written, by this member, once that letter is the open one. */
+  const beingWritten = () =>
+    db
+      .prepare(
+        `UPDATE announce_requests SET status = 'being_written', started_by = ?3, version = version + 1, updated_at = datetime('now')
+          WHERE id = ?1 AND status = 'asked' AND version = ?2
+            AND EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.request_id = ?1 AND i.list_id = ?4 AND ${OPEN})`,
+      )
+      .bind(fromRequest?.requestId ?? null, fromRequest?.version ?? null, args.by, args.listId)
 
   let statements: D1PreparedStatement[]
+  let writeAt: number
   if (open === null) {
     statements = [insert(null)]
+    writeAt = 0
   } else if (holdsWords({ ...open.letter, kind, eventJson: open.eventJson })) {
     statements = [
       db
@@ -570,11 +618,22 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
           `UPDATE newsletter_issues
               SET set_aside_at = datetime('now'), version = version + 1, updated_by = ?4, updated_at = datetime('now'), ${NO_TIME}
             WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
-              AND ${free('?2', '?5')}`,
+              AND ${free('?2', '?5')} AND ${waiting('?6', '?7')}`,
         )
-        .bind(open.letter.id, args.listId, open.letter.version, args.by, later),
-      insert(open.letter.id),
+        .bind(open.letter.id, args.listId, open.letter.version, args.by, later, ...requestBinds),
     ]
+    if (open.requestId !== null) {
+      // Change F: the letter this Start set aside (at the version after the one read) gives its request back, and its link.
+      const setAside = `EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.id = ?2 AND i.set_aside_at IS NOT NULL AND i.version = ?3 AND i.request_id = ?1)`
+      statements.push(
+        db.prepare(`${backToAsked(`id = ?1 AND ${setAside}`)}`).bind(open.requestId, open.letter.id, open.letter.version + 1),
+        db
+          .prepare(`UPDATE newsletter_issues SET request_id = NULL WHERE id = ?1 AND set_aside_at IS NOT NULL AND version = ?2 AND request_id = ?3`)
+          .bind(open.letter.id, open.letter.version + 1, open.requestId),
+      )
+    }
+    writeAt = statements.length
+    statements.push(insert(open.letter.id))
   } else {
     statements = [
       db
@@ -582,20 +641,33 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
           `UPDATE newsletter_issues
               SET month_label = ?4, subject = ?5, preheader = '', body_html = ?6, version = version + 1, started_words_hash = ?8, ${NO_TIME},
                   created_by = ?7, created_at = datetime('now'), updated_by = ?7, updated_at = datetime('now'),
-                  club_id = ?10, event_kind = ?11, event_id = ?12, event_json = ?13
+                  club_id = ?10, event_kind = ?11, event_id = ?12, event_json = ?13, request_id = ?14
             WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
-              AND ${free('?2', '?9')}`,
+              AND ${free('?2', '?9')} AND ${waiting('?14', '?15')}`,
         )
-        .bind(open.letter.id, args.listId, open.letter.version, args.monthLabel, subject, letter.cleaned, args.by, hash, later, ...eventBinds),
+        .bind(open.letter.id, args.listId, open.letter.version, args.monthLabel, subject, letter.cleaned, args.by, hash, later, ...eventBinds, ...requestBinds),
     ]
+    writeAt = 0
+    if (open.requestId !== null) {
+      // Change F, the gap change B left: the reused letter's old request goes back to asked once the reuse took, which
+      // its version and its new link (another request, or none) show.
+      statements.push(
+        db
+          .prepare(backToAsked(`id = ?1 AND EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.id = ?2 AND i.version = ?3 AND i.request_id IS ?4)`))
+          .bind(open.requestId, open.letter.id, open.letter.version + 1, fromRequest?.requestId ?? null),
+      )
+    }
   }
+  if (fromRequest) statements.push(beingWritten())
 
   const reads = [openStatement(db, args.listId), busyStatement(db, args.listId)]
   if (open !== null) reads.push(letterStateStatement(db, open.letter.id, args.listId))
   const results = await db.batch([...statements, ...reads])
-  const wrote = results[statements.length - 1]?.meta.changes === 1
+  const wrote = results[writeAt]?.meta.changes === 1
   const now = (results[statements.length]?.results as LetterRow[] | undefined)?.[0]
   if (now && wrote) return { started: openOf(now) }
+  // Change F: a request withdrawn, saved, declined or started by someone else since it was read is named first.
+  if (fromRequest && !(await requestSource(db, args.listId, fromRequest))) return { requestNotWaiting: true }
   const busy = (results[statements.length + 1]?.results as BusyRow[] | undefined)?.[0]
   const read = open === null ? undefined : (results[statements.length + 2]?.results as StateRow[] | undefined)?.[0]
   // A letter given a time is named first; a send that is sending is named unless it is the very letter read, which is

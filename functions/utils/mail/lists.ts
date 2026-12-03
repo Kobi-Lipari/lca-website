@@ -40,7 +40,7 @@ import { EXAMPLE_DOMAINS, RESERVED_TOP_LEVEL_NAMES, SITE_DOMAIN } from '../../..
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID, type Choice } from '../../../domain/mail/lists'
 import { holdsTimeSql } from '../../../domain/mail/sendLater'
 import { MAX_ANNOUNCEMENTS } from '../../../domain/mail/eventFacts'
-import { STOPPED_WORDS } from '../admin/campaigns'
+import { STOPPED_WORDS, closeAnnounceRequest, type CampaignEnv } from '../admin/campaigns'
 import { auditId } from '../admin/auditId'
 import { letterStateStatement, refusalOf, type Refusal, type StateRow } from './issues'
 
@@ -553,6 +553,8 @@ export async function createLetterCampaign(
   ]
   if (wide) statements.push(reachStatement(db, campaignId, args.listId, choice))
   if (due) statements.push(dueLogStatement(db, campaignId, args.listId, due, wide))
+  // Change F: the request the letter was started from is closed as sent, after every statement above so no index moves.
+  if (announcement) statements.push(requestSentStatement(db, campaignId, args.issueId, args.createdBy))
   const read = statements.length
   statements.push(
     letterStateStatement(db, args.issueId, args.listId),
@@ -595,6 +597,21 @@ function dueLogStatement(db: D1Database, campaignId: string, listId: string, due
     .bind(auditId(), due.actor.id, due.actor.email, JSON.stringify(due.detail), campaignId, due.sendAt, listId)
 }
 
+/**
+ * The mark's statement for a representative's request (WS16 part 3, change F): the request the letter carries becomes
+ * sent, with this campaign, the minute it was marked (in send_at's form) and who sent it, only while it is being written and only when the letter now
+ * carries this campaign, so a mark that did not take closes nothing. Its count is written when the send closes
+ * (closeAnnounceRequest in ../admin/campaigns). The one-open index then no longer holds the event.
+ */
+function requestSentStatement(db: D1Database, campaignId: string, issueId: string, by: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `UPDATE announce_requests SET status = 'sent', campaign_id = ?1, sent_at = strftime('%Y-%m-%d %H:%M:00'), closed_by = ?3, version = version + 1,
+       updated_at = datetime('now') WHERE status = 'being_written' AND id = (SELECT request_id FROM newsletter_issues WHERE id = ?2 AND campaign_id = ?1)`,
+    )
+    .bind(campaignId, issueId, by)
+}
+
 /** The send on a list that is sending now, if any: its id and its subject. One query. */
 export async function sendingListCampaign(db: D1Database, listId: string): Promise<{ id: string; subject: string } | null> {
   return db
@@ -608,10 +625,12 @@ export async function sendingListCampaign(db: D1Database, listId: string): Promi
  * failed with STOPPED_WORDS and counted in failed_count, and the send is closed as the campaign sender closes one,
  * 'completed', or 'failed' when nothing went, so the sweep and the next send pass over it. A row already marked sending
  * is left to its run, which sends it; a run that holds rows it has not marked finds them failed and sends none of
- * them. Answers the number of rows stopped, or null when nothing on the list was sending.
+ * them. Answers the number of rows stopped, or null when nothing on the list was sending. Since change F, with `env`, each
+ * send it closed also closes the request it was sent for, as a send that closes by itself does (closeAnnounceRequest).
  */
-export async function stopListCampaign(db: D1Database, listId: string): Promise<number | null> {
+export async function stopListCampaign(db: D1Database, listId: string, env?: CampaignEnv): Promise<number | null> {
   const results = await db.batch([
+    db.prepare(`SELECT id FROM email_campaigns WHERE list_id = ?1 AND status = 'sending'`).bind(listId),
     db
       .prepare(
         `UPDATE email_campaigns
@@ -636,8 +655,9 @@ export async function stopListCampaign(db: D1Database, listId: string): Promise<
       )
       .bind(listId),
   ])
-  if (!results[2]?.meta.changes) return null
-  return results[1]?.meta.changes ?? 0
+  if (!results[3]?.meta.changes) return null
+  if (env) for (const row of (results[0]?.results ?? []) as Array<{ id: string }>) await closeAnnounceRequest(env, row.id)
+  return results[2]?.meta.changes ?? 0
 }
 
 /**

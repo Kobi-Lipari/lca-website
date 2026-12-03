@@ -12,6 +12,14 @@
 // test/unit/contracts-pending.ts; when you add a contract, take its line out
 // of that list and lower the count pinned there.
 import type { ZodType } from 'zod'
+import {
+  announceRequestAskSchema,
+  announceRequestCloseSchema,
+  announceRequestClosedSchema,
+  announceRequestEventSchema,
+  announceRequestReadSchema,
+  announceRequestSaveSchema,
+} from './announceRequests'
 import { boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
   adminClubAnswerSchema,
@@ -145,6 +153,12 @@ export const contracts = {
   },
   'admin/clubs/monthly-check': {
     POST: { request: monthlyCheckRequestSchema, response: monthlyCheckAnswerSchema },
+  },
+  'admin/mail/announce-requests': {
+    GET: { response: announceRequestReadSchema },
+    POST: { request: announceRequestAskSchema, response: announceRequestEventSchema },
+    PUT: { request: announceRequestSaveSchema, response: announceRequestEventSchema },
+    DELETE: { request: announceRequestCloseSchema, response: announceRequestClosedSchema },
   },
   'admin/mail/newsletter': {
     GET: { response: newsletterSummaryResponseSchema },

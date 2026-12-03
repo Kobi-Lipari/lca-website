@@ -73,8 +73,11 @@ function holdsControl(text: string): boolean {
   return false
 }
 
-/** A letter's plain field: words, trimmed, held to its length and to one line; empty while the letter is written. */
-const plainField = (name: string, max: number) =>
+/**
+ * A letter's plain field: words, trimmed, held to its length and to one line; empty while the letter is written. Since
+ * change F, a request's subject (./announceRequests.ts) is read through it too.
+ */
+export const plainField = (name: string, max: number) =>
   z
     .string({ error: `Write the ${name} as words.` })
     .trim()
@@ -221,15 +224,19 @@ export const newsletterIssueRefusedSchema = z.strictObject({
 const CHOOSE_WORDS = 'Choose a blank letter, a starter, a past letter or a past newsletter.'
 
 /** How many of a start's or a save's sources an object names: a past letter, a send, a saved template. One alone is read. */
-const sourcesNamed = (from: object) => ['issueId', 'campaignId', 'templateId'].filter((key) => key in from).length
+const sourcesNamed = (from: object) => ['issueId', 'campaignId', 'templateId', 'requestId'].filter((key) => key in from).length
 
 /**
  * Where a new letter's words come from: a blank letter or one of LCA's starters by its id, a past letter of the list, a
- * send on the list, or a saved template of the list.
+ * send on the list, or a saved template of the list. Since WS16 part 3, change F, also a representative's request at the
+ * version read ({ requestId, version }), on LCA tournament email alone.
  */
 const startFromSchema = z
   .union(
-    [z.enum(STARTER_IDS), z.looseObject({ issueId: requestIdSchema }), z.looseObject({ campaignId: requestIdSchema }), z.looseObject({ templateId: requestIdSchema })],
+    [
+      z.enum(STARTER_IDS), z.looseObject({ issueId: requestIdSchema }), z.looseObject({ campaignId: requestIdSchema }), z.looseObject({ templateId: requestIdSchema }),
+      z.looseObject({ requestId: requestIdSchema, version: versionSchema }),
+    ],
     { error: CHOOSE_WORDS },
   )
   .refine((from) => typeof from === 'string' || sourcesNamed(from) === 1, CHOOSE_WORDS)
