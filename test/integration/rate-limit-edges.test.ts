@@ -189,6 +189,8 @@ describe('what is cleared as calls come in', () => {
   })
 
   it('a row dated ahead of the clock (the clock was set back) is kept, never counted as an ended hour', async () => {
+    // Held on a day before the row's, so the row stays ahead of the clock whatever the day of the run.
+    at('2026-11-17T15:10:00Z')
     const ahead = '2031-01-01 00:00:00'
     await env.DB.prepare('INSERT INTO rate_limits (bucket, hits, window_start) VALUES (?, 7, ?)').bind('f'.repeat(64), ahead).run()
     await limit(keyed, from('192.0.2.33'), route(), { perHour: 30 })

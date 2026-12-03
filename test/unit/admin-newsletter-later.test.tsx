@@ -155,6 +155,9 @@ const MANAGER = {
 } as unknown as AuthContextValue
 
 beforeEach(() => {
+  // The cases pick fixed days to come (Monday, January 4, 2027 and the night of March 14, 2027), so today is held before them.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-03T18:00:00Z'))
   window.localStorage.setItem('lca-newsletter-page-help', 'shown')
   answers = {}
   calls = []
