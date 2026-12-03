@@ -165,3 +165,21 @@ When the draft pull request is open and the full check passed on its head, repor
 6. Delete member leaves the request and nulls the three member columns (tested).
 7. The editor parts and the client calls are importable from `src/components/announce/` and `src/areas/admin/api.ts` without a lint warning from `src/areas/clubs`, and named in the record as G's contract.
 8. The worker's size is recorded before and after and is within the guard in force; no file outside the list in item 9 changed; lint did not rise; the full check passed on the head.
+
+## Design read, folded in (binding; where it differs from the items above, this wins)
+
+Open choices: A, B, D, E and F as recommended; C changes (point 3).
+
+1. **Another club's request (section 3).** Every write's WHERE also binds `event_kind` and `event_id` to the event the guard checked, never the request's `id` alone. DELETE: sign-in first, then one 404 for both "not found" and "not yours". A `reason` means decline and needs the sender guard; no reason means withdraw. An LCA admin who is also a sender is recorded by what the call asked, not by role.
+2. **Stop must close the request too (section 5).** `stopListCampaign` (`functions/utils/mail/lists.ts` about 613) ends a campaign without reaching `remainingAfterRun`. Make one shared close step and call it from both, so a stopped send still records how many got it and sends the one email.
+3. **Choice C, changed.** A held letter stays the open draft: keep "Being written" and the link. Only setting the letter aside, reusing it for another Start, or a decline returns the request to "Asked" and clears the link.
+4. **No empty draft (section 3).** POST and PUT refuse a draft whose words are empty or the untouched starter, in plain words.
+5. **Start's race (section 4).** Start requires the request's `version` and status "Asked" in every write statement of its batch, the reuse UPDATE included; a late save or a withdrawn request makes Start answer 409 in words and write nothing.
+6. **Between the mark and the close (sections 2 and 5)** the state reads "Being sent", and the status line takes an empty count.
+7. **Region club events (choice B).** They are `tournaments` rows; `canManageTournament` admits the region's representative while `REGION_EVENTS_ON` is on. Requests for tournaments therefore meet the agreement with the clubs stream. Say so in section 3, and name the region's representative in acceptance item 2.
+8. **Words for every manager (section 2):** "This request was withdrawn on Saturday, January 9, 2027." (the day it was), not "You withdrew".
+9. **The senders' read (sections 3 and 8):** add a read of one request by `id` for LCA's senders, carrying its subject and words.
+10. **A stuck request (section 3, choice F).** The senders' list joins the event with a LEFT JOIN, so a deleted or past event still shows, with why Start would refuse; add "This event is over." to `DECLINE_REASONS`.
+11. **The switch (section 1).** Start with `{ requestId }` answers 404 while `MAIL_ASK_ON` is off.
+12. **The worker.** `remainingAfterRun` takes no `env` today: pass it. The worker may grow by about 3 KiB; record the size before and after.
+13. **Delete member** stays as the brief says.
