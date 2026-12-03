@@ -62,6 +62,7 @@ import { seedAdmin, seedMember, seedPresident, seedSeat, seedTournament } from '
 import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness, sesSignatures, type SentEmail } from './harness'
 import { bindings, holdClock, noLongerReceives, noWaits, paidEntrants, runDaily } from './mailRuns'
 import { campaignOf, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
+import { laggingDb } from './clubTables'
 
 const flags = vi.hoisted(() => ({ listsOn: true, sender: 'ses', plan: 'paid', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -772,15 +773,9 @@ describe('a member deleted while a newsletter is sending', () => {
     const admin = await seedAdmin()
     const leavingAddress = address('leaving')
     const leaving = await member(leavingAddress)
-    const db = env.DB
-    const unreadable = {
-      prepare: (sql: string) => db.prepare(sql),
-      batch: async () => {
-        throw new Error('D1_ERROR: no such column: list_id: SQLITE_ERROR')
-      },
-      exec: (sql: string) => db.exec(sql),
-      dump: () => db.dump(),
-    } as unknown as D1Database
+    // Since the member delete was made safe (decision 95) the member goes in one batch of its own, so the stand-in
+    // refuses only the statements that read the newsletter, as a database without list_id would.
+    const unreadable = laggingDb({ name: 'list_id', kind: 'column' })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const res = await invoke(memberDelete, { method: 'DELETE', as: admin, params: { id: leaving }, env: { DB: unreadable } })
     expect(res.status).toBe(200)
