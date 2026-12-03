@@ -279,7 +279,7 @@ describe('REDESIGN_STATUS.md, the twenty-eighth step of WS09: the parts against 
     const merge = bullet(block, '- **What the merge does.**')
     for (const piece of ['113 handler files', '54 of the 158 methods', '`PENDING_COUNT` still 104', '`deploy-worker.yml`']) expect(merge, piece).toContain(piece)
     expect(Number(/expect\(real\.filter\(\(r\) => r\.startsWith\('api\/'\)\)\.length\)\.toBe\((\d+)\)/.exec(read('test/unit/routes.test.ts'))?.[1])).toBeGreaterThanOrEqual(113)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 93') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
     expect(Object.keys(contracts['clubs/[id]/reports'])).toEqual(['POST'])
     expect(Object.keys(contracts['admin/clubs/[id]/reports/[reportId]'])).toEqual(['POST'])
     expect(PENDING_CONTRACTS.some((p) => String(p).includes('reports'))).toBe(false)

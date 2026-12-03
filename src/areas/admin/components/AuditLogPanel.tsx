@@ -1,6 +1,6 @@
 // src/areas/admin/components/AuditLogPanel.tsx
 import { useEffect, useMemo, useState } from 'react'
-import { ShieldAlert, UserCog, CreditCard, Building2, Eye, EyeOff, Trophy, Globe, Trash2, Mail, UserPlus, UserMinus, DollarSign, Pencil, Download, FileText, RotateCcw, Clock } from 'lucide-react'
+import { ShieldAlert, UserCog, CreditCard, Building2, Eye, EyeOff, Trophy, Globe, Trash2, Mail, UserPlus, UserMinus, DollarSign, Pencil, Download, FileText, RotateCcw, Clock, Newspaper, Megaphone } from 'lucide-react'
 import { sendAtWords } from '@domain/mail/sendLater'
 
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,8 @@ const FILTERS: { value: string; label: string }[] = [
   { value: 'group_email_sent,group_email_stopped', label: 'Group email' },
   // Sending the newsletter later (mailLater): a time given, changed or taken away, and a letter not sent at its time.
   ...(FEATURES.mailLater ? [{ value: 'newsletter_scheduled,newsletter_time_changed,newsletter_unscheduled,newsletter_held', label: 'Scheduled newsletters' }] : []),
+  // News posts and site banners (mailTools): each created, published or turned on, and deleted.
+  ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }] : []),
   { value: 'ticket_delete', label: 'Deleted tickets' },
 ]
 
@@ -104,6 +106,12 @@ const ACTION_META: Record<
   newsletter_time_changed: { label: "Changed the newsletter's time", icon: Clock, className: 'bg-info-100 text-info-800' },
   newsletter_unscheduled: { label: 'Chose not to send the newsletter', icon: Clock, className: 'bg-muted text-muted-foreground' },
   newsletter_held: { label: 'Newsletter not sent', icon: Clock, className: 'bg-bad-100 text-bad-800' },
+  post_create: { label: 'Created a news post', icon: Newspaper, className: 'bg-info-100 text-info-800' },
+  post_publish: { label: 'Published a news post', icon: Globe, className: 'bg-ok-100 text-ok' },
+  post_delete: { label: 'Deleted a news post', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
+  banner_create: { label: 'Created a site banner', icon: Megaphone, className: 'bg-info-100 text-info-800' },
+  banner_publish: { label: 'Turned on a site banner', icon: Globe, className: 'bg-ok-100 text-ok' },
+  banner_delete: { label: 'Deleted a site banner', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
 }
 
 function roleLabel(role: unknown): string {

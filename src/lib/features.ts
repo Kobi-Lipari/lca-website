@@ -280,6 +280,9 @@ const SWITCHES = {
   /** Asking LCA to announce an event (change F of the mail work): the Requests list on the Newsletter page, and the button and draft on the event pages (change G). Off until change G and its pictures; turned on with MAIL_ASK_ON in functions/utils/mail/switches.ts, in the same change. */
   mailAsk: false,
 
+  /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. Off until it is turned on in a change of its own; turned on with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, in the same change. */
+  mailTools: false,
+
   // Redesign, members (decision 103). Held off until it is turned on by the
   // word in chat, in a change of its own that flips MEMBER_IMPORT_ON in
   // functions/utils/admin/switches.ts in the same change.
