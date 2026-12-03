@@ -48,6 +48,7 @@ interface Present {
   runs: boolean // 0068: automation_runs.seen_by
   checkMarks: boolean // 0069: club_check_marks
   approvals: boolean // 0070: tournaments.approved_by
+  announce: boolean // 0076: announce_requests
   keep: boolean // 0075: admin_audit_log.actor_label and payments.payer_name
 }
 
@@ -122,6 +123,13 @@ function partsOf(present: Present): Part[] {
       { key: 'issuesMade', table: 'newsletter_issues', where: 'x.created_by = ?1', name: true },
       { key: 'issuesChanged', table: 'newsletter_issues', where: 'x.updated_by = ?1', name: true },
       { key: 'issuesScheduled', table: 'newsletter_issues', where: 'x.scheduled_by = ?1', name: true },
+    )
+  }
+  if (present.announce) {
+    parts.push(
+      { key: 'announceAsked', table: 'announce_requests', where: 'x.requested_by = ?1', name: true },
+      { key: 'announceStarted', table: 'announce_requests', where: 'x.started_by = ?1', name: true },
+      { key: 'announceClosed', table: 'announce_requests', where: 'x.closed_by = ?1', name: true },
     )
   }
   if (present.checkMarks) parts.push({ key: 'checkMarks', table: 'club_check_marks', where: 'x.member_id = ?1' })
@@ -469,9 +477,10 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     if (!isMissingTableOrColumn(err)) throw err
     console.warn(CLUB_REFERENCES_UNCLEARED_LOG)
   }
-  // Read only to count rows for the list: newsletter_issues (0061) names a
-  // member with ON DELETE SET NULL and club_check_marks (0069) goes by its
-  // cascade, so neither needs a statement of its own. 0075 adds the columns
+  // Read only to count rows for the list: newsletter_issues (0061) and
+  // announce_requests (0076) name a member with ON DELETE SET NULL and
+  // club_check_marks (0069) goes by its cascade, so none needs a statement of
+  // its own. 0075 adds the columns
   // that keep the member's name on the activity log and on payments.
   const has = async (sql: string) => {
     try {
@@ -488,6 +497,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     runs: runMarksClear.length > 0,
     checkMarks: await has('SELECT member_id FROM club_check_marks LIMIT 0'),
     approvals: approvalsClear.length > 0,
+    announce: await has('SELECT requested_by, started_by, closed_by FROM announce_requests LIMIT 0'),
     keep: await has('SELECT a.actor_label, p.payer_name FROM admin_audit_log a, payments p LIMIT 0'),
   }
   const parts = partsOf(present)

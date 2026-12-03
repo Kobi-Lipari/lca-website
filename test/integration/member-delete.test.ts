@@ -25,6 +25,9 @@
 //   address takes the new guardian's; each kept tournament payment's event
 //   is recorded; more than 100 children say so first; a walk-in turned off
 //   stays a walk-in.
+// - migration 0076's announce_requests: the requests the member asked for,
+//   began or closed stay with the name emptied, counted with the other
+//   records that name them.
 // Every person, address, club and event is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -375,6 +378,46 @@ describe('what stays and what goes', () => {
     for (const table of ['uscf_rating_history', 'scan_usage', 'board_seat_assignments', 'tournament_directors']) {
       expect(await n(`SELECT COUNT(*) AS n FROM ${table} WHERE member_id = ?`, leaving), table).toBe(0)
     }
+  })
+
+  it('keeps the event requests of migration 0076 the member asked for, began or closed, with the name emptied, and counts them', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty Six')
+    const other = await person('Player Twenty Seven')
+    const request = async (asked: string | null, started: string | null, closed: string | null, status: string) => {
+      const id = `announce-example-${++seq}`
+      await env.DB.prepare("INSERT INTO announce_requests (id, event_kind, event_id, requested_by, started_by, closed_by, status) VALUES (?, 'tournament', ?, ?, ?, ?, ?)")
+        .bind(id, `event-example-${seq}`, asked, started, closed, status).run()
+      return id
+    }
+    const asked = await request(leaving, null, null, 'asked')
+    const begun = await request(other, leaving, null, 'being_written')
+    const closed = await request(other, other, leaving, 'closed')
+    const untouched = await request(other, other, other, 'sent')
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(200)
+    expect(await exists(leaving)).toBe(false)
+    const row = (id: string) => one<Record<string, string | null>>('SELECT requested_by, started_by, closed_by, status FROM announce_requests WHERE id = ?', id)
+    expect(await row(asked)).toEqual({ requested_by: null, started_by: null, closed_by: null, status: 'asked' })
+    expect(await row(begun)).toEqual({ requested_by: other, started_by: null, closed_by: null, status: 'being_written' })
+    expect(await row(closed)).toEqual({ requested_by: other, started_by: other, closed_by: null, status: 'closed' })
+    expect(await row(untouched)).toEqual({ requested_by: other, started_by: other, closed_by: other, status: 'sent' })
+    const lines = (await linesFor('Player Twenty Six')).results as Array<Record<string, string | null>>
+    expect(lines).toHaveLength(1)
+    expect((JSON.parse(lines[0].detail as string) as { counts: Record<string, number> }).counts).toMatchObject({ names_cleared: 3 })
+  })
+
+  it('lists those requests among the other records that name the member when something else stands in the way', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Twenty Eight')
+    await env.DB.prepare("INSERT INTO announce_requests (id, event_kind, event_id, requested_by, started_by) VALUES (?, 'listing', ?, ?, ?)")
+      .bind(`announce-example-${++seq}`, `listing-example-${seq}`, leaving, leaving).run()
+    await child(leaving, 'Player Twenty Nine')
+    const res = await remove(admin, leaving)
+    expect(res.status).toBe(409)
+    const body = (await res.json()) as Refusal
+    expect(body.blockers?.counts.namesCleared).toBe(2)
+    expect(await n('SELECT COUNT(*) AS n FROM announce_requests WHERE requested_by = ?1 AND started_by = ?1', leaving)).toBe(1)
   })
 })
 
