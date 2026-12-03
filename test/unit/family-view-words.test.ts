@@ -90,6 +90,13 @@ describe('the words of a child\'s page', () => {
     expect(past.map((e) => e.id)).toEqual(['one-day-yesterday', 'ended-yesterday'])
     expect(canWithdraw(entries[1], today)).toBe(true)
     expect(canWithdraw(entries[3], today)).toBe(false)
+    // An empty end date, as one admin path can store it, counts as none.
+    const empty = splitEntries([
+      entry({ id: 'empty-today', tournament_date: '2026-12-02', tournament_end_date: '' }),
+      entry({ id: 'empty-yesterday', tournament_date: '2026-12-01', tournament_end_date: '' }),
+    ], today)
+    expect(empty.coming.map((e) => e.id)).toEqual(['empty-today'])
+    expect(empty.past.map((e) => e.id)).toEqual(['empty-yesterday'])
   })
 
   it('says each entry\'s state in words, never by colour alone', () => {

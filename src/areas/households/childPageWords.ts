@@ -70,7 +70,8 @@ export function isComing(entry: ApiChildPageEntry, today: string): boolean {
   if (entry.tournament_status === 'completed' || entry.tournament_status === 'cancelled') return false
   // An event under way is still coming, whatever day it began.
   if (entry.tournament_status === 'active') return true
-  return (entry.tournament_end_date ?? entry.tournament_date).slice(0, 10) >= today
+  // An empty end date, as one admin path stores it, counts as none.
+  return (entry.tournament_end_date || entry.tournament_date).slice(0, 10) >= today
 }
 
 /** The entries split into coming (soonest first) and past (latest first). */

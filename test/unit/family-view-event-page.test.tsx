@@ -11,7 +11,7 @@
 // before the event. Every name here is made up.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiMember, ApiTournamentDetail } from '@/lib/api'
@@ -214,6 +214,11 @@ describe('the event page while a parent has switched to a child', () => {
 
   it('does not pick the child again after a free entry went through', async () => {
     viewChild()
+    // The panel reloads the page 1200 ms after a free entry; that timer is held back, so nothing runs after the test.
+    const realSetTimeout = window.setTimeout
+    const timers = vi.spyOn(window, 'setTimeout').mockImplementation(((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
+      (ms === 1200 ? 0 : realSetTimeout(fn, ms, ...rest))) as typeof window.setTimeout)
+    onTestFinished(() => timers.mockRestore())
     api.getTournament.mockResolvedValue({ tournament: event(), roster: [], pairings: [], myRegistration: null })
     await draw({ event: { entry_fee: 0, sections: [{ id: 'sec-1', name: 'Open', entryFee: 0, ratingMax: null, ratingMin: null, gradeMin: null, gradeMax: null, rulesSet: true, cap: null, fees: { early: 0, regular: 0, late: 0 } }] } })
     await waitFor(() => expect(box('Child One').checked).toBe(true))
@@ -222,6 +227,7 @@ describe('the event page while a parent has switched to a child', () => {
     expect(api.createBatchRegistration).toHaveBeenCalledTimes(1)
     expect(box('Child One').checked).toBe(false)
     expect(screen.getByRole('button', { name: 'Choose who is playing' })).toBeTruthy()
+    expect(timers).toHaveBeenCalledWith(expect.any(Function), 1200)
   })
 
   it('offers no "Notify me when it opens", the parent\'s own reminder', async () => {

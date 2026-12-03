@@ -51,12 +51,12 @@ async function answerFamily(page: Page) {
         {
           id: 'fx-r-coming', tournament_id: 'fx-t-open', section: 'Scholastic', payment_status: 'pending', withdrawn_at: null,
           waitlisted_at: null, registered_at: '2026-11-01 15:00:00', tournament_name: 'Sample Winter Open', tournament_date: '2099-01-10',
-          tournament_location: 'Example City, LA', tournament_status: 'upcoming',
+          tournament_end_date: null, tournament_location: 'Example City, LA', tournament_status: 'upcoming',
         },
         {
           id: 'fx-r-past', tournament_id: 'fx-t-past', section: 'Scholastic', payment_status: 'paid', withdrawn_at: null,
           waitlisted_at: null, registered_at: '2026-01-01 15:00:00', tournament_name: 'Sample Fall Open', tournament_date: '2026-01-10',
-          tournament_location: 'Example City, LA', tournament_status: 'completed',
+          tournament_end_date: null, tournament_location: 'Example City, LA', tournament_status: 'completed',
         },
       ],
     }),

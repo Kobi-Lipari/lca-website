@@ -49,10 +49,11 @@ const actionClass = 'h-11 px-4 text-sm font-semibold'
 
 export function FamilyMemberPage() {
   const { childId = '' } = useParams<{ childId: string }>()
-  const { impersonating } = useAuth()
+  const { user, impersonating } = useAuth()
   if (!FEATURES.familyView || impersonating) return <NotAvailable />
-  // Keyed by the child, so a change of child starts the page afresh.
-  return <ChildPageLoader key={childId} childId={childId} />
+  // Keyed by the child and the account, so a change of either starts the
+  // page afresh and reads again: one account never sees another's child.
+  return <ChildPageLoader key={`${childId}:${user?.id ?? ''}`} childId={childId} />
 }
 
 /** "This page is not available." with the way back; it ends the switched view, and its h1 takes the focus on arrival. */

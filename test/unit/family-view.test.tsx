@@ -289,6 +289,30 @@ describe('the switched view', () => {
     expect(api.getChildPage).toHaveBeenCalledTimes(1)
   })
 
+  it('reads again when the account changes while the page is open, and never draws the first account\'s child for the second', async () => {
+    const drawn: string[] = []
+    const view = await onChildPage()
+    expect(api.getChildPage).toHaveBeenCalledTimes(1)
+    let answer: (value: unknown) => void = () => {}
+    api.getChildPage.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    const watch = new MutationObserver(() => {
+      if (screen.queryByRole('heading', { level: 1, name: 'Child One' })) drawn.push('Child One')
+    })
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true })
+    try {
+      // Straight from one account to the other, with no signed-out state between.
+      view.set(auth({ user: { id: 'p2' }, member: { ...PARENT, id: 'p2', full_name: 'Player Two' } }))
+      expect(screen.queryByRole('heading', { level: 1, name: 'Child One' })).toBeNull()
+      await waitFor(() => expect(api.getChildPage).toHaveBeenCalledTimes(2))
+      await act(async () => answer(Promise.reject(new ApiError('Not found', 404))))
+      await screen.findByRole('heading', { level: 1, name: 'This page is not available.' })
+    } finally {
+      watch.disconnect()
+    }
+    expect(drawn).toEqual([])
+    expect(kept()).toBeNull()
+  })
+
   it('never sets the view from a read made for another account', async () => {
     const view = frame('/family/c1', auth({ member: null, memberLoading: true }))
     await screen.findByRole('heading', { level: 1, name: 'Child One' })
