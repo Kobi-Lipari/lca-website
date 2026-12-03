@@ -37,7 +37,14 @@
 //   never among them: it is the one the page holds. A letter set aside with a
 //   subject of its own gives that subject back to the new letter started from
 //   it for the same month (useIssue's start), since the server's start copies
-//   a past letter's body alone.
+//   a past letter's body alone. Each row has a second button beside "Save as
+//   a template": Delete for a letter never sent, which asks "Delete this
+//   letter?" first, saying it goes for everyone who sends the list and cannot
+//   be undone; Remove for a sent one, which asks "Take it off this list?"
+//   first, saying the send itself, its count and the activity log are kept.
+//   Keep it holds the focus; after either the list is read again and the
+//   focus goes to the group's head. A newsletter still being sent has no
+//   such button, only a line saying why it cannot be removed yet.
 // Each choice has "Use this", named for its choice ("Use this: Monthly
 // newsletter"), a past row's with its line, and with its place among them
 // where two rows still read alike, and the board's small drawing of it,
@@ -85,7 +92,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { NEWSLETTER_STARTERS, STARTERS, TEMPLATE_NAME_MAX, TOURNAMENT_STARTERS, defaultSubject, templateNameAsStored, type StarterId } from '@domain/mail/letter'
-import { getLastNewsletters, getNewsletterTemplates, removeNewsletterTemplate, renameNewsletterTemplate, saveNewsletterTemplate, type ApiLastNewsletter, type ApiNewsletterTemplate } from '@/lib/api'
+import { getLastNewsletters, getNewsletterTemplates, removeLastNewsletter, removeNewsletterTemplate, renameNewsletterTemplate, saveNewsletterTemplate, type ApiLastNewsletter, type ApiNewsletterTemplate } from '@/lib/api'
 import { ApiError } from '@/lib/http'
 import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -503,6 +510,10 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
   const [removingNow, setRemovingNow] = useState(false)
   /** The Remove pressed, which the question gives the focus back to unless the template went. */
   const removeBack = useRef<HTMLButtonElement | null>(null)
+  /** The past newsletter the delete or remove question asks about, by its row, and what the last newsletters' alert line says. */
+  const [removingPast, setRemovingPast] = useState<{ row: ApiLastNewsletter; name: string } | null>(null)
+  const [removingPastNow, setRemovingPastNow] = useState(false)
+  const [pastWords, setPastWords] = useState('')
   /** The template just saved or renamed, or the one after a template removed, whose "Use this" takes the focus once the list is read again. */
   const justSaved = useRef<string | null>(null)
   const saveOpener = useRef<HTMLButtonElement>(null)
@@ -731,6 +742,33 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
     setSavedAttempt((at) => at + 1)
   }
 
+  /**
+   * The answer to "Delete this letter?" or "Take it off this list?": Keep it closes it; the other takes the row out of
+   * the list for everyone, and the list is read again, the focus on the group's head, the outcome said in its alert line.
+   */
+  async function answerRemovePast(remove: boolean) {
+    const asked = removingPast
+    if (removingPastNow) return
+    if (!remove || !asked) {
+      setRemovingPast(null)
+      return
+    }
+    const ref = asked.row.issueId !== null ? { issueId: asked.row.issueId } : asked.row.campaignId !== null ? { campaignId: asked.row.campaignId } : null
+    if (!ref) return setRemovingPast(null)
+    setRemovingPastNow(true)
+    try {
+      const { removed } = await removeLastNewsletter(ref, words.kind)
+      setPastWords(removed === 'deleted' ? `${asked.name} is deleted.` : `${asked.name} is off the list.`)
+    } catch (error) {
+      setPastWords(error instanceof ApiError && error.message !== '' ? error.message : 'It could not be removed. Try again.')
+    }
+    removeBack.current = null
+    pastHead.current?.focus()
+    setRemovingPastNow(false)
+    setRemovingPast(null)
+    setAttempt((at) => at + 1)
+  }
+
   function use(choice: Choice, button: HTMLButtonElement) {
     // Held until an event is chosen: the press takes the focus to the line that says what is missing.
     if (waitsForEvent && busy === null) return firstLine.current?.focus()
@@ -760,6 +798,8 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
       />
     )
   }
+  /** Who sees the last newsletters, and so who a delete or a remove takes a row away from: everyone who may send the list. */
+  const senders = tournament ? 'everyone who sends announcements' : 'everyone who sends the newsletter'
   const reading = rows.state === 'reading' ? words.readingLast : rows.state === 'ready' && rows.issues.length === 0 ? 'None yet.' : ''
   const past = rows.state === 'ready' ? rows.issues.map((row) => pastChoice(row, words)) : []
   const pastNames = pastLabels(past)
@@ -983,7 +1023,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p role="alert" className="text-[15px] text-ink">
-            {rows.state === 'failed' ? words.lastUnread : ''}
+            {rows.state === 'failed' ? words.lastUnread : pastWords}
           </p>
           {rows.state === 'failed' && (
             <button
@@ -1017,22 +1057,44 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
                   describedBy={waitsForEvent ? `${ids}-first` : undefined}
                   onUse={(button) => use(it, button)}
                   more={
-                    <button
-                      type="button"
-                      aria-label={saveLabel(at)}
-                      aria-disabled={busy !== null || undefined}
-                      onClick={() => {
-                        if (busy === null) {
-                          setName('')
-                          setNameWords('')
-                          setSavedWords('')
-                          setNaming(at)
-                        }
-                      }}
-                      className={USE_BUTTON}
-                    >
-                      Save as a template
-                    </button>
+                    // One group, so the two wrap under the name together rather than Delete alone.
+                    <span className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        aria-label={saveLabel(at)}
+                        aria-disabled={busy !== null || undefined}
+                        onClick={() => {
+                          if (busy === null) {
+                            setName('')
+                            setNameWords('')
+                            setSavedWords('')
+                            setNaming(at)
+                          }
+                        }}
+                        className={USE_BUTTON}
+                      >
+                        Save as a template
+                      </button>
+                      {row.state === 'sending' ? (
+                        <span className="text-[13px] leading-[1.35] text-muted-foreground">Still being sent, so it cannot be removed yet.</span>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`${row.state === 'set_aside' ? 'Delete' : 'Remove'}: ${(pastNames[at] ?? '').replace(/^Use this: /, '')}`}
+                          aria-disabled={busy !== null || undefined}
+                          onClick={(event) => {
+                            if (busy === null) {
+                              removeBack.current = event.currentTarget
+                              setPastWords('')
+                              setRemovingPast({ row, name: pastName(row, words) })
+                            }
+                          }}
+                          className={USE_BUTTON}
+                        >
+                          {row.state === 'set_aside' ? 'Delete' : 'Remove'}
+                        </button>
+                      )}
+                    </span>
                   }
                   below={naming === at ? nameForm : null}
                 />
@@ -1042,21 +1104,44 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
         )}
       </div>
       <ReplaceQuestion asking={asking} onAnswer={onAnswer} returnTo={() => pressed.current} replacing={replacing} />
-      <RemoveQuestion asking={removing} going={removingNow} onAnswer={(remove) => void answerRemove(remove)} returnTo={() => removeBack.current} />
+      <RemoveQuestion
+        open={removing !== null}
+        title="Remove this template?"
+        description={`${removing ? `${removing.name} leaves the list for everyone. ` : ''}Letters already started from it keep their words.`}
+        confirm="Remove it"
+        going={removingNow}
+        onAnswer={(remove) => void answerRemove(remove)}
+        returnTo={() => removeBack.current}
+      />
+      <RemoveQuestion
+        open={removingPast !== null}
+        title={removingPast?.row.state === 'set_aside' ? 'Delete this letter?' : 'Take it off this list?'}
+        description={
+          removingPast === null
+            ? ''
+            : removingPast.row.state === 'set_aside'
+              ? `${removingPast.name} was never sent. Deleting it removes it and its words for ${senders}. This cannot be undone.`
+              : `${removingPast.name} leaves ${words.lastLetters} for ${senders}, and cannot be put back on it. The send itself, its count and the activity log are kept.`
+        }
+        confirm={removingPast?.row.state === 'set_aside' ? 'Delete it' : 'Take it off'}
+        going={removingPastNow}
+        onAnswer={(remove) => void answerRemovePast(remove)}
+        returnTo={() => removeBack.current ?? pastHead.current}
+      />
     </>
   )
 }
 
 /**
- * "Remove this template?", asked before a saved template leaves the list for everyone, in the form of "Replace this
- * letter?": the focus on "Keep it" as it opens, Escape keeping it, the focus back to the Remove pressed as it closes
- * unless the template went.
+ * "Remove this template?", asked before a saved template leaves the list for everyone, and "Delete this letter?" or
+ * "Take it off this list?", asked before a past newsletter does, in the form of "Replace this letter?": the focus on
+ * "Keep it" as it opens, Escape keeping it, the focus back to the button pressed as it closes unless its row went.
  */
-function RemoveQuestion({ asking, going, onAnswer, returnTo }: { asking: ApiNewsletterTemplate | null; going: boolean; onAnswer: (remove: boolean) => void; returnTo: () => HTMLElement | null }) {
+function RemoveQuestion({ open, title, description, confirm, going, onAnswer, returnTo }: { open: boolean; title: string; description: string; confirm: string; going: boolean; onAnswer: (remove: boolean) => void; returnTo: () => HTMLElement | null }) {
   const keep = useRef<HTMLButtonElement>(null)
   return (
     <DialogPrimitive.Root
-      open={asking !== null}
+      open={open}
       onOpenChange={(next) => {
         if (!next) onAnswer(false)
       }}
@@ -1089,10 +1174,8 @@ function RemoveQuestion({ asking, going, onAnswer, returnTo }: { asking: ApiNews
             }}
             className="my-auto w-[min(28rem,100%)] rounded-xl border border-border bg-background p-5 text-ink shadow-xl outline-none"
           >
-            <DialogPrimitive.Title className="text-lg font-bold">Remove this template?</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="mt-2 text-[15px] text-ink [overflow-wrap:anywhere]">
-              {asking ? `${asking.name} leaves the list for everyone. ` : ''}Letters already started from it keep their words.
-            </DialogPrimitive.Description>
+            <DialogPrimitive.Title className="text-lg font-bold">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Description className="mt-2 text-[15px] text-ink [overflow-wrap:anywhere]">{description}</DialogPrimitive.Description>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 ref={keep}
@@ -1108,7 +1191,7 @@ function RemoveQuestion({ asking, going, onAnswer, returnTo }: { asking: ApiNews
                 onClick={() => onAnswer(true)}
                 className="inline-flex min-h-11 items-center rounded-lg border border-transparent bg-brand-navy px-4 text-[15px] font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus"
               >
-                Remove it
+                {confirm}
               </button>
             </div>
           </DialogPrimitive.Content>

@@ -118,6 +118,7 @@ const ADMIN = {
 
 beforeEach(() => {
   window.localStorage.setItem('lca-newsletter-page-help', 'shown') // Help has been seen once, so it does not open by itself here.
+  window.localStorage.setItem('lca.newsletter.formatting', 'open') // The tools open, as this device last left them, so each case reaches them.
   answers = {}
   flags.mailLists = true
   flags.mailPage = true
@@ -440,7 +441,7 @@ describe('the sheet on the page', () => {
 
   it('opens the same sheet from the letter made bigger at any width, and keeps the bigger letter behind it hidden and unpressable', async () => {
     await thePage()
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     const bigger = screen.getByRole('dialog', { name: 'The letter, made bigger' })
     fireEvent.click(within(bigger).getByRole('button', { name: 'Show the email' }))
     const sheet = sheetOf()
@@ -758,7 +759,7 @@ describe('the Subject\'s field, each side of 1024 pixels', () => {
   it('leaves the caret after the last word on a press on the label or on the pencil, on both forms', async () => {
     const move = windowAt(1440)
     await thePage()
-    const elsewhere = screen.getByRole('button', { name: 'Make bigger' })
+    const elsewhere = screen.getByRole('button', { name: 'Bigger box' })
     for (const width of [1440, 820]) {
       move(width)
       const field = subjectField()
@@ -793,7 +794,7 @@ describe('the Subject\'s field, each side of 1024 pixels', () => {
     expect([subjectField().selectionStart, subjectField().selectionEnd, subjectField().selectionDirection]).toEqual([4, 14, 'backward'])
     expect(countOf(subjectField()).hidden).toBe(false)
     // Not focused: nothing takes the focus as the window crosses, either way.
-    const elsewhere = screen.getByRole('button', { name: 'Make bigger' })
+    const elsewhere = screen.getByRole('button', { name: 'Bigger box' })
     act(() => elsewhere.focus())
     expect(countOf(subjectField()).hidden).toBe(true)
     move(1024)
@@ -906,7 +907,7 @@ describe('every control a finger can press, at a tablet\'s and a phone\'s width'
     expect(screen.getByRole('button', { name: 'Show their letter' })).toBeTruthy()
     check('a refusal')
     // The letter made bigger.
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     expect(screen.getByRole('dialog', { name: 'The letter, made bigger' })).toBeTruthy()
     check('the letter made bigger')
   })

@@ -162,6 +162,13 @@
       "when": 1796276946540,
       "tag": "0022_club_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1796313525372,
+      "tag": "0023_newsletter_hidden",
+      "breakpoints": true
     }
   ]
 }

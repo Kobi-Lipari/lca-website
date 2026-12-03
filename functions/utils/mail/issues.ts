@@ -21,7 +21,8 @@
 //   the input bounded before cleaning, the cleaned letter held to
 //   LETTER_MAX_BYTES, and a letter whose first heading is a smaller one
 //   refused, so the email's outline never skips a level.
-// - No row is deleted. A new letter sets the open one aside, its words
+// - No row is deleted but a letter never sent that a person removes from
+//   the last newsletters (below). A new letter sets the open one aside, its words
 //   kept, when it holds any words; an open letter that holds none is reused
 //   in place, as the new letter, its version moved. A start whose letter was
 //   sent or set aside after it was read writes nothing and is answered with
@@ -49,14 +50,22 @@
 //   asked at the version read. A letter it sets aside, or reuses, gives its
 //   own request back (asked, its link cleared). So since change F a Start
 //   also writes announce_requests; nothing else here does.
+// - Removing one of the last newsletters (removeLastIssue): a letter never
+//   sent is deleted, the one row deleted anywhere here; a sent one is only
+//   hidden from that list, for everyone, by email_campaigns.hidden_at
+//   (migration 0078), its send, counts and activity rows kept; one sending,
+//   or holding a time, is refused in words. Each remove writes one activity
+//   row, newsletter_removed, in the same batch.
 // Nothing here sends anything, and no table but newsletter_issues is
-// written, but a Start's request (change F). A save writes no activity row: the letter's own row says who
+// written, but a Start's request (change F) and a remove's hidden mark and
+// activity row. A save writes no activity row: the letter's own row says who
 // saved it last and when.
 import { LETTER_INPUT_MAX_BYTES, LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, type StarterId } from '../../../domain/mail/letter'
 import { kindOfList, type LetterKind } from '../../../domain/mail/letterKinds'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { startSubject } from '../../../domain/mail/letterSubject'
 import { CLOSE_MODIFIER, GIVE_UP_MODIFIER, dropEditorForm, holdsTimeSql, sendAtWords, wordsHash } from '../../../domain/mail/sendLater'
+import { auditId } from '../admin/auditId'
 import { cleanLetterHtml } from './letterClean'
 import { MAIL_LATER_ON } from './switches'
 
@@ -689,8 +698,8 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   if (now) return { refused: { reason: 'changed', changedBy: nameOf(now.saved_by), changedAt: now.updated_at } }
   // Nothing was written and the list has no open letter: the letter read was sent, or set aside, after it was read, and
   // nothing took its place, so the start is refused with who did that and when, as a save to that letter would be.
-  // Not found answers only what cannot happen, since the batch is one transaction and no row is ever deleted: no letter
-  // read and none made, or the letter read gone. It is never an error.
+  // Not found answers what can hardly happen, since the batch is one transaction and only a letter set aside is ever
+  // deleted: no letter read and none made, or the letter read set aside and removed meanwhile. It is never an error.
   return read ? { refused: refusalOf(read) } : { notFound: true }
 }
 
@@ -710,7 +719,7 @@ export interface LastNewsletter {
  * The last newsletters of a list, at most 20, newest first, without their words: each letter sent, with its send's
  * status, time, sender and count; each letter set aside, with when and by whom; and each send on the list that has no
  * letter, a newsletter sent from the plain tab, with its own. Who is named as the open letter names a person. A saved
- * template, shown or removed, is never listed. One query.
+ * template, shown or removed, is never listed, and neither is a send removed from this list (removeLastIssue). One query.
  */
 export async function lastIssues(db: D1Database, listId: string): Promise<LastNewsletter[]> {
   const { results } = await db
@@ -723,11 +732,11 @@ export async function lastIssues(db: D1Database, listId: string): Promise<LastNe
                   CASE WHEN i.campaign_id IS NULL THEN i.updated_by ELSE c.created_by END AS by_id,
                   c.total_recipients AS total_recipients, i.rowid AS seq, 0 AS kind
              FROM newsletter_issues i LEFT JOIN email_campaigns c ON c.id = i.campaign_id
-            WHERE i.list_id = ?1 AND (i.campaign_id IS NOT NULL OR i.set_aside_at IS NOT NULL) AND ${NOT_TEMPLATE}
+            WHERE i.list_id = ?1 AND (i.campaign_id IS NOT NULL OR i.set_aside_at IS NOT NULL) AND ${NOT_TEMPLATE} AND c.hidden_at IS NULL
            UNION ALL
            SELECT NULL, c.id, '', c.subject, c.status, c.created_at, c.created_by, c.total_recipients, c.rowid, 1
              FROM email_campaigns c
-            WHERE c.list_id = ?1 AND NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.campaign_id = c.id)
+            WHERE c.list_id = ?1 AND c.hidden_at IS NULL AND NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.campaign_id = c.id)
          ) x
          LEFT JOIN members m ON m.id = x.by_id
         ORDER BY x.at DESC, x.seq DESC, x.kind
@@ -748,6 +757,103 @@ export async function lastIssues(db: D1Database, listId: string): Promise<LastNe
     by: nameOf(row.by_name),
     totalRecipients: row.total_recipients,
   }))
+}
+
+/** One of the last newsletters as a remove names it: a letter by its id, or a send with no letter by its send's id. */
+export type LastIssueRef = { issueId: string } | { campaignId: string }
+
+/** A remove of a newsletter no longer on the list: removed by someone else, or by this same press a moment ago. */
+export const LAST_GONE = 'This newsletter is no longer on the list. Someone may have removed it already.'
+/** A remove refused while the newsletter is being sent. */
+export const LAST_SENDING = 'This newsletter is still being sent, so it cannot be removed. Try again once it has gone.'
+/** A remove refused while the letter holds a time to be sent. */
+export const LAST_SCHEDULED = 'This letter is scheduled to be sent, so it cannot be removed. Choose "Do not send it" on it first.'
+
+/** What a remove did: deleted a letter never sent, hid a sent one, or nothing, with why. */
+export type RemoveLastResult = { removed: 'deleted' | 'hidden' } | { notFound: true } | { refused: string }
+
+interface RemoveRow {
+  issue_id: string | null
+  campaign_id: string | null
+  set_aside_at: string | null
+  send_at: string | null
+  month_label: string
+  subject: string
+  status: string | null
+  hidden_at: string | null
+}
+
+/**
+ * Takes one of the last newsletters out of a list's "Your last newsletters", for everyone who may send that list, the
+ * rule written once for the page's Remove:
+ * - a letter never sent (set aside) is deleted, its row and words gone for good;
+ * - a sent letter, or a send from the plain tab, is hidden from the list only (email_campaigns.hidden_at): the send,
+ *   its counts, its recipients and its activity rows are kept, and every other page that shows it still does;
+ * - a send that is still sending, or a letter that holds a time, is refused in words, nothing written;
+ * - one not on the list, or already removed (a second press), is not found, nothing written.
+ * Each remove that takes writes one activity row, newsletter_removed, in the remover's name, in the same batch and only
+ * when the remove's own statement changed a row, so a press that lost to another writes none.
+ */
+export async function removeLastIssue(db: D1Database, args: { listId: string; ref: LastIssueRef; by: string }): Promise<RemoveLastResult> {
+  const row = 'issueId' in args.ref
+    ? await db
+        .prepare(
+          `SELECT i.id AS issue_id, i.campaign_id, i.set_aside_at, i.send_at, i.month_label, COALESCE(c.subject, i.subject) AS subject, c.status, c.hidden_at
+             FROM newsletter_issues i LEFT JOIN email_campaigns c ON c.id = i.campaign_id
+            WHERE i.id = ?1 AND i.list_id = ?2 AND ${NOT_TEMPLATE}`,
+        )
+        .bind(args.ref.issueId, args.listId)
+        .first<RemoveRow>()
+    : await db
+        .prepare(
+          `SELECT NULL AS issue_id, c.id AS campaign_id, NULL AS set_aside_at, NULL AS send_at, '' AS month_label, c.subject, c.status, c.hidden_at
+             FROM email_campaigns c WHERE c.id = ?1 AND c.list_id = ?2`,
+        )
+        .bind(args.ref.campaignId, args.listId)
+        .first<RemoveRow>()
+  if (!row) return { notFound: true }
+  if (row.campaign_id === null && row.send_at !== null) return { refused: LAST_SCHEDULED }
+  if (row.campaign_id === null && row.set_aside_at === null) return { notFound: true }
+  if (row.status === 'sending') return { refused: LAST_SENDING }
+  if (row.hidden_at !== null) return { notFound: true }
+
+  const deleting = row.campaign_id === null
+  const detail = JSON.stringify({
+    list: args.listId,
+    issueId: row.issue_id,
+    campaignId: row.campaign_id,
+    month: row.month_label,
+    removed: deleting ? 'deleted' : 'hidden',
+  })
+  const label = row.subject.trim() !== '' ? row.subject : row.month_label
+  const [write] = await db.batch([
+    deleting
+      ? db
+          .prepare(
+            `DELETE FROM newsletter_issues
+              WHERE id = ?1 AND list_id = ?2 AND campaign_id IS NULL AND set_aside_at IS NOT NULL AND send_at IS NULL AND pinned_name IS NULL`,
+          )
+          .bind(row.issue_id, args.listId)
+      : db
+          .prepare(`UPDATE email_campaigns SET hidden_at = datetime('now') WHERE id = ?1 AND hidden_at IS NULL AND status <> 'sending'`)
+          .bind(row.campaign_id),
+    // changes() is the remove's own count, the statement just before this one in the batch's one transaction.
+    db
+      .prepare(
+        `INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_member_id, target_label, detail)
+         SELECT ?1, m.id, m.email, 'newsletter_removed', NULL, ?2, ?3
+           FROM members m
+          WHERE m.id = ?4 AND changes() = 1`,
+      )
+      .bind(auditId(), label, detail, args.by),
+  ])
+  if (write?.meta.changes === 1) return { removed: deleting ? 'deleted' : 'hidden' }
+  // Lost to another write between the read and the remove: a second press, or a send that started meanwhile.
+  if (!deleting) {
+    const now = await db.prepare('SELECT status, hidden_at FROM email_campaigns WHERE id = ?1').bind(row.campaign_id).first<{ status: string; hidden_at: string | null }>()
+    if (now?.status === 'sending' && now.hidden_at === null) return { refused: LAST_SENDING }
+  }
+  return { notFound: true }
 }
 
 // Saved templates. A saved template is a row of newsletter_issues of its own: a copy of a letter's words, set aside

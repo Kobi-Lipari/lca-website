@@ -350,12 +350,13 @@ describe('the chooser', () => {
     }
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Pinned templates', 'Your last newsletters'])
     // Each "Use this" says which choice it is, in the chooser's order, and nothing else in it is a button but Close,
-    // "Save this letter as a template" under the templates and each past newsletter's own "Save as a template".
+    // "Save this letter as a template" under the templates and each past newsletter's own "Save as a template" and Remove.
     expect(within(dialog).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
       'Close', 'Use this: Blank letter', 'Use this: Monthly newsletter', 'Use this: Results and thanks', 'Use this: Short notice',
       'Save this letter as a template',
       'Use this: Example: November 2026, sent Mon, Nov 16, 2026 to 155 members',
       'Save as a template: Example: November 2026, sent Mon, Nov 16, 2026 to 155 members',
+      'Remove: Example: November 2026, sent Mon, Nov 16, 2026 to 155 members',
     ])
     for (const button of within(dialog).getAllByRole('button', { name: /^Use this: / })) expect(button.textContent).toBe('Use this')
     // The tournament templates are the tournament send-outs', and the board's two lines under the chooser are Help's.
@@ -981,7 +982,7 @@ describe('your last newsletters', () => {
     ))
     await thePage()
     const dialog = await openFrom(pickWide())
-    const lines = within(dialog).getAllByRole('listitem').slice(4).map((item) => item.textContent?.replace(/Use thisSave as a template$/, ''))
+    const lines = within(dialog).getAllByRole('listitem').slice(4).map((item) => item.textContent?.replace(/Use thisSave as a template(Delete|Remove|Still being sent, so it cannot be removed yet\.)?$/, ''))
     expect(lines).toEqual([
       'November 2026Sent by Player Two on Mon, Nov 16, 2026 to 155 members',
       'October 2026Sent Mon, Oct 5, 2026 to 1 member',
@@ -1012,7 +1013,7 @@ describe('your last newsletters', () => {
       'Use this: December 2026, set aside by Player One on Mon, Nov 16, 2026 at 12:05 PM',
     ])
     // What is drawn is each row's own words; the place is for a screen reader, the rows standing newest first.
-    const lines = within(dialog).getAllByRole('listitem').slice(4).map((item) => item.textContent?.replace(/Use thisSave as a template$/, ''))
+    const lines = within(dialog).getAllByRole('listitem').slice(4).map((item) => item.textContent?.replace(/Use thisSave as a template(Delete|Remove|Still being sent, so it cannot be removed yet\.)?$/, ''))
     expect(lines).toEqual([
       'December 2026Set aside by Player One on Mon, Nov 16, 2026 at 2:15 PM',
       'December 2026Set aside by Player One on Mon, Nov 16, 2026 at 2:15 PM',
@@ -1029,12 +1030,13 @@ describe('your last newsletters', () => {
     await thePage()
     const dialog = await openFrom(pickWide())
     const buttons = within(dialog).getAllByRole('button')
-    // Close, the four starters, "Save this letter as a template" and the twenty, each with its "Save as a template".
-    expect(buttons).toHaveLength(46)
-    act(() => buttons[45].focus())
-    expect(focused().getAttribute('aria-label')).toBe('Save as a template: Example month 20, replaced by a newer letter on Mon, Nov 16, 2026 at 2:15 PM')
+    // Close, the four starters, "Save this letter as a template" and the twenty, each with its "Save as a template" and
+    // its Delete.
+    expect(buttons).toHaveLength(66)
+    act(() => buttons[65].focus())
+    expect(focused().getAttribute('aria-label')).toBe('Delete: Example month 20, replaced by a newer letter on Mon, Nov 16, 2026 at 2:15 PM')
     // The choices are the chooser's own scroller, under its head, which holds Close.
-    const choices = buttons[45].closest('.overflow-y-auto')
+    const choices = buttons[65].closest('.overflow-y-auto')
     expect(choices).toBeTruthy()
     expect(choices).not.toBe(dialog)
     expect(choices?.contains(buttons[0])).toBe(false)
@@ -1564,9 +1566,9 @@ describe('the wiggle', () => {
     await settle()
     move(390)
     move(1440)
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     await settle(200)
-    fireEvent.click(screen.getByRole('button', { name: 'Make smaller' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     await settle(200)
     fireEvent.change(subject(), { target: { value: 'Sample subject one' } })
     fireEvent.change(subject(), { target: { value: defaultSubject(MONTH) } })
@@ -1636,5 +1638,112 @@ describe('the wiggle', () => {
       expect(ring.on.className, String(width)).toMatch(/\bgroup-focus-visible:hidden\b/)
       expect(ring.on.className, String(width)).toMatch(/\bforced-colors:hidden\b/)
     }
+  })
+})
+
+// The page tidy: each of the last newsletters can be taken out of the list for everyone who sends it. A letter never sent
+// is deleted, after a question that says it cannot be undone; a sent one only leaves the list, its send kept; one still
+// being sent has no button, only a line saying why.
+describe('removing one of your last newsletters', () => {
+  const removeQuestion = () => screen.queryByRole('alertdialog')
+  const removes = () => (vi.mocked(fetch).mock.calls as Array<[string, RequestInit | undefined]>).filter(([url, init]) => url === ISSUES_URL && init?.method === 'DELETE').map(([, init]) => JSON.parse(String(init?.body)))
+  const sent = row({ issueId: 'sample-letter-5', campaignId: 'campaign-sample-5', monthLabel: 'Example: October 2026', state: 'completed', totalRecipients: 140 })
+  const setAside = row({ issueId: 'sample-letter-6', monthLabel: 'Example: November 2026' })
+  const sending = row({ issueId: 'sample-letter-7', campaignId: 'campaign-sample-7', monthLabel: 'Example: December 2026', state: 'sending', totalRecipients: 140 })
+
+  it('asks before deleting a letter never sent, saying it goes for everyone and cannot be undone, and Keep it changes nothing', async () => {
+    windowAt(1440)
+    on('GET', ISSUES_URL, issues(setAside))
+    await thePage()
+    const dialog = await openFrom(pickWide())
+    const button = within(dialog).getByRole('button', { name: 'Delete: Example: November 2026, replaced by a newer letter on Mon, Nov 16, 2026 at 2:15 PM' })
+    expect(button.textContent).toBe('Delete')
+    expect(button.className).toContain('min-h-11')
+    fireEvent.click(button)
+    const asked = removeQuestion()!
+    expect(within(asked).getByRole('heading').textContent).toBe('Delete this letter?')
+    expect(asked.textContent).toContain('Example: November 2026 was never sent. Deleting it removes it and its words for everyone who sends the newsletter. This cannot be undone.')
+    // The focus waits on Keep it, which closes the question with nothing sent and gives the focus back to Delete.
+    expect(focused()).toBe(within(asked).getByRole('button', { name: 'Keep it' }))
+    fireEvent.click(within(asked).getByRole('button', { name: 'Keep it' }))
+    await settle()
+    expect(removeQuestion()).toBeNull()
+    expect(removes()).toEqual([])
+    expect(focused()).toBe(button)
+  })
+
+  it('deletes it on "Delete it", reads the list again, says so and puts the focus on the group\'s head', async () => {
+    windowAt(1440)
+    on('GET', ISSUES_URL, issues(setAside, sent), issues(sent))
+    on('DELETE', ISSUES_URL, { status: 200, body: { removed: 'deleted' } })
+    await thePage()
+    const dialog = await openFrom(pickWide())
+    const before = issueReads()
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Delete: Example: November 2026/ }))
+    fireEvent.click(within(removeQuestion()!).getByRole('button', { name: 'Delete it' }))
+    await settle(80)
+    expect(removes()).toEqual([{ issueId: 'sample-letter-6' }])
+    expect(issueReads()).toBe(before + 1)
+    expect(within(dialog).queryByText('Example: November 2026')).toBeNull()
+    expect(within(dialog).getByText('Example: November 2026 is deleted.')).toBeTruthy()
+    expect(focused()).toBe(within(dialog).getByRole('heading', { name: 'Your last newsletters' }))
+  })
+
+  it('takes a sent one off the list only, saying its send, count and activity log are kept, by its letter\'s id', async () => {
+    windowAt(1440)
+    on('GET', ISSUES_URL, issues(sent), issues())
+    on('DELETE', ISSUES_URL, { status: 200, body: { removed: 'hidden' } })
+    await thePage()
+    const dialog = await openFrom(pickWide())
+    const button = within(dialog).getByRole('button', { name: /^Remove: Example: October 2026/ })
+    expect(button.textContent).toBe('Remove')
+    fireEvent.click(button)
+    const asked = removeQuestion()!
+    expect(within(asked).getByRole('heading').textContent).toBe('Take it off this list?')
+    expect(asked.textContent).toContain('Example: October 2026 leaves Your last newsletters for everyone who sends the newsletter, and cannot be put back on it. The send itself, its count and the activity log are kept.')
+    fireEvent.click(within(asked).getByRole('button', { name: 'Take it off' }))
+    await settle(80)
+    expect(removes()).toEqual([{ issueId: 'sample-letter-5' }])
+    expect(within(dialog).getByText('Example: October 2026 is off the list.')).toBeTruthy()
+  })
+
+  it('names a send with no letter by its send\'s id', async () => {
+    windowAt(1440)
+    const plain = row({ issueId: null, campaignId: 'campaign-sample-9', monthLabel: '', subject: 'Sample plain send', state: 'failed', totalRecipients: 12 })
+    on('GET', ISSUES_URL, issues(plain), issues())
+    on('DELETE', ISSUES_URL, { status: 200, body: { removed: 'hidden' } })
+    await thePage()
+    const dialog = await openFrom(pickWide())
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Remove: Sample plain send/ }))
+    fireEvent.click(within(removeQuestion()!).getByRole('button', { name: 'Take it off' }))
+    await settle(80)
+    expect(removes()).toEqual([{ campaignId: 'campaign-sample-9' }])
+  })
+
+  it('offers no remove for one still being sent, and says why', async () => {
+    windowAt(1440)
+    on('GET', ISSUES_URL, issues(sending))
+    await thePage()
+    const dialog = await openFrom(pickWide())
+    expect(within(dialog).queryByRole('button', { name: /^(Remove|Delete): / })).toBeNull()
+    expect(within(dialog).getByText('Still being sent, so it cannot be removed yet.')).toBeTruthy()
+  })
+
+  it('says the server\'s words when it was removed already or has started sending, and reads the list again', async () => {
+    windowAt(1440)
+    on('GET', ISSUES_URL, issues(setAside, sent))
+    on('DELETE', ISSUES_URL,
+      { status: 404, body: { error: 'This newsletter is no longer on the list. Someone may have removed it already.' } },
+      { status: 409, body: { error: 'This newsletter is still being sent, so it cannot be removed. Try again once it has gone.' } })
+    await thePage()
+    const dialog = await openFrom(pickWide())
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Delete: Example: November 2026/ }))
+    fireEvent.click(within(removeQuestion()!).getByRole('button', { name: 'Delete it' }))
+    await settle(80)
+    expect(within(dialog).getByText('This newsletter is no longer on the list. Someone may have removed it already.')).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Remove: Example: October 2026/ }))
+    fireEvent.click(within(removeQuestion()!).getByRole('button', { name: 'Take it off' }))
+    await settle(80)
+    expect(within(dialog).getByText('This newsletter is still being sent, so it cannot be removed. Try again once it has gone.')).toBeTruthy()
   })
 })

@@ -596,16 +596,14 @@ describe('the chooser while a letter holds a time (answer 3)', () => {
 describe('the count card on a scheduled letter (decision 94)', () => {
   const card = () => document.querySelector('[data-slot="count-card"]') as HTMLElement | null
 
-  it('keeps the one row on a scheduled letter: the number alone, the whole sentence for a screen reader, and no "Add people"', async () => {
+  it('keeps the one block on a scheduled letter: the whole sentence, its number in bold, and no "Add people"', async () => {
     windowAt(1440)
     on('GET', ISSUE_URL, { status: 200, body: letter(scheduledLater(sendAtIn(3 * 24 * 60))) })
     await thePage()
     await waitFor(() => expect(card()?.querySelector('[data-slot="count-row"]')).toBeTruthy())
     const number = card()!.querySelector('[data-slot="count-number"]')!
     expect(number.textContent).toBe('155')
-    expect(number.getAttribute('title')).toBe('155 people will get it')
-    expect(card()!.querySelector('.sr-only')?.textContent).toBe('155 people will get it')
-    expect(within(card()!).getByRole('status').textContent).toContain('155 people will get it')
+    expect(within(card()!).getByRole('status').textContent).toBe('155 people will get it')
     expect(within(card()!).queryByRole('button', { name: 'Add people' })).toBeNull()
     expect(card()!.querySelector('[data-slot="count-added"]')).toBeNull()
   }, 30_000)
@@ -769,18 +767,16 @@ describe('the reviews\' mends', () => {
     laidOut(343, 900)
     on('GET', ISSUE_URL, { status: 200, body: letter(scheduledLater(sendAtIn(3 * 24 * 60))) })
     await thePage()
-    // 900 tall, less the box's top and the 136 pixels of the grip's row, the bar and the room between them.
-    expect(screen.getByRole('separator', { name: 'Pull to make taller' }).getAttribute('aria-valuenow')).toBe('421')
+    // 900 tall, less the box's top and the 84 pixels kept for the bar and the room above it.
+    expect((document.querySelector('[data-slot="letter-sheet"]') as HTMLElement).style.height).toBe('473px')
   }, 30_000)
 
-  it('lets that first height go under 320 where the window leaves less room, and the box is pulled no smaller', async () => {
+  it('lets that first height go under 320 where the window leaves less room', async () => {
     windowAt(1024)
-    laidOut(495, 900)
+    laidOut(547, 900)
     on('GET', ISSUE_URL, { status: 200, body: letter({ ...NO_LATER, heldReason: 'Not sent: it has no subject.' }) })
     await thePage()
-    const pull = screen.getByRole('separator', { name: 'Pull to make taller' })
-    expect(pull.getAttribute('aria-valuenow')).toBe('269')
-    expect(pull.getAttribute('aria-valuemin')).toBe('269')
+    expect((document.querySelector('[data-slot="letter-sheet"]') as HTMLElement).style.height).toBe('269px')
   }, 30_000)
 
   it('offers "Schedule it" on a letter started here, whose start gave no time', async () => {

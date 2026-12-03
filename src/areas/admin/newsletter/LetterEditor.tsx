@@ -3,10 +3,14 @@
 // The letter's tools and the letter itself, one editing surface you click
 // and type on (board Newsletter-Page-4, P5, P6 and P8; decision 38).
 //
-// The tools: Bold, Italic, Heading, List, Link and Undo, then the Add menu.
-// Each is a real button with a name, at least 44px, that says when it is on
-// by aria-pressed; the row is one stop for the keyboard, its tools reached
-// by the arrow keys. Heading makes a main heading; on a main heading it
+// The tools: Formatting, then the Add menu and Bigger box at the row's end.
+// Formatting opens and closes Bold, Italic, Heading, List, Link and Undo on
+// a row of their own under them: closed at first, aria-expanded, remembered
+// open or closed on this device alone, the page working the same without
+// that memory, and the keys for bold, italic and the rest at work while they
+// are closed. Each is a real button with a name, at least 44px, that says
+// when it is on by aria-pressed; the row is one stop for the keyboard, its
+// tools reached by the arrow keys. Heading makes a main heading; on a main heading it
 // offers a smaller one, but only when a main heading stands above it, since
 // the server refuses a letter whose first heading is a smaller one, and a
 // third press makes plain words again; each change is read out. Link takes
@@ -41,27 +45,24 @@
 // typed in shows an outline and the "Editing" chip, and a heading under the
 // pointer its dashed outline and "Click to edit". No separate edit mode.
 //
-// Under the letter: "Pull to make taller", which the arrow keys move too,
-// and a press with no drag makes one step taller, for a person who cannot
-// drag; and Make bigger, which fills the window with the letter and shows
-// Make smaller in its place.
+// Bigger box, at the row's end beside the Add menu, fills the window with
+// the letter, and a second press, or Escape, gives it back its own size; it
+// says which by aria-pressed. Nothing stands under the letter.
 //
 // On a tablet and a phone, under 1024 pixels (boards P19 and P20), the tools
 // are the boards' big ones, 48 pixels tall: a tablet's in one row with their
-// words, the Add menu at the row's end, as on a computer; a phone's six in a
-// row of their own, each its mark alone with its word kept for a screen
-// reader, and the Add menu with its words on the row under them. The band
-// and the letter take the boards' own sizes there. The grip and Make bigger
-// stay under the letter at every width, with a press for a person who cannot
-// drag; the boards draw only the top of those pages.
+// words, the Add menu and Bigger box at the row's end, as on a computer; a
+// phone's six, once opened, in a row of their own, each its mark alone with
+// its word kept for a screen reader, and the Add menu and Bigger box with
+// their words on the row under Formatting. The band and the letter take the
+// boards' own sizes there.
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
-import { flushSync } from 'react-dom'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Link from '@tiptap/extension-link'
 import { Focus, Placeholder, Selection as KeptSelection } from '@tiptap/extensions'
-import { Bold, ChevronDown, Expand, Heading, Italic, Link2, List, Pencil, Plus, Shrink, Undo2 } from 'lucide-react'
+import { Bold, ChevronDown, Expand, Heading, Italic, Link2, List, Pencil, Plus, Shrink, Type, Undo2 } from 'lucide-react'
 import { letterParts, PART_PROMPTS } from '@domain/mail/letter'
 import { LcaMark } from '@/components/LcaMark'
 import { FEATURES } from '@/lib/features'
@@ -134,55 +135,57 @@ const LETTER_CLASSES = [
   "[&>h2:not(.has-focus):hover]:after:text-xs [&>h2:not(.has-focus):hover]:after:font-semibold [&>h2:not(.has-focus):hover]:after:leading-7 [&>h2:not(.has-focus):hover]:after:content-['Click_to_edit'_/_'']",
 ].join(' ')
 
-/**
- * The smallest and largest the letter's box is pulled to, how far one press of an arrow key moves it, and how far Page
- * Up, Page Down and a press on the grip move it.
- */
+/** The smallest and largest the letter's box is at first. */
 const SHEET_MIN = 320
 const SHEET_MAX = 3000
-const SHEET_STEP = 40
-const SHEET_PAGE = SHEET_STEP * 4
 
-/**
- * How far the pointer may stray, between going down on the grip and being let go, for the grip to take it as a press
- * rather than a pull: a finger that taps, or a hand that cannot drag, still moves a little.
- */
-const PRESS_SLOP = 10
+/** Where this device remembers whether the formatting tools are open: 'open', or anything else for closed. */
+const FORMATTING_KEY = 'lca.newsletter.formatting'
+
+/** Whether this device last left the formatting tools open; closed when it cannot say, as in a private window. */
+function formattingWasOpen(): boolean {
+  try {
+    return window.localStorage.getItem(FORMATTING_KEY) === 'open'
+  } catch {
+    return false
+  }
+}
+
+/** Remembers the formatting tools open or closed on this device; a browser that keeps nothing changes nothing. */
+function rememberFormatting(open: boolean) {
+  try {
+    window.localStorage.setItem(FORMATTING_KEY, open ? 'open' : 'closed')
+  } catch {
+    // Nothing is kept; the tools are closed again on the next visit.
+  }
+}
 
 /**
  * The letter's box at first: what the window holds under the head, the row of fields with the Subject count's line, the
  * tools and the room kept for the bar at the foot.
  */
 function firstSheetHeight(): number {
-  const room = typeof window === 'undefined' ? 760 : window.innerHeight - 428
+  const room = typeof window === 'undefined' ? 760 : window.innerHeight - 376
   return Math.min(SHEET_MAX, Math.max(SHEET_MIN, Math.round(room)))
 }
 
 /**
- * What stands under the letter's box at first, as the 428 above holds it under the usual head: the grip's row, the bar
- * at the foot and the room kept between them, 136 pixels. Sending later (mailLater) makes the head taller by a line or
+ * What stands under the letter's box at first, as the 376 above holds it under the usual head: the bar at the foot and
+ * the room kept above it, 84 pixels, since the grip's row of 52 that stood there is gone. Sending later (mailLater) makes the head taller by a line or
  * two for a letter given a time or held, so with that switch on the first height is read from where the box's top really
  * stands (firstHeightFrom), and the letter's foot shows above the bar at first view whatever the head holds.
  */
-const BELOW_THE_SHEET = 136
+const BELOW_THE_SHEET = 84
 
 /**
  * The least that first height may be, under SHEET_MIN where the head and a narrow window leave less room, as at 1024
- * pixels with a letter given a time; the box can then be pulled no smaller than it began.
+ * pixels with a letter given a time.
  */
 const FIRST_MIN = 240
 
 /** The letter's first height from where its box's top stands on the page, in pixels from the page's top. */
 function firstHeightFrom(top: number, windowHeight: number): number {
   return Math.min(SHEET_MAX, Math.max(FIRST_MIN, Math.round(windowHeight - top - BELOW_THE_SHEET)))
-}
-
-/** What scrolls the grip: the nearest box round it that scrolls, as the letter made bigger does, or else the window. */
-function scrollerOf(element: HTMLElement): HTMLElement | Window {
-  for (let box = element.parentElement; box; box = box.parentElement) {
-    if (/^(auto|scroll)$/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight) return box
-  }
-  return window
 }
 
 /**
@@ -559,6 +562,8 @@ export interface LetterEditorProps {
 export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigger, onBiggerChange, autoFocus = false, onReady, eventBand, readOnly = false }: LetterEditorProps) {
   const [html, setHtml] = useState(initialHtml)
   const [activeTool, setActiveTool] = useState(0)
+  /** Whether Bold, Italic, Heading, List, Link and Undo are shown: closed at first, as this device last left them. */
+  const [formatOpen, setFormatOpen] = useState(formattingWasOpen)
   const [linkOpen, setLinkOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [eventOpen, setEventOpen] = useState(false)
@@ -567,9 +572,6 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   const [eventOpened, setEventOpened] = useState(0)
   const [said, setSaid] = useState('')
   const [height, setHeight] = useState(firstSheetHeight)
-  // The least the box is pulled to: SHEET_MIN, or a first height under it (FIRST_MIN), so a key or a pull never makes it
-  // taller than asked at the bottom of its range.
-  const [sheetMin, setSheetMin] = useState(SHEET_MIN)
   // Once, as the letter is first drawn on the page: the first height from where the box really stands (BELOW_THE_SHEET).
   // A box not laid out, as in a test's page, keeps the height above.
   useLayoutEffect(() => {
@@ -577,9 +579,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
     if (!FEATURES.mailLater || bigger || !window.matchMedia?.('(min-width: 768px)').matches) return
     const box = sheetBox.current?.getBoundingClientRect()
     if (!box || box.height === 0) return
-    const first = firstHeightFrom(box.top + window.scrollY, window.innerHeight)
-    setHeight(first)
-    setSheetMin(Math.min(SHEET_MIN, first))
+    setHeight(firstHeightFrom(box.top + window.scrollY, window.innerHeight))
     // Only as the letter is first drawn; a later change of the head leaves the height the person has.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -587,16 +587,13 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   const [monthDraft, setMonthDraft] = useState(month)
   const linkTool = useRef<HTMLButtonElement | null>(null)
   const addTool = useRef<HTMLButtonElement | null>(null)
-  const sizeButton = useRef<HTMLButtonElement>(null)
+  const sizeButton = useRef<HTMLButtonElement | null>(null)
   const monthChip = useRef<HTMLButtonElement>(null)
   const monthInput = useRef<HTMLInputElement>(null)
   const toolbar = useRef<HTMLDivElement>(null)
   const sheetBox = useRef<HTMLDivElement>(null)
   /** When a pointer last went down on the letter: a focus that follows it is the pointer's, its caret where it pressed. */
   const pointerAt = useRef(0)
-  const drag = useRef<{ y: number; height: number; far: number } | null>(null)
-  /** The pointer just let go on the grip, kept for the click that follows it: a press, with its first height, or a pull. */
-  const letGo = useRef<{ pressFrom: number | null } | null>(null)
   const wasBigger = useRef(bigger)
   const chipAgain = useRef(false)
   const monthOpen = useRef(false)
@@ -606,6 +603,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   const addId = useId()
   const eventId = useId()
   const sheetId = useId()
+  const formatId = useId()
 
   useEffect(() => {
     changed.current = onChange
@@ -701,9 +699,9 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
 
   const parts = useMemo(() => letterParts(html), [html])
 
-  // Make bigger takes the focus to the letter; Make smaller, or Escape, gives it back to the button that made it bigger,
-  // which is brought into view instead where it already holds the focus, as after a press of Make smaller or Enter on
-  // it, since a second focus does nothing and would leave it out of the window or under the bar.
+  // Bigger box takes the focus to the letter; its second press, or Escape, gives it back to the button, which is brought
+  // into view instead where it already holds the focus, as after a press of it or Enter on it, since a second focus does
+  // nothing and would leave it out of the window or under the bar.
   useEffect(() => {
     if (bigger && !wasBigger.current) editor?.commands.focus()
     if (!bigger && wasBigger.current) {
@@ -734,8 +732,16 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
     const next = event.key === 'ArrowRight' ? (at === last ? 0 : at + 1) : event.key === 'ArrowLeft' ? (at === 0 ? last : at - 1) : event.key === 'Home' ? 0 : event.key === 'End' ? last : -1
     if (next < 0) return
     event.preventDefault()
-    setActiveTool(next)
+    // The tool's own focus makes it the row's stop, by its index, whichever tools are shown.
     buttons[next].focus()
+  }
+
+  /** Formatting, pressed: shows or hides the six tools, remembered on this device; the link's field goes with them. */
+  function toggleFormatting() {
+    const next = !formatOpen
+    setFormatOpen(next)
+    rememberFormatting(next)
+    if (!next) setLinkOpen(false)
   }
 
   function closeLink(to: 'tool' | 'letter') {
@@ -773,65 +779,9 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
     if (keepIt && monthDraft !== month) onMonthChange(monthDraft)
   }
 
-  function resize(next: number) {
-    setHeight(Math.min(SHEET_MAX, Math.max(sheetMin, Math.round(next))))
-  }
-
-  function onPullKey(event: KeyboardEvent<HTMLDivElement>) {
-    const by: Record<string, number> = { ArrowDown: SHEET_STEP, ArrowUp: -SHEET_STEP, PageDown: SHEET_PAGE, PageUp: -SHEET_PAGE }
-    if (event.key in by) resize(height + by[event.key])
-    else if (event.key === 'Home') resize(sheetMin)
-    else if (event.key === 'End') resize(SHEET_MAX)
-    else return
-    event.preventDefault()
-  }
-
-  function onPullDown(event: PointerEvent<HTMLDivElement>) {
-    drag.current = { y: event.clientY, height, far: 0 }
-    letGo.current = null
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-  }
-
-  function onPullMove(event: PointerEvent<HTMLDivElement>) {
-    if (!drag.current) return
-    drag.current.far = Math.max(drag.current.far, Math.abs(event.clientY - drag.current.y))
-    resize(drag.current.height + (event.clientY - drag.current.y))
-  }
-
-  /** A pointer let go: one that strayed less than PRESS_SLOP was a press, and the click the browser sends next makes it. */
-  function onPullUp(event: PointerEvent<HTMLDivElement>) {
-    const pointer = drag.current
-    drag.current = null
-    event.currentTarget.releasePointerCapture?.(event.pointerId)
-    const press = pointer !== null && pointer.far < PRESS_SLOP && event.type === 'pointerup' && event.button === 0
-    letGo.current = { pressFrom: press ? pointer.height : null }
-  }
-
-  /**
-   * A press on the grip, so a person who cannot drag can still choose a height (WCAG 2.2, 2.5.7): the browser's click
-   * after a pointer that hardly moved, or a click with no pointer of its own, as a screen reader gives. It comes after
-   * the browser's own mouse events for a touch, so the letter grows only once they have found the grip under the finger.
-   * The letter grows by the step Page Down gives, from the height it had as the press began, and from the tallest goes
-   * to the shortest, so presses alone walk the whole range a drag reaches, a letter shorter than at first among it; the
-   * grip has the focus, so a screen reader says the new height in words, as it does after a key. The click after a pull
-   * changes nothing. A click with no pointer of its own counts no press of a pointer (its detail is 0), so it is a press
-   * from the height as it stands, whatever a pointer the browser ended with no click left behind. The page then scrolls
-   * by what the letter grew or shrank, at once, never smoothly, so the grip stays under the pointer for the next press.
-   */
-  function onPullClick(event: MouseEvent<HTMLDivElement>) {
-    const last = event.detail === 0 ? null : letGo.current
-    letGo.current = null
-    const from = last === null ? height : last.pressFrom
-    if (from === null) return
-    const grip = event.currentTarget
-    grip.focus()
-    const top = grip.getBoundingClientRect().top
-    flushSync(() => resize(from >= SHEET_MAX ? sheetMin : from + SHEET_PAGE))
-    const moved = grip.getBoundingClientRect().top - top
-    if (moved !== 0) scrollerOf(grip).scrollBy({ top: moved, behavior: 'instant' })
-  }
-
   const icon = 'size-[18px] flex-none'
+  /** The row's one stop for the Tab key: the tool last reached, or Formatting where that tool is now hidden. */
+  const rowStop = !formatOpen && activeTool >= 3 ? 0 : activeTool
   return (
     <div className={cn('flex min-h-0 flex-col', bigger && 'mx-auto w-full max-w-[1200px] flex-1')}>
       <div className="relative">
@@ -841,44 +791,24 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
           aria-label="Writing tools"
           aria-controls={sheetId}
           onKeyDown={onToolbarKey}
-          className="flex flex-wrap items-center gap-1.5 rounded-t-xl border border-border bg-background p-1.5 shadow-sm max-lg:gap-2 max-lg:p-[7px] max-md:grid max-md:grid-cols-6 max-md:gap-x-0.5 max-md:gap-y-1.5 max-md:p-1"
+          className="flex flex-wrap items-center gap-1.5 rounded-t-xl border border-border bg-background p-1.5 shadow-sm max-lg:gap-2 max-lg:p-[7px] max-md:gap-y-1.5 max-md:p-1"
         >
-          <Tool index={0} active={activeTool} onActive={setActiveTool} pressed={tools.bold} onPress={() => editor.chain().toggleBold().run()} icon={<Bold className={icon} aria-hidden="true" />}>
-            Bold
-          </Tool>
-          <Tool index={1} active={activeTool} onActive={setActiveTool} pressed={tools.italic} onPress={() => editor.chain().toggleItalic().run()} icon={<Italic className={icon} aria-hidden="true" />}>
-            Italic
-          </Tool>
-          <Tool index={2} active={activeTool} onActive={setActiveTool} pressed={tools.heading} onPress={() => setSaid(nextHeading(editor))} icon={<Heading className={icon} aria-hidden="true" />}>
-            Heading
-          </Tool>
-          <Tool index={3} active={activeTool} onActive={setActiveTool} pressed={tools.list} onPress={() => editor.chain().toggleBulletList().run()} icon={<List className={icon} aria-hidden="true" />}>
-            List
-          </Tool>
           <Tool
-            index={4}
-            active={activeTool}
+            index={0}
+            active={rowStop}
             onActive={setActiveTool}
-            buttonRef={(element) => {
-              linkTool.current = element
-            }}
-            popup={{ expanded: linkOpen, controls: linkId }}
-            onPress={() => {
-              setAddOpen(false)
-              setEventOpen(false)
-              setLinkOpen((open) => !open)
-            }}
-            icon={<Link2 className={icon} aria-hidden="true" />}
+            popup={{ expanded: formatOpen, controls: formatId }}
+            onPress={toggleFormatting}
+            boxed
+            icon={<Type className={icon} aria-hidden="true" />}
           >
-            Link
+            Formatting
+            <ChevronDown className={cn('size-4 flex-none transition-transform motion-reduce:transition-none', formatOpen && 'rotate-180')} aria-hidden="true" />
           </Tool>
-          <Tool index={5} active={activeTool} onActive={setActiveTool} disabled={!tools.canUndo} onPress={() => editor.chain().undo().run()} icon={<Undo2 className={icon} aria-hidden="true" />}>
-            Undo
-          </Tool>
-          <div className="relative ml-auto max-md:col-span-full max-md:ml-1 max-md:justify-self-start">
+          <div className="relative ml-auto flex flex-wrap items-center gap-1.5 max-lg:gap-2 max-md:ml-0">
             <Tool
-              index={6}
-              active={activeTool}
+              index={1}
+              active={rowStop}
               onActive={setActiveTool}
               buttonRef={(element) => {
                 addTool.current = element
@@ -915,7 +845,57 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
                 }}
               />
             )}
+            <Tool
+              index={2}
+              active={rowStop}
+              onActive={setActiveTool}
+              buttonRef={(element) => {
+                sizeButton.current = element
+              }}
+              pressed={bigger}
+              onPress={() => onBiggerChange(!bigger)}
+              boxed
+              icon={bigger ? <Shrink className={icon} aria-hidden="true" /> : <Expand className={icon} aria-hidden="true" />}
+            >
+              Bigger box
+            </Tool>
           </div>
+          {formatOpen && (
+            <div id={formatId} role="group" aria-label="Formatting" className="flex basis-full flex-wrap items-center gap-1.5 max-lg:gap-2 max-md:grid max-md:grid-cols-6 max-md:gap-x-0.5">
+              <Tool index={3} active={rowStop} onActive={setActiveTool} pressed={tools.bold} onPress={() => editor.chain().toggleBold().run()} icon={<Bold className={icon} aria-hidden="true" />}>
+                Bold
+              </Tool>
+              <Tool index={4} active={rowStop} onActive={setActiveTool} pressed={tools.italic} onPress={() => editor.chain().toggleItalic().run()} icon={<Italic className={icon} aria-hidden="true" />}>
+                Italic
+              </Tool>
+              <Tool index={5} active={rowStop} onActive={setActiveTool} pressed={tools.heading} onPress={() => setSaid(nextHeading(editor))} icon={<Heading className={icon} aria-hidden="true" />}>
+                Heading
+              </Tool>
+              <Tool index={6} active={rowStop} onActive={setActiveTool} pressed={tools.list} onPress={() => editor.chain().toggleBulletList().run()} icon={<List className={icon} aria-hidden="true" />}>
+                List
+              </Tool>
+              <Tool
+                index={7}
+                active={rowStop}
+                onActive={setActiveTool}
+                buttonRef={(element) => {
+                  linkTool.current = element
+                }}
+                popup={{ expanded: linkOpen, controls: linkId }}
+                onPress={() => {
+                  setAddOpen(false)
+                  setEventOpen(false)
+                  setLinkOpen((open) => !open)
+                }}
+                icon={<Link2 className={icon} aria-hidden="true" />}
+              >
+                Link
+              </Tool>
+              <Tool index={8} active={rowStop} onActive={setActiveTool} disabled={!tools.canUndo} onPress={() => editor.chain().undo().run()} icon={<Undo2 className={icon} aria-hidden="true" />}>
+                Undo
+              </Tool>
+            </div>
+          )}
           <span className="sr-only" role="status">{said}</span>
         </div>
         {linkOpen && <LinkField editor={editor} id={linkId} onClose={closeLink} />}
@@ -928,7 +908,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
         ref={sheetBox}
         id={sheetId}
         data-slot="letter-sheet"
-        className={cn('relative overflow-y-auto border-x border-border bg-surface shadow-md', bigger && 'flex-1')}
+        className={cn('relative overflow-y-auto rounded-b-xl border-x border-b border-border bg-surface shadow-md', bigger && 'flex-1')}
         style={bigger ? { minHeight: height } : { height }}
       >
         <div className="flex min-h-[100px] items-center gap-[18px] border-b-[3px] border-lca-gold bg-brand-navy px-5 py-4 font-sans text-white sm:px-[60px] max-lg:min-h-[74px] max-lg:py-3 md:max-lg:px-10 max-md:min-h-[76px] max-md:gap-[11px] max-sm:px-4">
@@ -993,41 +973,6 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
         <EditorContent editor={editor} />
       </div>
 
-      {/* On a narrow window the grip's two bars give way, so "Pull to make taller" and Make bigger share the row. */}
-      <div className="grid min-h-[52px] grid-cols-[1fr_auto_1fr] items-center rounded-b-xl border border-border bg-background pl-3 pr-1.5 shadow-sm">
-        {/* A separator takes no name from its words, so it is named with them exactly, for a person who says what they see. */}
-        <div
-          role="separator"
-          tabIndex={0}
-          aria-orientation="horizontal"
-          aria-label="Pull to make taller"
-          aria-controls={sheetId}
-          aria-valuemin={sheetMin}
-          aria-valuemax={SHEET_MAX}
-          aria-valuenow={height}
-          aria-valuetext={`${height} pixels tall`}
-          onKeyDown={onPullKey}
-          onClick={onPullClick}
-          onPointerDown={onPullDown}
-          onPointerMove={onPullMove}
-          onPointerUp={onPullUp}
-          onPointerCancel={onPullUp}
-          className="col-start-2 flex min-h-11 cursor-ns-resize touch-none select-none items-center gap-3 rounded-md px-2 text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
-        >
-          <i className="hidden h-[5px] w-14 rounded-full bg-muted-foreground sm:block" aria-hidden="true" />
-          Pull to make taller
-          <i className="hidden h-[5px] w-14 rounded-full bg-muted-foreground sm:block" aria-hidden="true" />
-        </div>
-        <button
-          ref={sizeButton}
-          type="button"
-          onClick={() => onBiggerChange(!bigger)}
-          className="col-start-3 inline-flex min-h-11 items-center gap-2 justify-self-end rounded-lg border border-ink/40 bg-background px-3 text-[14.5px] font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
-        >
-          {bigger ? <Shrink className={icon} aria-hidden="true" /> : <Expand className={icon} aria-hidden="true" />}
-          {bigger ? 'Make smaller' : 'Make bigger'}
-        </button>
-      </div>
     </div>
   )
 }
