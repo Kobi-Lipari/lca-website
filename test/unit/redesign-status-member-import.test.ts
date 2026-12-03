@@ -170,8 +170,8 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
   })
 
   it("gives the worker's measured size under its guard, and why the bundle barely moves", () => {
-    expect(bullet("The worker's size.")).toContain('153.56 KiB, gzip 41.32 KiB, with `index.js` at 157,250 bytes')
-    expect(bullet("The worker's size.")).toContain('under the guard of 160 KiB, gzip 48 KiB')
+    expect(bullet("The worker's size.")).toContain('192.02 KiB, gzip 51.89 KiB, with `index.js` at 196,629 bytes')
+    expect(bullet("The worker's size.")).toContain('under the guard pull request 188 set, 256 KiB, gzip 72 KiB')
     expect(bullet("The worker's size.")).not.toMatch(/not measured|owed/i)
     expect(read('functions/utils/mail/lists.ts')).toMatch(/^export const MEMBER_ADDRESS = /m)
     expect(read('workers/daily-emails/src/index.ts')).not.toContain('pastMember')
