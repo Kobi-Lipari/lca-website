@@ -56,6 +56,9 @@ export function AnnouncementNotice({ announcement, onTake, taking, said, onReadA
     return (
       <div ref={blockRef} tabIndex={-1} data-slot="announcement-warning" className={cn(BLOCK, className)}>
         <p className="font-semibold">{UNREAD_WORDS}</p>
+        <p role="alert" className="font-semibold">
+          {said}
+        </p>
         {onReadAgain && (
           <div>
             <button type="button" onClick={onReadAgain} className={BUTTON}>

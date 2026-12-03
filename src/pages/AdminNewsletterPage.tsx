@@ -305,7 +305,9 @@ const STOP_QUESTION: SendQuestionWords = {
 
 /** Stop's question for a tournament announcement (change E): the same, naming what it stops, its event's dates and its club. */
 function stopQuestion(words: KindWords, about: AnnouncementAbout | null): SendQuestionWords {
-  if (words.kind === 'newsletter' || about === null) return STOP_QUESTION
+  if (words.kind === 'newsletter') return STOP_QUESTION
+  // Its club and event not read: the question names the announcement alone, and claims nothing of its event.
+  if (about === null) return { ...STOP_QUESTION, title: words.stopTitle }
   return { ...STOP_QUESTION, title: words.stopTitle, description: `The announcement from ${about.sender} stops. ${announcesWords(about)} Addresses not yet reached won't get it.` }
 }
 
@@ -795,15 +797,26 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   // A club tournament announcement's club and event (change E), checked before anything is drawn from them.
   const announcement = tournament ? issue.announcement : null
   const event = eventOf(announcement)
-  const look: TournamentLook | undefined = tournament ? { clubName: announcement?.clubName ?? null, event: announcement?.event ?? null, factsChanged: announcement?.factsChanged ?? false } : undefined
+  const look: TournamentLook | undefined = tournament
+    ? { clubName: announcement?.clubName ?? null, event: announcement?.event ?? null, factsChanged: announcement?.factsChanged ?? false, unread: announcement === null }
+    : undefined
   const eventFacts = announcement?.event ?? null
   /** What the Send, schedule and Stop questions name of an announcement: its sender, its event, the dates and its club. */
-  const questionAbout: AnnouncementAbout | null = tournament ? { sender: TOURNAMENT_FROM_WORDS, event: event?.name ?? '', dates: event?.dates ?? '', club: announcement?.clubName ?? null } : null
+  const questionAbout: AnnouncementAbout | null = tournament && announcement !== null ? { sender: TOURNAMENT_FROM_WORDS, event: event?.name ?? '', dates: event?.dates ?? '', club: announcement?.clubName ?? null } : null
   /** "Take the new details": why it put no letter on the page, and the block that says the announcement's refusal words. */
   const [retakeSaid, setRetakeSaid] = useState('')
   const [retakeUnread, setRetakeUnread] = useState(false)
   const warning = useRef<HTMLDivElement>(null)
   const sheetWarning = useRef<HTMLDivElement>(null)
+  /** The focus is owed to what says why an announcement cannot go, once the page is drawn from the read that found it. */
+  const focusHeldOwed = useRef(false)
+  useEffect(() => {
+    if (!focusHeldOwed.current) return
+    focusHeldOwed.current = false
+    focusHeld()
+  })
+  /** "Read the letter again" for an announcement whose club and event could not be read: why it read nothing, if so. */
+  const [readAgainSaid, setReadAgainSaid] = useState('')
   // Whether the bar offers Send: switched on and not waiting for the move to Amazon. Help's step 6 says the same.
   const barSends = send.state !== 'off' && send.state !== 'waits'
   const [month, setMonth] = useState(issue.letter.monthLabel)
@@ -967,6 +980,18 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     const later = window.setTimeout(sayRetaken, STARTED_PAUSE_MS)
     return () => window.clearTimeout(later)
   }, [retaken, sayRetaken])
+
+  /**
+   * "Read the letter again" for an announcement whose club and event could not be read: the letter's read alone, its
+   * words on the page kept and their saves going on, then the focus to the Subject, whatever the block becomes.
+   */
+  async function readAgain() {
+    setReadAgainSaid('')
+    const read = await issue.refreshLater()
+    if (!live.current) return
+    if (read === 'failed') return setReadAgainSaid('The letter could not be read again. Try again in a moment.')
+    document.querySelector<HTMLElement>('[role="group"][aria-label="Who it is from and its subject"] input, [role="group"][aria-label="Who it is from and its subject"] textarea')?.focus()
+  }
 
   /** "Take the new details": what it came to, said in the block, when it put no letter on the page. */
   async function takeNewDetails() {
@@ -1146,6 +1171,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   function focusHeld() {
     const block = sheetOpen ? sheetWarning.current : warning.current
     if (block) return block.focus()
+    // The head's line is behind the email's sheet while it is open, so it is a place for the focus only with the sheet closed.
+    if (sheetOpen) return
     const line = document.querySelector<HTMLElement>('[data-slot="later-line"]')
     if (!line) return
     line.tabIndex = -1
@@ -1188,12 +1215,15 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     if (tournament) {
       const read = await issue.refreshLater()
       if (!live.current) return
-      if (read === null) return sendHeld(LETTER_UNREAD)
-      if (heldNow(read.announcement ?? null) || read.announcement === undefined) {
+      if (read === 'failed') return sendHeld(LETTER_UNREAD)
+      // The letter left its open place, or the saving stopped: the page and its saved line say what happened.
+      const held = read === null || heldNow(read.announcement ?? null) || read.announcement === undefined
+      if (held) {
         pressing.current = false
         send.setLocal(null)
         setBarSaid(null)
-        window.setTimeout(focusHeld, 0)
+        // The block is drawn from that read: the focus goes to it once the page has been drawn with it.
+        if (read !== null) focusHeldOwed.current = true
         return
       }
     } else if (later || (laterOn && issue.laterUnread())) await issue.refreshLater()
@@ -1572,8 +1602,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
                 announcement={announcement}
                 onTake={() => void takeNewDetails()}
                 taking={issue.retaking}
-                said={retakeSaid}
-                onReadAgain={retakeUnread || announcement === null ? () => issue.reload() : undefined}
+                said={announcement === null ? readAgainSaid : retakeSaid}
+                onReadAgain={retakeUnread ? () => issue.reload() : announcement === null ? () => void readAgain() : undefined}
                 hideFault={later?.heldReason != null}
                 blockRef={warning}
               />
@@ -1640,9 +1670,10 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
                 announcement={announcement}
                 onTake={() => void takeNewDetails()}
                 taking={issue.retaking}
-                said={retakeSaid}
-                onReadAgain={retakeUnread || announcement === null ? () => issue.reload() : undefined}
-                hideFault={later?.heldReason != null}
+                said={announcement === null ? readAgainSaid : retakeSaid}
+                onReadAgain={retakeUnread ? () => issue.reload() : announcement === null ? () => void readAgain() : undefined}
+                // The head is behind the sheet, so the sheet says a held letter's cause itself.
+                hideFault={false}
                 blockRef={sheetWarning}
                 className="mt-2"
               />
