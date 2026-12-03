@@ -344,8 +344,11 @@ export interface Issue {
    * saved; while the letter is closed for changes, without saving them, since a save is refused then.
    */
   schedule: (asked: ScheduleAsk, onPage?: () => boolean) => Promise<ScheduleOutcome>
-  /** Reads the letter's time and what is kept with it again; a letter that has left the server's open place is put on the page. */
-  refreshLater: () => Promise<void>
+  /**
+   * Reads the letter's time and what is kept with it again; a letter that has left the server's open place is put on the
+   * page. Answers the read, or null when it failed or answers a letter the page no longer holds (change E).
+   */
+  refreshLater: () => Promise<ApiNewsletterIssue | null>
   /** The letter on the page was started or first saved here, and its time has not been read since. */
   laterUnread: () => boolean
   /** The letter is closed for changes and holds words typed since that are not saved (rule 8). */
@@ -1294,16 +1297,16 @@ function createKeeper(report: Report, kind: LetterKind) {
    * as ever. A letter no longer the open one (the schedule sent it, or a new one took its place) is put on the page in
    * place of this one, unless the page holds words the server may not have.
    */
-  async function refreshLater(): Promise<void> {
-    if (!ready) return
+  async function refreshLater(): Promise<ApiNewsletterIssue | null> {
+    if (!ready) return null
     const at = era
     let answer: ApiNewsletterIssue
     try {
       answer = await getNewsletterIssue(kind)
     } catch {
-      return
+      return null
     }
-    if (at !== era || stopped) return
+    if (at !== era || stopped) return null
     const issue = answer.issue
     if (issue && issue.id === id) {
       if (!inFlight && issue.version !== version && same(trimmed(wordsOf(issue)), stored)) {
@@ -1314,14 +1317,18 @@ function createKeeper(report: Report, kind: LetterKind) {
       takeLater(answer.later ?? null)
       // An announcement's facts may have changed meanwhile, or a cause come to hold it: the warning follows the read.
       if (answer.announcement) report.announcement(answer.announcement)
-      return
+      return answer
     }
-    if (!unsaved()) return accept(answer)
+    if (!unsaved()) {
+      accept(answer)
+      return null
+    }
     // The letter left the open place while the page holds words the server may not: sent by the schedule when it held a
     // time. Its time is cleared, the saving stops and the line says it was sent, the words kept on the page to copy.
     const was = later?.schedule ?? null
     takeLater(null)
     if (was) refuse({ error: '', reason: 'sent', changedBy: was.scheduledBy, changedAt: was.sendAt })
+    return null
   }
 
   /** The letter is closed for changes and holds words typed since that are not saved. */
@@ -1415,6 +1422,13 @@ function createKeeper(report: Report, kind: LetterKind) {
     }
     if (at !== era) return done({ kind: 'gone' })
     if ('refused' in answer) {
+      // Closed for changes as it went (rule 8), as a save meets it: said in words, the saving not stopped.
+      if (answer.refused.reason === 'closed') {
+        closedWords = CLOSED_NOT_SAVED
+        lastOutcome = 'refused'
+        report.line({ kind: 'closed', words: CLOSED_NOT_SAVED })
+        return done({ kind: 'refused', words: CLOSED_NOT_SAVED })
+      }
       refuse(answer.refused)
       return done({ kind: 'conflict' })
     }

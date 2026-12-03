@@ -1,14 +1,14 @@
 // src/pages/AdminNewsletterPage.tsx
 //
 // The LCA newsletter's own page, /admin/newsletter (WS16 part two, page
-// step 4): the page K approved, board Newsletter-Page-4 (K's decision 51),
+// step 4): the page approved, board Newsletter-Page-4 (decision 51),
 // on a computer. The route is registered only with the switch mailPage on
 // (src/App.tsx), so with it off nobody reaches this page.
 //
 // Who is let in: whoever the server lets send the newsletter
 // (requireListMailer): the LCA admins, the President seat's holder whatever
 // their role (decision 79), and whoever holds the Media manager seat, an
-// officer or LCA Observer among them (K's decision 52). The route lets in
+// officer or LCA Observer among them (decision 52). The route lets in
 // Admin's roles, the President seat's holder, and the media manager on the
 // server's answer, which it hands down; an LCA Observer without either seat
 // reads why here, and an officer without the seat is sent to Admin. Nobody here sees a "View only" badge. A media
@@ -56,7 +56,7 @@
 // place, which the page draws by the browser's own media query
 // (useTabletScreen), as the site's header does.
 //
-// Sending later (ws16-sending-next.md, Part 1; K's decisions 51, 56, 88 and
+// Sending later (ws16-sending-next.md, Part 1; decisions 51, 56, 88 and
 // 91), with mailLater on and the server's own switch giving the letter's time
 // in its read: the Send's question has "Schedule it" beside its last button
 // (SendQuestion.tsx), filled with the next date in the same place in the
@@ -127,7 +127,7 @@ import {
 } from '@/areas/admin/newsletter/laterWords'
 import { FromSubjectRow } from '@/areas/admin/newsletter/FromSubjectRow'
 import { AnnouncementNotice } from '@/areas/admin/newsletter/AnnouncementNotice'
-import { TOURNAMENT_FROM_WORDS, heldNow, kindPath } from '@/areas/admin/newsletter/announcement'
+import { TOURNAMENT_FROM_WORDS, announcesWords, heldNow, kindPath, type AnnouncementAbout } from '@/areas/admin/newsletter/announcement'
 import { KIND_WORDS, KindContext, useKindWords, type KindWords, type LetterKind } from '@/areas/admin/newsletter/kindWords'
 import { LetterEditor } from '@/areas/admin/newsletter/LetterEditor'
 import { MoreOptions } from '@/areas/admin/newsletter/MoreOptions'
@@ -283,6 +283,9 @@ const SEND_NOT_SAVED: Record<Exclude<SavedFirst, 'saved'>, string> = {
 /** What the letter lacks, in the server's own words for the same answer. */
 const SEND_GAP = { subject: SEND_NO_SUBJECT, words: SEND_NO_WORDS, both: SEND_NO_SUBJECT_OR_WORDS } as const
 
+/** An announcement, read again just before the question, could not be read (change E). */
+const LETTER_UNREAD = 'The letter could not be read again, so nothing was sent. Try again in a moment.'
+
 /** The count, read again just before the question, could not be read. */
 const SEND_COUNT_UNREAD = 'The number of people who will get it could not be read, so nothing was sent. Try again in a moment.'
 /** The Send question's own words when a count for its choice could not be read: nothing was pressed yet, and Count again is beside it. */
@@ -300,10 +303,10 @@ const STOP_QUESTION: SendQuestionWords = {
   yes: 'Stop sending',
 }
 
-/** Stop's question for a tournament announcement (change E): the same, naming what it stops. */
-function stopQuestion(words: KindWords, event: string): SendQuestionWords {
-  if (words.kind === 'newsletter') return STOP_QUESTION
-  return { ...STOP_QUESTION, title: words.stopTitle, description: `The announcement${event !== '' ? ` of ${event}` : ''} from ${TOURNAMENT_FROM_WORDS} stops. Addresses not yet reached won't get it.` }
+/** Stop's question for a tournament announcement (change E): the same, naming what it stops, its event's dates and its club. */
+function stopQuestion(words: KindWords, about: AnnouncementAbout | null): SendQuestionWords {
+  if (words.kind === 'newsletter' || about === null) return STOP_QUESTION
+  return { ...STOP_QUESTION, title: words.stopTitle, description: `The announcement from ${about.sender} stops. ${announcesWords(about)} Addresses not yet reached won't get it.` }
 }
 
 /** What "Take the new details" says when it put no letter on the page, by what it came to (change E). */
@@ -312,9 +315,9 @@ const RETAKE_NOT_SAVED: Record<Exclude<SavedFirst, 'saved'>, string> = {
   refused: "Your words could not be saved, so the event's details were not taken.",
   conflict: "Your words could not be saved, so the event's details were not taken.",
   stopped: "Your words here are not saved, so the event's details were not taken. Copy anything you want to keep first.",
-  'changed-before': "The event's details were not taken: someone else has changed, replaced or sent this letter. See who and when at the top of the page.",
+  'changed-before': "The event's details were not taken: someone else has changed, replaced or sent this letter. The saved line says who and when.",
   waiting: "Your words are still being saved, so the event's details were not taken. Try again in a moment.",
-  changed: "The event's details were not taken: someone else has changed, replaced or sent this letter. See who and when at the top of the page.",
+  changed: "The event's details were not taken: someone else has changed, replaced or sent this letter. The saved line says who and when.",
   unchecked: "The event's details could not be taken. Try again in a moment.",
 }
 function retakeWords(outcome: Exclude<RetakeOutcome, { kind: 'taken' } | { kind: 'busy' } | { kind: 'gone' }>): string {
@@ -324,7 +327,7 @@ function retakeWords(outcome: Exclude<RetakeOutcome, { kind: 'taken' } | { kind:
     case 'refused':
       return outcome.words !== '' ? outcome.words : "The event's details could not be taken. Try again in a moment."
     case 'conflict':
-      return "The event's details were not taken: someone else has changed, replaced or sent this letter. See who and when at the top of the page."
+      return "The event's details were not taken: someone else has changed, replaced or sent this letter. The saved line says who and when."
     case 'unread':
       return "The event's details were taken, but the letter could not be read again."
   }
@@ -619,7 +622,7 @@ function NewsletterDesk({ mayCall, kind = 'newsletter', focusTitle = false }: { 
     if (!owesTitleFocus.current) return
     title.current?.focus()
     if (issue.status !== 'loading') owesTitleFocus.current = false
-  })
+  }, [issue.status])
   // The tournament kind's start step with no announcement open: what it is doing, and why a start did not happen.
   const [startBusy, setStartBusy] = useState<ChooserBusy>(null)
   const [startSaid, setStartSaid] = useState('')
@@ -692,9 +695,10 @@ function NewsletterDesk({ mayCall, kind = 'newsletter', focusTitle = false }: { 
       setStartSaid('')
       setReplaced(false)
       const outcome = await issue.start(choice.from, monthNow(), choice.startedFrom, undefined, choice.about)
-      if (outcome.kind === 'started' || outcome.kind === 'busy') return
+      if (outcome.kind === 'busy') return
+      // Cleared on a start too, so the start step is ready again once this announcement has gone.
       setStartBusy(null)
-      setStartSaid(startFailedWords(outcome, words))
+      if (outcome.kind !== 'started') setStartSaid(startFailedWords(outcome, words))
     }
     return (
       <div className={DESK} data-slot="newsletter-page">
@@ -791,8 +795,10 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   // A club tournament announcement's club and event (change E), checked before anything is drawn from them.
   const announcement = tournament ? issue.announcement : null
   const event = eventOf(announcement)
-  const look: TournamentLook | undefined = tournament ? { clubName: announcement?.clubName ?? null, event: announcement?.event ?? null } : undefined
+  const look: TournamentLook | undefined = tournament ? { clubName: announcement?.clubName ?? null, event: announcement?.event ?? null, factsChanged: announcement?.factsChanged ?? false } : undefined
   const eventFacts = announcement?.event ?? null
+  /** What the Send, schedule and Stop questions name of an announcement: its sender, its event, the dates and its club. */
+  const questionAbout: AnnouncementAbout | null = tournament ? { sender: TOURNAMENT_FROM_WORDS, event: event?.name ?? '', dates: event?.dates ?? '', club: announcement?.clubName ?? null } : null
   /** "Take the new details": why it put no letter on the page, and the block that says the announcement's refusal words. */
   const [retakeSaid, setRetakeSaid] = useState('')
   const [retakeUnread, setRetakeUnread] = useState(false)
@@ -1134,6 +1140,19 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   }
 
   /**
+   * The focus to what says why an announcement cannot go now: its block, the sheet's while the email's sheet is open; or,
+   * where a held scheduled letter's reason is said in the head alone, that line.
+   */
+  function focusHeld() {
+    const block = sheetOpen ? sheetWarning.current : warning.current
+    if (block) return block.focus()
+    const line = document.querySelector<HTMLElement>('[data-slot="later-line"]')
+    if (!line) return
+    line.tabIndex = -1
+    line.focus()
+  }
+
+  /**
    * Send, switched on: the letter is saved and checked first, then the count is read again, and only then is the
    * question asked, with the count just read. Each reason not to ask is said in words, and nothing is sent.
    */
@@ -1141,10 +1160,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     if (pressing.current || (send.state !== 'ready' && send.state !== 'unknown')) return
     // A refusal the server would give now (changed details, or a lasting cause) opens no question: the focus goes to the
     // block that says it (design read 4), the sheet's while the email's sheet is open.
-    if (heldNow(announcement)) {
-      ;(sheetOpen ? sheetWarning.current : warning.current)?.focus()
-      return
-    }
+    if (tournament && (announcement === null || heldNow(announcement))) return focusHeld()
     pressing.current = true
     askedFrom.current = from ?? carry.find('send')
     send.setLocal('preparing')
@@ -1167,8 +1183,20 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     if (fresh.summary.recent.some((row) => row.status === 'sending')) return sendHeld(kindWords.alreadySending)
     if (fresh.summary.willGet === 0) return sendHeld(kindWords.nobodyOnList)
     // Sending later: the warnings and who a letter given a time goes to are read again now, for the words just saved.
-    // A letter started or first saved here has not had its time read: it is read now, so "Schedule it" is offered.
-    if (later || (laterOn && issue.laterUnread())) await issue.refreshLater()
+    // A letter started or first saved here has not had its time read: it is read now, so "Schedule it" is offered. An
+    // announcement is always read again, and a refusal its event would bring now opens no question.
+    if (tournament) {
+      const read = await issue.refreshLater()
+      if (!live.current) return
+      if (read === null) return sendHeld(LETTER_UNREAD)
+      if (heldNow(read.announcement ?? null) || read.announcement === undefined) {
+        pressing.current = false
+        send.setLocal(null)
+        setBarSaid(null)
+        window.setTimeout(focusHeld, 0)
+        return
+      }
+    } else if (later || (laterOn && issue.laterUnread())) await issue.refreshLater()
     if (!live.current) return
     // The question asks with the number for the choice "Who gets it" holds, read again now by the code the send uses.
     // "Send now" asks for the choice stored with the time, which the server reads for itself (rule 21).
@@ -1178,7 +1206,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     const countBody = mode === 'now' ? {} : chosenBody(chosen)
     if (mode === 'now' ? keptNow !== null && (keptNow.alsoEnded || keptNow.extraCount > 0) : widens(chosen) || keptCount > 0) {
       try {
-        const answer = await sendNewsletterIssue({ ...ready.named, ...countBody, countOnly: true })
+        const answer = await sendNewsletterIssue({ ...ready.named, ...countBody, countOnly: true }, kindWords.kind)
         if (!live.current) return
         if (!('count' in answer)) return sendHeld(SEND_COUNT_UNREAD)
         willGet = answer.count
@@ -1226,7 +1254,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     }
     setCountReading(true)
     try {
-      const answer = await sendNewsletterIssue({ ...named, ...(timed ? {} : chosenBody(choice)), countOnly: true })
+      const answer = await sendNewsletterIssue({ ...named, ...(timed ? {} : chosenBody(choice)), countOnly: true }, kindWords.kind)
       if (mine !== countAsk.current || !live.current) return
       setCountReading(false)
       if ('count' in answer) setWhoTotal(answer.count)
@@ -1408,7 +1436,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     if (!yes || send.state !== 'sending') return
     send.setLocal('stopping')
     try {
-      await stopNewsletter()
+      await stopNewsletter(kindWords.kind)
       await send.afterStop()
     } catch (error) {
       if (error instanceof ApiError && error.message !== '') send.say(error.message, 'note')
@@ -1532,20 +1560,20 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
             <FromSubjectRow
               subject={subject}
               stacked={bigger}
-              announcement={tournament ? { clubName: announcement?.clubName ?? null } : undefined}
+              announcement={tournament ? { clubName: announcement?.clubName ?? null, known: announcement !== null } : undefined}
               readOnly={issue.retaking}
               onSubjectChange={(next) => {
                 setSubject(next)
                 changed({ subject: next })
               }}
             />
-            {announcement && (
+            {tournament && (
               <AnnouncementNotice
                 announcement={announcement}
                 onTake={() => void takeNewDetails()}
                 taking={issue.retaking}
                 said={retakeSaid}
-                onReadAgain={retakeUnread ? () => issue.reload() : undefined}
+                onReadAgain={retakeUnread || announcement === null ? () => issue.reload() : undefined}
                 hideFault={later?.heldReason != null}
                 blockRef={warning}
               />
@@ -1607,13 +1635,13 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
           <>
             <SavedLineNotice line={issue.line} />
             <SheetTestNotice said={barSaid} />
-            {announcement && (
+            {tournament && (
               <AnnouncementNotice
                 announcement={announcement}
                 onTake={() => void takeNewDetails()}
                 taking={issue.retaking}
                 said={retakeSaid}
-                onReadAgain={retakeUnread ? () => issue.reload() : undefined}
+                onReadAgain={retakeUnread || announcement === null ? () => issue.reload() : undefined}
                 hideFault={later?.heldReason != null}
                 blockRef={sheetWarning}
                 className="mt-2"
@@ -1674,11 +1702,11 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         onAnswer={(yes) => void stopAnswer(yes)}
         // Back to the Stop that asked: the sheet's while the email sheet is open, else the bar's.
         returnTo={() => (sheetOpen ? carry.find('sheet-send') : null) ?? carry.find('send')}
-        words={stopQuestion(kindWords, event?.name ?? '')}
+        words={stopQuestion(kindWords, questionAbout)}
       />
       <SendQuestion
         asking={sendAsking}
-        about={tournament ? { sender: TOURNAMENT_FROM_WORDS, event: event?.name ?? '', dates: event?.dates ?? '', club: announcement?.clubName ?? null } : undefined}
+        about={questionAbout ?? undefined}
         posting={send.state === 'posting'}
         onAnswer={sendAnswer}
         // Back to the control that asked; once that is gone, the sheet's own while the email sheet is open, as Stop's question.
