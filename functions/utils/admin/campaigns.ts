@@ -488,12 +488,10 @@ export function requestCloseStatement(db: D1Database, campaignId: string | null)
   return db
     .prepare(
       `UPDATE announce_requests SET sent_count = (SELECT sent_count FROM email_campaigns WHERE id = announce_requests.campaign_id), updated_at = datetime('now')
-        WHERE status = 'sent' AND sent_count IS NULL AND (?1 IS NULL OR campaign_id = ?1)
-          AND EXISTS (SELECT 1 FROM email_campaigns c WHERE c.id = announce_requests.campaign_id AND c.list_id = ?2 AND c.status <> 'sending'
-                        AND NOT EXISTS (SELECT 1 FROM email_campaign_recipients r WHERE r.campaign_id = c.id AND r.status = 'pending'))
-       RETURNING sent_count n, sent_at, event_id,
-                 (SELECT email FROM members WHERE id = requested_by) email,
-                 (SELECT json_extract(filter_json, '$.event.name') FROM email_campaigns WHERE id = announce_requests.campaign_id) name`,
+WHERE status = 'sent' AND sent_count IS NULL AND (?1 IS NULL OR campaign_id = ?1) AND EXISTS (SELECT 1 FROM email_campaigns c WHERE c.id = announce_requests.campaign_id
+AND c.list_id = ?2 AND c.status <> 'sending' AND NOT EXISTS (SELECT 1 FROM email_campaign_recipients WHERE campaign_id = c.id AND status = 'pending'))
+RETURNING sent_count n, sent_at, event_id, (SELECT email FROM members WHERE id = requested_by) email,
+(SELECT json_extract(filter_json, '$.event.name') FROM email_campaigns WHERE id = announce_requests.campaign_id) name`,
     )
     .bind(campaignId, TOURNAMENTS_LIST_ID)
 }
