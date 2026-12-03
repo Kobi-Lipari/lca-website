@@ -292,3 +292,13 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - The four small jobs of `briefs/api-queue-1.md` (pull requests 190 to 193) are reviewed, mended and merged without asking, as decision 99 allows, and said after.
     - The Newsletter page is made easier to take in: a letter in "Your last newsletters" can be removed (a letter never sent is deleted; a sent one is taken off the list, its record kept); the strip "Pull to make taller" and "Make bigger" gives way to one button beside "Add an event or line" that makes the box bigger; the formatting tools sit behind one button, closed at first; and the card with the number of people and "Add people" is laid out plainly.
 
+107. Checkpoint N's choices (Thu, Dec 3, 2026), from `ws16-checkpoint-n-plan.md`. "all recommended, besides" three.
+    - One switch pair, `mailTools` and `MAIL_TOOLS_ON`, for parts 1 and 2, shipped off and turned on in its own night change.
+    - The Not delivered list: LCA admins, the president and the Media manager seat see the full addresses. The same three may clear an address. The bounce rate that Amazon watches is shown beside the Clear button, with a plain line that clearing a dead address raises it.
+    - The list sits in a panel on Group email for now. Group email and the Newsletter page are to become one mail page of one design, easier to understand; once they are, that page sits in the admin panel's list, and its own entry in the navigation bar goes.
+    - The clean period starts when 152 went live (Friday, November 27, 2026, 9:29 PM CST).
+    - The Media manager seat may write and publish News posts and site banners (decision 17's scope).
+    - The creation, publishing and deletion of posts and banners is logged, for everyone.
+    - The hidden door in `functions/api/admin/campaigns.ts` (account mail with no unsubscribe to every member a filter matches) is closed, with tests, and no member groups are offered.
+    - Pull requests: A, the switch pair and part 2; B, part 1 and the cutover record; C, part 3, after the change on the club audience parts of the same file; D, the switch on.
+
