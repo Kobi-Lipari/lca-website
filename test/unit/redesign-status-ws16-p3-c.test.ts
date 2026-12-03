@@ -160,7 +160,8 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
     expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
     expect(bullet('The switch.')).toContain('a constant built into both the site and the worker, so both change in the same merge')
-    expect(read('src/lib/features.ts')).not.toContain('mailTournaments')
+    // The page's switch came with change E, and ships off.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
   })
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
