@@ -193,8 +193,9 @@ describe('REDESIGN_STATUS.md, the twenty-ninth step of WS09: the block', () => {
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
     for (const file of UNTOUCHED.filter((f) => !['src/App.tsx', 'workers/daily-emails/src/index.ts'].includes(f))) expect(beyond, file).toContain(`\`${file}\``)
     expect(beyond).toContain('everything under `workers/daily-emails/`')
-    for (const file of UNTOUCHED) expect(read(file), file).not.toMatch(OURS)
-    for (const file of [...codeFiles('workers'), ...codeFiles('functions/utils/mail'), ...codeFiles('domain/mail')]) expect(read(file), file).not.toMatch(OURS)
+    // moved by the worker's two lines (WS09 steps 15 and 29): the worker's daily run now calls the clock
+    for (const file of UNTOUCHED.filter((f) => !['workers/daily-emails/src/index.ts', 'test/unit/mail-worker-closure.test.ts'].includes(f))) expect(read(file), file).not.toMatch(OURS)
+    for (const file of [...codeFiles('workers').filter((f) => f !== 'workers/daily-emails/src/index.ts'), ...codeFiles('functions/utils/mail'), ...codeFiles('domain/mail')]) expect(read(file), file).not.toMatch(OURS)
     expect(readdirSync(join(ROOT, 'migrations')).filter((f) => /^\d{4}_/.test(f)).sort().at(-1)).not.toMatch(/clock|fourteen|escalat/)
   })
 })
@@ -305,7 +306,8 @@ describe('REDESIGN_STATUS.md, the twenty-ninth step of WS09: the parts against t
       '`index-BA4R4uMw.css` at 173,739 bytes', '`features-BFUKrFdH.js` stays at 741 bytes', '`regionCards-', '503 bytes', '231 files', '76.61 KiB, gzip 20.53 KiB', '78,448 bytes',
     ]) expect(build, piece).toContain(piece)
     expect(num(/at 522,522, ([\d,]+) bytes/.exec(build)?.[1] ?? '0')).toBe(522522 - 522130)
-    for (const file of codeFiles('workers')) expect(read(file), file).not.toMatch(/runReportClock|clubs\/reportClock/)
+    // moved by the worker's two lines (WS09 steps 15 and 29): the worker's daily run now calls the clock
+    for (const file of codeFiles('workers').filter((f) => f !== 'workers/daily-emails/src/index.ts')) expect(read(file), file).not.toMatch(/runReportClock|clubs\/reportClock/)
   })
 })
 

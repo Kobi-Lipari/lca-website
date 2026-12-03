@@ -391,7 +391,9 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the parts against the 
     expect(items).toHaveLength(34)
     expect(items[0]).toContain('the parishes of "The parishes" above')
     const before = bullet(part(PREVIOUS), '- **Owed before newClubs goes on.**').split('\n').filter((l) => l.startsWith('  - '))
-    expect(items.slice(1, 29)).toEqual(before)
+    // moved by the worker's two lines (WS09 steps 15 and 29): step 29's two lines about the daily run carry the closing clause of that change, which this block does not
+    const asWritten = (line: string) => line.replace(/ WS09 steps 15 and 29 have since written the line, with the mail stream's word, in the block "[^"]*"\.$/, '').replace(/ \(the daily run's line has since landed, in the block "[^"]*"\);$/, ';')
+    expect(items.slice(1, 29).map(asWritten)).toEqual(before.map(asWritten))
     for (const [i, piece] of ['the keeper seeing the person\'s name and address', 'what a handled row keeps', 'the two sent sentences', 'the fourteen days for these rows', '"Add the club" for a representative'].entries()) {
       expect(items[29 + i], piece).toContain(piece)
     }

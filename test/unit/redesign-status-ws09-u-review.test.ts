@@ -178,8 +178,9 @@ describe('REDESIGN_STATUS.md, Checkpoint U: what it is and what it asks of K', (
     ]) expect(step15, piece).toContain(piece)
     expect(step15).not.toMatch(/pull request \d+/)
     expect(bullet(checkpoint, '- **The days for the merge.**')).toContain('Sunday, November 15 to Tuesday, November 17, 2026 are clear days for checkpoint U\'s merge, and Wednesday, November 18, 2026 is not')
-    // Nothing under workers/ calls the check yet.
-    expect(read('workers/daily-emails/src/index.ts')).not.toMatch(/runMonthlyCheck|clubs\/monthlyCheck/)
+    // Nothing under workers/ called the check when this block was written.
+    // moved by the worker's two lines (WS09 steps 15 and 29): the worker's five-minute run calls it now
+    expect(read('workers/daily-emails/src/index.ts')).toMatch(/runMonthlyCheck|clubs\/monthlyCheck/)
   })
 })
 
