@@ -207,7 +207,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     const drift = read('test/unit/schema-drift.test.ts')
     expect(drift).toContain('expect(userTables(db)).toHaveLength(46)')
     expect(drift).toContain('expect(counted).toBe(465)') // moved by the mail stream's pull requests 170 to 182, which came in first
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(122)') // moved by the mail stream's pull requests 170 to 182, which came in first
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103)
     for (const route of ['functions/api/admin/clubs/[id]/photos.ts', 'functions/api/clubs/[id]/photos/[photoId].ts']) expect(existsSync(join(ROOT, route)), route).toBe(true)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     expect(read('domain/contracts/registry.ts')).toContain("'admin/clubs/[id]/photos': {")
@@ -265,7 +265,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     for (const piece of ['one log line, naming no club and no member', '`added_by`', 'reads `club_photos` first with a read that changes nothing']) expect(deletes, piece).toContain(piece)
     expect(read('functions/utils/clubs/photoSwitch.ts')).toContain('export const CLUB_PHOTOS_ON = false')
     expect(FEATURES.clubPhotos).toBe(false)
-    expect(Object.keys(FEATURES)).toHaveLength(54) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182
+    expect(Object.keys(FEATURES)).toHaveLength(55) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182, then Add past members' memberImport
     expect(read('src/areas/clubs/switches.ts')).toContain('return features.clubPhotos && features.clubKeepers')
     const switches = bullet(block, '- **The switches.**')
     for (const piece of ['`clubPhotos` in `src/lib/features.ts`', '`CLUB_PHOTOS_ON` in `functions/utils/clubs/photoSwitch.ts`', '`CLUB_KEEPERS_ON`', '`CLUB_PAGES_ON`']) expect(switches, piece).toContain(piece)

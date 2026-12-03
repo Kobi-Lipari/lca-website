@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
+import { isFinishProfileRefusal, useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
 import {
   createRegistration,
   getTournament,
@@ -237,6 +238,7 @@ export function TournamentDetailPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, member: authMember } = useAuth()
+  const finishProfile = useFinishProfileFirst()
 
   const [tournament, setTournament] = useState<ApiTournamentDetail | null>(null)
   const [roster, setRoster] = useState<ApiRosterPlayer[]>([])
@@ -268,6 +270,7 @@ export function TournamentDetailPage() {
   const [nowMs, refreshNow] = useNow()
 
   const [reminderOptedIn, setReminderOptedIn] = useState(false)
+  const [reminderRefusal, setReminderRefusal] = useState<string | null>(null)
   const [togglingReminder, setTogglingReminder] = useState(false)
 
   usePageTitle(tournament?.name ?? 'Tournament')
@@ -306,6 +309,8 @@ export function TournamentDetailPage() {
     e.preventDefault()
     if (!id || !selectedSection) return
     if (!user) { navigate('/login', { state: { from: location.pathname } }); return }
+    // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
+    if (finishProfile.first()) return
     if (tournament?.is_rated && !authMember?.uscf_id) {
       setRegisterError('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.')
       return
@@ -339,6 +344,9 @@ export function TournamentDetailPage() {
       setRoster(data.roster)
       setMyRegistration(data.myRegistration ?? null)
     } catch (err) {
+      // The server's refusal of an account with no name yet sends the person to "Finish your profile" (its words show
+      // while an admin is logged in as them).
+      if (finishProfile.refused(err)) return
       setRegisterError(err instanceof Error ? err.message : 'Registration failed')
     } finally {
       setRegistering(false)
@@ -384,6 +392,9 @@ export function TournamentDetailPage() {
 
   async function handleToggleReminder() {
     if (!id || !user) return
+    // Asking for a notice needs a name, as an entry does; taking one off never does.
+    if (!reminderOptedIn && finishProfile.first()) return
+    setReminderRefusal(null)
     setTogglingReminder(true)
     try {
       if (reminderOptedIn) {
@@ -393,7 +404,10 @@ export function TournamentDetailPage() {
         await optInTournamentReminder(id)
         setReminderOptedIn(true)
       }
-    } catch { /* ignore */ } finally {
+    } catch (err) {
+      // Silent, as before, but for the refusal of an account with no name yet: the step, or its words for an admin.
+      if (!finishProfile.refused(err) && isFinishProfileRefusal(err)) setReminderRefusal((err as Error).message)
+    } finally {
       setTogglingReminder(false)
     }
   }
@@ -1049,6 +1063,7 @@ export function TournamentDetailPage() {
                     selfUscfId={authMember.uscf_id ?? null}
                     selfRating={authMember.uscf_rating ?? null}
                     selfRegistered={!!myRegistration || !!confirmation}
+                    finishProfile={finishProfile}
                   />
                 )}
 
@@ -1075,6 +1090,7 @@ export function TournamentDetailPage() {
                         )}
                       </Button>
                     )}
+                    {reminderRefusal && <p role="alert" className="text-sm text-destructive">{reminderRefusal}</p>}
                     {!user && (
                       <Button asChild size="lg" className={cn('w-full', goldBtn)}>
                         <Link to="/login" state={{ from: location.pathname }}>

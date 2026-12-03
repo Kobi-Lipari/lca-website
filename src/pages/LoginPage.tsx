@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import { listTotpFactors, needsChallenge, verifyTotpCode } from '@/lib/mfa'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
@@ -28,6 +29,8 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [error, setError] = useState<string | null>(null)
+  /** Set while the error shown is the sign-in's own refusal of the address and password, not a refused code. */
+  const [passwordRefused, setPasswordRefused] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   /** Set once the password is accepted but a second factor is still owed. */
   const [challengeFactorId, setChallengeFactorId] = useState<string | null>(null)
@@ -53,6 +56,7 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
+    setPasswordRefused(false)
     setSubmitting(true)
 
     const formData = new FormData(event.currentTarget)
@@ -63,6 +67,7 @@ export function LoginPage() {
 
     if (signInError) {
       setError(signInError)
+      setPasswordRefused(true)
       setSubmitting(false)
       return
     }
@@ -186,10 +191,26 @@ export function LoginPage() {
             ) : (
             <form onSubmit={handleSubmit}>
               <CardContent className="space-y-4">
-                {error && (
-                  <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                    {error}
-                  </p>
+                {/* With memberImport on, the refusal and the line on a first password are one alert, read out together. */}
+                {FEATURES.memberImport ? (
+                  error && (
+                    <div role="alert" className="space-y-2">
+                      <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                        {error}
+                      </p>
+                      {passwordRefused && (
+                        <p className="text-sm text-muted-foreground">
+                          No password yet? Use Forgot password to set one.
+                        </p>
+                      )}
+                    </div>
+                  )
+                ) : (
+                  error && (
+                    <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      {error}
+                    </p>
+                  )
                 )}
 
                 <div className="space-y-2">

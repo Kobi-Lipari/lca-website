@@ -8,6 +8,7 @@ import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { regionEventsOn } from '@/areas/clubs/switches'
 import { useManagesEvent } from '@/areas/clubs/useManagesEvent'
 import { FEATURES } from '@/lib/features'
+import { FINISH_PROFILE_PATH, profileStep } from '@/components/auth/profileStep'
 
 interface RoleProtectedRouteProps {
   children: ReactNode
@@ -112,6 +113,7 @@ export function RoleProtectedRoute({
     managedClubs,
     seats,
     mfaRequired,
+    impersonating,
   } = useAuth()
   const location = useLocation()
   const { id } = useParams<{ id: string }>()
@@ -133,6 +135,11 @@ export function RoleProtectedRoute({
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  }
+
+  // "Finish your profile" (memberImport): the same check as ProtectedRoute's, before any rule of the role.
+  if (profileStep({ member, memberLoading, impersonating }) === 'finish') {
+    return <Navigate to={FINISH_PROFILE_PATH} replace state={{ from: `${location.pathname}${location.search}` }} />
   }
 
   const regionalClubIds = managedClubs.map((c) => c.id)
