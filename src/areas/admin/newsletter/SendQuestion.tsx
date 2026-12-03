@@ -162,6 +162,13 @@ function goesTo(choice: SendChoice): string {
 /** Said beside the box when Send or Done is pressed with addresses typed but not added. */
 const PRESS_ADD = 'Press Add to add the addresses typed, or clear the box.'
 
+/** Said after Add when a paste held words that are no address: the addresses were added, these were left out. */
+function leftOutWords(invalid: readonly string[]): string {
+  const shown = invalid.slice(0, 3).join(', ')
+  const more = invalid.length > 3 ? ` and ${(invalid.length - 3).toLocaleString('en-US')} more` : ''
+  return `Added the addresses. Left out what is not an email address: ${shown}${more}`
+}
+
 export interface WidenControlsProps {
   choice: SendChoice
   setChoice: (next: SendChoice) => void
@@ -206,10 +213,12 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
     const found = typed.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean)
     if (found.length === 0) return
     const invalid = [...new Set(found)].filter((e) => !EMAIL_RE.test(e))
-    if (invalid.length > 0) return setRefused(`Not a valid email address: ${invalid.slice(0, 3).join(', ')}`)
-    const all = [...new Set([...choice.extraEmails, ...found])]
+    const valid = found.filter((e) => EMAIL_RE.test(e))
+    // A paste with no address at all is refused as before; else the addresses are added and the rest left out, said.
+    if (valid.length === 0) return setRefused(`Not a valid email address: ${invalid.slice(0, 3).join(', ')}`)
+    const all = [...new Set([...choice.extraEmails, ...valid])]
     if (all.length > typedLimit()) return setRefused(tooManyTypedWords(typedLimit()))
-    setRefused(null)
+    setRefused(invalid.length > 0 ? leftOutWords(invalid) : null)
     setTyped('')
     change({ ...choice, extraEmails: all })
   }

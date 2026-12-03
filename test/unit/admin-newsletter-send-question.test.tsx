@@ -140,15 +140,25 @@ describe('the question before a newsletter is sent', () => {
       expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: false, extraEmails: ['sam@example.com', 'pat@example.com'] })
     })
 
-    it('refuses a text that is no address with Group email\'s words, beside the box and said aloud, adding nothing', () => {
+    it('refuses a text with no address at all with Group email\'s words, beside the box and said aloud, adding nothing', () => {
       const { onChange } = widened()
       const field = screen.getByLabelText('Extra addresses')
-      fireEvent.change(field, { target: { value: 'sam@example.com not-an-address' } })
+      fireEvent.change(field, { target: { value: 'not-an-address' } })
       fireEvent.click(screen.getByRole('button', { name: 'Add' }))
       expect(onChange).not.toHaveBeenCalled()
       const error = screen.getByRole('alert')
       expect(error.textContent).toBe('Not a valid email address: not-an-address')
       expect(field.getAttribute('aria-describedby')).toContain(error.id)
+    })
+
+    it('adds the addresses of a pasted column and leaves out a heading and a cell that is no address, saying so', () => {
+      const { onChange } = widened()
+      const field = screen.getByLabelText('Extra addresses') as HTMLTextAreaElement
+      fireEvent.change(field, { target: { value: 'Email address\r\nsam@example.com\r\n\r\nSee the sheet\r\nlee@example.com\r\n' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+      expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: false, extraEmails: ['sam@example.com', 'lee@example.com'] })
+      expect(screen.getByRole('alert').textContent).toBe('Added the addresses. Left out what is not an email address: email, address, see and 2 more')
+      expect(field.value).toBe('')
     })
 
     it('refuses one over 200 with Group email\'s words', () => {
