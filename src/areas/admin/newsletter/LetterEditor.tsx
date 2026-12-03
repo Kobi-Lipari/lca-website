@@ -1,7 +1,7 @@
 // src/areas/admin/newsletter/LetterEditor.tsx
 //
 // The letter's tools and the letter itself, one editing surface you click
-// and type on (board Newsletter-Page-4, P5, P6 and P8; K's decision 38).
+// and type on (board Newsletter-Page-4, P5, P6 and P8; decision 38).
 //
 // The tools: Bold, Italic, Heading, List, Link and Undo, then the Add menu.
 // Each is a real button with a name, at least 44px, that says when it is on
@@ -16,7 +16,7 @@
 // opens a small form under the tools (AddEventForm.tsx) that puts one line in
 // the letter, and "A line", both put in after the block that holds the caret
 // (blockPlace.ts); the photo, with the board's own name, joins it in
-// page step 12 (K's choice 5). Each thing that opens takes the
+// page step 12 (choice 5). Each thing that opens takes the
 // focus, closes on Escape and gives the focus back.
 //
 // For a club tournament announcement (WS16 part 3, change E), the band

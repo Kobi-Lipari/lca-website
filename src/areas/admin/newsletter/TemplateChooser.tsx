@@ -223,6 +223,9 @@ function Drawing({ pieces }: { pieces: readonly Piece[] }) {
 const USE_BUTTON =
   'inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-lg border border-ink bg-background px-[11px] text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus aria-disabled:cursor-default'
 
+/** "Use this" held until an event is chosen (change E): a dashed edge and quieter words, not by colour alone. */
+const HELD_BUTTON = 'border-dashed border-muted-foreground text-muted-foreground'
+
 /** A group's head, the board's .cx-gh, 14 pixels below the choices before it as the board's chooser column draws it. */
 const GROUP_HEAD = 'mb-2 mt-3.5 flex items-center gap-[7px] text-[12.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground'
 
@@ -479,6 +482,8 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
   /** The tournament kind's event and club, chosen before any "Use this" (change E). */
   const [eventChoice, setEventChoice] = useState<EventChoice>(NO_EVENT_CHOSEN)
   const waitsForEvent = tournament && !eventChosen(eventChoice)
+  /** The line under the event step that says what is still to be chosen. */
+  const firstLine = useRef<HTMLParagraphElement>(null)
   const [rows, setRows] = useState<Rows>({ state: 'reading' })
   const [attempt, setAttempt] = useState(0)
   const [saved, setSaved] = useState<Saved>({ state: 'reading' })
@@ -727,6 +732,8 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
   }
 
   function use(choice: Choice, button: HTMLButtonElement) {
+    // Held until an event is chosen: the press takes the focus to the line that says what is missing.
+    if (waitsForEvent && busy === null) return firstLine.current?.focus()
     if (busy !== null || asking !== null || waitsForEvent) return
     pressed.current = button
     // An announcement starts from the event and club chosen here, whatever its words come from (change E).
@@ -747,6 +754,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
         line={id === 'blank' ? words.blankLine : STARTER_LINES[id]}
         label={`Use this: ${it.name}`}
         busy={busy !== null || waitsForEvent}
+        held={waitsForEvent}
         describedBy={waitsForEvent ? `${ids}-first` : undefined}
         onUse={(button) => use(it, button)}
       />
@@ -850,7 +858,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
               emptyLink={emptyLink}
               busy={busy !== null}
             />
-            <p id={`${ids}-first`} className="mt-2 text-[15px] font-semibold text-ink">
+            <p ref={firstLine} id={`${ids}-first`} tabIndex={-1} className="mt-2 rounded-sm text-[15px] font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus">
               {chooseFirstWords(eventChoice)}
             </p>
           </div>
@@ -875,6 +883,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
                   line={savedLine(template)}
                   label={`Use this: ${it.name}`}
                   busy={busy !== null || waitsForEvent}
+                  held={waitsForEvent}
                   describedBy={waitsForEvent ? `${ids}-first` : undefined}
                   onUse={(button) => use(it, button)}
                   more={
@@ -1004,6 +1013,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
                   line={pastLine(row, words)}
                   label={pastNames[at]}
                   busy={busy !== null || waitsForEvent}
+                  held={waitsForEvent}
                   describedBy={waitsForEvent ? `${ids}-first` : undefined}
                   onUse={(button) => use(it, button)}
                   more={
@@ -1112,7 +1122,7 @@ function RemoveQuestion({ asking, going, onAnswer, returnTo }: { asking: ApiNews
  * One choice: its drawing, its name with the line under it, and "Use this", with any further button of its own after it
  * (a past newsletter's "Save as a template") and the name field opened from it under the whole row.
  */
-function Card({ pieces, name, line, label, busy, onUse, more, below, describedBy }: { pieces: readonly Piece[]; name: string; line: string; label: string; busy: boolean; onUse: (button: HTMLButtonElement) => void; more?: ReactNode; below?: ReactNode; describedBy?: string }) {
+function Card({ pieces, name, line, label, busy, onUse, more, below, describedBy, held = false }: { pieces: readonly Piece[]; name: string; line: string; label: string; busy: boolean; onUse: (button: HTMLButtonElement) => void; more?: ReactNode; below?: ReactNode; describedBy?: string; held?: boolean }) {
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-[10px] border border-border bg-background px-2 py-1.5">
       <Drawing pieces={pieces} />
@@ -1121,7 +1131,7 @@ function Card({ pieces, name, line, label, busy, onUse, more, below, describedBy
         <span className="block text-[15px] font-semibold leading-[1.3] text-ink [overflow-wrap:anywhere]">{name}</span>
         <span className="block text-[13px] leading-[1.35] text-muted-foreground [overflow-wrap:anywhere]">{line}</span>
       </span>
-      <button type="button" aria-label={label} aria-disabled={busy || undefined} aria-describedby={describedBy} onClick={(event) => onUse(event.currentTarget)} className={USE_BUTTON}>
+      <button type="button" aria-label={label} aria-disabled={busy || undefined} aria-describedby={describedBy} onClick={(event) => onUse(event.currentTarget)} className={cn(USE_BUTTON, held && HELD_BUTTON)}>
         Use this
       </button>
       {more}

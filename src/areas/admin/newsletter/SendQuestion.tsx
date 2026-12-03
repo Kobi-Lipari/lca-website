@@ -394,7 +394,7 @@ export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, wor
   const announces = about ? ` ${announcesWords(about)}` : ''
   const said: SendQuestionWords = words ?? (schedulePart
     ? {
-        title: 'Pick a day and a time',
+        title: about ? 'Pick a day and a time for this tournament announcement' : 'Pick a day and a time',
         description: `“${asking?.subject ?? ''}” goes${from} to ${goesWhere} at the day and time picked.${announces} It can be changed and tested until 10 minutes before.`,
         no: 'Not now',
         yes: scheduleButtonWords(day, time),

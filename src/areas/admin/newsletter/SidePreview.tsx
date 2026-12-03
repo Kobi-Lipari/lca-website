@@ -1,6 +1,6 @@
 // src/areas/admin/newsletter/SidePreview.tsx
 //
-// The side column on a computer (board Newsletter-Page-4, P9; K's decision
+// The side column on a computer (board Newsletter-Page-4, P9; decision
 // 29): "What members will get", always there beside the letter, with Phone
 // and Computer to set its width and Hide to put it away.
 //
@@ -47,7 +47,7 @@
 // and out of a screen reader's reach, still following the letter, so "Show
 // the email" never shows an empty frame while an email loads.
 //
-// The sheet (boards P19 and P20; K's decision 29): on a tablet and a phone,
+// The sheet (boards P19 and P20; decision 29): on a tablet and a phone,
 // under 1024 pixels, where the column is not drawn, "See the email" opens
 // "What members will get" as a sheet over the page, the head's on a tablet
 // and the bar's at the foot on a phone, and "Show the email" does the same
@@ -129,10 +129,14 @@ const SAMPLE_TOURNAMENT_FOOTER = sampleFooter(LIST_FOOTER_WORDS[TOURNAMENTS_LIST
 export interface TournamentLook {
   clubName: string | null
   event: Record<string, unknown> | null
+  /** The event's details have changed since Start, so they can be taken again. */
+  factsChanged?: boolean
 }
 
-/** Said in the email's place when an announcement's facts cannot be drawn. */
-export const FACTS_UNUSABLE_PREVIEW = "The email cannot be shown: this event's details cannot be used. Take the event's details again, or start a new announcement from the event."
+/** Said in the email's place when an announcement's facts cannot be drawn, with what to do now: take the new details while they changed, else start again. */
+export const FACTS_UNUSABLE_PREVIEW = "The email cannot be shown: this event's details cannot be used."
+const UNUSABLE_TAKE = 'Take the new details.'
+const UNUSABLE_START = 'Start a new announcement from the event.'
 
 /** The sender's name in the mail app's top: the kind's own, never an address. */
 const NEWSLETTER_SENDER = 'Louisiana Chess Association'
@@ -300,11 +304,11 @@ function useFrameEmail(letter: PreviewLetter, look?: TournamentLook): string | n
   }, [letter.monthLabel, letter.subject, letter.preheader, letter.bodyHtml, tournament, event, clubName])
 }
 
-/** In the email's place, when an announcement's facts cannot be drawn: why, in words. */
-function NoEmail() {
+/** In the email's place, when an announcement's facts cannot be drawn: why, in words, at the page's own size, and what to do now. */
+function NoEmail({ changed = false }: { changed?: boolean }) {
   return (
-    <p className="p-4 font-sans text-[15px] leading-snug text-ink" data-slot="no-email">
-      {FACTS_UNUSABLE_PREVIEW}
+    <p className="rounded-lg border border-border bg-background p-4 font-sans text-[15px] leading-snug text-ink" data-slot="no-email">
+      {FACTS_UNUSABLE_PREVIEW} {changed ? UNUSABLE_TAKE : UNUSABLE_START}
     </p>
   )
 }
@@ -332,7 +336,7 @@ export function SidePreview({ letter, view, onView, hidden, onHidden, children, 
         </div>
       )}
       {/* Put away, the column keeps its frames, so the email they hold is loaded when it is shown again. */}
-      <SideColumn hidden={hidden} hideRef={hideRef} view={view} onView={onView} onHide={() => onHidden(true)} subject={letter.subject.trim()} width={width} scale={scale} email={email} sender={look ? TOURNAMENT_SENDER : undefined}>
+      <SideColumn hidden={hidden} hideRef={hideRef} view={view} onView={onView} onHide={() => onHidden(true)} subject={letter.subject.trim()} width={width} scale={scale} email={email} sender={look ? TOURNAMENT_SENDER : undefined} changed={look?.factsChanged}>
         {children}
       </SideColumn>
     </>
@@ -352,11 +356,13 @@ interface SideColumnProps {
   email: string | null
   /** The sender's name the mail app's top shows; the newsletter's when left out. */
   sender?: string
+  /** With no email: the event's details changed since Start. */
+  changed?: boolean
   children?: ReactNode
 }
 
 /** The column itself: its heading, Phone and Computer, Hide, the email in its frames, and the count under it. */
-function SideColumn({ hidden, hideRef, view, onView, onHide, subject, width, scale, email, sender, children }: SideColumnProps) {
+function SideColumn({ hidden, hideRef, view, onView, onHide, subject, width, scale, email, sender, changed, children }: SideColumnProps) {
   return (
     <aside hidden={hidden} aria-labelledby="newsletter-preview-heading" className="flex min-h-0 flex-1 flex-col" data-slot="side-preview">
       <h2 id="newsletter-preview-heading" className="text-[17px] font-bold leading-tight text-ink">What members will get</h2>
@@ -379,20 +385,25 @@ function SideColumn({ hidden, hideRef, view, onView, onHide, subject, width, sca
           Hide
         </button>
       </div>
-      <div
-        className={cn(
-          'relative mx-auto min-h-[280px] flex-1 overflow-hidden bg-background',
-          view === 'phone' ? 'w-[258px] rounded-[36px] border-[9px] border-brand-navy shadow-xl' : 'w-full rounded-lg border border-border shadow-md',
-        )}
-        data-view={view}
-      >
-        <div className="absolute left-0 top-0 flex origin-top-left flex-col" style={{ width, height: `${100 / scale}%`, transform: `scale(${scale})` }}>
-          <MailTop subject={subject} sender={sender} />
-          <div className="relative min-h-0 flex-1">
-            {email === null ? <NoEmail /> : <Frames email={email} />}
+      {email === null ? (
+        // Drawn at the page's size, outside the email's scaled box, so it reads as the page's own words.
+        <NoEmail changed={changed} />
+      ) : (
+        <div
+          className={cn(
+            'relative mx-auto min-h-[280px] flex-1 overflow-hidden bg-background',
+            view === 'phone' ? 'w-[258px] rounded-[36px] border-[9px] border-brand-navy shadow-xl' : 'w-full rounded-lg border border-border shadow-md',
+          )}
+          data-view={view}
+        >
+          <div className="absolute left-0 top-0 flex origin-top-left flex-col" style={{ width, height: `${100 / scale}%`, transform: `scale(${scale})` }}>
+            <MailTop subject={subject} sender={sender} />
+            <div className="relative min-h-0 flex-1">
+              {email !== null && <Frames email={email} />}
+            </div>
           </div>
         </div>
-      </div>
+      )}
       {children}
     </aside>
   )
@@ -543,7 +554,7 @@ function SheetInside({ letter, notice, backRef, sends, look }: { letter: Preview
       <div className="flex min-h-0 flex-1 flex-col">
         <MailTop subject={letter.subject.trim()} sender={look ? TOURNAMENT_SENDER : undefined} />
         <div className="relative min-h-0 flex-1">
-          {email === null ? <NoEmail /> : <Frames email={email} onLoaded={() => setReady(true)} />}
+          {email === null ? <div className="p-3"><NoEmail changed={look?.factsChanged} /></div> : <Frames email={email} onLoaded={() => setReady(true)} />}
         </div>
       </div>
       <div className={SHEET_FOOT} data-slot="email-sheet-foot">

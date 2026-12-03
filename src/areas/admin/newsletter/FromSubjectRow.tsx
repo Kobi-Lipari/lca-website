@@ -235,8 +235,11 @@ export interface FromSubjectRowProps {
   onSubjectChange: (subject: string) => void
   /** Always stacked, and held to the letter's width, as on the letter that fills the window. */
   stacked?: boolean
-  /** A club tournament announcement (change E): its club's name, none for LCA's own event; left out, the newsletter. */
-  announcement?: { clubName: string | null }
+  /**
+   * A club tournament announcement (change E): its club's name, none for LCA's own event, and `known` false while its
+   * club could not be read, when the sender alone is shown; left out, the newsletter.
+   */
+  announcement?: { clubName: string | null; known?: boolean }
   /** The Subject cannot be changed for now, as while "Take the new details" is at work. */
   readOnly?: boolean
 }
@@ -303,8 +306,12 @@ export function FromSubjectRow({ subject, onSubjectChange, stacked = false, anno
             <span className={LABEL}>From</span>
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 px-2.5 py-2 text-base leading-snug [overflow-wrap:anywhere] max-md:py-1.5 max-md:pl-2.5 max-md:pr-1 max-md:text-[15px]">
               <span>{TOURNAMENT_FROM_WORDS}</span>
-              <span aria-hidden="true">·</span>
-              <span>{forClubWords(announcement.clubName)}</span>
+              {announcement.known !== false && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{forClubWords(announcement.clubName)}</span>
+                </>
+              )}
             </span>
           </p>
           <p className="text-[14px] leading-snug text-ink">{REPLIES_WORDS}</p>
