@@ -64,6 +64,18 @@
 // close; a start that did not happen is said inside it, since it hides the
 // page and its saved line.
 //
+// For a club tournament announcement (WS16 part 3, change E), the chooser is
+// the kind's: its head reads "Start an announcement"; the event comes first
+// (EventStep.tsx), and every "Use this" is aria-disabled, with the line
+// "Choose an event first.", until an event, and for a partner listing a
+// club, is chosen; the starters are TOURNAMENT_STARTERS; the saved templates
+// and the last announcements are the tournament kind's own, each row named
+// by its subject and its line saying "people"; a letter's subject is always
+// the server's, never one taken back. Every Start carries the event and the
+// club chosen here, never the copy's. With no announcement open the page
+// draws the same chooser in place, as the page's start step (`inline`),
+// with no Close.
+//
 // The question, "Replace this letter?", is an alert dialog over the chooser:
 // it takes the focus on "Keep writing"; Escape keeps writing too, and the
 // focus goes back to the "Use this" that was pressed; nothing is started until
@@ -72,12 +84,14 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { NEWSLETTER_STARTERS, STARTERS, TEMPLATE_NAME_MAX, defaultSubject, templateNameAsStored, type StarterId } from '@domain/mail/letter'
+import { NEWSLETTER_STARTERS, STARTERS, TEMPLATE_NAME_MAX, TOURNAMENT_STARTERS, defaultSubject, templateNameAsStored, type StarterId } from '@domain/mail/letter'
 import { getLastNewsletters, getNewsletterTemplates, removeNewsletterTemplate, renameNewsletterTemplate, saveNewsletterTemplate, type ApiLastNewsletter, type ApiNewsletterTemplate } from '@/lib/api'
 import { ApiError } from '@/lib/http'
 import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { StartFrom, SubjectBack } from './useIssue'
+import type { StartEvent, StartFrom, SubjectBack } from './useIssue'
+import { EventStep, NO_EVENT_CHOSEN, chooseFirstWords, eventChosen, type EventChoice } from './EventStep'
+import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
 
 /** A choice the chooser offers: where the new letter's words come from, its name, and what the saved line says it came from. */
 export interface Choice {
@@ -88,6 +102,8 @@ export interface Choice {
   startedFrom: string
   /** A letter set aside with a subject of its own: that subject and its month, which the new letter takes back for that month. */
   subjectBack?: SubjectBack
+  /** A club tournament announcement's event and club, as the chooser's event step holds them as "Use this" is pressed. */
+  about?: StartEvent
 }
 
 /** What the chooser is doing for the page: checking the letter the server holds, saving the words on the page first, or starting the letter. */
@@ -116,6 +132,12 @@ export interface TemplateChooserProps {
   letterBody: string
   /** Whether the letter on the page holds any words: one with none cannot be saved as a template. */
   letterHasWords: boolean
+  /** Drawn in place on the page as its start step, with no Close: the tournament kind with no letter open. */
+  inline?: boolean
+  /** A link back to the newsletter, kept in the event step when there is no event to choose. */
+  emptyLink?: ReactNode
+  /** What the question before a letter is replaced names: the open announcement's event, or nothing for the newsletter. */
+  replacing?: string
 }
 
 /** What a rename or remove says when the template was removed by someone else after the list was read. */
@@ -130,14 +152,17 @@ function removedMeanwhile(error: unknown): boolean {
 const SITE_ROOT_ID = 'root'
 
 /** The lines under the starters' names, word for word as the board draws them: a part of each choice's own name. */
-const STARTER_LINES: Record<StarterId, string> = {
+const STARTER_LINES: Record<Exclude<StarterId, 'blank'>, string> & { blank: string } = {
   blank: 'Just the month\'s band and an empty page.',
   monthly: 'The usual six headings',
   'results-and-thanks': 'After a tournament weekend',
   'short-notice': 'A few lines, no sections',
-  // Change D: the tournament kind's own, as board Newsletter-Page-4 writes it; shown once its chooser is built (change E).
+  // Change D: the tournament kind's own, as board Newsletter-Page-4 writes it; shown by its chooser since change E.
   'club-tournament': "For a club's event",
 }
+
+/** The chooser's head, by kind: the board's for the newsletter, and the tournament kind's own. */
+const CHOOSER_TITLE = { newsletter: 'Pick a template to start from', tournament: 'Start an announcement' } as const
 
 /** The board's small drawing of each choice (.cx-mini), piece by piece: the band, a heading, a line, a short last line. */
 type Piece = 'band' | 'heading' | 'line' | 'short' | 'first'
@@ -206,7 +231,9 @@ const CHOICES = 'grid gap-1.5'
 const count = (n: number) => n.toLocaleString('en-US')
 
 /** A past newsletter's name: its month, or a send from the plain tab, which has none, by its subject. */
-function pastName(row: ApiLastNewsletter): string {
+function pastName(row: ApiLastNewsletter, words: KindWords = NEWSLETTER_KIND_WORDS): string {
+  // An announcement is named by its subject (change E): its month is the one it was started in, which says nothing of it.
+  if (words.kind === 'tournament') return row.subject.trim() !== '' ? row.subject : 'An announcement with no subject'
   return row.monthLabel !== '' ? row.monthLabel : row.subject
 }
 
@@ -216,13 +243,13 @@ function pastName(row: ApiLastNewsletter): string {
  * letter set aside, a send on its way and one that failed say the time of day as well, "Set aside by Player One on Mon,
  * Nov 16, 2026 at 2:15 PM", since one person can set aside two letters of one month on one day.
  */
-function pastLine(row: ApiLastNewsletter): string {
+function pastLine(row: ApiLastNewsletter, words: KindWords = NEWSLETTER_KIND_WORDS): string {
   const day = formatDate(row.at, { stored: 'utc', year: true })
   const when = `${day} at ${formatTime(row.at, { stored: 'utc' })}`
   const by = row.by
   switch (row.state) {
     case 'completed': {
-      const to = row.totalRecipients === null ? '' : ` to ${count(row.totalRecipients)} ${row.totalRecipients === 1 ? 'member' : 'members'}`
+      const to = row.totalRecipients === null ? '' : ` to ${words.people(row.totalRecipients)}`
       return by ? `Sent by ${by} on ${day}${to}` : `Sent ${day}${to}`
     }
     case 'sending':
@@ -239,13 +266,14 @@ function pastLine(row: ApiLastNewsletter): string {
  * its own subject on the server, which the server's start does not copy, so a subject other than its month's own goes
  * with the choice, for the new letter to take back when it is started for that month.
  */
-function pastChoice(row: ApiLastNewsletter): Choice | null {
+function pastChoice(row: ApiLastNewsletter, words: KindWords = NEWSLETTER_KIND_WORDS): Choice | null {
   const from = row.issueId !== null ? { issueId: row.issueId } : row.campaignId !== null ? { campaignId: row.campaignId } : null
   if (!from) return null
-  const name = pastName(row)
-  const line = pastLine(row)
+  const name = pastName(row, words)
+  const line = pastLine(row, words)
   const choice: Choice = { from, name: `${name}, ${line.charAt(0).toLowerCase()}${line.slice(1)}`, startedFrom: name }
-  if (row.state === 'set_aside' && row.issueId !== null && row.subject.trim() !== '' && row.subject.trim() !== defaultSubject(row.monthLabel)) {
+  // An announcement's subject is always the server's, made from its event (change E): none is taken back.
+  if (words.kind === 'newsletter' && row.state === 'set_aside' && row.issueId !== null && row.subject.trim() !== '' && row.subject.trim() !== defaultSubject(row.monthLabel)) {
     choice.subjectBack = { monthLabel: row.monthLabel, subject: row.subject.trim() }
   }
   return choice
@@ -301,19 +329,30 @@ function isShiftTab(event: { key: string; shiftKey: boolean; altKey: boolean; ct
   return event.key === 'Tab' && event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
 }
 
-export function TemplateChooser({ open, onClose, phone, opener, onUse, busy, said, notice, asking, onAnswer, letterBody, letterHasWords }: TemplateChooserProps) {
+export function TemplateChooser({ open, onClose, phone, opener, onUse, busy, said, notice, asking, onAnswer, letterBody, letterHasWords, inline = false, emptyLink, replacing }: TemplateChooserProps) {
   const box = useRef<HTMLDivElement>(null)
   const scrim = useRef<HTMLDivElement>(null)
+  const inside = {
+    box, scrim, phone, opener, onClose, onUse, busy, said, notice, asking, onAnswer, letterBody, letterHasWords, inline, emptyLink, replacing,
+  }
   // While it is open the site's root is inert, as the email's sheet makes it, so nothing behind it can take the focus or
   // a press; let go as it closes, in the same moment, so the first step can take the focus back. A root made inert by
   // something else is left as it is.
   useLayoutEffect(() => {
-    if (!open) return
+    if (!open || inline) return
     const root = document.getElementById(SITE_ROOT_ID)
     if (!root || root.hasAttribute('inert')) return
     root.setAttribute('inert', '')
     return () => root.removeAttribute('inert')
-  }, [open])
+  }, [open, inline])
+  // The tournament kind's start step with no letter open: the chooser's parts in place on the page, nothing over it.
+  if (inline) {
+    return (
+      <section aria-labelledby="start-step-heading" data-slot="start-step" className="flex flex-col rounded-[14px] border border-border bg-background text-ink">
+        <ChooserInside {...inside} />
+      </section>
+    )
+  }
   return (
     <DialogPrimitive.Root
       open={open}
@@ -380,21 +419,7 @@ export function TemplateChooser({ open, onClose, phone, opener, onUse, busy, sai
             'data-[form=sheet]:inset-x-0 data-[form=sheet]:bottom-0 data-[form=sheet]:mx-auto data-[form=sheet]:max-h-[calc(100dvh-var(--header-h,4rem)-0.75rem)] data-[form=sheet]:max-w-[36rem] data-[form=sheet]:rounded-t-[18px] data-[form=sheet]:shadow-[0_-10px_30px_rgba(16,24,43,0.25)]',
           )}
         >
-          <ChooserInside
-            box={box}
-            scrim={scrim}
-            phone={phone}
-            opener={opener}
-            onClose={onClose}
-            onUse={onUse}
-            busy={busy}
-            said={said}
-            notice={notice}
-            asking={asking}
-            onAnswer={onAnswer}
-            letterBody={letterBody}
-            letterHasWords={letterHasWords}
-          />
+          <ChooserInside {...inside} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -449,7 +474,12 @@ interface ChooserInsideProps extends Omit<TemplateChooserProps, 'open'> {
 }
 
 /** The chooser's head and choices, drawn afresh each time it opens, so its last newsletters are read each time. */
-function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, notice, asking, onAnswer, letterBody, letterHasWords }: ChooserInsideProps) {
+function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, notice, asking, onAnswer, letterBody, letterHasWords, inline = false, emptyLink, replacing }: ChooserInsideProps) {
+  const words = useKindWords()
+  const tournament = words.kind === 'tournament'
+  /** The tournament kind's event and club, chosen before any "Use this" (change E). */
+  const [eventChoice, setEventChoice] = useState<EventChoice>(NO_EVENT_CHOSEN)
+  const waitsForEvent = tournament && !eventChosen(eventChoice)
   const [rows, setRows] = useState<Rows>({ state: 'reading' })
   const [attempt, setAttempt] = useState(0)
   const [saved, setSaved] = useState<Saved>({ state: 'reading' })
@@ -507,16 +537,16 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
 
   useLayoutEffect(() => {
     const element = box.current ?? first.current?.parentElement
-    if (!element) return
+    if (!element || inline) return
     const again = () => place(element, scrim.current ?? document.querySelector<HTMLElement>('[data-slot="chooser-scrim"]'), opener(), phone)
     again()
     window.addEventListener('resize', again)
     return () => window.removeEventListener('resize', again)
-  }, [box, scrim, opener, phone])
+  }, [box, scrim, opener, phone, inline])
 
   useEffect(() => {
     let gone = false
-    getLastNewsletters().then(
+    getLastNewsletters(words.kind).then(
       ({ issues }) => {
         if (!gone) setRows({ state: 'ready', issues })
       },
@@ -527,12 +557,12 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
     return () => {
       gone = true
     }
-  }, [attempt])
+  }, [attempt, words.kind])
 
   // The saved templates are shared by everyone who may open the page, so they are read each time the chooser opens too.
   useEffect(() => {
     let gone = false
-    getNewsletterTemplates().then(
+    getNewsletterTemplates(words.kind).then(
       ({ templates }) => {
         if (!gone) setSaved({ state: 'ready', templates })
       },
@@ -543,7 +573,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
     return () => {
       gone = true
     }
-  }, [savedAttempt])
+  }, [savedAttempt, words.kind])
 
   // Once the list is read again after a save, the new template's "Use this" takes the focus.
   useEffect(() => {
@@ -600,7 +630,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
     if (naming !== 'letter' && from === null) return
     setSavingTemplate(true)
     try {
-      const template = await saveNewsletterTemplate(from !== null ? { name: trimmedName, from } : { name: trimmedName, bodyHtml: letterBody })
+      const template = await saveNewsletterTemplate(from !== null ? { name: trimmedName, from } : { name: trimmedName, bodyHtml: letterBody }, words.kind)
       justSaved.current = template.id
       stopNaming()
       // The field goes as the list is read again, so the focus waits on the group's head until the new template is drawn.
@@ -626,7 +656,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
     if (!template) return
     setSavingTemplate(true)
     try {
-      const answer = await renameNewsletterTemplate({ id, version: template.version, name: newName })
+      const answer = await renameNewsletterTemplate({ id, version: template.version, name: newName }, words.kind)
       if ('changed' in answer) {
         const { error, changedBy, changedAt } = answer.changed
         const when = `${formatDate(changedAt, { stored: 'utc', year: true })} at ${formatTime(changedAt, { stored: 'utc' })}`
@@ -667,7 +697,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
     }
     setRemovingNow(true)
     try {
-      const answer = await removeNewsletterTemplate({ id: template.id, version: template.version })
+      const answer = await removeNewsletterTemplate({ id: template.id, version: template.version }, words.kind)
       if ('changed' in answer) {
         const { error, changedBy, changedAt } = answer.changed
         const when = `${formatDate(changedAt, { stored: 'utc', year: true })} at ${formatTime(changedAt, { stored: 'utc' })}`
@@ -698,9 +728,12 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
   }
 
   function use(choice: Choice, button: HTMLButtonElement) {
-    if (busy !== null || asking !== null) return
+    if (busy !== null || asking !== null || waitsForEvent) return
     pressed.current = button
-    onUse(choice)
+    // An announcement starts from the event and club chosen here, whatever its words come from (change E).
+    const { event, clubId } = eventChoice
+    if (tournament && event) onUse({ ...choice, about: { event: { kind: event.kind, id: event.id }, ...(event.kind === 'listing' ? { clubId } : {}) } })
+    else onUse(choice)
   }
 
   const working =
@@ -712,15 +745,16 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
         key={id}
         pieces={DRAWINGS[id]}
         name={it.name}
-        line={STARTER_LINES[id]}
+        line={id === 'blank' ? words.blankLine : STARTER_LINES[id]}
         label={`Use this: ${it.name}`}
-        busy={busy !== null}
+        busy={busy !== null || waitsForEvent}
+        describedBy={waitsForEvent ? `${ids}-first` : undefined}
         onUse={(button) => use(it, button)}
       />
     )
   }
-  const reading = rows.state === 'reading' ? 'Reading your last newsletters...' : rows.state === 'ready' && rows.issues.length === 0 ? 'None yet.' : ''
-  const past = rows.state === 'ready' ? rows.issues.map(pastChoice) : []
+  const reading = rows.state === 'reading' ? words.readingLast : rows.state === 'ready' && rows.issues.length === 0 ? 'None yet.' : ''
+  const past = rows.state === 'ready' ? rows.issues.map((row) => pastChoice(row, words)) : []
   const pastNames = pastLabels(past)
   /** A past row's "Save as a template", named by the row as its "Use this" is. */
   const saveLabel = (at: number) => `Save as a template: ${(pastNames[at] ?? '').replace(/^Use this: /, '')}`
@@ -776,8 +810,14 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
       </div>
       <div ref={head} className="flex-none border-b border-border pb-3 pl-[18px] pr-4 pt-4 group-data-[form=sheet]/chooser:pt-1.5">
         <div className="flex items-start justify-between gap-3">
-          <DialogPrimitive.Title className="pt-1.5 text-lg font-bold leading-[1.3] tracking-[-0.005em] text-ink">Pick a template to start from</DialogPrimitive.Title>
-          <button
+          {inline ? (
+            <h2 id="start-step-heading" className="pt-1.5 text-lg font-bold leading-[1.3] tracking-[-0.005em] text-ink">
+              {CHOOSER_TITLE[words.kind]}
+            </h2>
+          ) : (
+            <DialogPrimitive.Title className="pt-1.5 text-lg font-bold leading-[1.3] tracking-[-0.005em] text-ink">{CHOOSER_TITLE[words.kind]}</DialogPrimitive.Title>
+          )}
+          {!inline && <button
             type="button"
             aria-label="Close"
             aria-disabled={busy !== null || undefined}
@@ -787,12 +827,12 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
             className="-mr-1 -mt-1 inline-flex size-11 flex-none items-center justify-center rounded-lg border border-border bg-background text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus aria-disabled:cursor-default"
           >
             <Mark name="close" className="size-5" />
-          </button>
+          </button>}
         </div>
         <p role="status" className={cn('text-[15px] text-ink', working !== '' && 'mt-1.5')}>
           {working}
         </p>
-        <p role="alert" className={cn('text-[15px] font-semibold text-ink', said !== '' && 'mt-1.5')}>
+        <p id={tournament ? `${ids}-said` : undefined} role="alert" className={cn('text-[15px] font-semibold text-ink', said !== '' && 'mt-1.5')}>
           {said}
         </p>
         {notice}
@@ -802,6 +842,20 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
         ref={list}
         className="min-h-24 flex-1 overflow-y-auto overscroll-contain px-[18px] pb-4 pt-3 [&_button]:scroll-my-3 group-data-[form=sheet]/chooser:pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
+        {tournament && (
+          <div className="mb-3.5">
+            <EventStep
+              choice={eventChoice}
+              onChange={setEventChoice}
+              refusalId={said !== '' ? `${ids}-said` : undefined}
+              emptyLink={emptyLink}
+              busy={busy !== null}
+            />
+            <p id={`${ids}-first`} className="mt-2 text-[15px] font-semibold text-ink">
+              {chooseFirstWords(eventChoice)}
+            </p>
+          </div>
+        )}
         <ul className={cn(CHOICES, 'mt-1')} aria-label="Blank letter">
           {choice('blank')}
         </ul>
@@ -810,7 +864,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
           Pinned templates
         </h3>
         <ul className={CHOICES}>
-          {NEWSLETTER_STARTERS.filter((id) => id !== 'blank').map((id) => choice(id))}
+          {(tournament ? TOURNAMENT_STARTERS : NEWSLETTER_STARTERS).filter((id) => id !== 'blank').map((id) => choice(id))}
           {saved.state === 'ready' &&
             saved.templates.map((template) => {
               const it = savedChoice(template)
@@ -821,7 +875,8 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
                   name={template.name}
                   line={savedLine(template)}
                   label={`Use this: ${it.name}`}
-                  busy={busy !== null}
+                  busy={busy !== null || waitsForEvent}
+                  describedBy={waitsForEvent ? `${ids}-first` : undefined}
                   onUse={(button) => use(it, button)}
                   more={
                     // One group, so the two wrap under the name together rather than Remove alone.
@@ -911,7 +966,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
         ) : null}
         <h3 ref={pastHead} tabIndex={-1} className={cn(GROUP_HEAD, 'outline-none')}>
           <Mark name="clock" className="size-4 text-ink" />
-          Your last newsletters
+          {words.lastLetters}
         </h3>
         {/* Both regions stay drawn, empty while they have nothing to say, so each change in them is heard. */}
         <p role="status" className="text-[15px] text-ink">
@@ -919,7 +974,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p role="alert" className="text-[15px] text-ink">
-            {rows.state === 'failed' ? 'Your last newsletters could not be read.' : ''}
+            {rows.state === 'failed' ? words.lastUnread : ''}
           </p>
           {rows.state === 'failed' && (
             <button
@@ -945,10 +1000,11 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
                 <Card
                   key={`${row.issueId ?? ''}-${row.campaignId ?? ''}-${at}`}
                   pieces={DRAWINGS.past}
-                  name={pastName(row)}
-                  line={pastLine(row)}
+                  name={pastName(row, words)}
+                  line={pastLine(row, words)}
                   label={pastNames[at]}
-                  busy={busy !== null}
+                  busy={busy !== null || waitsForEvent}
+                  describedBy={waitsForEvent ? `${ids}-first` : undefined}
                   onUse={(button) => use(it, button)}
                   more={
                     <button
@@ -975,7 +1031,7 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
           </ul>
         )}
       </div>
-      <ReplaceQuestion asking={asking} onAnswer={onAnswer} returnTo={() => pressed.current} />
+      <ReplaceQuestion asking={asking} onAnswer={onAnswer} returnTo={() => pressed.current} replacing={replacing} />
       <RemoveQuestion asking={removing} going={removingNow} onAnswer={(remove) => void answerRemove(remove)} returnTo={() => removeBack.current} />
     </>
   )
@@ -1056,7 +1112,7 @@ function RemoveQuestion({ asking, going, onAnswer, returnTo }: { asking: ApiNews
  * One choice: its drawing, its name with the line under it, and "Use this", with any further button of its own after it
  * (a past newsletter's "Save as a template") and the name field opened from it under the whole row.
  */
-function Card({ pieces, name, line, label, busy, onUse, more, below }: { pieces: readonly Piece[]; name: string; line: string; label: string; busy: boolean; onUse: (button: HTMLButtonElement) => void; more?: ReactNode; below?: ReactNode }) {
+function Card({ pieces, name, line, label, busy, onUse, more, below, describedBy }: { pieces: readonly Piece[]; name: string; line: string; label: string; busy: boolean; onUse: (button: HTMLButtonElement) => void; more?: ReactNode; below?: ReactNode; describedBy?: string }) {
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-[10px] border border-border bg-background px-2 py-1.5">
       <Drawing pieces={pieces} />
@@ -1065,7 +1121,7 @@ function Card({ pieces, name, line, label, busy, onUse, more, below }: { pieces:
         <span className="block text-[15px] font-semibold leading-[1.3] text-ink [overflow-wrap:anywhere]">{name}</span>
         <span className="block text-[13px] leading-[1.35] text-muted-foreground [overflow-wrap:anywhere]">{line}</span>
       </span>
-      <button type="button" aria-label={label} aria-disabled={busy || undefined} onClick={(event) => onUse(event.currentTarget)} className={USE_BUTTON}>
+      <button type="button" aria-label={label} aria-disabled={busy || undefined} aria-describedby={describedBy} onClick={(event) => onUse(event.currentTarget)} className={USE_BUTTON}>
         Use this
       </button>
       {more}
@@ -1080,8 +1136,9 @@ function Card({ pieces, name, line, label, busy, onUse, more, below }: { pieces:
  * closes. A press outside it does nothing: only an answer closes it. It stands under the site's header, held there in
  * rem, scrolling in its dim where the window is too short for it.
  */
-function ReplaceQuestion({ asking, onAnswer, returnTo }: { asking: Choice | null; onAnswer: (replace: boolean) => void; returnTo: () => HTMLElement | null }) {
+function ReplaceQuestion({ asking, onAnswer, returnTo, replacing }: { asking: Choice | null; onAnswer: (replace: boolean) => void; returnTo: () => HTMLElement | null; replacing?: string }) {
   const keep = useRef<HTMLButtonElement>(null)
+  const words = useKindWords()
   return (
     <DialogPrimitive.Root
       open={asking !== null}
@@ -1119,7 +1176,10 @@ function ReplaceQuestion({ asking, onAnswer, returnTo }: { asking: Choice | null
             className="my-auto w-[min(28rem,100%)] rounded-xl border border-border bg-background p-5 text-ink shadow-xl outline-none"
           >
             <DialogPrimitive.Title className="text-lg font-bold">Replace this letter?</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="mt-2 text-[15px] text-ink">Your words are kept under Your last newsletters.</DialogPrimitive.Description>
+            <DialogPrimitive.Description className="mt-2 text-[15px] text-ink [overflow-wrap:anywhere]">
+              {replacing ? `The announcement of ${replacing} is replaced. ` : ''}
+              {words.keptUnder}
+            </DialogPrimitive.Description>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 ref={keep}
