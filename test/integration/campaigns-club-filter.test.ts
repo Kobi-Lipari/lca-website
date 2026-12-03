@@ -127,6 +127,6 @@ describe('with the club pages on', () => {
   })
 
   it('words its refusal without a dash of either kind', () => {
-    expect(BY_CLUB_REFUSED).not.toMatch(/[–—]/)
+    expect(BY_CLUB_REFUSED).not.toMatch(/[\u2013\u2014]/)
   })
 })
