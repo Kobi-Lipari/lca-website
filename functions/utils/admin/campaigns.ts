@@ -510,8 +510,8 @@ export async function tellRequesters(env: CampaignEnv, closed: D1Result | undefi
       const url = `${siteUrl}/tournaments/${encodeURIComponent(row.event_id)}`
       await trySendEmail(env, { ...announcementSentEmail({ siteUrl, eventName: row.name, eventUrl: url, count: row.n, when }), to: row.email })
     }
-  } catch (err) {
-    console.warn(err instanceof Error ? err.message : String(err))
+  } catch {
+    // Nothing is printed here: this file's one log line is the gate's, and a refused email is logged by trySendEmail.
   }
 }
 
