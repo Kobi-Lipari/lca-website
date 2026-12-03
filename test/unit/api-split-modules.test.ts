@@ -138,8 +138,12 @@ describe('the committed map', () => {
       { specifier: '@domain/contracts', typeOnly: true, reexport: false },
       { specifier: '@domain/contracts', typeOnly: true, reexport: false },
     ])
-    // The approval call (WS09 step 19) takes its body and answer from the contracts in one type-only line, kept in its own block at the end.
-    expect(importsOf(moduleOf('admin')).filter((i) => i.specifier.startsWith('@domain/'))).toEqual([{ specifier: '@domain/contracts', typeOnly: true, reexport: false }])
+    // The approval call (WS09 step 19) takes its body and answer from the contracts in one type-only line, kept in its own block at the end;
+    // the requests' calls (WS16 part 3, change F) take theirs in a second type-only line, in their own block after it.
+    expect(importsOf(moduleOf('admin')).filter((i) => i.specifier.startsWith('@domain/'))).toEqual([
+      { specifier: '@domain/contracts', typeOnly: true, reexport: false },
+      { specifier: '@domain/contracts', typeOnly: true, reexport: false },
+    ])
     for (const file of MODULES.filter((f) => f !== moduleOf('events') && f !== moduleOf('membership') && f !== moduleOf('clubs') && f !== moduleOf('admin'))) {
       expect(importsOf(file).filter((i) => i.specifier.startsWith('@domain/')), file).toEqual([])
     }
@@ -350,7 +354,7 @@ describe('calls through the barrel send what they sent before', () => {
     // Moved at WS09 step 31: Ask to be its named rep's two paths are held on their own the same way.
     expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/clubs/*/rep-requests', '/api/admin/clubs/*/rep-requests/*']))
     expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests')).sort()).toEqual([
-      '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
+      '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/announce-requests', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
       '/api/admin/mail/newsletter/issue/schedule', '/api/admin/mail/newsletter/issue/send', '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
       '/api/admin/tournaments/*/approval', '/api/clubs/*/page', '/api/clubs/confirm/*', '/api/mail/preferences/*', '/api/mail/unsubscribe/*', '/api/me/media-manager', '/api/me/payout-request', '/api/me/tournament-creation', '/api/workspace/region',
     ])
