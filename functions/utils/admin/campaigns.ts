@@ -461,11 +461,12 @@ async function remainingAfterRun(env: CampaignEnv, campaignId: string): Promise<
                   ELSE 'completed'
                 END,
                 completed_at = datetime('now')
-          WHERE id = ? AND status = 'sending'`,
+          WHERE id = ? AND status = 'sending'
+         RETURNING list_id`,
       )
       .bind(campaignId)
-      .run()
-    if (closed.meta.changes === 1) await closeAnnounceRequest(env, campaignId)
+      .first<{ list_id: string | null }>()
+    if (closed?.list_id === TOURNAMENTS_LIST_ID) await closeAnnounceRequest(env, campaignId)
   }
 
   return remaining

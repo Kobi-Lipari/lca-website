@@ -629,8 +629,10 @@ export async function sendingListCampaign(db: D1Database, listId: string): Promi
  * send it closed also closes the request it was sent for, as a send that closes by itself does (closeAnnounceRequest).
  */
 export async function stopListCampaign(db: D1Database, listId: string, env?: CampaignEnv): Promise<number | null> {
+  // Change F: on LCA tournament email, the sends this stop closes are read first, in the same batch, to close their requests.
+  const closing = env && listId === TOURNAMENTS_LIST_ID ? [db.prepare(`SELECT id FROM email_campaigns WHERE list_id = ?1 AND status = 'sending'`).bind(listId)] : []
   const results = await db.batch([
-    db.prepare(`SELECT id FROM email_campaigns WHERE list_id = ?1 AND status = 'sending'`).bind(listId),
+    ...closing,
     db
       .prepare(
         `UPDATE email_campaigns
@@ -655,9 +657,10 @@ export async function stopListCampaign(db: D1Database, listId: string, env?: Cam
       )
       .bind(listId),
   ])
-  if (!results[3]?.meta.changes) return null
-  if (env) for (const row of (results[0]?.results ?? []) as Array<{ id: string }>) await closeAnnounceRequest(env, row.id)
-  return results[2]?.meta.changes ?? 0
+  const at = closing.length
+  if (!results[at + 2]?.meta.changes) return null
+  if (env && at === 1) for (const row of (results[0]?.results ?? []) as Array<{ id: string }>) await closeAnnounceRequest(env, row.id)
+  return results[at + 1]?.meta.changes ?? 0
 }
 
 /**
