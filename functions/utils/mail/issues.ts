@@ -42,8 +42,15 @@
 //   (domain/mail/letterSubject.ts): the month's for the newsletter, the
 //   event's name and dates for an announcement, whatever the source; and
 //   holdsWords compares a letter's subject to the same rule.
+// - A representative's request (WS16 part 3, change F, decision 96 (5)):
+//   a Start from { requestId, version } copies the request's subject and
+//   cleaned words, stores no started-words hash, and in the same batch
+//   marks the request being written; every write requires the request still
+//   asked at the version read. A letter it sets aside, or reuses, gives its
+//   own request back (asked, its link cleared). So since change F a Start
+//   also writes announce_requests; nothing else here does.
 // Nothing here sends anything, and no table but newsletter_issues is
-// written. A save writes no activity row: the letter's own row says who
+// written, but a Start's request (change F). A save writes no activity row: the letter's own row says who
 // saved it last and when.
 import { LETTER_MAX_BYTES, STARTERS, STARTER_IDS, TEMPLATE_NAME_MAX, type StarterId } from '../../../domain/mail/letter'
 import { kindOfList, type LetterKind } from '../../../domain/mail/letterKinds'
@@ -547,6 +554,12 @@ async function sourceWords(db: D1Database, listId: string, from: StartFrom): Pro
  * aside, reused or shelved, and a start against it changes no row; it is answered 'scheduled' or 'sending' in words
  * (busyStatement). A start writes the hash of the words it wrote into started_words_hash (rule 13). Whatever the
  * switch, the letter it sets aside or reuses keeps no time (NO_TIME), and a letter set aside never counts as holding one.
+ *
+ * Since change F, `from` may be a representative's request at the version read: the letter takes its subject and words
+ * and its request_id, with no started-words hash; each write above also requires the request still asked at that
+ * version; the request then becomes being written, by this member, in the same batch. The letter set aside by this
+ * Start, and the open letter it reuses, each give their own request back to asked, and the set-aside one loses its
+ * link. A request that is no longer asked at that version, before or during the batch, is answered requestNotWaiting.
  */
 export async function startIssue(db: D1Database, args: StartArgs): Promise<StartResult> {
   const fromRequest = typeof args.from === 'object' && 'requestId' in args.from ? args.from : null
