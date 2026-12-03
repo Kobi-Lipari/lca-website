@@ -140,6 +140,8 @@ export const CLOSED_WORDS = 'This request is closed, so it cannot be changed. No
 export const CHANGED_WORDS = 'This request was saved somewhere else after you opened it, so your words were not saved.'
 /** The 429 for too many requests and saves from one account in an hour. */
 export const ASK_BUSY_WORDS = 'Too many requests from this account. Try again in an hour. Nothing was saved.'
+/** The 503 when requests cannot be counted now (the shared rate limiter has no key). */
+export const ASK_CANNOT_NOW_WORDS = 'Requests cannot be taken right now. Try again later. Nothing was saved.'
 /** The 409 for a withdrawal once LCA has started on the announcement: only LCA's senders may decline it then. */
 export const STARTED_NO_WITHDRAW_WORDS = 'LCA has started on this announcement, so it cannot be withdrawn here. Nothing was saved.'
 /** The 400 for a decline whose reason is not one of DECLINE_REASONS. */

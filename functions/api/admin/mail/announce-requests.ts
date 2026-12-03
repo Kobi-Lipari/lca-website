@@ -63,6 +63,7 @@ import {
 } from '../../../../domain/contracts/announceRequests'
 import {
   ASK_BUSY_WORDS,
+  ASK_CANNOT_NOW_WORDS,
   CHANGED_WORDS,
   CLOSED_WORDS,
   DECLINE_REASON_WORDS,
@@ -306,7 +307,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (ask instanceof Response) return ask
 
   const counted = await limit(context.env, context.request, LIMIT_ROUTE, { perHour: ASKS_AN_HOUR, key: authed.member.id })
-  if (!counted.ok) return errorResponse(counted.status === 429 ? ASK_BUSY_WORDS : counted.error, counted.status)
+  if (!counted.ok) return errorResponse(counted.status === 429 ? ASK_BUSY_WORDS : ASK_CANNOT_NOW_WORDS, counted.status)
   const draft = await cleanedDraft(ask.subject, ask.bodyHtml)
   if (draft instanceof Response) return draft
 
