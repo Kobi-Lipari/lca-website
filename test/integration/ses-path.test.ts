@@ -41,6 +41,7 @@ import { EVENT_MAIL_STILL_COMES, LIST_FOOTER_WORDS, PREFERENCES_LABEL } from '..
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
+import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { NEWSLETTER_ROWS_UNREAD_LOG, onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { onRequestPost as supportReplyPost } from '../../functions/api/admin/support/[id]'
 import { onRequestPost as registrationPost } from '../../functions/api/registrations'
@@ -553,7 +554,7 @@ describe('the test through Amazon SES, an LCA admin\'s alone', () => {
     const admin = await seedAdmin()
     const calls = watchMail()
     const res = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' }, env: { SES_SECRET_ACCESS_KEY: '' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await res.json()).toEqual({ error: `Failed to send test email: ${SES_KEY_MISSING}` })
     expect(calls).toEqual([])
     expect(emailOutbox).toEqual([])
@@ -565,11 +566,55 @@ describe('the test through Amazon SES, an LCA admin\'s alone', () => {
     emailBehavior.succeed = false
     emailBehavior.status = 400
     const ses = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE, service: 'ses' } })
-    expect(ses.status).toBe(502)
+    expect(ses.status).toBe(424)
     expect(await ses.json()).toEqual({ error: 'Failed to send test email: Amazon SES 400 MessageRejected: harness: simulated Amazon SES outage' })
     emailBehavior.status = 403
     const resend = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
     expect(await resend.json()).toEqual({ error: 'Failed to send test email: Resend 403: {"message":"harness: simulated Resend outage"}' })
+  })
+})
+
+describe('a test refused by the service answers 424 with its words, and Amazon\'s refusal is written to the log once', () => {
+  const MESSAGE_REJECTED = 'Amazon SES 400 MessageRejected: harness: simulated Amazon SES outage'
+  const warned = (warn: ReturnType<typeof vi.spyOn>, lead: string) => warn.mock.calls.map(([words]) => String(words)).filter((words) => words.startsWith(lead))
+
+  it('the newsletter\'s test through Amazon SES writes one warning in Amazon\'s words, with no address, subject or body, and a refusal by Resend writes none', async () => {
+    flags.sender = 'resend'
+    const admin = await seedAdmin()
+    emailBehavior.succeed = false
+    emailBehavior.status = 400
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const to = address('tester')
+    const ses = await invoke(testPost, { as: admin, method: 'POST', body: { to, ...SAMPLE, service: 'ses' } })
+    expect(ses.status).toBe(424)
+    expect(await ses.json()).toEqual({ error: `Failed to send test email: ${MESSAGE_REJECTED}` })
+    expect(warned(warn, 'newsletter test:')).toEqual([`newsletter test: not sent, ${MESSAGE_REJECTED}`])
+    const logged = JSON.stringify(warn.mock.calls)
+    for (const kept of [to, SAMPLE.subject, 'Example words']) expect(logged).not.toContain(kept)
+    warn.mockClear()
+    const resend = await invoke(testPost, { as: admin, method: 'POST', body: { to: address('tester'), ...SAMPLE } })
+    expect(resend.status).toBe(424)
+    expect(warned(warn, 'newsletter test:')).toEqual([])
+  })
+
+  it('Group email\'s test answers 424 in the service\'s words, writes Amazon\'s refusal once with no address, subject or body, and writes nothing for Resend\'s', async () => {
+    const admin = await seedAdmin()
+    emailBehavior.succeed = false
+    emailBehavior.status = 400
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const to = address('tester')
+    const ses = await invoke(campaignTestPost, { as: admin, method: 'POST', body: { email: to, ...SAMPLE } })
+    expect(ses.status).toBe(424)
+    expect(await ses.json()).toEqual({ error: `Failed to send test email: ${MESSAGE_REJECTED}` })
+    expect(warned(warn, 'group email test:')).toEqual([`group email test: not sent, ${MESSAGE_REJECTED}`])
+    const logged = JSON.stringify(warn.mock.calls)
+    for (const kept of [to, SAMPLE.subject, 'Example words']) expect(logged).not.toContain(kept)
+    warn.mockClear()
+    flags.sender = 'resend'
+    const resend = await invoke(campaignTestPost, { as: admin, method: 'POST', body: { email: address('tester'), ...SAMPLE } })
+    expect(resend.status).toBe(424)
+    expect(await resend.json()).toEqual({ error: 'Failed to send test email: Resend 400: {"message":"harness: simulated Resend outage"}' })
+    expect(warned(warn, 'group email test:')).toEqual([])
   })
 })
 
