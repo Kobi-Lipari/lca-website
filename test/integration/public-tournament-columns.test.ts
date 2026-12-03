@@ -21,13 +21,14 @@
 // - the member delete sets approved_by to NULL on the events the member
 //   approved and keeps their approved_at, leaves another approver's as they
 //   were, answers as before with the column missing, stops on any other
-//   failure, and lets only an LCA admin delete.
+//   failure with "Nothing was changed.", and lets only an LCA admin delete.
 // Every club, person and event here is made up.
 import { env } from 'cloudflare:test'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../domain/contracts'
 import { MANAGER_ONLY_TOURNAMENT_KEYS } from '../../domain/contracts/events'
 import { APPROVALS_UNCLEARED_LOG, onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
+import { MEMBER_DELETE_WORDS } from '../../domain/membership/memberDelete'
 import { onRequestGet as manageGet } from '../../functions/api/admin/tournaments/[id]/manage'
 import { onRequestPost as createTournament } from '../../functions/api/admin/tournaments'
 import { onRequestPatch as patchTournament } from '../../functions/api/admin/tournaments/[id]'
@@ -274,7 +275,7 @@ describe('the member delete and approved_by', () => {
     expect(JSON.stringify(lines)).not.toContain('player.eight')
   })
 
-  it('does not take another failure of the clear for a missing column: the delete stops and the member stays', async () => {
+  it('does not take another failure of the clear for a missing column: the delete stops with "Nothing was changed." and the member stays', async () => {
     const admin = await seedAdmin()
     const member = await seedMember({ fullName: 'Player Nine', email: 'player.nine@example.org' })
     const db = env.DB
@@ -284,7 +285,10 @@ describe('the member delete and approved_by', () => {
         : db.prepare(sql)),
       batch: (statements: D1PreparedStatement[]) => db.batch(statements),
     } as unknown as D1Database
-    await expect(remove(admin, member, failing)).rejects.toThrow(/database is locked/)
+    // On main before the member delete's change (decision 95) this failure was thrown; every failure now answers 409 in words.
+    const res = await remove(admin, member, failing)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: MEMBER_DELETE_WORDS.failed })
     expect(await exists(member)).toBe(true)
   })
 

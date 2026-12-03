@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 //
-// The edges of Help's small question marks (K's decision 16), beyond
+// The edges of Help's small question marks (decision 16), beyond
 // help-mark.test.tsx, help-marks-editor.test.tsx and help-marks-region.test.tsx:
 // races between timers and presses, a mark that leaves the page while its
 // bubble is open, Escape reaching no handler above it, a bubble holding
 // nothing to stop at with Tab, the focus alone opening nothing across every
-// mark of the editor, the editor's own words under K's plain-language rules
+// mark of the editor, the editor's own words under the plain-language rules
 // in every variant, no warning from React in any variant, two editors
 // never sharing an id, and the mark's file holding to what it was ruled to
 // be. Every name, club and address here is made up.
@@ -361,7 +361,7 @@ describe('the editor\'s marks walked as a keyboard reader walks them', () => {
   })
 })
 
-describe('the words and the marks under K\'s plain-language rules, in every variant', () => {
+describe('the words and the marks under the plain-language rules, in every variant', () => {
   /** Dates carry their weekday: no month and day without one right before. */
   const BARE_DATE = /(?<!(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,? )\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}\b/
   function rules(text: string, where: string) {

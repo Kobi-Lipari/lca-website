@@ -2,12 +2,12 @@
 //
 // The one club editor's Help: every explaining sentence the editor's boards
 // print beside its fields, given out by part to the small question mark
-// beside that part (HelpMark.tsx, K's decision 16), so no sentence sits
+// beside that part (HelpMark.tsx, decision 16), so no sentence sits
 // beside a control and none takes room until a person asks for it. The
 // entries are in the form's order; the logo's and the colour's entry is
 // shared between the logo's mark and the colour's.
 //
-// The sentences say only what helps a person fill in the form, as K asked
+// The sentences say only what helps a person fill in the form, as asked
 // on Thursday, November 19, 2026. Two things follow a switch: the email's
 // sentence follows clubEmailHidden, as the field's label does, and the
 // colour's follows the new club pages (clubPagesOn), since those pages and
@@ -16,13 +16,28 @@
 //
 // Help says "your club's" only to the club's own rep
 // (`own`); anyone else who keeps the club, a region's representative or an
-// LCA admin, reads "the club's". The editor gives the four choices once
+// LCA admin, reads "the club's". Cover and photos and each photo's
+// description (WS09 step 36) carry marks of their own, drawn only while the
+// club's photos are on, whose words stand outside the list below, so the
+// list is as it was. The editor gives the four choices once
 // (EditorHelpWords, in src/areas/clubs/helpMarks.ts), and each part's mark
 // reads them; a part drawn outside the editor draws no mark.
 import { useContext } from 'react'
 
 import { EditorHelpWords, type EditorWords } from '@/areas/clubs/helpMarks'
 import { HelpMark, type HelpEntry } from '@/areas/clubs/components/HelpMark'
+
+/**
+ * The words beside Cover and photos (WS09 step 36), drawn only while the
+ * club's photos are on, so the list of entries below is as it was without
+ * them. "Your" only to the club's own rep.
+ */
+function photosWords(own: boolean): string {
+  return `Add up to six photos of the club. Photo 1 is ${own ? 'your' : 'the club\'s'} cover and share picture, cut at its center to fit. Each photo is saved right away, without pressing Save and publish. People need to OK their photo; no children's names.`
+}
+
+/** The words beside each photo's description. */
+const CAPTION_WORDS = 'Describe this photo for people who can\'t see it, such as "Two players at a board on club night". It is read aloud in place of the photo.'
 
 /** The logo's words, beside the logo. */
 const LOGO_WORDS = 'Choose a picture. It is fitted and saved right away, without pressing Save and publish.'
@@ -91,6 +106,7 @@ function sentences(own: boolean, emailHidden: boolean, pagesOn: boolean, showAdm
 /** The parts of the editor that carry a mark. */
 export type EditorPart =
   | 'about' | 'howWeMeet' | 'where' | 'contactName' | 'email' | 'nameAndAddress' | 'adminFields'
+  | 'photos' | 'photoCaption'
   | 'cost' | 'links' | 'logo' | 'color' | 'differs' | 'save' | 'preview'
 
 /** Which part each entry of the list stands beside, by its term. The logo's and the colour's entry is shared. */
@@ -112,6 +128,8 @@ const PART_OF: Record<string, EditorPart> = {
 
 /** The entries one part's mark holds. */
 function entriesFor(part: EditorPart, { own, emailHidden, pagesOn, showAdmin }: EditorWords): HelpEntry[] {
+  if (part === 'photos') return [['Cover and photos', photosWords(own)]]
+  if (part === 'photoCaption') return [['Description', CAPTION_WORDS]]
   if (part === 'logo') return [['Logo and club color', LOGO_WORDS]]
   if (part === 'color') return [['Logo and club color', colorWords(pagesOn)]]
   return sentences(own, emailHidden, pagesOn, showAdmin).filter(([term]) => PART_OF[term] === part)

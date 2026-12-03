@@ -62,13 +62,13 @@ describe('mergePages', () => {
 
   it('takes names from the first page, fills gaps from later ones, and reports the worst legibility', () => {
     const merged = mergePages([
-      { header: { legibility: 'clear', whiteName: 'Lipari' }, rows: [{ n: 1, white: cell('e4'), black: cell('e5') }] },
+      { header: { legibility: 'clear', whiteName: 'Lopez' }, rows: [{ n: 1, white: cell('e4'), black: cell('e5') }] },
       {
         header: { legibility: 'partial', whiteName: 'Someone else', blackName: 'Smith', result: '1-0' },
         rows: [{ n: 2, white: cell('Nf3'), black: null }],
       },
     ]);
-    expect(merged.header).toEqual({ legibility: 'partial', whiteName: 'Lipari', blackName: 'Smith', result: '1-0' });
+    expect(merged.header).toEqual({ legibility: 'partial', whiteName: 'Lopez', blackName: 'Smith', result: '1-0' });
   });
 
   it('labels each page\'s notes', () => {

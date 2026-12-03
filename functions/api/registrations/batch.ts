@@ -17,6 +17,7 @@ import { sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
+import { finishProfileFirst, mustFinishProfile } from '../../utils/finishProfile'
 import { canActFor } from '../../utils/family'
 import { createCheckoutSession } from '../../utils/stripe'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
@@ -29,6 +30,7 @@ import { getDb } from '../../db/client'
 import { payments, registrations } from '../../db/schema'
 import { loadSections, runBatch, sectionWithRules } from '../../utils/events/sectionsRepo'
 import { batchRegistrationRequestSchema } from '../../../domain/contracts/registration'
+import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
 
 const MAX_ENTRIES = 9
 
@@ -38,6 +40,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const authed = await requireAuthedMember(context.request, context.env)
   if (isResponse(authed)) return authed
   const payer = authed.member
+  // An account made ahead with no name yet would put the placeholder on the entry list and the payment (decision 103).
+  if (mustFinishProfile(payer)) return finishProfileFirst()
   const db = context.env.DB
 
   // Each entry is one player: memberId omitted means the signed-in member,
@@ -227,6 +231,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     )
   }
   await runBatch(orm, statements)
+  await markCheckoutStarted(context.env.DB, rows.filter((r) => r.amount > 0).map((r) => r.paymentId))
 
   // Free entries are confirmed now; paid ones when Stripe reports payment.
   const confirmedNow = rows.filter((r) => r.amount <= 0).map((r) => r.registrationId)

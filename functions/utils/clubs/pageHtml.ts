@@ -127,17 +127,27 @@ export function jsonForScript(value: unknown): string {
 }
 
 /**
+ * The club's photo 1, the cover and the share picture (WS09 step 36), as its
+ * path on this site, or null when the answer carries no photo.
+ */
+export function sharePhoto(answer: ClubPageResponse): string | null {
+  return answer.photos?.[0]?.url ?? null
+}
+
+/**
  * The JSON-LD block of type SportsClub: the club's name, its sport, the
  * description, the page's address, its address and point from the first of
  * its places that has each, the association it is a member of, its links
  * where the page draws them, and an Event for each event the answer
- * carries. No image: a club has no photo until WS09 step 36.
+ * carries. An image only with a photo: photo 1, by its full address
+ * (WS09 step 36).
  */
 export function clubJsonLd(answer: ClubPageResponse, site: string): string {
   const { club } = answer
   const street = answer.places.find((p) => hasWords(p.street))?.street?.trim()
   const point = answer.places.find((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
   const links = clubLinks(answer.about).map((link) => link.href)
+  const photo = sharePhoto(answer)
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'SportsClub',
@@ -145,6 +155,7 @@ export function clubJsonLd(answer: ClubPageResponse, site: string): string {
     sport: 'Chess',
     description: pageDescription(answer),
     url: `${site}${clubPagePath(club.slug)}`,
+    ...(photo ? { image: `${site}${photo}` } : {}),
     address: {
       '@type': 'PostalAddress',
       ...(street ? { streetAddress: street } : {}),

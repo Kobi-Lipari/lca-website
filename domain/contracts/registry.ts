@@ -12,6 +12,14 @@
 // test/unit/contracts-pending.ts; when you add a contract, take its line out
 // of that list and lower the count pinned there.
 import type { ZodType } from 'zod'
+import {
+  announceRequestAskSchema,
+  announceRequestCloseSchema,
+  announceRequestClosedSchema,
+  announceRequestEventSchema,
+  announceRequestReadSchema,
+  announceRequestSaveSchema,
+} from './announceRequests'
 import { boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
   adminClubAnswerSchema,
@@ -33,6 +41,9 @@ import {
 import { clubContactRequestSchema, clubContactResponseSchema } from './clubContact'
 import { clubReplyRequestSchema, clubReplyResponseSchema, clubReplySentResponseSchema } from './clubReply'
 import { clubPageResponseSchema } from './clubPage'
+import {
+  clubPhotoRemoveRequestSchema, clubPhotosResponseSchema, clubPhotosUpdateRequestSchema, clubPhotoUploadQuerySchema,
+} from './clubPhotos'
 import {
   clubReportActionRequestSchema, clubReportActionResponseSchema, clubSuggestionRequestSchema, clubSuggestionResponseSchema,
 } from './clubReports'
@@ -71,7 +82,8 @@ import {
   unsubscribeLinkResponseSchema,
   unsubscribeResponseSchema,
 } from './mail'
-import { mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
+import { memberImportRequestSchema, memberImportResponseSchema } from './members'
+import { childPageResponseSchema, mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
   newsletterIssueSavedResponseSchema,
@@ -134,6 +146,13 @@ export const contracts = {
   'admin/clubs/[id]/confirm': {
     POST: { request: clubConfirmRequestSchema, response: clubConfirmResponseSchema },
   },
+  'admin/clubs/[id]/photos': {
+    GET: { response: clubPhotosResponseSchema },
+    // The body is the JPEG itself, so the caption comes in the query.
+    POST: { query: clubPhotoUploadQuerySchema, response: clubPhotosResponseSchema },
+    PATCH: { request: clubPhotosUpdateRequestSchema, response: clubPhotosResponseSchema },
+    DELETE: { request: clubPhotoRemoveRequestSchema, response: clubPhotosResponseSchema },
+  },
   'admin/clubs/[id]/places': {
     PUT: { request: clubPlacesRequestSchema, response: clubPlacesResponseSchema },
   },
@@ -145,6 +164,12 @@ export const contracts = {
   },
   'admin/clubs/monthly-check': {
     POST: { request: monthlyCheckRequestSchema, response: monthlyCheckAnswerSchema },
+  },
+  'admin/mail/announce-requests': {
+    GET: { response: announceRequestReadSchema },
+    POST: { request: announceRequestAskSchema, response: announceRequestEventSchema },
+    PUT: { request: announceRequestSaveSchema, response: announceRequestEventSchema },
+    DELETE: { request: announceRequestCloseSchema, response: announceRequestClosedSchema },
   },
   'admin/mail/newsletter': {
     GET: { response: newsletterSummaryResponseSchema },
@@ -183,6 +208,9 @@ export const contracts = {
       request: newsletterTestRequestSchema.or(newsletterTestLetterRequestSchema),
       response: newsletterTestResponseSchema.or(newsletterTestLetterResponseSchema),
     },
+  },
+  'admin/members/import': {
+    POST: { request: memberImportRequestSchema, response: memberImportResponseSchema },
   },
   'admin/tournaments': {
     POST: { request: createTournamentRequestSchema, response: adminTournamentResponseSchema },
@@ -260,6 +288,9 @@ export const contracts = {
   'mail/unsubscribe/[token]': {
     GET: { response: unsubscribeLinkResponseSchema },
     POST: { response: unsubscribeResponseSchema },
+  },
+  'me/children/[id]': {
+    GET: { response: childPageResponseSchema },
   },
   'me/media-manager': {
     GET: { response: mediaManagerResponseSchema },

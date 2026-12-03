@@ -383,7 +383,7 @@ describe('what counts as a raise, tier by tier, for a one-event director with CR
     // tier's price, so it passes, while an entry made on the day between the
     // dates costs more after it. tierFees takes a section's own early and
     // late prices whatever the dates. Whether a save like these counts as a
-    // raise is a question for K, in the follow-up on the fee tiers in
+    // raise is a question left open, in the follow-up on the fee tiers in
     // REDESIGN_STATUS.md.
     const between = Date.UTC(2026, 10, 20, 18)
     const timed: ReadonlyArray<readonly [string, Tiers, Record<string, string | null>, number, number]> = [

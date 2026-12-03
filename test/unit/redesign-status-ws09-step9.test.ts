@@ -8,7 +8,7 @@
 // before the four lists; the Status line's tail while this step is the
 // latest; the block's parts in order and its figures, which must agree with
 // each other and with the files they describe; checkpoint T's section, with
-// what ships with every switch off for steps 6 to 9 and K's note on the
+// what ships with every switch off for steps 6 to 9 and the note on the
 // order of the switches; the sentence this step added to the map; the
 // tagged entries of the four lists; and the plain-language rules over the
 // block and the files the step adds or changes. What a later step will
@@ -35,10 +35,10 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE)\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 /** The phrase checkpoint T's merge marks its own lines with, which this step does not write. */
-const MERGE_MARK = 'Changed after K\'s answers: '
+const MERGE_MARK = 'Changed after the answers: '
 
 const between = (text: string, from: string, to: string) => {
   const start = text.indexOf(from)
@@ -147,7 +147,7 @@ describe('REDESIGN_STATUS.md, WS09 step 9: the block and the Status line', () =>
     expect(latestStep).toBeGreaterThanOrEqual(9)
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
     if (latestStep === 9) {
-      expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for K\'s look at the pictures and K\'s own word; steps 1 to 9, K\'s answers to checkpoint S\'s review and K\'s second answer, the Clubs page on a narrow phone, are built.')
+      expect(tail).toBe('checkpoint S waits for its pull request; checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for the look at the pictures and the word; steps 1 to 9, the answers to checkpoint S\'s review and the second answer, the Clubs page on a narrow phone, are built.')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -367,8 +367,8 @@ describe('REDESIGN_STATUS.md, WS09 step 9: the parts', () => {
 describe('REDESIGN_STATUS.md, WS09 step 9: checkpoint T\'s section', () => {
   it('has its parts in order, and says what ships with every switch off for steps 6 to 9', () => {
     const parts = [
-      '- **What ships with every switch off.**', '- **What `main`\'s code does on this database.**', '- **What a revert leaves.**', '- **The order of the switches, for K.**',
-      '- **Still with K.**', '- **The gate.**',
+      '- **What ships with every switch off.**', '- **What `main`\'s code does on this database.**', '- **What a revert leaves.**', '- **The order of the switches.**',
+      '- **Still open.**', '- **The gate.**',
     ]
     const at = parts.map((p) => checkpoint.indexOf(`\n${p}`))
     for (const [i, p] of parts.entries()) expect(at[i], p).toBeGreaterThan(-1)
@@ -383,13 +383,13 @@ describe('REDESIGN_STATUS.md, WS09 step 9: checkpoint T\'s section', () => {
     const main = bullet(checkpoint, '- **What `main`\'s code does on this database.**')
     expect(main).toContain('WS09 steps 6 to 9 add no migration')
     expect(main).toContain('migrations 0065 to 0067')
-    expect(bullet(checkpoint, '- **Still with K.**')).toContain('items R3 and R4')
+    expect(bullet(checkpoint, '- **Still open.**')).toContain('items R3 and R4')
   })
 
-  it('gives K\'s note on the order of the switches, as step 2\'s rule holds it', () => {
-    const order = bullet(checkpoint, '- **The order of the switches, for K.**')
+  it('gives the note on the order of the switches, as step 2\'s rule holds it', () => {
+    const order = bullet(checkpoint, '- **The order of the switches.**')
     for (const piece of [
-      '`clubEmailHidden` on with `CLUB_EMAIL_HIDDEN` first', '(Q14)', '"Contact this club through LCA"', 'K\'s to make', 'Then, or in the same change, K turns `clubKeepers` on with `CLUB_KEEPERS_ON`',
+      '`clubEmailHidden` is turned on with `CLUB_EMAIL_HIDDEN` first', '(Q14)', '"Contact this club through LCA"', 'it is to be made, and looked at, first', 'Then, or in the same change, `clubKeepers` is turned on with `CLUB_KEEPERS_ON`',
       'the 25 clubs\' basics from the check sheet', '`switchOrderProblems`', '`test/unit/club-pages-switch.test.ts`', 'an email typed under "never shown" is never printed',
     ]) expect(order, piece).toContain(piece)
     expect(order.indexOf('`clubEmailHidden`')).toBeLessThan(order.indexOf('`clubKeepers`'))
@@ -480,7 +480,7 @@ describe('REDESIGN_STATUS.md, WS09 step 9: the map and the lists', () => {
     ])
     for (const entry of tagged(verify)) expect(entry.slice(entry.indexOf('.**') + 4), head(entry)).toMatch(/^Confirmed on `3ab1ddf`/)
     expect(tagged(followUps).map(head)).toEqual([
-      'Items R3 and R4, answered by K, are left as they stand (WS09 step 9).','A focus held in a pin\'s picker when a save ends (WS09 step 9).', 'My LCA\'s own row and the header\'s link (WS09 step 9).',
+      'Items R3 and R4, answered, are left as they stand (WS09 step 9).','A focus held in a pin\'s picker when a save ends (WS09 step 9).', 'My LCA\'s own row and the header\'s link (WS09 step 9).',
       'Bring `main` in before checkpoint T\'s pull request (WS09 step 9).', 'Pictures with a stand-in sign-in (WS09 step 9).',
       // Checkpoint T's review of the whole logs two more under this step's tag, N7 and N11 of its leftovers, and its closing mend one, M2's.
       'The admin club page at a page address (WS09 step 9).', 'The club page\'s head escapes its words (WS09 step 9).',

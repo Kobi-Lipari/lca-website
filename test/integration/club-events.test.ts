@@ -597,7 +597,11 @@ describe('every caller of canManageTournament', () => {
       .filter(([, text]) => /\b(?:canManageTournament|requireTournamentManager|requireTournamentView)\(/.test(code(text)))
       .map(([path]) => path.replace('../../functions/', ''))
       .sort()
-    expect(calling).toEqual([...new Set(callers('e', 'r').map((r) => r.file))].sort())
+    // Asking LCA to announce an event (WS16 part 3, change F) calls requireTournamentManager behind MAIL_ASK_ON, which
+    // is off; its own test, test/integration/announce-requests.test.ts, holds the region's representative through it
+    // with REGION_EVENTS_ON set and refused with it unset, so it is named here and kept out of the table.
+    expect(calling.filter((path) => path !== 'api/admin/mail/announce-requests.ts')).toEqual([...new Set(callers('e', 'r').map((r) => r.file))].sort())
+    expect(calling).toContain('api/admin/mail/announce-requests.ts')
     expect(calling.filter((path) => /utils\/mail\/|utils\/admin\/campaigns\.ts|workers\//.test(path))).toEqual([])
   })
 

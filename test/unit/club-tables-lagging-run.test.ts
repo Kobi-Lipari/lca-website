@@ -9,7 +9,10 @@
 // one log line and goes on as before 0066. On a database built from every
 // migration the same four write no log line. isMissingTableOrColumn, which
 // tells a missing table or column from any other failure, is held here as
-// well.
+// well. The member delete and the club delete also read migration 0077's
+// club photos (WS09 step 36): on a database built to 0076 each writes that
+// table's one log line and goes on, and on one built to 0060 the club
+// delete writes it before 0066's.
 //
 // The handlers are called with a small D1 over node:sqlite; the admin's and
 // the parent's sign-in and the sign-in service's account delete are stood in
@@ -33,9 +36,9 @@ vi.mock('../../functions/utils/supabase', async (importOriginal) => {
 })
 
 const { CLUB_SLUGS_UNREAD_LOG, onRequestPost: clubCreate } = await import('../../functions/api/admin/clubs')
-const { CLUB_ROWS_UNCLEARED_LOG, onRequestDelete: clubDelete } = await import('../../functions/api/admin/clubs/[id]')
-const { CLUB_REFERENCES_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
-const { CHILD_CLUB_REFERENCES_UNCLEARED_LOG, onRequestDelete: childDelete } = await import('../../functions/api/me/children/[id]')
+const { CLUB_PHOTOS_UNCLEARED_LOG, CLUB_ROWS_UNCLEARED_LOG, onRequestDelete: clubDelete } = await import('../../functions/api/admin/clubs/[id]')
+const { CLUB_REFERENCES_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, onRequestDelete: memberDelete } = await import('../../functions/api/admin/members/[id]')
+const { CHILD_CLUB_REFERENCES_UNCLEARED_LOG, CHILD_PHOTOS_UNCLEARED_LOG, onRequestDelete: childDelete } = await import('../../functions/api/me/children/[id]')
 const { isMissingTableOrColumn } = await import('../../functions/utils/clubs/migrationLag')
 
 afterEach(() => {
@@ -43,6 +46,8 @@ afterEach(() => {
 })
 
 const TO_0060 = migrationFiles().filter((f) => f < '0061')
+/** Every migration before 0077, the club photos (WS09 step 36). */
+const TO_0076 = migrationFiles().filter((f) => f < '0077')
 
 /** A D1 over a node:sqlite database: prepare, bind, first, all, run and a batch that runs as one transaction. */
 function d1Over(db: DatabaseSync): D1Database {
@@ -125,12 +130,14 @@ describe('on a database built to 0060 alone', () => {
   it('deletes a member with one log line, naming no member', async () => {
     const db = database(TO_0060)
     const warn = quiet()
-    const res = await call(memberDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-one' })
+    // The child's profile: since the member delete was made safe (decision 95), a guardian's own delete asks for a new
+    // guardian for each child first, so the member with nothing in the way here is the child.
+    const res = await call(memberDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-two' })
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('{"success":true,"authDeleted":false}')
     expect(lines(warn).filter((l) => l === CLUB_REFERENCES_UNCLEARED_LOG)).toHaveLength(1)
     expect(CLUB_REFERENCES_UNCLEARED_LOG).not.toMatch(/player|@/i)
-    expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-one'`).get()).toEqual({ n: 0 })
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-two'`).get()).toEqual({ n: 0 })
   })
 
   it('deletes a club with one log line, naming no club', async () => {
@@ -139,7 +146,8 @@ describe('on a database built to 0060 alone', () => {
     const res = await call(clubDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'example-chess-club' })
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('{"success":true}')
-    expect(lines(warn)).toEqual([CLUB_ROWS_UNCLEARED_LOG])
+    // The club photos' line (WS09 step 36) comes first, since 0077's table is missing too, then 0066's.
+    expect(lines(warn)).toEqual([CLUB_PHOTOS_UNCLEARED_LOG, CLUB_ROWS_UNCLEARED_LOG])
     expect(CLUB_ROWS_UNCLEARED_LOG).not.toContain('example')
     expect(db.prepare(`SELECT COUNT(*) AS n FROM clubs WHERE id = 'example-chess-club'`).get()).toEqual({ n: 0 })
     expect(db.prepare(`SELECT club_id FROM members WHERE id = 'player-one'`).get()).toEqual({ club_id: null })
@@ -151,7 +159,8 @@ describe('on a database built to 0060 alone', () => {
     const res = await call(childDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-two' })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ children: [] })
-    expect(lines(warn)).toEqual([CHILD_CLUB_REFERENCES_UNCLEARED_LOG])
+    // The club photos' line comes first, since 0077's table is missing too, then 0066's (moved by club photos (WS09 step 36)).
+    expect(lines(warn)).toEqual([CHILD_PHOTOS_UNCLEARED_LOG, CHILD_CLUB_REFERENCES_UNCLEARED_LOG])
     expect(CHILD_CLUB_REFERENCES_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-two'`).get()).toEqual({ n: 0 })
     expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-one'`).get()).toEqual({ n: 1 })
@@ -187,6 +196,51 @@ describe('on a database built from every migration', () => {
     db.exec(`INSERT INTO club_places (club_id, name) VALUES ('example-chess-club', 'Example Library')`)
     expect((await call(clubDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'example-chess-club' })).status).toBe(200)
     expect(db.prepare(`SELECT COUNT(*) AS n FROM club_places WHERE club_id = 'example-chess-club'`).get()).toEqual({ n: 0 })
-    for (const line of [CLUB_REFERENCES_UNCLEARED_LOG, CLUB_ROWS_UNCLEARED_LOG, CLUB_SLUGS_UNREAD_LOG, CHILD_CLUB_REFERENCES_UNCLEARED_LOG]) expect(lines(warn)).not.toContain(line)
+    for (const line of [CLUB_REFERENCES_UNCLEARED_LOG, CLUB_ROWS_UNCLEARED_LOG, CLUB_SLUGS_UNREAD_LOG, CHILD_CLUB_REFERENCES_UNCLEARED_LOG, CLUB_PHOTOS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, CHILD_PHOTOS_UNCLEARED_LOG]) {
+      expect(lines(warn)).not.toContain(line)
+    }
+  })
+})
+
+describe('on a database built to 0076, before the club photos of 0077 (WS09 step 36)', () => {
+  it('deletes a member with the one photos line, naming no member, and clears every 0066 reference as before', async () => {
+    const db = database(TO_0076)
+    const warn = quiet()
+    db.exec(`UPDATE clubs SET told_by = 'player-one' WHERE id = 'example-chess-club'`)
+    // Player One is Player Two's guardian in these rows, and since the member delete was made safe (decision 95)
+    // a member with a child needs a choice first; the child is unlinked so the delete runs with no body, as this case means.
+    // Moved by club photos (WS09 step 36), taking in the mail stream's member delete.
+    db.exec(`UPDATE members SET guardian_id = NULL WHERE id = 'player-two'`)
+    const res = await call(memberDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-one' })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"success":true,"authDeleted":false}')
+    expect(lines(warn).filter((l) => typeof l === 'string' && l.startsWith('member delete: '))).toEqual([PHOTOS_UNCLEARED_LOG])
+    expect(PHOTOS_UNCLEARED_LOG).not.toMatch(/player|@/i)
+    expect(db.prepare(`SELECT told_by FROM clubs WHERE id = 'example-chess-club'`).get()).toEqual({ told_by: null })
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-one'`).get()).toEqual({ n: 0 })
+  })
+
+  it('deletes a parent\'s unused child profile with the one photos line, naming no one', async () => {
+    const db = database(TO_0076)
+    const warn = quiet()
+    const res = await call(childDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-two' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ children: [] })
+    expect(lines(warn)).toEqual([CHILD_PHOTOS_UNCLEARED_LOG])
+    expect(CHILD_PHOTOS_UNCLEARED_LOG).not.toMatch(/player|@/i)
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-two'`).get()).toEqual({ n: 0 })
+  })
+
+  it('deletes a club with the one photos line, naming no club, and clears its 0066 rows as before', async () => {
+    const db = database(TO_0076)
+    const warn = quiet()
+    db.exec(`INSERT INTO club_places (club_id, name) VALUES ('example-chess-club', 'Example Library')`)
+    const res = await call(clubDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'example-chess-club' })
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('{"success":true}')
+    expect(lines(warn)).toEqual([CLUB_PHOTOS_UNCLEARED_LOG])
+    expect(CLUB_PHOTOS_UNCLEARED_LOG).not.toContain('example')
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM clubs WHERE id = 'example-chess-club'`).get()).toEqual({ n: 0 })
+    expect(db.prepare(`SELECT COUNT(*) AS n FROM club_places WHERE club_id = 'example-chess-club'`).get()).toEqual({ n: 0 })
   })
 })

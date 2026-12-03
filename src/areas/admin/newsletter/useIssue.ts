@@ -2,7 +2,7 @@
 //
 // The newsletter page's letter: reading it, saving it by itself, and the
 // version it is held to (WS16 part two, page step 4). One letter, which
-// everyone who may send sees and edits, one writer at a time (K's decision
+// everyone who may send sees and edits, one writer at a time (decision
 // 56, answer 3).
 //
 // - Reading: GET /api/admin/mail/newsletter/issue. With no letter yet the
@@ -95,7 +95,7 @@
 
 import { useEffect, useState } from 'react'
 import { zonedParts } from '@domain/format/date'
-import { STARTERS, STARTER_IDS, defaultSubject, monthLabel, type StarterId } from '@domain/mail/letter'
+import { STARTERS, STARTER_IDS, monthLabel, type StarterId } from '@domain/mail/letter'
 import {
   getNewsletterIssue,
   saveNewsletterIssue,
@@ -103,6 +103,7 @@ import {
   sendNewsletterIssue,
   sendNewsletterIssueTest,
   startNewsletterIssue,
+  type ApiNewsletterAnnouncement,
   type ApiNewsletterIssue,
   type ApiNewsletterIssueRefused,
   type ApiNewsletterLater,
@@ -110,6 +111,7 @@ import {
 } from '@/lib/api'
 import { ApiError, authHeaders } from '@/lib/http'
 import { CLOSED_NOT_SAVED, closedForSaving } from './laterWords'
+import { untouchedSubject, type LetterKind } from './kindWords'
 
 /** The words of a letter the page holds: its month, subject, inbox preview line and body. */
 export interface LetterDraft {
@@ -135,6 +137,8 @@ export type SaveLine =
   | { kind: 'started'; from: string }
   /** Sending later (rule 8): the letter is closed for changes, so the words on the page are not saved; why, in words. */
   | { kind: 'closed'; words: string }
+  /** A tournament announcement whose event's new details were taken (change E), said once the page has drawn it. */
+  | { kind: 'retaken' }
 
 /**
  * Where a new letter's words come from: a blank letter or one of LCA's starters by its id, a past letter, a past send,
@@ -250,11 +254,36 @@ export type SendOutcome =
   | { kind: 'refused'; words: string; status: number | undefined }
   | { kind: 'gone' }
 
+/**
+ * What "Take the new details" came to (change E): the letter read again and put on the page; nothing done, since the
+ * words on the page could not be saved first; refused, nothing changed, in the server's words ('' for none), or with
+ * 409 by someone else's change ('conflict', the saved line saying who and when); taken, but the letter could not be read
+ * again ('unread'); one already on its way ('busy'); or, the letter having left the page, nothing to say ('gone').
+ */
+export type RetakeOutcome =
+  | { kind: 'taken' }
+  | { kind: 'not-saved'; first: Exclude<SavedFirst, 'saved'> }
+  | { kind: 'refused'; words: string }
+  | { kind: 'conflict' }
+  | { kind: 'unread' }
+  | { kind: 'busy' }
+  | { kind: 'gone' }
+
+/** The event a Start names for a club tournament announcement (change B), and the club for a partner listing. */
+export interface StartEvent {
+  event: { kind: 'tournament' | 'listing'; id: string }
+  clubId?: string
+}
+
 export interface Issue {
+  /** The kind of letter this page holds (change E): the newsletter, or a club tournament announcement. */
+  kind: LetterKind
   /** 'loading' until the first read answers, 'failed' when it could not be read, 'ready' after. */
   status: 'loading' | 'failed' | 'ready'
   /** The server's words for a read it refused, or '' for a read that got no answer. */
   loadError: string
+  /** The read of a tournament announcement was answered 404: the server's switch for the kind is off (change E). */
+  notAvailable: boolean
   /** The words the page is to show, and a key that moves each time they replace what is on the page. */
   letter: LetterDraft
   letterKey: number
@@ -284,7 +313,7 @@ export interface Issue {
    * back when it is for that letter's month. One at a time: another asked for while one is on its way starts nothing
    * and answers 'busy'.
    */
-  start: (from: StartFrom, month: string, startedFrom: string, subjectBack?: SubjectBack) => Promise<StartOutcome>
+  start: (from: StartFrom, month: string, startedFrom: string, subjectBack?: SubjectBack, about?: StartEvent) => Promise<StartOutcome>
   /**
    * "Send a test to me": saves the words on the page first (saveFirst), then asks for one test of the stored letter at
    * the version the page then holds; `onPage` says whether the letter is still on the page, as for saveFirst.
@@ -315,15 +344,36 @@ export interface Issue {
    * saved; while the letter is closed for changes, without saving them, since a save is refused then.
    */
   schedule: (asked: ScheduleAsk, onPage?: () => boolean) => Promise<ScheduleOutcome>
-  /** Reads the letter's time and what is kept with it again; a letter that has left the server's open place is put on the page. */
-  refreshLater: () => Promise<void>
+  /**
+   * Reads the letter's time and what is kept with it again; a letter that has left the server's open place is put on the
+   * page. Answers the read; 'failed' when it could not be read; null when it answered a letter the page no longer holds,
+   * or none was asked (change E).
+   */
+  refreshLater: () => Promise<ApiNewsletterIssue | 'failed' | null>
   /** The letter on the page was started or first saved here, and its time has not been read since. */
   laterUnread: () => boolean
   /** The letter is closed for changes and holds words typed since that are not saved (rule 8). */
   heldBack: () => boolean
   /** "Send now" while closed with words held back: the stored letter named, nothing saved first (SendReady's form). */
   prepareStored: () => SendReady
+  /** A club tournament announcement's club and event as the last read gave them (change E); null for the newsletter. */
+  announcement: ApiNewsletterAnnouncement | null
+  /**
+   * "Take the new details" (change E, decision 100): the words on the page saved first, then the event's live facts taken
+   * by a save with takeEventFacts, then the letter read again and put on the page, so the subject the server moved with
+   * the facts is the one shown. Saves are held from the press until the letter read again is on the page.
+   */
+  retake: (onPage?: () => boolean) => Promise<RetakeOutcome>
+  /** True from "Take the new details" until the letter read again is on the page: the page holds its words still. */
+  retaking: boolean
+  /** The letter on the page came from "Take the new details", until the page has drawn it and said so. */
+  retaken: boolean
+  /** Once that letter is drawn: the saved line says the details were taken, once. */
+  sayRetaken: () => void
 }
+
+/** Why "Take the new details" took nothing once the letter had closed for changes as it went (rule 8). */
+export const TAKE_CLOSED_WORDS = "The event's details were not taken: the letter is closed for changes."
 
 /** The pause after the last change before a save, about two seconds. */
 export const SAVE_PAUSE_MS = 2000
@@ -405,11 +455,13 @@ function untouchedStarter(body: string): boolean {
  * words. The body is the editor's, which holds only what the cleaner keeps, so once a save has answered, the page and
  * the server read the same words. test/unit/admin-newsletter-chooser.test.tsx holds the two equal.
  */
-export function holdsWords(draft: LetterDraft): boolean {
+export function holdsWords(draft: LetterDraft, kind: LetterKind = 'newsletter', event: Record<string, unknown> | null = null): boolean {
   const letter = trimmed(draft)
   if (wordsIn(letter.bodyHtml) !== '' && !untouchedStarter(letter.bodyHtml)) return true
   if (letter.preheader !== '') return true
-  return letter.subject !== '' && letter.subject !== defaultSubject(letter.monthLabel)
+  // Since change E, the subject a Start gives a letter of its kind (untouchedSubject): the month's for the newsletter,
+  // the event's for an announcement, from its stored facts, as the server's own holdsWords reads them.
+  return letter.subject !== '' && letter.subject !== untouchedSubject(kind, letter.monthLabel, event)
 }
 
 /** A body's words once its tags and its spaces that are not words are taken out: the server's bodyHasWords reads the same. */
@@ -439,11 +491,19 @@ function wordsOf(issue: NonNullable<ApiNewsletterIssue['issue']>): LetterDraft {
   return { monthLabel: issue.monthLabel, subject: issue.subject, preheader: issue.preheader, bodyHtml: issue.bodyHtml }
 }
 
-/** A blank letter for the month now, as the site writes a month, in Central time. */
-function blankLetter(now: number): LetterDraft {
+/** The month now, as the site writes a month, in Central time: what a Start sends, and what an announcement's Start sends quietly. */
+export function monthNow(now: number = Date.now()): string {
   const parts = zonedParts(now)
-  const month = parts ? monthLabel(parts.year, parts.month) : ''
-  return { monthLabel: month, subject: defaultSubject(month), preheader: '', bodyHtml: '' }
+  return parts ? monthLabel(parts.year, parts.month) : ''
+}
+
+/**
+ * A blank letter for the month now, with the subject a Start would give it (untouchedSubject): the month's for the
+ * newsletter; none for an announcement, which has no event before its Start.
+ */
+function blankLetter(now: number, kind: LetterKind): LetterDraft {
+  const month = monthNow(now)
+  return { monthLabel: month, subject: untouchedSubject(kind, month, null), preheader: '', bodyHtml: '' }
 }
 
 /** What the keeper tells the page. */
@@ -451,13 +511,16 @@ interface Report {
   letter: (draft: LetterDraft) => void
   state: (state: Issue['state']) => void
   line: (line: SaveLine | ((now: SaveLine) => SaveLine)) => void
-  status: (status: Issue['status'], error: string) => void
+  status: (status: Issue['status'], error: string, notAvailable?: boolean) => void
   started: (from: string | null) => void
   later: (later: ApiNewsletterLater | null) => void
+  announcement: (announcement: ApiNewsletterAnnouncement | null) => void
+  retaking: (retaking: boolean) => void
+  retaken: (retaken: boolean) => void
 }
 
-/** The letter between draws: what is on the page, what the server holds, and the one save at a time. */
-function createKeeper(report: Report) {
+/** The letter between draws: what is on the page, what the server holds, and the one save at a time; each call for its kind. */
+function createKeeper(report: Report, kind: LetterKind) {
   /** The letter by its id and version: id null and version 0 for one the server has no row for yet. */
   let id: string | null = null
   let version = 0
@@ -513,6 +576,10 @@ function createKeeper(report: Report) {
   let closedWords: string | null = null
   /** The letter was started or first saved here, and no read has given its time since. */
   let laterUnread = false
+  /** "Take the new details" is at work: no save is sent until the letter read again is on the page (change E). */
+  let retaking = false
+  /** The letter on the page came from "Take the new details", until the page has said so on the saved line. */
+  let retakenOwed = false
 
   /** Why no save is tried now, in words, or null: the letter is closed for changes (rule 8). */
   function closedNow(): string | null {
@@ -571,9 +638,9 @@ function createKeeper(report: Report) {
    * the person's words, drawn with the letter so no field's words are set after it is drawn, and saved after the pause,
    * as an edit is, so the saved line says the start first.
    */
-  function accept(answer: ApiNewsletterIssue, started: string | null = null, subjectBack: string | null = null) {
+  function accept(answer: ApiNewsletterIssue, started: string | null = null, subjectBack: string | null = null, retaken = false) {
     const issue = answer.issue
-    const draft: LetterDraft = issue ? wordsOf(issue) : blankLetter(Date.now())
+    const draft: LetterDraft = issue ? wordsOf(issue) : blankLetter(Date.now(), kind)
     stopPause()
     id = issue ? issue.id : null
     version = issue ? issue.version : 0
@@ -592,9 +659,15 @@ function createKeeper(report: Report) {
     takeLater(answer.later ?? null)
     // A start's answer gives no time: the letter it made is read for one before the Send's question.
     laterUnread = started !== null && answer.later === undefined
+    retakenOwed = retaken
+    // A letter put on the page ends any "Take the new details": its words are the server's now.
+    retaking = false
+    report.retaking(false)
+    report.announcement(issue ? (answer.announcement ?? null) : null)
+    report.retaken(retaken)
     report.letter(current)
     report.state(issue ? 'draft' : 'none')
-    report.line(started === null ? lastSave() : { kind: 'idle' })
+    report.line(started === null && !retaken ? lastSave() : { kind: 'idle' })
     report.started(started)
     report.status('ready', '')
     if (subjectBack !== null) {
@@ -604,13 +677,13 @@ function createKeeper(report: Report) {
   }
 
   function failRead(error: unknown) {
-    report.status('failed', error instanceof ApiError ? error.message : '')
+    report.status('failed', error instanceof ApiError ? error.message : '', kind === 'tournament' && error instanceof ApiError && error.status === 404)
   }
 
   /** The first read; the answer of a read the page no longer waits for is set aside. */
   function read(): () => void {
     let gone = false
-    getNewsletterIssue().then(
+    getNewsletterIssue(kind).then(
       (answer) => {
         if (!gone) accept(answer)
       },
@@ -654,6 +727,11 @@ function createKeeper(report: Report) {
   function save(force: boolean) {
     stopPause()
     if (!ready || stopped) return
+    // While "Take the new details" is at work, a save waits for the letter read again (change E): the words go after it.
+    if (retaking) {
+      wanted = true
+      return
+    }
     if (inFlight) {
       wanted = true
       if (forcing && !force) report.line({ kind: 'saving' })
@@ -683,7 +761,7 @@ function createKeeper(report: Report) {
     inFlight = true
     forcing = force
     say({ kind: 'saving' })
-    saveNewsletterIssue({ id, version, ...sent }).then(
+    saveNewsletterIssue({ id, version, ...sent }, undefined, kind).then(
       (answer) => {
         if ('refused' in answer) {
           // Closed for changes as it went (rule 8): the words stay on the page, said not saved in the server's words.
@@ -796,7 +874,7 @@ function createKeeper(report: Report) {
       if (wanted || !same(trimmed(current), stored)) startSave()
       else report.line(settled)
     }
-    getNewsletterIssue().then(
+    getNewsletterIssue(kind).then(
       (answer) => {
         inFlight = false
         forcing = false
@@ -829,7 +907,7 @@ function createKeeper(report: Report) {
    */
   function checkTime(refusal: ApiNewsletterIssueRefused) {
     const at = era
-    getNewsletterIssue().then(
+    getNewsletterIssue(kind).then(
       (answer) => {
         inFlight = false
         forcing = false
@@ -874,7 +952,7 @@ function createKeeper(report: Report) {
    */
   async function showTheirs() {
     try {
-      accept(await getNewsletterIssue())
+      accept(await getNewsletterIssue(kind))
     } catch {
       report.line((now) => (now.kind === 'conflict' ? { ...now, readFailures: now.readFailures + 1 } : now))
     }
@@ -882,7 +960,7 @@ function createKeeper(report: Report) {
 
   function reload() {
     report.status('loading', '')
-    getNewsletterIssue().then(accept, failRead)
+    getNewsletterIssue(kind).then((answer) => accept(answer), failRead)
   }
 
   /**
@@ -938,7 +1016,7 @@ function createKeeper(report: Report) {
         const at = era
         let answer: ApiNewsletterIssue | 'late'
         try {
-          answer = await inTime(getNewsletterIssue())
+          answer = await inTime(getNewsletterIssue(kind))
         } catch {
           return 'unchecked'
         }
@@ -980,14 +1058,14 @@ function createKeeper(report: Report) {
    * for until it answers, with no time limit: one given up on could still land on the server, which only a start that
    * carries the version the page read can tell from the letter it replaced (page step 6).
    */
-  async function start(from: StartFrom, month: string, startedFrom: string, subjectBack?: SubjectBack): Promise<StartOutcome> {
+  async function start(from: StartFrom, month: string, startedFrom: string, subjectBack?: SubjectBack, about?: StartEvent): Promise<StartOutcome> {
     if (starting) return { kind: 'busy' }
     if (!ready || stopped) return { kind: 'failed', words: '' }
     starting = true
     stopPause()
     const at = era
     try {
-      const answer = await startNewsletterIssue({ from, monthLabel: month.trim() })
+      const answer = await startNewsletterIssue({ from, monthLabel: month.trim(), ...(about ?? {}) }, kind)
       if (at !== era) return { kind: 'failed', words: '' }
       if ('refused' in answer) {
         // Another newsletter still sending changed nothing of this letter: said in the server's words, the saving going on.
@@ -996,6 +1074,20 @@ function createKeeper(report: Report) {
         return { kind: 'refused' }
       }
       const made = answer.started.issue
+      // An announcement's Start answers no club or event (change B), so the letter it made is read again for them; a
+      // read that fails puts the started letter on the page as it came. Its subject is always the server's.
+      if (kind === 'tournament') {
+        let read = answer.started
+        try {
+          const again = await getNewsletterIssue(kind)
+          if (again.issue?.id === made?.id) read = again
+        } catch {
+          // The started letter stands; its club and event come with the next read.
+        }
+        if (at !== era) return { kind: 'failed', words: '' }
+        accept(read, startedFrom)
+        return { kind: 'started' }
+      }
       const back =
         subjectBack && made && monthOf(made.monthLabel) === monthOf(subjectBack.monthLabel) && made.subject !== subjectBack.subject ? subjectBack.subject : null
       accept(answer.started, startedFrom, back)
@@ -1027,7 +1119,7 @@ function createKeeper(report: Report) {
     const named = { issueId: id, version }
     const at = era
     try {
-      const answer = await sendNewsletterIssueTest(named)
+      const answer = await sendNewsletterIssueTest(named, kind)
       if (at !== era) return { kind: 'gone' }
       if ('refused' in answer) {
         if (inFlight || id !== named.issueId || version !== named.version) return { kind: 'moved' }
@@ -1068,7 +1160,7 @@ function createKeeper(report: Report) {
     if (inFlight || (closedNow() === null && (pause !== undefined || !same(trimmed(current), stored)))) return { kind: 'moved' }
     const at = era
     try {
-      const answer = await sendNewsletterIssue(named)
+      const answer = await sendNewsletterIssue(named, kind)
       if (at !== era || !onPage()) return { kind: 'gone' }
       if ('refused' in answer) {
         if (inFlight || id !== named.issueId || version !== named.version) return { kind: 'moved' }
@@ -1078,7 +1170,7 @@ function createKeeper(report: Report) {
       // A count is answered only to a count-only request, which a send never makes.
       if (!('sent' in answer)) return { kind: 'refused', words: '', status: undefined }
       try {
-        accept(await getNewsletterIssue())
+        accept(await getNewsletterIssue(kind))
       } catch {
         accept({ issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null })
       }
@@ -1097,7 +1189,7 @@ function createKeeper(report: Report) {
   async function afterNoAnswer(): Promise<boolean | null> {
     let answer: Awaited<ReturnType<typeof getNewsletterIssue>>
     try {
-      answer = await getNewsletterIssue()
+      answer = await getNewsletterIssue(kind)
     } catch {
       return null
     }
@@ -1107,6 +1199,14 @@ function createKeeper(report: Report) {
   }
 
   /** Says once on the saved line which choice the letter on the page was started from, unless the line has moved on. */
+  /** Says once on the saved line that the event's details were taken, unless the line has moved on (change E). */
+  function sayRetaken() {
+    if (!retakenOwed) return
+    retakenOwed = false
+    report.retaken(false)
+    report.line((now) => (now.kind === 'idle' ? { kind: 'retaken' } : now))
+  }
+
   function sayStarted() {
     if (startedWords === null) return
     const from = startedWords
@@ -1119,7 +1219,7 @@ function createKeeper(report: Report) {
    * Words on the page that the server may not hold, for the leave question. The save sent only to learn who changed the
    * letter, and the read made after its 409 (`forcing`), carry none of the person's, so neither counts.
    */
-  const unsaved = () => ready && (stopped || (inFlight && !forcing) || pause !== undefined || !same(trimmed(current), stored))
+  const unsaved = () => ready && (stopped || (inFlight && !forcing) || retaking || pause !== undefined || !same(trimmed(current), stored))
 
   /** The question a link of the site asks before it takes the page away from words not saved. */
   const leaveQuestion = () =>
@@ -1162,7 +1262,7 @@ function createKeeper(report: Report) {
       const body = { id, version, ...sent }
       if (new TextEncoder().encode(JSON.stringify(body)).byteLength > KEEPALIVE_MAX_BYTES) return
       unanswered.push(sent)
-      saveNewsletterIssue(body, { headers: headers.value, keepalive: true }).catch(() => {})
+      saveNewsletterIssue(body, { headers: headers.value, keepalive: true }, kind).catch(() => {})
     }
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted || !ready || stopped) return
@@ -1201,16 +1301,16 @@ function createKeeper(report: Report) {
    * as ever. A letter no longer the open one (the schedule sent it, or a new one took its place) is put on the page in
    * place of this one, unless the page holds words the server may not have.
    */
-  async function refreshLater(): Promise<void> {
-    if (!ready) return
+  async function refreshLater(): Promise<ApiNewsletterIssue | 'failed' | null> {
+    if (!ready) return null
     const at = era
     let answer: ApiNewsletterIssue
     try {
-      answer = await getNewsletterIssue()
+      answer = await getNewsletterIssue(kind)
     } catch {
-      return
+      return 'failed'
     }
-    if (at !== era || stopped) return
+    if (at !== era || stopped) return null
     const issue = answer.issue
     if (issue && issue.id === id) {
       if (!inFlight && issue.version !== version && same(trimmed(wordsOf(issue)), stored)) {
@@ -1219,14 +1319,21 @@ function createKeeper(report: Report) {
         held += 1
       }
       takeLater(answer.later ?? null)
-      return
+      // An announcement's facts may have changed meanwhile, or a cause come to hold it: the warning follows the read, and
+      // a read with none is said as one whose club and event could not be read.
+      if (kind === 'tournament') report.announcement(answer.announcement ?? null)
+      return answer
     }
-    if (!unsaved()) return accept(answer)
+    if (!unsaved()) {
+      accept(answer)
+      return null
+    }
     // The letter left the open place while the page holds words the server may not: sent by the schedule when it held a
     // time. Its time is cleared, the saving stops and the line says it was sent, the words kept on the page to copy.
     const was = later?.schedule ?? null
     takeLater(null)
     if (was) refuse({ error: '', reason: 'sent', changedBy: was.scheduledBy, changedAt: was.sendAt })
+    return null
   }
 
   /** The letter is closed for changes and holds words typed since that are not saved. */
@@ -1259,7 +1366,7 @@ function createKeeper(report: Report) {
     const asking = { issueId: id, version }
     const at = era
     try {
-      const answer = await scheduleNewsletterIssue({ ...asking, ...asked })
+      const answer = await scheduleNewsletterIssue({ ...asking, ...asked }, kind)
       if (at !== era || !onPage()) return { kind: 'gone' }
       if ('refused' in answer) {
         if (answer.refused.reason === 'sending') return { kind: 'refused', words: answer.refused.error }
@@ -1283,9 +1390,76 @@ function createKeeper(report: Report) {
     }
   }
 
+  /**
+   * "Take the new details" (change E, decision 100): one at a time. The words on the page are saved first (saveFirst);
+   * then one save at the version the page knows, with the words as saved and takeEventFacts, which copies the event's
+   * live facts and, while the subject is the one a Start gave for the old ones, moves it with them; then, since that
+   * save's answer carries no subject, the letter is read again and put on the page, so the subject, the facts, the
+   * preview and the warning all follow. From the press until then no save is sent: a save asked for meanwhile goes after.
+   * A refusal changes nothing and is answered in the server's words; a 409 that names who changed the letter stops the
+   * saving, as any save's does.
+   */
+  async function retake(onPage: () => boolean = () => true): Promise<RetakeOutcome> {
+    if (retaking) return { kind: 'busy' }
+    retaking = true
+    report.retaking(true)
+    const done = (outcome: RetakeOutcome): RetakeOutcome => {
+      retaking = false
+      report.retaking(false)
+      if (wanted && ready && !stopped) startSave()
+      return outcome
+    }
+    // saveFirst sends the person's words itself: retaking is let go for its saves alone, and held again after.
+    retaking = false
+    const first = await saveFirst(undefined, onPage)
+    retaking = true
+    if (!onPage()) return done({ kind: 'gone' })
+    if (first !== 'saved') return done({ kind: 'not-saved', first })
+    if (id === null) return done({ kind: 'refused', words: '' })
+    const at = era
+    const asked = { id, version }
+    let answer: Awaited<ReturnType<typeof saveNewsletterIssue>>
+    try {
+      answer = await saveNewsletterIssue({ ...asked, ...stored, takeEventFacts: true }, undefined, kind)
+    } catch (error) {
+      if (at !== era) return done({ kind: 'gone' })
+      return done({ kind: 'refused', words: error instanceof ApiError ? error.message : '' })
+    }
+    if (at !== era) return done({ kind: 'gone' })
+    if ('refused' in answer) {
+      // Closed for changes as it went (rule 8), as a save meets it: said in words, the saving not stopped.
+      if (answer.refused.reason === 'closed') {
+        // The words were saved first; only the details were not taken, which the take's own line says.
+        closedWords = CLOSED_NOT_SAVED
+        return done({ kind: 'refused', words: TAKE_CLOSED_WORDS })
+      }
+      refuse(answer.refused)
+      return done({ kind: 'conflict' })
+    }
+    // Saved: the page knows the new version, whatever the read below comes to.
+    version = answer.saved.version
+    savedAt = answer.saved.savedAt
+    held += 1
+    let read: ApiNewsletterIssue
+    try {
+      read = await getNewsletterIssue(kind)
+    } catch {
+      // The subject may have moved with the details on the server, so the words on the page are not saved over it:
+      // saves stay held, and the letter is still to be read again (reload), which lets them go.
+      if (at !== era) return done({ kind: 'gone' })
+      wanted = false
+      report.line({ kind: 'saved', at: answer.saved.savedAt })
+      return { kind: 'unread' }
+    }
+    if (at !== era) return done({ kind: 'gone' })
+    wanted = false
+    accept(read, null, null, true)
+    return { kind: 'taken' }
+  }
+
   return {
     read, edit, startSave, showTheirs, reload, watchLeaving, saveFirst, start, sendTest, prepareSend, sendLetter, afterNoAnswer, sayStarted, named, schedule,
-    refreshLater, laterUnread: () => laterUnread, heldBack, prepareStored,
+    refreshLater, laterUnread: () => laterUnread, heldBack, prepareStored, retake, sayRetaken,
   }
 }
 
@@ -1293,15 +1467,19 @@ function createKeeper(report: Report) {
  * The page's letter. `enabled` is false for anyone the server would refuse (a media manager with no second factor
  * among them only while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set), so no call is made that would be refused.
  */
-export function useIssue(enabled: boolean): Issue {
+export function useIssue(enabled: boolean, kind: LetterKind = 'newsletter'): Issue {
   const [status, setStatus] = useState<Issue['status']>('loading')
   const [loadError, setLoadError] = useState('')
+  const [notAvailable, setNotAvailable] = useState(false)
   const [letter, setLetter] = useState<LetterDraft>(EMPTY)
   const [letterKey, setLetterKey] = useState(0)
   const [state, setState] = useState<Issue['state']>('none')
   const [line, setLine] = useState<SaveLine>({ kind: 'idle' })
   const [startedFrom, setStartedFrom] = useState<string | null>(null)
   const [later, setLater] = useState<ApiNewsletterLater | null>(null)
+  const [announcement, setAnnouncement] = useState<ApiNewsletterAnnouncement | null>(null)
+  const [retaking, setRetaking] = useState(false)
+  const [retaken, setRetaken] = useState(false)
   const [keeper] = useState(() =>
     createKeeper({
       letter: (draft) => {
@@ -1310,20 +1488,24 @@ export function useIssue(enabled: boolean): Issue {
       },
       state: setState,
       line: setLine,
-      status: (next, error) => {
+      status: (next, error, missing = false) => {
         setStatus(next)
         setLoadError(error)
+        setNotAvailable(missing)
       },
       started: setStartedFrom,
       later: setLater,
-    }),
+      announcement: setAnnouncement,
+      retaking: setRetaking,
+      retaken: setRetaken,
+    }, kind),
   )
 
   useEffect(() => (enabled ? keeper.read() : undefined), [enabled, keeper])
   useEffect(() => (enabled ? keeper.watchLeaving() : undefined), [enabled, keeper])
 
   return {
-    status, loadError, letter, letterKey, state, line,
+    kind, status, loadError, notAvailable, letter, letterKey, state, line, announcement, retaking, retaken, retake: keeper.retake, sayRetaken: keeper.sayRetaken,
     edit: keeper.edit, saveNow: keeper.startSave, showTheirs: keeper.showTheirs, reload: keeper.reload,
     saveFirst: keeper.saveFirst, start: keeper.start, sendTest: keeper.sendTest, startedFrom, sayStarted: keeper.sayStarted,
     prepareSend: keeper.prepareSend, sendLetter: keeper.sendLetter, afterNoAnswer: keeper.afterNoAnswer, named: keeper.named,

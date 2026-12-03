@@ -386,7 +386,7 @@ describe('the email preferences page', () => {
   })
 })
 
-describe('checkpoint M\'s review (K\'s decision 52, part B)', () => {
+describe('checkpoint M\'s review (decision 52, part B)', () => {
   it('gives a link that does not open a heading above its sentence on both pages, the sentence and its Contact link word for word', async () => {
     for (const [path, url, heading] of [
       [`/email/unsubscribe/${UNSUBSCRIBE_TOKEN}`, UNSUBSCRIBE_URL, 'Unsubscribe'],

@@ -9,7 +9,12 @@
 // Share says; the id in the address replaced by the slug; the states while
 // the page loads, for a club the server does not answer for and for a
 // failed call; and the keeper's line for the club's rep and the region's
-// representative with clubKeepers on, and for nobody else. Each case sets
+// representative with clubKeepers on, and for nobody else. A club with
+// photos (WS09 step 36): photo 1 is the cover, with its caption as its alt
+// text and its width and height, how the club meets leaves the cover for
+// When and where, and Photos joins the nav and the page, each image with its
+// caption as alt text and its width and height; with none, all is as
+// before. Each case sets
 // the switches it reads through the mocked FEATURES. The page is drawn
 // through the real client, with fetch stubbed. Every name, address and club
 // here is made up.
@@ -349,11 +354,81 @@ describe('the keeper\'s line', () => {
   })
 })
 
+/** The fuller club with two made up photos, as the answer gives them while the photos are read. */
+function withPhotos(): ClubPageResponse {
+  const answer = fullAnswer()
+  return {
+    ...answer,
+    sections: ['about', 'when_and_where', 'events', 'news', 'photos', 'contact'],
+    photos: [
+      { id: 11, url: `/api/clubs/${CLUB_ID}/photos/3f6c1b2a-4d5e-4f60-8a71-b2c3d4e5f601`, caption: 'Two players at a board on club night' },
+      { id: 12, url: `/api/clubs/${CLUB_ID}/photos/3f6c1b2a-4d5e-4f60-8a71-b2c3d4e5f602`, caption: 'The club room before a rated game' },
+    ],
+  }
+}
+
+describe('the photos (WS09 step 36)', () => {
+  it('draws photo 1 as the cover, with its caption as its alt text and its width and height, and the colour gone', async () => {
+    answers[`/api/clubs/${CLUB_SLUG}/page`] = { status: 200, body: withPhotos() }
+    await draw()
+    const cover = screen.getAllByRole('img', { name: 'Two players at a board on club night' })[0]
+    expect(cover.getAttribute('src')).toBe(`/api/clubs/${CLUB_ID}/photos/3f6c1b2a-4d5e-4f60-8a71-b2c3d4e5f601`)
+    expect(cover.getAttribute('width')).toBe('1440')
+    expect(cover.getAttribute('height')).toBe('340')
+    expect(cover.getAttribute('fetchpriority')).toBe('high')
+    expect(cover.closest('[aria-hidden="true"]')).toBeNull()
+    // No fill of the club's colour where the photo stands.
+    expect([...document.querySelectorAll<HTMLElement>('[style]')].filter((el) => el.style.backgroundColor !== '')).toEqual([])
+    // How the club meets leaves the cover for When and where, where it is still read.
+    const h1 = screen.getByRole('heading', { level: 1, name: 'Example Chess Club' })
+    expect(h1.parentElement?.textContent).not.toContain(STATEMENT_LONG)
+    expect(screen.getAllByText(STATEMENT_LONG)).toHaveLength(1)
+  })
+
+  it('adds Photos to the nav and the page, after Club news, each image with its caption as alt text and its width and height', async () => {
+    answers[`/api/clubs/${CLUB_SLUG}/page`] = { status: 200, body: withPhotos() }
+    await draw()
+    const nav = screen.getByRole('navigation', { name: 'On this page' })
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['About', 'When and where', 'Events', 'News', 'Photos', 'Contact'])
+    expect(within(nav).getByRole('link', { name: 'Photos' }).getAttribute('href')).toBe('#photos')
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About Example Chess Club', 'When and where Example Chess Club meets', 'Events', 'Club news', 'Photos', 'Contact'])
+    const section = document.getElementById('photos') as HTMLElement
+    const images = within(section).getAllByRole('img')
+    expect(images.map((img) => [img.getAttribute('alt'), img.getAttribute('src'), img.getAttribute('width'), img.getAttribute('height'), img.getAttribute('loading')])).toEqual([
+      ['Two players at a board on club night', `/api/clubs/${CLUB_ID}/photos/3f6c1b2a-4d5e-4f60-8a71-b2c3d4e5f601`, '480', '360', 'lazy'],
+      ['The club room before a rated game', `/api/clubs/${CLUB_ID}/photos/3f6c1b2a-4d5e-4f60-8a71-b2c3d4e5f602`, '480', '360', 'lazy'],
+    ])
+    // Every image on the page has its width and height.
+    for (const img of document.querySelectorAll('img')) {
+      expect(img.getAttribute('width'), img.getAttribute('src') ?? '').toMatch(/^\d+$/)
+      expect(img.getAttribute('height'), img.getAttribute('src') ?? '').toMatch(/^\d+$/)
+    }
+  })
+
+  it('draws no photo whose address is not the server\'s own, and with no photo the cover, the nav and the page are as before', async () => {
+    const strange = withPhotos()
+    strange.photos = [{ id: 13, url: 'https://example.org/photo.jpg', caption: 'A made up photo elsewhere' }]
+    answers[`/api/clubs/${CLUB_SLUG}/page`] = { status: 200, body: strange }
+    await draw()
+    expect(screen.queryByRole('img', { name: 'A made up photo elsewhere' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Photos' })).toBeNull()
+    expect(document.getElementById('photos')).toBeNull()
+    cleanup()
+    answers[`/api/clubs/${CLUB_SLUG}/page`] = { status: 200, body: { ...fullAnswer(), photos: [] } }
+    await draw()
+    expect(screen.queryByRole('link', { name: 'Photos' })).toBeNull()
+    expect(document.getElementById('photos')).toBeNull()
+    const filled = [...document.querySelectorAll<HTMLElement>('[style]')].filter((el) => el.style.backgroundColor !== '')
+    expect(filled.map((el) => el.style.backgroundColor)).toEqual(['rgb(46, 107, 79)'])
+  })
+})
+
 describe('the new page\'s files', () => {
   const FILES = [
     'src/areas/clubs/components/ClubPage.tsx', 'src/areas/clubs/components/ClubCover.tsx', 'src/areas/clubs/components/AuthorLine.tsx',
     'src/areas/clubs/components/SectionNav.tsx', 'src/areas/clubs/components/ClubAbout.tsx', 'src/areas/clubs/components/WhenAndWhere.tsx',
     'src/areas/clubs/components/PagePreview.tsx', 'src/areas/clubs/clubPage.ts', 'src/pages/ClubListingPage.tsx',
+    'src/areas/clubs/components/ClubPhotos.tsx',
   ]
 
   it('never make a club\'s colour words: none imports clubTextColor, clubTextOnDark or the colour helpers\' module', () => {

@@ -1,7 +1,7 @@
 // src/areas/admin/newsletter/FootBar.tsx
 //
 // The bar at the foot of the newsletter's own page (board Newsletter-Page-4,
-// P11, P19 and P20; K's decisions 47, 48 and 50), WS16 part two, page step 5.
+// P11, P19 and P20; decisions 47, 48 and 50), WS16 part two, page step 5.
 //
 // From 768 pixels up, on a computer and a tablet: from the left, More
 // options, a bordered button (MoreOptions.tsx), then the three numbered
@@ -24,7 +24,7 @@
 //
 // Under 768 pixels, on a phone (board P20): "Pick a template" and "See the
 // email", which opens the email's sheet; More options sits at the page's end
-// there (K's decision 52, item 3).
+// there (decision 52, item 3).
 //
 // The bar stays at the window's foot while the page scrolls, above the new
 // look's tab bar on a phone and above a phone's own safe area, and at the
@@ -43,7 +43,7 @@
 // (TemplateChooser.tsx, page step 5's second part), drawn ready as the board
 // draws it: white with a navy edge, its chevron up from 768 pixels up. When
 // the page opens on a letter that holds no words it wiggles once, for about a
-// second, so nobody misses where to start (K's decision 47): a turn of 2
+// second, so nobody misses where to start (decision 47): a turn of 2
 // degrees each way, the step's own transform, so nothing beside it moves;
 // with reduced motion asked for it keeps still and shows a gold ring for a
 // moment instead. Either ends by itself, stops as soon as something is
@@ -302,7 +302,7 @@ const PICK_RING =
   'pointer-events-none absolute -inset-[8px] rounded-[14px] border-[3px] border-lca-gold opacity-0 group-focus-visible:hidden forced-colors:hidden'
 
 /**
- * The wiggle (K's decision 47; the board's figure "When the page opens on an empty letter" draws its turn, 2 degrees
+ * The wiggle (decision 47; the board's figure "When the page opens on an empty letter" draws its turn, 2 degrees
  * each way): once, a second long, the step turning about its middle, each swing easing in and out, back to still.
  */
 const WIGGLE: Keyframe[] = [

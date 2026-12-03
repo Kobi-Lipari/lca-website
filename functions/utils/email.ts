@@ -526,7 +526,7 @@ const HELD_EMAIL_WORDS = {
 
 /**
  * To each person who may send the newsletter, when a scheduled newsletter was held and is a draft again (sending later,
- * K's decision 90, choice 6): which letter, by its month; when it was due, in Central, its weekday named; why, in the
+ * Decision 90, choice 6): which letter, by its month; when it was due, in Central, its weekday named; why, in the
  * held reason's own one sentence; and that it is back as a draft on the Newsletter page, with the page's link. Since
  * WS16 part 3, change A, a held club tournament announcement (`kind` 'tournament') is named as one, to the same people,
  * with the same reasons and the same link; no kind is the newsletter, word for word as before.
@@ -557,5 +557,29 @@ export function newsletterHeldEmail(data: {
       footerNote: words.footerNote,
     }),
     text: `${which} was due on ${data.due}.\n\n${data.reason}\n\n${back}\n\nOpen the Newsletter page: ${url}`,
+  }
+}
+
+/**
+ * To the representative who asked LCA to announce an event (WS16 part 3, change F, decision 96 (5)), once, when the
+ * announcement's send has closed having reached anyone: that it was sent, the event's name, how many it reached and
+ * when it was marked for sending (`when`, in Central with its weekday, as sendAtWords writes it), and the event's page.
+ * No postal address (decision 96 (1)).
+ */
+export function announcementSentEmail(data: { siteUrl: string; eventName: string; eventUrl: string; count: number; when: string }): EmailMessage {
+  const sent = `Sent to ${data.count.toLocaleString('en-US')} ${data.count === 1 ? 'person' : 'people'} on ${data.when}.`
+  const about = `LCA sent the announcement you asked for: ${data.eventName}.`
+  return {
+    to: '',
+    subject: 'Your announcement was sent',
+    html: renderEmail({
+      siteUrl: data.siteUrl,
+      heading: 'Your announcement was sent.',
+      preheader: sent,
+      body: p(escapeHtml(about)) + p(sent),
+      cta: { label: "Open the event's page", url: data.eventUrl },
+      footerNote: 'Sent to the person who asked LCA to announce this event.',
+    }),
+    text: `${about}\n\n${sent}\n\n${data.eventUrl}`,
   }
 }

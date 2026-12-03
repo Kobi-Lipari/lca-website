@@ -15,7 +15,7 @@
 // follow-up closed and the AC11 and AC12 one given its sentence without
 // being closed; the files of the step hold no dash and name no tool; and
 // the plain-language rules hold (no em dash, none of the working words, no
-// mention of an assistant, US Chess rather than its old initials). The
+// mention of how it was written, US Chess rather than its old initials). The
 // registration of the display size is recorded with the case it costs, and
 // the devices with no Georgia (Android phones among them) with the second
 // measurement step 31 makes for them.
@@ -317,7 +317,7 @@ describe('REDESIGN_STATUS.md, step 30: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 30', () => {
     for (const name of [
-      'K reviews the step 30 judgement calls (step 30)',
+      'The step 30 judgement calls (step 30)',
       'The fallback faces measured (step 30)',
       'Hooks for the heritage pages (step 30)',
       'Georgia on the test computers (step 30)',
@@ -332,7 +332,7 @@ describe('REDESIGN_STATUS.md, step 30: decisions, deviations, verify items and f
     for (const piece of ['Android phones, ChromeOS and most Linux systems', 'Noto Serif', 'section 2.4', 'measures AC11 twice', 'once with no Georgia', "`local('Noto Serif')`"]) expect(georgia, piece).toContain(piece)
     for (const piece of ['Android phones', 'measures AC11 twice', '"Georgia on the test computers (step 30)"']) expect(line('- **The fallback faces measured (step 30).**'), piece).toContain(piece)
     for (const piece of ['`--display-size`', 'rem or px', 'bare number']) expect(line('- **Hooks for the heritage pages (step 30).**'), piece).toContain(piece)
-    expect(line('- **K reviews the step 30 judgement calls (step 30).**')).toContain('the display size registered with `@property` outside the guard')
+    expect(line('- **The step 30 judgement calls (step 30).**')).toContain('the display size registered with `@property` outside the guard')
     expect(line('- **The fallback faces measured (step 30).**')).toContain('The heritage stylesheet before the first paint (step 30)')
     const early = line('- **The heritage stylesheet before the first paint (step 30).**')
     for (const piece of ['`ThemeScope`', 'after the scope\'s first paint', '0.0145', '0.0964', 'from the start of the navigation', '`HeritageLayout`', '`react-refresh/only-export-components`', '`test/unit/theme-scope-wiring.test.ts`', '`/about`', '`/governance/bylaws`', '`newLook` off', 'handle a failed load itself', '`?url`', 'WS07']) {
@@ -354,7 +354,7 @@ describe('REDESIGN_STATUS.md, step 30: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 30: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     expect(tagged.length).toBeGreaterThanOrEqual(30)
     for (const text of [block, ac11, ac12, ...decisions, ...tagged, deviation]) {

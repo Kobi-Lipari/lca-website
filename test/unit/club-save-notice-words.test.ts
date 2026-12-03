@@ -1,6 +1,6 @@
 // test/unit/club-save-notice-words.test.ts
 //
-// The save notice's words, with the one sentence K's decision 7 of Sunday,
+// The save notice's words, with the one sentence decision 7 of Sunday,
 // November 15, 2026 adds: since the notice goes at most once an hour for one
 // club and one person saving, it says that a further save by the same person
 // within the hour sends no second email, and that the link shows the listing

@@ -2,7 +2,7 @@
 //
 // The plain-language and secrecy rules for the files WS16 step 3 wrote or
 // changed, read over the files as they are: no em or en dash, no old
-// initials for US Chess, no name of a tool or an assistant, in code, copy or
+// initials for US Chess, no name of what helped write it, in code, copy or
 // tests; no postal address in the words an email carries; and the links' key
 // named only where it is read or bound, never in a setting file a deploy
 // reads, in the worker's folder but its Env type (since WS16 step 4, whose
@@ -80,7 +80,7 @@ describe('the links\' key', () => {
   it('is named in no setting file a deploy reads and no environment file but the worker\'s comment, and in the worker\'s code only by its Env type, as two optional secrets', () => {
     const settings = ['wrangler.toml', '.dev.vars', '.dev.vars.example', '.dev.vars.a11y', '.env', '.env.example', '.env.local']
     for (const file of settings.filter((f) => existsSync(join(ROOT, f)))) expect(read(file), file).not.toMatch(/MAIL_LINK_SECRET/)
-    // Since WS16 step 4 the sweep sends list mail, so the worker's Env type names the two keys K sets on it as secrets;
+    // Since WS16 step 4 the sweep sends list mail, so the worker's Env type names the two keys set on it as secrets;
     // since checkpoint M's review the worker's settings name the key once more, in their comment's secret put line, and
     // give it no value; no other file of the worker's folder names either.
     const naming = walk('workers').filter((f) => /\.(?:ts|toml|json|md|js)$/.test(f)).filter((f) => /MAIL_LINK_SECRET/.test(read(f)))

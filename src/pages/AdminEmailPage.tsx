@@ -55,7 +55,7 @@ const STATUS_OPTIONS = [
 // With the switch off this page is today's, element for element. With it on
 // the page opens on the newsletter tab, beside Specific people, and never
 // draws Groups of members, which waits for a list of its own (WS16 step 11).
-// The words that only explain sit behind Help (K's decisions 40 and 43),
+// The words that only explain sit behind Help (decisions 40 and 43),
 // which opens by itself the first time a person opens the tab in a browser;
 // the words that say how things stand stay on the page. The newsletter's
 // count, its From line and its refusals are the server's, shown as given.
@@ -78,7 +78,7 @@ const NO_NEWSLETTER_YET = 'No newsletter sent yet.'
 const TEST_NOTE = 'Test emails are marked [TEST] in the subject. They do not count toward send history and do not appear in it.'
 /** In place of the send buttons for a sender asked for a second factor (only while a constant is set), linked to where it is set up. */
 const SECOND_FACTOR_LINE = 'Set up two-factor sign-in to send group email.'
-/** K's guardrails for an issue (decision 23) and the simple way of writing one (decision 24), behind Help. */
+/** the guardrails for an issue (decision 23) and the simple way of writing one (decision 24), behind Help. */
 const GUARDRAILS = "Name the newsletter in the subject, put member news first, and paste links by hand, a tournament's King Registration link included. A renewal reminder is a separate email."
 const BOTH_LINKS = 'Each email carries an unsubscribe link and an email preferences link.'
 /** What Specific people is for while the newsletter is on (Q45), behind Help. */

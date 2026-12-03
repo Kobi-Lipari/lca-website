@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** A mark left where a figure or a word was still to come. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|\\b${'Q' + 'Q'}|\\b${'Q'}[A-Z]{3,}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -128,7 +128,7 @@ describe('REDESIGN_STATUS.md, checkpoint X: WS09 checkpoint W taken in a third t
   it('gives the Status line its one item in the tail\'s manner while it is the latest, and keeps the heading and the pull request numbers', () => {
     expect(status).toContain('\n## WS09: Clubs as living listings\n')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    if (latest) expect(tail).toContain(`step 30, step 31, ${ITEM}, K's answers`)
+    if (latest) expect(tail).toContain(`step 30, step 31, ${ITEM}, the answers`)
     expect(statusLine.split(ITEM)).toHaveLength(2)
     expect(tail).toMatch(/\bbuilt\.$/)
     for (const pr of ['pull request 130', 'pull request 131', 'pull request 132', 'pull request 134', 'pull request 154']) expect(prLine, pr).toContain(pr)

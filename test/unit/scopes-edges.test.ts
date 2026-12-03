@@ -21,7 +21,7 @@
 // - The records against the tree: Checkpoint D lists the 24 switches
 //   src/lib/features.ts had when the checkpoint was recorded, each still a
 //   switch there (whether one is on is test/unit/features.test.ts's to hold,
-//   so turning a switch on or adding one leaves this record true), and For K
+//   so turning a switch on or adding one leaves this record true), and the preview bullet
 //   names the four WS01 added; every test file a row of the acceptance table
 //   names is in the tree, and every row names one; each follow-up the close
 //   of WS01 lists is there once, with the workstream that owns it, and the
@@ -248,7 +248,7 @@ describe('the records against the tree', () => {
    * The switches of src/lib/features.ts when checkpoint D was recorded, in the
    * file's order, every one of them off then. The record describes that
    * moment, so it is read against this list and not against the switches as
-   * they stand later: K turning a switch on, or a later workstream adding one,
+   * they stand later: a switch being turned on, or a later workstream adding one,
    * leaves the record of this merge true. Whether a switch is on is held by
    * test/unit/features.test.ts, not here.
    */
@@ -267,8 +267,8 @@ describe('the records against the tree', () => {
     expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining(SWITCHES_AT_THE_MERGE))
   })
 
-  it('For K names each switch WS01 added, and each is a switch of src/lib/features.ts', () => {
-    const forK = bullet('- **For K, on a preview, switch by switch.**', CHECKPOINT)
+  it('The bullet on previews names each switch WS01 added, and each is a switch of src/lib/features.ts', () => {
+    const forK = bullet('- **On a preview, switch by switch.**', CHECKPOINT)
     for (const name of ['newLook', 'themeHeritage', 'themeScholastic', 'membershipRequirementSwitch']) {
       expect(Object.keys(FEATURES), name).toContain(name)
       expect(forK, name).toMatch(new RegExp(`\`${name}\`(, with \`newLook\`)?:`))

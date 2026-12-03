@@ -10,7 +10,7 @@
 // ScrollPanel line naming the table area as step 27's), verify items and
 // follow-ups are there; the earlier follow-ups this step closes say so under
 // their old names, none is renamed or removed; and the plain-language rules
-// hold (no em dash, none of the working words, no mention of an assistant,
+// hold (no em dash, none of the working words, no mention of how it was written,
 // US Chess rather than its old initials).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -140,7 +140,7 @@ describe('REDESIGN_STATUS.md, step 26: the step block', () => {
     }
     const calls = bullet('- **Judgement calls.**', HEADING)
     expect(calls.split('\n').filter((l) => /^\s+- /.test(l)).length).toBeGreaterThanOrEqual(10)
-    expect(calls).toContain('K reviews these calls, with those of steps 23 to 25, before `newLook` is turned on')
+    expect(calls).toContain('These calls are reviewed, with those of steps 23 to 25, before `newLook` is turned on')
     for (const piece of ['light tones are kept', 'tile\'s tag', '`on="light"`', '`LcaMark`', '`bg-ok-500`', '24 by 24 pixels', '`zonedParts`', '`known-violations.json`']) {
       expect(calls, piece).toContain(piece)
     }
@@ -337,7 +337,7 @@ describe('REDESIGN_STATUS.md, step 26: decisions, deviations, verify items and f
 
   it('lists what it leaves as follow-ups headed with step 26', () => {
     for (const name of [
-      'K reviews the step 26 judgement calls',
+      'The step 26 judgement calls',
       'ScrollPanel on the long screens',
       'HomePage\'s own StatusDot',
       'The Scholastic page\'s pill',
@@ -362,7 +362,7 @@ describe('REDESIGN_STATUS.md, step 26: decisions, deviations, verify items and f
 })
 
 describe('REDESIGN_STATUS.md, step 26: plain language', () => {
-  it('keeps the working words, em dashes, any mention of an assistant and the old initials out of what it adds', () => {
+  it('keeps the working words, em dashes, any mention of how it was written and the old initials out of what it adds', () => {
     expect(block).not.toBe('')
     for (const text of [block, ac5, ac8, ac14, ...decisions, ...tagged, deviation]) {
       expect(text).not.toMatch(BANNED)

@@ -32,7 +32,7 @@ const NAMES = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt'
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -88,7 +88,7 @@ const MAIN_PRODUCT = [
 ]
 /** The club page's answer, the written page and the sitemap, none of which reads a seat. */
 const NO_SEAT = ['functions/api/clubs/[id].ts', 'functions/utils/clubs/pageAnswer.ts', 'functions/clubs/[id].ts', 'functions/utils/clubs/pageHtml.ts', 'functions/sitemap.xml.ts']
-const CLUB_PAGE_TESTS = ['test/integration/club-page.test.ts', 'test/integration/club-page-five-regions.test.ts', 'test/integration/club-page-k-notes.test.ts']
+const CLUB_PAGE_TESTS = ['test/integration/club-page.test.ts', 'test/integration/club-page-five-regions.test.ts', 'test/integration/club-page-notes.test.ts']
 const HELD = [
   'src/pages/AdminEmailPage.tsx', 'src/pages/AdminPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/components/layout/', 'src/areas/admin/newsletter/', 'functions/utils/mail/',
   'domain/mail/', 'workers/daily-emails/', 'src/lib/nav.ts', 'functions/utils/admin/campaigns.ts', 'test/a11y/builds.spec.ts', 'test/a11y/signedIn.ts', 'test/integration/harness.ts',
@@ -110,7 +110,7 @@ describe('REDESIGN_STATUS.md, checkpoint W: main taken in a fourth time, after t
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
     expect(tail.split(ITEM)).toHaveLength(2)
     expect(tail).toContain(`checkpoint W's review and its fixes, ${BEFORE}, ${ITEM}, `)
-    if (latest) expect(tail).toContain(`${ITEM}, K's answers to checkpoint S's review`)
+    if (latest) expect(tail).toContain(`${ITEM}, the answers to checkpoint S's review`)
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
@@ -219,7 +219,7 @@ describe('REDESIGN_STATUS.md, checkpoint W taking main in a fourth time: the par
   it('says what ships with every switch off, and names every file it changes and the branch', () => {
     const off = bullet(block, '- **What ships with every switch off.**')
     for (const piece of [
-      'What the first three takings in say, and nothing more', 'Every switch is as `main` ships it', '`CLUB_PAGES_ON` and `newClubs` stay off', 'K\'s choice 8 (a)', '`GET /api/clubs/{slug}`',
+      'What the first three takings in say, and nothing more', 'Every switch is as `main` ships it', '`CLUB_PAGES_ON` and `newClubs` stay off', 'choice 8 (a)', '`GET /api/clubs/{slug}`',
       '`GET /api/clubs/:id/page`', '`main`\'s seat listing is `main`\'s own, unchanged', '`0073_seat_listing.sql` is `main`\'s own, already applied by `main`\'s own merge',
       'this step adds none and runs none', 'checkpoint W\'s pull request still adds no migration', 'This step adds no line of product',
       'no migration, no table, no endpoint, no contract and no switch',

@@ -15,7 +15,8 @@
 // else. Contact is always named, since the Contact form always has someone
 // to reach: the club's own email, else the region's representative, else
 // the LCA admins while the seat is open. Photos is named once a club has a
-// photo; no table holds photos yet, so today it is never named.
+// photo (WS09 step 36); the answer counts them only while the photos are
+// read, so with them off it is never named.
 //
 // Pure code: it imports nothing, so the server's answer and the tests read
 // the one rule.

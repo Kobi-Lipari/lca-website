@@ -1,7 +1,7 @@
 // src/areas/clubs/api.ts
 //
 // The clubs area's calls to the site's API: the club directory and club
-// pages, officers, club news and logos.
+// pages, officers, club news, logos and, since WS09 step 36, photos.
 //
 // Moved whole from src/lib/api.ts by scripts/split-api.ts, following
 // scripts/moves/api-split.json. src/lib/api.ts re-exports everything here,
@@ -18,6 +18,7 @@ import type {
   ClubRequest, ClubRequestHandledResponse, ClubRequestResponse,
   RepDecisionRequest, RepDecisionResponse, RepRequest, RepRequestResponse, RepRequestRow,
   ClubDirectoryItem,
+  ClubPhotoRemoveRequest, ClubPhotosResponse, ClubPhotosUpdateRequest,
 } from '@domain/contracts'
 
 export interface ApiClubDetail {
@@ -576,6 +577,55 @@ export async function adminUploadClubLogo(clubId: string, blob: Blob): Promise<{
     body: blob,
   })
   return handleResponse(response)
+}
+
+/**
+ * A club's photos (WS09 step 36), GET /api/admin/clubs/:id/photos: the
+ * club's photos in their order, photo 1 first, for the people who keep it.
+ * Answered only while CLUB_KEEPERS_ON and CLUB_PHOTOS_ON are both set on the
+ * server; the editor asks only while photosOn() holds.
+ */
+export async function getClubPhotos(clubId: string): Promise<ClubPhotosResponse> {
+  const response = await fetch(`/api/admin/clubs/${encodeURIComponent(clubId)}/photos`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse<ClubPhotosResponse>(response)
+}
+
+/**
+ * Adds one photo: the JPEG the editor has made at most 1600 pixels wide, with
+ * its caption, which is its alt text, in the address. Answers the club's
+ * photos as they stand after it.
+ */
+export async function addClubPhoto(clubId: string, photo: Blob, caption: string): Promise<ClubPhotosResponse> {
+  const headers = await authHeaders()
+  const response = await fetch(`/api/admin/clubs/${encodeURIComponent(clubId)}/photos?caption=${encodeURIComponent(caption)}`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'image/jpeg' },
+    body: photo,
+  })
+  return handleResponse<ClubPhotosResponse>(response)
+}
+
+/** Saves every one of the club's photos in the order given, each with its caption, in one call. */
+export async function saveClubPhotos(clubId: string, body: ClubPhotosUpdateRequest): Promise<ClubPhotosResponse> {
+  const response = await fetch(`/api/admin/clubs/${encodeURIComponent(clubId)}/photos`, {
+    method: 'PATCH',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return handleResponse<ClubPhotosResponse>(response)
+}
+
+/** Takes one photo down, its picture with it. */
+export async function removeClubPhoto(clubId: string, photoId: number): Promise<ClubPhotosResponse> {
+  const body: ClubPhotoRemoveRequest = { id: photoId }
+  const response = await fetch(`/api/admin/clubs/${encodeURIComponent(clubId)}/photos`, {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return handleResponse<ClubPhotosResponse>(response)
 }
 
 export async function adminGetClubNews(clubId: string): Promise<ApiClubNews[]> {

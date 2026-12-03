@@ -202,7 +202,7 @@ function cards(width: 'desk' | 'tablet' | 'phone', sendReady: boolean, phoneSend
 }
 
 describe('the six cards', () => {
-  // K's words for the first card (Thu, Nov 19), the same at every width: no "we", and no word on where the control is,
+  // the words for the first card (Thu, Nov 19), the same at every width: no "we", and no word on where the control is,
   // since the card points at it. The third says how to use a letter's words again, and that a saved template is shared.
   const STEP1 = [
     'Start from a blank letter, a template or a past newsletter, then change the words.',

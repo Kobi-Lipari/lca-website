@@ -15,7 +15,7 @@
 // the new files, the sheet's entry in the gold fixture, and the figures it
 // states in more than one place, which must agree. It reads no switch, no
 // answer of the browser tests' helper and no source text a later step is
-// named to change, so K turning a switch on, or the tab bar of the next
+// named to change, so turning a switch on, or the tab bar of the next
 // step, fails nothing here.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -352,7 +352,7 @@ describe('REDESIGN_STATUS.md, WS02 step 6: the lists', () => {
       'Search in the tablet header and the app bar (WS02 step 6).',
       'The event bar\'s row in the sheet and a focused control under the bars (WS02 step 6).',
       'Tab through a bar on a scrolled page (WS02 step 6).',
-      'K looks at the tablet header, the app bar and the sheet on a preview (WS02 step 6).',
+      'The tablet header, the app bar and the sheet are looked at on a preview (WS02 step 6).',
       'The helper library back in the main script (WS02 step 6).',
     ])
     for (const name of CARRIED) {
@@ -363,7 +363,7 @@ describe('REDESIGN_STATUS.md, WS02 step 6: the lists', () => {
       expect(done).not.toMatch(/\(step \d+\)/)
     }
     // The preview list keeps the question of where a signed-in person logs out below 768 pixels, which the sheet's row answers.
-    expect(own.find((l) => head(l) === 'K looks at the tablet header, the app bar and the sheet on a preview (WS02 step 6).')).toContain('logs out below 768 pixels')
+    expect(own.find((l) => head(l) === 'The tablet header, the app bar and the sheet are looked at on a preview (WS02 step 6).')).toContain('logs out below 768 pixels')
     expect(entries(followUps).filter((l) => l.startsWith('- **From WS01: '))).toHaveLength(12)
   })
 })

@@ -2,7 +2,7 @@
 //
 // POST /api/mail/ses-events: the one address Amazon SNS posts Amazon SES's
 // reports to, the bounces and spam reports of the configuration set
-// lca-mail, published to the topic K made (WS16 step 8). It is the one
+// lca-mail, published to the topic that was made (WS16 step 8). It is the one
 // address on the site that anyone on the internet can post to and that
 // writes to the do-not-send list, so a notification is acted on only once
 // its topic and its signature are proved, and nothing is fetched or written

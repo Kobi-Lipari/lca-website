@@ -135,7 +135,7 @@ export const A11Y_CLUBS_VARIANT: A11yClubsVariant = {
 export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT]
 
 /** The environment every wrangler command here runs with. */
-export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', CI: process.env.CI ?? '1' }
+export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }
 
 /** The fake settings the two servers run with. Fake values only. */
 export const A11Y_VARS_FILE = '.dev.vars.a11y'
@@ -169,12 +169,12 @@ export const A11Y_EMPTY_SECRETS = [
   'SES_ACCESS_KEY_ID',
   'SES_SECRET_ACCESS_KEY',
   'SES_SNS_TOPIC_ARN',
-  // The spam check's two keys, each bound empty for the local server, as on the Preview environment until K sets them, so
+  // The spam check's two keys, each bound empty for the local server, as on the Preview environment until set, so
   // a form that checks refuses in words. This list reaches the server alone; the page's own key is emptied for the
   // browser builds by buildVariant below.
   'TURNSTILE_SECRET_KEY',
   'VITE_TURNSTILE_SITE_KEY',
-  // The secret of the expiring tokens in links: with none, as on the Preview environment until K sets it, no token is made.
+  // The secret of the expiring tokens in links: with none, as on the Preview environment until it is set, no token is made.
   'SIGNING_SECRET',
   'SIGNING_SECRET_PREVIOUS',
 ] as const
@@ -215,9 +215,11 @@ export function a11yServerArgs(text = readFileSync(join(ROOT, A11Y_VARS_FILE), '
 /**
  * The environment the two servers run with. CLOUDFLARE_INCLUDE_PROCESS_ENV is
  * forced off so wrangler never copies a key from the developer's shell into
- * the functions.
+ * the functions. CLOUDFLARE_CF_FETCH_ENABLED is off so the local server never
+ * fetches its file of request details from Cloudflare, nor fetches it again
+ * when it goes stale; the local server (miniflare) reads that name.
  */
-export const A11Y_SERVER_ENV = { ...WRANGLER_ENV, CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false' }
+export const A11Y_SERVER_ENV = { ...WRANGLER_ENV, CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false', CLOUDFLARE_CF_FETCH_ENABLED: 'false' }
 
 /**
  * Runs one step with node. With `quiet`, its output is shown only when it

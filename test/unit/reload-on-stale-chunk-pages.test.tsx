@@ -331,7 +331,7 @@ describe('what each import the site makes on demand meets when its file is gone'
     expect(between(read('src/main.tsx'), '<ErrorBoundary>', '</ErrorBoundary>')).toContain('<App />')
   })
 
-  it('loads every page in src/App.tsx, and the governance editor K\'s stale tab could not load, with lazy(), so a failure meets that error screen', () => {
+  it('loads every page in src/App.tsx, and the governance editor the stale tab could not load, with lazy(), so a failure meets that error screen', () => {
     const app = imports.filter((i) => i.path === 'src/App.tsx')
     expect(app.length).toBeGreaterThan(0)
     for (const i of app) expect(i.lazy, i.specifier).toBe(true)

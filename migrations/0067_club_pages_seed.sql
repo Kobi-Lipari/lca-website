@@ -15,14 +15,14 @@
 -- empty field: a slug only where slug is NULL, a statement or an About text
 -- only where it is NULL and the club's description still equals what
 -- migration 0013 stored (so a description changed in production is left for
--- K), a place only where the club has none, a point only where the place has
+-- review), a place only where the club has none, a point only where the place has
 -- none, and the told date only where it is NULL. told_by stays NULL, so each
--- club reads "As told to LCA" with the month until K or the club's rep saves
+-- club reads "As told to LCA" with the month until the club's rep or an LCA admin saves
 -- it. A club added since the 25 gets a slug equal to its id, when the id has
 -- the form domain/clubs/slug.ts gives a slug and is not a reserved word, and
 -- the told date, and nothing else. A second run changes no row.
 --
--- K's decision 1, choice 4 (a), of Friday, November 13, 2026, settles four
+-- Decision 1, choice 4 (a), of Friday, November 13, 2026, settles four
 -- data points, and each has its statements together under a comment of its
 -- own, so that one can be turned the other way by removing them alone:
 -- (e2) the pins from today's map list, with (e3) the shared New Orleans
@@ -43,7 +43,7 @@
 -- word the club pages keep for their own addresses (domain/clubs/slug.ts),
 -- the id is not in the form that file gives a slug (at most 48 characters of
 -- a to z, 0 to 9 and single hyphens, with no hyphen at either end), or
--- another club holds it as its slug; such a club keeps an empty slug for K.
+-- another club holds it as its slug; such a club keeps an empty slug until one is set.
 -- The six come first, so none of them that keeps its name takes its id.
 
 UPDATE clubs SET slug = 'baton-rouge-chess-club'
@@ -189,7 +189,7 @@ UPDATE clubs SET how_we_meet_text = 'Fridays at 7:00 PM at St. Luke''s, 910 Cros
 
 -- (d) About: for the seven clubs with no statement alone, today's
 -- description, typed out, with "US Chess" for casa-de-ajedrez. For the other
--- 18 the description is the meeting line, so About stays empty until K
+-- 18 the description is the meeting line, so About stays empty until a club
 -- enters a sentence.
 
 UPDATE clubs SET about_text = 'Leisure/casual play, US Chess rated tournaments, online chess, and lessons. Sulphur/Lake Charles area.'
@@ -276,7 +276,7 @@ SELECT id, location,
 -- matched to each club id by hand: each on place 1 only where it has no
 -- point and is named with the location 0013 stored (with one apostrophe), so
 -- a stored point stands, and a place someone else made or a location changed
--- since gets no pin from the old list and is left for K to place.
+-- since gets no pin from the old list and is left to be placed.
 -- Remove this part, with (e3), (e4) and (e6), to seed no pins.
 
 UPDATE club_places SET latitude = 30.3964191, longitude = -91.0186082 WHERE club_id = 'baton-rouge' AND sort = 0 AND latitude IS NULL AND longitude IS NULL
@@ -333,8 +333,8 @@ UPDATE club_places SET latitude = 29.9508941, longitude = -90.0758356 WHERE club
    AND name = 'New Orleans, LA';
 
 -- (e4) Heart of Worship's pin as the map list holds it, about 23 miles from
--- the Bunkie pin while its row says Opelousas; K corrects it in the editor.
--- Guarded as (e2). Remove this part to leave it for K to place.
+-- the Bunkie pin while its row says Opelousas; it is corrected in the editor.
+-- Guarded as (e2). Remove this part to leave it to be placed.
 
 UPDATE club_places SET latitude = 30.9735709, longitude = -91.7961073 WHERE club_id = 'heart-of-worship-church-chess' AND sort = 0 AND latitude IS NULL AND longitude IS NULL
    AND name = 'Heart of Worship Church, Opelousas, LA';

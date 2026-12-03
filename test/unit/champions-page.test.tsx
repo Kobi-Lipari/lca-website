@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 //
-// The Champions page's entries (src/pages/ChampionsPage.tsx) as K asked for
+// The Champions page's entries (src/pages/ChampionsPage.tsx) as asked for
 // them after the preview on Monday, November 16, 2026, drawn with made-up
 // champions:
 //
 // - A champion's wins run across in one list under the name and its
-//   summary, at every width, as K chose on Tuesday, November 17, 2026.
+//   summary, at every width, as chosen on Tuesday, November 17, 2026.
 //   Each win keeps its year, its section, its Co-champion mark and its
 //   note together, as one item that wraps as a piece.
 // - A note that is a chess title is written in its short form before the

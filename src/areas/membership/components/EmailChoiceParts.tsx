@@ -6,7 +6,7 @@
 // LCA through the Contact page; the words for a request that got no answer;
 // the page's title, set only while a page draws something, so a page that
 // draws nothing leaves the title as an unknown path leaves it; and, since
-// checkpoint M's review (K's decision 52, part B), the page a link that does
+// checkpoint M's review (decision 52, part B), the page a link that does
 // not open draws, with its heading above the sentence, and the box a result
 // of the person's own press is drawn in, a check mark beside its words.
 import type { ReactNode } from 'react'

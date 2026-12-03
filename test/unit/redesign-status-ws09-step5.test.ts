@@ -7,7 +7,7 @@
 // WS09 step 4's and before the four lists; the Status line's tail while this
 // step is the latest; the block's parts in order and its figures, which must
 // agree with each other and with the files they describe; the lines of the
-// migration it names for each of K's four data points; the sentence this
+// migration it names for each of the four data points; the sentence this
 // step added to the map; the tagged entries of the four lists; and the
 // plain-language rules over the block and the files the step adds or
 // changes. What a later step will change in the tree (the next number, the
@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'RECORD' + '_CASES'}|${'LINT' + '_FILES'}|${'UNIT' + '_TESTS'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -120,7 +120,7 @@ const TYPED_SLUGS: Record<string, string> = {
 const NO_STATEMENT = [
   'casa-de-ajedrez', 'gonzales-chess-club', 'knight-light-chess', 'lafayette-chess-club', 'metairie', 'north-kenner-library-chess-club', 'strategic-thoughts-nola',
 ]
-/** K's four data points, each a part of the migration under its own comment, as the block names them. */
+/** the four data points, each a part of the migration under its own comment, as the block names them. */
 const DATA_POINTS = ['(e2)', '(e3)', '(e4)', '(e5)', '(e6)', '(g)']
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 const num = (text: string) => Number(text.replace(/,/g, ''))
@@ -154,21 +154,21 @@ describe('REDESIGN_STATUS.md, WS09 step 5: the block and the Status line', () =>
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     const headings = ws09.split('\n').filter((l) => l.startsWith('### '))
     expect(headings[headings.indexOf(STEP_4) + 1]).toBe(STEP)
-    if (latestStep === 5) expect(headings.slice(headings.indexOf(STEP) + 1).find((h) => !h.startsWith('### WS09 checkpoint S, after K\'s answers: ') && !h.startsWith('### WS09 checkpoint S, after K\'s second answer: '))).toBe(LISTS[0])
+    if (latestStep === 5) expect(headings.slice(headings.indexOf(STEP) + 1).find((h) => !h.startsWith('### WS09 checkpoint S, after the answers: ') && !h.startsWith('### WS09 checkpoint S, after the second answer: '))).toBe(LISTS[0])
   })
 
   it('gives the Status line this step\'s tail while this step is the latest', () => {
     expect(latestStep).toBeGreaterThanOrEqual(5)
     const tail = statusLine.slice(statusLine.indexOf('checkpoint Z for steps 36 to 38); ') + 'checkpoint Z for steps 36 to 38); '.length)
-    if (latestStep === 5 && latestBlock.startsWith('### WS09 checkpoint S, after K\'s answers: ')) expect(tail).toBe('checkpoint S waits for its pull request; steps 1 to 5 and K\'s answers to its review are built.')
+    if (latestStep === 5 && latestBlock.startsWith('### WS09 checkpoint S, after the answers: ')) expect(tail).toBe('checkpoint S waits for its pull request; steps 1 to 5 and the answers to its review are built.')
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens by saying the step changes no page, what it adds, and K\'s choice that settles its four data points', () => {
+  it('opens by saying the step changes no page, what it adds, and choice that settles its four data points', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'the fifth and last step of checkpoint S', 'It changes no page', '`0067_club_pages_seed.sql`', '`scripts/db/club-seed-sheet.ts`',
-      'typed out per club id and written only to an empty field', 'K\'s decision 1, choice 4 (a), of Friday, November 13, 2026',
+      'typed out per club id and written only to an empty field', 'decision 1, choice 4 (a), of Friday, November 13, 2026',
       'the two doubled apostrophes are mended', 'the pins come from today\'s map list', 'Shreveport-Bossier\'s second pin is its second place',
       'the one shared New Orleans pin is kept', 'Heart of Worship\'s pin stays as stored', 'checkpoint S waits for its pull request',
     ]) expect(opening, piece).toContain(piece)
@@ -241,20 +241,20 @@ describe('REDESIGN_STATUS.md, WS09 step 5: the parts', () => {
     ]) expect(cases, name).toContain(`  it('${name}', () => {`)
   })
 
-  it('names the lines of each of K\'s four data points as the migration holds them', () => {
+  it('names the lines of each of the four data points as the migration holds them', () => {
     const points = bullet(block, '- **The four data points.**')
     for (const label of DATA_POINTS) {
       const [from, to] = linesOf(label)
       expect(points, label).toContain(`part ${label}, lines ${from} to ${to}`)
     }
     for (const piece of [
-      'K\'s choice 4', 'checkpoint S\'s look', 'from the check sheet', 'by removing its lines alone before the merge', 'Knight Light Chess and Strategic Thoughts NOLA', 'Opelousas',
+      'choice 4', 'checkpoint S\'s look', 'from the check sheet', 'by removing its lines alone before the merge', 'Knight Light Chess and Strategic Thoughts NOLA', 'Opelousas',
       'taking out (e2), (e3), (e4) and (e6) leaves no pin at all', '`test/unit/migration-0067-club-seed-parts.test.ts`',
     ]) {
       expect(points, piece).toContain(piece)
     }
     const sql = read(SEED)
-    expect(sql).toContain('-- K\'s decision 1, choice 4 (a), of Friday, November 13, 2026, settles four')
+    expect(sql).toContain('-- Decision 1, choice 4 (a), of Friday, November 13, 2026, settles four')
     const lines = sql.split('\n')
     for (const label of DATA_POINTS) expect(lines.filter((_, i) => opensPart(lines, i, escape(label))), label).toHaveLength(1)
     // Every pin is in a part of the pins: the second place's part writes no point.
@@ -266,7 +266,7 @@ describe('REDESIGN_STATUS.md, WS09 step 5: the parts', () => {
     const sheet = bullet(block, '- **The sheet.**')
     for (const piece of [
       '`scripts/db/club-seed-sheet.ts`', '`npm run db:club-seed-sheet`', '`.drizzle/introspect.sqlite`', '`npm run db:local-sqlite`', 'opens that file read-only',
-      'all 25 clubs A to Z', 'refuses in words', '`test/unit/club-seed-sheet.test.ts`', 'goes to K with checkpoint S\'s pull request',
+      'all 25 clubs A to Z', 'refuses in words', '`test/unit/club-seed-sheet.test.ts`', 'goes out with checkpoint S\'s pull request',
     ]) expect(sheet, piece).toContain(piece)
     const code = read(SHEET)
     expect(code).toContain('new DatabaseSync(path, { readOnly: true })')
@@ -276,8 +276,8 @@ describe('REDESIGN_STATUS.md, WS09 step 5: the parts', () => {
     expect(pkg.scripts['db:club-seed-sheet']).toBe(`npm run db:local-sqlite && node --no-warnings --experimental-strip-types ${SHEET}`)
     const owed = bullet(block, '- **Owed before the pull request.**')
     for (const piece of [
-      'none done in this step', '`npm run db:migrate:preview`', 'K told first', 'one read-only count per question', 'a region, a stored point, a description that differs from the seed and an id beyond the 25',
-      'the check sheet sent to K', 'No remote database was read or written here.',
+      'none done in this step', '`npm run db:migrate:preview`', 'word given first', 'one read-only count per question', 'a region, a stored point, a description that differs from the seed and an id beyond the 25',
+      'the check sheet sent', 'No remote database was read or written here.',
     ]) expect(owed, piece).toContain(piece)
   })
 
@@ -307,11 +307,11 @@ describe('REDESIGN_STATUS.md, WS09 step 5: the parts', () => {
     }
   })
 
-  it('says what ships with every switch off: the fields read by no page, and with K\'s yes two clubs\' apostrophes', () => {
+  it('says what ships with every switch off: the fields read by no page, and with the yes two clubs\' apostrophes', () => {
     const ships = bullet(block, '- **What ships with every switch off.**')
     expect(ships.startsWith('- **What ships with every switch off.** Slugs, statements, About texts, places and the told date, filled where empty, read by no page and no answer')).toBe(true)
     for (const piece of [
-      '`ADMIN_CLUB_COLUMNS`', '`workers/` reads no club', 'With K\'s yes of Friday, November 13, 2026', 'two clubs lose a doubled apostrophe on today\'s pages',
+      '`ADMIN_CLUB_COLUMNS`', '`workers/` reads no club', 'With the yes of Friday, November 13, 2026', 'two clubs lose a doubled apostrophe on today\'s pages',
       'Slidell Chess Club', 'Mandeville Chess Club', '`GET /api/clubs/[id]`', '`functions/clubs/[id].ts`', 'That is the one change a visitor meets with every switch off.',
       '`test/integration/club-create-after-seed.test.ts`', 'No switch is added',
     ]) expect(ships, piece).toContain(piece)
@@ -421,7 +421,7 @@ describe('REDESIGN_STATUS.md, WS09 step 5: the map and the lists', () => {
 
   it('records the step\'s decisions, deviations, verify items and follow-ups, each tagged', () => {
     expect(tagged(decisions).map(head)).toEqual([
-      'The seed\'s four data points, as K chose them (WS09 step 5).', 'The seed writes only empty fields of known clubs (WS09 step 5).',
+      'The seed\'s four data points, as chosen (WS09 step 5).', 'The seed writes only empty fields of known clubs (WS09 step 5).',
     ])
     expect(tagged(deviations).map(head)).toEqual([
       'Three place names typed out (WS09 step 5).', 'The About texts typed out and guarded (WS09 step 5).', 'More guards than the entry names (WS09 step 5).',
@@ -438,7 +438,7 @@ describe('REDESIGN_STATUS.md, WS09 step 5: the map and the lists', () => {
     expect(tagged(followUps).map(head)).toEqual([
       'The rehearsal on the preview database, owed before checkpoint S\'s pull request (WS09 step 5).',
       'The four counts of production, owed before checkpoint S\'s pull request (WS09 step 5).',
-      'The check sheet for K, owed with checkpoint S\'s pull request (WS09 step 5).', 'The staging snapshot 0012 beside the mail stream\'s (WS09 step 5).',
+      'The check sheet, owed with checkpoint S\'s pull request (WS09 step 5).', 'The staging snapshot 0012 beside the mail stream\'s (WS09 step 5).',
       'Heart of Worship\'s pin (WS09 step 5).', 'The told month (WS09 step 5).',
     ])
   })

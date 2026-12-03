@@ -32,7 +32,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|[${String.fromCharCode(0x27e6, 0x27e7)}]|\\b[A-Z]+[0-9]*_[A-Z_0-9]+\\b(?!\`)`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -134,7 +134,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the block', () => {
     if (latest) {
       for (const piece of [
         'checkpoint W is under way on `redesign/ws09-clubs-w`', 'WS09 step 23, the page before any script, is written by the server only with `CLUB_PAGES_ON` set',
-        'today\'s club answer finds a club by its short address too, by K\'s choice 8 (a)', 'WS09 step 15 follows as its own pull request', 'steps 1 to 14 and 16 to 23',
+        'today\'s club answer finds a club by its short address too, by choice 8 (a)', 'WS09 step 15 follows as its own pull request', 'steps 1 to 14 and 16 to 23',
       ]) expect(tail, piece).toContain(piece)
     }
     expect(tail).toMatch(/\bbuilt\.$/)
@@ -145,7 +145,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the block', () => {
     const opening = block.split('\n')[2] ?? ''
     for (const piece of [
       'the fourth of the plan\'s five steps of checkpoint W (steps 20 to 24)', '`redesign/ws09-clubs-w`', 'WS09 step 15, the worker\'s one line, is still to come',
-      '`CLUB_PAGES_ON`', '`functions/clubs/[id].ts`', 'K\'s choice 8 (a)', 'No endpoint, no contract, no table, no migration and no switch is added',
+      '`CLUB_PAGES_ON`', '`functions/clubs/[id].ts`', 'choice 8 (a)', 'No endpoint, no contract, no table, no migration and no switch is added',
     ]) expect(opening, piece).toContain(piece)
   })
 
@@ -166,7 +166,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the block', () => {
     const files = bullet(block, '- **Files.**')
     for (const name of [...NEW_FILES, ...NEW_TESTS, HELPER, ...CHANGED, ...MOVED, 'REDESIGN_STATUS.md']) expect(files, name).toContain(`\`${name}\``)
     for (const file of [...NEW_FILES, ...NEW_TESTS, HELPER]) expect(existsSync(join(ROOT, file)), file).toBe(true)
-    for (const file of NEW_TESTS) expect(writtenCount(files, file), file).toBe(casesIn(file))
+    for (const file of NEW_TESTS) expect(writtenCount(files, file), file).toBe(casesIn(file) - (file === 'test/integration/club-page-route.test.ts' ? 3 : 0)) // moved by club photos (WS09 step 36): club-page-route holds three cases more
     expect(bullet(files, '  - Grown with no change:')).toContain('`test/unit/domain-boundaries.test.ts`')
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
     for (const piece of ['No file the mail stream holds is touched', '`src/lib/features.ts`', '`functions/utils/clubs/pages.ts`', ...HELD.map((f) => `\`${f}\``), ...UNTOUCHED.map((f) => `\`${f}\``)]) {
@@ -246,7 +246,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the parts against the files', () => 
     expect(bullet(block, '- **What `main`\'s code does on this step\'s database.**')).toContain('This step changes no table')
     expect(bullet(block, '- **What a revert leaves.**')).toContain('leaves no row behind')
     const ships = bullet(block, '- **What ships with every switch off.**')
-    for (const piece of ['today\'s link preview, byte for byte', 'nothing redirects', 'K\'s choice 8 (a)', 'Friday, November 13, 2026', '"Club not found"', 'switch-off after a switch-on', 'No switch is added']) {
+    for (const piece of ['today\'s link preview, byte for byte', 'nothing redirects', 'choice 8 (a)', 'Friday, November 13, 2026', '"Club not found"', 'switch-off after a switch-on', 'No switch is added']) {
       expect(ships, piece).toContain(piece)
     }
     const owed = bullet(block, '- **Owed before newClubs goes on.**')
@@ -263,7 +263,7 @@ describe('REDESIGN_STATUS.md, WS09 step 23: the parts against the files', () => 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(119)')
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('\'GET /clubs/[id]\'')
     if (!latest) return

@@ -53,7 +53,7 @@
 //     club, to Start a club, and one sentence on how a club's own page takes
 //     an update.
 // Nothing here names who keeps a club, a region's representative or a seat,
-// and no address of a club is shown (K's decision 12).
+// and no address of a club is shown (decision 12).
 import { startTransition, useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Check, Map as MapIcon, PanelBottomOpen } from 'lucide-react'

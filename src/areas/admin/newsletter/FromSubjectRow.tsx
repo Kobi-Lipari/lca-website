@@ -1,7 +1,7 @@
 // src/areas/admin/newsletter/FromSubjectRow.tsx
 //
 // From and Subject, an email's own labelled boxes on one row above the
-// letter's tools (board Newsletter-Page-4, P2 and P4; K's decision 48), each
+// letter's tools (board Newsletter-Page-4, P2 and P4; decision 48), each
 // shown whole, and stacked when the row has no room for both, and on a
 // tablet and a phone, under 1024 pixels, as boards P19 and P20 draw them,
 // with the phone's own sizes under 768.
@@ -49,6 +49,7 @@ import { LIST_SENDERS, SENDER_NAME } from '@domain/mail/addresses'
 import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { useWideScreen } from '@/hooks/useWideScreen'
 import { cn } from '@/lib/utils'
+import { REPLIES_WORDS, TOURNAMENT_FROM_WORDS, forClubWords } from './announcement'
 import { SUBJECT_GUIDE, keepVisible, withoutHiddenCharacters } from './letterRules'
 
 /** The newsletter's name beside its sender, as the board writes it: the words every subject starts with. */
@@ -56,6 +57,7 @@ const NEWSLETTER_NAME = 'LCA Newsletter'
 
 /** The sender as the From box shows it: a name, never an address. */
 const FROM_WORDS = `${LIST_SENDERS[NEWSLETTER_LIST_ID]?.name ?? SENDER_NAME} · ${NEWSLETTER_NAME}`
+
 
 /**
  * One of the two boxes: its label on a quiet ground at the left, then what it holds. Under 1024 pixels the two labels
@@ -233,9 +235,16 @@ export interface FromSubjectRowProps {
   onSubjectChange: (subject: string) => void
   /** Always stacked, and held to the letter's width, as on the letter that fills the window. */
   stacked?: boolean
+  /**
+   * A club tournament announcement (change E): its club's name, none for LCA's own event, and `known` false while its
+   * club could not be read, when the sender alone is shown; left out, the newsletter.
+   */
+  announcement?: { clubName: string | null; known?: boolean }
+  /** The Subject cannot be changed for now, as while "Take the new details" is at work. */
+  readOnly?: boolean
 }
 
-export function FromSubjectRow({ subject, onSubjectChange, stacked = false }: FromSubjectRowProps) {
+export function FromSubjectRow({ subject, onSubjectChange, stacked = false, announcement, readOnly = false }: FromSubjectRowProps) {
   const [counting, setCounting] = useState(false)
   // From 1024 pixels up the field of one line, under it the field that wraps: the line the site's header turns on.
   const wide = useWideScreen()
@@ -290,11 +299,30 @@ export function FromSubjectRow({ subject, onSubjectChange, stacked = false }: Fr
       // The bottom room is the count's line: the count is drawn in it, under the Subject, and the tools start below it.
       className={cn('grid gap-2 pb-[18px]', stacked ? 'mx-auto w-full max-w-[1200px]' : 'lg:@3xl:grid-cols-[max-content_minmax(0,1fr)]')}
     >
-      <p className={cn(BOX, 'max-md:min-h-[52px]')}>
-        <span className={LABEL}>From</span>
-        {/* Shown whole: on a narrow window the name runs on to a second line rather than being cut. */}
-        <span className="flex min-w-0 items-center px-2.5 py-2 text-base leading-snug max-md:py-1.5 max-md:pl-2.5 max-md:pr-1 max-md:text-[15px]">{FROM_WORDS}</span>
-      </p>
+      {announcement ? (
+        // An announcement's sender and its club, read only, with where replies go under them (change E).
+        <div className="grid min-w-0 gap-1" data-slot="from-announcement">
+          <p className={cn(BOX, 'max-md:min-h-[52px]')}>
+            <span className={LABEL}>From</span>
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 px-2.5 py-2 text-base leading-snug [overflow-wrap:anywhere] max-md:py-1.5 max-md:pl-2.5 max-md:pr-1 max-md:text-[15px]">
+              <span>{TOURNAMENT_FROM_WORDS}</span>
+              {announcement.known !== false && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{forClubWords(announcement.clubName)}</span>
+                </>
+              )}
+            </span>
+          </p>
+          <p className="text-[14px] leading-snug text-ink">{REPLIES_WORDS}</p>
+        </div>
+      ) : (
+        <p className={cn(BOX, 'max-md:min-h-[52px]')}>
+          <span className={LABEL}>From</span>
+          {/* Shown whole: on a narrow window the name runs on to a second line rather than being cut. */}
+          <span className="flex min-w-0 items-center px-2.5 py-2 text-base leading-snug max-md:py-1.5 max-md:pl-2.5 max-md:pr-1 max-md:text-[15px]">{FROM_WORDS}</span>
+        </p>
+      )}
       <div className="relative flex min-w-0 flex-col">
         {/* The box is the field's to press anywhere; its name is the label alone, so the count is said as its description. */}
         <div
@@ -320,6 +348,7 @@ export function FromSubjectRow({ subject, onSubjectChange, stacked = false }: Fr
               spellCheck
               autoComplete="off"
               aria-describedby={countId}
+              readOnly={readOnly || undefined}
               onFocus={() => setCounting(true)}
               onBlur={() => setCounting(false)}
               onPaste={(event) => pasteOnOneLine(event, onSubjectChange)}
@@ -344,6 +373,7 @@ export function FromSubjectRow({ subject, onSubjectChange, stacked = false }: Fr
               autoComplete="off"
               aria-multiline="false"
               aria-describedby={countId}
+              readOnly={readOnly || undefined}
               onFocus={(event) => {
                 setCounting(true)
                 fit(event.currentTarget)

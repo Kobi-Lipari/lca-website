@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`@${'@'}|${'_' + '_'}|${'%' + '[A-Z]'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|<<|>>|N_${'CASES'}`)
-/** The words that would make a person a he, and the two words that name the owner, which new text does not use. */
+/** The words that would make a person a he, and the two words that name that person's role, which new text does not use. */
 const HE = /\b(?:he|his|him|owner)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -257,12 +257,12 @@ describe('REDESIGN_STATUS.md, the map circles: the Status and PR lines and the l
       for (const piece of ['`redesign/ws09-map-clusters`', '`e731bb5`', 'choice 12 of pull request 159']) expect(line, piece).toContain(piece)
     }
     expect(statusLine).toContain('the map\'s joined circles, choice 12 of pull request 159 as decision 18 answered it, are built on')
-    expect(statusLine).toContain('only with the club pages on (`newClubs` and `newLook`); steps 1 to 14 and 16 to 23,')
-    expect(prLine).toContain('the map\'s joined circles (decision 18, choice 12 of pull request 159) are built on `redesign/ws09-map-clusters`, cut from `main` at `e731bb5`, for a pull request of their own; checkpoint X, steps 25 to 31,')
+    expect(statusLine).toContain('only with the club pages on (`newClubs` and `newLook`); WS09 step 36, club photos, is built on') // moved by club photos (WS09 step 36)
+    expect(prLine).toContain('the map\'s joined circles (decision 18, choice 12 of pull request 159) are built on `redesign/ws09-map-clusters`, cut from `main` at `e731bb5`, for a pull request of their own; WS09 step 36, club photos, is built on') // moved by club photos (WS09 step 36)
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    expect(tail).toContain('the Clubs page on a narrow phone, the map\'s joined circles, are built.')
+    expect(tail).toContain('the Clubs page on a narrow phone, the map\'s joined circles, step 36, are built.') // moved by club photos (WS09 step 36)
     expect(tail).toMatch(/\bbuilt\.$/)
-    expect(prLine.endsWith('wait in pull request 151 for K\'s word.')).toBe(true)
+    expect(prLine.endsWith('wait in pull request 151 for the word.')).toBe(true)
   })
 
   it('tags its decision and departures, and adds no follow-up', () => {
@@ -281,8 +281,8 @@ describe('REDESIGN_STATUS.md, the map circles: the Status and PR lines and the l
   it('keeps the plain-language rules in what the block and the entries wrote', () => {
     const checks = block.split('\n').findIndex((l) => l.startsWith('- Checks:'))
     const written = [block.split('\n').slice(0, checks).join('\n'), ...tagged(decisions), ...tagged(deviations)].join('\n')
-    for (const [name, rule] of [['dashes', DASHES], ['working words', BANNED], ['tools', TOOLS], ['bare letters', BARE], ['old initials', OLD_INITIALS], ['unfilled', UNFILLED], ['he and owner', HE]] as const) {
-      expect(name === 'working words' || name === 'bare letters' || name === 'he and owner' || name === 'tools' ? proseOf(written) : written, name).not.toMatch(rule)
+    for (const [name, rule] of [['dashes', DASHES], ['working words', BANNED], ['tools', TOOLS], ['bare letters', BARE], ['old initials', OLD_INITIALS], ['unfilled', UNFILLED], ['he and role word', HE]] as const) {
+      expect(name === 'working words' || name === 'bare letters' || name === 'he and role word' || name === 'tools' ? proseOf(written) : written, name).not.toMatch(rule)
     }
     for (const date of written.matchAll(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, 2026\b/g)) {
       expect(written.slice(Math.max(0, date.index - 12), date.index), date[0]).toMatch(/(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), $/)

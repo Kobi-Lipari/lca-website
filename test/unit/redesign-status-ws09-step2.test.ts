@@ -3,7 +3,7 @@
 // REDESIGN_STATUS.md records WS09 step 2: the two new clubs switches, the
 // three server constants, the order they may be turned on in, the
 // generator's number option, and the preview's picture bucket left unbound
-// by K's decision. Like WS09 step 1's record test, this file reads only the
+// by decision. Like WS09 step 1's record test, this file reads only the
 // WS09 section, from its heading to the WS10 heading. Pinned here: the
 // block's place, right after WS09 step 1's and before the four lists; the
 // Status line's tail while this step is the latest; the block's parts in
@@ -35,7 +35,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'RECORD' + '_CASES'}|${'LINT' + '_FILES'}|${'UNIT' + '_TESTS'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -127,9 +127,9 @@ describe('REDESIGN_STATUS.md, WS09 step 2: the block and the Status line', () =>
     expect(tail).toMatch(/\bbuilt\.$/)
   })
 
-  it('opens by saying the step changes no page and leaves the bucket by K\'s decision', () => {
+  it('opens by saying the step changes no page and leaves the bucket by decision', () => {
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['the second step of checkpoint S', 'It changes no page', 'all off', 'K\'s decision 1, choice 9 (a)', 'WS09 step 36', 'the step keeps its name']) {
+    for (const piece of ['the second step of checkpoint S', 'It changes no page', 'all off', 'decision 1, choice 9 (a)', 'WS09 step 36', 'the step keeps its name']) {
       expect(opening, piece).toContain(piece)
     }
   })
@@ -171,7 +171,7 @@ describe('REDESIGN_STATUS.md, WS09 step 2: the parts', () => {
     for (const piece of [
       '`clubKeepers` on while `clubEmailHidden` is off', '`CLUB_KEEPERS_ON` set while `CLUB_EMAIL_HIDDEN` is not', '`newClubs` on while `clubEmailHidden` is off',
       '`CLUB_PAGES_ON` set while `CLUB_EMAIL_HIDDEN` is not', '`newClubs` on, or `CLUB_PAGES_ON` set, while `newLook` is off', '`regionEvents` on while `clubKeepers` is off',
-      '`REGION_EVENTS_ON` set while `CLUB_KEEPERS_ON` is not', 'Each of the eight has its own case', 'K\'s choice 7 (a)', '(criterion 8)',
+      '`REGION_EVENTS_ON` set while `CLUB_KEEPERS_ON` is not', 'Each of the eight has its own case', 'choice 7 (a)', '(criterion 8)',
       '`clubPagesOn` is `newClubs` and `newLook` together', '`keepersOn` is `clubKeepers` alone', '`regionEventsOn` is `regionEvents` and `clubKeepers` together',
     ]) expect(order, piece).toContain(piece)
     const test = read('test/unit/club-pages-switch.test.ts')
@@ -192,7 +192,7 @@ describe('REDESIGN_STATUS.md, WS09 step 2: the parts', () => {
 
   it('says the bucket is not bound, and while this step is the latest wrangler.toml still binds the preview to production\'s bucket', () => {
     const bucket = bullet(block, '- **The preview bucket.**')
-    for (const piece of ['Not bound', 'K\'s decision 1, choice 9 (a)', '`wrangler.toml`', '`test/unit/wrangler-config.test.ts`', 'are exactly as they were', '`lca-club-logos-preview`', 'owed to WS09 step 36', 'no remote read was made']) {
+    for (const piece of ['Not bound', 'decision 1, choice 9 (a)', '`wrangler.toml`', '`test/unit/wrangler-config.test.ts`', 'are exactly as they were', '`lca-club-logos-preview`', 'owed to WS09 step 36', 'no remote read was made']) {
       expect(bucket, piece).toContain(piece)
     }
     // WS09 step 36 binds the bucket, so the file is read only while this step is the latest.

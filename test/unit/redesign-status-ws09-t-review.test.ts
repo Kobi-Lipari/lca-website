@@ -6,7 +6,7 @@
 // and before the decisions. Like the step record tests, this file reads only
 // the WS09 section, from its heading to the WS10 heading. Pinned here: the
 // block's place; its parts in order; its ten findings, nine fixed and one
-// left for K with the options K chooses from; the sentences it
+// left open with the options to choose from; the sentences it
 // mended elsewhere in the section, each with one marked sentence; what the
 // fixes are in the files they name; the pins it moved; the figures of its
 // Checks line, which must add up; and the plain-language rules. Its part on
@@ -15,7 +15,7 @@
 // follow-ups, and what each closing is in the code. So is its last round,
 // after pictures of the real pages: P1 to P9, the five things the check of
 // the leftovers found (C1 to C5) and N7, each line, the two sentences it
-// marks, K's second choice, and what each closing is in the code and the
+// marks, the second choice, and what each closing is in the code and the
 // tests. So is its last small round, Q1 to Q3: the editor's box on a phone,
 // "your" only for the club's own rep, and the link's refusal saying what to
 // do, each line, the one sentence it marks and its closings; and its closing
@@ -45,7 +45,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -73,7 +73,7 @@ const part = (heading: string) => {
   return at < 0 ? '' : between(ws09.slice(at + 1), heading, '\n### ')
 }
 const BLOCK = '### WS09 checkpoint T: the review of the whole and its fixes'
-/** The block of checkpoint U that builds K's choice for T10. */
+/** The block of checkpoint U that builds choice for T10. */
 const NOTICE_BLOCK = '### WS09 checkpoint U: the save notice at most once an hour'
 const CHECKPOINT = '### Checkpoint T: WS09 steps 6 to 9, the keepers\' editor and its ways in'
 const CHECKPOINT_HEADING = CHECKPOINT
@@ -106,7 +106,7 @@ const ROUND_MENDED: ReadonlyArray<readonly [string, string, string, string]> = [
 ]
 /** The one line the last small round marks (Q1), found by its start, with the words that end it before and a piece of the sentence added. */
 const FINAL_MENDED: ReadonlyArray<readonly [string, string, string, string]> = [
-  ['### WS09 step 7: the editor, basics first', '- **On a phone.** No board draws the editor on a phone', 'The checkpoint\'s pictures show it to K. ', 'the form runs the page\'s full length with no box of its own to scroll'],
+  ['### WS09 step 7: the editor, basics first', '- **On a phone.** No board draws the editor on a phone', 'The checkpoint\'s pictures show it. ', 'the form runs the page\'s full length with no box of its own to scroll'],
 ]
 const LEFTOVER_FOLLOW_UPS = ['- **The admin club page at a page address (WS09 step 9).** Logged in checkpoint T\'s review, N7. ', '- **The club page\'s head escapes its words (WS09 step 9).** Logged in checkpoint T\'s review, N11. ']
 /** The follow-up the closing mend logs, M2's leftover from lg up. */
@@ -174,11 +174,11 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     const bullets = block.split('\n').filter((l) => l.startsWith('- '))
     expect(bullets[bullets.length - 1].startsWith('- Checks:')).toBe(true)
     const opening = block.split('\n')[2] ?? ''
-    for (const piece of ['`8ace6a1`', 'none of the plan\'s 38 steps', 'Nine findings are fixed', 'one is left for K', 'and nothing more']) expect(opening, piece).toContain(piece)
+    for (const piece of ['`8ace6a1`', 'none of the plan\'s 38 steps', 'Nine findings are fixed', 'one is left open', 'and nothing more']) expect(opening, piece).toContain(piece)
     expect(bullet(block, '- **What ships with every switch off.**')).toContain('What WS09 step 9 ships, nothing more')
   })
 
-  it('gives the ten findings in order, nine fixed and T10 left for K with the options K chooses from', () => {
+  it('gives the ten findings in order, nine fixed and T10 left open with the options to choose from', () => {
     const findings = bullet(block, '- **Findings and fixes.**').split('\n').filter((l) => /^ {2}- T\d+\. /.test(l))
     expect(findings.map((l) => /^ {2}- (T\d+)\. /.exec(l)![1])).toEqual(['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'])
     for (const line of findings.slice(0, 9)) expect(line, line.slice(0, 12)).toContain(' Fixed: ')
@@ -188,12 +188,12 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
       [3, 'not the roles `status` and `alert`'], [4, '`data-place="2"`'], [5, 'say these show once the new club pages open'], [6, 'decision 3, answer 2 (a)'],
       [7, '`toldUpdatedAt`'], [8, 'only when the body carries it'],
     ] as const) expect(findings[i], piece).toContain(piece)
-    for (const piece of ['(1) ', '(2) ', '(3) ', '(4) ', 'The first is the one to build first', 'the choice is K\'s before `clubKeepers` goes on']) expect(findings[9], piece).toContain(piece)
-    // The tree is as it was for T10: one notice to each representative for each save that changes a field, until checkpoint U builds K's choice.
+    for (const piece of ['(1) ', '(2) ', '(3) ', '(4) ', 'The first is the one to build first', 'the choice is the before `clubKeepers` goes on']) expect(findings[9], piece).toContain(piece)
+    // The tree is as it was for T10: one notice to each representative for each save that changes a field, until checkpoint U builds choice.
     if (!ws09.includes(`\n${NOTICE_BLOCK}\n`)) expect(read('functions/utils/clubs/emails.ts')).not.toMatch(/club_edit|within the hour|one notice an hour/)
   })
 
-  it('mends three earlier lines with one marked sentence each, keeps their words, and drops "which waits for K" from WS09 step 9\'s block', () => {
+  it('mends three earlier lines with one marked sentence each, keeps their words, and drops "which waits for a decision" from WS09 step 9\'s block', () => {
     for (const [heading, start, kept, piece] of MENDED) {
       const line = lineOf(heading, start)
       expect(line.split(MARK), start).toHaveLength(2)
@@ -202,8 +202,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     }
     expect(ws09.split('\n').filter((l) => l.includes(MARK))).toHaveLength(MENDED.length + LEFTOVER_MENDED.length + ROUND_MENDED.length + FINAL_MENDED.length)
     const step9 = part(STEP9)
-    expect(step9).not.toContain('which waits for K')
-    expect(step9.split('which stays as K\'s decision 3, answer 2 (a), of Saturday, November 14, 2026, left it')).toHaveLength(3)
+    expect(step9).not.toContain('which waits for a decision')
+    expect(step9.split('which stays as decision 3, answer 2 (a), of Saturday, November 14, 2026, left it')).toHaveLength(3)
   })
 
   it('names the files it adds and changes, each test with its count, and the fixes stand in them', () => {
@@ -230,7 +230,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     }
     expect(read('src/areas/clubs/components/EditorPlaces.tsx')).toContain('<fieldset data-place="2" ')
     expect(read('functions/utils/clubs/migrationLag.ts')).toContain('and a parent\'s delete of a child profile')
-    expect(read('test/unit/club-tables-lagging-run.test.ts')).toContain('expect(lines(warn)).toEqual([CHILD_CLUB_REFERENCES_UNCLEARED_LOG])')
+    expect(read('test/unit/club-tables-lagging-run.test.ts')).toContain('expect(lines(warn)).toEqual([CHILD_PHOTOS_UNCLEARED_LOG, CHILD_CLUB_REFERENCES_UNCLEARED_LOG])') // moved by club photos (WS09 step 36)
   })
 
   it('names its pins, and the moved checks hold', () => {
@@ -290,7 +290,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     expect(part.split('\n')[0]).toContain('thirteen are closed')
     for (const [i, piece] of [
       [0, '"A club\'s listing in your region was updated"'], [1, '"Logo and club color"'], [2, 'one status paragraph'], [3, '`example-chess-club-of-example-city`'],
-      [4, '`motion-reduce:transition-none`'], [5, 'Changed in checkpoint T\'s review:'], [6, 'owed before `CLUB_KEEPERS_ON` is set'], [7, 'K\'s to say'],
+      [4, '`motion-reduce:transition-none`'], [5, 'Changed in checkpoint T\'s review:'], [6, 'owed before `CLUB_KEEPERS_ON` is set'], [7, 'still to be said'],
       [8, '`oneLine`'], [9, 'without a second race'], [10, 'WS09 step 23'], [11, '"Baton Rouge, LA"'], [12, 'draws each one afresh'], [13, 'T8 quotes it'],
     ] as const) expect(nits[i], piece).toContain(piece)
     for (const [heading, start, ended, piece] of LEFTOVER_MENDED) {
@@ -300,7 +300,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
       expect(added(line), start).toContain(piece)
     }
     for (const start of LEFTOVER_FOLLOW_UPS) expect(lineOf('### WS09 follow-ups', start), start).not.toBe('')
-    if (!ws09.includes('\n### WS09 checkpoint T: checkpoints S and T merged and live\n')) expect(statusLine).toContain('checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for K\'s look at the pictures and K\'s own word;')
+    if (!ws09.includes('\n### WS09 checkpoint T: checkpoints S and T merged and live\n')) expect(statusLine).toContain('checkpoint T, steps 6 to 9, has had the review of the whole with its fixes and waits on its own branch for the look at the pictures and the word;')
     expect(statusLine).not.toContain('waits on its own branch for its review')
     expect(block).toContain('"This club\'s page was saved after you opened it. Copy what you want to keep, then reload the page to see the latest version"')
     expect(part.split('\n').filter((l) => /^ {2}- N\d+\. /.test(l))).toHaveLength(14)
@@ -343,7 +343,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     expect(read('test/integration/club-save.test.ts')).not.toMatch(/monroe/i)
   })
 
-  it('gives the last round\'s fifteen lines in order, fourteen closed and P9 recorded with K\'s second choice, marks two lines, closes N7\'s follow-up, and the closings stand in the code', () => {
+  it('gives the last round\'s fifteen lines in order, fourteen closed and P9 recorded with the second choice, marks two lines, closes N7\'s follow-up, and the closings stand in the code', () => {
     const round = bullet(block, '- **The pictures and the last leftovers.**')
     const bullets = block.split('\n').filter((l) => l.startsWith('- '))
     expect(bullets.findIndex((l) => l.startsWith('- **The pictures and the last leftovers.**'))).toBe(bullets.findIndex((l) => l.startsWith('- **The leftovers.**')) + 1)
@@ -357,8 +357,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
       [6, '"The club\'s page"'], [7, 'the mark is gone'], [8, '"Saving puts this listing\'s words on today\'s page."'], [9, 'Loading…'], [10, 'a body no page sends and an address typed by hand'],
       [11, 'name no real club'], [12, '`WEB_ADDRESS_WORDS`'], [13, 'seventeen'], [14, '`/admin/clubs/` and the club\'s id'],
     ] as const) expect(lines[i], names[i]).toContain(piece)
-    // K's second choice, in T10's form.
-    for (const piece of ['K\'s second beside T10', '(1) a save publishes what the editor shows, as built', '(2) a save changes on today\'s page only the fields the keeper changed in that save', 'a rep who changes one thing', 'K\'s own pass through the 25 clubs', 'The first is the one to keep']) {
+    // the second choice, in T10's form.
+    for (const piece of ['the second beside T10', '(1) a save publishes what the editor shows, as built', '(2) a save changes on today\'s page only the fields the keeper changed in that save', 'a rep who changes one thing', 'the pass through the 25 clubs', 'The first is the one to keep']) {
       expect(lines[8], piece).toContain(piece)
     }
     for (const [heading, start, ended, piece] of ROUND_MENDED) {
@@ -396,8 +396,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     expect(admin.split('\n').filter((l) => DASHES.test(l))).toHaveLength(3)
     for (const rule of [TOOLS, BARE, OLD_INITIALS]) expect(admin).not.toMatch(rule)
     expect(bullet(block, '- **Files.**')).toContain('`src/pages/AdminClubPage.tsx` (N7)')
-    // What a save writes is K's to choose (P9), so the mirror is as built.
-    expect(read('functions/utils/clubs/save.ts')).toContain('The mirror, by K\'s choice 3 (a) on the WS09 plan: a save also writes')
+    // What a save writes is still to be chosen (P9), so the mirror is as built.
+    expect(read('functions/utils/clubs/save.ts')).toContain('The mirror, by choice 3 (a) on the WS09 plan: a save also writes')
   })
 
   it('gives the last small round\'s three lines, each closed, after the last round and before the files, marks WS09 step 7\'s line on a phone, and the closings stand in the code', () => {
@@ -466,7 +466,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     expect(mend[1]).not.toContain('the box\'s own scroll padding')
     expect(round.split('\n').filter((l) => l.startsWith('  - M4. '))).toHaveLength(1)
     const followUp = lineOf('### WS09 follow-ups', MEND_FOLLOW_UP)
-    for (const piece of ['as it was before checkpoint T\'s review', 'today\'s look shares it on every page', '`scroll-padding-top: var(--header-h, 0px)` in `src/index.css`', 'Should K want it sooner, the smallest fix is `CLEAR_OF_HEADER`']) {
+    for (const piece of ['as it was before checkpoint T\'s review', 'today\'s look shares it on every page', '`scroll-padding-top: var(--header-h, 0px)` in `src/index.css`', 'Should it be wanted sooner, the smallest fix is `CLEAR_OF_HEADER`']) {
       expect(followUp, piece).toContain(piece)
     }
     expect(read('src/index.css')).toContain('scroll-padding-top: var(--header-h, 0px);')
@@ -484,7 +484,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     expect(editor).toContain('if (!(el instanceof HTMLTextAreaElement) || typeof window.matchMedia !== \'function\' || window.matchMedia(SIDE_BY_SIDE).matches) return')
     expect(read('src/pages/YourClubPage.tsx')).toContain('max-lg:[&_a]:scroll-mt-24')
     // M3: the card's name in quotation marks, in both forms of the sentence.
-    // From K's note of Thursday, November 19, 2026, Help no longer names the address's card; its one sentence says the address stays.
+    // From the note of Thursday, November 19, 2026, Help no longer names the address's card; its one sentence says the address stays.
     expect(read('src/areas/clubs/components/EditorHelp.tsx')).toContain('The page\'s web address stays the same if the club is renamed, so old links keep working.')
     // M4, taken back: nothing moves the box or the page once a save is done.
     expect(editor).not.toMatch(/saves > 0|ref=\{form\}|scrollTop = 0[^\n]*\n[^\n]*\}, \[saves\]/)

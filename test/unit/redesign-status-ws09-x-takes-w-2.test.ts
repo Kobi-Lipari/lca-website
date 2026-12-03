@@ -34,7 +34,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** A mark left where a figure or a word was still to come. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'LINT' + 'FILES'}|${'UNIT' + 'TESTS'}|${'SELF' + 'CASES'}`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -132,7 +132,7 @@ describe('REDESIGN_STATUS.md, checkpoint X: WS09 checkpoint W taken in with main
   it('gives the Status line its one item in the tail\'s manner while it is the latest, and keeps the heading and the pull request numbers', () => {
     expect(status).toContain('\n## WS09: Clubs as living listings\n')
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
-    if (latest) expect(tail).toContain('step 26, step 27, checkpoint W taken into checkpoint X with `main` as it stands, K\'s answers')
+    if (latest) expect(tail).toContain('step 26, step 27, checkpoint W taken into checkpoint X with `main` as it stands, the answers')
     expect(statusLine.split('checkpoint W taken into checkpoint X with `main` as it stands')).toHaveLength(2)
     expect(tail).toMatch(/\bbuilt\.$/)
     for (const pr of ['pull request 130', 'pull request 131', 'pull request 132', 'pull request 134', 'pull request 154']) expect(prLine, pr).toContain(pr)
@@ -231,7 +231,7 @@ describe('REDESIGN_STATUS.md, checkpoint X taking checkpoint W in with main: the
       'checkpoint X\'s Contact after Events, with no id', '`contact.goes_to`', '`relayKind` in `functions/utils/clubs/relay.ts`', 'Left for a later step',
     ]) expect(meet, piece).toContain(piece)
     const page = read(PAGE)
-    expect(page).toContain('export const SECTION_IDS: Record<DrawnSection, string> = { ...PAGE_SECTION_IDS, news: \'news\', people: PEOPLE_SECTION_ID, contact: \'contact\' }') // moved by the people rework (WS09 checkpoint Z)
+    expect(page).toContain('export const SECTION_IDS: Record<DrawnSection, string> = { ...PAGE_SECTION_IDS, news: \'news\', photos: \'photos\', people: PEOPLE_SECTION_ID, contact: \'contact\' }') // moved by the people rework (WS09 checkpoint Z) and by club photos (WS09 step 36)
     expect(page.match(/^import .* from '@domain\/clubs\/pageWords'$/gm)).toEqual(['import { CONTACT_HEADING, PAGE_SECTION_IDS, PEOPLE_HEADING, PEOPLE_SECTION_ID } from \'@domain/clubs/pageWords\'']) // moved by the people rework (WS09 checkpoint Z)
     const written = read(WRITTEN)
     expect(written).toContain('...contactHtml()')
@@ -271,7 +271,7 @@ describe('REDESIGN_STATUS.md, checkpoint X taking checkpoint W in with main: the
       expect(text, String(n)).toContain(`.exec(read('test/unit/routes.test.ts'))?.[1])).toBeGreaterThanOrEqual(${figure})`)
       expect(text, String(n)).not.toMatch(/toBe\\\(10\[\d-9\]\\\)/)
     }
-    expect(read('test/unit/redesign-status-ws09-x-takes-w.test.ts')).toContain('waits in draft pull request 134 for K\\\'s word for its merge')
+    expect(read('test/unit/redesign-status-ws09-x-takes-w.test.ts')).toContain('waits in draft pull request 134 for the word for its merge')
     expect(read('test/unit/redesign-status-ws09-step1.test.ts')).toContain('\\(WS09 checkpoint [WX]\\)')
   })
 

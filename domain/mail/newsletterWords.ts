@@ -1,7 +1,7 @@
 // domain/mail/newsletterWords.ts
 //
 // The LCA newsletter's words that both the server and Group email's page
-// write, held once so the two cannot drift (checkpoint M's review, K's
+// write, held once so the two cannot drift (checkpoint M's review, per
 // decision 52, part B): the reason the send waits while the site does not
 // send through Amazon SES, which the send's 409 answers and the page writes
 // beside its Send button, drawn off; and the refusal of a second newsletter

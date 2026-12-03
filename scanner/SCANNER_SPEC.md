@@ -1,24 +1,24 @@
 # USCF Scoresheet Scanner — Build Specification & Month Plan
 
 **Project:** Photo of a handwritten USCF scoresheet → validated PGN → one-tap lichess analysis link.
-**Ships into:** the LCA website (louisianachess.org), repo `Kobi-Lipari/lca-website`.
-**Owner:** K. **Executor:** Claude (Sonnet/Opus sessions). This document is the source of truth. When this spec and a model's instinct disagree, the spec wins. When this spec and K disagree, K wins.
+**Ships into:** the LCA website (louisianachess.org), this repository.
+**Executor:** a builder. This document is the source of truth. When this spec and a builder's instinct disagree, the spec wins. When this spec and a later decision disagree, the decision wins.
 
 ---
 
 ## 0. How to use this document (read first, every session)
 
-1. At the start of every session, K pastes (or you read) this spec's relevant week section **plus `STATUS.md`** (see §0.2). Do not start coding from memory of a previous chat — you have none.
-2. **Ask before guessing.** If you are about to write code that imports from, calls into, or must match the shape of a file you have not seen in THIS conversation, stop and ask K to paste that file. This is a standing rule from K after a previous incident where a guessed handler used the wrong function-signature convention. It applies especially to anything under `functions/`.
-3. **Check before building.** This codebase has had features rebuilt from scratch that already existed (a whole parallel notification system was once built and discarded). Before creating any new endpoint, table, component, or utility, ask K whether something similar exists, or ask to see `src/lib/api.ts` and the relevant directory listing.
+1. At the start of every session, paste (or read) this spec's relevant week section **plus `STATUS.md`** (see §0.2). Do not start coding from memory of a previous chat — you have none.
+2. **Ask before guessing.** If you are about to write code that imports from, calls into, or must match the shape of a file you have not seen in THIS conversation, stop and ask for that file to be pasted. This is a standing rule after a previous incident where a guessed handler used the wrong function-signature convention. It applies especially to anything under `functions/`.
+3. **Check before building.** This codebase has had features rebuilt from scratch that already existed (a whole parallel notification system was once built and discarded). Before creating any new endpoint, table, component, or utility, ask whether something similar exists, or ask to see `src/lib/api.ts` and the relevant directory listing.
 4. **Never rewrite a previously-corrected file from scratch.** Edit the existing file. Rewriting from scratch has re-introduced the same import-depth bug twice in this repo's history.
-5. End every session by updating `STATUS.md` and stating the exact commands K should run to verify (tests, typecheck, dev server).
+5. End every session by updating `STATUS.md` and stating the exact commands to run to verify (tests, typecheck, dev server).
 
 ### 0.1 Environment & repo gotchas (violating these has burned whole sessions before)
 
 - **Stack:** React 19 + TypeScript + Vite + Tailwind + shadcn/ui frontend; Cloudflare Pages Functions backend; D1 (SQLite) database `lca-db`; Supabase Auth (Bearer JWT); Resend email; R2 for images. Colors: Navy `#1a2744`, Gold `#c8a94a`. Font: Geist.
 - **There is no Python at runtime.** Cloudflare Workers/Pages Functions run JS/TS only. All chess logic must be TypeScript (see §2.1). Python may be used only as a local dev-time scripting tool.
-- **Pages Functions conventions:** handlers are `PagesFunction<Env>` exports (`onRequestGet`, `onRequestPost`, ...). Use the existing helpers from `functions/utils/response` (`jsonResponse`, `errorResponse`, `parseJsonBody`, `isResponse`, `handleOptions`) and auth from `functions/utils/auth.ts` (`requireAuthedMember`, `requireAdmin`, etc.). **Ask K for these files before writing a handler** — do not guess their signatures.
+- **Pages Functions conventions:** handlers are `PagesFunction<Env>` exports (`onRequestGet`, `onRequestPost`, ...). Use the existing helpers from `functions/utils/response` (`jsonResponse`, `errorResponse`, `parseJsonBody`, `isResponse`, `handleOptions`) and auth from `functions/utils/auth.ts` (`requireAuthedMember`, `requireAdmin`, etc.). **Ask for these files before writing a handler** — do not guess their signatures.
 - **Import depth bugs are the #1 recurring typecheck failure** in `functions/`. Always run `npm run typecheck:functions` before declaring backend work done.
 - **The full gate** before "done": unit + integration tests (`@cloudflare/vitest-pool-workers` harness — 50 integration + 62 unit tests passing at last count), `typecheck:functions`, and a build. Integration tests use an `invoke(handler, {...})` harness with seed factories (`seedMember`, `seedAdmin`, ...) — ask to see an existing test file before writing new integration tests.
 - **Preview deploys share the PRODUCTION D1 database.** There is no isolated preview DB. Never treat a branch deploy as a sandbox for destructive testing.
@@ -28,7 +28,7 @@
 
 ### 0.2 STATUS.md protocol (create in Week 1, Session 1)
 
-A file at repo root (or `docs/scanner/STATUS.md`) with: current week/session, what is DONE (with test evidence), what is IN PROGRESS, open questions for K, and any decisions made that deviate from this spec (with one-line rationale). Keep it under ~150 lines; prune aggressively. This file is the memory between sessions — write it for a model with zero context.
+A file at repo root (or `docs/scanner/STATUS.md`) with: current week/session, what is DONE (with test evidence), what is IN PROGRESS, open questions, and any decisions made that deviate from this spec (with one-line rationale). Keep it under ~150 lines; prune aggressively. This file is the memory between sessions — write it for a model with zero context.
 
 ---
 
@@ -52,13 +52,13 @@ A file at repo root (or `docs/scanner/STATUS.md`) with: current week/session, wh
 - No persistent storage of scoresheet images or scans in v1 (privacy + simplicity). Process in memory. A `scans` history table is a v2 idea only.
 - No in-app engine analysis (that is what the lichess link is for).
 
-### 1.3 Access & cost model (decide with K in Week 3, default below)
+### 1.3 Access & cost model (decided in Week 3, default below)
 
-- **Default: members-only** (auth already exists), because each scan makes a paid Anthropic API call from LCA's own API key (a Cloudflare secret, e.g. `ANTHROPIC_API_KEY`). This is **real per-scan money, separate from K's chat subscription** — roughly a few cents per scan depending on model/image count. Add a simple per-member daily rate limit (e.g. 20 scans/day) enforced server-side. Revisit public access later.
+- **Default: members-only** (auth already exists), because each scan makes a paid Anthropic API call from LCA's own API key (a Cloudflare secret, e.g. `ANTHROPIC_API_KEY`). This is **real per-scan money, separate from the chat subscription** — roughly a few cents per scan depending on model/image count. Add a simple per-member daily rate limit (e.g. 20 scans/day) enforced server-side. Revisit public access later.
 
 ---
 
-## 2. Pinned architecture decisions (do not relitigate without K)
+## 2. Pinned architecture decisions (do not relitigate without a decision)
 
 ### 2.1 Language & chess library
 
@@ -70,7 +70,7 @@ A file at repo root (or `docs/scanner/STATUS.md`) with: current week/session, wh
 
 ### 2.2 Where each stage runs
 
-- **Vision extraction:** server-side, in a Pages Function (`functions/api/scan.ts` or similar path agreed with K), because the Anthropic key is a server secret. Auth via `requireAuthedMember`.
+- **Vision extraction:** server-side, in a Pages Function (`functions/api/scan.ts` or similar path agreed), because the Anthropic key is a server secret. Auth via `requireAuthedMember`.
 - **Decoding:** client-side in the browser. It is pure TS, fast, and keeping it client-side gives instant re-decode when the user fixes a move (fix one move → downstream moves re-decode live without another server call). This is a deliberate architectural feature, not laziness.
 - **Lichess import:** server-side Pages Function (`functions/api/scan/lichess.ts` or similar) that receives final PGN and calls lichess (§8), avoiding any CORS questions and keeping one place to add rate limiting.
 
@@ -197,7 +197,7 @@ Per-move confidence = softmax-style margin between best and second-best candidat
 - `BLANK_PLY` (cost ~2.5): consume a ply with an inserted hypothesis move when a cell is blank/illegible mid-game — branch only on the top-k (k≈5) legal moves ranked by simple priors (recaptures > checks > captures > others), and only when the beam would otherwise die. Mark resulting move `guessed`.
 - `SHIFT` (cost ~3): begin interpreting White-column cells as Black's moves (half-shift recovery).
 Re-synchronization test: after any structural op, require the next 3 cells to match with average cost < 1.0, else prune that branch. This lookahead is what keeps the search from exploding.
-- If the beam still dies: truncate. Set `truncatedAtPly`, decode nothing further, tell the user honestly. **Truncation is a feature (per K), not a failure.**
+- If the beam still dies: truncate. Set `truncatedAtPly`, decode nothing further, tell the user honestly. **Truncation is a feature (by design), not a failure.**
 
 ### 5.6 Termination
 
@@ -231,11 +231,11 @@ Build `corrupt(pgn, seed, profile)`: takes a real PGN, renders it into a synthet
 5. Ignore marginalia: clock times, doodles, tournament stamps — mention notable ones in `sheetNotes`.
 6. Output: JSON only, exact schema, no commentary.
 
-### 6.3 Real-data collection & labeling (K's unique asset — schedule it early in Week 2)
+### 6.3 Real-data collection & labeling (the unique asset — schedule it early in Week 2)
 
-- Collect 20–40 real scoresheets from LCA events (K's own games first — zero permission friction; for others' sheets, get the player's OK and **crop or mask the header names** before the sheet enters the repo).
-- Ground truth per sheet: the correct PGN (K replays the game), stored as `eval/data/<id>.pgn` + the photo `eval/data/<id>.jpg` + optional per-cell verbatim transcript for extraction-stage scoring `<id>.raw.json` (do this for at least 10 sheets — it's what separates extraction accuracy from decoding accuracy).
-- ⚠️ **Privacy/repo:** the repo is PUBLIC. Real scoresheet photos with names/ratings must not be committed unmasked. Default: keep `eval/data/` gitignored, commit only the harness + synthetic data; K keeps the real set local.
+- Collect 20–40 real scoresheets from LCA events (the games first — zero permission friction; for others' sheets, get the player's OK and **crop or mask the header names** before the sheet enters the repo).
+- Ground truth per sheet: the correct PGN (the game is replayed), stored as `eval/data/<id>.pgn` + the photo `eval/data/<id>.jpg` + optional per-cell verbatim transcript for extraction-stage scoring `<id>.raw.json` (do this for at least 10 sheets — it's what separates extraction accuracy from decoding accuracy).
+- ⚠️ **Privacy/repo:** the repo is PUBLIC. Real scoresheet photos with names/ratings must not be committed unmasked. Default: keep `eval/data/` gitignored, commit only the harness + synthetic data; the real set stays local.
 - Split: ~1/3 dev (iterate freely), ~2/3 holdout (touch only for reported numbers). Small, but keeps the README numbers honest.
 
 ### 6.4 End-to-end eval (extends Week 1's harness)
@@ -248,7 +248,7 @@ Reported table (this goes in the README verbatim): per profile/dataset → raw e
 
 ### 7.1 UI flow (mobile-first; Hybrid-2 design language)
 
-- Route: `/scanner` (or under tools — ask K), page built with `PageHero` (existing shared component) + navy/gold. Nav placement: ask K (likely under a members/tools area; remember the navbar has a hybrid mid-width tier — adding a link means deciding which tier).
+- Route: `/scanner` (or under tools — to be confirmed), page built with `PageHero` (existing shared component) + navy/gold. Nav placement: to confirm (likely under a members/tools area; remember the navbar has a hybrid mid-width tier — adding a link means deciding which tier).
 - Screen 1 — capture: `<input type="file" accept="image/*" capture="environment">` + add-another-photo for continuation sheets; thumbnails, reorder, remove. Show a "photo tips" hint (flat, well-lit, whole sheet in frame).
 - Screen 2 — processing: single call per image; progress state; graceful errors (rate limit, oversized, non-scoresheet image → vision model should return a distinguishable "not a scoresheet" signal; add that to §6.2's prompt and schema as `header.legibility:'unreadable'` + a sheetNote).
 - Screen 3 — review: move list in two-column White/Black layout mirroring a scoresheet; confidence coloring (subtle — gold underline for corrected, red-ish flag for flagged; keep palette navy/gold-compatible); tap any move → side panel/bottom sheet with `react-chessboard` showing `fenBefore`, the raw transcription, candidate alternatives as tap targets, and a text input fallback (accept any legal SAN/UCI, validate live). Fixing a move re-decodes downstream client-side immediately. Truncation shown as an honest banner with "import first N moves".
@@ -256,7 +256,7 @@ Reported table (this goes in the README verbatim): per profile/dataset → raw e
 
 ### 7.2 Backend endpoints (final shapes negotiated against real files — ask first)
 
-- `POST /api/scan` — auth `requireAuthedMember`, body {image}, returns `RawScan`. Per-member daily rate limit (simple D1 counter table or KV — ask K's preference; a tiny migration is acceptable if D1: `scan_usage(member_id, day, count)`).
+- `POST /api/scan` — auth `requireAuthedMember`, body {image}, returns `RawScan`. Per-member daily rate limit (simple D1 counter table or KV — ask the preference; a tiny migration is acceptable if D1: `scan_usage(member_id, day, count)`).
 - `POST /api/scan/lichess` — auth, body {pgn}, calls lichess import (§8), returns {url}.
 - No image persistence (§1.2).
 
@@ -280,9 +280,9 @@ Extraction endpoint: mock the Anthropic fetch (do NOT call the real API in tests
 Each session lists a Definition of Done (DoD). If a session's DoD isn't met, the next session continues it — do not skip ahead leaving broken foundations. Sessions assume ~1 focused block/day; splitting one session across two days is fine.
 
 ### Week 1 — Decoder core (pure TS, no images, no repo integration yet)
-Work in a `scanner/` workspace inside the repo (or a scratch package — ask K; being in-repo from day one avoids a painful port, recommended) with its own vitest unit tests.
+Work in a `scanner/` workspace inside the repo (or a scratch package — to confirm; being in-repo from day one avoids a painful port, recommended) with its own vitest unit tests.
 
-- **S1:** Project skeleton, `STATUS.md`, pin chess.js 1.x, types from §3, `normalizeToken` v1 + ~40 unit tests covering every §4.2 variant. DoD: tests green, K has run them.
+- **S1:** Project skeleton, `STATUS.md`, pin chess.js 1.x, types from §3, `normalizeToken` v1 + ~40 unit tests covering every §4.2 variant. DoD: tests green and run.
 - **S2:** Candidate generation (§5.3) + confusion-cost edit distance (table-driven from §4.3) + tests including nasty pairs (`Hf3→Nf3`, `0-0`, `ed5→exd5`, `e89→e84? no: trailing 9→4 ⇒ e84 invalid ⇒ demonstrate rank-constraint mapping`). DoD: given a position + fuzzy token, correct candidate ranks #1 on a 30-case fixture.
 - **S3:** Beam search happy path (no structural ops): decode a clean synthetic RawScan end-to-end to PGN; confidence scoring v1. DoD: 10 clean synthetic games decode to exact PGN match.
 - **S4:** `corrupt()` harness + metrics printer (§5.8), profiles clean/typical. DoD: metrics table prints; typical-profile per-move accuracy measured (whatever it is — this is the baseline number).
@@ -290,8 +290,8 @@ Work in a `scanner/` workspace inside the repo (or a scratch package — ask K; 
 
 ### Week 2 — Vision + real-data eval
 - **S1:** `POST /api/scan` function w/ mocked-model integration tests; client resize pipeline. (Ask for: response utils, auth.ts, an existing upload endpoint, an existing mocked-external-API test.) DoD: gate green incl. typecheck:functions.
-- **S2:** Extraction prompt v1 (§6.2) + JSON validator + live test against 2–3 of K's real photos (manual, via the dev server). DoD: valid RawScan from a real photo.
-- **S3:** Labeling kit: `eval/` layout, gitignore rules (§6.3), a tiny local labeling helper (even a CLI that steps through rows is fine), K labels first 10 sheets. DoD: 10 labeled sheets in the local set.
+- **S2:** Extraction prompt v1 (§6.2) + JSON validator + live test against 2–3 of the real photos (manual, via the dev server). DoD: valid RawScan from a real photo.
+- **S3:** Labeling kit: `eval/` layout, gitignore rules (§6.3), a tiny local labeling helper (even a CLI that steps through rows is fine), the first 10 sheets are labeled. DoD: 10 labeled sheets in the local set.
 - **S4:** End-to-end eval runner (photo → extraction → decode → score vs ground truth); first real-data numbers; start a confusion log (actual misread pairs observed → feed back into §4.3 table). DoD: the §6.4 table exists with real numbers.
 - **S5:** Iteration day: prompt tweaks + confusion-table/threshold tuning against dev split ONLY; re-measure. DoD: improved dev numbers, holdout untouched, decisions logged in STATUS.md.
 
@@ -299,8 +299,8 @@ Work in a `scanner/` workspace inside the repo (or a scratch package — ask K; 
 - **S1:** `/scanner` route, capture screen, wiring to /api/scan, processing states. (Ask for: App.tsx routes, Navbar.tsx, PageHero usage example.) DoD: photo → raw decode result renders (ugly is fine).
 - **S2:** Review screen: move list, confidence coloring, flagged-move panel w/ board preview + alternatives + manual entry, client-side re-decode on fix. DoD: end-to-end fix-up of a real flagged sheet works on desktop.
 - **S3:** Export screen + lichess endpoint (§8) + copy/download; editable headers. DoD: real scoresheet → lichess analysis page in one flow.
-- **S4:** Mobile pass on K's actual iPhone (Brave + Safari): camera capture, HEIC/resize verification, layout, touch targets; rate limiting + members-only gating + nav placement per K. DoD: full flow works on phone; gate green.
-- **S5:** Polish + multi-sheet games + error states (not-a-scoresheet, descriptive, truncation) + integration tests for new endpoints. DoD: full gate green; feature deployed behind whatever visibility K wants (it can ship silently before announcement).
+- **S4:** Mobile pass on the actual iPhone (Brave + Safari): camera capture, HEIC/resize verification, layout, touch targets; rate limiting + members-only gating + nav placement. DoD: full flow works on phone; gate green.
+- **S5:** Polish + multi-sheet games + error states (not-a-scoresheet, descriptive, truncation) + integration tests for new endpoints. DoD: full gate green; feature deployed behind whatever visibility is wanted (it can ship silently before announcement).
 
 ### Week 4 — Hardening, measurement, and the write-up
 - **S1:** Label remaining sheets (holdout complete); run the frozen pipeline on holdout ONCE; record official numbers. DoD: the README table, final.
@@ -315,7 +315,7 @@ Work in a `scanner/` workspace inside the repo (or a scratch package — ask K; 
 
 1. Mixing chess.js 0.x and 1.x APIs (§2.1). Pin and verify against the installed version's types, not memory.
 2. Writing Python for anything that must run on Cloudflare (§0.1).
-3. Guessing `functions/` conventions instead of asking for the real files (§0, hard rule from K).
+3. Guessing `functions/` conventions instead of asking for the real files (§0, a hard rule).
 4. Rebuilding something that exists — check `api.ts` and ask (§0.3).
 5. Letting the vision model correct moves, silently destroying the eval story (§2.3, §6.2).
 6. Bash heredocs for TSX / multi-line terminal pastes in the Codespace (§0.1) — GUI editor or python3 script.
@@ -324,7 +324,7 @@ Work in a `scanner/` workspace inside the repo (or a scratch package — ask K; 
 9. Calling real external APIs (Anthropic, lichess) inside the test suite.
 10. Committing real scoresheet photos / labels to the public repo (§6.3).
 11. Tuning on the holdout set. Dev split only until Week 4 S1.
-12. Chasing the worst handwriting to 99% — truncate-and-flag is the designed behavior (§1.2, K's explicit product stance).
+12. Chasing the worst handwriting to 99% — truncate-and-flag is the designed behavior (§1.2, the explicit product stance).
 13. Forgetting the route-audit test when adding `api.ts` wrappers (§7.3).
 14. Using check/mate marks as matching evidence (§4.2 — decoration only).
-15. Ending a session without updating STATUS.md and giving K verification commands.
+15. Ending a session without updating STATUS.md and giving verification commands.

@@ -3,10 +3,10 @@
 // Prints the check sheet of today's clubs as migration 0067 seeds them: for
 // each club A to Z, its address and old address, its region, its statement
 // of how it meets, its About text, its description and location as they now
-// stand, its places with their pins and the told month. K checks the sheet
+// stand, its places with their pins and the told month. the sheet is checked
 // before the seed merges. The description and location are printed beside
 // what the seed writes, so that part (g), the two doubled apostrophes mended,
-// can be seen on the sheet, and so that K can read today's text against the
+// can be seen on the sheet, and so that today's text can be read against the
 // statement and the About text made from it.
 //
 // It reads the local database that scripts/db/build-local-sqlite.ts builds

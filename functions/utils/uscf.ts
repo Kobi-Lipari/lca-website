@@ -109,7 +109,7 @@ export function isRatingCacheStale(updatedAt: string | null): boolean {
 
 /**
  * The API returns names inconsistently — some records are stored properly
- * cased ("Kobi"), others shout ("MAGNUS"). Title-case only the shouted ones
+ * cased ("Marie"), others shout ("MAGNUS"). Title-case only the shouted ones
  * so deliberately cased names like "McBride" or "van Wely" survive intact.
  */
 function normalizeName(value: string | undefined): string {

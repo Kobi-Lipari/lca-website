@@ -3,7 +3,7 @@
 // REDESIGN_STATUS.md records WS08 step 7, the first step of checkpoint L:
 // the two endpoints the first part's pages read, GET
 // /api/me/tournament-creation and POST /api/me/payout-request, each with its
-// contract, and checkpoint K's merge. Like the record tests of WS08 steps 1
+// contract, and checkpoint K\'s merge. Like the record tests of WS08 steps 1
 // to 6, this file reads only the WS08 section and the one piece of the date
 // line the step writes, the date, never every table row or heading of the
 // file, and it reads no count or figure from the code: the ratchet's figures
@@ -142,13 +142,13 @@ const MAP_SENTENCES: ReadonlyArray<readonly [string, string, string, string]> = 
 ]
 /** The words of AC12 that WS08 step 3's closed record test holds whole, so AC12's sentence stands before them. */
 const AC12_ENDING = '; its member organizer half waits for Phase 4 and its console half for the console part. Planned: WS08 step 3.'
-/** K's go, as the sentence this step adds to WS08 step 4's deviation on the empty club id writes it. */
-const GO = 'K said go for checkpoint K on Thursday, November 5, 2026 with the reading as it is, so it shipped with the merge.'
+/** the go, as the sentence this step adds to WS08 step 4's deviation on the empty club id writes it. */
+const GO = 'the go was said for checkpoint K on Thursday, November 5, 2026 with the reading as it is, so it shipped with the merge.'
 const EMPTY_CLUB = 'An empty club id is read as none with every switch off (WS08 step 4).'
 /** The sentence the Checkpoint K section's Before merging bullet gains, in the past. */
-const BEFORE_GO = 'K said go for checkpoint K on Thursday, November 5, 2026 with the empty club id read as it is, so that reading shipped with the merge, and the two questions for K stayed open.'
+const BEFORE_GO = 'the go was said for checkpoint K on Thursday, November 5, 2026 with the empty club id read as it is, so that reading shipped with the merge, and the two questions stayed open.'
 /** The sentence the section's opening gains after its words on the empty club id. */
-const OPENING_GO = 'K said go for checkpoint K on Thursday, November 5, 2026 with that reading as it is, so it shipped with the merge.'
+const OPENING_GO = 'the go was said for checkpoint K on Thursday, November 5, 2026 with that reading as it is, so it shipped with the merge.'
 
 /**
  * The files this step adds: the two endpoints, their contracts, the contract
@@ -329,7 +329,7 @@ describe('REDESIGN_STATUS.md, WS08 step 7: the step block', () => {
       'The constant is read once in each handler', 'through `vi.importActual`, so its guard alone decides there',
       'No follow-up is written', 'every place in the list of follow-ups moves a pin of a closed record test',
       'who may mark the State Championship (WS08 step 3)', 'the president\'s naming on events made before the term (WS08 step 6\'s judgement call)',
-      'K\'s two production reads before the switch goes on (WS08 step 1)', 'The Status line\'s tail is "steps 1 to 7 are built."',
+      'the two production reads before the switch goes on (WS08 step 1)', 'The Status line\'s tail is "steps 1 to 7 are built."',
       'This step\'s record test holds each of the two by its order alone, as WS08 step 4\'s holds its own',
       'so the sentences WS08 steps 8 and 9 add to AC12 can follow it', 'so WS08 step 10\'s "Proved in" can stand between it and the planned step',
       'The claims test reads `createTicket`\'s callers by containment', 'and the two forms only for leaving out the three new inputs',
@@ -359,7 +359,7 @@ describe('REDESIGN_STATUS.md, WS08 step 7: checkpoint K\'s merge', () => {
 
   it('says what the merge did, as seen afterwards: the commits, no migration, the worker, the Pages build, CI and the live check', () => {
     for (const piece of [
-      'the four commits K made since `73943e1`, `1627670`, `9215a72`, `e592afe` and `b63cb43`', 'No migration job ran, since nothing under `migrations/` changed',
+      'the four commits made since `73943e1`, `1627670`, `9215a72`, `e592afe` and `b63cb43`', 'No migration job ran, since nothing under `migrations/` changed',
       '`deploy-worker.yml` started with the push at 1:07 PM UTC and succeeded at 1:08 PM UTC', 'redeploying the daily-emails worker with its bundle unchanged, 32,757 bytes',
       'as dry runs on `9215a72`, `e592afe` and `b63cb43` had measured it before the merge', 'The Pages build went live at about 1:09 PM UTC',
       '`index-xBX31BFi.js` at 549,724 bytes, where the local production build names it `index-Ci_BhDMR.js` at 549,814',
@@ -371,13 +371,13 @@ describe('REDESIGN_STATUS.md, WS08 step 7: checkpoint K\'s merge', () => {
     ]) expect(opening, piece).toContain(piece)
   })
 
-  it('keeps the section\'s own words after the merge\'s, with K\'s go on the empty club id after them, and never calls a merge pending', () => {
+  it('keeps the section\'s own words after the merge\'s, with the go on the empty club id after them, and never calls a merge pending', () => {
     for (const piece of [
-      'Checkpoint K builds the first part\'s rules into the endpoints that exist today', 'which K may still have wait for the constant',
+      'Checkpoint K builds the first part\'s rules into the endpoints that exist today', 'which may still wait for the constant',
       'it stays unset until checkpoint L', 'No page draws anything new.',
     ]) expect(opening, piece).toContain(piece)
     expect(opening.split(OPENING_GO)).toHaveLength(2)
-    expect(opening.indexOf(OPENING_GO)).toBeGreaterThan(opening.indexOf('which K may still have wait for the constant'))
+    expect(opening.indexOf(OPENING_GO)).toBeGreaterThan(opening.indexOf('which may still wait for the constant'))
     expect(opening.indexOf(OPENING_GO)).toBeLessThan(opening.indexOf('it stays unset until checkpoint L'))
     expect(checkpoint).not.toContain('Not merged yet')
     expect(checkpoint).not.toContain('waits for its merge')
@@ -385,14 +385,14 @@ describe('REDESIGN_STATUS.md, WS08 step 7: checkpoint K\'s merge', () => {
     expect(checkpoint).not.toContain('is pending')
   })
 
-  it('ends the Before merging bullet with K\'s go, keeping its words before it, and leaves the preview bullet as it was', () => {
+  it('ends the Before merging bullet with the go, keeping its words before it, and leaves the preview bullet as it was', () => {
     const before = bullet(checkpoint, '- **Before merging.**')
     expect(before.startsWith('- **Before merging.** The checks of the pull request pass on its head, the build-and-test job and the `a11y` job.')).toBe(true)
     expect(before.endsWith(BEFORE_GO)).toBe(true)
     expect(before.split(BEFORE_GO)).toHaveLength(2)
-    const preview = bullet(checkpoint, '- **What K looks at on a throwaway preview.**')
+    const preview = bullet(checkpoint, '- **What is looked at on a throwaway preview.**')
     expect(preview.endsWith('that is the email to look at, and only the preview\'s admins get it.')).toBe(true)
-    expect(preview).not.toContain('K said go')
+    expect(preview).not.toContain('go was said')
   })
 })
 
@@ -426,9 +426,9 @@ describe('REDESIGN_STATUS.md, WS08 step 7: the lines outside the block', () => {
     expect(mapItems.filter((l) => l.includes('in WS08 step 7')).map((l) => l.slice(4, l.indexOf('.**')))).toEqual(['AC12', 'AC15'])
   })
 
-  it('ends WS08 step 4\'s deviation on the empty club id with K\'s go, once', () => {
+  it('ends WS08 step 4\'s deviation on the empty club id with the go, once', () => {
     const entry = listEntry(deviations, EMPTY_CLUB)
-    expect(entry.endsWith(`K may still have it wait for the constant before checkpoint K merges. ${GO}`)).toBe(true)
+    expect(entry.endsWith(`it may still be made to wait for the constant before checkpoint K merges. ${GO}`)).toBe(true)
     expect(entry.split(GO)).toHaveLength(2)
   })
 })
@@ -536,7 +536,7 @@ describe('REDESIGN_STATUS.md, WS08 step 7: plain language', () => {
     }
   })
 
-  it('writes each checkpoint in full, and K only as K the person, never as he or his', () => {
+  it('writes each checkpoint in full, with no lone letter for a person', () => {
     for (const text of written) expect(bareLetters(text), text.slice(0, 60)).toEqual([])
     for (const text of written) expect(text.replace(IN_FULL, 'checkpoint')).not.toMatch(/\bK (?:for|after|opens|merges|carries|holds) /)
     for (const text of prose) expect(text).not.toMatch(/\b(?:he|his|him)\b/i)

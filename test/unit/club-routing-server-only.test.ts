@@ -36,7 +36,7 @@ describe('who keeps a club is for server code only', () => {
     const all = sourceFiles('functions')
       .filter((file) => relative(ROOT, join(ROOT, file)) !== 'functions/utils/clubs/routing.ts')
       .filter((file) => /from '\.\/routing'|clubs\/routing'/.test(read(file)))
-    // The club page's author line (WS09 step 20) read who keeps the club until K's decision 12 took it off the page
+    // The club page's author line (WS09 step 20) read who keeps the club until decision 12 took it off the page
     // (checkpoint W); the told line's file reads it no longer, and the mail's readers are the two below.
     expect(all).not.toContain('functions/utils/clubs/authorLine.ts')
     const readers = all.filter((file) => file !== 'functions/utils/clubs/authorLine.ts')

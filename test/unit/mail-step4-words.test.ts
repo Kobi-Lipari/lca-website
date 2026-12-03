@@ -4,7 +4,7 @@
 // changed, read over the files as they are, and the words of the newsletter's
 // answers held as literal strings, so a change to one of them turns this red
 // whatever the code that imports it says: no em or en dash, no old initials
-// for US Chess, no name of a tool or an assistant, in code, copy or tests; no
+// for US Chess, no name of what helped write it, in code, copy or tests; no
 // postal address in what an email carries; the newsletter's sender written
 // once, in domain/mail/addresses.ts; no log line in the new code that could
 // carry an address, a token or a contact id; and the audit detail naming a
@@ -158,10 +158,16 @@ describe('the newsletter\'s sender', () => {
 })
 
 describe('what the new code may print or record', () => {
-  it('has no log line in the newsletter\'s files, and the one in the campaign sender is the gate\'s constant', () => {
-    for (const file of ['functions/utils/mail/lists.ts', 'functions/utils/mail/newsletterAnswers.ts', 'functions/api/admin/mail/newsletter.ts', 'functions/api/admin/mail/newsletter/test.ts', 'functions/api/admin/mail/newsletter/stop.ts']) {
+  it('has no log line in the newsletter\'s files but the test\'s two warnings of Amazon\'s words, and the one in the campaign sender is the gate\'s constant', () => {
+    for (const file of ['functions/utils/mail/lists.ts', 'functions/utils/mail/newsletterAnswers.ts', 'functions/api/admin/mail/newsletter.ts', 'functions/api/admin/mail/newsletter/stop.ts']) {
       expect(read(file), file).not.toMatch(/\bconsole\./)
     }
+    // Since the small mail change the test writes Amazon's refusal, in Amazon's words alone, and nothing else.
+    const testFile = read('functions/api/admin/mail/newsletter/test.ts')
+    // Every console call in the file, however it is laid out, so that a call split over lines cannot slip in.
+    expect(testFile.match(/\bconsole\./g)).toHaveLength(2)
+    const testLines = testFile.match(/console\.\w+\([^\n]*\)/g) ?? []
+    expect(testLines).toEqual(Array.from({ length: 2 }, () => 'console.warn(`newsletter test: not sent, ${result.error}`)'))
     const calls = read('functions/utils/admin/campaigns.ts').match(/console\.\w+\([^)]*\)/g) ?? []
     expect(calls).toEqual(['console.warn(GATE_UNREAD_LOG)'])
   })

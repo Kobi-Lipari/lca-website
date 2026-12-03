@@ -117,5 +117,7 @@ describe('which servers a run starts', () => {
       expect(server.env).toEqual(A11Y_SERVER_ENV)
     }
     expect(A11Y_SERVER_ENV.CLOUDFLARE_INCLUDE_PROCESS_ENV).toBe('false')
+    expect(A11Y_SERVER_ENV.CLOUDFLARE_CF_FETCH_ENABLED).toBe('false')
+    expect(A11Y_SERVER_ENV.WRANGLER_HIDE_BANNER).toBe('true')
   })
 })

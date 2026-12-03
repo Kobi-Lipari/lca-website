@@ -404,7 +404,7 @@ describe('where the tree draws the rook and the official logo', () => {
     // phone app bar (MobileAppBar.tsx, D1's place in the record as well); the tablet header is SiteHeader.tsx's narrower form.
     // WS02 step 8's new footer draws the official logo in the footer's brand block (SiteFooter.tsx), D1's place for it.
     // WS16 part two's page step 4 draws the rook where the newsletter email draws it, on the letter's navy band
-    // (LetterEditor.tsx), and as the sender's mark above the preview of that email (SidePreview.tsx), as K's approved
+    // (LetterEditor.tsx), and as the sender's mark above the preview of that email (SidePreview.tsx), as the approved
     // board Newsletter-Page-4 draws both; the record's page step 4 block names the two places.
     expect(importers('@/components/LcaMark')).toEqual([
       'src/areas/admin/newsletter/LetterEditor.tsx',

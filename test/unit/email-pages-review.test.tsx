@@ -2,7 +2,7 @@
 //
 // The two pages a member's link opens, drawn beside a copy of them as they
 // stood at commit 24bcf50, WS16 step 8 (test/unit/fixtures/email-pages-today.tsx),
-// for checkpoint M's review (K's decision 52, part B). Both pages are always
+// for checkpoint M's review (decision 52, part B). Both pages are always
 // routed, so what a person can meet of them as shipped has to stay what it was
 // except where part B says; each state is drawn from the old copy and from the
 // live page, with the same answers from a stand-in for fetch, and the two are

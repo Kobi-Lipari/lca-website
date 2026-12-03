@@ -20,7 +20,7 @@
 //   sent, set aside or written to since it was read; 403 when anyone but an
 //   LCA admin or the President seat's holder would add, alter or empty typed
 //   addresses, or names any, even the stored ones (rule 22). The media manager may give or change the time of a
-//   letter that holds them, which then goes to them (K's decision 91): the
+//   letter that holds them, which then goes to them (decision 91): the
 //   stored choice keeps who added them (extrasBy), which an LCA admin or the
 //   president who gives the time becomes, and which otherwise carries over;
 //   the scheduled-jobs worker judges the addresses by that person. Then
@@ -142,7 +142,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const cause = await announcementCauseOf(db, listId, asked.issueId, at.ms)
   if (cause) return errorResponse(announcementRefusalWords(cause, 'schedule'), 409)
 
-  // Rule 22: typed addresses are added, altered or emptied only by an LCA admin or the President seat's holder. K's
+  // Rule 22: typed addresses are added, altered or emptied only by an LCA admin or the President seat's holder. As in
   // decision 91: anyone the guard lets in may give a time to a letter that holds them; the stored choice keeps who added
   // them, which an LCA admin or the president giving the time becomes, and the worker judges them by that person.
   const stored = later.choice ?? LIST_ALONE

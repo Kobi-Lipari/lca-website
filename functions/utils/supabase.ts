@@ -1,13 +1,29 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Env } from '../types'
 
-export function getSupabaseAdmin(env: Env) {
+export function getSupabaseAdmin(env: Env, options: { quiet?: boolean } = {}) {
   return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
     },
+    ...(options.quiet ? { global: { fetch: quietFetch } } : {}),
   })
+}
+
+/**
+ * fetch for a client whose caller must log nothing but codes: a request that cannot be made answers as a 503 with a
+ * code of its own instead of throwing, since the sign-in library writes a thrown error to the console whole.
+ */
+const quietFetch: typeof fetch = async (input, init) => {
+  try {
+    return await globalThis.fetch(input, init)
+  } catch {
+    return new Response(JSON.stringify({ code: 'request_failed', msg: 'The request could not be made.' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
 }
 
 /**

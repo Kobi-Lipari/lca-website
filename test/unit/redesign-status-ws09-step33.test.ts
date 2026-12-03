@@ -33,7 +33,7 @@ const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'CHECKS' + '_LINE'}|[\\u00ab\\u00bb]|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
-/** The words that would make K, the owner, a he. */
+/** The words that would make a person a he. */
 const HE = /\b(?:he|his|him)\b/i
 
 const between = (text: string, from: string, to: string) => {
@@ -142,7 +142,7 @@ describe('REDESIGN_STATUS.md, the thirty-third step of WS09: the block', () => {
     const tail = statusLine.slice(statusLine.lastIndexOf('; ') + 2)
     if (latest) {
       expect(statusLine).toContain('WS09 step 33, the directory and its map, draws `/clubs` as the new directory, every club A to Z beside a map whose pins are buttons in the list\'s order, only with `newClubs` and `newLook` on and the list\'s wider answer, and today\'s Clubs page otherwise')
-      expect(tail).toContain('checkpoint X\'s review and its fixes, step 32, step 33, K\'s answers to checkpoint S\'s review')
+      expect(tail).toContain('checkpoint X\'s review and its fixes, step 32, step 33, the answers to checkpoint S\'s review')
     }
     expect(tail).toMatch(/\bbuilt\.$/)
   })
@@ -194,7 +194,7 @@ describe('REDESIGN_STATUS.md, the thirty-third step of WS09: the block', () => {
     expect(writtenCount(files, SELF)).toBe(casesIn(SELF))
     const grown = bullet(files, '  - Grown with no change:')
     for (const piece of ['48 tests, 29 on the base and the two new specs\' 13 and 6', '`test/unit/chrome-reads.test.ts` goes from 56 to 58', '`test/unit/app-routes.test.tsx` goes from 46 to 47', 'from 43 to 44', '117 handler files', '`test/unit/domain-boundaries.test.ts` does not move']) expect(grown, piece).toContain(piece)
-    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(44)')
+    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(46)') // 45 since Add past members (decision 103), 46 since decision 104's child's page
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
     for (const file of UNTOUCHED) {
       expect(beyond, file).toContain(`\`${file}\``)
@@ -233,7 +233,7 @@ describe('REDESIGN_STATUS.md, the thirty-third step of WS09: the parts against t
   })
 
   it('says no keeper is named, and the stand-in, today\'s callers and the branch as the files hold them', () => {
-    expect(bullet(block, '- **The keepers.**')).toContain('No keeper is named, by K\'s decision 12')
+    expect(bullet(block, '- **The keepers.**')).toContain('No keeper is named, by decision 12')
     const none = bullet(block, '- **With no map.**')
     for (const piece of ['`lcaMapStandIn`', '`mapSource`', 'no script of the provider\'s', 'step 35\'s']) expect(none, piece).toContain(piece)
     expect(read(`${C}directoryPins.ts`)).toContain('export const STAND_IN_FLAG = \'lcaMapStandIn\'')
@@ -248,12 +248,12 @@ describe('REDESIGN_STATUS.md, the thirty-third step of WS09: the parts against t
     for (const piece of ['whose file is the base\'s, every line', '`test/unit/clubs-page-base-markup.test.tsx`', 'run what they ran', 'No switch is added.']) expect(off, piece).toContain(piece)
   })
 
-  it('names each moved pin by its file and what it now holds, the choices owed to K, the ruling not kept, and the build\'s figures', () => {
+  it('names each moved pin by its file and what it now holds, the choices owed, the ruling not kept, and the build\'s figures', () => {
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of [...MOVED, 'test/a11y/scopes.spec.ts', 'test/a11y/scopes-edges.spec.ts', 'test/unit/goldText.test.ts', 'test/unit/club-list-callers.test.ts']) expect(pins, file).toContain(`\`${file}\``)
     expect(read(MOVED[0])).toContain('[\'src/areas/clubs/components/ClubDirectory.tsx\', \'src/areas/clubs/directoryWords.ts\'].includes(file) ? /nearZip|laPoints|answerDirectory/')
     expect(read(MOVED[1])).toContain('expect(one.endsWith(\'Planned: WS09 step 33.\')).toBe(true)')
-    expect(read(MOVED[3])).toContain('expect(read(\'test/unit/app-routes.test.tsx\')).toContain(\'expect(pages.length).toBe(44)\')')
+    expect(read(MOVED[3])).toContain('expect(read(\'test/unit/app-routes.test.tsx\')).toContain(\'expect(pages.length).toBe(46)\')') // 45 since Add past members (decision 103), 46 since decision 104's child's page
     expect(read(MOVED[2])).toContain('(file === \'test/unit/club-pages-no-dates.test.tsx\' ? 4 : 0)')
     const owed = bullet(block, '- **Owed before newClubs goes on.**').split('\n').filter((l) => l.startsWith('  - '))
     expect(owed).toHaveLength(3)

@@ -25,11 +25,20 @@
 // only while MAIL_PAGE_SEND_ON is.
 //
 // MAIL_TOURNAMENTS_ON, LCA tournament email on the Newsletter page's
-// endpoints and in the worker (WS16 part 3, change A, decision 96), has no
-// page half yet: the page's own switch comes with the page (change E). Until
-// then it is held here as written once, as true or false, by a one-line
-// comment that says what it turns on and what it waits for, reading no
-// setting of its environment, and on only while MAIL_PAGE_ON is.
+// endpoints and in the worker (WS16 part 3, change A, decision 96), is held
+// here as written once, as true or false, by a one-line comment that says
+// what it turns on and what it waits for, reading no setting of its
+// environment, and on only while MAIL_PAGE_ON is. Its page half,
+// mailTournaments in src/lib/features.ts, came with the page (change E): the
+// page's switch is on only while MAIL_TOURNAMENTS_ON is and mailPage is, as
+// the modules export them and as the two files write them, so a change that
+// turns the page half on alone turns this file red. The server's file is the
+// worker's, so its comment is left as change A wrote it.
+//
+// mailAsk, asking LCA to announce an event (WS16 part 3, change F,
+// decision 96 (5)), has its server half there too, MAIL_ASK_ON, held to
+// mailAsk the same four ways, and on only while MAIL_TOURNAMENTS_ON is:
+// a request is for an announcement that cannot be sent otherwise.
 //
 // MAIL_SENDER, the service that sends every email, follows no switch: it
 // changes only in a pull request of its own. It is held here as written
@@ -37,14 +46,14 @@
 // the workers. Since WS16 step 7 that line may name either service, so the
 // cutover's change, the same line with 'ses', leaves this file green; and
 // 'ses' only with WORKERS_PLAN 'paid', since the cutover waits for Workers
-// Paid (Q42, settled by K): on the free plan the sender can only be
+// Paid (Q42, settled): on the free plan the sender can only be
 // 'resend'.
 //
 // The two settings of WS16 step 2 follow no switch either: WORKERS_PLAN,
 // the hosting plan the mail engine's budgets are sized for, and
 // COMPLAINT_STOPS_OTHER_SENDERS, what a spam report stops besides its own
 // list. Each is held as written once, with either of its values, so the
-// change that follows K's word on Workers Paid and a change of the setting
+// change that follows the word on Workers Paid and a change of the setting
 // each leave this file green, and assigned in no other file.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -52,6 +61,7 @@ import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 import {
   COMPLAINT_STOPS_OTHER_SENDERS,
+  MAIL_ASK_ON,
   MAIL_LATER_ON,
   MAIL_LISTS_ON,
   MAIL_PAGE_ON,
@@ -96,6 +106,7 @@ const PAIRS = [
   { feature: 'mailPage', constant: 'MAIL_PAGE_ON', file: FILE, value: MAIL_PAGE_ON },
   { feature: 'mailPageSend', constant: 'MAIL_PAGE_SEND_ON', file: FILE, value: MAIL_PAGE_SEND_ON },
   { feature: 'mailLater', constant: 'MAIL_LATER_ON', file: FILE, value: MAIL_LATER_ON },
+  { feature: 'mailAsk', constant: 'MAIL_ASK_ON', file: FILE, value: MAIL_ASK_ON },
 ] as const
 
 describe.each(PAIRS)('$constant follows $feature', (pair) => {
@@ -215,8 +226,37 @@ describe('MAIL_TOURNAMENTS_ON, LCA tournament email on the server (WS16 part 3, 
     }
   })
 
-  it('has no page half in src/lib/features.ts yet: the page\'s own switch is change E\'s', () => {
-    expect(read('src/lib/features.ts')).not.toMatch(/mailTournaments/)
+  it('has its page half in src/lib/features.ts since change E: mailTournaments, written once, as true or false', () => {
+    expect(typeof FEATURES.mailTournaments).toBe('boolean')
+    expect(switchWritten('mailTournaments')).toBe(FEATURES.mailTournaments)
+  })
+
+  it('the page half is on only while MAIL_TOURNAMENTS_ON is and mailPage is, as the modules export them and as the files write them', () => {
+    if (FEATURES.mailTournaments) {
+      expect(MAIL_TOURNAMENTS_ON).toBe(true)
+      expect(FEATURES.mailPage).toBe(true)
+    }
+    /** What is wrong with the page's switch as the two files write it: on while the server's or the page's own is off. */
+    const fault = (features: string, server: string): string | null => {
+      const page = /^ {2}mailPage: (true|false),$/m.exec(features)?.[1]
+      const tournaments = /^ {2}mailTournaments: (true|false),$/m.exec(features)?.[1]
+      const serverOn = /^export const MAIL_TOURNAMENTS_ON = (true|false)$/m.exec(server)?.[1]
+      if (page === undefined || tournaments === undefined || serverOn === undefined) return 'each switch is written once'
+      if (tournaments === 'true' && serverOn !== 'true') return 'mailTournaments is on while MAIL_TOURNAMENTS_ON is off'
+      return tournaments === 'true' && page !== 'true' ? 'mailTournaments is on while mailPage is off' : null
+    }
+    expect(fault(read('src/lib/features.ts'), read(FILE))).toBeNull()
+    // Made-up copies: the page half turned on alone is refused; with the server's on as well it passes.
+    const pages = (page: boolean, tournaments: boolean) =>
+      read('src/lib/features.ts')
+        .replace(/^ {2}mailPage: (?:true|false),$/m, `  mailPage: ${page},`)
+        .replace(/^ {2}mailTournaments: (?:true|false),$/m, `  mailTournaments: ${tournaments},`)
+    const server = (on: boolean) => read(FILE).replace(/^export const MAIL_TOURNAMENTS_ON = (?:true|false)$/m, `export const MAIL_TOURNAMENTS_ON = ${on}`)
+    expect(fault(pages(true, true), server(false))).toBe('mailTournaments is on while MAIL_TOURNAMENTS_ON is off')
+    expect(fault(pages(false, true), server(true))).toBe('mailTournaments is on while mailPage is off')
+    expect(fault(pages(true, true), server(true))).toBeNull()
+    expect(fault(pages(true, false), server(true))).toBeNull()
+    expect(fault(pages(true, false), server(false))).toBeNull()
   })
 
   it('is on only while MAIL_PAGE_ON is, as the module exports them and as the file writes them', () => {
@@ -235,6 +275,33 @@ describe('MAIL_TOURNAMENTS_ON, LCA tournament email on the server (WS16 part 3, 
     expect(fault(at(false, true))).toBe('MAIL_TOURNAMENTS_ON is on while MAIL_PAGE_ON is off')
     expect(fault(at(true, true))).toBeNull()
     expect(fault(at(false, false))).toBeNull()
+  })
+})
+
+describe('MAIL_ASK_ON rests on MAIL_TOURNAMENTS_ON (WS16 part 3, change F)', () => {
+  /** What is wrong with the two constants as a file writes them: requests on while LCA tournament email is off. */
+  const askFault = (text: string): string | null => {
+    const tournaments = /^export const MAIL_TOURNAMENTS_ON = (true|false)$/m.exec(text)?.[1]
+    const ask = /^export const MAIL_ASK_ON = (true|false)$/m.exec(text)?.[1]
+    if (tournaments === undefined || ask === undefined) return 'each constant is written once'
+    return ask === 'true' && tournaments !== 'true' ? 'MAIL_ASK_ON is on while MAIL_TOURNAMENTS_ON is off' : null
+  }
+
+  it('is on only while MAIL_TOURNAMENTS_ON is, as the module exports them and as the file writes them, and ships off with mailAsk', () => {
+    if (MAIL_ASK_ON) expect(MAIL_TOURNAMENTS_ON).toBe(true)
+    expect(askFault(read(FILE))).toBeNull()
+    const at = (tournaments: boolean, ask: boolean) =>
+      read(FILE)
+        .replace(/^export const MAIL_TOURNAMENTS_ON = (?:true|false)$/m, `export const MAIL_TOURNAMENTS_ON = ${tournaments}`)
+        .replace(/^export const MAIL_ASK_ON = (?:true|false)$/m, `export const MAIL_ASK_ON = ${ask}`)
+    expect(askFault(at(false, true))).toBe('MAIL_ASK_ON is on while MAIL_TOURNAMENTS_ON is off')
+    expect(askFault(at(true, true))).toBeNull()
+    expect(askFault(at(true, false))).toBeNull()
+    expect(askFault(at(false, false))).toBeNull()
+    // The comment names the endpoint it switches and what it waits for.
+    const text = read(FILE)
+    const comment = text.slice(text.lastIndexOf('/**', text.indexOf('export const MAIL_ASK_ON')), text.indexOf('export const MAIL_ASK_ON'))
+    for (const piece of ['functions/api/admin/mail/announce-requests.ts', 'a Start from a request', 'change G']) expect(comment, piece).toContain(piece)
   })
 })
 

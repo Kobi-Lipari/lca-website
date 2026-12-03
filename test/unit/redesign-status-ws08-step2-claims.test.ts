@@ -28,7 +28,7 @@
 //   read, whose names stand unqualified in double quotes, passes where
 //   SQLite reads a name it cannot find as a string, as D1 does, and both
 //   run with 0059;
-// - the follow-up for K: it quotes ordering rule 2 word for word, nothing
+// - the follow-up: it quotes ordering rule 2 word for word, nothing
 //   migrates lca-db-preview on its own, and the preview's migrate script
 //   runs the guard before wrangler.
 // It reads the WS08 section of REDESIGN_STATUS.md, ordering rule 2, which
@@ -402,12 +402,12 @@ describe('what the merge of checkpoint J does, as the block says', () => {
     ]) {
       expect(merge, piece).toContain(piece)
     }
-    const followUp = entryOf(followUps, 'K migrates the preview database before checkpoint J\'s preview (WS08 step 2).')
+    const followUp = entryOf(followUps, 'The preview database is migrated before checkpoint J\'s preview (WS08 step 2).')
     expect(followUp).toContain('Without 0059, the create answers 500 on the branch\'s preview for every create that passes its checks')
   })
 })
 
-// ── The follow-up for K ──────────────────────────────────────────────
+// ── The follow-up ──────────────────────────────────────────────
 
 /** What each step of a workflow runs: the text after `run:`, or the block under `run: |`. */
 function runCommands(lines: string[]): string[] {
@@ -427,8 +427,8 @@ function runCommands(lines: string[]): string[] {
   return out
 }
 
-describe('the follow-up for K on the preview database', () => {
-  const followUp = entryOf(followUps, 'K migrates the preview database before checkpoint J\'s preview (WS08 step 2).')
+describe('the follow-up on the preview database', () => {
+  const followUp = entryOf(followUps, 'The preview database is migrated before checkpoint J\'s preview (WS08 step 2).')
 
   it('quotes ordering rule 2 word for word, as WS08 step 4 reworded it', () => {
     const rule = status.split('\n').find((l) => l.startsWith('2. **The preview database is migrated from the branch')) ?? ''

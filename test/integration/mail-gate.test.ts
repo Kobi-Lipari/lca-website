@@ -467,10 +467,12 @@ describe('(g) the daily run on the free plan\'s budget', () => {
     expect(fetchCount).toBe(45)
     expect(fetchCount).toBeLessThan(50)
     // One gate query for the 60 rows, 25 claims, and every query of the run under 50: 3 for the bookkeeping phases,
-    // one for each of the four reminder queries, the gate, the 25 claims and 3 for the rating lookups.
+    // one for each of the four reminder queries, the gate, the 25 claims, the 14 days' one read, with nothing due, and
+    // 3 for the rating lookups.
     expect(ran.filter((r) => r.sql.includes('mail_do_not_send'))).toHaveLength(1)
     expect(ran.filter((r) => /SET sent_registration_open = 1, registration_opened_notified_at = datetime\('now'\)\s+WHERE id = \? AND sent_registration_open = 0/.test(r.sql))).toHaveLength(25)
-    expect(ran.length).toBe(36)
+    expect(ran.filter((r) => /club_reports/.test(r.sql))).toHaveLength(1)
+    expect(ran.length).toBe(37)
     expect(ran.length).toBeLessThan(50)
 
     // The registration-open query reads its rows again on a later day, so the next day's run sends the next 25.

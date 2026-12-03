@@ -2,7 +2,7 @@
 //
 // The two fee notices of D24, as FeeNotice draws them (WS08 step 10). G1,
 // "needs-account", is a panel of information with role note: its title as a
-// heading, K's body word for word, Keep it at $0, the ask for a payout
+// heading, the body word for word, Keep it at $0, the ask for a payout
 // account as the Button's gold variant, and the line on who can charge fees
 // for now. The ask is disabled from the press until its promise settles, so
 // a double tap asks once, a failed ask leaves it free again with the focus

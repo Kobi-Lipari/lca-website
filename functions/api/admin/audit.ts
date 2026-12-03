@@ -37,8 +37,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
 
   const { results } = await context.env.DB.prepare(
-    `SELECT id, actor_id, actor_email, action, target_member_id, target_label,
-            detail, created_at
+    // Every column: since 0075 that includes actor_label, the name of a member
+    // who acted and whose account was deleted since. Before 0075 has run the
+    // column is not there, and the answer is as it was.
+    `SELECT *
        FROM admin_audit_log
        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
       ORDER BY created_at DESC, id DESC

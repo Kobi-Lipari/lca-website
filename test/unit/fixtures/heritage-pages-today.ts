@@ -19,7 +19,7 @@
 // on a failure. The champions entries were made again on Friday, October 23,
 // 2026, when the page became two lists with one entry per person, and again
 // when the reigning champion's card took the latest photo and the record;
-// and again after K's notes on the preview of Monday, November 16, 2026,
+// and again after the notes on the preview of Monday, November 16, 2026,
 // when a champion's wins came to run in one row across and a chess title
 // came to be written in its short form before the name. The About entries were made again on Thursday, November 19, 2026, when the page's count of club regions went from 7 to 5 with the regions' list. The About and Bylaws entries were made again on Thursday, December 3, 2026, when their words came to say US Chess, never USCF.
 

@@ -75,6 +75,15 @@ export const MAIL_LATER_ON = true
 export const MAIL_TOURNAMENTS_ON = false
 
 /**
+ * Set: asking LCA to announce an event (WS16 part 3, change F, decision 96 (5)): every method of
+ * functions/api/admin/mail/announce-requests.ts and a Start from a request, which answer 404 while it is unset, before
+ * reading anything; off until change G and its pictures. Turned on with mailAsk in src/lib/features.ts, in the same
+ * change, and only while MAIL_TOURNAMENTS_ON is set; test/unit/mail-switches.test.ts holds the two equal and holds it
+ * to MAIL_TOURNAMENTS_ON.
+ */
+export const MAIL_ASK_ON = false
+
+/**
  * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes
  * only in a pull request of its own (the way back is the same line back to 'resend'), never by a setting, so one
  * deploy and one service send each message. 'ses' only with WORKERS_PLAN 'paid', which
@@ -83,8 +92,8 @@ export const MAIL_TOURNAMENTS_ON = false
 export const MAIL_SENDER: MailSender = 'ses'
 
 /**
- * The plan the account is on, which sizes the mail engine's budgets in ./plan: 'free' until K confirms that the account
- * is on Workers Paid, then 'paid' in the change that follows K's word. The cutover to Amazon SES waits for 'paid'
+ * The plan the account is on, which sizes the mail engine's budgets in ./plan: 'free' until it is confirmed that the account
+ * is on Workers Paid, then 'paid' in the change that follows the word. The cutover to Amazon SES waits for 'paid'
  * (WS16 step 7). test/unit/mail-switches.test.ts holds it written once, with either value.
  */
 export const WORKERS_PLAN: WorkersPlan = 'paid'
@@ -92,6 +101,6 @@ export const WORKERS_PLAN: WorkersPlan = 'paid'
 /**
  * Decision 18 of the WS16 plan (D35): a spam report always stops the list it was pressed on, and while this holds it
  * also stops the person's mail from every list that is not one of LCA's main mailers, until they turn that list back
- * on. A setting, as K asked; test/unit/mail-switches.test.ts holds it written once, with either value.
+ * on. A setting, as asked; test/unit/mail-switches.test.ts holds it written once, with either value.
  */
 export const COMPLAINT_STOPS_OTHER_SENDERS = true
