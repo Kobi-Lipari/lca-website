@@ -161,6 +161,26 @@ describe('the question before a newsletter is sent', () => {
       expect(field.value).toBe('')
     })
 
+    it('adds a pasted column at once, says how many, leaves the box empty, and lists them in a box that scrolls', () => {
+      const { onChange } = widened()
+      const field = screen.getByLabelText('Extra addresses') as HTMLTextAreaElement
+      fireEvent.paste(field, { clipboardData: { getData: () => 'Email address\nsam@example.com\nlee@example.com\n' } })
+      expect(onChange).toHaveBeenLastCalledWith({ alsoEnded: false, extraEmails: ['sam@example.com', 'lee@example.com'] })
+      expect(field.value).toBe('')
+      expect(screen.getByRole('status').textContent).toBe('Added 2 addresses.')
+      const region = screen.getByRole('region', { name: 'Extra addresses added, scrolls' })
+      expect(region.className).toContain('overflow-y-auto')
+      expect(region.getAttribute('tabindex')).toBe('0')
+    })
+
+    it('keeps a refused paste in the box so it can be mended', () => {
+      const { onChange } = widened()
+      const field = screen.getByLabelText('Extra addresses') as HTMLTextAreaElement
+      fireEvent.paste(field, { clipboardData: { getData: () => 'no address here' } })
+      expect(onChange).not.toHaveBeenCalled()
+      expect(screen.getByRole('alert').textContent).toBe('Not a valid email address: no, address, here')
+    })
+
     it('refuses one over 200 with Group email\'s words', () => {
       const { onChange } = widened()
       const many = Array.from({ length: 201 }, (_, i) => `person${i}@example.com`).join('\n')
