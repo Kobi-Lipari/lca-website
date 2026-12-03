@@ -792,7 +792,8 @@ interface RemoveRow {
  * - a send that is still sending, or a letter that holds a time, is refused in words, nothing written;
  * - one not on the list, or already removed (a second press), is not found, nothing written.
  * Each remove that takes writes one activity row, newsletter_removed, in the remover's name, in the same batch and only
- * when the remove's own statement changed a row, so a press that lost to another writes none.
+ * when the remove's own statement changed a row, so a press that lost to another writes none. A remover whose account
+ * is gone by then removes nothing, so no remove is ever left out of the activity log.
  */
 export async function removeLastIssue(db: D1Database, args: { listId: string; ref: LastIssueRef; by: string }): Promise<RemoveLastResult> {
   const row = 'issueId' in args.ref
@@ -831,12 +832,16 @@ export async function removeLastIssue(db: D1Database, args: { listId: string; re
       ? db
           .prepare(
             `DELETE FROM newsletter_issues
-              WHERE id = ?1 AND list_id = ?2 AND campaign_id IS NULL AND set_aside_at IS NOT NULL AND send_at IS NULL AND pinned_name IS NULL`,
+              WHERE id = ?1 AND list_id = ?2 AND campaign_id IS NULL AND set_aside_at IS NOT NULL AND send_at IS NULL AND pinned_name IS NULL
+                AND EXISTS (SELECT 1 FROM members WHERE id = ?3)`,
           )
-          .bind(row.issue_id, args.listId)
+          .bind(row.issue_id, args.listId, args.by)
       : db
-          .prepare(`UPDATE email_campaigns SET hidden_at = datetime('now') WHERE id = ?1 AND hidden_at IS NULL AND status <> 'sending'`)
-          .bind(row.campaign_id),
+          .prepare(
+            `UPDATE email_campaigns SET hidden_at = datetime('now')
+              WHERE id = ?1 AND hidden_at IS NULL AND status <> 'sending' AND EXISTS (SELECT 1 FROM members WHERE id = ?2)`,
+          )
+          .bind(row.campaign_id, args.by),
     // changes() is the remove's own count, the statement just before this one in the batch's one transaction.
     db
       .prepare(

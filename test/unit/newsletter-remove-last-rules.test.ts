@@ -217,11 +217,14 @@ describe('removeLastIssue: not found, with nothing written', () => {
     expect(audit()).toHaveLength(3)
   })
 
-  it('writes no activity row when the member is not there, and so no remove takes', async () => {
+  it('removes nothing and writes no activity row when the member is not there, so no remove goes unlogged', async () => {
     seedLetter('iss-a', { setAsideAt: '2026-11-03 10:00:00' })
-    // The letter is deleted in the same batch; the activity row needs the member, so it is the one left out.
-    expect(await remove({ issueId: 'iss-a' }, NEWSLETTER, 'mem-nobody')).toEqual({ removed: 'deleted' })
+    seedCampaign('camp-a', { at: '2026-11-02 15:00:00' })
+    expect(await remove({ issueId: 'iss-a' }, NEWSLETTER, 'mem-nobody')).toEqual({ notFound: true })
+    expect(await remove({ campaignId: 'camp-a' }, NEWSLETTER, 'mem-nobody')).toEqual({ notFound: true })
     expect(audit()).toEqual([])
+    // Both are still on the list.
+    expect((await lastIssues(d1db, NEWSLETTER)).map((r) => r.issueId ?? r.campaignId)).toEqual(['iss-a', 'camp-a'])
   })
 })
 

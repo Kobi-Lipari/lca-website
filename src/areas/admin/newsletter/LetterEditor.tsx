@@ -139,6 +139,9 @@ const LETTER_CLASSES = [
 const SHEET_MIN = 320
 const SHEET_MAX = 3000
 
+/** How much taller the tools stand with the six formatting tools open on their own row. */
+const FORMATTING_ROW = 52
+
 /** Where this device remembers whether the formatting tools are open: 'open', or anything else for closed. */
 const FORMATTING_KEY = 'lca.newsletter.formatting'
 
@@ -164,8 +167,8 @@ function rememberFormatting(open: boolean) {
  * The letter's box at first: what the window holds under the head, the row of fields with the Subject count's line, the
  * tools and the room kept for the bar at the foot.
  */
-function firstSheetHeight(): number {
-  const room = typeof window === 'undefined' ? 760 : window.innerHeight - 376
+function firstSheetHeight(formatting = false): number {
+  const room = typeof window === 'undefined' ? 760 : window.innerHeight - 376 - (formatting ? FORMATTING_ROW : 0)
   return Math.min(SHEET_MAX, Math.max(SHEET_MIN, Math.round(room)))
 }
 
@@ -571,7 +574,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   const [eventValues, setEventValues] = useState(EMPTY_EVENT)
   const [eventOpened, setEventOpened] = useState(0)
   const [said, setSaid] = useState('')
-  const [height, setHeight] = useState(firstSheetHeight)
+  const [height, setHeight] = useState(() => firstSheetHeight(formatOpen))
   // Once, as the letter is first drawn on the page: the first height from where the box really stands (BELOW_THE_SHEET).
   // A box not laid out, as in a test's page, keeps the height above.
   useLayoutEffect(() => {

@@ -756,6 +756,8 @@ function ChooserInside({ box, scrim, phone, opener, onClose, onUse, busy, said, 
     const ref = asked.row.issueId !== null ? { issueId: asked.row.issueId } : asked.row.campaignId !== null ? { campaignId: asked.row.campaignId } : null
     if (!ref) return setRemovingPast(null)
     setRemovingPastNow(true)
+    // A name field opened under a past row is closed, since the rows move as the list is read again.
+    if (typeof naming === 'number') stopNaming()
     try {
       const { removed } = await removeLastNewsletter(ref, words.kind)
       setPastWords(removed === 'deleted' ? `${asked.name} is deleted.` : `${asked.name} is off the list.`)

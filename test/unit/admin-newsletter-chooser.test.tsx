@@ -1720,6 +1720,20 @@ describe('removing one of your last newsletters', () => {
     expect(removes()).toEqual([{ campaignId: 'campaign-sample-9' }])
   })
 
+  it('closes a name field opened under another row, so it never lands on a different letter as the rows move', async () => {
+    windowAt(1440)
+    on('GET', ISSUES_URL, issues(setAside, sent), issues(sent))
+    on('DELETE', ISSUES_URL, { status: 200, body: { removed: 'deleted' } })
+    await thePage()
+    const dialog = await openFrom(pickWide())
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Save as a template: Example: October 2026/ }))
+    expect(within(dialog).getByRole('textbox', { name: 'Template name' })).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Delete: Example: November 2026/ }))
+    fireEvent.click(within(removeQuestion()!).getByRole('button', { name: 'Delete it' }))
+    await settle(80)
+    expect(within(dialog).queryByRole('textbox', { name: 'Template name' })).toBeNull()
+  })
+
   it('offers no remove for one still being sent, and says why', async () => {
     windowAt(1440)
     on('GET', ISSUES_URL, issues(sending))
