@@ -37,10 +37,10 @@ function constantWritten(path: string, name: string): boolean {
 const PAIR = { feature: 'boardBios', constant: 'BOARD_BIOS_ON', file: 'functions/utils/boardBios.ts', value: BOARD_BIOS_ON } as const
 
 describe('BOARD_BIOS_ON follows boardBios', () => {
-  it('BOARD_BIOS_ON equals FEATURES.boardBios, and both ship off', () => {
+  it('BOARD_BIOS_ON equals FEATURES.boardBios, and both are on', () => {
     expect(typeof PAIR.value).toBe('boolean')
     expect(PAIR.value).toBe(FEATURES[PAIR.feature])
-    expect(PAIR.value).toBe(false)
+    expect(PAIR.value).toBe(true) // turned on with the owner's yes, Friday, December 4, 2026
   })
 
   it('functions/utils/boardBios.ts writes BOARD_BIOS_ON as src/lib/features.ts writes boardBios', () => {
