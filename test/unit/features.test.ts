@@ -89,7 +89,7 @@ const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 /** Asking LCA to announce an event (WS16 part 3, change F): held off until change G and its pictures, and turned on with MAIL_ASK_ON. */
 const ASK = ['mailAsk'] as const
 
-/** The mail tools of checkpoint N (decision 107): held off until they are turned on in a change of their own, with MAIL_TOOLS_ON. */
+/** The mail tools of checkpoint N (decision 107): on, turned on in a change of their own with MAIL_TOOLS_ON, and off the same way. */
 const MAIL_TOOLS = ['mailTools'] as const
 
 /**
@@ -150,10 +150,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(MAIL_TOOLS)('%s exists, is a boolean and is off', (key) => {
+  it.each(MAIL_TOOLS)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {
