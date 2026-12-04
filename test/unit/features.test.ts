@@ -87,9 +87,8 @@ const WS09 = ['newClubs', 'clubPhotos'] as const
 const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 
 /**
- * The Board page's photos and short bios: held off until it is turned on with BOARD_BIOS_ON in
- * functions/utils/boardBios.ts, in the same change that takes its name out of here; test/unit/board-bios-switch.test.ts
- * holds the two equal.
+ * The Board page's photos and short bios: on, turned on with BOARD_BIOS_ON in functions/utils/boardBios.ts in the
+ * same change, with the owner's yes on Friday, December 4, 2026; test/unit/board-bios-switch.test.ts holds the two equal.
  */
 const BOARD_BIOS = ['boardBios'] as const
 
@@ -148,10 +147,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(BOARD_BIOS)('%s exists, is a boolean and is off', (key) => {
+  it.each(BOARD_BIOS)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(BOARD_PHOTOS)('%s exists, is a boolean and is off', (key) => {
