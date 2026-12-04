@@ -2,10 +2,13 @@
 //
 // The last small targets on the pages board members and LCA admins use, at
 // least 44 by 44 pixels (WCAG 2.2 target size): on the Board page an admin
-// edits, Add a board seat, Add seat, Cancel and each seat's Retire icon; on a
-// governance document list, Add document, Save, Cancel and each document's
-// Edit and Delete icons, which now also carry a name; and on the Board
-// inbox, the seat filter, Mark resolved and Delete. jsdom draws no layout, so
+// edits, Add a board seat, Add seat, Cancel and each seat's Retire icon, and
+// for everyone Contact us; on a governance document list, Add document, Save,
+// Cancel, the Write and Upload tabs (the chosen one underlined) and each
+// document's Edit and Delete icons, which now also carry a name and sit
+// beside the open and close button, not inside it; and on the Board inbox,
+// the seat filter, now named, Awaiting reply, which says whether it is on,
+// Send reply, Mark resolved and Delete. jsdom draws no layout, so
 // each target is held to the classes that give it its size, and those
 // classes to the pixels Tailwind builds them into with the site's tokens
 // (test/unit/helpers/tailwindPx.ts). The print page's three selects are
@@ -98,6 +101,7 @@ describe('the Board page an admin edits', () => {
       fireEvent.click(add)
     })
     for (const name of ['Add seat', 'Cancel']) isTarget(screen.getByRole('button', { name }))
+    isTarget(screen.getByRole('link', { name: 'Contact us' }))
   })
 })
 
@@ -105,14 +109,24 @@ describe('a governance document list an admin edits', () => {
   it('names each document\'s Edit and Delete icons and gives them, Add document, Save and Cancel 44 pixels', async () => {
     await drawn(<GovernanceDocuments category="minutes" title="Minutes" isAdmin />, '/governance/minutes')
     await screen.findByText('Fixture board meeting')
-    isTarget(screen.getByRole('button', { name: 'Edit Fixture board meeting' }), true)
+    const edit = screen.getByRole('button', { name: 'Edit Fixture board meeting' })
+    isTarget(edit, true)
     isTarget(screen.getByRole('button', { name: 'Delete Fixture board meeting' }), true)
+    // No button holds another: the open and close button is a sibling of the icons.
+    expect(edit.parentElement!.closest('button')).toBeNull()
+    expect(document.querySelectorAll('button button')).toHaveLength(0)
     const add = screen.getByRole('button', { name: /Add document/ })
     isTarget(add)
     await act(async () => {
       fireEvent.click(add)
     })
     for (const name of ['Save', 'Cancel']) isTarget(screen.getByRole('button', { name }))
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual(['Write', 'Upload & convert'])
+    for (const tab of tabs) {
+      isTarget(tab)
+      expect(classes(tab)).toContain('data-[state=active]:underline')
+    }
   })
 })
 
@@ -120,11 +134,23 @@ describe('the Board inbox', () => {
   it('gives the seat filter, Mark resolved and Delete 44 pixels', async () => {
     await drawn(<BoardInboxPage />, '/board/inbox')
     await screen.findByText(TICKET.subject)
-    isTarget(screen.getByRole('combobox'))
+    isTarget(screen.getByRole('combobox', { name: 'Filter by seat' }))
+    const awaiting = screen.getByRole('button', { name: /Awaiting reply/ })
+    isTarget(awaiting)
+    expect(awaiting.getAttribute('aria-pressed')).toBe('false')
+    await act(async () => {
+      fireEvent.click(awaiting)
+    })
+    expect(awaiting.getAttribute('aria-pressed')).toBe('true')
+    expect(classes(awaiting)).toContain('underline')
+    await act(async () => {
+      fireEvent.click(awaiting)
+    })
     await act(async () => {
       fireEvent.click(screen.getByText(TICKET.subject))
     })
     isTarget(await screen.findByRole('button', { name: /Mark resolved/ }))
     isTarget(screen.getByRole('button', { name: 'Delete this ticket' }))
+    isTarget(screen.getByRole('button', { name: /Send reply/ }))
   })
 })

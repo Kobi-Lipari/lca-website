@@ -5,8 +5,9 @@
 // touched (the tournament list, one tournament, and the clubs directory),
 // every `main a, main button` that is drawn is measured, and the test fails
 // on any under 44 either way, naming each one. On the print page of a
-// finished event the three selects of its toolbar are measured as well,
-// since they were the last targets there under 44.
+// finished event the selects of its toolbar are measured as well (What to
+// print and Round; Section is drawn only for an event with more than one
+// section, which the seeded event is not), and the test holds that both are.
 //
 // A link inside running text is exempt: one drawn inline whose nearest
 // paragraph, list item, cell, quote or label holds more words than the
@@ -61,5 +62,6 @@ for (const { route, drawn, targets = TARGETS } of PAGES) {
     const { measured, small } = await measure(page, targets)
     expect(measured, `${route} draws targets to measure`).toBeGreaterThan(3)
     expect(small, `targets under ${MIN} by ${MIN} on ${route}`).toEqual([])
+    if (targets.includes('select')) expect(await page.getByRole('main').locator('select').count(), `${route} draws its selects`).toBe(2)
   })
 }

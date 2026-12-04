@@ -394,7 +394,7 @@ export function BoardPage() {
             <p className="mt-2 text-sm text-white/65">
               Send it as a general inquiry and we'll route it to the right person. Every message opens a ticket you can follow.
             </p>
-            <Button asChild className={cn('mt-4', GOLD)}>
+            <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
               <Link to="/contact">Contact us</Link>
             </Button>
           </div>

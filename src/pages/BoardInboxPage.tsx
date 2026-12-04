@@ -250,6 +250,7 @@ export function BoardInboxPage() {
           <>
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <select
+                aria-label="Filter by seat"
                 value={seatFilter}
                 onChange={(e) => setSeatFilter(e.target.value)}
                 className="min-h-11 rounded-md border bg-background px-2 text-sm"
@@ -265,10 +266,11 @@ export function BoardInboxPage() {
               <button
                 type="button"
                 onClick={() => setOnlyUnanswered((v) => !v)}
+                aria-pressed={onlyUnanswered}
                 className={cn(
-                  'rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
+                  'inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
                   onlyUnanswered
-                    ? 'border-brand-navy bg-brand-navy text-white'
+                    ? 'border-brand-navy bg-brand-navy text-white underline underline-offset-4'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -443,7 +445,7 @@ export function BoardInboxPage() {
                       />
                       <Button
                         type="button"
-                        className={cn('mt-3', GOLD)}
+                        className={cn('mt-3 min-h-11', GOLD)}
                         disabled={sending || !draft.trim()}
                         onClick={handleSubmit}
                       >

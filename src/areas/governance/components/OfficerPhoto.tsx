@@ -75,11 +75,11 @@ export function OfficerPhotoControl({ target, hasPhoto, onChanged }: {
     <span className="inline-flex flex-wrap items-center gap-2 text-[11px]">
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
       <button type="button" disabled={busy} onClick={() => input.current?.click()}
-        className="inline-flex items-center gap-1 text-ink underline-offset-2 hover:underline disabled:opacity-50">
+        className="inline-flex min-h-11 items-center gap-1 text-ink underline-offset-2 hover:underline disabled:opacity-50">
         <Camera className="size-3" /> {busy ? 'Saving…' : hasPhoto ? 'Change photo' : 'Add photo'}
       </button>
       {hasPhoto && !busy && (
-        <button type="button" onClick={remove} className="text-muted-foreground hover:text-destructive">Remove</button>
+        <button type="button" onClick={remove} className="inline-flex min-h-11 items-center text-muted-foreground hover:text-destructive">Remove</button>
       )}
       {error && <span className="text-destructive">{error}</span>}
     </span>

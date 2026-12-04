@@ -88,12 +88,13 @@ function DocumentCard({
 
   return (
     <div data-heritage={hook('card')} className="rounded-xl border bg-card shadow-sm overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setExpanded((e) => !e)}
-        className="flex w-full items-start justify-between gap-2 px-4 pt-3 pb-2 text-left"
-      >
-        <div className="min-w-0 flex-1">
+      {/* The open and close button and an admin's Edit and Delete sit side by side, so no button holds another. */}
+      <div className="flex w-full items-start justify-between gap-2 px-4 pt-3 pb-2">
+        <button
+          type="button"
+          onClick={() => setExpanded((e) => !e)}
+          className="min-w-0 flex-1 text-left"
+        >
           <div className="flex items-center gap-2">
             <h4 className="font-semibold text-ink">{doc.title}</h4>
             <ChevronDown className={`size-4 flex-shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`} />
@@ -102,9 +103,9 @@ function DocumentCard({
           {layout === 'accordion' && !expanded && snippet && (
             <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{snippet}</p>
           )}
-        </div>
+        </button>
         {isAdmin && (
-          <div className="flex flex-shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+          <div className="flex flex-shrink-0 items-center gap-1">
             <button type="button" onClick={onEdit} aria-label={`Edit ${doc.title}`} className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-ink">
               <Pencil className="size-3.5" />
             </button>
@@ -113,7 +114,7 @@ function DocumentCard({
             </button>
           </div>
         )}
-      </button>
+      </div>
 
       {layout === 'accordion' ? (
         expanded && (
@@ -295,9 +296,9 @@ export function GovernanceDocuments({
             </div>
 
             <Tabs defaultValue="write">
-              <TabsList>
-                <TabsTrigger value="write">Write</TabsTrigger>
-                <TabsTrigger value="upload">Upload & convert</TabsTrigger>
+              <TabsList className="h-auto">
+                <TabsTrigger value="write" className="min-h-11 underline-offset-4 data-[state=active]:underline">Write</TabsTrigger>
+                <TabsTrigger value="upload" className="min-h-11 underline-offset-4 data-[state=active]:underline">Upload & convert</TabsTrigger>
               </TabsList>
 
               <TabsContent value="write" className="mt-3">
