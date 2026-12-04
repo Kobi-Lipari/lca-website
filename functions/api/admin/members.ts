@@ -8,7 +8,7 @@ import { MEMBERS_PAGE_DEFAULT, adminMembersQuerySchema, type MembersFilter } fro
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 /** The query names that ask for a page rather than today's whole list. */
-const PAGE_KEYS = ['filter', 'q', 'limit', 'offset'] as const
+const PAGE_KEYS = ['filter', 'q', 'limit', 'offset', 'match', 'emails'] as const
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authResult = await requireMemberDirectory(context.request, context.env)
@@ -46,7 +46,16 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   const search = (query.q ?? '').trim().toLowerCase()
   const db = context.env.DB
-  if (search) return jsonResponse(await searchPage(db, columns, search, limit, offset))
+  if (query.emails) {
+    const wanted = new Set(query.emails.map((e) => e.toLowerCase()))
+    return jsonResponse(await findPage(db, columns, (m) => wanted.has(m.email.toLowerCase()), limit, offset))
+  }
+  if (search) {
+    const nameEmail = query.match === 'name-email'
+    return jsonResponse(await findPage(db, columns, (m) => (
+      m.full_name.toLowerCase().includes(search) || m.email.toLowerCase().includes(search)
+      || (!nameEmail && (m.uscf_id ?? '').toLowerCase().includes(search))), limit, offset))
+  }
 
   // The rows the page and its total count, by the filter, with the counts in the same batch as the page.
   const { where, binds } = matching(query.filter ?? 'all')
@@ -79,22 +88,23 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   })
 }
 
+type Slim = { id: string; full_name: string; email: string; uscf_id: string | null }
+
 /**
- * A search, matched as the Members tab matches it: the name, the email or the US Chess ID holding the words typed,
- * every letter's case set aside by the same toLowerCase, so "émile" finds "Émile" (SQLite's LIKE folds plain
+ * A search or a lookup, matched as the pages match today: the name, the email or the US Chess ID holding the words
+ * typed, every letter's case set aside by the same toLowerCase, so "émile" finds "Émile" (SQLite's LIKE folds plain
  * letters alone). Four short columns of every member are read for the match; the page's rows are then read by id.
  */
-async function searchPage(db: D1Database, columns: string, search: string, limit: number, offset: number) {
+async function findPage(db: D1Database, columns: string, found: (m: Slim) => boolean, limit: number, offset: number) {
   const { results } = await db.prepare(
     `SELECT m.id, m.full_name, m.email, m.uscf_id
      FROM members m
      WHERE m.role != 'guest'
      ORDER BY m.full_name ASC, m.id ASC`,
-  ).all<{ id: string; full_name: string; email: string; uscf_id: string | null }>()
+  ).all<Slim>()
   const everyone = results ?? []
-  const found = everyone.filter((m) =>
-    m.full_name.toLowerCase().includes(search) || m.email.toLowerCase().includes(search) || (m.uscf_id ?? '').toLowerCase().includes(search))
-  const ids = found.slice(offset, offset + limit).map((m) => m.id)
+  const matched = everyone.filter(found)
+  const ids = matched.slice(offset, offset + limit).map((m) => m.id)
   const page = ids.length === 0 ? [] : (await db.prepare(
     `SELECT ${columns}
      FROM members m
@@ -104,10 +114,10 @@ async function searchPage(db: D1Database, columns: string, search: string, limit
   ).bind(JSON.stringify(ids)).all()).results ?? []
   return {
     members: page,
-    total: found.length,
+    total: matched.length,
     all: everyone.length,
     unclaimed: everyone.filter((m) => m.full_name === PAST_MEMBER_NAME).length,
-    nextOffset: offset + page.length < found.length ? offset + page.length : null,
+    nextOffset: offset + page.length < matched.length ? offset + page.length : null,
   }
 }
 
