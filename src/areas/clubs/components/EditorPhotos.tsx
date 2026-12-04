@@ -34,7 +34,7 @@
 // each description (EditorHelp.tsx). For an observer, the editor's shut
 // fieldset disables every control here, as it does the rest of the form.
 // The words say "your" only to the club's own rep.
-import { useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -98,6 +98,14 @@ export function EditorPhotos({
   const [said, setSaid] = useState<Said | null>(null)
   const fileBox = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLSpanElement>(null)
+  // The photo whose description takes the focus once its row is drawn: the sixth, as the Add a photo box leaves.
+  const focusPhoto = useRef<number | null>(null)
+  useEffect(() => {
+    const id = focusPhoto.current
+    if (id === null || !(photos ?? []).some((p) => p.id === id)) return
+    focusPhoto.current = null
+    ;(document.getElementById(`editor-photo-${id}`) ?? heading.current)?.focus()
+  }, [photos])
 
   const list = photos ?? []
   const full = list.length >= CLUB_PHOTOS_MAX
@@ -151,7 +159,9 @@ export function EditorPhotos({
       // With the sixth photo the Add a photo box leaves the part, so the focus goes to the new photo's description.
       if (stored.length >= CLUB_PHOTOS_MAX) {
         const added = stored[stored.length - 1]
-        window.setTimeout(() => (document.getElementById(`editor-photo-${added?.id}`) ?? heading.current)?.focus(), 0)
+        // Moved once the row is drawn, by the effect above; with no photo to name, the part's heading takes it now.
+        if (added) focusPhoto.current = added.id
+        else heading.current?.focus()
       }
     })
   }
