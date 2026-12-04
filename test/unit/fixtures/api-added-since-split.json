@@ -97,6 +97,7 @@
     "markClubRequestHandled": "clubs",
     "moveTournamentApproval": "admin",
     "removeClubPhoto": "clubs",
+    "removeLastNewsletter": "admin",
     "removeMyBoardPhoto": "governance",
     "removeNewsletterTemplate": "admin",
     "renameNewsletterTemplate": "admin",

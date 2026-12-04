@@ -309,6 +309,24 @@ export const newsletterIssuesResponseSchema = z.strictObject({
   issues: z.array(lastNewsletterSchema).max(20),
 })
 
+const LAST_REMOVE_WORDS = 'Name one newsletter to remove: its letter, or its send.'
+
+/**
+ * DELETE /api/admin/mail/newsletter/issues's body: one of the last newsletters, by its letter's id, or by its send's id
+ * for a send with no letter, never both. A letter never sent is deleted; a sent one only leaves the list, for everyone.
+ */
+export const newsletterIssueRemoveRequestSchema = z
+  .looseObject({
+    issueId: requestIdSchema.optional(),
+    campaignId: requestIdSchema.optional(),
+  })
+  .refine((body) => (body.issueId === undefined) !== (body.campaignId === undefined), LAST_REMOVE_WORDS)
+
+/** The 200 of that remove: 'deleted' for a letter never sent, 'hidden' for a sent one taken out of the list. */
+export const newsletterIssueRemovedResponseSchema = z.strictObject({
+  removed: z.enum(['deleted', 'hidden']),
+})
+
 /** The longest name a saved template may have, once cleaned (domain/mail/letter.ts), and the most a list shows at once: functions/utils/mail/issues.ts holds the same. */
 export { TEMPLATE_NAME_MAX }
 export const TEMPLATES_MAX = 40
@@ -500,6 +518,8 @@ export type NewsletterIssueStartRequest = z.infer<typeof newsletterIssueStartReq
 export type NewsletterEventsResponse = z.infer<typeof newsletterEventsResponseSchema>
 export type LastNewsletter = z.infer<typeof lastNewsletterSchema>
 export type NewsletterIssuesResponse = z.infer<typeof newsletterIssuesResponseSchema>
+export type NewsletterIssueRemoveRequest = z.infer<typeof newsletterIssueRemoveRequestSchema>
+export type NewsletterIssueRemovedResponse = z.infer<typeof newsletterIssueRemovedResponseSchema>
 export type NewsletterTestLetterRequest = z.infer<typeof newsletterTestLetterRequestSchema>
 export type NewsletterTemplateSaveRequest = z.infer<typeof newsletterTemplateSaveRequestSchema>
 export type NewsletterTemplateRenameRequest = z.infer<typeof newsletterTemplateRenameRequestSchema>

@@ -6,6 +6,9 @@
 
 import type { HelpStep, HelpWidth } from './HelpWalkthrough'
 
+/** The letter card's line on the tools, the same for both kinds: they are closed at first, behind Formatting. */
+export const FORMATTING_HELP = 'Bold, headings, lists and links are under Formatting. Bigger box makes the letter fill the window.'
+
 /**
  * A club tournament announcement's cards (change E), in the same order, with one more on "Take the new details": each
  * titled by its part's name, its words saying what the part does and never where it is.
@@ -30,7 +33,7 @@ export function tournamentSteps(width: HelpWidth, step6: HelpStep, later: HelpSt
     {
       target: 'letter',
       title: 'The letter',
-      words: ['Click anywhere on the letter and type. It saves by itself.', 'The band shows the event. The "In this email" list is made from your headings.'],
+      words: ['Click anywhere on the letter and type. It saves by itself.', 'The band shows the event. The "In this email" list is made from your headings.', FORMATTING_HELP],
     },
     {
       target: 'details',

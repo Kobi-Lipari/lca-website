@@ -389,7 +389,9 @@ describe('Tab through the page with the bar', () => {
     await thePage()
     const names = tabbable(document.querySelector('[data-slot="newsletter-page"]') as HTMLElement).map(nameOf)
     expect(names.slice(-4)).toEqual(['More options', '1 Pick a template to start from', '2 Send a test to me', '3 Send to 155 people'].map((name) => (name === 'More options' ? name : expect.stringContaining(name.slice(2, 8)))))
-    expect(names.indexOf('Make bigger')).toBeLessThan(names.length - 4)
+    // The writing tools are one stop, Formatting's at first, Bigger box among them reached by the arrow keys.
+    expect(names.indexOf('Formatting')).toBeGreaterThan(-1)
+    expect(names.indexOf('Formatting')).toBeLessThan(names.length - 4)
   })
 
   it('ends at a phone\'s width with the size row, More options at the page\'s end, then the bar\'s two buttons, and opening More options puts its field right after its button', async () => {
