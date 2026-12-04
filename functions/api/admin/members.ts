@@ -1,9 +1,14 @@
 // functions/api/admin/members.ts
 import type { Env } from '../../types'
 import { isObserver, isResponse, requireMemberDirectory } from '../../utils/auth'
-import { handleOptions, jsonResponse } from '../../utils/response'
+import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
+import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
+import { MEMBERS_PAGE_DEFAULT, adminMembersQuerySchema, type MembersFilter } from '../../../domain/contracts/members'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+/** The query names that ask for a page rather than today's whole list. */
+const PAGE_KEYS = ['filter', 'q', 'limit', 'offset'] as const
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authResult = await requireMemberDirectory(context.request, context.env)
@@ -20,14 +25,98 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     ? 'm.*, c.name as club_name'
     : 'm.id, m.full_name, m.email, m.uscf_id, m.membership_status, m.membership_expiry'
 
-  // role != 'guest' keeps walk-in synthetic members out of member management
-  const { results } = await context.env.DB.prepare(
+  const params = new URL(context.request.url).searchParams
+  if (!PAGE_KEYS.some((key) => params.has(key))) {
+    // role != 'guest' keeps walk-in synthetic members out of member management
+    const { results } = await context.env.DB.prepare(
+      `SELECT ${columns}
+       FROM members m
+       LEFT JOIN clubs c ON c.id = m.club_id
+       WHERE m.role != 'guest'
+       ORDER BY m.full_name ASC`,
+    ).all()
+    return jsonResponse({ members: results ?? [] })
+  }
+
+  const asked = adminMembersQuerySchema.safeParse(Object.fromEntries(PAGE_KEYS.filter((key) => params.has(key)).map((key) => [key, params.get(key)])))
+  if (!asked.success) return errorResponse('The list was asked for in a way it cannot answer.', 400)
+  const query = asked.data
+  const limit = query.limit ?? MEMBERS_PAGE_DEFAULT
+  const offset = query.offset ?? 0
+
+  const search = (query.q ?? '').trim().toLowerCase()
+  const db = context.env.DB
+  if (search) return jsonResponse(await searchPage(db, columns, search, limit, offset))
+
+  // The rows the page and its total count, by the filter, with the counts in the same batch as the page.
+  const { where, binds } = matching(query.filter ?? 'all')
+  const [counts, page] = await db.batch([
+    db.prepare(
+      `SELECT COUNT(*) AS every_member,
+              COALESCE(SUM(CASE WHEN m.full_name = ? THEN 1 ELSE 0 END), 0) AS unclaimed,
+              COALESCE(SUM(CASE WHEN ${where} THEN 1 ELSE 0 END), 0) AS total
+       FROM members m
+       WHERE m.role != 'guest'`,
+    ).bind(PAST_MEMBER_NAME, ...binds),
+    db.prepare(
+      `SELECT ${columns}
+       FROM members m
+       LEFT JOIN clubs c ON c.id = m.club_id
+       WHERE m.role != 'guest' AND ${where}
+       ORDER BY m.full_name ASC, m.id ASC
+       LIMIT ? OFFSET ?`,
+    ).bind(...binds, limit, offset),
+  ])
+  const count = (counts.results?.[0] ?? {}) as { every_member?: number; unclaimed?: number; total?: number }
+  const members = page.results ?? []
+  const total = Number(count.total ?? 0)
+  return jsonResponse({
+    members,
+    total,
+    all: Number(count.every_member ?? 0),
+    unclaimed: Number(count.unclaimed ?? 0),
+    nextOffset: offset + members.length < total ? offset + members.length : null,
+  })
+}
+
+/**
+ * A search, matched as the Members tab matches it: the name, the email or the US Chess ID holding the words typed,
+ * every letter's case set aside by the same toLowerCase, so "émile" finds "Émile" (SQLite's LIKE folds plain
+ * letters alone). Four short columns of every member are read for the match; the page's rows are then read by id.
+ */
+async function searchPage(db: D1Database, columns: string, search: string, limit: number, offset: number) {
+  const { results } = await db.prepare(
+    `SELECT m.id, m.full_name, m.email, m.uscf_id
+     FROM members m
+     WHERE m.role != 'guest'
+     ORDER BY m.full_name ASC, m.id ASC`,
+  ).all<{ id: string; full_name: string; email: string; uscf_id: string | null }>()
+  const everyone = results ?? []
+  const found = everyone.filter((m) =>
+    m.full_name.toLowerCase().includes(search) || m.email.toLowerCase().includes(search) || (m.uscf_id ?? '').toLowerCase().includes(search))
+  const ids = found.slice(offset, offset + limit).map((m) => m.id)
+  const page = ids.length === 0 ? [] : (await db.prepare(
     `SELECT ${columns}
      FROM members m
      LEFT JOIN clubs c ON c.id = m.club_id
-     WHERE m.role != 'guest'
-     ORDER BY m.full_name ASC`,
-  ).all()
+     WHERE m.id IN (SELECT value FROM json_each(?))
+     ORDER BY m.full_name ASC, m.id ASC`,
+  ).bind(JSON.stringify(ids)).all()).results ?? []
+  return {
+    members: page,
+    total: found.length,
+    all: everyone.length,
+    unclaimed: everyone.filter((m) => m.full_name === PAST_MEMBER_NAME).length,
+    nextOffset: offset + page.length < found.length ? offset + page.length : null,
+  }
+}
 
-  return jsonResponse({ members: results ?? [] })
+/**
+ * The condition a member must meet with no search, as the Members tab decides it: Active is an active membership,
+ * No name yet the placeholder name an account made ahead carries, and All every member.
+ */
+function matching(filter: MembersFilter): { where: string; binds: unknown[] } {
+  if (filter === 'active') return { where: "m.membership_status = 'active'", binds: [] }
+  if (filter === 'unclaimed') return { where: 'm.full_name = ?', binds: [PAST_MEMBER_NAME] }
+  return { where: '1 = 1', binds: [] }
 }
