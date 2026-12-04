@@ -186,8 +186,8 @@ describe('functions/db/schema.ts matches the migrations', () => {
   it('compares every column of every table', () => {
     const counted = userTables(db).reduce((n, t) => n + dbColumns(db, t).size, 0)
     const modelled = drizzleTables.reduce((n, t) => n + getTableConfig(t).columns.length, 0)
-    expect(counted).toBe(496) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then the newsletter's logo (migration 0086)
-    expect(modelled).toBe(496) // moved by the kept mail (migration 0081), then the newsletter's logo (migration 0086)
+    expect(counted).toBe(499) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then the newsletter's logo (migration 0086), then a member's first and last name (migration 0087)
+    expect(modelled).toBe(499) // moved by the kept mail (migration 0081), then the newsletter's logo (migration 0086), then a member's first and last name (migration 0087)
   })
 })
 

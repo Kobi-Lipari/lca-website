@@ -125,7 +125,7 @@ describe('drizzle/meta', () => {
     const journal = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/_journal.json'), 'utf8')) as { entries: Array<{ idx: number; tag: string; when: number }> }
     // Since the newsletter hidden column (0078), staged after it as 23, the journal holds 24.
     // And since the entrant sends (0079), staged after that as 24, it holds 25.
-    expect(journal.entries).toHaveLength(27) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086)
+    expect(journal.entries).toHaveLength(28) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087)
     expect(journal.entries[22]).toMatchObject({ idx: 22, tag: '0022_club_photos' })
     expect(journal.entries[22].when).toBeGreaterThan(journal.entries[21].when)
     expect(existsSync(join(ROOT, 'drizzle/meta/0022_snapshot.json'))).toBe(true)

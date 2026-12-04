@@ -2,9 +2,9 @@ import type { Env } from '../types'
 import { isResponse, requireUser } from '../utils/auth'
 import {
   getMemberById,
+  readName,
   updateMemberProfile,
   upsertMemberFromAuth,
-  validateFullName,
 } from '../utils/admin/members'
 import { isValidUscfId, refreshUscfSoon } from '../utils/uscf'
 import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
@@ -19,7 +19,10 @@ import {
 } from '../utils/response'
 
 interface PatchMeBody {
+  /** The name as one line, which the server splits; or firstName and lastName, which win when sent. */
   fullName?: string
+  firstName?: string
+  lastName?: string
   uscfId?: string | null
 }
 
@@ -94,14 +97,13 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // Validate before touching the row. Absent fields are left alone; the
   // difference between "not sent" and "sent empty" is the whole contract of
   // a PATCH, and only the latter is an error.
-  if (body.fullName !== undefined) {
-    const problem = validateFullName(body.fullName)
-    if (problem) return errorResponse(problem, 400)
-    // The placeholder an account made ahead by Admin's "Add past members" carries is the mark of a profile still to be
-    // finished (decision 103), so it is never taken as a person's own name: "Finish your profile" cannot be passed
-    // with it. Refused whatever MEMBER_IMPORT_ON says, so the mark stays true while the switch is off too.
-    if (body.fullName.trim() === PAST_MEMBER_NAME) return errorResponse('Enter your name.', 400)
-  }
+  const read = readName(body)
+  if (read && 'error' in read) return errorResponse(read.error, 400)
+  const name = read?.name
+  // The placeholder an account made ahead by Admin's "Add past members" carries is the mark of a profile still to be
+  // finished (decision 103), so it is never taken as a person's own name: "Finish your profile" cannot be passed
+  // with it. Refused whatever MEMBER_IMPORT_ON says, so the mark stays true while the switch is off too.
+  if (name && name.fullName === PAST_MEMBER_NAME) return errorResponse('Enter your name.', 400)
 
   // null clears the ID deliberately. Anything else has to be a real one —
   // a malformed value here silently breaks the ratings lookup later, where
@@ -121,7 +123,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const made = before ? null : await upsertMemberFromAuth(context.env.DB, authResult, context.env)
 
   const updated = await updateMemberProfile(context.env.DB, authResult.id, {
-    fullName: body.fullName?.trim(),
+    name,
     // An empty string means "remove it", same as null — the form sends one
     // or the other depending on whether the field was cleared or never set.
     uscfId: body.uscfId === '' ? null : body.uscfId?.trim() ?? body.uscfId,
