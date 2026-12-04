@@ -91,7 +91,9 @@ file, `0082`, is made with `--number` as well, like each of its files after
 it, once the two streams have agreed it; the mail work's next files are
 numbered from `0082` too, so the two streams agree a number before either
 takes one. Whichever of the two merges second renumbers its own
-drizzle snapshot in `drizzle/meta`.
+drizzle snapshot in `drizzle/meta`. The mail work took `0086`, the
+newsletter's logo, with `--number`, the number its lead gave on Friday,
+December 4, 2026.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That
