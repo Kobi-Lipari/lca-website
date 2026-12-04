@@ -33,7 +33,8 @@
 //   (src/pages/AdminPage.tsx at 5e7a23c) at each address: for everyone Admin
 //   lets in by role, a holder of the seat among them, with mailLists off and
 //   on, and for a member's role who holds the seat, off and on, while the
-//   route hands down no answer of yes.
+//   route hands down no answer of yes; memberImport is held off here, since
+//   the copy is from before Add past members.
 // - Since checkpoint M's review, a question that failed is asked again the
 //   next time a page needs the answer, with the loading line shown meanwhile
 //   and nobody sent away, and never in a loop; nobody is asked before their
@@ -78,6 +79,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       get mailLists() {
         return flags.mailLists
       },
+      // Held off here: test/unit/fixtures/admin-page-today.tsx is Admin's page from before Add past members, whose button
+      // beside Export the switch draws.
+      memberImport: false,
     },
   }
 })

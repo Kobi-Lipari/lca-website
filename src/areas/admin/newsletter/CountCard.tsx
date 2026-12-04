@@ -11,11 +11,12 @@
 // once people are added the card reads the chosen total and, under it, a short
 // line of what was added.
 //
-// Since decision 87, with "Add people" drawn and a number to show, the first
-// row is the people sign and the number on the left and "Add people" on the
-// right, on one line, so the card grows only for the line of what was added.
-// The whole sentence stays what a screen reader hears, from the one status
-// kept in every state, and what hovering the number shows.
+// Since decision 87, with "Add people" drawn and a number to show, the card
+// is a short block: the people sign and the whole sentence, "141 people will
+// get it", its number in bold, on the first line, and "Add people" under it,
+// both lined up with the card's left edge, so the number never stands bare
+// beside the button. The sentence is what a screen reader hears too, from the
+// one status kept in every state.
 //
 // Since decision 94 (2), a scheduled letter's card keeps the same one row,
 // with no "Add people", since who a scheduled letter goes to is the time's
@@ -58,33 +59,33 @@ export function AddPeopleButton({ onAdd }: { onAdd: () => void }) {
 }
 
 /**
- * The number with its whole sentence (decision 87): "149 people will get it" in a visually hidden part for a screen
- * reader and in the number's title for the pointer, and the number itself, in bold, hidden from a screen reader. It
- * gives way before "Add people" does.
+ * The whole sentence, read as it is written (decision 87): "141 people will get it", its number in bold, the words
+ * countWords gives, so the card, the sheet and "Who gets it" say the same.
  */
-function CountNumber({ count }: { count: number }) {
-  const words = countWords(count)
+function CountSentence({ count }: { count: number }) {
+  const number = count.toLocaleString('en-US')
   return (
     <>
-      <span className="sr-only">{words}</span>
-      <span data-slot="count-number" aria-hidden="true" title={words} className="block min-w-0 truncate text-[17px] font-bold leading-snug">
-        {count.toLocaleString('en-US')}
+      <span data-slot="count-number" className="font-bold">
+        {number}
       </span>
+      {countWords(count).slice(number.length)}
     </>
   )
 }
 
 /**
- * The phone's email sheet's count beside "Add people" on one line that does not wrap (decision 87): the people sign and
- * the number on the left, the button on the right. Not a live region, as the sheet's count was not before.
+ * The phone's email sheet's count beside "Add people" (decision 87): the people sign and the whole sentence on the
+ * left, the button on the right, the button going under the sentence where a large text size leaves no room for both.
+ * Not a live region, as the sheet's count was not before.
  */
 export function CountRow({ count, onAdd }: { count: number; onAdd: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-2" data-slot="count-row">
-      <p className="flex min-w-0 items-center gap-2.5 text-ink">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2" data-slot="count-row">
+      <p className="flex min-w-0 items-center gap-2.5 text-[16px] leading-snug text-ink">
         <Users className="size-[18px] flex-none" aria-hidden="true" />
-        <span className="min-w-0">
-          <CountNumber count={count} />
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          <CountSentence count={count} />
         </span>
       </p>
       <AddPeopleButton onAdd={onAdd} />
@@ -103,17 +104,18 @@ export function AddedLine({ line }: { line: string | null }) {
 
 export function CountCard({ count, add, row, rowLine = null }: CountCardProps) {
   const words = count === null ? 'Counting the people who will get it' : count === 'failed' ? 'The number of people who will get it could not be read.' : countWords(count)
-  // With "Add people" drawn and a number to show, the number alone on one row (decision 87). The status is the same
-  // element in every state, only its words and the classes around it change, so a screen reader hears each new count.
-  // On a scheduled letter the same row, with no button (decision 94). With the switch off the card is drawn as before.
+  // With "Add people" drawn and a number to show, the sentence on its own line, its number in bold, and the button under
+  // it (decision 87). The status is the same element in every state, only its words and the classes around it change,
+  // so a screen reader hears each new count. On a scheduled letter the same block, with no button (decision 94). With
+  // the switch off the card is drawn as before.
   const short = (add !== undefined || row === true) && typeof count === 'number'
   return (
     <div className="mt-3.5 rounded-xl border border-border bg-background px-4 pb-4 pt-3.5 shadow-sm" data-slot="count-card">
-      <div className={short ? 'flex items-center justify-between gap-2' : 'flex flex-wrap items-start justify-between gap-2'} data-slot={short ? 'count-row' : undefined}>
-        <p className={short ? 'flex min-w-0 items-center gap-2.5 text-ink' : 'flex min-w-0 items-start gap-2.5 text-ink'}>
-          <Users className={short ? 'size-[18px] flex-none' : 'mt-1 size-[18px] flex-none'} aria-hidden="true" />
-          <span role="status" className={short ? 'min-w-0' : count === 'failed' ? 'text-[15px] font-semibold' : 'text-[17px] font-bold leading-snug'}>
-            {short ? <CountNumber count={count} /> : words}
+      <div className={short ? 'flex flex-col items-start gap-2.5' : 'flex flex-wrap items-start justify-between gap-2'} data-slot={short ? 'count-row' : undefined}>
+        <p className={short ? 'flex min-w-0 items-start gap-2.5 text-ink' : 'flex min-w-0 items-start gap-2.5 text-ink'}>
+          <Users className={short ? 'mt-[3px] size-[18px] flex-none' : 'mt-1 size-[18px] flex-none'} aria-hidden="true" />
+          <span role="status" className={short ? 'min-w-0 text-[16px] leading-snug [overflow-wrap:anywhere]' : count === 'failed' ? 'text-[15px] font-semibold' : 'text-[17px] font-bold leading-snug'}>
+            {short ? <CountSentence count={count} /> : words}
           </span>
         </p>
         {add && <AddPeopleButton onAdd={add.onAdd} />}

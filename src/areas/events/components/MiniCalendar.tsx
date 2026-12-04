@@ -36,7 +36,7 @@ export function MiniCalendar({
           type="button"
           onClick={onPrev}
           aria-label="Previous month"
-          className="rounded p-1 hover:bg-muted/50"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded p-1 hover:bg-muted/50"
         >
           <ChevronLeft className="size-3.5 text-muted-foreground" />
         </button>
@@ -47,7 +47,7 @@ export function MiniCalendar({
           type="button"
           onClick={onNext}
           aria-label="Next month"
-          className="rounded p-1 hover:bg-muted/50"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded p-1 hover:bg-muted/50"
         >
           <ChevronRight className="size-3.5 text-muted-foreground" />
         </button>

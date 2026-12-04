@@ -788,6 +788,15 @@ describe('deleting with CREATION_ROLES_ON unset, as today (criterion 14)', () =>
 })
 
 describe('membership PATCH derives status from expiry', () => {
+  // The PATCH reads today from the clock, so it is held on a day between the past and the future expiry below.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-03T18:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('setting a past expiry with no status flips status to expired', async () => {
     const adminId = await seedAdmin()
     const memberId = await seedMember({ membershipStatus: 'active' })

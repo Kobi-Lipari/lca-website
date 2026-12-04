@@ -30,7 +30,7 @@
 // - (j) Group email's plain newsletter while a letter is scheduled (rule 7).
 // Every name, address and word here is made up.
 import { env } from 'cloudflare:test'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { wordsHash } from '../../domain/mail/sendLater'
 import { onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
@@ -153,6 +153,9 @@ beforeEach(async () => {
   await env.DB.prepare(`DELETE FROM board_members WHERE id LIKE 'seat-%'`).run()
   await seedMember({ fullName: 'Player Nine', email: address('reader') })
 })
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('(a) who may give a time', () => {
   it('lets in the Send\'s own people and refuses everyone else as the guard does, writing nothing', async () => {
@@ -226,6 +229,9 @@ describe('(b) switched off', () => {
 
 describe('(c) the time', () => {
   it('refuses 2:30 AM on Sunday, March 14, 2027, when the clocks go forward, and takes 1:30 AM on Sunday, November 7, 2027 as the first', async () => {
+    // The two nights are fixed days, so the clock is held on a day before both: a time that has passed is refused first.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-03T18:00:00Z'))
     const admin = await seedAdmin()
     const letter = await saved(admin)
     const before = await tables()

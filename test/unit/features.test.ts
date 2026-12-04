@@ -26,10 +26,12 @@
 // it is turned on with CLUB_PHOTOS_ON in functions/utils/clubs/photoSwitch.ts,
 // in the same change that takes its name out of WS09
 // (test/unit/club-photos-switch.test.ts holds the two equal).
-// familyView, a parent switching to a child's page (decision 104), is held
-// off in FAMILY_VIEW below and turned on with FAMILY_VIEW_ON in
-// functions/utils/familyView.ts, in the same change
-// (test/unit/family-view-switch.test.ts holds the two equal).
+// familyView, a parent switching to a child's page (decision 104), and
+// memberImport, Add past members (decision 103), are on: each is held on in
+// its own list below, FAMILY_VIEW and MEMBER_IMPORT, and equal to its server
+// constant, FAMILY_VIEW_ON in functions/utils/familyView.ts and
+// MEMBER_IMPORT_ON in functions/utils/admin/switches.ts
+// (test/unit/family-view-switch.test.ts and test/unit/admin-switches.test.ts).
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 
@@ -89,9 +91,8 @@ const ASK = ['mailAsk'] as const
 
 /**
  * Admin's "Add past members", the sign-in words for such an account and the "Finish your profile" step (decision 103):
- * held off until it is turned on by the word in chat. Turning it on takes its name out of this list and flips
- * MEMBER_IMPORT_ON in functions/utils/admin/switches.ts in the same change; test/unit/admin-switches.test.ts holds the two
- * equal.
+ * on, turned on with MEMBER_IMPORT_ON in functions/utils/admin/switches.ts in the same change;
+ * test/unit/admin-switches.test.ts holds the two equal.
  */
 const MEMBER_IMPORT = ['memberImport'] as const
 
@@ -99,8 +100,8 @@ const MEMBER_IMPORT = ['memberImport'] as const
 const TYPED_LIMIT = ['mailExtrasThousand'] as const
 
 /**
- * A parent switches to a child's page (decision 104): held off until it is turned on with FAMILY_VIEW_ON in
- * functions/utils/familyView.ts, in the same change that takes its name out of here.
+ * A parent switches to a child's page (decision 104): on, turned on with FAMILY_VIEW_ON in functions/utils/familyView.ts,
+ * in the same change; test/unit/family-view-switch.test.ts holds the two equal.
  */
 const FAMILY_VIEW = ['familyView'] as const
 
@@ -146,16 +147,16 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(MEMBER_IMPORT)('%s exists, is a boolean and is off', (key) => {
+  it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(FAMILY_VIEW)('%s exists, is a boolean and is off', (key) => {
+  it.each(FAMILY_VIEW)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(TYPED_LIMIT)('%s exists, is a boolean and is on', (key) => {

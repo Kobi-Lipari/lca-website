@@ -184,7 +184,7 @@ export function MembersTable({ members, admin }: {
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search name, email, USCF ID…"
+              placeholder="Search name, email, US Chess ID…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-8 w-56 pl-8 text-sm"
