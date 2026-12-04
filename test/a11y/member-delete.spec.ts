@@ -18,6 +18,7 @@ import type { Page } from '@playwright/test'
 import { signInAs, waitForMemberAnswers } from './signedIn'
 import { expect, test } from './support'
 import { navPersona } from '../unit/fixtures/navPersonas'
+import { asMembersPage } from '../unit/helpers/membersPage'
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const GONE = 'member-gone-example'
@@ -53,7 +54,12 @@ async function axeFindings(page: Page): Promise<string[]> {
 /** Answers the members list and the delete in the browser, and counts the deletes. */
 async function standIn(page: Page): Promise<string[]> {
   const deletes: string[] = []
-  await page.route((url) => url.pathname === '/api/admin/members', (route) => route.fulfill({ status: 200, json: { members: MEMBERS } }))
+  // The Members tab reads a page of the list (the paging plan's third part); a delete that needs a new guardian reads it
+  // whole.
+  await page.route((url) => url.pathname === '/api/admin/members', (route) => {
+    const url = route.request().url()
+    return route.fulfill({ status: 200, json: new URL(url).search ? asMembersPage(MEMBERS, url) : { members: MEMBERS } })
+  })
   // The section reads the board seats beside the members; none here.
   await page.route((url) => url.pathname === '/api/admin/board-seats', (route) => route.fulfill({ status: 200, json: { seats: [], holders: [], history: [] } }))
   await page.route((url) => url.pathname === `/api/admin/members/${GONE}`, (route) => {

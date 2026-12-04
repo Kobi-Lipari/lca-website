@@ -30,6 +30,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiAdminMember } from '@/lib/api'
+import { asMembersPage, type MemberRow } from './helpers/membersPage'
 import {
   MEMBER_DELETE_WORDS,
   dollars,
@@ -501,9 +502,10 @@ describe('Admin\'s Members section', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET'
       calls.push({ url, method, body: typeof init?.body === 'string' ? init.body : null })
-      const list = answers[`${method} ${url}`]
+      const paged = method === 'GET' && url.startsWith('/api/admin/members?')
+      const list = answers[`${method} ${paged ? '/api/admin/members' : url}`]
       const answer = list && list.length > 1 ? list.shift()! : list?.[0] ?? { status: 404, body: { error: 'Not found' } }
-      return new Response(JSON.stringify(answer.body), { status: answer.status })
+      return new Response(JSON.stringify(paged && answer.status === 200 ? asMembersPage((answer.body as { members: MemberRow[] }).members, url) : answer.body), { status: answer.status })
     }))
   })
 
