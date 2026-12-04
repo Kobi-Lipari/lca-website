@@ -321,7 +321,7 @@ describe('Your club\'s page: the ways in, with clubKeepers on', () => {
     open('rep', `/my/club/${SLUG}`)
     await editor()
     const heading = screen.getByRole('heading', { level: 1 })
-    expect(document.activeElement).toBe(heading)
+    await waitFor(() => expect(document.activeElement).toBe(heading))
     for (const name of ['See your page', 'Back to your workspace']) {
       expect(screen.getByRole('link', { name }).className, name).toContain('min-h-11')
     }
