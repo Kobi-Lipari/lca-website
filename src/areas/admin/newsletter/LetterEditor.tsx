@@ -467,10 +467,15 @@ function LinkField({ editor, id, onClose }: { editor: Editor; id: string; onClos
 }
 
 /** The Add menu's rows, in the order the button's name gives them. */
-const ADD_ROWS = ['An event', 'A line', 'A picture'] as const
+const ADD_ROWS = ['An event', 'A line'] as const
+
+/** The Add menu's row for a picture, drawn after the others only while pictures are switched on. */
+const PICTURE_ROW = 'A picture'
+
+type AddRow = (typeof ADD_ROWS)[number] | typeof PICTURE_ROW
 
 /** The Add menu's rows: "A picture" only while pictures are switched on. */
-const addRows = (): readonly (typeof ADD_ROWS)[number][] => (FEATURES.letterPictures ? ADD_ROWS : ['An event', 'A line'])
+const addRows = (): readonly AddRow[] => (FEATURES.letterPictures ? [...ADD_ROWS, PICTURE_ROW] : ADD_ROWS)
 
 /**
  * The Add menu's list: "An event", then "A line". It takes the focus into its first row when it opens; the arrow keys,
@@ -478,7 +483,7 @@ const addRows = (): readonly (typeof ADD_ROWS)[number][] => (FEATURES.letterPict
  * else closes it where the person pressed.
  */
 function AddMenuList({ id, anchor, onEvent, onLine, onPicture, onClose, onDismiss, rows = addRows() }: {
-  rows?: readonly (typeof ADD_ROWS)[number][]
+  rows?: readonly AddRow[]
   id: string
   anchor: RefObject<HTMLButtonElement | null>
   onEvent: () => void
@@ -535,7 +540,7 @@ function AddMenuList({ id, anchor, onEvent, onLine, onPicture, onClose, onDismis
           type="button"
           role="menuitem"
           tabIndex={-1}
-          onClick={row === 'An event' ? onEvent : row === 'A picture' ? onPicture : onLine}
+          onClick={row === 'An event' ? onEvent : row === PICTURE_ROW ? onPicture : onLine}
           className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-[14.5px] font-semibold text-ink outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-focus"
         >
           {row}
