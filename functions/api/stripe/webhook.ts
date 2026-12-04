@@ -3,10 +3,15 @@ import type { Env } from '../../types'
 import { jsonResponse, errorResponse } from '../../utils/response'
 import { verifyStripeSignature } from '../../utils/stripe'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
-import { sendRegistrationConfirmations } from '../../utils/registration/registrationEmails'
 import { resolveSiteUrl } from '../../utils/site'
-import { escapeHtml } from '../../utils/email'
-import { sendKept } from '../../utils/mail/kept'
+import { settleFamilyCheckout, settleSingleCheckout } from '../../utils/payments/settleTournament'
+
+/**
+ * The answer to a delivery that could not be recorded yet: a payment row
+ * moved while it was being settled, or a family checkout's lines could not
+ * be read. Stripe delivers an event again after an answer that is not 2xx.
+ */
+export const NOT_RECORDED_YET = 'The payment could not be recorded yet. Please send it again.'
 
 /** Re-exported so the route keeps its published surface; the implementation
  *  now lives with the activation logic that uses it. */
@@ -26,6 +31,8 @@ interface StripeWebhookEvent {
       /** The Checkout Session id (cs_…). */
       id?: string
       payment_intent?: string | null
+      /** What the checkout charged, in cents. */
+      amount_total?: number | null
       metadata?: {
         payment_id?: string
         type?: string
@@ -65,63 +72,36 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse({ received: true })
     }
 
-    // Tournament entries: complete the payment and confirm the registration
+    // What the checkout charged, checked against what each row is due now
+    // (functions/utils/payments/settleTournament.ts). An event without it is
+    // settled as each row stands.
+    const chargedCents = typeof session.amount_total === 'number' && Number.isInteger(session.amount_total)
+      ? session.amount_total
+      : null
+
+    // Tournament entries: complete the payment and confirm the registration.
+    // Stripe retries delivery, and Pay now can make several checkouts for one
+    // payment, so a payment already recorded is left alone.
     if (type === 'tournament') {
       const registrationId = session.metadata?.registration_id
       if (paymentId && registrationId) {
-        const payment = await context.env.DB.prepare(
-          `SELECT status FROM payments WHERE id = ?`
-        ).bind(paymentId).first<{ status: string }>()
-
-        // Idempotency guard: Stripe retries delivery, and the retry-pay flow
-        // can produce multiple sessions for one payment
-        if (payment && payment.status !== 'completed') {
-          await context.env.DB.batch([
-            context.env.DB.prepare(
-              `UPDATE payments SET status = 'completed', stripe_payment_intent = ? WHERE id = ?`
-            ).bind(session.payment_intent ?? null, paymentId),
-            context.env.DB.prepare(
-              `UPDATE registrations SET payment_status = 'paid' WHERE id = ?`
-            ).bind(registrationId),
-          ])
-          // Inside the guard, so Stripe's retries don't send it twice.
-          await sendRegistrationConfirmations(
-            context.env, resolveSiteUrl(context.env, context.request), [registrationId],
-          )
-          await noteLatePayments(context.env, [paymentId])
-        }
+        const outcome = await settleSingleCheckout(context.env, resolveSiteUrl(context.env, context.request), {
+          paymentId, registrationId, paymentIntent: session.payment_intent ?? null, chargedCents,
+        })
+        if (outcome === 'retry') return errorResponse(NOT_RECORDED_YET, 503)
       }
       return jsonResponse({ received: true })
     }
 
     // Family / group entries: one checkout paid for several registrations.
-    // Every payment row from that checkout carries the session id; settle
-    // the ones not yet completed (Stripe retries, so this must be idempotent).
+    // Every payment row from that checkout carries the session id; each one
+    // not yet completed is settled, once (Stripe retries).
     if (type === 'tournament_batch') {
       if (session.id) {
-        // Which entries this delivery settles — read first, so a retry
-        // (where they're already settled) doesn't email anyone again.
-        const pending = await context.env.DB.prepare(
-          `SELECT id, reference_id FROM payments
-            WHERE stripe_session_id = ? AND type = 'tournament' AND status != 'completed'`
-        ).bind(session.id).all<{ id: string; reference_id: string }>()
-        await context.env.DB.batch([
-          context.env.DB.prepare(
-            `UPDATE registrations SET payment_status = 'paid'
-              WHERE id IN (SELECT reference_id FROM payments
-                            WHERE stripe_session_id = ? AND type = 'tournament' AND status != 'completed')`
-          ).bind(session.id),
-          context.env.DB.prepare(
-            `UPDATE payments SET status = 'completed', stripe_payment_intent = ?
-              WHERE stripe_session_id = ? AND type = 'tournament' AND status != 'completed'`
-          ).bind(session.payment_intent ?? null, session.id),
-        ])
-        await sendRegistrationConfirmations(
-          context.env,
-          resolveSiteUrl(context.env, context.request),
-          (pending.results ?? []).map((r) => r.reference_id),
-        )
-        await noteLatePayments(context.env, (pending.results ?? []).map((r) => r.id))
+        const outcome = await settleFamilyCheckout(context.env, resolveSiteUrl(context.env, context.request), {
+          sessionId: session.id, paymentIntent: session.payment_intent ?? null, chargedCents,
+        })
+        if (outcome === 'retry') return errorResponse(NOT_RECORDED_YET, 503)
       }
       return jsonResponse({ received: true })
     }
@@ -147,53 +127,3 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   return jsonResponse({ received: true })
 }
 
-/**
- * Tells the organizers of each payment just recorded whose entry was
- * withdrawn, or is no longer on the site, by the time the money came in.
- *
- * The payment is still recorded, completed with its payment intent, so it can
- * be refunded from the Stripe dashboard; the withdrawn entry gets no
- * confirmation (sendRegistrationConfirmations leaves withdrawn entries out).
- * This happens when a family checkout is paid after one child withdrew: that
- * checkout is shared by the other children's entries, so it is left open on
- * a withdrawal (functions/utils/payments/staleCheckouts.ts). It also covers a
- * checkout Stripe did not close in time. The callers run this inside their
- * idempotency guards, so a retried delivery sends nothing again.
- */
-async function noteLatePayments(env: Env, paymentIds: readonly string[]): Promise<void> {
-  if (paymentIds.length === 0 || !env.CONTACT_EMAIL) return
-  const { results } = await env.DB.prepare(
-    `SELECT p.id, p.amount, r.id AS registration_id, m.full_name, t.name AS event
-       FROM payments p
-       LEFT JOIN registrations r ON r.id = p.reference_id
-       LEFT JOIN members m ON m.id = p.member_id
-       LEFT JOIN tournaments t ON t.id = r.tournament_id
-      WHERE p.id IN (SELECT value FROM json_each(?)) AND p.amount > 0
-        AND (r.id IS NULL OR r.withdrawn_at IS NOT NULL)
-      ORDER BY p.id`,
-  ).bind(JSON.stringify(paymentIds)).all<{
-    id: string
-    amount: number
-    registration_id: string | null
-    full_name: string | null
-    event: string | null
-  }>()
-  for (const row of results ?? []) {
-    if (row.registration_id) {
-      const label = `${row.full_name ?? 'Player'} (${row.event ?? 'event'})`
-      await sendKept(env, 'refund_note', {
-        to: env.CONTACT_EMAIL,
-        subject: `Paid after withdrawal: ${label}, $${row.amount}`,
-        html: `<p>${escapeHtml(label)} was withdrawn before a card payment of $${row.amount} for the entry came in.</p><p>Decide on a refund in the Stripe dashboard. An admin can mark it refunded on the event's Registration tab.</p>`,
-        text: `${label} was withdrawn before a card payment of $${row.amount} for the entry came in. Decide on a refund in Stripe; an admin can mark it refunded on the event's Registration tab.`,
-      })
-    } else {
-      await sendKept(env, 'refund_note', {
-        to: env.CONTACT_EMAIL,
-        subject: `Paid for a removed entry: $${row.amount}`,
-        html: `<p>A card payment of $${row.amount} came in for an entry that is no longer on the site (payment ${escapeHtml(row.id)}).</p><p>Decide on a refund in the Stripe dashboard. The payment stays on the site as a record.</p>`,
-        text: `A card payment of $${row.amount} came in for an entry that is no longer on the site (payment ${row.id}). Decide on a refund in Stripe; the payment stays on the site as a record.`,
-      })
-    }
-  }
-}

@@ -390,7 +390,7 @@ describe('(f) with the rules on and no row anywhere', () => {
   })
 
   async function webhook(sessionId: string, metadata: Record<string, string>) {
-    const rawBody = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: sessionId, payment_intent: 'pi_test', metadata } } })
+    const rawBody = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: sessionId, payment_intent: `pi_test_${sessionId}`, metadata } } })
     const res = await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
     expect(res.status).toBe(200)
   }

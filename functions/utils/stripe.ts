@@ -112,6 +112,27 @@ export async function expireCheckoutSession(
 }
 
 /**
+ * The amount of each line on a Checkout Session, in cents, in the order the
+ * lines were made (GET /v1/checkout/sessions/{id}/line_items). Null when the
+ * lines could not be read, or there are more than one page of them.
+ */
+export async function listCheckoutLineItems(secretKey: string, sessionId: string): Promise<number[] | null> {
+  try {
+    const res = await fetch(
+      `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/line_items?limit=100`,
+      { headers: { Authorization: `Bearer ${secretKey}` } },
+    )
+    if (!res.ok) return null
+    const list = await res.json<{ data?: Array<{ amount_total?: unknown }>; has_more?: boolean }>()
+    if (!Array.isArray(list.data) || list.has_more) return null
+    const amounts = list.data.map((line) => line.amount_total)
+    return amounts.every((n): n is number => typeof n === 'number' && Number.isInteger(n)) ? amounts : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * How old a signed payload may be, matching Stripe's own default tolerance.
  *
  * Without this the signature alone proves the body was signed at some point,

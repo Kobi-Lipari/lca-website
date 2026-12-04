@@ -268,7 +268,7 @@ describe('an entry on a family checkout keeps its fee while that checkout can be
   async function payCheckout(session: { id: string; metadata: Record<string, string> }) {
     const rawBody = JSON.stringify({
       type: 'checkout.session.completed',
-      data: { object: { id: session.id, payment_intent: 'pi_family_example', metadata: session.metadata } },
+      data: { object: { id: session.id, payment_intent: `pi_family_example_${session.id}`, metadata: session.metadata } },
     })
     const res = await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
     expect(res.status).toBe(200)
