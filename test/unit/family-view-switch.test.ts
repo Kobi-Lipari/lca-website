@@ -36,10 +36,10 @@ function constantWritten(path: string, name: string): boolean {
 const PAIR = { feature: 'familyView', constant: 'FAMILY_VIEW_ON', file: 'functions/utils/familyView.ts', value: FAMILY_VIEW_ON } as const
 
 describe('FAMILY_VIEW_ON follows familyView', () => {
-  it('FAMILY_VIEW_ON equals FEATURES.familyView, and both ship off', () => {
+  it('FAMILY_VIEW_ON equals FEATURES.familyView, and both ship on', () => {
     expect(typeof PAIR.value).toBe('boolean')
     expect(PAIR.value).toBe(FEATURES[PAIR.feature])
-    expect(PAIR.value).toBe(false)
+    expect(PAIR.value).toBe(true)
   })
 
   it('functions/utils/familyView.ts writes FAMILY_VIEW_ON as src/lib/features.ts writes familyView', () => {

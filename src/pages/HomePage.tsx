@@ -7,6 +7,7 @@ import { FacebookFeed } from '@/components/FacebookFeed'
 import { ResponsiveImage } from '@/components/ResponsiveImage'
 import { FEATURES } from '@/lib/features'
 import { getClubs, type ApiClubListItem } from '@/lib/api'
+import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, louisianaFirst, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { clubColorTint, clubAccentStyle } from '@/areas/clubs/clubColors'
 import { cn } from '@/lib/utils'
@@ -170,7 +171,7 @@ function HeroSlideshow() {
   useEffect(() => {
     timerRef.current = setInterval(() => setCurrent((c) => (c + 1) % total), 5000)
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
-  }, [])
+  }, [total])
   function handleNav(n: number) { go(n); restart() }
 
   return <HomeHero slides={{ current, show: handleNav }} />
@@ -213,9 +214,8 @@ export function HomePage() {
     tournaments.find((t) => t.state === 'LA')
 
   useEffect(() => {
-    fetch('/api/clearinghouse?upcoming=true')
-      .then((r) => r.json())
-      .then((d: { tournaments: UnifiedTournament[] }) => setTournaments(louisianaFirst((d.tournaments ?? []).filter((t) => t.status !== 'completed'))))
+    getClearinghouse(true)
+      .then((d) => setTournaments(louisianaFirst((d.tournaments ?? []).filter((t) => t.status !== 'completed'))))
       .catch(() => setTournaments([]))
       .finally(() => setLoadingTournaments(false))
     // Shuffled here (was on ClubsPage) — this preview column is
@@ -238,7 +238,7 @@ export function HomePage() {
               {' · '}{nextTournament.city ?? ''}
             </span>
           </div>
-          <Button asChild size="sm" className={cn('h-7 shrink-0 text-xs', goldButtonClass)}>
+          <Button asChild size="sm" className={cn('min-h-11 shrink-0 text-xs', goldButtonClass)}>
             {nextTournament.source === 'clearinghouse' ? (
               <a href={nextTournament.link ?? undefined} target="_blank" rel="noopener noreferrer">
                 Register now

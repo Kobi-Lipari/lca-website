@@ -154,7 +154,7 @@ describe('the words of a child\'s page', () => {
   })
 
   it('holds the page\'s Help and its not-available words', () => {
-    expect(FAMILY_PAGE_HELP[1]).toBe('Switching to a child shows their tournaments and details. Entries and payments made here are for that child and are paid from your account. To go back, choose Back to my page.')
+    expect(FAMILY_PAGE_HELP[1]).toBe('To open a child\'s page, choose their name under Switch to on your dashboard. To add a child, choose Add a child on your dashboard. Switching to a child shows their tournaments and details. Entries and payments made here are for that child and are paid from your account. To go back, choose Back to my page.')
     expect(NOT_AVAILABLE).toBe('This page is not available.')
   })
 })
