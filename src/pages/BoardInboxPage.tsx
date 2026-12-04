@@ -395,9 +395,10 @@ export function BoardInboxPage() {
                         <button
                           type="button"
                           onClick={() => setMode('reply')}
+                          aria-pressed={mode === 'reply'}
                           className={cn(
-                            'rounded-md px-3 py-1 text-xs font-medium',
-                            mode === 'reply' ? 'bg-brand-navy text-white' : 'text-muted-foreground',
+                            'inline-flex min-h-11 items-center rounded-md px-3 py-1 text-xs font-medium',
+                            mode === 'reply' ? 'bg-brand-navy text-white underline underline-offset-4' : 'text-muted-foreground',
                           )}
                         >
                           Reply
@@ -405,9 +406,10 @@ export function BoardInboxPage() {
                         <button
                           type="button"
                           onClick={() => setMode('note')}
+                          aria-pressed={mode === 'note'}
                           className={cn(
-                            'rounded-md px-3 py-1 text-xs font-medium',
-                            mode === 'note' ? 'bg-brand-navy text-white' : 'text-muted-foreground',
+                            'inline-flex min-h-11 items-center rounded-md px-3 py-1 text-xs font-medium',
+                            mode === 'note' ? 'bg-brand-navy text-white underline underline-offset-4' : 'text-muted-foreground',
                           )}
                         >
                           Log an email

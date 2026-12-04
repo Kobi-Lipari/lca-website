@@ -396,6 +396,7 @@ export function DashboardPage() {
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-h-11 min-w-11"
                       onClick={() => setEditing(true)}
                     >
                       Edit
@@ -618,6 +619,7 @@ export function DashboardPage() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => {
                       setChangingPassword(true)
                       setPasswordNotice(null)
@@ -713,7 +715,7 @@ export function DashboardPage() {
                     ? 'Required for admin accounts — the admin panel stays locked until it is set up.'
                     : 'Add a code from your phone on top of your password.'}
                 </p>
-                <Button asChild variant="outline" size="sm" className="mt-3">
+                <Button asChild variant="outline" size="sm" className="mt-3 min-h-11">
                   <Link to="/account/security">Manage two-factor</Link>
                 </Button>
               </div>
@@ -764,7 +766,7 @@ export function DashboardPage() {
                     >
                       {reg.waitlisted_at ? 'Waitlisted' : reg.payment_status === 'paid' ? 'Paid' : 'Payment pending'}
                     </span>
-                    <Button asChild variant="outline" size="sm">
+                    <Button asChild variant="outline" size="sm" className="min-h-11">
                       <Link to={`/tournaments/${reg.tournament_id}`}>View</Link>
                     </Button>
                   </div>

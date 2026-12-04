@@ -820,7 +820,7 @@ describe('the gold guard on the tree', () => {
     expect(clubEvents).toBeGreaterThan(0)
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
-      'src/areas/governance/components/GovLayout.tsx:93 <ThickThinRule> on=light (its default) -> light',
+      'src/areas/governance/components/GovLayout.tsx:94 <ThickThinRule> on=light (its default) -> light',
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
@@ -840,7 +840,7 @@ describe('the gold guard on the tree', () => {
       'src/pages/ChampionsPage.tsx:74 <ThickThinRule> on=light (its default) -> light',
       'src/pages/MinutesPage.tsx:21 <ThickThinRule> on=light (its default) -> light',
       'src/pages/ScholasticPage.tsx:70 <StatusBadge> on=light -> light',
-      'src/pages/TournamentsPage.tsx:556 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:558 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1241,7 +1241,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the tournaments filter drawn on its navy hero without on="navy"',
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n', to: '' },
-      'src/pages/TournamentsPage.tsx:556 ',
+      'src/pages/TournamentsPage.tsx:558 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [

@@ -154,7 +154,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
           )}
         </div>
         {!adding && children && !(planActive && room > 0) && (
-          <Button type="button" size="sm" variant="outline" onClick={startAdd} className={cn(openToAll && 'min-h-11')}>
+          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add a child
           </Button>
         )}
@@ -182,7 +182,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
               ? <><span className="font-semibold">Finish setting up your family membership:</span> add the children it covers.</>
               : <>You can add {room} more {room === 1 ? 'child' : 'children'} to your membership.</>}
           </p>
-          <Button type="button" size="sm" className={cn(GOLD, openToAll && 'min-h-11')} onClick={startAdd}>
+          <Button type="button" size="sm" className={cn('min-h-11', GOLD)} onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add a child
           </Button>
         </div>
@@ -224,11 +224,11 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
                       <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', (STATUS[c.membership_status] ?? STATUS.none).className)}>
                         {(STATUS[c.membership_status] ?? STATUS.none).label}
                       </span>
-                      <button type="button" onClick={() => startEdit(c)} className="p-1 text-muted-foreground hover:text-ink" aria-label={`Edit ${c.full_name}`}>
+                      <button type="button" onClick={() => startEdit(c)} className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-ink" aria-label={`Edit ${c.full_name}`}>
                         <Pencil className="size-4" />
                       </button>
                       <button type="button" onClick={() => handleRemove(c)} disabled={busy}
-                        className="p-1 text-muted-foreground hover:text-destructive disabled:opacity-50" aria-label={`Remove ${c.full_name}`}>
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-destructive disabled:opacity-50" aria-label={`Remove ${c.full_name}`}>
                         <X className="size-4" />
                       </button>
                     </div>
