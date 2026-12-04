@@ -268,7 +268,7 @@ export function AuditLogPanel() {
       </p>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        {[...FILTERS, ...IMPORT_FILTERS].map((f) => (
+        {[...FILTERS, ...IMPORT_FILTERS, ...EMAIL_FILTERS].map((f) => (
           <Button
             key={f.value}
             type="button"
@@ -318,7 +318,7 @@ export function AuditLogPanel() {
               className: 'bg-muted text-muted-foreground',
             }
             const Icon = meta.icon
-            const detail = describeDetail(entry) ?? memberDetail(entry)
+            const detail = describeDetail(entry) ?? memberDetail(entry) ?? emailDetail(entry)
 
             return (
               <div
@@ -364,7 +364,7 @@ export function AuditLogPanel() {
  * are today's.
  */
 function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
-  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action]
+  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action]
   if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
   if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
   if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }
@@ -414,6 +414,28 @@ const OWN_PHOTO_META: typeof ACTION_META = {
  */
 const IMPORT_META: typeof ACTION_META = {
   members_import: { label: 'Added past members', icon: UserPlus, className: 'bg-info-100 text-info-800' },
+}
+
+/**
+ * An email set off by a person's action that finally did not go (functions/utils/mail/kept.ts), read by actionMeta
+ * last. The site sent it, so the row names "the site" as who acted.
+ */
+const EMAIL_META: typeof ACTION_META = {
+  email_not_sent: { label: 'Email not sent', icon: Mail, className: 'bg-bad-100 text-bad-800' },
+}
+
+/** Its filter, offered after the others. */
+const EMAIL_FILTERS: { value: string; label: string }[] = [{ value: 'email_not_sent', label: 'Emails not sent' }]
+
+/** Its detail: the words written with the row, which name the kind of email, why it did not go and a hidden address. */
+function emailDetail(entry: ApiAuditEntry): string | null {
+  if (entry.action !== 'email_not_sent') return null
+  try {
+    const words = (JSON.parse(entry.detail ?? '{}') as Record<string, unknown>).words
+    return typeof words === 'string' ? words : null
+  } catch {
+    return null
+  }
 }
 
 const IMPORT_FILTERS: { value: string; label: string }[] = FEATURES.memberImport ? [{ value: 'members_import', label: 'Added past members' }] : []

@@ -139,6 +139,11 @@ export type AdminAction =
   // An address taken off the Not delivered list (decision 107), so mail goes to it again, written only while
   // MAIL_TOOLS_ON is set by functions/utils/mail/notDelivered.ts: the address masked and why it had been stopped.
   | 'mail_address_cleared'
+  // An email set off by a person's action that finally did not go
+  // (functions/utils/mail/kept.ts), in the name "the site", with no actor:
+  // its kind, reason and tries, and the address with most of it hidden.
+  // Never a full address or the subject.
+  | 'email_not_sent'
 
 export interface AuditEntry {
   action: AdminAction

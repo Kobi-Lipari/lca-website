@@ -3,10 +3,13 @@
 // Group email with the LCA newsletter list (WS16 step 5), drawn in jsdom with
 // the site's calls mocked through '@/lib/api' and mailLists flipped inside
 // this one file through a getter on the mocked FEATURES, so both sides are
-// drawn from the same code. With the switch off the page is today's: its two
-// tabs, no newsletter word anywhere, no key read or written in the browser,
-// and its markup the same as today's page, test/unit/fixtures/admin-email-today.tsx
-// (src/pages/AdminEmailPage.tsx at 4b9d780), drawn beside it state by state.
+// drawn from the same code. With the switch off the page is today's Specific
+// people, its one tab since decision 107 offers no member groups: no
+// newsletter word anywhere, no key read or written in the browser, and its
+// markup the same as today's page on Specific people,
+// test/unit/fixtures/admin-email-today.tsx (src/pages/AdminEmailPage.tsx at
+// 4b9d780), drawn beside it state by state, but for the Groups of members
+// tab, the subtitle and the empty list's words (peopleOnly).
 // With the switch on the page opens on the newsletter tab beside Specific
 // people, with no Groups of members and none of its controls; the count line,
 // the sender and Who gets it, closed at first; Help, open by itself on the
@@ -103,6 +106,10 @@ const WORDS = {
   sesBox: 'Send the test through Amazon SES',
 }
 const TODAY_SUBTITLE = `Send an email to members ${String.fromCharCode(0x2014)} everyone, or a targeted group by role, club, or membership status.`
+/** The subtitle with mailLists off since decision 107, when Group email offers no member groups. */
+const PEOPLE_SUBTITLE = 'Send an email to specific people: members by name, or any email address.'
+const TODAY_NOBODY = `Nobody yet ${String.fromCharCode(0x2014)} search for a member or type an email address below.`
+const PEOPLE_NOBODY = 'Nobody yet. Search for a member or type an email address below.'
 const HELP_KEY = 'lca-newsletter-help'
 
 const CLUBS = [{ id: 'club-sample', name: 'Example Chess Club', city: 'Sample City', meeting_schedule: 'Tuesdays', color: null, image_url: null, region: null }] as ApiClubListItem[]
@@ -145,21 +152,28 @@ function normalised(html: string): string {
   })
 }
 
-/** Today's flows, as a person meets them, with the markup after each step. */
+/**
+ * Today's page as this one draws it with mailLists off since decision 107, which offers no member groups: Specific
+ * people is its one tab, so today's Groups of members tab goes, and the subtitle and the empty list say so.
+ */
+function peopleOnly(html: string): string {
+  return html
+    .replace(/<button[^>]*role="tab"[^>]*>Groups of members<\/button>/, '')
+    .replace(TODAY_SUBTITLE, PEOPLE_SUBTITLE)
+    .replace(TODAY_NOBODY, PEOPLE_NOBODY)
+}
+
+/** Today's Specific people flow, as a person meets it, with the markup after each step; today's page opens on Groups of members. */
 async function statesOf(Page: typeof AdminEmailPage, embedded: boolean): Promise<string[]> {
   const { container } = draw(<Page embedded={embedded} />)
   const states: string[] = []
   await screen.findByText('Sample group message')
+  fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
   states.push(normalised(container.innerHTML))
   fireEvent.click(screen.getByRole('button', { name: 'Preview email' }))
   fireEvent.change(screen.getByPlaceholderText('e.g. Fall tournament registration is open'), { target: { value: 'Sample newsletter one' } })
   fireEvent.change(screen.getByLabelText('Message'), { target: { value: '<p>Example words for a sample message.</p>' } })
   fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'sender@example.org' } })
-  states.push(normalised(container.innerHTML))
-  fireEvent.click(screen.getByRole('button', { name: 'Review recipients' }))
-  await screen.findByText(/This will email/)
-  states.push(normalised(container.innerHTML))
-  fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
   states.push(normalised(container.innerHTML))
   fireEvent.click(screen.getByRole('button', { name: 'Choose people' }))
   await screen.findByText(/Nobody yet/)
@@ -192,12 +206,15 @@ afterEach(() => {
 })
 
 describe('Group email with mailLists off', () => {
-  it('draws today\'s two tabs and no word of the newsletter anywhere, and asks nothing of it', async () => {
+  it('draws Specific people as its one tab, no member groups (decision 107) and no word of the newsletter anywhere, and asks nothing of it', async () => {
     draw(<AdminEmailPage embedded />)
     await screen.findByText('Sample group message')
-    expect(within(screen.getByRole('tablist')).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Groups of members', 'Specific people'])
-    expect(screen.getByText(TODAY_SUBTITLE)).toBeTruthy()
+    expect(within(screen.getByRole('tablist')).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Specific people'])
+    expect(screen.getByText(PEOPLE_SUBTITLE)).toBeTruthy()
     const text = document.body.textContent ?? ''
+    for (const words of ['Groups of members', 'All roles', 'All clubs', 'Any status', 'Review recipients', 'Leave all three at their defaults to reach everyone.', TODAY_SUBTITLE]) {
+      expect(text, words).not.toContain(words)
+    }
     for (const words of [WORDS.tab, WORDS.subtitle, WORDS.guardrails, WORDS.bothLinks, WORDS.specificPeople, WORDS.waitsForSes, WORDS.send, 'Who gets it', 'Help', 'addresses will get it', 'Stop sending']) {
       expect(text, words).not.toContain(words)
     }
@@ -215,11 +232,11 @@ describe('Group email with mailLists off', () => {
     expect(window.localStorage.getItem(HELP_KEY)).toBeNull()
   })
 
-  it.each([true, false])('draws the same markup as today\'s page, state by state, embedded %s', async (embedded) => {
+  it.each([true, false])('draws the same markup as today\'s Specific people, state by state, but for its one tab and its words, embedded %s', async (embedded) => {
     const today = await statesOf(AdminEmailPageToday, embedded)
     const now = await statesOf(AdminEmailPage, embedded)
-    expect(now).toHaveLength(5)
-    expect(now).toEqual(today)
+    expect(now).toHaveLength(3)
+    expect(now).toEqual(today.map(peopleOnly))
   })
 })
 
@@ -258,7 +275,8 @@ describe('Group email with mailLists on: the tabs', () => {
     cleanup()
     flags.mailLists = false
     draw(<AdminEmailPage />)
-    expect(screen.getByText(TODAY_SUBTITLE)).toBeTruthy()
+    expect(screen.getByText(PEOPLE_SUBTITLE)).toBeTruthy()
+    expect(document.body.textContent).not.toContain(TODAY_SUBTITLE)
   })
 
   it('has no filters, no review list, no search to add people and no typed-in addresses in the newsletter tab', async () => {
@@ -968,7 +986,9 @@ describe('Group email after the pictures of the real pages (checkpoint M, P1, P2
       const row = rowOf('Sample group message').outerHTML
       const note = holders('Test emails are marked [TEST]')[0].outerHTML
       const box = screen.getByPlaceholderText('you@example.com').outerHTML
-      const text = container.textContent ?? ''
+      // Today's page opens on Groups of members; this one, with no member groups (decision 107), on Specific people.
+      fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
+      const text = (container.textContent ?? '').replace('Groups of members', '').replace(TODAY_SUBTITLE, PEOPLE_SUBTITLE)
       cleanup()
       return { row, note, box, text }
     }
@@ -987,11 +1007,12 @@ describe('Group email after the pictures of the real pages (checkpoint M, P1, P2
       const drawn = async (Page: typeof AdminEmailPage) => {
         const { container } = draw(<Page embedded />)
         await screen.findByText('No campaigns sent yet.')
+        fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
         const html = normalised(container.innerHTML)
         cleanup()
         return html
       }
-      expect(await drawn(AdminEmailPage)).toBe(await drawn(AdminEmailPageToday))
+      expect(await drawn(AdminEmailPage)).toBe(peopleOnly(await drawn(AdminEmailPageToday)))
     })
   })
 })
@@ -1148,13 +1169,14 @@ describe('Group email before the switch-on: the newsletter tab\'s last rough spo
         const rows = screen.getAllByText('Sample group message').map((el) => el.closest('.rounded-xl')!.outerHTML)
         const subject = screen.getByPlaceholderText('e.g. Fall tournament registration is open').outerHTML
         const editor = screen.getByLabelText('Message').outerHTML
+        fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))
         const html = normalised(container.innerHTML)
         cleanup()
         return { rows, subject, editor, html }
       }
       const today = await parts(AdminEmailPageToday)
       const now = await parts(AdminEmailPage)
-      expect(now).toEqual(today)
+      expect(now).toEqual({ ...today, html: peopleOnly(today.html) })
       expect(now.subject).not.toContain('max-sm:min-h-11')
       expect(now.editor).not.toContain('data-tall-on-phone')
       for (const look of ['-ml-2.5', 'right-full', 'mt-0.5 text-sm text-ink']) expect(now.html, look).not.toContain(look)

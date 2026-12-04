@@ -112,10 +112,11 @@ describe('LCA Observer can use the communication tools', () => {
   it('sends group email while holding the President seat with a second factor (logged under their name)', async () => {
     const who = await observer()
     await seedPresident(who)
-    await seedMember({ email: 'someone@example.org' })
+    const someone = await seedMember({ email: 'someone@example.org' })
+    // Since decision 107 group email goes to people picked by hand alone.
     const res = await invoke(campaignsPost, {
       method: 'POST', as: who, aal: 'aal2',
-      body: { subject: 'Hello', bodyHtml: '<p>Hi</p>', filter: { all: true } },
+      body: { subject: 'Hello', bodyHtml: '<p>Hi</p>', onlySelected: true, includeMemberIds: [someone] },
     })
     expect(res.status).toBe(201)
     const log = await env.DB.prepare(
@@ -127,10 +128,10 @@ describe('LCA Observer can use the communication tools', () => {
   it('sends group email while holding the President seat without a second factor, as the rule ships (logged under their name)', async () => {
     const who = await observer()
     await seedPresident(who)
-    await seedMember({ email: 'someone@example.org' })
+    const someone = await seedMember({ email: 'someone@example.org' })
     const res = await invoke(campaignsPost, {
       method: 'POST', as: who, aal: 'aal1',
-      body: { subject: 'Hello', bodyHtml: '<p>Hi</p>', filter: { all: true } },
+      body: { subject: 'Hello', bodyHtml: '<p>Hi</p>', onlySelected: true, includeMemberIds: [someone] },
     })
     expect(res.status).toBe(201)
     // The log is not cleared between cases, so the row is read by this case's own sender.
