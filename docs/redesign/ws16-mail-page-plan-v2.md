@@ -1,6 +1,6 @@
 # WS16: one letter page, the plan (second version)
 
-Read against `main` at `c6a052a` on Friday, December 4, 2026, with decisions 107 to 109 and `ws16-mail-page-plan.md`. Nothing is built. Decision 109 asks for this plan before any building: one letter page of one design for the newsletter, a letter to chosen people and a club tournament advertisement, reached from the leader's profile section, and how club representatives and organisers make an advertisement and ask LCA to send it. The choices in section 7 were answered on Friday, December 4, 2026; section 8 lists the server changes the answers need.
+Read against `main` at `c6a052a` on Friday, December 4, 2026, with decisions 107 to 110 and `ws16-mail-page-plan.md`. Nothing is built. Decision 109 asks for this plan before any building: one letter page of one design for the newsletter, a letter to chosen people and a club tournament advertisement, reached from the leader's profile section, and how club representatives and organizers make an advertisement and ask LCA to send it. The choices in section 7 were answered on Friday, December 4, 2026; section 8 lists the server changes the answers need.
 
 Settled by decision 109 and kept here: an "Email" page in the admin list, three tabs, no mail entries in the navigation bar, every leader's tools reached from their profile section, and the Media manager seat sees newsletter and announcement sends only. Choice 4 widens that last rule by one thing: the seat also sees its own letters to chosen people in Sent, never anyone else's (section 8).
 
@@ -8,7 +8,7 @@ Settled by decision 109 and kept here: an "Email" page in the admin list, three 
 
 | | Newsletter | Letter to chosen people | Club tournament advertisement |
 | --- | --- | --- | --- |
-| Who writes | LCA admins, the President seat, the Media manager seat | LCA admins, the President seat, the Media manager seat (choice 4) | LCA's senders; a draft may come from the event's club representative or organiser |
+| Who writes | LCA admins, the President seat, the Media manager seat | LCA admins, the President seat, the Media manager seat (choice 4) | LCA's senders; a draft may come from the event's club representative or organizer |
 | Who checks before it goes | The sender | The sender | An LCA sender checks, may change anything, and sends |
 | Who receives | The LCA newsletter list, plus Add people | Members picked by name and typed addresses | The LCA tournament email list, plus Add people |
 | Templates | Starters, saved templates, past letters | Saved templates and past letters | The club tournament starter, made from the event's facts |
@@ -30,7 +30,7 @@ Today the profile is "My LCA" (`/dashboard`), with a tools card. The navigation 
 Proposed: one "Your tools" section at the top of My LCA, for every leader, before Profile. Each tool is one row: its name, one plain line saying what it does, and a count when something waits.
 
 - An LCA sender (LCA admin, President seat, Media manager seat): "Email. Write the newsletter, a letter to chosen people, or a tournament advertisement." With "2 requests from clubs waiting" when there are any.
-- A club representative or organiser: one row per event they run that can be announced: "Ask LCA to announce the Sample Winter Open." With its state: "Asked on Monday, December 7, 2026", "Being written", "Sent to 412 people on Thursday, December 10, 2026".
+- A club representative or organizer: one row per event they run that can be announced: "Ask LCA to announce the Sample Winter Open." With its state: "Asked on Monday, December 7, 2026", "Being written", "Sent to 412 people on Thursday, December 10, 2026".
 - The rows that exist today (Admin panel, Workspace, Board inbox, My region's clubs) move into the same section, with their own lines.
 
 The account menu keeps one link, "My LCA". A first visit shows a short Help card on the section that names each row.
