@@ -2312,7 +2312,7 @@ export function TournamentManagePage() {
                   ? 'FIDE-style pairings (set on the Details tab).'
                   : 'US Chess rules: score groups, top half against bottom half, colors evened out, no rematches.'}{' '}
                 {tournament?.accelerated && (generateForm.section === ALL_SECTIONS ? sections.some((s) => nextRoundFor(s.name) <= 2) : nextRoundFor(generateForm.section) <= 2) ? ' Accelerated for rounds 1 and 2.' : ''}{' '}
-                Requested byes become half-point byes. You can swap or edit any pairing afterwards.
+                Requested byes become half-point byes. You can swap or edit any pairing afterward.
               </p>
               {(() => {
                 const rounds = tournament?.rounds ?? 0
