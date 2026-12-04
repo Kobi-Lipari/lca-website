@@ -12,9 +12,8 @@ import { onRequestGet as campaignGet } from '../../functions/api/admin/campaigns
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { SEAT_TEST_OWN_ONLY, SEAT_TYPED_REFUSED } from '../../functions/utils/admin/chosenPeople'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
-import { LIST_MAILERS_ONLY } from '../../functions/utils/auth'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
-import { seedAdmin, seedMember, seedSeat } from './factories'
+import { seedAdmin, seedMember, seedPresident, seedSeat } from './factories'
 import { emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 
 const flags = vi.hoisted(() => ({ listsOn: true }))
@@ -64,7 +63,8 @@ afterEach(async () => {
 describe('the Media manager seat writes to chosen people', () => {
   it('sends to members picked by name, as their own letter, with the audit line', async () => {
     const seat = await seatHolder()
-    const picked = await seedMember({ email: address('player'), fullName: 'Player Two' })
+    const pickedEmail = address('player')
+    const picked = await seedMember({ email: pickedEmail, fullName: 'Player Two' })
     const res = await invoke(campaignsPost, { method: 'POST', as: seat.id, body: { ...SAMPLE, includeMemberIds: [picked], onlySelected: true } })
     expect(res.status).toBe(201)
     const { campaignId, totalRecipients } = await res.json<{ campaignId: string; totalRecipients: number }>()
@@ -72,8 +72,18 @@ describe('the Media manager seat writes to chosen people', () => {
     await flushWaitUntil()
     const row = await env.DB.prepare('SELECT created_by, list_id FROM email_campaigns WHERE id = ?').bind(campaignId).first()
     expect(row).toEqual({ created_by: seat.id, list_id: null })
+    // The letter reached the member picked, and no one else.
+    expect(emailOutbox.map((e) => e.to)).toEqual([pickedEmail])
+    expect(emailOutbox[0].subject).toBe(SAMPLE.subject)
     const audit = await env.DB.prepare(`SELECT action, actor_id FROM admin_audit_log WHERE action = 'group_email_sent' AND actor_id = ?`).bind(seat.id).first()
     expect(audit).toEqual({ action: 'group_email_sent', actor_id: seat.id })
+  })
+
+  it('is refused an extraEmails that is not a list, with words, before anything else is read', async () => {
+    const seat = await seatHolder()
+    const res = await invoke(campaignsPost, { method: 'POST', as: seat.id, body: { ...SAMPLE, extraEmails: {}, onlySelected: true } })
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'extraEmails must be a list of addresses' })
   })
 
   it('is refused typed addresses, with words, and nothing is stored or sent', async () => {
@@ -128,6 +138,37 @@ describe('what the seat sees', () => {
   })
 })
 
+describe('those who send everything are never held to the seat\'s rules', () => {
+  const cases: Array<[string, () => Promise<string>]> = [
+    ['the President seat\'s holder who is a plain member', async () => {
+      const id = await seedMember({ email: address('president'), fullName: 'Player Three' })
+      await seedPresident(id)
+      return id
+    }],
+    ['someone who holds both the President and the Media manager seats', async () => {
+      const id = (await seatHolder()).id
+      await seedPresident(id)
+      return id
+    }],
+    ['an LCA admin who also holds the Media manager seat', async () => {
+      const id = await seedAdmin()
+      await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [id])
+      return id
+    }],
+  ]
+  it.each(cases)('%s types addresses, and reads another person\'s letter in the list and by id', async (_, make) => {
+    const sender = await make()
+    const author = await seedAdmin()
+    await storedSend('campaign-another', author, null)
+    const list = await invoke(campaignsGet, { as: sender })
+    expect((await list.json<{ campaigns: Array<{ id: string }> }>()).campaigns.map((c) => c.id)).toContain('campaign-another')
+    expect((await invoke(campaignGet, { as: sender, params: { id: 'campaign-another' } })).status).toBe(200)
+    const sent = await invoke(campaignsPost, { method: 'POST', as: sender, body: { ...SAMPLE, extraEmails: ['typed-two@example.org'], onlySelected: true } })
+    expect(sent.status).toBe(201)
+    await flushWaitUntil()
+  })
+})
+
 describe('everyone else, as before', () => {
   it('gives an LCA admin every send and lets them type addresses', async () => {
     const admin = await seedAdmin()
@@ -151,10 +192,12 @@ describe('everyone else, as before', () => {
       await invoke(campaignGet, { as: seat.id, params: { id: 'campaign-sample' } }),
       await invoke(campaignTestPost, { method: 'POST', as: seat.id, body: { email: seat.email, ...SAMPLE } }),
     ]
+    // The seat's holder is a plain member, so with the lists off the guard answers as requireMailer did: Forbidden.
     for (const res of answers) {
       expect(res.status).toBe(403)
-      expect(['Forbidden', LIST_MAILERS_ONLY]).toContain((await res.json<{ error: string }>()).error)
+      expect(await res.json()).toEqual({ error: 'Forbidden' })
     }
     expect(emailOutbox).toEqual([])
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM email_campaigns').first()).toEqual({ n: 0 })
   })
 })

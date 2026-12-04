@@ -433,12 +433,16 @@ describe('(f) the edges of the seat', () => {
 describe('(e) the four campaign methods since decision 110', () => {
   it('admit an officer who holds the seat, refuse them typed addresses and a test to another address, and write and send nothing then', async () => {
     const seated = await officer({ seat: true })
+    // Another person's letter to chosen people, which the seat's holder may not read.
+    await env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status) VALUES ('campaign-other', 'Sample other letter', '<p>Example.</p>', '{}', 0, NULL, 'completed')`,
+    ).run()
     const before = await traces()
     expect((await invoke(campaignsGet, { as: seated.id })).status).toBe(200)
     expect(await written(await invoke(campaignsPost, {
       method: 'POST', as: seated.id, body: { subject: SAMPLE.subject, bodyHtml: SAMPLE.bodyHtml, extraEmails: [address('typed')], onlySelected: true },
     }))).toEqual(answerOf(403, { error: SEAT_TYPED_REFUSED }))
-    expect((await invoke(campaignGet, { as: seated.id, params: { id: 'sample-id' } })).status).toBe(404)
+    expect((await invoke(campaignGet, { as: seated.id, params: { id: 'campaign-other' } })).status).toBe(404)
     expect(await written(await invoke(campaignTestPost, {
       method: 'POST', as: seated.id, body: { email: address('another'), ...SAMPLE },
     }))).toEqual(answerOf(403, { error: SEAT_TEST_OWN_ONLY }))

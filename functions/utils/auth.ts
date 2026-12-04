@@ -197,9 +197,12 @@ export function hasSecondFactor(request: Request): boolean {
 // either role; canUseMailing is the one place they differ.
 //
 // Group email and the newsletter are not an observer's (decision
-// 79): requireMailer and requireListMailer admit an LCA admin, the
-// holder of the President seat whatever their role, and, on the newsletter
-// alone, the holder of the Media manager seat. Only an LCA admin is asked for
+// 79): requireListMailer, which guards Group email's campaign methods and the
+// newsletter's alike since decision 110, admits an LCA admin, the holder of
+// the President seat whatever their role, and the holder of the Media
+// manager seat (held to members picked by name and their own sends by
+// ./admin/chosenPeople). requireMailer, which guarded the campaign methods
+// before, admits the first two. Only an LCA admin is asked for
 // a second factor there (decision 82); the president and the
 // media manager are asked only while PRESIDENT_NEEDS_SECOND_FACTOR or
 // MEDIA_MANAGER_NEEDS_SECOND_FACTOR (domain/mail/senders.ts) is set, and both
@@ -220,14 +223,14 @@ export function canUseMailing(member: { role: string }): boolean {
 }
 
 /**
- * Group email's five campaign endpoints: an LCA admin with a second factor,
+ * Group email's campaign endpoints' guard until decision 110, which moved them
+ * to requireListMailer; no endpoint calls it now. An LCA admin with a second factor,
  * by requireAdmin as before (the session verified twice, no seat read), and
  * the holder of the President seat, whatever their role, read at each
  * request, with a second factor while PRESIDENT_NEEDS_SECOND_FACTOR is set,
  * which ships unset (decision 82). An observer or officer
  * without the seat gets LIST_MAILERS_ONLY; anyone else 'Forbidden'. The
- * Media manager seat counts only on the newsletter's own endpoints, under
- * requireListMailer.
+ * Media manager seat never counts here.
  */
 export async function requireMailer(
   request: Request,

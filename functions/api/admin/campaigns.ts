@@ -79,12 +79,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Addresses typed in by hand. An address that already belongs to someone
   // on the list is skipped rather than emailed twice.
-  // Typed addresses stay with the LCA admins and the President seat: the Media manager seat picks members by name.
-  if ((body.extraEmails ?? []).length > 0 && (await sendsAsSeatOnly(context.env.DB, authResult.member))) {
-    return errorResponse(SEAT_TYPED_REFUSED, 403)
-  }
+  if (body.extraEmails !== undefined && !Array.isArray(body.extraEmails)) return errorResponse('extraEmails must be a list of addresses', 400)
   const typed = typedAddresses(body.extraEmails)
   if ('error' in typed) return errorResponse(typed.error, 400)
+  // Typed addresses stay with the LCA admins and the President seat: the Media manager seat picks members by name.
+  if (typed.extras.length > 0 && (await sendsAsSeatOnly(context.env.DB, authResult.member))) {
+    return errorResponse(SEAT_TYPED_REFUSED, 403)
+  }
   const extras = typed.extras
   const onList = new Set(recipients.map((r) => r.email.trim().toLowerCase()))
   for (const email of extras) {
