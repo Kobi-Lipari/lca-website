@@ -23,6 +23,10 @@
 // seventh card, "Send it later", pointing at Send's place on the bar (on a
 // phone, at "See the email", whose sheet holds it). The walkthrough that
 // opens by itself the first time is the six cards as they were.
+//
+// A letter of another kind gives its own cards (`steps`), as the Email
+// page's letter to chosen people does (src/areas/admin/mail/peopleHelp.ts),
+// with a card on its "To" row (target 'to').
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
@@ -33,7 +37,7 @@ import { FORMATTING_HELP, tournamentSteps } from './tournamentHelp'
 export type HelpWidth = 'desk' | 'tablet' | 'phone'
 
 /** What a card points at, found on the page by the page itself. */
-export type HelpTarget = 'pick' | 'from' | 'subject' | 'letter' | 'side' | 'see' | 'send' | 'later' | 'details'
+export type HelpTarget = 'pick' | 'from' | 'subject' | 'letter' | 'side' | 'see' | 'send' | 'later' | 'details' | 'to'
 
 export interface HelpStep {
   target: HelpTarget
@@ -146,6 +150,8 @@ export interface HelpWalkthroughProps {
   opener: () => HTMLElement | null
   /** The saved line's refusals that come while it hides the page (SavedLineNotice), said inside the card. */
   notice?: ReactNode
+  /** A letter of another kind's own cards, in place of the newsletter's. */
+  steps?: HelpStep[]
 }
 
 /** The element the site is drawn in (index.html, src/main.tsx): the page behind the walkthrough, whose portal stands outside it. */
@@ -196,7 +202,8 @@ function drawn(elements: (Element | null | undefined)[]): HTMLElement | null {
 function findTarget(target: HelpTarget): HTMLElement[] {
   const page = document.getElementById(SITE_ROOT_ID) ?? document.body
   const bar = page.querySelector('[data-slot="foot-bar"]')
-  const row = page.querySelector('[role="group"][aria-label="Who it is from and its subject"]')
+  // The row is named for the Subject alone where it has no From (FromSubjectRow's noFrom).
+  const row = page.querySelector('[role="group"][aria-label="Who it is from and its subject"], [role="group"][aria-label="Subject"]')
   const one = (element: HTMLElement | null) => (element ? [element] : [])
   const named = (name: string) => Array.from(page.querySelectorAll('button')).filter((button) => button.textContent?.trim() === name)
   switch (target) {
@@ -220,6 +227,8 @@ function findTarget(target: HelpTarget): HTMLElement[] {
       return one(drawn([bar?.querySelector('button[aria-labelledby$="-3-words"]')?.parentElement]))
     case 'details':
       return one(drawn([page.querySelector('[data-slot="announcement-warning"]')]))
+    case 'to':
+      return one(drawn([page.querySelector('[data-slot="people-to"]')]))
   }
 }
 
@@ -366,12 +375,12 @@ function placeCard(card: HTMLElement, box: Box | null, bring?: (by: number) => b
  * underlined), Back (outlined, from step 2) and Next (navy; "Done" on the last step) are the card's only buttons, as
  * the board draws them: there is no separate Close.
  */
-export function HelpWalkthrough({ width, sendReady, phoneSends = false, sendsLater = false, scheduled = false, onClose, opener, notice }: HelpWalkthroughProps) {
+export function HelpWalkthrough({ width, sendReady, phoneSends = false, sendsLater = false, scheduled = false, onClose, opener, notice, steps: given }: HelpWalkthroughProps) {
   const [at, setAt] = useState(0)
   const card = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
   const { kind } = useKindWords()
-  const steps = helpSteps(width, sendReady, phoneSends, sendsLater, scheduled, kind)
+  const steps = given ?? helpSteps(width, sendReady, phoneSends, sendsLater, scheduled, kind)
   const step = steps[at]
   const last = at === steps.length - 1
   const where = `${at + 1} of ${steps.length}`

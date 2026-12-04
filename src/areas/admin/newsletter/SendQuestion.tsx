@@ -23,6 +23,9 @@
 // question warns, and never refuses, when the words are the same as the last newsletter sent, or another went out in
 // the last 12 hours (rule 16). On a letter given a time, "Send now" asks this same question about who the time was
 // given for (rule 21): "Send to 155 people now?", with no "Schedule it" and no "Change".
+//
+// A letter of another kind, as the Email page's letter to chosen people, gives `letter`: who it goes to and its own
+// last sentences, in place of the newsletter list's, with the same title, buttons and "Schedule it".
 
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
@@ -89,6 +92,18 @@ export interface SendQuestionProps {
   later?: SendLaterAsk
   /** A club tournament announcement (change E): who it is from and what it announces, which its question names. */
   about?: AnnouncementAbout
+  /** A letter of another kind: who it goes to, and its own last sentences, now and when scheduled. */
+  letter?: SendLetterWords
+}
+
+/** A letter of another kind's words in the Send's question. */
+export interface SendLetterWords {
+  /** Who it goes to, in a sentence: "the people in To". */
+  goesTo: string
+  /** Said after a send now: "A sent email cannot be taken back." */
+  cannotTakeBack: string
+  /** Said after a schedule: what can still be done until its time. */
+  laterNote: string
 }
 
 
@@ -348,7 +363,7 @@ export function WidenControls({ choice, setChoice, widen, typed, setTyped, leftI
   )
 }
 
-export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, words, review, widen: widenGiven, later, about }: SendQuestionProps) {
+export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, words, review, widen: widenGiven, later, about, letter }: SendQuestionProps) {
   const kind = useKindWords()
   const widen = review ? undefined : widenGiven
   const notNow = useRef<HTMLButtonElement>(null)
@@ -392,7 +407,22 @@ export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, wor
   // A tournament announcement's question names its sender and what it announces (change E); the newsletter's is as it was.
   const from = about ? ` from ${about.sender}` : ''
   const announces = about ? ` ${announcesWords(about)}` : ''
-  const said: SendQuestionWords = words ?? (schedulePart
+  const subject = `“${asking?.subject ?? ''}”`
+  const said: SendQuestionWords = words ?? (letter
+    ? schedulePart
+      ? {
+          title: 'Pick a day and a time',
+          description: `${subject} goes to ${letter.goesTo} at the day and time picked. ${letter.laterNote}`,
+          no: 'Not now',
+          yes: scheduleButtonWords(day, time),
+        }
+      : {
+          title: `Send to ${people}?`,
+          description: `${subject} goes to ${letter.goesTo}. ${letter.cannotTakeBack}`,
+          no: 'Not now',
+          yes: review ? `Send to ${people}` : 'Send',
+        }
+    : schedulePart
     ? {
         title: about ? 'Pick a day and a time for this tournament announcement' : 'Pick a day and a time',
         description: `“${asking?.subject ?? ''}” goes${from} to ${goesWhere} at the day and time picked.${announces} It can be changed and tested until 10 minutes before.`,

@@ -42,7 +42,8 @@ describe('the files of WS16 step 3', () => {
   })
 
   it('keeps the dashes of the two-day date range, which 764f32f\'s layout already wrote, out of the new list footer: its function and the line renderEmail adds hold none', () => {
-    const text = read('functions/utils/emailLayout.ts')
+    // Moved by the email layout's move to domain/mail/emailLayout.ts, which functions/utils/emailLayout.ts re-exports.
+    const text = read('domain/mail/emailLayout.ts')
     const start = text.indexOf('export function emailListFooter')
     expect(start).toBeGreaterThan(-1)
     const body = text.slice(start, text.indexOf('\n}\n', start) + 3)

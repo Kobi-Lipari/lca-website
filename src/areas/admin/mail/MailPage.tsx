@@ -2,13 +2,16 @@
 //
 // The Email page, /admin/mail (decisions 109 and 110, ws16-mail-page-plan-v2.md, option A), drawn only while
 // mailOnePage is on (src/App.tsx). Three tabs, kept in the address as ?tab=:
-// - Write: what is being sent, as cards. Start opens the tool for that kind of email.
+// - Write: what is being sent, as cards. Start opens the tool for that kind of email: the Newsletter page for the
+//   newsletter and the advertisement, and, on the Write tab itself (?tab=write&kind=people), the letter to chosen
+//   people (PeopleLetter.tsx).
 // - Requests: club requests to announce an event.
 // - Sent: every send, with Stop on one that is sending, then the Not delivered list (SentTab.tsx).
 //
 // Who is let in, as the Newsletter page lets them in: the LCA admins and the President seat's holder, who send
-// everything, and the Media manager seat's holder on the server's answer, who sends the newsletter and the
-// advertisements only. An LCA Observer who holds neither reads why; anyone else goes to Admin.
+// everything, and the Media manager seat's holder on the server's answer, who sends the newsletter, the advertisements
+// and, since decision 110, a letter to chosen people to members picked by name. An LCA Observer who holds neither
+// reads why; anyone else goes to Admin.
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Inbox, Megaphone, Newspaper, Users } from 'lucide-react'
 
@@ -19,7 +22,8 @@ import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
-import { MAIL_TABS, TAB_WORDS, WRITE_NEWSLETTER_PATH, tabAsked, tabPath, writeCards, type MailSender, type MailTab, type WriteCard } from './mailTabs'
+import { MAIL_TABS, TAB_WORDS, WRITE_NEWSLETTER_PATH, chosenPeopleRule, tabAsked, tabPath, writeCards, writeKindAsked, type MailSender, type MailTab, type WriteCard } from './mailTabs'
+import { PEOPLE_LETTER_TITLE, PeopleLetter } from './PeopleLetter'
 import { SentTab } from './SentTab'
 
 /** Why an LCA Observer who sends no email is not shown the page. */
@@ -115,11 +119,13 @@ function RequestsTab() {
 export function MailPage() {
   const [params] = useSearchParams()
   const tab = tabAsked(params.get('tab'))
-  usePageTitle(`Email · ${TAB_WORDS[tab]}`)
   const { role, seats, assuranceLevel } = useAuth()
   const answer = useMediaManagerAnswer()
   const president = holdsPresidentSeat(seats)
   const asThemselves = role === 'lca_admin' || president
+  // The letter to chosen people, on Write, for whoever may write one; anyone else sees Write's cards.
+  const people = tab === 'write' && writeKindAsked(params.get('kind')) === 'people' && chosenPeopleRule(asThemselves ? 'everything' : 'newsletterOnly').write
+  usePageTitle(people ? `Email · ${PEOPLE_LETTER_TITLE}` : `Email · ${TAB_WORDS[tab]}`)
 
   if (!asThemselves && answer.asking) {
     return (
@@ -153,7 +159,7 @@ export function MailPage() {
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
         <TabRow open={tab} />
         <div className="pt-6">
-          {tab === 'write' && <WriteTab sender={sender} />}
+          {tab === 'write' && (people ? <PeopleLetter sender={sender} mayCall={mayCall} /> : <WriteTab sender={sender} />)}
           {tab === 'requests' && <RequestsTab />}
           {tab === 'sent' && <SentTab sender={sender} mayCall={mayCall} />}
         </div>

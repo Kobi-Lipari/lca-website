@@ -83,6 +83,10 @@
 // focus as they open; Escape, a second press or a press outside closes them
 // and gives the focus back to the button. On a phone the button stands where
 // Send was at the foot of the email's sheet, and its choices open under it.
+//
+// A page with no templates to pick from, as the Email page's letter to chosen
+// people, gives no `onPick`: the bar then has no first step, its other two are
+// numbered 1 and 2, and the phone's bar is "See the email" alone.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { Bookmark, Check, ChevronDown, ChevronUp, CircleAlert, Clock, Eye, Mail, Send } from 'lucide-react'
@@ -166,7 +170,7 @@ const CHOICE = 'flex min-h-12 md:min-h-11 w-full items-center rounded-md px-3 te
  * The scheduled letter's button and its three choices. In the bar the choices open above the button, over the page's
  * foot, as More options does; in the phone's sheet they open under it, in the sheet's own flow.
  */
-function ScheduledStep({ view, place, holdRef, labelId }: { view: ScheduledView; place: 'bar' | 'sheet'; holdRef: FocusHold; labelId?: string }) {
+function ScheduledStep({ view, place, holdRef, labelId, step = 3 }: { view: ScheduledView; place: 'bar' | 'sheet'; holdRef: FocusHold; labelId?: string; step?: number }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement | null>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -250,7 +254,7 @@ function ScheduledStep({ view, place, holdRef, labelId }: { view: ScheduledView;
           between the parts, outside them, so the name reads "3 Sends Mon, Dec 7 at 9:00 AM" and the column draws none.
         */}
         <span id={labelId} className="flex flex-col leading-tight">
-          {!sheet && <span className="sr-only">3</span>}{' '}
+          {!sheet && <span className="sr-only">{step}</span>}{' '}
           <span className="text-[13px] font-semibold">{late ? 'Not sent yet' : 'Sends'}</span>{' '}
           <span className="whitespace-nowrap text-[15px] font-semibold">{shortWhen(view.sendAt)}</span>
         </span>
@@ -459,8 +463,8 @@ export interface FootBarProps {
   /** Opens the email's sheet from the phone's "See the email". */
   onSeeEmail: (opener: HTMLButtonElement) => void
   sheetOpen: boolean
-  /** Opens the chooser from the first step, at every width. */
-  onPick: () => void
+  /** Opens the chooser from the first step, at every width. Left out, the bar has no first step. */
+  onPick?: () => void
   chooserOpen: boolean
   /** While true, the first step's cue may play, once: the page opened on a letter that holds no words, and none is written yet. */
   cue: boolean
@@ -577,7 +581,7 @@ function BarLine({ said, phone = false }: { said?: BarSaid | null; phone?: boole
 function WideBar({
   count, moreOptions, onPick, chooserOpen, carry, onTest, testing, onSendNotYet, send, onSend, onStop, review, scheduled,
 }: {
-  count: number | null | 'failed'; moreOptions?: ReactNode; onPick: () => void; chooserOpen: boolean; carry: FocusCarry; onTest: () => void; testing: boolean; onSendNotYet: () => void; send: SendView; onSend: () => void; onStop: () => void; review: boolean; scheduled: ScheduledView | null
+  count: number | null | 'failed'; moreOptions?: ReactNode; onPick?: () => void; chooserOpen: boolean; carry: FocusCarry; onTest: () => void; testing: boolean; onSendNotYet: () => void; send: SendView; onSend: () => void; onStop: () => void; review: boolean; scheduled: ScheduledView | null
 }) {
   const id = useId()
   // Send is ready while the count is read or known and nothing else is under way, and while its question is open. While
@@ -586,10 +590,14 @@ function WideBar({
   const held = send.state === 'preparing' || send.state === 'posting' || send.state === 'started'
   const ready = send.state === 'unknown' || send.state === 'ready' || send.state === 'asking' || held
   const going = (send.state === 'sending' || send.state === 'stopping') && send.sending ? send.sending : null
+  // With no first step, the test and Send are numbered 1 and 2.
+  const testStep = onPick ? 2 : 1
+  const sendStep = testStep + 1
   return (
     <div className="@container mx-auto flex min-h-[75px] max-w-[1198px] items-center justify-between gap-x-3 px-6 py-2 max-[50.625rem]:px-4 max-[810px]:px-4 max-[30rem]:flex-wrap max-[480px]:flex-wrap max-[30rem]:gap-y-2 max-[480px]:gap-y-2">
       {moreOptions}
       {/* The first step, its mark with it, as the board's figure of the wiggle draws the two turning together. */}
+      {onPick && (
       <div data-slot="pick-step" className="flex flex-initial items-center gap-2.5">
         <Mark>1</Mark>
         <button
@@ -613,8 +621,9 @@ function WideBar({
           <span data-slot="pick-ring" aria-hidden="true" className={PICK_RING} />
         </button>
       </div>
+      )}
       <div className="flex flex-initial items-center gap-2.5">
-        <Mark>2</Mark>
+        <Mark>{testStep}</Mark>
         {/* While a test is on its way the step says so and is not available, keeping the focus where it is. */}
         <button
           type="button"
@@ -632,7 +641,7 @@ function WideBar({
             hold the step wide and push Send past the window.
           */}
           <span id={`${id}-2-words`} className="text-left">
-            <StepNumber>2</StepNumber>
+            <StepNumber>{testStep}</StepNumber>
             <span className="inline-grid">
               <span data-slot="test-words" className={cn('col-start-1 row-start-1', testing && UNSEEN_WORDS)} aria-hidden={testing || undefined}>
                 Send a test to me
@@ -645,7 +654,7 @@ function WideBar({
         </button>
       </div>
       <div className="flex flex-initial items-center gap-2.5">
-        <Mark>3</Mark>
+        <Mark>{sendStep}</Mark>
         {going ? (
           <>
             {/*
@@ -673,7 +682,7 @@ function WideBar({
             </button>
           </>
         ) : scheduled ? (
-          <ScheduledStep view={scheduled} place="bar" holdRef={carry.hold('send')} labelId={`${id}-3-words`} />
+          <ScheduledStep view={scheduled} place="bar" holdRef={carry.hold('send')} labelId={`${id}-3-words`} step={sendStep} />
         ) : ready ? (
           <button
             ref={carry.hold('send')}
@@ -689,7 +698,7 @@ function WideBar({
           >
             <Send className="size-[18px] flex-none" aria-hidden="true" />
             <span id={`${id}-3-words`} className="whitespace-nowrap text-left">
-              <StepNumber>3</StepNumber>
+              <StepNumber>{sendStep}</StepNumber>
               <SendWords count={count} review={review} />
             </span>
           </button>
@@ -711,7 +720,7 @@ function WideBar({
             <span className="flex items-center gap-2 px-3.5">
               <Send className="size-[18px] flex-none" aria-hidden="true" />
               <span id={`${id}-3-words`} className="whitespace-nowrap text-left">
-                <StepNumber>3</StepNumber>
+                <StepNumber>{sendStep}</StepNumber>
                 <SendWords count={count} review={review} />
               </span>
             </span>
@@ -750,7 +759,7 @@ function WideBar({
  * Send switched on, while a send is on its way, a row above the two holds how far it has gone and "Stop sending", at
  * the same 50 pixels, taking a row of its own under 18rem as they do.
  */
-function PhoneBar({ onSeeEmail, sheetOpen, onPick, chooserOpen, carry, send, onStop }: { onSeeEmail: (opener: HTMLButtonElement) => void; sheetOpen: boolean; onPick: () => void; chooserOpen: boolean; carry: FocusCarry; send: SendView; onStop: () => void }) {
+function PhoneBar({ onSeeEmail, sheetOpen, onPick, chooserOpen, carry, send, onStop }: { onSeeEmail: (opener: HTMLButtonElement) => void; sheetOpen: boolean; onPick?: () => void; chooserOpen: boolean; carry: FocusCarry; send: SendView; onStop: () => void }) {
   const id = useId()
   const going = (send.state === 'sending' || send.state === 'stopping') && send.sending ? send.sending : null
   return (
@@ -775,6 +784,7 @@ function PhoneBar({ onSeeEmail, sheetOpen, onPick, chooserOpen, carry, send, onS
           </button>
         </div>
       )}
+      {onPick && (
       <button
         ref={carry.hold('pick')}
         type="button"
@@ -791,6 +801,7 @@ function PhoneBar({ onSeeEmail, sheetOpen, onPick, chooserOpen, carry, send, onS
         <span className="text-left">Pick a template</span>
         <span data-slot="pick-ring" aria-hidden="true" className={PICK_RING} />
       </button>
+      )}
       <button
         ref={carry.hold('see')}
         type="button"

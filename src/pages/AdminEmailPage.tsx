@@ -1,9 +1,9 @@
 // src/pages/AdminEmailPage.tsx
 import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   Mail, Send, Users, CheckCircle2, XCircle, Clock,
-  Eye, EyeOff, FlaskConical, X, UserPlus, Search, CircleHelp, ChevronDown,
+  Eye, EyeOff, FlaskConical, CircleHelp, ChevronDown,
 } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import { RichTextEditor } from '@/areas/governance/components/RichTextEditor'
@@ -15,7 +15,9 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { NotDeliveredPanel } from '@/areas/admin/components/NotDeliveredPanel'
-import { holdsPresidentSeat, mediaManagerMayCall, presidentMayCall } from '@/areas/admin/roles'
+import { mediaManagerMayCall } from '@/areas/admin/roles'
+import { PeoplePicker } from '@/areas/admin/mail/PeoplePicker'
+import { sendList } from '@/areas/admin/mail/peopleLetter'
 import { formatDate, formatTime } from '@/lib/format'
 import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
@@ -117,8 +119,6 @@ const SITE_URL_DISPLAY = (
 /** Visual mirror of functions/utils/admin/campaigns.ts → wrapBrandedEmail().
  *  Preview only — the actual email HTML is generated server-side. If you
  *  change the backend template's colors/spacing, update this one too. */
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 function BrandedEmailPreview({ subject, bodyHtml, listFooter }: { subject: string; bodyHtml: string; listFooter?: ListFooterWords }) {
   return (
     <div className="overflow-hidden rounded-xl border shadow-sm" style={{ background: LCA.cream }}>
@@ -323,20 +323,8 @@ function SesTestChoice({ checked, onChange }: { checked: boolean; onChange: (on:
  * while mediaManagerMayCall says no (its constant set, no second factor), one
  * line linked to where it is set up in place of the send buttons.
  */
-/**
- * A letter to chosen people, opened from the Email page's Write tab while mailOnePage is on (/admin/mail/people): the
- * page in its people form, for the LCA admins and the President seat's holder, who alone send it; anyone else goes to
- * the Email page. The history and the Not delivered list are the Email page's Sent tab.
- */
-export function AdminEmailPeoplePage() {
-  const { role, seats, assuranceLevel } = useAuth()
-  const president = holdsPresidentSeat(seats)
-  if (role !== 'lca_admin' && !president) return <Navigate to="/admin/mail" replace />
-  return <AdminEmailPage peopleOnly noSecondFactor={president && (role === 'lca_admin' ? assuranceLevel !== 'aal2' : !presidentMayCall(assuranceLevel))} />
-}
-
-export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor = false, peopleOnly = false }: { embedded?: boolean; mediaManager?: { secondFactor: boolean }; noSecondFactor?: boolean; peopleOnly?: boolean } = {}) {
-  usePageTitle(peopleOnly ? 'Email · A letter to chosen people' : embedded ? 'Admin · Group email' : 'Group Email')
+export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor = false }: { embedded?: boolean; mediaManager?: { secondFactor: boolean }; noSecondFactor?: boolean } = {}) {
+  usePageTitle(embedded ? 'Admin · Group email' : 'Group Email')
   const forMediaManager = FEATURES.mailLists && mediaManager !== undefined
   // noSecondFactor: the president whom presidentMayCall refuses, or an LCA admin seat holder without a second factor.
   const canSend = !noSecondFactor && (!forMediaManager || mediaManagerMayCall(mediaManager?.secondFactor === true))
@@ -344,7 +332,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   // and the support page show a person their own address (checkpoint M's review).
   const { member, user } = useAuth()
   const ownEmail = member?.email || user?.email || ''
-  const navigate = useNavigate()
 
   const [campaigns, setCampaigns] = useState<ApiCampaign[]>([])
   const [loadingHistory, setLoadingHistory] = useState(!noSecondFactor)
@@ -358,7 +345,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const [manuallyAdded, setManuallyAdded] = useState<ApiCampaignRecipient[]>([])
   // 'people' = start from nobody and add names or typed-in addresses.
   // 'newsletter' = the LCA newsletter list, with mailLists on, where the page opens.
-  const [mode, setMode] = useState<Mode>(FEATURES.mailLists && !peopleOnly ? 'newsletter' : 'people')
+  const [mode, setMode] = useState<Mode>(FEATURES.mailLists ? 'newsletter' : 'people')
   // Addresses with no account behind them.
   const [extraEmails, setExtraEmails] = useState<string[]>([])
   const [addSearch, setAddSearch] = useState('')
@@ -402,22 +389,21 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     let cancelled = false
     // A refusal (the President seat's holder whose role may not read the member list) is said where the search answers.
     adminGetMembers().then((m) => { if (!cancelled) setMemberPool(m) }).catch(() => { if (!cancelled) setMemberPoolFailed(true) })
-    // The president marked noSecondFactor is refused the history, so it is not asked for (and never shown loading); the
-    // people form under the Email page shows none, so it asks for none.
-    if (!noSecondFactor && !peopleOnly) {
+    // The president marked noSecondFactor is refused the history, so it is not asked for (and never shown loading).
+    if (!noSecondFactor) {
       getCampaigns()
         .then((c) => { if (!cancelled) setCampaigns(c) })
         .catch(() => { /* keep prior list on transient failure */ })
         .finally(() => { if (!cancelled) setLoadingHistory(false) })
     }
     return () => { cancelled = true }
-  }, [forMediaManager, noSecondFactor, peopleOnly])
+  }, [forMediaManager, noSecondFactor])
 
   // With mailLists on the page opens on the newsletter tab: its answer is read, and Help, open by itself, is remembered
   // as shown. With the switch off nothing here runs, so no key is read or written. The media manager whom
   // mediaManagerMayCall refuses is refused the newsletter's calls, so the page asks nothing, as it opens or on a click.
   useEffect(() => {
-    if (!FEATURES.mailLists || peopleOnly) return
+    if (!FEATURES.mailLists) return
     let cancelled = false
     rememberHelpShown()
     if (!canSend) return
@@ -429,67 +415,27 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
         if (err instanceof Error) setError(err.message)
       })
     return () => { cancelled = true }
-  }, [canSend, peopleOnly])
+  }, [canSend])
 
   // Poll while any campaign is still sending, and with mailLists on while a newsletter is; the media manager's page
   // reads the newsletter alone.
   const newsletterSending = newsletter?.summary.recent.some((s) => s.status === 'sending') ?? false
   useEffect(() => {
     if (!campaigns.some((c) => c.status === 'sending') && !newsletterSending) return
-    // The president marked noSecondFactor reads neither, so nothing is polled for them, nor for the people form under
-    // the Email page, which shows neither.
-    if (noSecondFactor || peopleOnly) return
+    // The president marked noSecondFactor reads neither, so nothing is polled for them.
+    if (noSecondFactor) return
     const timer = setInterval(() => {
       if (!forMediaManager) void loadHistory()
       if (FEATURES.mailLists) void loadNewsletter()
     }, 3000)
     return () => clearInterval(timer)
-  }, [campaigns, newsletterSending, forMediaManager, noSecondFactor, peopleOnly])
+  }, [campaigns, newsletterSending, forMediaManager, noSecondFactor])
 
   // The send list: the members picked by name, then the typed addresses that are not theirs.
-  const finalList = useMemo(() => {
-    const members = [...manuallyAdded]
-    const onList = new Set(members.map((r) => r.email.toLowerCase()))
-    const typed = extraEmails
-      .filter((e) => !onList.has(e))
-      .map((e) => ({ id: `ext:${e}`, email: e, full_name: e }))
-    return [...members, ...typed]
-  }, [manuallyAdded, extraEmails])
+  const finalList = useMemo(() => sendList(manuallyAdded, extraEmails), [manuallyAdded, extraEmails])
 
   function handlePreview() {
     setConfirming(true)
-  }
-
-  function removeManual(id: string) {
-    setManuallyAdded((prev) => prev.filter((p) => p.id !== id))
-  }
-  function removeExtra(email: string) {
-    setExtraEmails((prev) => prev.filter((e) => e !== email))
-  }
-  function addExtra(raw: string) {
-    // Accepts one address or several pasted at once (commas, spaces, lines).
-    const found = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e))
-    if (found.length === 0) return
-    // Someone typed a member's address: add the member instead.
-    const byEmail = new Map(memberPool.map((m) => [m.email.toLowerCase(), m]))
-    const members = found.map((e) => byEmail.get(e)).filter((m): m is ApiAdminMember => !!m)
-    if (members.length) {
-      setManuallyAdded((prev) => [
-        ...prev,
-        ...members.filter((m) => !prev.some((p) => p.id === m.id)).map((m) => ({ id: m.id, email: m.email, full_name: m.full_name })),
-      ])
-    }
-    const outsiders = found.filter((e) => !byEmail.has(e))
-    setExtraEmails((prev) => [...new Set([...prev, ...outsiders])])
-    setAddSearch('')
-  }
-  function removeFromList(r: ApiCampaignRecipient) {
-    if (r.id.startsWith('ext:')) removeExtra(r.email)
-    else removeManual(r.id)
-  }
-  function addManual(m: ApiAdminMember) {
-    setManuallyAdded((prev) => [...prev, { id: m.id, email: m.email, full_name: m.full_name }])
-    setAddSearch('')
   }
 
   async function handleSend() {
@@ -508,11 +454,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
       setConfirming(false)
       setManuallyAdded([])
       setExtraEmails([])
-      // Under the Email page the send shows on the Sent tab, where it can be followed.
-      if (peopleOnly) {
-        navigate('/admin/mail?tab=sent')
-        return
-      }
       await loadHistory()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start campaign')
@@ -578,18 +519,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const canPreview = subject.trim().length > 0 && body.trim().length > 0
   const canTest = canPreview && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forMediaManager ? ownEmail : testEmail.trim())
 
-  const addQuery = addSearch.trim().toLowerCase()
-  const finalIds = useMemo(() => new Set(finalList.map((r) => r.id)), [finalList])
-  const typedAddresses = addSearch.split(/[\s,;]+/).filter((e) => EMAIL_RE.test(e.trim()))
-  const addMatches = addQuery.length >= 2
-    ? memberPool
-        .filter((m) => !finalIds.has(m.id))
-        .filter((m) => m.full_name.toLowerCase().includes(addQuery) || m.email.toLowerCase().includes(addQuery))
-        .slice(0, 6)
-    : []
-
   // With mailLists on the subtitle says what the page offers now; today's promises a group by role, club or status.
-  const tabs = forMediaManager ? MEDIA_MANAGER_TABS : FEATURES.mailLists && !peopleOnly ? NEWSLETTER_TABS : TODAY_TABS
+  const tabs = forMediaManager ? MEDIA_MANAGER_TABS : FEATURES.mailLists ? NEWSLETTER_TABS : TODAY_TABS
   const subtitle = forMediaManager ? MEDIA_MANAGER_SUBTITLE : NEWSLETTER_SUBTITLE
   const waitsForSes = newsletter?.sendsThrough === 'resend'
   // The newsletter tab's own words are 14px or more, its openers and its controls on a phone 44px tall (checkpoint M's
@@ -632,9 +563,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
 
   return (
     <div>
-      {peopleOnly ? (
-        <PageHero title="A letter to chosen people" subtitle={PEOPLE_SUBTITLE} backTo={{ to: '/admin/mail', label: 'Email' }} size="compact" />
-      ) : FEATURES.mailLists && embedded ? (
+      {FEATURES.mailLists && embedded ? (
         <div className="mb-5">
           <h2 className="text-xl font-bold text-ink">Group email</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
@@ -656,7 +585,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
       )}
 
       <section className={embedded ? '' : 'mx-auto max-w-6xl px-6 py-10'}>
-        <div className={cn('grid gap-10', !forMediaManager && !noSecondFactor && !peopleOnly && (embedded ? 'xl:grid-cols-[1.3fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr]'))}>
+        <div className={cn('grid gap-10', !forMediaManager && !noSecondFactor && (embedded ? 'xl:grid-cols-[1.3fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr]'))}>
 
           {/* ── Compose ── */}
           <div>
@@ -846,99 +775,18 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                     This will email <span className="font-bold">{finalList.length}</span> {finalList.length === 1 ? 'person' : 'people'}.
                   </p>
 
-                  {/* ── Reviewable list ── */}
-                  <div className="mt-3 max-h-64 overflow-y-auto rounded-lg border bg-card">
-                    {finalList.length === 0 ? (
-                      <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                        Nobody yet. Search for a member or type an email address below.
-                      </p>
-                    ) : (
-                      finalList.map((r) => {
-                        const isTyped = r.id.startsWith('ext:')
-                        const isManual = isTyped
-                        return (
-                          <div key={r.id} className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 last:border-0">
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-medium text-foreground">
-                                {r.full_name}
-                                {isManual && (
-                                  <span className="ml-1.5 rounded-full bg-lca-gold/15 px-1.5 py-0.5 text-[9px] font-medium text-gold-ink-badge">
-                                    {isTyped ? 'No account' : 'Added'}
-                                  </span>
-                                )}
-                              </p>
-                              {!isTyped && <p className="truncate text-[11px] text-muted-foreground">{r.email}</p>}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => removeFromList(r)}
-                              className="flex-shrink-0 text-muted-foreground hover:text-destructive"
-                              aria-label={`Remove ${r.full_name}`}
-                            >
-                              <X className="size-3.5" />
-                            </button>
-                          </div>
-                        )
-                      })
-                    )}
-                  </div>
-
-                  {/* ── Add specific people ── */}
-                  <div className="relative mt-3">
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        className="h-8 pl-8 text-xs"
-                        value={addSearch}
-                        onChange={(e) => setAddSearch(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && typedAddresses.length > 0) { e.preventDefault(); addExtra(addSearch) }
-                        }}
-                        onPaste={(e) => {
-                          const text = e.clipboardData.getData('text')
-                          if (/[\s,;]/.test(text.trim()) && EMAIL_RE.test(text.split(/[\s,;]+/)[0] ?? '')) {
-                            e.preventDefault()
-                            addExtra(text)
-                          }
-                        }}
-                        placeholder="Add a member by name, or type / paste email addresses…"
-                      />
-                    </div>
-                    {typedAddresses.length > 0 && (
-                      <button type="button" onClick={() => addExtra(addSearch)}
-                        className="mt-1.5 flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left hover:bg-muted/50">
-                        <span className="min-w-0 truncate text-xs">
-                          Add <span className="font-medium">{typedAddresses.join(', ')}</span>
-                          {typedAddresses.every((e) => !memberPool.some((m) => m.email.toLowerCase() === e.trim().toLowerCase())) && (
-                            <span className="text-muted-foreground"> (no account)</span>
-                          )}
-                        </span>
-                        <UserPlus className="size-3.5 flex-shrink-0 text-gold-ink" />
-                      </button>
-                    )}
-                    {addQuery.length >= 2 && typedAddresses.length === 0 && (
-                      addMatches.length > 0 ? (
-                        <div className="mt-1.5 overflow-hidden rounded-lg border">
-                          {addMatches.map((m) => (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => addManual(m)}
-                              className="flex w-full items-center justify-between gap-2 border-b border-border px-3 py-2 text-left last:border-0 hover:bg-muted/50"
-                            >
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-medium">{m.full_name}</p>
-                                <p className="truncate text-[11px] text-muted-foreground">{m.email}</p>
-                              </div>
-                              <UserPlus className="size-3.5 flex-shrink-0 text-gold-ink" />
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="mt-1.5 text-[11px] text-muted-foreground">{memberPoolFailed ? 'Failed to load members' : <>No members match "{addSearch.trim()}".</>}</p>
-                      )
-                    )}
-                  </div>
+                  <PeoplePicker
+                    look="today"
+                    memberPool={memberPool}
+                    memberPoolFailed={memberPoolFailed}
+                    picked={manuallyAdded}
+                    setPicked={setManuallyAdded}
+                    typed={extraEmails}
+                    setTyped={setExtraEmails}
+                    search={addSearch}
+                    setSearch={setAddSearch}
+                    typedAllowed
+                  />
 
                   <div className="mt-4 flex gap-2">
                     <Button
@@ -971,7 +819,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           </div>
 
           {/* ── History ── (none for a president marked noSecondFactor: nothing was read to show) */}
-          {!forMediaManager && !noSecondFactor && !peopleOnly && (
+          {!forMediaManager && !noSecondFactor && (
           <div>
             <h2 className="mb-4 text-xl font-bold text-ink">Send history</h2>
             {mode === 'newsletter' ? (
@@ -993,8 +841,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           )}
         </div>
         {/* The Not delivered list (decision 107), while mailTools is on, for everyone this page lets send. */}
-        {/* The people form under the Email page leaves it to the Sent tab. */}
-        {!peopleOnly && <>{FEATURES.mailTools && canSend && <NotDeliveredPanel />}</>}
+        {FEATURES.mailTools && canSend && <NotDeliveredPanel />}
       </section>
     </div>
   )

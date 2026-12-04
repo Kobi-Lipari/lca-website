@@ -34,6 +34,10 @@
 // holds or starts each one whose time has come
 // (functions/utils/admin/campaignLater.ts), which reaches only files the
 // worker already takes in, and none of the audit log's helpers.
+// Moved by the Email page's letter to chosen people: the email layout itself
+// now lives in domain/mail/emailLayout.ts, so the site can preview it, and
+// functions/utils/emailLayout.ts re-exports it unchanged; the worker takes in
+// both, and the layout still imports nothing.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import ts from 'typescript'
@@ -100,6 +104,12 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
   it('are all found, so the walk below is not blind, and reach the two senders the worker has always used', () => {
     expect(missing).toEqual([])
     for (const file of [ENTRY, 'functions/utils/email.ts', 'functions/utils/admin/campaigns.ts', 'functions/utils/emailLayout.ts']) expect([...files], file).toContain(file)
+  })
+
+  it('take in the email layout from domain/, where it moved for the letter to chosen people\'s preview, through its one-line re-export', () => {
+    expect([...files]).toContain('domain/mail/emailLayout.ts')
+    expect(specifiersOf('functions/utils/emailLayout.ts')).toEqual(['../../domain/mail/emailLayout'])
+    expect(specifiersOf('domain/mail/emailLayout.ts')).toEqual([])
   })
 
   it('hold the seam\'s seven files and the addresses, each a file of the tree', () => {

@@ -208,6 +208,34 @@ export async function createCampaign(payload: {
   return handleResponse(response)
 }
 
+/**
+ * PUT /api/admin/campaigns/:id/schedule: a waiting letter to chosen people given a new time, by the id POST answered
+ * with (scheduleId), the time as send_at holds one (centralInstant's sendAt). A refusal throws ApiError in the server's
+ * words (campaignScheduleResponseSchema in domain/contracts/campaigns.ts).
+ */
+export async function changeCampaignSchedule(scheduleId: string, sendAt: string): Promise<{
+  scheduleId: string
+  status: 'scheduled'
+  changed: boolean
+  schedule: { sendAt: string; scheduledBy: string | null; scheduledAt: string }
+}> {
+  const response = await fetch(`/api/admin/campaigns/${encodeURIComponent(scheduleId)}/schedule`, {
+    method: 'PUT',
+    headers: await authHeaders(),
+    body: JSON.stringify({ sendAt }),
+  })
+  return handleResponse(response)
+}
+
+/** DELETE /api/admin/campaigns/:id/schedule, "Stop it": the waiting letter is never sent. A refusal throws ApiError in the server's words. */
+export async function stopCampaignSchedule(scheduleId: string): Promise<{ scheduleId: string; status: 'stopped'; heldReason: string; notSent: number }> {
+  const response = await fetch(`/api/admin/campaigns/${encodeURIComponent(scheduleId)}/schedule`, {
+    method: 'DELETE',
+    headers: await authHeaders(),
+  })
+  return handleResponse(response)
+}
+
 export async function sendTestCampaignEmail(payload: {
   email: string
   subject: string

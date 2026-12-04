@@ -1,5 +1,6 @@
 {
   "paths": [
+    "/api/admin/campaigns/*/schedule",
     "/api/admin/club-reports/*",
     "/api/admin/clubs/*/confirm",
     "/api/admin/clubs/*/photos",
@@ -72,6 +73,7 @@
     "adminLastAnnouncement": "events",
     "adminReactivateBoardSeat": "governance",
     "askAnnounce": "admin",
+    "changeCampaignSchedule": "admin",
     "confirmClubByLink": "clubs",
     "confirmClubStillAccurate": "clubs",
     "countMonthlyCheck": "clubs",
@@ -128,6 +130,7 @@
     "sendOverdueSuggestions": "clubs",
     "sendRepRequest": "clubs",
     "startNewsletterIssue": "admin",
+    "stopCampaignSchedule": "admin",
     "stopNewsletter": "admin",
     "unsubscribeByLink": "membership",
     "unsubscribeLinkStatus": "membership",
