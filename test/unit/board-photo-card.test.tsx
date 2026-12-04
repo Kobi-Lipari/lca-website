@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ boardPhotosSelf: false }))
+const flags = vi.hoisted(() => ({ boardPhotosSelf: false, boardBios: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -94,6 +94,7 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   flags.boardPhotosSelf = false
+  flags.boardBios = false
 })
 
 function draw(withSeat: boolean) {
@@ -278,7 +279,11 @@ describe('the Board page photo box, switch on', () => {
   })
 })
 
-describe('Your bio on the Board page, beside the photo card', () => {
+describe('Your bio on the Board page, beside the photo card, with boardBios on as well', () => {
+  beforeEach(() => {
+    flags.boardBios = true
+  })
+
   const bioBox = async () => (await screen.findByRole('region', { name: 'Your bio on the Board page' })) as HTMLElement
 
   it('shows the bio the seat list gives, and saves the new one trimmed with PUT', async () => {
@@ -302,6 +307,14 @@ describe('Your bio on the Board page, beside the photo card', () => {
     fireEvent.click(within(box).getByRole('button', { name: 'Save bio' }))
     expect((await within(box).findByRole('alert')).textContent).toBe('A bio can be up to 400 characters. Make it shorter and save again.')
     expect(putBodies).toEqual([])
+  })
+
+  it('is not drawn with boardBios off, while the photo card is', async () => {
+    flags.boardPhotosSelf = true
+    flags.boardBios = false
+    draw(true)
+    await screen.findByRole('region', { name: HEADING })
+    expect(screen.queryByRole('region', { name: 'Your bio on the Board page' })).toBeNull()
   })
 
   it('is not drawn when the Board page lists no seat of the member\'s', async () => {

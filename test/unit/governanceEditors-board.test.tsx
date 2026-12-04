@@ -14,9 +14,7 @@
 // - Inside its base scope each card is the card the switch-off page draws,
 //   to the attribute, so the reset adds the wrapper and nothing else.
 // - A visitor's seat cards are not forms: they stay in the heritage look,
-//   with the card hook, and the page holds no base scope. The visitor's page
-//   draws a box for the featured officer and for each representative's row;
-//   the other officers are photos in a grid, with no box.
+//   with the card hook, and the page holds no base scope.
 // - Nothing warns in the console, and with the switch off the same page
 //   holds no data-theme and no hook at all, the add card open.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
@@ -150,8 +148,7 @@ describe('the Board page for a visitor, in the heritage layout', () => {
     const container = await board('member', true)
     const heritage = container.querySelector('[data-layout="heritage"]')!
     const cards = [...container.querySelectorAll('[data-heritage="card"]')]
-    // The featured President and the two representatives' rows; the Treasurer is a grid photo with no box.
-    expect(cards).toHaveLength(SEATS.filter((s) => s.category === 'regional_rep').length + 1)
+    expect(cards).toHaveLength(SEATS.length)
     for (const card of cards) expect(card.closest('[data-theme]')).toBe(heritage)
     expect([...container.querySelectorAll('[data-theme]')].map((el) => el.getAttribute('data-theme'))).toEqual(['heritage'])
     expect(screen.queryByRole('button', { name: /Add a board seat/ })).toBeNull()

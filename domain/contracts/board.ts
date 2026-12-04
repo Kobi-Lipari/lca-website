@@ -28,7 +28,7 @@ export type BoardPhotoSavedResponse = z.infer<typeof boardPhotoSavedResponseSche
 export type BoardPhotoRemovedResponse = z.infer<typeof boardPhotoRemovedResponseSchema>
 
 /**
- * PUT /api/board/my-seats and PUT /api/admin/board-bio: the bio to keep.
+ * PUT /api/board/my-seats and PUT /api/admin/officer-photo: the bio to keep.
  * An empty string or null takes the bio down. The length limit is checked by
  * the handler (domain/members/boardBio.ts), so its words are the ones the
  * box shows.

@@ -828,8 +828,8 @@ describe('the gold guard on the tree', () => {
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/AnnualMeetingPage.tsx:135 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/BoardPage.tsx:334 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/BoardPage.tsx:390 <ThickThinRule> on=light (its default) -> light',
+      'src/pages/BoardPage.tsx:498 <ThickThinRule> on=light (its default) -> light', // moved by the Board page bios
+      'src/pages/BoardPage.tsx:559 <ThickThinRule> on=light (its default) -> light', // moved by the Board page bios
       'src/pages/BylawsPage.tsx:25 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BylawsPage.tsx:27 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BylawsPage.tsx:31 <ThickThinRule> on=light (its default) -> light',

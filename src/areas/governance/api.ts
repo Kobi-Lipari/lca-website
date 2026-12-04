@@ -71,7 +71,7 @@ export async function removeMyBoardPhoto(): Promise<void> {
 /** Admin: set or take down (empty or null) the Board page bio of a seat holder or of a seat with no member linked; answers the bio as kept. */
 export async function adminSetBoardBio(target: { member?: string; seat?: string }, bio: string | null): Promise<{ bio: string | null }> {
   const q = target.member ? `member=${encodeURIComponent(target.member)}` : `seat=${encodeURIComponent(target.seat ?? '')}`
-  const response = await fetch(`/api/admin/board-bio?${q}`, {
+  const response = await fetch(`/api/admin/officer-photo?${q}`, {
     method: 'PUT',
     headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
     body: JSON.stringify({ bio }),

@@ -1,26 +1,36 @@
 // test/integration/contracts/board-bio.test.ts
 //
 // A short bio on the Board page, to its contracts in domain/contracts/board.ts:
-// PUT /api/admin/board-bio (an LCA admin, for a seat holder by ?member= or a
+// PUT /api/admin/officer-photo (an LCA admin, for a seat holder by ?member= or a
 // seat with no member linked by ?seat=) and PUT /api/board/my-seats (a seat
 // holder's own, while BOARD_PHOTOS_SELF_ON is set). The bio is kept trimmed,
 // an empty one is taken down, one over BOARD_BIO_MAX characters is refused in
 // words and nothing is written; the Board page's seat list then shows it on
 // each seat the person holds, or on the unlinked seat. Only an LCA admin may
-// use the admin PUT, and only a holder of a listed seat their own; with the
-// switch unset the holder's PUT answers 404. Each change is in the audit log,
+// use the admin PUT, and only a holder of a listed seat may write their own,
+// though a former holder may take theirs down. With BOARD_BIOS_ON unset both
+// answer 404, and the holder's also with BOARD_PHOTOS_SELF_ON unset. Each change is in the audit log,
 // without the words. Every name here is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contracts } from '../../../domain/contracts'
 import { BOARD_BIO_MAX, BOARD_BIO_TOO_LONG } from '../../../domain/members/boardBio'
-import { onRequestPut as minePut, BOARD_PHOTO_SEAT_ONLY } from '../../../functions/api/board/my-seats'
-import { onRequestPut as adminPut } from '../../../functions/api/admin/board-bio'
+import { onRequestPut as minePut, BOARD_BIO_SEAT_ONLY } from '../../../functions/api/board/my-seats'
+import { onRequestPut as adminPut } from '../../../functions/api/admin/officer-photo'
 import { onRequestGet as seatsGet } from '../../../functions/api/board/seats'
 import { seedAdmin, seedMember, seedSeat } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
 
-const flags = vi.hoisted(() => ({ on: true }))
+const flags = vi.hoisted(() => ({ on: true, bios: true }))
+vi.mock('../../../functions/utils/boardBios', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../../functions/utils/boardBios')>()
+  return {
+    ...real,
+    get BOARD_BIOS_ON() {
+      return flags.bios
+    },
+  }
+})
 vi.mock('../../../functions/utils/boardPhotos', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../functions/utils/boardPhotos')>()
   return {
@@ -33,7 +43,7 @@ vi.mock('../../../functions/utils/boardPhotos', async (importOriginal) => {
 
 const MINE = '/api/board/my-seats'
 const own = (as: string | undefined, bio: unknown) => invoke(minePut, { method: 'PUT', as, path: MINE, body: { bio } })
-const byAdmin = (as: string, query: string, bio: unknown) => invoke(adminPut, { method: 'PUT', as, path: `/api/admin/board-bio?${query}`, body: { bio } })
+const byAdmin = (as: string, query: string, bio: unknown) => invoke(adminPut, { method: 'PUT', as, path: `/api/admin/officer-photo?${query}`, body: { bio } })
 
 type Seat = { id: string; bio?: string | null; holders: Array<{ member_id: string; bio?: string | null }> }
 async function seatList(): Promise<Seat[]> {
@@ -60,6 +70,7 @@ async function holder() {
 beforeEach(async () => {
   resetHarness()
   flags.on = true
+  flags.bios = true
   mark = (await env.DB.prepare('SELECT COALESCE(MAX(rowid), 0) AS n FROM admin_audit_log').first<{ n: number }>())?.n ?? 0
 })
 
@@ -103,20 +114,33 @@ describe('PUT /api/board/my-seats, a seat holder\'s own bio, to its contract', (
     const other = await seedMember({ fullName: 'Player Two', email: 'player.two@example.org' })
     const refused = await own(other, 'Hello.')
     expect(refused.status).toBe(403)
-    expect((await refused.json<{ error: string }>()).error).toBe(BOARD_PHOTO_SEAT_ONLY)
+    expect((await refused.json<{ error: string }>()).error).toBe(BOARD_BIO_SEAT_ONLY)
     expect((await own(undefined, 'Hello.')).status).toBe(401)
     expect(await auditRows('board_bio_%')).toEqual([])
   })
 
-  it('answers 404 and writes nothing while the switch is unset', async () => {
-    flags.on = false
+  it('lets a former holder take their own bio down, though not write one', async () => {
+    const { member } = await holder()
+    expect((await own(member, 'Plays on Saturdays.')).status).toBe(200)
+    await env.DB.prepare("UPDATE board_seat_assignments SET ended_at = datetime('now') WHERE member_id = ?").bind(member).run()
+    expect((await own(member, 'Back again.')).status).toBe(403)
+    const cleared = await own(member, null)
+    expect(await expectContract(cleared, contracts['board/my-seats'].PUT.response)).toEqual({ bio: null })
+    expect((await env.DB.prepare('SELECT board_bio FROM members WHERE id = ?').bind(member).first<{ board_bio: string | null }>())?.board_bio).toBeNull()
+  })
+
+  it('answers 404 and writes nothing while either switch is unset', async () => {
     const { member, seat } = await holder()
+    flags.on = false
+    expect((await own(member, 'Hello.')).status).toBe(404)
+    flags.on = true
+    flags.bios = false
     expect((await own(member, 'Hello.')).status).toBe(404)
     expect(await holderBio(seat, member)).toBeNull()
   })
 })
 
-describe('PUT /api/admin/board-bio, to its contract', () => {
+describe('PUT /api/admin/officer-photo, to its contract', () => {
   it('sets a holder\'s bio, shown on each seat they hold, and an unlinked seat\'s own, with audit rows that hold no words', async () => {
     const admin = await seedAdmin()
     const { member, seat } = await holder()
@@ -125,16 +149,16 @@ describe('PUT /api/admin/board-bio, to its contract', () => {
 
     const res = await byAdmin(admin, `member=${member}`, 'Runs a club night.')
     expect(res.status).toBe(200)
-    expect(await expectContract(res, contracts['admin/board-bio'].PUT.response)).toEqual({ bio: 'Runs a club night.' })
+    expect(await expectContract(res, contracts['admin/officer-photo'].PUT.response)).toEqual({ bio: 'Runs a club night.' })
     expect(await holderBio(seat, member)).toBe('Runs a club night.')
     expect(await holderBio(second, member)).toBe('Runs a club night.')
 
     const seatRes = await byAdmin(admin, `seat=${open}`, 'Typed for the seat.')
-    expect(await expectContract(seatRes, contracts['admin/board-bio'].PUT.response)).toEqual({ bio: 'Typed for the seat.' })
+    expect(await expectContract(seatRes, contracts['admin/officer-photo'].PUT.response)).toEqual({ bio: 'Typed for the seat.' })
     expect(await seatBio(open)).toBe('Typed for the seat.')
 
     const gone = await byAdmin(admin, `seat=${open}`, null)
-    expect(await expectContract(gone, contracts['admin/board-bio'].PUT.response)).toEqual({ bio: null })
+    expect(await expectContract(gone, contracts['admin/officer-photo'].PUT.response)).toEqual({ bio: null })
     expect(await seatBio(open)).toBeNull()
 
     const rows = await auditRows('board_bio_%')
@@ -158,10 +182,18 @@ describe('PUT /api/admin/board-bio, to its contract', () => {
     expect(await auditRows('board_bio_%')).toEqual([])
   })
 
+  it('answers 404 and writes nothing while BOARD_BIOS_ON is unset', async () => {
+    flags.bios = false
+    const admin = await seedAdmin()
+    const { member, seat } = await holder()
+    expect((await byAdmin(admin, `member=${member}`, 'Hello.')).status).toBe(404)
+    expect(await holderBio(seat, member)).toBeNull()
+  })
+
   it('refuses anyone who is not an LCA admin, the seat holder included', async () => {
     const { member, seat } = await holder()
     expect((await byAdmin(member, `member=${member}`, 'Hello.')).status).toBe(403)
-    expect((await invoke(adminPut, { method: 'PUT', path: `/api/admin/board-bio?member=${member}`, body: { bio: 'Hello.' } })).status).toBe(401)
+    expect((await invoke(adminPut, { method: 'PUT', path: `/api/admin/officer-photo?member=${member}`, body: { bio: 'Hello.' } })).status).toBe(401)
     expect(await holderBio(seat, member)).toBeNull()
   })
 })

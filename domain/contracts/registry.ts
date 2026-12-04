@@ -150,8 +150,8 @@ export const contracts = {
   tournaments: {
     GET: { response: tournamentsListResponseSchema },
   },
-  // A short bio on the Board page, set by an LCA admin for a seat holder or an unlinked seat.
-  'admin/board-bio': {
+  // A short bio on the Board page, set by an LCA admin for a seat holder or an unlinked seat; POST and DELETE wait in test/unit/contracts-pending.ts.
+  'admin/officer-photo': {
     PUT: { request: boardBioRequestSchema, response: boardBioSavedResponseSchema },
   },
   // News posts and site banners: the eleven methods of the five files the Media manager seat writes with while the

@@ -113,17 +113,23 @@ function MemberCard({
           {isLinked ? (
             <div className="rounded-md border border-lca-gold/40 bg-lca-gold/8 px-2 py-1.5">
               <div className="mb-1.5 space-y-1.5">
-                {(seat.holders ?? []).map((h) => (
-                  <div key={h.member_id} className="space-y-1">
-                    <div className="flex items-center gap-2">
+                {(seat.holders ?? []).map((h) => {
+                  const photo = (
+                    <div key={h.member_id} className="flex items-center gap-2">
                       <OfficerPhoto name={h.name} photoUrl={h.photo_url} size={36} />
                       <OfficerPhotoControl target={{ member: h.member_id }} hasPhoto={!!h.photo_url}
                         onChanged={(url) => onPhoto(seat.id, { member: h.member_id }, url)} />
                     </div>
-                    <BoardBioControl seatId={seat.id} target={{ member: h.member_id }} bio={h.bio}
-                      onSaved={(bio) => onBio({ member: h.member_id }, bio)} />
-                  </div>
-                ))}
+                  )
+                  // With boardBios on, each holder's bio box sits under their photo.
+                  return FEATURES.boardBios ? (
+                    <div key={h.member_id} className="space-y-1">
+                      {photo}
+                      <BoardBioControl seatId={seat.id} target={{ member: h.member_id }} bio={h.bio}
+                        onSaved={(bio) => onBio({ member: h.member_id }, bio)} />
+                    </div>
+                  ) : photo
+                })}
               </div>
               <p className="text-sm font-semibold text-ink">{seat.holder_name}</p>
               <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
@@ -146,8 +152,10 @@ function MemberCard({
                 <OfficerPhotoControl target={{ seat: seat.id }} hasPhoto={!!seat.photo_url}
                   onChanged={(url) => onPhoto(seat.id, { seat: seat.id }, url)} />
               </div>
-              <BoardBioControl seatId={seat.id} target={{ seat: seat.id }} bio={seat.bio}
-                onSaved={(bio) => onBio({ seat: seat.id }, bio)} />
+              {FEATURES.boardBios && (
+                <BoardBioControl seatId={seat.id} target={{ seat: seat.id }} bio={seat.bio}
+                  onSaved={(bio) => onBio({ seat: seat.id }, bio)} />
+              )}
               <p className="text-[11px] leading-snug text-muted-foreground">
                 No member account linked — messages go to the LCA inbox. Link one in
                 Admin → Board seats.
@@ -232,13 +240,13 @@ const contactHrefOf = (seat: ApiBoardSeat) => (seat.slug ? `/contact?to=${encode
 /** The role over each name: bold capitals in the ink colour. */
 const ROLE = 'text-[0.8125rem] font-bold uppercase leading-snug tracking-wide text-ink'
 
-const MESSAGE_LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline'
+const MESSAGE_LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink underline underline-offset-4 hover:decoration-2'
 
 function PersonLinks({ person }: { person: BoardPerson }) {
   const href = contactHrefOf(person.seat)
   return person.name ? (
     <Link to={href} aria-label={`Message the ${person.seat.role}`} className={MESSAGE_LINK}>
-      <Mail aria-hidden className="size-4 text-gold-ink" /> Message
+      <Mail aria-hidden className="size-4" /> Message
     </Link>
   ) : (
     <Link to={href} className={MESSAGE_LINK}>Interested in serving? Contact us</Link>
@@ -250,7 +258,7 @@ function FeaturedOfficer({ person }: { person: BoardPerson }) {
   return (
     <article data-heritage={hook('card')}
       className="grid gap-5 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-center sm:gap-7 sm:p-5">
-      <OfficerPortrait name={person.name ?? ''} photoUrl={person.photoUrl} className="aspect-[4/5] w-full max-w-[16rem] rounded-md sm:max-w-none" />
+      <OfficerPortrait eager name={person.name ?? ''} photoUrl={person.photoUrl} className="aspect-[4/5] w-full max-w-[16rem] rounded-md sm:max-w-none" />
       <div className="min-w-0">
         <p className={ROLE}>{person.seat.role}</p>
         <p className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-3xl">{person.name}</p>
@@ -306,16 +314,6 @@ function RepRow({ person }: { person: BoardPerson }) {
         <PersonLinks person={person} />
       </div>
     </li>
-  )
-}
-
-function SectionHeading({ icon, title, count }: { icon: ReactNode; title: string; count: number }) {
-  return (
-    <div className="mb-4 flex items-center gap-2">
-      {icon}
-      <h2 className="text-base font-bold text-ink">{title}</h2>
-      <span className="text-xs text-muted-foreground">· {count}</span>
-    </div>
   )
 }
 
@@ -469,8 +467,12 @@ export function BoardPage() {
 
           {officers.length > 0 && (
             <div>
-              <SectionHeading icon={<ShieldCheck className="size-5 text-gold-ink" />} title="Officers" count={officers.length} />
-              {isAdmin ? (
+              <div className="mb-4 flex items-center gap-2">
+                <ShieldCheck className="size-5 text-gold-ink" />
+                <h2 className="text-base font-bold text-ink">Officers</h2>
+                <span className="text-xs text-muted-foreground">· {officers.length}</span>
+              </div>
+              {isAdmin || !FEATURES.boardBios ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {officers.map((s) => (
                   <MemberCard
@@ -497,8 +499,12 @@ export function BoardPage() {
 
           {reps.length > 0 && (
             <div>
-              <SectionHeading icon={<MapPin className="size-5 text-gold-ink" />} title="Regional representatives" count={reps.length} />
-              {isAdmin ? (
+              <div className="mb-4 flex items-center gap-2">
+                <MapPin className="size-5 text-gold-ink" />
+                <h2 className="text-base font-bold text-ink">Regional representatives</h2>
+                <span className="text-xs text-muted-foreground">· {reps.length}</span>
+              </div>
+              {isAdmin || !FEATURES.boardBios ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {reps.map((s) => (
                   <MemberCard

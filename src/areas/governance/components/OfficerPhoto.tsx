@@ -44,14 +44,16 @@ export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
  * initials, large, until there is a photo. The name is beside it in words, so
  * the picture says nothing more to a screen reader.
  */
-export function OfficerPortrait({ name, photoUrl, className }: {
+export function OfficerPortrait({ name, photoUrl, className, eager = false }: {
   name: string
   photoUrl?: string | null
   className?: string
+  /** For the picture at the top of the page, fetched at once rather than when it scrolls near. */
+  eager?: boolean
 }) {
   if (photoUrl) {
     return (
-      <img src={photoUrl} alt="" loading="lazy"
+      <img src={photoUrl} alt="" loading={eager ? 'eager' : 'lazy'}
         className={cn('block bg-ink/10 object-cover object-[50%_20%]', className)} />
     )
   }
@@ -130,9 +132,17 @@ export function BoardBioControl({ seatId, target, bio, onSaved }: {
 }) {
   const id = `board-bio-${seatId}-${target.member ?? 'seat'}`
   const [text, setText] = useState(bio ?? '')
+  const [shown, setShown] = useState(bio ?? null)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
+
+  // A member on two seats has a box on each card: a bio saved on one comes
+  // to the other's box too, so a later save there cannot put the old one back.
+  if ((bio ?? null) !== shown) {
+    setShown(bio ?? null)
+    setText(bio ?? '')
+  }
 
   async function save() {
     const cleaned = cleanBoardBio(text)

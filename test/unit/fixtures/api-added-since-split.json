@@ -1,6 +1,5 @@
 {
   "paths": [
-    "/api/admin/board-bio",
     "/api/admin/club-reports/*",
     "/api/admin/clubs/*/confirm",
     "/api/admin/clubs/*/photos",

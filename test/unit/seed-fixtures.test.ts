@@ -63,7 +63,7 @@ describe('scripts/seed/fixtures.sql loads on the migrated schema', () => {
   it('is written against migrations 0001 to 0081', () => {
     const files = migrationFiles()
     expect(files[0]).toMatch(/^0001_/)
-    expect(files.at(-1)).toMatch(/^0081_/) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
+    expect(files.at(-1)).toMatch(/^0085_/) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Board page bios (migration 0085)
   })
 
   it('loads, and loads again with the same result, leaving the migrations\' own rows alone', () => {

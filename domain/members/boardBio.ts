@@ -1,7 +1,7 @@
 // domain/members/boardBio.ts
 //
 // A short bio on the Board page: the one rule for it, read by the server
-// (functions/api/admin/board-bio.ts and functions/api/board/my-seats.ts) and
+// (PUT on functions/api/admin/officer-photo.ts and on functions/api/board/my-seats.ts) and
 // by the boxes that edit it (the Board page's editable view and My Profile),
 // so the two can never disagree on what is kept. It is plain text: spaces at
 // either end are taken off, an empty bio is no bio (null), and a bio longer

@@ -86,6 +86,13 @@ const WS09 = ['newClubs', 'clubPhotos'] as const
  */
 const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 
+/**
+ * The Board page's photos and short bios: held off until it is turned on with BOARD_BIOS_ON in
+ * functions/utils/boardBios.ts, in the same change that takes its name out of here; test/unit/board-bios-switch.test.ts
+ * holds the two equal.
+ */
+const BOARD_BIOS = ['boardBios'] as const
+
 /** Asking LCA to announce an event (WS16 part 3, change F): held off until change G and its pictures, and turned on with MAIL_ASK_ON. */
 const ASK = ['mailAsk'] as const
 
@@ -133,6 +140,12 @@ describe('feature switches', () => {
   })
 
   it.each(WS09)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(BOARD_BIOS)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
@@ -188,7 +201,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo switch, Add past members\', the mail tools\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MEMBER_IMPORT, ...FAMILY_VIEW]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MEMBER_IMPORT, ...FAMILY_VIEW]))
   })
 
   it('runs in node, the default test environment', () => {
