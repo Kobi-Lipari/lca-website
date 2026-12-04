@@ -100,7 +100,7 @@ function MemberCard({
               type="button"
               onClick={() => onRetire(seat.id)}
               disabled={saving}
-              title="Retire this seat — it disappears from the site but its message history is kept"
+              title="Retire this seat. It disappears from the site but its message history is kept."
               className="inline-flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center text-muted-foreground hover:text-destructive"
             >
               <Archive className="size-3.5" />
@@ -157,7 +157,7 @@ function MemberCard({
                   onSaved={(bio) => onBio({ seat: seat.id }, bio)} />
               )}
               <p className="text-[11px] leading-snug text-muted-foreground">
-                No member account linked — messages go to the LCA inbox. Link one in
+                No member account linked. Messages go to the LCA inbox. Link one in
                 Admin → Board seats.
               </p>
             </>
@@ -452,7 +452,7 @@ export function BoardPage() {
   return (
     <GovLayout
       title="Board & regional leadership"
-      subtitle="The volunteer officers and regional representatives who lead chess in Louisiana — reach out any time, that's what they're here for."
+      subtitle="The volunteer officers and regional representatives who lead chess in Louisiana. Reach out any time; that's what they're here for."
     >
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
@@ -460,7 +460,7 @@ export function BoardPage() {
         <div className="space-y-10">
           {isAdmin && (
             <p className="rounded-lg border border-dashed bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
-              You're seeing the editable view — the public sees plain cards. Seat
+              You're seeing the editable view; the public sees plain cards. Seat
               titles are edited here; who holds them is set in Admin → Board seats.
             </p>
           )}
