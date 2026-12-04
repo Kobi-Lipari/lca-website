@@ -322,3 +322,12 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - `mailTools`: pictures of each screen first, from a local build with made-up data; on or not yet after.
     - `mailAsk`: on, in its own change, in the night window; reviewed on the live site after, and changed from there.
     - The three old open pull requests 101, 102 and 106 are checked against `main` (read only) and a close or finish is recommended for each.
+
+110. The afternoon's answers (Fri, Dec 4, 2026), from `ws16-mail-page-plan-v2.md` and the review of the old pull requests. "all recommended, but" two.
+    - One mail page: option A (tabs Write, Requests, Sent; the kind chosen by three cards; the asker writes on the same letter page in asking mode, with a preview only and one button to send it to LCA; a declined request emails the asker the reason; the asker starts from My LCA or the event's Manage page). `mailTournaments`, the Requests tab and `mailAsk` turn on together with the one page's PR D.
+    - A letter to chosen people may also be scheduled for later (a server change), and the Media manager seat may also write one. The seat sees in Sent its own letters to chosen people, besides the newsletter and announcements, and never other people's.
+    - `mailTools` turns on in its own change, after its pictures.
+    - Words a person reads use American spelling.
+    - About, Board, Bylaws and Minutes, and the standings table: the dashes and dates are fixed and the stored copies of those pages are updated; the association's own first person wording in its mission text stays.
+    - Pull requests 101 and 106 are closed with their branches kept (the documentation branch stays in use). 102 is closed, and its seven open fixes are made again from `main` in three pull requests: checkout and section change; registration races, byes and walk-ins; times. Banners start and stop on Louisiana (Central) time, and saved banners are read as Central.
+    - The governance pages' photos are too small: two or three options, after a look at well regarded leadership pages elsewhere, come before any change.
