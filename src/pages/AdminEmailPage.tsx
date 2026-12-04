@@ -16,13 +16,12 @@ import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { NotDeliveredPanel } from '@/areas/admin/components/NotDeliveredPanel'
 import { mediaManagerMayCall } from '@/areas/admin/roles'
-import { MEMBER_SEARCH_WAIT_MS, useMemberSearch } from '@/areas/admin/useMemberSearch'
+import { MEMBER_EMAILS_MAX, MEMBER_SEARCH_WAIT_MS, useMemberSearch } from '@/areas/admin/useMemberSearch'
 import { formatDate, formatTime } from '@/lib/format'
 import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
 import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { ALREADY_SENDING, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
-import { MEMBERS_EMAILS_MAX } from '@domain/contracts/members'
 import {
   getCampaigns,
   createCampaign,
@@ -301,12 +300,12 @@ function SesTestChoice({ checked, onChange }: { checked: boolean; onChange: (on:
   )
 }
 
-/** The members whose address is one of these, as the server finds them, MEMBERS_EMAILS_MAX addresses at a time; none it could not read. */
+/** The members whose address is one of these, as the server finds them, MEMBER_EMAILS_MAX addresses at a time; none it could not read. */
 async function membersByEmail(emails: readonly string[]): Promise<ApiAdminMember[]> {
   const found: ApiAdminMember[] = []
-  for (let at = 0; at < emails.length; at += MEMBERS_EMAILS_MAX) {
+  for (let at = 0; at < emails.length; at += MEMBER_EMAILS_MAX) {
     try {
-      found.push(...(await adminFindMembers({ emails: emails.slice(at, at + MEMBERS_EMAILS_MAX), limit: 200 })).members)
+      found.push(...(await adminFindMembers({ emails: emails.slice(at, at + MEMBER_EMAILS_MAX), limit: 200 })).members)
     } catch {
       return found
     }

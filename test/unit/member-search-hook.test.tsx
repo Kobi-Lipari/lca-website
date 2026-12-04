@@ -11,7 +11,8 @@ import type { ApiAdminMember, ApiAdminMembersPage } from '@/lib/api'
 
 const api = vi.hoisted(() => ({ adminFindMembers: vi.fn() }))
 vi.mock('@/lib/api', () => ({ adminFindMembers: api.adminFindMembers }))
-const { useMemberSearch, memberSearchWords, MEMBER_SEARCH_WAIT_MS } = await import('@/areas/admin/useMemberSearch')
+const { useMemberSearch, memberSearchWords, MEMBER_SEARCH_WAIT_MS, MEMBER_EMAILS_MAX } = await import('@/areas/admin/useMemberSearch')
+const { MEMBERS_EMAILS_MAX } = await import('../../domain/contracts/members')
 const { ApiError } = await import('@/lib/http')
 
 /** n made-up members, Player 01 and on, by name. */
@@ -122,5 +123,9 @@ describe('useMemberSearch', () => {
     await wait()
     expect(result.current).toMatchObject({ matches: [], tooMany: true, failed: false })
     expect(memberSearchWords(result.current)).toBe('Type more of the name or email.')
+  })
+
+  it('asks at most as many addresses at a time as the server takes', () => {
+    expect(MEMBER_EMAILS_MAX).toBe(MEMBERS_EMAILS_MAX)
   })
 })

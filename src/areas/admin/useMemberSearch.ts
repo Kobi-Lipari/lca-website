@@ -16,6 +16,13 @@ import { ApiError } from '@/lib/http'
 /** How long after the last key the server is asked. */
 export const MEMBER_SEARCH_WAIT_MS = 250
 
+/**
+ * The most addresses one lookup by email may name: the page's own copy of MEMBERS_EMAILS_MAX in
+ * domain/contracts/members.ts, which the site may not import at run time, since it brings the schema library into the
+ * bundle. test/unit/member-search-hook.test.tsx holds the two equal.
+ */
+export const MEMBER_EMAILS_MAX = 90
+
 /** How many matches each page reads (the most the server gives), and the most pages one search reads. */
 const PAGE = 200
 const PAGES_MAX = 10
