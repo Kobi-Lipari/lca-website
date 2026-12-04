@@ -38,6 +38,8 @@ import { SwitchTo } from '@/areas/households/components/SwitchTo'
 import { BoardPhotoCard } from '@/areas/governance/components/BoardPhotoCard'
 import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/components/UsChessMembership'
 import { usChessState } from '@/areas/membership/usChess'
+import { YourTools } from '@/components/dashboard/YourTools'
+import { REGION_CARD_ID } from '@/components/dashboard/yourTools'
 
 type MembershipStatus = 'active' | 'expired' | 'none'
 
@@ -295,7 +297,10 @@ export function DashboardPage() {
         {!loadingData && !loadError && (
           <>
             <SwitchTo children={children} current="me" className="mb-8" />
-            {(canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0) && (
+            {/* With mailOnePage on, Your tools takes the tools card's place and
+                holds every tool's link, the region card's way in among them. */}
+            {FEATURES.mailOnePage && <YourTools />}
+            {!FEATURES.mailOnePage && (canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0) && (
               <div className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
                 <h2 className="text-lg font-bold text-ink">
                   {role === 'member' ? 'Event director' : ROLE_LABELS[role]} tools
@@ -343,12 +348,12 @@ export function DashboardPage() {
                 guest drawn a club's Manage link, since the server refuses a
                 guest the club's admin page: each club is a plain row. */}
             {role !== 'lca_admin' && managedClubs.length > 0 && (
-              <div className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
+              <div id={REGION_CARD_ID} className="mb-8 scroll-mt-24 rounded-xl border bg-card p-6 shadow-sm">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
                   <Building2 className="size-5 text-gold-ink" /> Clubs in your region
                 </h2>
                 {/* With clubKeepers on, the way into My region (WS09 step 11). */}
-                {FEATURES.clubKeepers && authMember?.role !== 'guest' && (
+                {FEATURES.clubKeepers && !FEATURES.mailOnePage && authMember?.role !== 'guest' && (
                   <Button asChild variant="outline" className="mt-3 min-h-11 px-4">
                     <Link to="/workspace/region">Open My region</Link>
                   </Button>
