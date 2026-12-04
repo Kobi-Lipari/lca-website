@@ -19,6 +19,13 @@
 // or remove it there. Each change is written to the audit log with the
 // member as actor and target. While the constant is unset both answer 404
 // and nothing is read or written.
+//
+// PUT, on the same switch and for the same seat holders as POST: the
+// member's own short bio for the Board page, { bio }, kept by the rule in
+// domain/members/boardBio.ts that an LCA admin's (PUT on
+// ../admin/board-bio.ts) keeps too, on the member's own row, so it shows on
+// each seat they hold. An empty bio or null takes it down. Each change is in
+// the audit log in the member's name; the words are never recorded.
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { getRegionalClubIds } from '../../utils/admin/permissions'
@@ -34,8 +41,9 @@ import {
   type OfficerPhotoProblem,
 } from '../../utils/admin/officerPhoto'
 import { BOARD_PHOTOS_SELF_ON } from '../../utils/boardPhotos'
-import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
-import type { BoardPhotoRemovedResponse, BoardPhotoSavedResponse } from '../../../domain/contracts/board'
+import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
+import { boardBioRequestSchema, type BoardBioSavedResponse, type BoardPhotoRemovedResponse, type BoardPhotoSavedResponse } from '../../../domain/contracts/board'
+import { cleanBoardBio } from '../../../domain/members/boardBio'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -87,6 +95,25 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     targetLabel: member.full_name,
   })
   const answer: BoardPhotoSavedResponse = { photoUrl }
+  return jsonResponse(answer)
+}
+
+export const onRequestPut: PagesFunction<Env> = async (context) => {
+  const member = await seatHolder(context.request, context.env)
+  if (isResponse(member)) return member
+
+  const body = await parseBody(context.request, boardBioRequestSchema)
+  if (isResponse(body)) return body
+  const cleaned = cleanBoardBio(body.bio)
+  if ('problem' in cleaned) return errorResponse(cleaned.problem, 400)
+
+  await context.env.DB.prepare('UPDATE members SET board_bio = ? WHERE id = ?').bind(cleaned.bio, member.id).run()
+  await recordAdminAction(context.env.DB, member, {
+    action: cleaned.bio ? 'board_bio_self_set' : 'board_bio_self_removed',
+    targetMemberId: member.id,
+    targetLabel: member.full_name,
+  })
+  const answer: BoardBioSavedResponse = { bio: cleaned.bio }
   return jsonResponse(answer)
 }
 

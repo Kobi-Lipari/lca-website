@@ -26,3 +26,21 @@ export const boardPhotoRemovedResponseSchema = z.strictObject({
 
 export type BoardPhotoSavedResponse = z.infer<typeof boardPhotoSavedResponseSchema>
 export type BoardPhotoRemovedResponse = z.infer<typeof boardPhotoRemovedResponseSchema>
+
+/**
+ * PUT /api/board/my-seats and PUT /api/admin/board-bio: the bio to keep.
+ * An empty string or null takes the bio down. The length limit is checked by
+ * the handler (domain/members/boardBio.ts), so its words are the ones the
+ * box shows.
+ */
+export const boardBioRequestSchema = z.looseObject({
+  bio: z.string().nullable(),
+})
+
+/** The bio as kept: trimmed, or null for none. */
+export const boardBioSavedResponseSchema = z.strictObject({
+  bio: z.string().nullable(),
+})
+
+export type BoardBioRequest = z.infer<typeof boardBioRequestSchema>
+export type BoardBioSavedResponse = z.infer<typeof boardBioSavedResponseSchema>

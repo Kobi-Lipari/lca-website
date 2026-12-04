@@ -1,5 +1,6 @@
 {
   "paths": [
+    "/api/admin/board-bio",
     "/api/admin/club-reports/*",
     "/api/admin/clubs/*/confirm",
     "/api/admin/clubs/*/photos",
@@ -71,6 +72,7 @@
     "adminGetNotDelivered": "admin",
     "adminLastAnnouncement": "events",
     "adminReactivateBoardSeat": "governance",
+    "adminSetBoardBio": "governance",
     "askAnnounce": "admin",
     "confirmClubByLink": "clubs",
     "confirmClubStillAccurate": "clubs",
@@ -127,6 +129,7 @@
     "sendNewsletterTest": "admin",
     "sendOverdueSuggestions": "clubs",
     "sendRepRequest": "clubs",
+    "setMyBoardBio": "governance",
     "startNewsletterIssue": "admin",
     "stopNewsletter": "admin",
     "unsubscribeByLink": "membership",

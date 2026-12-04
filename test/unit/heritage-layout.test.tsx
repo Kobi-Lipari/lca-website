@@ -147,8 +147,8 @@ describe('with themeHeritage off: each page on its own, as it is today', () => {
 const INSIDE: Record<string, { hooks: string[]; rules: number }> = {
   // The rule under the heading band, and one before the call to join.
   about: { hooks: ['h1 display'], rules: 2 },
-  // Four seat cards; rules under the band, between officers and representatives, and before the closing note.
-  board: { hooks: ['h1 display', 'div card', 'div card', 'div card', 'div card'], rules: 3 },
+  // The featured officer's card and the two representatives' rows (the other officers are grid photos with no box); rules under the band, between officers and representatives, and before the closing note.
+  board: { hooks: ['h1 display', 'article card', 'li card', 'li card'], rules: 3 },
   // The bylaws document's card and the two empty lists' boxes; rules under the band, between the three lists and before the rules.
   bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 4 },
   // The two documents' cards; rules under the band and between the two lists.
