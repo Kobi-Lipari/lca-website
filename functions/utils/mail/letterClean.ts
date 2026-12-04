@@ -44,6 +44,17 @@
 //   one below a space but tab, line feed, form feed and carriage return, and
 //   delete, are removed first.
 //
+// - Pictures (domain/mail/letterPictures.ts), only when the caller gives
+//   the site's own address as pictureOrigin, which it does while the
+//   newsletter's pictures are switched on (MAIL_PICTURES_ON): an img is kept
+//   only when its src is exactly a stored picture's address on that site,
+//   its width a whole number from 1 to 600 in digits alone, and its alt
+//   text plain words (altProblem), and it is written in one form,
+//   <img src="..." width="N" alt="...">, the alt text trimmed and escaped,
+//   with every other attribute gone: no event handler, style, srcset or
+//   other address. Any other img is removed. Without pictureOrigin every
+//   img is removed with what it holds, as before.
+//
 // cleanLetterHtml takes any string and never throws. It answers the cleaned
 // letter, or null, and the caller refuses the letter in words, in exactly
 // these cases:
@@ -79,6 +90,8 @@
 // cleaned letter to the cap itself. The cleaner cleans a letter of any
 // length.
 
+import { altProblem, escapeAttribute, keptWidth, pictureNameOf, readReferences } from '../../../domain/mail/letterPictures'
+
 /** The tags a letter keeps that hold words, each with the tag the cleaner writes for it. */
 const KEPT = new Map<string, string>([
   ['p', 'p'], ['strong', 'strong'], ['em', 'em'], ['h2', 'h2'], ['h3', 'h3'], ['ul', 'ul'], ['ol', 'ol'], ['li', 'li'], ['a', 'a'],
@@ -87,6 +100,18 @@ const KEPT = new Map<string, string>([
 
 /** The kept tags that hold nothing and have no end tag. */
 const KEPT_EMPTY = new Set(['br', 'hr'])
+
+/** A picture's attributes as the letter keeps them, or null when the picture is removed: see the head of this file. */
+function keptPicture(src: string | null, width: string | null, alt: string | null, origin: string): { src: string; width: string; alt: string } | null {
+  if (src === null || alt === null || pictureNameOf(src, origin) === null) return null
+  const keptW = keptWidth(width)
+  const words = readReferences(alt).trim()
+  if (keptW === null || altProblem(words) !== null) return null
+  return { src, width: keptW, alt: escapeAttribute(words) }
+}
+
+/** A kept picture as the cleaner writes it. */
+const pictureTag = (picture: { src: string; width: string; alt: string }) => `<img src="${picture.src}" width="${picture.width}" alt="${picture.alt}">`
 
 /** The tags removed with everything they hold. */
 const REMOVED_WHOLE = new Set([
@@ -141,13 +166,13 @@ function keptStart(start: string | null): string | null {
  * One tag as the cleaner writes it: a link with its address, a numbered list with its start, another kept start tag,
  * br or hr, or a kept end tag.
  */
-const OWN_TAG = /<(?:a href="([^"]*)"|ol start="([^"]*)"|(p|strong|em|h2|h3|ul|ol|li)|br|hr|\/(p|strong|em|h2|h3|ul|ol|li|a))>/y
+const OWN_TAG = /<(?:a href="([^"]*)"|ol start="([^"]*)"|(p|strong|em|h2|h3|ul|ol|li)|br|hr|\/(p|strong|em|h2|h3|ul|ol|li|a)|img src="([^"]*)" width="([^"]*)" alt="([^"]*)")>/y
 
 /**
  * Whether a cleaned letter is in the cleaner's own form: text, where a "<" never starts anything a browser would read
  * as markup, and the kept tags exactly as the cleaner writes them, each closed by its own end tag in turn.
  */
-function inOwnForm(html: string): boolean {
+function inOwnForm(html: string, origin: string | undefined): boolean {
   const open: string[] = []
   for (let at = html.indexOf('<'); at !== -1; at = html.indexOf('<', at + 1)) {
     const next = html.charAt(at + 1)
@@ -156,8 +181,13 @@ function inOwnForm(html: string): boolean {
     OWN_TAG.lastIndex = at
     const tag = OWN_TAG.exec(html)
     if (tag === null) return false
-    const [, address, listStart, start, end] = tag
-    if (address !== undefined) {
+    const [, address, listStart, start, end, src, width, alt] = tag
+    if (src !== undefined) {
+      // A picture, only as keptPicture writes it, and only where pictures are let in.
+      if (origin === undefined) return false
+      const picture = keptPicture(src, width, alt, origin)
+      if (picture === null || pictureTag(picture) !== tag[0]) return false
+    } else if (address !== undefined) {
       if (keptAddress(address) !== address) return false
       open.push('a')
     } else if (listStart !== undefined) {
@@ -174,7 +204,7 @@ function inOwnForm(html: string): boolean {
 }
 
 /** One run of the rewriter over a letter: the cleaned letter, or null when it does not end cleanly (case 2 above). */
-async function cleanOnce(html: string): Promise<string | null> {
+async function cleanOnce(html: string, origin: string | undefined): Promise<string | null> {
   // A tag of a name no letter can hold, written after the letter. The rewriter sees it as a tag only when the letter
   // ends in plain text, with nothing left open that would swallow it.
   const endMark = `x-letter-end-${crypto.randomUUID()}`
@@ -197,6 +227,12 @@ async function cleanOnce(html: string): Promise<string | null> {
         }
         if (removedDepth > 0) {
           el.remove()
+          return
+        }
+        if (name === 'img' && origin !== undefined) {
+          const picture = keptPicture(el.getAttribute('src'), el.getAttribute('width'), el.getAttribute('alt'), origin)
+          if (picture === null) el.remove()
+          else el.replace(pictureTag(picture), { html: true })
           return
         }
         if (REMOVED_WHOLE.has(name)) {
@@ -267,18 +303,25 @@ async function cleanOnce(html: string): Promise<string | null> {
   return endSeen && !endInsideRemoved ? out : null
 }
 
+/** What a caller may let into a letter beyond the head's list: pictures from the site given, while they are switched on. */
+export interface CleanOptions {
+  /** The site's own address, as resolveSiteUrl gives it; left out, every picture is removed. */
+  pictureOrigin?: string
+}
+
 /**
  * The letter as the newsletter keeps it, or null for a letter the cleaner cannot make clean, in the five cases the
  * head of this file lists. Never throws.
  */
-export async function cleanLetterHtml(html: string): Promise<string | null> {
+export async function cleanLetterHtml(html: string, options: CleanOptions = {}): Promise<string | null> {
   if (typeof html !== 'string') return null
+  const origin = typeof options.pictureOrigin === 'string' && options.pictureOrigin !== '' ? options.pictureOrigin : undefined
   try {
-    const once = await cleanOnce(html)
+    const once = await cleanOnce(html, origin)
     if (once === null) return null
-    const twice = await cleanOnce(once)
+    const twice = await cleanOnce(once, origin)
     if (twice !== once) return null
-    return inOwnForm(once) ? once : null
+    return inOwnForm(once, origin) ? once : null
   } catch {
     return null
   }

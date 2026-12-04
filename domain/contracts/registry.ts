@@ -105,6 +105,7 @@ import {
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
   newsletterEventsResponseSchema,
+  newsletterPictureResponseSchema,
   newsletterScheduleRequestSchema,
   newsletterScheduleResponseSchema,
   newsletterSendRequestSchema,
@@ -240,6 +241,10 @@ export const contracts = {
   },
   'admin/mail/newsletter/stop': {
     POST: { response: newsletterStopResponseSchema },
+  },
+  'admin/mail/newsletter/picture': {
+    // The body is the picture itself, a JPEG, so there is no request schema; the answer is its address and size.
+    POST: { response: newsletterPictureResponseSchema },
   },
   'admin/mail/newsletter/templates': {
     GET: { response: newsletterTemplatesResponseSchema },

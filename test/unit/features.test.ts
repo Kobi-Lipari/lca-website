@@ -92,6 +92,9 @@ const ASK = ['mailAsk'] as const
 /** The mail tools of checkpoint N (decision 107): held off until they are turned on in a change of their own, with MAIL_TOOLS_ON. */
 const MAIL_TOOLS = ['mailTools'] as const
 
+/** Pictures in a newsletter letter: held off until they are checked, and turned on with MAIL_PICTURES_ON. */
+const LETTER_PICTURES = ['letterPictures'] as const
+
 /**
  * Admin's "Add past members", the sign-in words for such an account and the "Finish your profile" step (decision 103):
  * on, turned on with MEMBER_IMPORT_ON in functions/utils/admin/switches.ts in the same change;
@@ -156,6 +159,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(LETTER_PICTURES)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
   it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -188,7 +197,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo switch, Add past members\', the mail tools\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MEMBER_IMPORT, ...FAMILY_VIEW]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW]))
   })
 
   it('runs in node, the default test environment', () => {

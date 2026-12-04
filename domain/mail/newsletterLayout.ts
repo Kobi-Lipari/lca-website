@@ -63,6 +63,7 @@
 
 import { FOLLOW_LINKS } from './footer'
 import { letterParts, withAnchors, type LetterPart } from './letter'
+import { drawnWidth, letterPlainText } from './letterPictures'
 
 /**
  * The most an email's HTML may hold, in UTF-8 bytes. Gmail cuts an email past about 102,000 bytes, and what follows
@@ -288,7 +289,7 @@ export function strip(parts: readonly LetterPart[], label: string = 'In this iss
  */
 export function styledLetter(anchored: string): string {
   const tags = /(<a name="[a-z0-9-]+"><\/a>)?<h2>|<h3>|<hr>|<a href="([^"]*)">/g
-  return anchored.replace(tags, (tag: string, anchor: string | undefined, href: string | undefined, at: number) => {
+  return withPictures(anchored).replace(tags, (tag: string, anchor: string | undefined, href: string | undefined, at: number) => {
     if (tag.endsWith('<h2>')) return anchor === undefined ? H2 : `${anchor}${at === 0 ? FIRST_RULE : RULE}${H2}`
     if (tag === '<h3>') return H3
     if (tag === '<hr>') return HR
@@ -321,6 +322,43 @@ export function letterLogo(site: string): string {
     `style="display:block;margin:0 auto;width:${LOGO_WIDTH}px;max-width:100%;height:auto;border:0;"></td>` +
     '</tr></table>'
   )
+}
+
+/**
+ * A picture as the email draws it, safe in the common mail apps: its width fixed, by its attribute and its style, at
+ * its own width or the letter's column's, 528 pixels, whichever is less, and no wider than the screen; a block, so no
+ * gap shows under it; no border, even inside a link; and its alt text, for a mail app that does not show pictures and
+ * for a person who cannot see them.
+ */
+function pictureHtml(src: string, width: string, alt: string): string {
+  const drawn = drawnWidth(Number(width))
+  return `<img src="${src}" width="${drawn}" alt="${alt}" style="display:block;width:${drawn}px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">`
+}
+
+/**
+ * The letter with each picture drawn (pictureHtml), by an exact rewrite of the cleaner's form: a picture in a paragraph
+ * of its own, as the editor writes one, with its caption after a line break in italics if it has one, becomes that
+ * paragraph with space round it and the caption in a paragraph of its own under it, in smaller words of the letter's
+ * own ink; any other picture is drawn in place. A letter with no picture is returned byte for byte.
+ */
+function withPictures(letter: string): string {
+  if (!letter.includes('<img ')) return letter
+  return letter
+    .replace(/<p><img src="([^"]*)" width="([0-9]+)" alt="([^"]*)">(?:<br><em>([^<]*)<\/em>)?<\/p>/g, (_block, src: string, width: string, alt: string, caption: string | undefined) => {
+      const picture = `<p style="margin:20px 0 ${caption === undefined ? '20px' : '8px'};">${pictureHtml(src, width, alt)}</p>`
+      return caption === undefined ? picture : `${picture}<p style="margin:0 0 20px;font-size:14px;line-height:1.5;"><em>${caption}</em></p>`
+    })
+    .replace(/<img src="([^"]*)" width="([0-9]+)" alt="([^"]*)">/g, (_tag, src: string, width: string, alt: string) => pictureHtml(src, width, alt))
+}
+
+/**
+ * The navy email's plain part, for a letter that holds a picture: the band's words, the letter as plain text with each
+ * picture named by its alt text (letterPlainText in ./letterPictures), the person's footer and the follow line's links.
+ */
+export function newsletterPlainText(email: Pick<NewsletterEmail, 'month' | 'bodyHtml' | 'footerHtml' | 'logo'>): string {
+  const follow = FOLLOW_LINKS.map((link) => `${link.label}: ${link.url}`).join('\n')
+  const logo = email.logo === true ? `\n\n[Picture: ${LOGO_ALT}]` : ''
+  return [`LCA Newsletter\n${email.month}`, `${letterPlainText(email.bodyHtml)}${logo}`, letterPlainText(email.footerHtml), follow].filter((part) => part.trim() !== '').join('\n\n') + '\n'
 }
 
 /** The whole email in the navy look, as its HTML. */

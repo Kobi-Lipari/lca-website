@@ -51,6 +51,7 @@ import {
   type TemplateFrom,
 } from '../../../../utils/mail/issues'
 import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { pictureOriginFor } from '../../../../utils/mail/pictures'
 import { MAIL_PAGE_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 
@@ -88,7 +89,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   else if ('issueId' in request.from && typeof request.from.issueId === 'string') from = { issueId: request.from.issueId }
   else from = { campaignId: String((request.from as { campaignId: string }).campaignId) }
 
-  const result = await saveTemplate(context.env.DB, { listId, name: request.name, from, by: authed.member.id })
+  const result = await saveTemplate(context.env.DB, { listId, name: request.name, from, by: authed.member.id, pictureOrigin: pictureOriginFor(context.env) })
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) return errorResponse(result.refused.error, result.refused.status)
   const body: NewsletterTemplateSavedResponse = { template: result.saved }
