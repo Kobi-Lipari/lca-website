@@ -48,7 +48,7 @@ export const campaignSummarySchema = z.strictObject({
   held_reason: z.string().nullable(),
 })
 
-/** GET /api/admin/campaigns: the last 50 sends and letters waiting or held, newest first. */
+/** GET /api/admin/campaigns: every letter still waiting, earliest time first; then the last 50 sends and held letters, newest first. */
 export const campaignsResponseSchema = z.strictObject({
   campaigns: z.array(campaignSummarySchema),
 })

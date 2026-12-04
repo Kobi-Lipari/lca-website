@@ -32,24 +32,33 @@
 //   with the list switch off, so the Media manager seat never counts); when
 //   it holds typed addresses, the same of the person who typed them, its
 //   writer (created_by), as the newsletter judges typed addresses by the
-//   person who added them (decision 91); or nobody it was to go to is left.
-//   A second factor cannot be checked without a session, as the newsletter's
-//   worker says too. A hold is final: one batch makes the row 'held' with
-//   the reason and writes group_email_held in the scheduler's name, or, with
+//   person who added them (decision 91); nobody it was to go to is left; or
+//   its start has thrown in three runs in a row (start_tries). A second
+//   factor cannot be checked without a session, as the newsletter's worker
+//   says too. A hold is final: one batch makes the row 'held' with the
+//   reason and writes group_email_held in the scheduler's name, or, with
 //   that account gone, with no actor and GONE_ACTOR as its label, as the
-//   member delete leaves the rows of a deleted member; then the scheduler,
-//   when the account is there, is told by one email (groupEmailHeldEmail),
-//   as the newsletter's worker tells of a held letter.
+//   member delete leaves the rows of a deleted member. Then, as the
+//   newsletter's worker tells of a held letter (groupEmailHeldEmail): the
+//   scheduler, when the account is there, gets one email; and when the hold
+//   is about who may send (WHO_MAY_SEND_CAUSES), so does each LCA admin and
+//   the President seat's holder now (newsletterMailers with the list switch
+//   off), nobody twice.
 // - Otherwise the letter goes. Its people are resolved now, exactly as Send
 //   resolves them (pickedRecipients in ./campaigns), so each member's address
 //   is the one they hold now. Then one batch marks the row 'sent' with the new
 //   send's id, only while it still waits at the time read, and, only when it
-//   did, writes the send, every recipient row (one statement, over json_each)
-//   and group_email_sent in the scheduler's name. Two runs over the same
-//   letter make one send: the second batch finds the row no longer waiting
-//   and writes nothing. A run cut off before its batch has written nothing,
-//   and the next run tries again. Then the send is drained as Send drains one
-//   (drainCampaign), and the sweep after it finishes the rest.
+//   did, writes the send, 'sending', every recipient row (one statement, over
+//   json_each) and group_email_sent in the scheduler's name. Two runs over
+//   the same letter make one send: the second batch finds the row no longer
+//   waiting and writes nothing. A run cut off before its batch has written
+//   nothing, and the next run tries again. The phase sends no email of the
+//   letter itself: the campaign sweep, the next phase of the same five-minute
+//   run, sends it within its budget (functions/utils/mail/plan.ts), so the
+//   phase adds only its own few queries to the run.
+// - Each letter is tried on its own: one that throws is counted in
+//   start_tries and the phase goes on to the next, so one bad letter never
+//   blocks the rest; at three runs in a row it is held.
 //
 // It imports nothing of the audit log's helpers or of the answers', so the
 // worker takes in no more than it already has; the activity rows are written
@@ -64,12 +73,12 @@ import {
   type CampaignHeldCause,
 } from '../../../domain/mail/sendLater'
 import { groupEmailHeldEmail, trySendEmail } from '../email'
-import { listMailerStanding } from '../mail/listMailers'
+import { listMailerStanding, newsletterMailers } from '../mail/listMailers'
 import { MAIL_LATER_ON } from '../mail/switches'
 import { resolveSiteUrl } from '../site'
 import type { RunReport } from './automations'
 import { auditId } from './auditId'
-import { STOPPED_WORDS, drainCampaign, pickedFilterJson, pickedRecipients, recipientRowId, type CampaignEnv } from './campaigns'
+import { STOPPED_WORDS, pickedFilterJson, pickedRecipients, recipientRowId, type CampaignEnv } from './campaigns'
 
 /** The phase's job in automation_runs, by the five-minute run's own naming. */
 export const CAMPAIGN_LATER_JOB = 'five_minute:group_email_later'
@@ -279,10 +288,10 @@ export async function campaignDue(db: D1Database): Promise<boolean> {
 interface DueRow {
   id: string
   subject: string
-  body_html: string
   member_ids: string
   extra_emails: string
   send_at: string
+  start_tries: number
   too_late: number
   member_id: string | null
   member_email: string | null
@@ -347,16 +356,40 @@ async function hold(db: D1Database, row: DueRow, cause: CampaignHeldCause): Prom
   return update?.meta.changes === 1
 }
 
-/** Tells the person who scheduled a held letter, when the account is there: one email. Answers whether it went. */
-async function tellScheduler(env: CampaignEnv, row: DueRow, cause: CampaignHeldCause): Promise<boolean | null> {
-  if (row.member_email === null) return null
-  const message = groupEmailHeldEmail({
+/** The holds about who may send, of which each LCA admin and the President seat's holder is told as well as the scheduler. */
+export const WHO_MAY_SEND_CAUSES: ReadonlySet<CampaignHeldCause> = new Set(['schedulerGone', 'schedulerMayNotSend', 'typerGone', 'typerMayNotSend'])
+
+/** How many runs in a row a letter's start may throw before it is held. */
+export const START_TRIES = 3
+
+/**
+ * Tells of a held letter: the scheduler, when the account is there, and, for a hold about who may send, each LCA
+ * admin and the President seat's holder now, each address once. Answers how many emails went and how many did not.
+ */
+async function tellOfHold(env: CampaignEnv, row: DueRow, cause: CampaignHeldCause): Promise<{ told: number; notTold: number }> {
+  const base = {
     siteUrl: resolveSiteUrl(env),
     subject: row.subject,
     due: sendAtWords(row.send_at)?.when ?? row.send_at,
     reason: CAMPAIGN_HELD_WORDS[cause],
-  })
-  return trySendEmail(env, { ...message, to: row.member_email })
+  }
+  const seen = new Set<string>()
+  const out: Array<{ to: string; who: 'scheduler' | 'mailer' }> = []
+  const add = (to: string | null, who: 'scheduler' | 'mailer') => {
+    const key = to?.trim().toLowerCase() ?? ''
+    if (key === '' || seen.has(key)) return
+    seen.add(key)
+    out.push({ to: to as string, who })
+  }
+  add(row.member_email, 'scheduler')
+  if (WHO_MAY_SEND_CAUSES.has(cause)) for (const mailer of await newsletterMailers(env.DB, false)) add(mailer.email, 'mailer')
+  let told = 0
+  let notTold = 0
+  for (const { to, who } of out) {
+    if (await trySendEmail(env, { ...groupEmailHeldEmail({ ...base, to: who }), to })) told++
+    else notTold++
+  }
+  return { told, notTold }
 }
 
 /**
@@ -401,22 +434,55 @@ async function start(db: D1Database, row: DueRow, recipients: Awaited<ReturnType
 
 /** What the phase did, for the run's record, the worker's log and the tests. */
 export interface CampaignLaterReport extends RunReport {
-  /** The sends made, by their campaign ids. */
-  started: string[]
+  /** The sends made, by their campaign ids, with how many people each goes to. */
+  started: Array<{ campaignId: string; recipients: number }>
   held: Array<{ id: string; cause: CampaignHeldCause }>
+  /** The letters whose start threw this run, by their ids; each is tried again next run, or held at START_TRIES. */
+  failed: string[]
+}
+
+/** One more run whose start threw, counted on the letter while it still waits; answers the count, or null when it no longer waits. */
+async function countFailedStart(db: D1Database, id: string): Promise<number | null> {
+  const row = await db
+    .prepare(`UPDATE email_campaign_schedules SET start_tries = start_tries + 1 WHERE id = ?1 AND status = 'waiting' RETURNING start_tries`)
+    .bind(id)
+    .first<{ start_tries: number }>()
+  return row ? row.start_tries : null
+}
+
+/** One due letter: held, told of, or made a send for the sweep; answers what became of it. */
+async function oneLetter(env: CampaignEnv, row: DueRow): Promise<
+  | { held: CampaignHeldCause; told: number; notTold: number }
+  | { started: string; recipients: number }
+  | { lost: true }
+> {
+  const db = env.DB
+  const memberIds = stringsOf(row.member_ids)
+  const extras = stringsOf(row.extra_emails)
+  let cause = row.start_tries >= START_TRIES ? 'notStarted' : await heldCause(db, row, extras)
+  const recipients = cause ? [] : await pickedRecipients(db, memberIds, extras)
+  if (!cause && recipients.length === 0) cause = 'nobody'
+  if (cause) {
+    if (!(await hold(db, row, cause))) return { lost: true }
+    return { held: cause, ...(await tellOfHold(env, row, cause)) }
+  }
+  const campaignId = await start(db, row, recipients, memberIds.length, extras.length)
+  return campaignId === null ? { lost: true } : { started: campaignId, recipients: recipients.length }
 }
 
 /**
- * The phase: up to DUE_PER_RUN due letters, oldest time first, each held or sent and drained, as the header says. Call
- * only once campaignDue said yes, inside recordRun. A hold or a start that lost to a write made after the read does
- * nothing this run. `afterRead` runs between the read and the first hold or start, for the tests that make a write land
- * there. sentCount and failedCount count the emails to the schedulers of held letters.
+ * The phase: up to DUE_PER_RUN due letters, oldest time first, each held or made a send, as the header says. Call only
+ * once campaignDue said yes, inside recordRun, before the campaign sweep, which sends what this makes. A hold or a
+ * start that lost to a write made after the read does nothing this run. A letter whose handling throws is counted and
+ * left for the next run, and the phase goes on. `afterRead` runs between the read and the first letter, for the tests
+ * that make a write land there. sentCount and failedCount count the emails telling of holds; detail names each send
+ * made, by its subject, with how many it goes to.
  */
 export async function sendDueCampaigns(env: CampaignEnv, hooks: { afterRead?: () => Promise<void> } = {}): Promise<CampaignLaterReport> {
   const db = env.DB
   const { results } = await db
     .prepare(
-      `SELECT s.id, s.subject, s.body_html, s.member_ids, s.extra_emails, s.send_at, (s.send_at < datetime('now', ?1)) AS too_late,
+      `SELECT s.id, s.subject, s.member_ids, s.extra_emails, s.send_at, s.start_tries, (s.send_at < datetime('now', ?1)) AS too_late,
               k.id AS member_id, k.email AS member_email, k.role AS member_role, t.id AS typer_id, t.role AS typer_role
          FROM email_campaign_schedules s
          LEFT JOIN members k ON k.id = s.scheduled_by
@@ -429,40 +495,43 @@ export async function sendDueCampaigns(env: CampaignEnv, hooks: { afterRead?: ()
     .all<DueRow>()
   await hooks.afterRead?.()
 
-  const started: string[] = []
-  const held: CampaignLaterReport['held'] = []
+  const report: CampaignLaterReport = { outcome: 'ok', started: [], held: [], failed: [] }
+  const names: string[] = []
   let told = 0
   let notTold = 0
   for (const row of results ?? []) {
-    const memberIds = stringsOf(row.member_ids)
-    const extras = stringsOf(row.extra_emails)
-    let cause = await heldCause(db, row, extras)
-    const recipients = cause ? [] : await pickedRecipients(db, memberIds, extras)
-    if (!cause && recipients.length === 0) cause = 'nobody'
-    if (cause) {
-      if (!(await hold(db, row, cause))) continue
-      held.push({ id: row.id, cause })
-      const sent = await tellScheduler(env, row, cause)
-      if (sent === true) told++
-      else if (sent === false) notTold++
-      continue
+    try {
+      const done = await oneLetter(env, row)
+      if ('held' in done) {
+        report.held.push({ id: row.id, cause: done.held })
+        told += done.told
+        notTold += done.notTold
+      } else if ('started' in done) {
+        report.started.push({ campaignId: done.started, recipients: done.recipients })
+        names.push(`"${row.subject}" to ${done.recipients} ${done.recipients === 1 ? 'person' : 'people'}`)
+      }
+    } catch (err) {
+      report.failed.push(row.id)
+      // One plain line, naming no person and no address; the count is what holds the letter at START_TRIES.
+      console.warn('scheduled group email: a letter could not be handled this run:', err instanceof Error ? err.message : String(err))
+      try {
+        await countFailedStart(db, row.id)
+      } catch {
+        // The count could not be written either; the 6 hours' hold still ends the letter.
+      }
     }
-    const campaignId = await start(db, row, recipients, memberIds.length, extras.length)
-    if (campaignId === null) continue
-    started.push(campaignId)
-    await drainCampaign(env, campaignId)
   }
 
   const parts = [
-    ...(started.length > 0 ? [`${started.length} scheduled group email${started.length === 1 ? '' : 's'} started.`] : []),
-    ...(held.length > 0 ? [`${held.length} held, not sent.`] : []),
+    ...(names.length > 0 ? [`Started ${names.length} scheduled group email${names.length === 1 ? '' : 's'}: ${names.join(', ')}.`] : []),
+    ...(report.held.length > 0 ? [`${report.held.length} held, not sent.`] : []),
+    ...(report.failed.length > 0 ? [`${report.failed.length} could not be handled and will be tried again.`] : []),
   ]
   return {
-    outcome: held.length > 0 ? 'partial' : 'ok',
+    ...report,
+    outcome: report.held.length > 0 || report.failed.length > 0 ? 'partial' : 'ok',
     sentCount: told,
     failedCount: notTold,
     detail: parts.length > 0 ? parts.join(' ') : 'No scheduled group email was due.',
-    started,
-    held,
   }
 }

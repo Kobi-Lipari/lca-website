@@ -29,17 +29,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CAMPAIGN_HELD_WORDS, toSendAt } from '../../domain/mail/sendLater'
 import { LATER_SWITCHED_OFF, onRequestGet as campaignsGet, onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import {
+  CHANGE_LOST,
   CHANGE_NOT_SCHEDULED,
   CHANGE_SWITCHED_OFF,
   NOT_FOUND,
+  STOP_LOST,
   STOP_NOT_SCHEDULED,
   closedWords,
   onRequestDelete as stopDelete,
   onRequestPut as changePut,
 } from '../../functions/api/admin/campaigns/[id]/schedule'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
-import { CAMPAIGN_LATER_JOB, GONE_ACTOR, sendDueCampaigns, stopCampaign } from '../../functions/utils/admin/campaignLater'
-import { STOPPED_WORDS } from '../../functions/utils/admin/campaigns'
+import { CAMPAIGN_LATER_JOB, GONE_ACTOR, START_TRIES, sendDueCampaigns, stopCampaign } from '../../functions/utils/admin/campaignLater'
+import { STOPPED_WORDS, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import worker from '../../workers/daily-emails/src/index'
 import { seedMember, seedPresident, seedSeat } from './factories'
@@ -64,6 +66,8 @@ const MINUTE = 60_000
 const SUBJECT = 'Sample chosen people letter'
 const LETTER = '<p>Example words for the people picked by hand.</p>'
 const HELD_SUBJECT = 'Your scheduled email was not sent'
+/** The same email to each LCA admin and the president, for a hold about who may send. */
+const MAILER_HELD_SUBJECT = 'A scheduled group email was not sent'
 
 let seq = 0
 const address = (name: string) => `${name}-${++seq}@example.org`
@@ -82,7 +86,7 @@ const auditOf = async (action: string) =>
 const allAudit = async () => (await env.DB.prepare('SELECT action FROM admin_audit_log ORDER BY rowid').all<{ action: string }>()).results
 const runs = async () => (await env.DB.prepare('SELECT job, outcome, sent_count, detail FROM automation_runs ORDER BY id').all<Row>()).results
 const mailTo = (to: string) => emailOutbox.filter((e) => e.to === to)
-const heldMail = () => emailOutbox.filter((e) => e.subject === HELD_SUBJECT)
+const heldMail = () => emailOutbox.filter((e) => e.subject === HELD_SUBJECT || e.subject === MAILER_HELD_SUBJECT)
 const sentList = async (as: string) => (await (await invoke(campaignsGet, { as })).json<{ campaigns: Row[] }>()).campaigns
 const emailOf = async (id: string) => (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(id).first<{ email: string }>())!.email
 
@@ -130,12 +134,29 @@ async function expectEnded(id: string, status: 'held' | 'stopped', reason: strin
   for (const to of emails) expect(mailTo(to).filter((e) => e.subject === SUBJECT), to).toEqual([])
 }
 
-/** The run's one email to a held letter's scheduler, with the reason in its words. */
-function expectTold(to: string, reason: string) {
+/**
+ * The run's emails telling of a hold, each address once: the scheduler's own, when given, and one to each of `mailers`,
+ * each with the letter's subject and the reason in its words.
+ */
+function expectTold(scheduler: string | null, mailers: string[], reason: string) {
   const told = heldMail()
-  expect(told.map((e) => e.to)).toEqual([to])
-  expect(told[0].text ?? told[0].html).toContain(reason)
-  expect(told[0].text ?? '').toContain(SUBJECT)
+  expect(told.map((e) => e.to).sort()).toEqual([...(scheduler ? [scheduler] : []), ...mailers].sort())
+  expect(told.filter((e) => e.subject === HELD_SUBJECT).map((e) => e.to)).toEqual(scheduler ? [scheduler] : [])
+  for (const email of told) {
+    expect(email.text ?? '').toContain(reason)
+    expect(email.text ?? '').toContain(SUBJECT)
+  }
+}
+
+/** A database whose batch() runs `before` first, so a write lands between a handler's read and its batch. */
+function raceDb(before: () => Promise<unknown>): D1Database {
+  return new Proxy(env.DB, {
+    get(target, prop) {
+      if (prop === 'batch') return async (statements: D1PreparedStatement[]) => { await before(); return target.batch(statements) }
+      const value = Reflect.get(target, prop)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
 }
 
 beforeEach(async () => {
@@ -145,6 +166,8 @@ beforeEach(async () => {
     await env.DB.prepare(`DELETE FROM ${table}`).run()
   }
   await env.DB.prepare(`DELETE FROM board_seat_assignments`).run()
+  // Earlier cases' admins are made plain members, so the people told of a hold are this case's own.
+  await env.DB.prepare(`UPDATE members SET role = 'member' WHERE role = 'lca_admin'`).run()
 })
 
 describe('(a) POST /api/admin/campaigns with sendAt', () => {
@@ -262,6 +285,29 @@ describe('(a) POST /api/admin/campaigns with sendAt', () => {
     await moveTime(id, '-361 minutes')
     expect((await sentList(admin))[0]).toMatchObject({ id, status: 'held', held_reason: CAMPAIGN_HELD_WORDS.tooLate })
     expect((await scheduleRow(id)).status).toBe('waiting')
+  })
+
+  it('lists every waiting letter first, earliest time first, and a held letter by when it was held, past 50 newer sends', async () => {
+    const { admin, picked } = await people()
+    // A letter given a far time two days ago, one given a nearer time, and one held a moment ago that was written long ago.
+    const far = await scheduled(admin, picked, [], inMinutes(30 * 24 * 60))
+    const near = await scheduled(admin, picked, [], inMinutes(120))
+    const held = await scheduled(admin, picked, [], inMinutes(90))
+    await env.DB.prepare(`UPDATE email_campaign_schedules SET created_at = datetime('now', '-2 days')`).run()
+    await env.DB.prepare(`UPDATE email_campaign_schedules SET status = 'held', held_reason = ?2, ended_at = datetime('now') WHERE id = ?1`)
+      .bind(held.id, CAMPAIGN_HELD_WORDS.laterOff).run()
+    // Fifty-five sends made since, each newer than the letters were written.
+    for (let i = 0; i < 55; i++) {
+      await env.DB.prepare(
+        `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, sent_count, status, created_at, completed_at)
+         VALUES (?1, 'Sample older send', '<p>Example words.</p>', '{}', 1, 1, 'completed', datetime('now', ?2), datetime('now', ?2))`,
+      ).bind(`campaign-sample-${i}`, `-${i + 1} minutes`).run()
+    }
+    const list = await sentList(admin)
+    expect(list.slice(0, 2).map((c) => [c.id, c.status])).toEqual([[near.id, 'scheduled'], [far.id, 'scheduled']])
+    expect(list[2]).toMatchObject({ kind: 'schedule', id: held.id, status: 'held', held_reason: CAMPAIGN_HELD_WORDS.laterOff })
+    expect(list).toHaveLength(2 + 50)
+    expect(list.slice(3).every((c) => c.kind === 'campaign')).toBe(true)
   })
 
   it('the President seat\'s holder may schedule one, as they may send one', async () => {
@@ -417,6 +463,42 @@ describe('(b) PUT and DELETE /api/admin/campaigns/:id/schedule', () => {
     expect(await res.json()).toEqual({ error: NOT_FOUND })
   })
 
+  it('a change that lost to another change made after its read answers CHANGE_LOST, writing no row', async () => {
+    const { admin, picked } = await people()
+    const { id } = await scheduled(admin, picked, [])
+    const theirs = inMinutes(150)
+    const db = raceDb(() => env.DB.prepare('UPDATE email_campaign_schedules SET send_at = ?2 WHERE id = ?1').bind(id, theirs).run())
+    const res = await invoke(changePut, { as: admin, method: 'PUT', params: { id }, body: { sendAt: inMinutes(120) }, env: { DB: db } })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: CHANGE_LOST })
+    expect((await scheduleRow(id)).send_at).toBe(theirs)
+    expect(await auditOf('group_email_time_changed')).toEqual([])
+  })
+
+  it('a stop whose write changed nothing while the letter still waits and is open answers STOP_LOST, writing no row', async () => {
+    const { admin, picked } = await people()
+    const { id } = await scheduled(admin, picked, [])
+    // One transaction cannot give this: the guard and the read see the same row. The database here reports the stop's
+    // write and its row as changing nothing and runs only the batch's last read, so the answer's branch is reached.
+    const db = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === 'batch') {
+          return async (statements: D1PreparedStatement[]) => {
+            const [read] = await target.batch([statements[statements.length - 1]])
+            return [...statements.slice(0, -1).map(() => ({ success: true, meta: { changes: 0 }, results: [] })), read]
+          }
+        }
+        const value = Reflect.get(target, prop)
+        return typeof value === 'function' ? value.bind(target) : value
+      },
+    })
+    const res = await invoke(stopDelete, { as: admin, method: 'DELETE', params: { id }, env: { DB: db } })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: STOP_LOST })
+    expect((await scheduleRow(id)).status).toBe('waiting')
+    expect(await auditOf('group_email_unscheduled')).toEqual([])
+  })
+
   it('role safety: signed out, a plain member, an observer and the Media manager seat are refused both methods, and nothing changes', async () => {
     const { admin, picked } = await people()
     const { id } = await scheduled(admin, picked, [])
@@ -468,7 +550,7 @@ describe('(c) the five-minute run', () => {
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({ actor_id: admin, target_label: SUBJECT })
     expect(JSON.parse(sent[0].detail)).toMatchObject({ campaign_id: campaignId, schedule_id: due.id, recipients: 2, by: 'schedule' })
-    expect(await runs()).toEqual([expect.objectContaining({ job: CAMPAIGN_LATER_JOB, outcome: 'ok' })])
+    expect(await runs()).toEqual([expect.objectContaining({ job: CAMPAIGN_LATER_JOB, outcome: 'ok', detail: `Started 1 scheduled group email: "${SUBJECT}" to 2 people.` })])
     expect(heldMail()).toEqual([])
 
     // Sent lists the send once, with the time it was given, and the letter still waiting; not the letter that went.
@@ -489,8 +571,11 @@ describe('(c) the five-minute run', () => {
     // The second run reads and sends while the first holds its read, so the first's start finds the letter gone.
     let inner: Awaited<ReturnType<typeof sendDueCampaigns>> | null = null
     const outer = await sendDueCampaigns(bindings, { afterRead: async () => { inner = await sendDueCampaigns(bindings) } })
+    // The phase sends nothing itself; the sweep, the next phase of a run, sends what it made.
+    expect(emailOutbox.filter((e) => e.subject === SUBJECT)).toEqual([])
+    await sweepPendingCampaigns(bindings)
     await flushWaitUntil()
-    expect(inner).toMatchObject({ started: [expect.any(String)], held: [] })
+    expect(inner).toMatchObject({ started: [{ campaignId: expect.any(String), recipients: 2 }], held: [] })
     expect(outer).toMatchObject({ started: [], held: [] })
     expect(await allCampaigns()).toHaveLength(1)
     for (const to of emails) expect(mailTo(to), to).toHaveLength(1)
@@ -537,28 +622,32 @@ describe('(c) the five-minute run', () => {
     expect(held[0].actor_id).toBe(president)
     expect(JSON.parse(held[0].detail)).toMatchObject({ schedule_id: id, cause: 'schedulerMayNotSend', reason: CAMPAIGN_HELD_WORDS.schedulerMayNotSend })
     expect(await auditOf('group_email_sent')).toEqual([])
-    expectTold(await emailOf(president), CAMPAIGN_HELD_WORDS.schedulerMayNotSend)
-    expect(await runs()).toEqual([expect.objectContaining({ job: CAMPAIGN_LATER_JOB, outcome: 'partial', sent_count: 1 })])
+    // The president who lost the seat, and each LCA admin now.
+    expectTold(await emailOf(president), [await emailOf(admin)], CAMPAIGN_HELD_WORDS.schedulerMayNotSend)
+    expect(await runs()).toEqual([expect.objectContaining({ job: CAMPAIGN_LATER_JOB, outcome: 'partial', sent_count: 2 })])
 
     expect(await sentList(admin)).toEqual([expect.objectContaining({ kind: 'schedule', id, status: 'held', held_reason: CAMPAIGN_HELD_WORDS.schedulerMayNotSend, scheduled_by_name: 'Player Eight' })])
     // A hold is final: the next run neither sends it nor tells anyone again.
     await worker.scheduled(FIVE_MINUTES, bindings)
-    expect(heldMail()).toHaveLength(1)
+    expect(heldMail()).toHaveLength(2)
   })
 
-  it('holds a letter whose scheduler is no longer an LCA admin', async () => {
+  it('holds a letter whose scheduler is no longer an LCA admin, and tells them, the other LCA admins and the president', async () => {
     const { admin, adminEmail, picked, emails } = await people()
+    const other = await seedMember({ fullName: 'Player Nine', role: 'lca_admin', email: address('other') })
+    const president = await seedMember({ fullName: 'Player Eight', role: 'lca_observer', email: address('president') })
+    await seedPresident(president)
     const { id } = await scheduled(admin, picked, [])
     await env.DB.prepare(`UPDATE members SET role = 'member' WHERE id = ?`).bind(admin).run()
     await moveTime(id, '-1 minutes')
     await worker.scheduled(FIVE_MINUTES, bindings)
     await expectEnded(id, 'held', CAMPAIGN_HELD_WORDS.schedulerMayNotSend, emails)
-    expectTold(adminEmail, CAMPAIGN_HELD_WORDS.schedulerMayNotSend)
+    expectTold(adminEmail, [await emailOf(other), await emailOf(president)], CAMPAIGN_HELD_WORDS.schedulerMayNotSend)
   })
 
-  it('holds a letter whose scheduler\'s account an LCA admin deleted, with a row in no one\'s name, and mails no one', async () => {
+  it('holds a letter whose scheduler\'s account an LCA admin deleted, with a row in no one\'s name, and tells the LCA admins', async () => {
     const { admin, picked, emails } = await people()
-    const other = await seedMember({ fullName: 'Player Nine', role: 'lca_admin' })
+    const other = await seedMember({ fullName: 'Player Nine', role: 'lca_admin', email: address('other') })
     const { id } = await scheduled(admin, picked, [])
     // The real member delete: the delete's ON DELETE SET NULL empties scheduled_by and created_by.
     const deleted = await invoke(memberDelete, { as: other, method: 'DELETE', params: { id: admin } })
@@ -571,7 +660,8 @@ describe('(c) the five-minute run', () => {
     const held = await env.DB.prepare(`SELECT actor_id, actor_email, actor_label, target_label, detail FROM admin_audit_log WHERE action = 'group_email_held'`).all<Row>()
     expect(held.results).toEqual([{ actor_id: null, actor_email: null, actor_label: GONE_ACTOR, target_label: SUBJECT, detail: expect.any(String) }])
     expect(JSON.parse(String(held.results[0].detail))).toMatchObject({ schedule_id: id, cause: 'schedulerGone' })
-    expect(heldMail()).toEqual([])
+    // Nobody is left to tell as its scheduler; each LCA admin now is told.
+    expectTold(null, [await emailOf(other)], CAMPAIGN_HELD_WORDS.schedulerGone)
   })
 
   it('holds a letter with typed addresses once the person who typed them may no longer send, though its scheduler may', async () => {
@@ -587,12 +677,13 @@ describe('(c) the five-minute run', () => {
     const held = await auditOf('group_email_held')
     expect(held).toHaveLength(1)
     expect(held[0].actor_id).toBe(mover)
-    expectTold(await emailOf(mover), CAMPAIGN_HELD_WORDS.typerMayNotSend)
+    // The scheduler is an LCA admin too, and is told once.
+    expectTold(await emailOf(mover), [], CAMPAIGN_HELD_WORDS.typerMayNotSend)
   })
 
   it('holds a letter with typed addresses whose typer\'s account is gone, and sends one without typed addresses', async () => {
-    const { admin, picked, emails, typed } = await people()
-    const mover = await seedMember({ fullName: 'Player Nine', role: 'lca_admin' })
+    const { admin, adminEmail, picked, emails, typed } = await people()
+    const mover = await seedMember({ fullName: 'Player Nine', role: 'lca_admin', email: address('mover') })
     const withTyped = await scheduled(admin, [picked[0]], [typed])
     const withoutTyped = await scheduled(admin, [picked[1]], [])
     for (const { id } of [withTyped, withoutTyped]) {
@@ -604,6 +695,9 @@ describe('(c) the five-minute run', () => {
     await worker.scheduled(FIVE_MINUTES, bindings)
     await flushWaitUntil()
     await expectEnded(withTyped.id, 'held', CAMPAIGN_HELD_WORDS.typerGone, [emails[0], typed])
+    // Its scheduler, an LCA admin, is told once, though both its scheduler and one of the people who may send; the other
+    // LCA admin is told as one of them.
+    expectTold(await emailOf(mover), [adminEmail], CAMPAIGN_HELD_WORDS.typerGone)
     expect((await scheduleRow(withoutTyped.id)).status).toBe('sent')
     expect(mailTo(emails[1]).map((e) => e.subject)).toEqual([SUBJECT])
   })
@@ -615,7 +709,9 @@ describe('(c) the five-minute run', () => {
     await moveTime(id, '-1 minutes')
     await worker.scheduled(FIVE_MINUTES, bindings)
     await expectEnded(id, 'held', CAMPAIGN_HELD_WORDS.laterOff, emails)
-    expectTold(adminEmail, CAMPAIGN_HELD_WORDS.laterOff)
+    // A hold not about who may send is told to its scheduler alone.
+    await seedMember({ fullName: 'Player Nine', role: 'lca_admin', email: address('other') })
+    expectTold(adminEmail, [], CAMPAIGN_HELD_WORDS.laterOff)
   })
 
   it('holds a letter more than 6 hours past its time', async () => {
@@ -625,6 +721,41 @@ describe('(c) the five-minute run', () => {
     const report = await sendDueCampaigns(bindings)
     expect(report).toMatchObject({ outcome: 'partial', started: [], held: [{ id, cause: 'tooLate' }], sentCount: 1, failedCount: 0 })
     await expectEnded(id, 'held', CAMPAIGN_HELD_WORDS.tooLate, emails)
+  })
+
+  it('goes on past a letter whose start throws, counts it, and holds it at the third run in a row', async () => {
+    const { admin, adminEmail, picked, emails } = await people()
+    const bad = await scheduled(admin, [picked[0]], [])
+    const good = await scheduled(admin, [picked[1]], [])
+    await moveTime(bad.id, '-2 minutes')
+    await moveTime(good.id, '-1 minutes')
+    // The first batch each run makes is the bad letter's start, the earliest due; it throws.
+    const failing = () => {
+      let batches = 0
+      return new Proxy(env.DB, {
+        get(target, prop) {
+          if (prop === 'batch') {
+            return async (statements: D1PreparedStatement[]) => {
+              if (++batches === 1) throw new Error('Sample failure')
+              return target.batch(statements)
+            }
+          }
+          const value = Reflect.get(target, prop)
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+    }
+    const first = await sendDueCampaigns({ ...bindings, DB: failing() })
+    expect(first).toMatchObject({ outcome: 'partial', failed: [bad.id], started: [{ recipients: 1 }] })
+    expect(first.detail).toContain('1 could not be handled and will be tried again.')
+    expect(await scheduleRow(good.id)).toMatchObject({ status: 'sent' })
+    for (let run = 2; run <= START_TRIES; run++) await sendDueCampaigns({ ...bindings, DB: failing() })
+    expect(await scheduleRow(bad.id)).toMatchObject({ status: 'waiting', start_tries: START_TRIES })
+
+    const fourth = await sendDueCampaigns(bindings)
+    expect(fourth).toMatchObject({ held: [{ id: bad.id, cause: 'notStarted' }], failed: [] })
+    await expectEnded(bad.id, 'held', CAMPAIGN_HELD_WORDS.notStarted, [emails[0]])
+    expectTold(adminEmail, [], CAMPAIGN_HELD_WORDS.notStarted)
   })
 
   it('holds a letter none of whose people is left', async () => {

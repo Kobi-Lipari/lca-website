@@ -1060,7 +1060,7 @@ export const mailRetries = sqliteTable('mail_retries', {
  * A letter to chosen people waiting to be sent later (Group email, POST /api/admin/campaigns with sendAt, migration
  * 0084). It holds what the letter says and who it goes to, as the people were picked, and no email_campaigns row: the
  * five-minute worker resolves the people and writes the send, its recipient rows and this row's link to it in one batch
- * when its time comes (functions/utils/admin/campaignSchedules.ts). The migration holds a CHECK on status, as CHECK
+ * when its time comes (functions/utils/admin/campaignLater.ts). The migration holds a CHECK on status, as CHECK
  * constraints stay out of this file.
  */
 export const emailCampaignSchedules = sqliteTable('email_campaign_schedules', {
@@ -1093,7 +1093,10 @@ export const emailCampaignSchedules = sqliteTable('email_campaign_schedules', {
   endedAt: text('ended_at'),
   /** The send it became (email_campaigns.id, with no foreign key), as newsletter_issues holds its send. */
   campaignId: text('campaign_id'),
+  /** How many runs in a row failed to start it; at three it is held, so one bad letter never blocks the rest. */
+  startTries: integer('start_tries').default(0).notNull(),
 },
 (table) => [
   index('idx_campaign_schedules_due').on(table.status, table.sendAt),
+  index('idx_campaign_schedules_campaign').on(table.campaignId),
 ])

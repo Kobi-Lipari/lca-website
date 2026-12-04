@@ -11,6 +11,17 @@
 // sender's batches under the engine's rules (functions/utils/admin/campaigns.ts):
 // Group email's and the LCA newsletter's, for the request that starts a
 // campaign and for each run of the five-minute sweep.
+//
+// Since a letter to chosen people may be sent later (migration 0084), the
+// five-minute run has a phase before the sweep for those letters
+// (functions/utils/admin/campaignLater.ts). It sends none of a letter: it
+// makes the send and the sweep, which runs next in the same invocation,
+// sends it within sweepBatch. Its own spend is small: with nothing due, one
+// query; with letters due, the run record's two, one read, and for each of
+// at most 5 letters about 3 to 8 queries (the seats of the person who gave
+// the time and of the person who typed its addresses, the picked members in
+// reads of 90, and its one batch), plus, for a hold, one query for the
+// people who may send and one email to each person told.
 
 import { WORKERS_PLAN } from './switches'
 

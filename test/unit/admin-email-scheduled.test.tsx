@@ -2,14 +2,14 @@
 // test/unit/admin-email-scheduled.test.tsx
 //
 // Group email's sent list (src/pages/AdminEmailPage.tsx) with a letter to
-// chosen people sent later (migration 0084): with mailLater on, a letter
-// waiting for its time reads "Scheduled" beside a clock mark and gives its
-// time in words on a line of its own, and a letter the worker held reads
-// "Not sent" beside its mark and gives its reason on a plain line, so neither
-// is told by colour alone. With
-// mailLater off the rows draw as before. mailLists is held off, so the page
-// opens on Group email's own tab with its history. Every name and word here
-// is made up.
+// chosen people sent later (migration 0084): a letter waiting for its time
+// reads "Scheduled" beside a clock mark, and a letter the worker held reads
+// "Not sent" beside its mark, whatever mailLater says, so neither is told by
+// color alone or reads as sending. With mailLater on, the first gives its
+// time in words on a line of its own and the second its reason on a plain
+// line; with it off, neither line is drawn. mailLists is held off, so the
+// page opens on Group email's own tab with its history. Every name and word
+// here is made up.
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -91,10 +91,13 @@ describe('Sent, with a letter to chosen people sent later', () => {
     expect(screen.getByText('Not sent', { exact: true }).querySelector('svg')).not.toBeNull()
   })
 
-  it('with mailLater off draws neither line, and the waiting row falls back as before', async () => {
+  it('with mailLater off keeps both badges in words, with their marks, and draws neither line', async () => {
     flags.mailLater = false
     draw()
     await screen.findByText('Sample waiting letter')
+    expect(screen.getByText('Scheduled', { exact: true }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByText('Not sent', { exact: true }).querySelector('svg')).not.toBeNull()
+    expect(screen.queryByText(/Sending/)).toBeNull()
     expect(screen.queryByText(/^Scheduled for /)).toBeNull()
     expect(screen.queryByText(CAMPAIGN_HELD_WORDS.schedulerMayNotSend)).toBeNull()
   })

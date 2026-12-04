@@ -17,13 +17,15 @@
 // no recipient row is written, and nothing is sent: the scheduled-jobs worker
 // resolves the people again and sends it at its time.
 //
-// GET lists the last 50 of both, newest first: each send, with its time and
-// who gave it when a letter given a time became it; and each letter still
-// waiting ('scheduled') or held ('held'), with its time, who gave it by name,
-// and why it was not sent. A waiting letter more than 6 hours past its time
-// reads as held, in the too late words, whether or not the worker has run.
-// A letter that went is listed once, as its send; a stopped one is not
-// listed.
+// GET lists, first, every letter still waiting ('scheduled'), earliest time
+// first, whatever their number, so none is lost below older sends; a waiting
+// letter more than 6 hours past its time reads as held, in the too late
+// words, whether or not the worker has run. Then the last 50 of the sends
+// and the held letters ('held'), newest first, a send by when it was made
+// and a held letter by when it was held: each send with its time and who
+// gave it when a letter given a time became it, and each held letter with
+// its time, who gave it by name and why it was not sent. A letter that went
+// is listed once, as its send; a stopped one is not listed.
 import type { Env } from '../../types'
 import { createCampaignRequestSchema } from '../../../domain/contracts/campaigns'
 import { CAMPAIGN_HELD_WORDS, checkSendAt } from '../../../domain/mail/sendLater'
@@ -76,29 +78,42 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authResult = await requireMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
-  // Sends, with the time of the letter each came from; then letters waiting or held. Who gave a time is named, never by id.
+  const db = context.env.DB
   const stale = staleScheduleSql('s.')
-  const { results } = await context.env.DB.prepare(
+  const columns = (status: string, reason: string) =>
+    `'schedule' AS kind, s.id, s.subject, s.total_recipients, 0 AS sent_count, 0 AS failed_count, ${status} AS status, s.created_at,
+     s.ended_at AS completed_at, s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, ${reason} AS held_reason`
+  // Every letter still waiting, outside the 50, earliest time first, so none is ever lost below older sends. One more
+  // than 6 hours past its time reads as held, in the too late words, whether or not the worker has run.
+  const waiting = db
+    .prepare(
+      `SELECT ${columns(`CASE WHEN ${stale} THEN 'held' ELSE 'scheduled' END`, `CASE WHEN ${stale} THEN ?1 END`)}
+         FROM email_campaign_schedules s LEFT JOIN members k ON k.id = s.scheduled_by
+        WHERE s.status = 'waiting'
+        ORDER BY s.send_at, s.rowid`,
+    )
+    .bind(CAMPAIGN_HELD_WORDS.tooLate)
+  // Then the last 50 of the sends, each with the time of the letter it came from, and the held letters, by when each
+  // was made or held. Who gave a time is named, never given by id.
+  const ended = db.prepare(
     `SELECT kind, id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at, send_at, scheduled_by_name, held_reason
        FROM (
          SELECT 'campaign' AS kind, c.id, c.subject, c.total_recipients, c.sent_count, c.failed_count, c.status, c.created_at, c.completed_at,
-                s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, NULL AS held_reason
+                s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, NULL AS held_reason, c.created_at AS sort_at
            FROM email_campaigns c
            LEFT JOIN email_campaign_schedules s ON s.campaign_id = c.id
            LEFT JOIN members k ON k.id = s.scheduled_by
          UNION ALL
-         SELECT 'schedule' AS kind, s.id, s.subject, s.total_recipients, 0, 0,
-                CASE WHEN s.status = 'waiting' AND NOT ${stale} THEN 'scheduled' ELSE 'held' END, s.created_at, s.ended_at,
-                s.send_at, NULLIF(TRIM(k.full_name), ''), CASE WHEN ${stale} THEN ?1 ELSE s.held_reason END
-           FROM email_campaign_schedules s
-           LEFT JOIN members k ON k.id = s.scheduled_by
-          WHERE s.status IN ('waiting', 'held')
+         SELECT ${columns("'held'", 's.held_reason')}, COALESCE(s.ended_at, s.created_at) AS sort_at
+           FROM email_campaign_schedules s LEFT JOIN members k ON k.id = s.scheduled_by
+          WHERE s.status = 'held'
        )
-      ORDER BY created_at DESC, id DESC
+      ORDER BY sort_at DESC, id DESC
       LIMIT 50`,
-  ).bind(CAMPAIGN_HELD_WORDS.tooLate).all()
+  )
+  const [first, rest] = await db.batch([waiting, ended])
 
-  return jsonResponse({ campaigns: results ?? [] })
+  return jsonResponse({ campaigns: [...(first?.results ?? []), ...(rest?.results ?? [])] })
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {

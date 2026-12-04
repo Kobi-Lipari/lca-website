@@ -162,11 +162,9 @@ function partsOf(present: Present, today: string): Part[] {
     )
   }
   if (present.checkMarks) parts.push({ key: 'checkMarks', table: 'club_check_marks', where: 'x.member_id = ?1' })
+  // One part for both names, so a letter the member both wrote and gave its time counts once.
   if (present.campaignSchedules) {
-    parts.push(
-      { key: 'campaignSchedulesMade', table: 'email_campaign_schedules', where: 'x.created_by = ?1', name: true },
-      { key: 'campaignSchedulesTimed', table: 'email_campaign_schedules', where: 'x.scheduled_by = ?1', name: true },
-    )
+    parts.push({ key: 'campaignSchedules', table: 'email_campaign_schedules', where: '(x.created_by = ?1 OR x.scheduled_by = ?1)', name: true })
   }
   return parts
 }

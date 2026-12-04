@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2f64a83a-5e15-454c-b785-f5faf5aa0459",
+  "id": "434bcd67-df82-4bf6-ad31-faaa44bf6a27",
   "prevId": "45922ffc-a0c5-499b-9822-e190e54d3080",
   "tables": {
     "admin_audit_log": {
@@ -2007,6 +2007,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "start_tries": {
+          "name": "start_tries",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         }
       },
       "indexes": {
@@ -2015,6 +2023,13 @@
           "columns": [
             "status",
             "send_at"
+          ],
+          "isUnique": false
+        },
+        "idx_campaign_schedules_campaign": {
+          "name": "idx_campaign_schedules_campaign",
+          "columns": [
+            "campaign_id"
           ],
           "isUnique": false
         }

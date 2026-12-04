@@ -169,14 +169,11 @@ const STATUS_META: Record<string, { label: string; icon: typeof Clock; className
   sending: { label: 'Sending…', icon: Clock, className: 'bg-lca-gold/15 text-gold-ink-badge' },
   completed: { label: 'Completed', icon: CheckCircle2, className: 'bg-ok-100 text-ok' },
   failed: { label: 'Failed', icon: XCircle, className: 'bg-bad-100 text-bad-700' },
-  // With mailLater on, a letter to chosen people waiting for its time, and one held: each its mark and its word, with
-  // its time or its reason in words on the row's own line (scheduledLine, heldLine), never the colour alone.
-  ...(FEATURES.mailLater
-    ? {
-        scheduled: { label: 'Scheduled', icon: Clock, className: 'bg-info-100 text-info-800' },
-        held: { label: 'Not sent', icon: XCircle, className: 'bg-bad-100 text-bad-700' },
-      }
-    : {}),
+  // A letter to chosen people waiting for its time, and one held: each its mark and its word, whatever mailLater says,
+  // so a letter given a time before it was turned off never reads as sending. With mailLater on, its time or its reason
+  // in words follows on the row's own line (scheduledLine, heldLine), never the color alone.
+  scheduled: { label: 'Scheduled', icon: Clock, className: 'bg-info-100 text-info-800' },
+  held: { label: 'Not sent', icon: XCircle, className: 'bg-bad-100 text-bad-700' },
 }
 /** A sending newsletter the server says waits, in its own row, with mailLists on: in words, with the clock mark. */
 const WAITING_META = { ...STATUS_META.sending, label: 'Waiting' }
