@@ -209,8 +209,9 @@ function MemberCard({
 // ── The visitor's Board page ──────────────────────────────────────────────────
 // One entry per person: each holder of a shared seat has their own, with the
 // seat's role. The first officer with someone in the seat is featured, with
-// a large photo and their short bio; the other officers follow in a grid of
-// square photos, and the regional representatives in rows with a round one.
+// a large photo and their short bio; the other officers and the regional
+// representatives follow in the same grid of square photos, each with the
+// same role label and the same room for a bio, so no seat looks lesser.
 // Every entry names its role first, in bold capitals above the name, so the
 // office reads before the person; it is set apart by its place, its weight
 // and its capitals, never by colour alone. An open seat keeps its role and a
@@ -236,6 +237,9 @@ function peopleOf(seat: ApiBoardSeat): BoardPerson[] {
 }
 
 const contactHrefOf = (seat: ApiBoardSeat) => (seat.slug ? `/contact?to=${encodeURIComponent(seat.slug)}` : '/contact')
+
+/** The grid of people, the same for the officers after the featured one and for the representatives. */
+const PEOPLE_GRID = 'grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4'
 
 /** The role over each name: bold capitals in the ink colour. */
 const ROLE = 'text-[0.8125rem] font-bold uppercase leading-snug tracking-wide text-ink'
@@ -294,29 +298,6 @@ function OfficerTile({ person }: { person: BoardPerson }) {
   )
 }
 
-function RepRow({ person }: { person: BoardPerson }) {
-  const hook = useHeritageHook()
-  return (
-    <li data-heritage={hook('card')} className="flex min-w-0 items-center gap-4 rounded-xl border bg-card p-3 shadow-sm sm:p-4">
-      {person.name ? (
-        <OfficerPhoto name={person.name} photoUrl={person.photoUrl} size={88} />
-      ) : (
-        <span aria-hidden className="flex size-[88px] flex-shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border text-muted-foreground">
-          <Castle className="size-6" />
-        </span>
-      )}
-      <div className="min-w-0">
-        <p className={ROLE}>{person.seat.role}</p>
-        <p className={cn('mt-0.5 text-base font-medium text-ink', !person.name && 'italic text-muted-foreground')}>
-          {person.name ?? 'This seat is currently open'}
-        </p>
-        {person.bio && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{person.bio}</p>}
-        <PersonLinks person={person} />
-      </div>
-    </li>
-  )
-}
-
 /** The officers as a visitor sees them: the first one in a seat featured, the rest in a grid. */
 function VisitorOfficers({ officers }: { officers: ApiBoardSeat[] }) {
   const people = officers.flatMap(peopleOf)
@@ -326,7 +307,7 @@ function VisitorOfficers({ officers }: { officers: ApiBoardSeat[] }) {
     <div className="space-y-6">
       {featured && <FeaturedOfficer person={featured} />}
       {rest.length > 0 && (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className={PEOPLE_GRID}>
           {rest.map((p) => <OfficerTile key={p.key} person={p} />)}
         </ul>
       )}
@@ -334,10 +315,11 @@ function VisitorOfficers({ officers }: { officers: ApiBoardSeat[] }) {
   )
 }
 
+/** The representatives as a visitor sees them: the same tiles as the officers, with no step down in size or weight. */
 function VisitorReps({ reps }: { reps: ApiBoardSeat[] }) {
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {reps.flatMap(peopleOf).map((p) => <RepRow key={p.key} person={p} />)}
+    <ul className={PEOPLE_GRID}>
+      {reps.flatMap(peopleOf).map((p) => <OfficerTile key={p.key} person={p} />)}
     </ul>
   )
 }

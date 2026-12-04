@@ -29,9 +29,8 @@ export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
         className={cn('flex-shrink-0 rounded-full object-cover ring-2 ring-lca-gold/40', className)} />
     )
   }
-  // From 72 pixels up the initials grow with the circle, so a large one does not read as empty.
   return (
-    <span aria-hidden style={size >= 72 ? { ...style, fontSize: Math.round(size / 2.8) } : style}
+    <span aria-hidden style={style}
       className={cn('flex flex-shrink-0 items-center justify-center rounded-full bg-ink/10 text-sm font-semibold text-ink', className)}>
       {initials(name)}
     </span>

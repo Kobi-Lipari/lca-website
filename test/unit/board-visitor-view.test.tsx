@@ -5,7 +5,8 @@
 // which test/unit/heritage-layout.test.tsx holds to the attribute): the first officer with someone in the seat featured, with a large
 // photo, their short bio and a Message button for the seat; the other
 // officers in a grid of square photos, one entry for each holder of a shared
-// seat; the regional representatives in rows with a round photo. Each entry
+// seat; the regional representatives in the same grid, with the same photo,
+// role label and room for a bio, so they carry the officers' weight. Each entry
 // names its role first, above the name, in bold capitals in the ink colour,
 // so it is told apart by its place, weight and capitals as well as colour.
 // An open seat keeps its role and an offer to serve. Every name is made up.
@@ -98,11 +99,17 @@ describe('the Board page for a visitor', () => {
     expect(within(open).getByRole('link', { name: 'Interested in serving? Contact us' }).getAttribute('href')).toBe('/contact?to=scholastic')
   })
 
-  it('draws the representatives as rows, an unlinked seat with its typed name and its own bio', async () => {
+  it('gives the representatives the officers\' weight: the same grid, photo, role label and bio room', async () => {
     await draw()
-    const row = screen.getByText('Player Five').closest('li')!
-    expect(within(row).getByText('South Region Representative')).toBeTruthy()
-    expect(within(row).getByText('Typed for the seat.')).toBeTruthy()
+    const officer = screen.getByText('Player Three').closest('li')!
+    const rep = screen.getByText('Player Five').closest('li')!
+    expect(rep.parentElement!.className).toBe(officer.parentElement!.className)
+    expect(roleBefore('Player Five').className).toBe(roleBefore('Player Three').className)
+    expect(screen.getByText('Player Five').className).toBe(screen.getByText('Player Three').className)
+    expect(within(rep).getByText('Typed for the seat.').className).toBe(within(officer).getByText('Rated since 2009.').className)
+    const photo = (li: HTMLElement) => li.querySelector('img, span[aria-hidden]')!.className
+    expect(photo(rep)).toBe(photo(screen.getByText('Player Two').closest('li')!))
+    expect(within(rep).getByText('South Region Representative')).toBeTruthy()
     expect(screen.getByText('Player Four').closest('li')!.textContent).toContain('North Region Representative')
   })
 })
