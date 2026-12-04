@@ -310,6 +310,9 @@ function ErrorNote({ error }: { error: string | null }) {
 
 // ── Members ──────────────────────────────────────────────────────────────────
 
+/** Said in the delete window when the members to choose a new guardian from could not be read. */
+const GUARDIANS_UNREAD = 'The members to choose a guardian from could not be loaded. Close this window and try again.'
+
 function MembersSection() {
   const { startImpersonation, member: me, role } = useAuth()
   const viewOnly = useViewOnly()
@@ -328,15 +331,23 @@ function MembersSection() {
   // A member delete that needs choices: the member, and the server's list with its fingerprint (decision 95).
   const [deleting, setDeleting] = useState<{ member: ApiAdminMember; refusal: MemberDeleteRefusal } | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
-  // A delete that needs a new guardian for a child account offers every member, so the whole list is read then alone.
+  // A delete that needs a new guardian for a child account offers every member, so the whole list is read then alone,
+  // once for each delete. When it cannot be read, the window says so and offers nobody.
   const [guardianPool, setGuardianPool] = useState<ApiAdminMember[] | null>(null)
+  const [guardiansFailed, setGuardiansFailed] = useState(false)
   const needsGuardian = (deleting?.refusal.blockers?.children.items.length ?? 0) > 0
   useEffect(() => {
-    if (!needsGuardian || guardianPool) return
+    if (!needsGuardian || guardianPool || guardiansFailed) return
     let cancelled = false
-    adminGetMembers().then((all) => { if (!cancelled) setGuardianPool(all) }).catch(() => {})
+    adminGetMembers()
+      .then((all) => { if (!cancelled) setGuardianPool(all) })
+      .catch(() => {
+        if (cancelled) return
+        setGuardiansFailed(true)
+        setDeleting((open) => (open ? { ...open, refusal: { ...open.refusal, error: `${open.refusal.error} ${GUARDIANS_UNREAD}` } } : null))
+      })
     return () => { cancelled = true }
-  }, [needsGuardian, guardianPool])
+  }, [needsGuardian, guardianPool, guardiansFailed])
   // What the last delete did, or why it did nothing, in words; drawn only once there is something to say.
   const [deleteNote, setDeleteNote] = useState<{ words: string; failed: boolean } | null>(null)
   // The row's Delete button the delete started from, where the focus goes back to.
@@ -496,6 +507,8 @@ function MembersSection() {
   }
 
   function handleDeleteMember(m: ApiAdminMember) {
+    setGuardianPool(null)
+    setGuardiansFailed(false)
     const from = document.activeElement
     deleteFrom.current = from instanceof HTMLElement && from !== document.body ? from : null
     // A check before the first step: the account goes now only when nothing needs a choice; otherwise the window
@@ -523,7 +536,7 @@ function MembersSection() {
       <MemberDeleteDialog
         name={deleting?.member.full_name ?? ''}
         refusal={deleting?.refusal ?? null}
-        members={guardianPool ?? list.rows}
+        members={guardianPool ?? []}
         actingId={me?.id ?? null}
         busy={deleteBusy}
         onSubmit={(body) => { if (deleting) void deleteStep(deleting.member, body) }}
@@ -547,7 +560,7 @@ function MembersSection() {
       {canImport && importOpen && (
         <PastMembersImport
           onClose={() => { setImportOpen(false); importButton.current?.focus() }}
-          onAdded={() => { setGuardianPool(null); list.reload() }}
+          onAdded={() => list.reload()}
           onRunningChange={setImportRunning}
         />
       )}

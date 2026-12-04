@@ -23,6 +23,9 @@ export const MEMBER_SEARCH_WAIT_MS = 250
  */
 export const MEMBER_EMAILS_MAX = 90
 
+/** The longest search the server takes: the page's own copy of MEMBERS_SEARCH_MAX, held equal to it by the same test. */
+export const MEMBER_SEARCH_MAX = 100
+
 /** How many matches each page reads (the most the server gives), and the most pages one search reads. */
 const PAGE = 200
 const PAGES_MAX = 10

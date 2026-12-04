@@ -478,9 +478,10 @@ async function drawnAdmin(Page: ComponentType, path: string, who: AuthContextVal
   }
   // Since the paging plan's third part, the Members tab reads its first page (GET /api/admin/members?filter=...) where
   // today's copy reads the whole list, and that read can come after the others: it counts here as today's members read,
-  // and the reads are compared in order by name.
+  // and the Members tab's reads alone are compared in order by name. Every other section's are compared as they came.
   const read = (c: { method: string; url: string }) => `${c.method} ${c.url.startsWith('/api/admin/members?filter=') ? '/api/admin/members' : c.url}`
-  const drawn = { markup, where: where(), title: document.title, calls: calls.map(read).sort() }
+  const reads = calls.map(read)
+  const drawn = { markup, where: where(), title: document.title, calls: reads.includes('GET /api/admin/members') ? reads.sort() : reads }
   cleanup()
   return drawn
 }

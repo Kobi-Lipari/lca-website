@@ -9,10 +9,13 @@
 //
 // A change made on the tab (a role, a name, a membership, a delete) is put in place here, as before. A row the change
 // takes out of the filter or search leaves the list, and the counts move with it, so the next page starts where it
-// should; the counts are then read again in the background, so they stay true.
+// should; the counts are then read again in the background, so they stay true. A renamed row can move past the rows
+// read so far, so the next page starts one earlier after a rename too: a row read twice is shown once, and none is
+// skipped.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { adminFindMembers, type ApiAdminMember, type ApiAdminMembersPage } from '@/lib/api'
 import { needsProfile } from '@domain/members/pastMember'
+import { MEMBER_SEARCH_MAX } from '@/areas/admin/useMemberSearch'
 
 /** 'unclaimed' is "No name yet": accounts Admin's "Add past members" made that still carry the placeholder name. */
 export type MembershipFilter = 'active' | 'all' | 'unclaimed'
@@ -97,7 +100,8 @@ export function useMembersPage(): MembersPage {
   const [search, setSearchState] = useState('')
   const [loaded, setLoadedState] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [loadingMore, setLoadingMore] = useState(false)
+  // The words "Show more" is reading the next page for, while it is on its way.
+  const [loadingFor, setLoadingFor] = useState<Asked | null>(null)
   const [moreError, setMoreError] = useState<string | null>(null)
   const [reloads, setReloads] = useState(0)
   // The latest answer, for the callbacks, and the words last asked, so an answer to older ones is dropped.
@@ -105,6 +109,8 @@ export function useMembersPage(): MembersPage {
   const wanted = useRef<Asked>({ filter, query: '', words: '' })
   // The search as typed, trimmed, for the words under an empty list; read when the wait is over.
   const typed = useRef('')
+  // Counts each change put in place, so a count read in the background for an older change is dropped.
+  const changes = useRef(0)
   const setLoaded = useCallback((next: Loaded | null) => {
     latest.current = next
     setLoadedState(next)
@@ -114,7 +120,8 @@ export function useMembersPage(): MembersPage {
     setSearchState(next)
   }, [])
 
-  const query = search.trim().toLowerCase()
+  // The server takes a search of at most 100 characters; what is typed past that is set aside.
+  const query = search.trim().toLowerCase().slice(0, MEMBER_SEARCH_MAX).trim()
   // With a search, the filter is set aside, so choosing one asks nothing new.
   const askFilter: MembershipFilter = query ? 'all' : filter
 
@@ -141,26 +148,36 @@ export function useMembersPage(): MembersPage {
   }, [askFilter, query, reloads, setLoaded])
 
   const showMore = useCallback(async (): Promise<{ first: string | null; left: number }> => {
-    const from = latest.current
     const none = () => ({ first: null, left: latest.current ? Math.max(0, latest.current.total - latest.current.read) : 0 })
-    if (!from || from.read >= from.total) return none()
-    setLoadingMore(true)
+    const start = latest.current
+    if (!start || start.read >= start.total) return none()
+    setLoadingFor(start.asked)
     setMoreError(null)
     try {
-      const page: ApiAdminMembersPage = await ask(from.asked, from.read)
-      const now = latest.current
-      if (!now || !sameAsk(now.asked, from.asked) || !sameAsk(wanted.current, from.asked)) return none()
+      let from = start
+      let page: ApiAdminMembersPage = await ask(from.asked, from.read)
+      let now = latest.current
+      // A change put in place while the page was on its way moved where it starts: it is read again from there, once.
+      if (now && sameAsk(now.asked, from.asked) && now.read !== from.read) {
+        from = now
+        page = await ask(from.asked, from.read)
+        now = latest.current
+      }
+      if (!now || !sameAsk(now.asked, from.asked) || !sameAsk(wanted.current, from.asked) || now.read !== from.read) return none()
       // A member added or taken out between two reads can move one row across a page's edge: each is shown once.
       const have = new Set(now.rows.map((m) => m.id))
       const fresh = page.members.filter((m) => !have.has(m.id))
       const next: Loaded = { ...now, rows: [...now.rows, ...fresh], more: new Set([...now.more, ...fresh.map((m) => m.id)]), total: page.total, all: page.all, unclaimed: page.unclaimed, read: now.read + page.members.length }
       setLoaded(next)
-      return { first: fresh[0]?.id ?? null, left: Math.max(0, next.total - next.read) }
+      // A page that held only rows shown already gives the last row "Show more" brought.
+      return { first: fresh[0]?.id ?? [...now.more].at(-1) ?? null, left: Math.max(0, next.total - next.read) }
     } catch (err) {
-      setMoreError(err instanceof Error ? err.message : 'More members could not be loaded. Try again.')
+      if (latest.current && sameAsk(latest.current.asked, start.asked)) {
+        setMoreError(err instanceof Error ? err.message : 'More members could not be loaded. Try again.')
+      }
       return none()
     } finally {
-      setLoadingMore(false)
+      setLoadingFor(null)
     }
   }, [setLoaded])
 
@@ -173,11 +190,14 @@ export function useMembersPage(): MembersPage {
     const now = new Map(rows.map((m) => [m.id, m]))
     let left = 0
     let gone = 0
+    let renamed = 0
     let unclaimed = 0
     for (const [id, m] of was) {
       const after = now.get(id)
       if (!after) gone++
-      if (inMembersList(m, f, q) && !(after && inMembersList(after, f, q))) left++
+      const stays = !!after && inMembersList(after, f, q)
+      if (inMembersList(m, f, q) && !stays) left++
+      else if (stays && after.full_name !== m.full_name) renamed++
       unclaimed += (after && needsProfile(after) ? 1 : 0) - (needsProfile(m) ? 1 : 0)
     }
     const next: Loaded = {
@@ -186,15 +206,17 @@ export function useMembersPage(): MembersPage {
       total: Math.max(0, before.total - left),
       all: Math.max(0, before.all - gone),
       unclaimed: Math.max(0, before.unclaimed + unclaimed),
-      read: Math.max(0, before.read - left),
+      read: Math.max(0, before.read - left - renamed),
     }
     setLoaded(next)
     if (left === 0 && gone === 0 && unclaimed === 0) return
-    // The counts again, read in the background so they stay true; the rows read so far are kept.
+    // The counts again, read in the background so they stay true; the rows read so far are kept. An answer that comes
+    // back after a newer change is dropped, since it may not hold that change.
+    const asOf = ++changes.current
     void ask(before.asked, 0, 1)
       .then((page) => {
         const now = latest.current
-        if (now && sameAsk(now.asked, before.asked)) setLoaded({ ...now, total: page.total, all: page.all, unclaimed: page.unclaimed })
+        if (asOf === changes.current && now && sameAsk(now.asked, before.asked)) setLoaded({ ...now, total: page.total, all: page.all, unclaimed: page.unclaimed })
       })
       .catch(() => {})
   }, [setLoaded])
@@ -214,7 +236,7 @@ export function useMembersPage(): MembersPage {
     unclaimed: loaded?.unclaimed ?? 0,
     left: loaded ? Math.max(0, loaded.total - loaded.read) : 0,
     error,
-    loadingMore,
+    loadingMore: !!loadingFor && !!loaded && sameAsk(loadingFor, loaded.asked),
     moreError,
     showMore,
     update,

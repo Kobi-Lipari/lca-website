@@ -37,20 +37,56 @@ const PLAYERS: ApiAdminMember[] = Array.from({ length: 250 }, (_, i) => {
 })
 const ACTIVE = PLAYERS.filter((m) => m.membership_status === 'active').length
 
-/** The lookup as the Workspace draws it, with a way to put a change in place as the Members tab does. */
+/** The members the stand-in server holds; a change made on the page is made here too, as the real server makes it. */
+let served: ApiAdminMember[] = []
+
+/** A change to one member, on the server and then put in place on the page, as the Members tab does. */
+type Change = (m: ApiAdminMember) => ApiAdminMember | null
+const CHANGES: Record<string, { id: string; change: Change }> = {
+  'Sample change': { id: 'm-001', change: (m) => ({ ...m, membership_status: 'expired' }) },
+  'Sample rename': { id: 'm-001', change: (m) => ({ ...m, full_name: 'Zz Player 001' }) },
+  'Sample delete': { id: 'm-002', change: () => null },
+  'Sample second change': { id: 'm-004', change: (m) => ({ ...m, membership_status: 'expired' }) },
+}
+
+/** The lookup as the Workspace draws it, with buttons that put a change in place as the Members tab does. */
 function Lookup() {
   const list = useMembersPage()
   if (list.error) return <p>{list.error}</p>
   if (!list.asked) return <p role="status">Loading…</p>
   return (
     <>
-      <button type="button" onClick={() => list.update((rows) => rows.map((m) => m.id === 'm-001' ? { ...m, membership_status: 'expired' } : m))}>
-        Sample change
-      </button>
+      {Object.entries(CHANGES).map(([name, { id, change }]) => (
+        <button
+          key={name}
+          type="button"
+          onClick={() => {
+            served = served.flatMap((m) => (m.id === id ? (change(m) ?? []) : [m]))
+            list.update((rows) => rows.flatMap((m) => (m.id === id ? (change(m) ?? []) : [m])))
+          }}
+        >
+          {name}
+        </button>
+      ))}
       <MembersTable members={list.rows} page={list} />
     </>
   )
 }
+
+/** Presses "Show more" until none are left, and gives the emails drawn, in order. */
+async function readToTheEnd(): Promise<string[]> {
+  for (let more = screen.queryByRole('button', { name: /^Show \d+ more/ }); more; more = screen.queryByRole('button', { name: /^Show \d+ more/ })) {
+    const before = rows()
+    fireEvent.click(more)
+    await waitFor(() => expect(rows()).toBeGreaterThan(before))
+  }
+  return screen.getAllByText(/@example\.org$/).map((cell) => cell.textContent!)
+}
+
+/** The active members' emails the server holds, in its order by name. */
+const activeOnServer = () => served.filter((m) => m.membership_status === 'active')
+  .sort((a, b) => (a.full_name < b.full_name ? -1 : a.full_name > b.full_name ? 1 : a.id < b.id ? -1 : 1))
+  .map((m) => m.email)
 
 const heading = () => screen.getByRole('heading', { level: 2 }).textContent
 const rows = () => screen.getAllByRole('row').length - 1
@@ -61,7 +97,8 @@ const asked = () => api.adminFindMembers.mock.calls.map(([a]) => a)
 beforeEach(() => {
   flags.memberImport = false
   api.adminFindMembers.mockReset()
-  api.adminFindMembers.mockImplementation(findMembersIn(PLAYERS))
+  served = PLAYERS.map((m) => ({ ...m }))
+  api.adminFindMembers.mockImplementation((find: Parameters<ReturnType<typeof findMembersIn>>[0]) => findMembersIn(served)(find))
 })
 afterEach(() => cleanup())
 
@@ -153,17 +190,60 @@ describe('the Members tab, a page at a time', () => {
     expect(screen.getByRole('button', { name: 'Show 50 more (50 left)' })).toBe(more)
   })
 
-  it('takes a row a change moves out of the filter off the list, counts one fewer, and starts the next page one earlier', async () => {
+  it('takes a row a change moves out of the filter off the list, counts one fewer, and skips nobody after it', async () => {
     render(<Lookup />)
     await screen.findByText(`Members · ${ACTIVE} active`)
     fireEvent.click(screen.getByRole('button', { name: 'Sample change' }))
     expect(heading()).toBe(`Members · ${ACTIVE - 1} active`)
     expect(screen.queryByText('player-001@example.org')).toBeNull()
-    expect(screen.getByRole('button', { name: moreName(ACTIVE - 100) })).toBeTruthy()
-    // The counts are read again in the background, from the server; this one still has the member active.
+    // The counts are read again in the background, and agree.
     await waitFor(() => expect(asked()).toContainEqual({ filter: 'active', limit: 1, offset: 0 }))
-    await waitFor(() => expect(heading()).toBe(`Members · ${ACTIVE} active`))
-    fireEvent.click(screen.getByRole('button', { name: moreName(ACTIVE + 1 - 100) }))
+    expect(heading()).toBe(`Members · ${ACTIVE - 1} active`)
+    fireEvent.click(screen.getByRole('button', { name: moreName(ACTIVE - 100) }))
     await waitFor(() => expect(asked().at(-1)).toEqual({ filter: 'active', limit: 100, offset: 99 }))
+    expect(await readToTheEnd()).toEqual(activeOnServer())
+  })
+
+  it('skips nobody after a rename moves a row past the rows read, and shows it once', async () => {
+    render(<Lookup />)
+    await screen.findByText(`Members · ${ACTIVE} active`)
+    fireEvent.click(screen.getByRole('button', { name: 'Sample rename' }))
+    expect(heading()).toBe(`Members · ${ACTIVE} active`)
+    const drawn = await readToTheEnd()
+    expect(new Set(drawn)).toEqual(new Set(activeOnServer()))
+    expect(drawn).toHaveLength(ACTIVE)
+  })
+
+  it('reads the next page again from its new start when a change is put in place while it is on its way', async () => {
+    render(<Lookup />)
+    await screen.findByText(`Members · ${ACTIVE} active`)
+    let answerPage!: () => void
+    const real = api.adminFindMembers.getMockImplementation()!
+    api.adminFindMembers.mockImplementationOnce((find: Parameters<typeof real>[0]) => new Promise((resolve) => { answerPage = () => resolve(real(find)) }))
+    fireEvent.click(screen.getByRole('button', { name: moreName(ACTIVE - 100) }))
+    await screen.findByRole('button', { name: 'Loading…' })
+    fireEvent.click(screen.getByRole('button', { name: 'Sample delete' }))
+    await act(async () => answerPage())
+    await waitFor(() => expect(rows()).toBe(ACTIVE - 1))
+    expect(asked().filter((a) => a.limit === 100).map((a) => a.offset)).toEqual([0, 100, 99])
+    expect(screen.getAllByText(/@example\.org$/).map((cell) => cell.textContent)).toEqual(activeOnServer())
+  })
+
+  it('drops counts read for an older change that come back after a newer one', async () => {
+    render(<Lookup />)
+    await screen.findByText(`Members · ${ACTIVE} active`)
+    let answerOlder!: () => void
+    const real = api.adminFindMembers.getMockImplementation()!
+    // The counts read after the first change: held, and answered as the server stood before the second.
+    api.adminFindMembers.mockImplementationOnce((find: Parameters<typeof real>[0]) => {
+      const then = real(find)
+      return new Promise((resolve) => { answerOlder = () => resolve(then) })
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Sample change' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sample second change' }))
+    await waitFor(() => expect(asked().filter((a) => a.limit === 1)).toHaveLength(2))
+    await waitFor(() => expect(heading()).toBe(`Members · ${ACTIVE - 2} active`))
+    await act(async () => answerOlder())
+    expect(heading()).toBe(`Members · ${ACTIVE - 2} active`)
   })
 })

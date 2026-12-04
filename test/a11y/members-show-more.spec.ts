@@ -95,6 +95,11 @@ for (const size of SIZES) {
       await expect(main.getByLabel(/^Name for Player /)).toHaveCount(250)
       await expect(main.getByRole('button', { name: /^Show \d+ more/ })).toHaveCount(0)
       await expect(page.locator('#member-row-member-201-example')).toBeFocused()
+      // The row that took the focus: axe finds nothing in it but the rows' own unnamed controls, drawn as before.
+      const row = await new AxeBuilder({ page }).include('#member-row-member-201-example').withTags(AXE_TAGS).disableRules(['label', 'select-name']).analyze()
+      expect(row.violations.map((v) => v.id)).toEqual([])
+      const ring = await page.locator('#member-row-member-201-example').evaluate((el) => getComputedStyle(el).boxShadow)
+      expect(ring, 'the focused row shows a ring').not.toBe('none')
 
       expect(errors).toEqual([])
       expect(external).toEqual([])

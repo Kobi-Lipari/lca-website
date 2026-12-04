@@ -298,7 +298,17 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
 /** The member lookup, read a page at a time, with "Show more" (the paging plan's third part). */
 function LookupPanel() {
   const list = useMembersPage()
-  if (list.error) return <p className="text-sm text-destructive">{list.error}</p>
-  if (!list.asked) return <p className="text-muted-foreground" role="status">Loading…</p>
-  return <MembersTable members={list.rows} page={list} />
+  // A first page that could not be read says so in place of the table; a search that could not be read says so above
+  // it, and the search box stays.
+  if (!list.asked) {
+    return list.error
+      ? <p className="text-sm text-destructive">{list.error}</p>
+      : <p className="text-muted-foreground" role="status">Loading…</p>
+  }
+  return (
+    <>
+      {list.error && <p role="alert" className="mb-3 text-sm text-destructive">{list.error}</p>}
+      <MembersTable members={list.rows} page={list} />
+    </>
+  )
 }
