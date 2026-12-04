@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path'
 import { JSDOM } from 'jsdom'
 import { describe, expect, it } from 'vitest'
 import { FACTS_VERSION, type EventFacts } from '../../domain/mail/eventFacts'
-import { NEWSLETTER_FOLLOW_LINE } from '../../domain/mail/footer'
+import { INSTAGRAM_FOLLOW_LINE, NEWSLETTER_FOLLOW_LINE } from '../../domain/mail/footer'
 import { letterParts, withAnchors } from '../../domain/mail/letter'
 import { TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { EMAIL_MAX_BYTES, styledLetter } from '../../domain/mail/newsletterLayout'
@@ -98,7 +98,8 @@ describe('the announcement for one made-up event', () => {
     const code = read('domain/mail/tournamentLayout.ts').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     expect(code).not.toMatch(/\bDate\b|Math\.random|\bcrypto\b|\bprocess\b|globalThis|\bfetch\b|\bIntl\b|\bwindow\b|\bdocument\b/)
     const imports = [...code.matchAll(/^import (?:type )?[\s\S]*? from '([^']+)'/gm)].map((m) => m[1]).sort()
-    expect(imports).toEqual(['../format/date', './eventFacts', './footer', './letter', './newsletterLayout'])
+    // The follow line comes from ./newsletterLayout (followLine), which reads ./footer, so the two looks draw it the same way.
+    expect(imports).toEqual(['../format/date', './eventFacts', './letter', './newsletterLayout'])
   })
 
   it('holds its parts in order: preview line, band, At a glance, registration, jump row, letter, the line on replies, footer', async () => {
@@ -119,6 +120,7 @@ describe('the announcement for one made-up event', () => {
       'class="nl-foot"',
       'Sent by the Louisiana Chess Association for Example Chess Club.',
       NEWSLETTER_FOLLOW_LINE.url,
+      INSTAGRAM_FOLLOW_LINE.url,
     ].map(at)
     expect(order).toEqual([...order].sort((a, b) => a - b))
   })
