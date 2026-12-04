@@ -760,7 +760,8 @@ describe('what the first review found', () => {
     expect(pay.status).toBe(200)
     const row = await one<{ id: string; stripe_session_id: string; recent: number }>("SELECT id, stripe_session_id, checkout_at > datetime('now', '-1 hour') AS recent FROM payments WHERE reference_id = ?", entry)
     expect(row).toMatchObject({ id: paymentId, recent: 1 })
-    expect(row!.stripe_session_id).not.toBe('cs_example_left')
+    // The row keeps the checkout it was made with; only checkout_at says Pay now was pressed.
+    expect(row!.stripe_session_id).toBe('cs_example_left')
     // Neither a delete read afresh nor one sent with the list read before Pay now goes through.
     const fresh = await remove(admin, leaving)
     expect(fresh.status).toBe(409)
