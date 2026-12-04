@@ -983,3 +983,27 @@ export const rateLimits = sqliteTable('rate_limits', {
   hits: integer().notNull(),
   windowStart: text('window_start').notNull(),
 })
+
+/**
+ * Mail set off by a person's action that the service turned away for a passing reason, kept to be tried again by the
+ * daily-emails worker's five-minute run (functions/utils/mail/kept.ts). Each row is the message as first tried, its
+ * address, reply-to, subject and both parts, so the next try is the same email to the same person. `tries` counts the
+ * sends made so far; `next_at` is the UTC time the next one may start; `claimed_at` is set by a run before its send, so
+ * no two runs send it. A row is deleted once its email goes or finally fails, so no address is kept after that.
+ */
+export const mailRetries = sqliteTable('mail_retries', {
+  id: text().primaryKey(),
+  kind: text().notNull(),
+  toAddress: text('to_address').notNull(),
+  replyTo: text('reply_to'),
+  subject: text().notNull(),
+  html: text().notNull(),
+  bodyText: text('body_text'),
+  tries: integer().default(1).notNull(),
+  nextAt: text('next_at').notNull(),
+  claimedAt: text('claimed_at'),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+},
+(table) => [
+  index('idx_mail_retries_next').on(table.nextAt),
+])

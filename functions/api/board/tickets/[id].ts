@@ -8,7 +8,8 @@ import {
   jsonResponse,
   parseJsonBody,
 } from '../../../utils/response'
-import { trySendEmail, supportReplyNotificationEmail } from '../../../utils/email'
+import { supportReplyNotificationEmail } from '../../../utils/email'
+import { sendKept } from '../../../utils/mail/kept'
 import { siteUrlFromRequest } from '../../../utils/admin/tickets'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -164,7 +165,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
 
   // reply_to defaults to the association Gmail, so if the person replies to
   // this notification it still reaches a live mailbox.
-  await trySendEmail(ctx.env, {
+  await sendKept(ctx.env, 'support_reply', {
     ...supportReplyNotificationEmail({
       name: ticket.name,
       ticketId: ticket.id,

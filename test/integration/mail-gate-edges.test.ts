@@ -48,6 +48,7 @@ import { processCampaign } from '../../functions/utils/admin/campaigns'
 import { sendEmailOutcome } from '../../functions/utils/email'
 import { emptyGate, GATE_QUERY_SIZE, GATE_UNREAD_LOG, GateUnread, openGate, openLoopGate, type MailGate } from '../../functions/utils/mail/gate'
 import { deliver, REFUSAL_WORDS, TOO_MANY_OUTSIDE_CALLS, WAIT_FOR_SES_WORDS } from '../../functions/utils/mail/send'
+import { runKeptMail } from '../../functions/utils/mail/kept'
 import { seedAdmin, seedClub, seedMember, seedRegistration, seedTournament } from './factories'
 import { emailBehavior, emailOutbox, fetchCount, flushWaitUntil, invoke, resetHarness, uscfBehavior } from './harness'
 import {
@@ -501,7 +502,7 @@ describe('the daily run, run twice at once', () => {
 })
 
 describe('the daily run, a claim given back and a claim kept', () => {
-  it('every phase gives its claim back when the runtime refuses the call, and a second run on the same day sends all three', async () => {
+  it('the registration-open phase gives its claim back when the runtime refuses the call, the one-day phases keep theirs with the reminder kept, and all three go once', async () => {
     flags.listsOn = true
     // Since WS16 step 5 the attendee and week-before rows are sent again after a later, with a wait before each send.
     noWaits()
@@ -511,13 +512,20 @@ describe('the daily run, a claim given back and a claim kept', () => {
     await runDaily()
     expect(emailOutbox).toEqual([])
     expect(await reminderRow(row.open)).toEqual({ sent_registration_open: 0, sent_week_before: 0, registration_opened_notified_at: null })
-    // The week-before row was due with its registration-open flag already set; only the week-before claim is given back.
-    expect(await reminderRow(row.soon)).toMatchObject({ sent_registration_open: 1, sent_week_before: 0 })
-    expect(await attendeeRows(entered)).toBe(0)
+    // The week-before and attendee rows keep their claims: their reminders are kept for the five-minute run.
+    expect(await reminderRow(row.soon)).toMatchObject({ sent_registration_open: 1, sent_week_before: 1 })
+    expect(await attendeeRows(entered)).toBe(1)
+    const kept = await env.DB.prepare(`SELECT COUNT(*) AS n FROM mail_retries WHERE to_address = 'limited@example.org'`).first<{ n: number }>()
+    expect(kept).toEqual({ n: 2 })
     emailBehavior.limitAfter = null
     await runDaily()
+    expect(mailTo('limited@example.org')).toHaveLength(1)
+    await runKeptMail(bindings, Date.now() + 6 * 60_000)
     expect(mailTo('limited@example.org')).toHaveLength(3)
-    expect(await attendeeRows(entered)).toBe(1)
+    await runDaily()
+    await runKeptMail(bindings, Date.now() + 6 * 60 * 60_000)
+    expect(mailTo('limited@example.org')).toHaveLength(3)
+    await env.DB.prepare('DELETE FROM mail_retries').run()
   })
 
   it('a 429 gives the claim back and ends the phase after one call; with the rules off every row is tried', async () => {

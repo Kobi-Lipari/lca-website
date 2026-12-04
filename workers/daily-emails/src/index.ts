@@ -80,15 +80,24 @@
 // same claims, and an admin's "Send this month's check now" while the check
 // is due marks each person it sends to, so the timed runs skip them; a press
 // on any other day is a copy by hand and stops no timed send.
+//
+// Each five-minute run starts with the kept mail (functions/utils/mail/kept.ts):
+// mail set off by a person's action that the service turned away for a
+// passing reason, sent again after a wait that grows, five sends at most.
+// An attendee or week-before reminder still turned away after its tries in
+// the daily run is kept there too, its claim held, so its day does not pass
+// it by; with the rules off such a reminder goes through sendKept and is
+// marked whatever came of it.
 
 import {
   trySendEmail,
-  sendEmailOutcome,
   registrationOpenReminderEmail,
   weekBeforeReminderEmail,
   attendeeReminderEmail,
   type EmailMessage,
 } from '../../../functions/utils/email'
+import { deliverLogged, keepForLater, notSentReason, recordNotSent, runKeptMail, sendKept } from '../../../functions/utils/mail/kept'
+import { classify } from '../../../functions/utils/mail/outcome'
 import { recordRun } from '../../../functions/utils/admin/automations'
 import { sweepPendingCampaigns } from '../../../functions/utils/admin/campaigns'
 import { openLoopGate } from '../../../functions/utils/mail/gate'
@@ -183,6 +192,17 @@ const CHECK_NO_KEY_LOG = 'club monthly check: due, but no signing key long enoug
 
 /** The one log line of a daily run whose reminders left the 14 days less than their bound; it names no one. */
 const CLOCK_WAITS_LOG = 'club report clock: the reminders left less than its share of outside calls; it runs at the next daily run'
+
+/**
+ * Mail set off by a person's action that the service turned away for a passing reason, sent again after its wait
+ * (functions/utils/mail/kept.ts). Silent when there was nothing to do.
+ */
+async function keptMail(env: Env): Promise<void> {
+  const report = await runKeptMail(env)
+  if (report.sent + report.kept + report.failed > 0) {
+    console.log(`kept mail: ${report.sent} sent, ${report.kept} kept for another try, ${report.failed} not sent`)
+  }
+}
 
 /**
  * The monthly check's timed send (functions/utils/clubs/monthlyCheck.ts): the date and hour test first, before any
@@ -341,10 +361,20 @@ async function dueAttendee(env: Env, siteUrl: string, todayStr: string, reminder
   })
 }
 
-/** Today's loop: each reminder sent, and marked only after a send that worked. */
-async function sendAsToday(env: Env, due: DueReminder[]): Promise<void> {
+/**
+ * Today's loop: each reminder sent, and marked only after a send that worked. In a phase whose query names one day
+ * (`oneDay`), no later run reads the row, so the reminder goes through sendKept instead and is marked whatever came of
+ * it: sent, kept for the five-minute run to send again, or written down in the activity log as not sent.
+ */
+async function sendAsToday(env: Env, due: DueReminder[], oneDay = false): Promise<void> {
   for (const reminder of due) {
-    const ok = await trySendEmail(env, { ...reminder.message(), to: reminder.to })
+    const message = { ...reminder.message(), to: reminder.to }
+    if (oneDay) {
+      await sendKept(env, 'reminder', message)
+      await reminder.mark().run()
+      continue
+    }
+    const ok = await trySendEmail(env, message)
     if (!ok) continue // retry on the next run; don't burn the flag
     await reminder.mark().run()
   }
@@ -419,8 +449,10 @@ class ReminderBudget {
 /**
  * One phase's loop under the rules: one gate over all its rows, each row claimed before its send. In a phase whose
  * query names one day (`oneDay`: the attendee reminders and the week-before reminder), a 'later' is sent again with the
- * claim held, three sends at most, since no later day reads the row; still 'later' after that, the claim goes back and
- * the phase ends, as in the registration-open phase at its first 'later'. Such a phase runs even when the budget is
+ * claim held, three sends at most, since no later day reads the row; still 'later' after that, the reminder is kept,
+ * claim and all, for the five-minute run to send again (functions/utils/mail/kept.ts), and the phase ends. Were it not
+ * kept, the claim goes back, as in the registration-open phase at its first 'later'. A 'never' keeps its claim and is
+ * written down in the activity log as not sent. Such a phase runs even when the budget is
  * spent, reading no gate and making no claim, so that the rows it leaves are counted in the log, which names no address.
  */
 async function sendClaimed(env: Env, name: string, due: DueReminder[], budget: ReminderBudget, oneDay: boolean): Promise<void> {
@@ -440,11 +472,19 @@ async function sendClaimed(env: Env, name: string, due: DueReminder[], budget: R
         continue
       }
       const message = { ...reminder.message(), to: reminder.to }
-      let outcome = await sendEmailOutcome(env, message, gate)
-      for (let sends = 1; oneDay && outcome === 'later' && sends < LATER_TRIES && budget.again(); sends++) {
+      let result = await deliverLogged(env, message, gate)
+      let outcome = classify(result)
+      let sends = 1
+      for (; oneDay && outcome === 'later' && sends < LATER_TRIES && budget.again(); sends++) {
         budget.slowed = true
         await wait(LATER_WAIT_MS * sends)
-        outcome = await sendEmailOutcome(env, message, gate)
+        result = await deliverLogged(env, message, gate)
+        outcome = classify(result)
+      }
+      // No later day reads the row: the reminder is kept, with its claim, for the five-minute run to send again.
+      if (outcome === 'later' && oneDay && (await keepForLater(env, 'reminder', message, sends))) {
+        left--
+        return
       }
       if (outcome === 'later') {
         // Proved not taken: the claim goes back and the phase stops here. A later run reads a registration-open row
@@ -452,6 +492,8 @@ async function sendClaimed(env: Env, name: string, due: DueReminder[], budget: R
         await reminder.release().run()
         return
       }
+      // A final failure keeps its claim, as before, and is written down where an LCA admin can see it.
+      if (!result.ok) await recordNotSent(env.DB, 'reminder', message, notSentReason(result), sends)
       left--
     }
   } finally {
@@ -477,6 +519,8 @@ async function ratingSnapshots(env: Env, opts: { limit?: number; stampUnanswered
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     if (controller.cron === SWEEP_CRON) {
+      // First, so that mail a person is waiting for is not held behind a newsletter's sending.
+      await phase('kept mail', () => keptMail(env))
       let letterDueNow = false
       await phase('scheduled newsletter', async () => {
         if (await scheduledLetter(env, NEWSLETTER_LIST_ID, 'scheduled newsletter')) letterDueNow = true
@@ -578,13 +622,13 @@ export default {
 
     // 3. Send week-before opt-in reminders (7 days away, not yet registered)
     await phase('week-before reminders', async () => {
-      await sendAsToday(env, await dueWeekBefore(env, SITE_URL, today))
+      await sendAsToday(env, await dueWeekBefore(env, SITE_URL, today), true)
     })
 
     // 4 & 5. Send attendee reminders (reminder 1 and 2)
     for (const reminderNum of [1, 2] as const) {
       await phase(`attendee reminder ${reminderNum}`, async () => {
-        await sendAsToday(env, await dueAttendee(env, SITE_URL, todayStr, reminderNum))
+        await sendAsToday(env, await dueAttendee(env, SITE_URL, todayStr, reminderNum), true)
       })
     }
 

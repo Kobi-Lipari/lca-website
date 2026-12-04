@@ -118,6 +118,11 @@ export type AdminAction =
   // name and id (the sign-in's own id), and which step it followed, so the
   // sign-in can be found and removed by hand. Never an email address.
   | 'member_signin_left'
+  // An email set off by a person's action that finally did not go
+  // (functions/utils/mail/kept.ts), in the name "the site", with no actor:
+  // its kind, subject, reason and tries, and the address with most of it
+  // hidden. Never a full address.
+  | 'email_not_sent'
 
 export interface AuditEntry {
   action: AdminAction
