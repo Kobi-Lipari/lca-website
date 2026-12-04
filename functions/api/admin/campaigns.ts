@@ -1,6 +1,7 @@
 // functions/api/admin/campaigns.ts
 import type { Env } from '../../types'
-import { isResponse, requireMailer } from '../../utils/auth'
+import { isResponse, requireListMailer } from '../../utils/auth'
+import { SEAT_SEES, SEAT_TYPED_REFUSED, sendsAsSeatOnly } from '../../utils/admin/chosenPeople'
 import { drainCampaign, PICKED_PEOPLE_ONLY, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
 import {
   errorResponse,
@@ -33,21 +34,26 @@ type CampaignRecipient = ResolvedRecipient | { id: null; email: string; full_nam
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const authResult = await requireMailer(context.request, context.env)
+  const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
+  // The Media manager seat's holder sees the newsletter's and the announcements' sends and their own letters to chosen
+  // people alone (decision 109); everyone else every send, as before.
+  const seatOnly = await sendsAsSeatOnly(context.env.DB, authResult.member)
   const { results } = await context.env.DB.prepare(
     `SELECT id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at
      FROM email_campaigns
+     ${seatOnly ? `WHERE ${SEAT_SEES}` : ''}
      ORDER BY created_at DESC
      LIMIT 50`,
-  ).all()
+  ).bind(...(seatOnly ? [authResult.member.id] : [])).all()
 
   return jsonResponse({ campaigns: results ?? [] })
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const authResult = await requireMailer(context.request, context.env)
+  // The newsletter's senders (decision 110): the Media manager seat's holder too, while MAIL_LISTS_ON is set.
+  const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
   const body = await parseJsonBody<CreateCampaignBody>(context.request)
@@ -73,6 +79,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Addresses typed in by hand. An address that already belongs to someone
   // on the list is skipped rather than emailed twice.
+  // Typed addresses stay with the LCA admins and the President seat: the Media manager seat picks members by name.
+  if ((body.extraEmails ?? []).length > 0 && (await sendsAsSeatOnly(context.env.DB, authResult.member))) {
+    return errorResponse(SEAT_TYPED_REFUSED, 403)
+  }
   const typed = typedAddresses(body.extraEmails)
   if ('error' in typed) return errorResponse(typed.error, 400)
   const extras = typed.extras

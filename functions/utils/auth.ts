@@ -261,11 +261,13 @@ export async function requireMailer(
  * factor they get the 403 with mfaRequired that requireAdmin gives, in words
  * of its own; anyone else gets LIST_MAILERS_ONLY. Both constants are read
  * here, at each call. An admin reads no seat; anyone else reads the
- * President seat first, in one statement. requireMailer, the guard of
- * today's five campaign endpoints, never counts the Media manager seat, so
- * the media manager reaches only WS16's own endpoints and never today's
- * typed-in addresses or hand-picked members; the newsletter's test goes to
- * their own account's address alone.
+ * President seat first, in one statement. requireMailer never counts the
+ * Media manager seat. Since decision 110 this guard, not requireMailer,
+ * guards Group email's campaign methods too, so the media manager picks
+ * members by name for a letter to chosen people, never typed-in addresses,
+ * and sees only the list sends and their own letters
+ * (functions/utils/admin/chosenPeople.ts); their tests go to their own
+ * account's address alone.
  *
  * Who may send is one function, listMailerStanding in ./mail/listMailers,
  * which the scheduled-jobs worker asks too (ws16-sending-next.md, rule 20);
