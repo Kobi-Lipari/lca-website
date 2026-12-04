@@ -336,8 +336,8 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - Board page: option B, with the role named first in bold capitals. Representatives are shown with the same weight as officers (the same tile, photo size, role style and bio room), since they do a great deal of good work too. Approved without a second look at pictures; it goes live behind `boardBios` in its own small change, and is reviewed on the live site.
     - Deleting a member who appears in the activity history or created an event is refused, with the reason said on the screen.
     - The US Chess rating upload fix: LCA runs no real Grand Prix events, and problems found in the file show as warnings before download.
-    - "USCF" becomes "US Chess" in every label a person reads.
+    - "US Chess" names the organization in titles, headings and labels. A player's member number keeps its common name, "USCF ID", as players know it and as it is still widely used; elsewhere the word follows common use.
     - The newsletter spreadsheet import (checkpoint R): the Media manager seat may add addresses as well as LCA admins. Keeping imported people as a named group to reach again is a choice made at each import, not automatic.
     - Only LCA admins and the President may mark an event as the State Championship.
     - LCA does not hold its own 501(c)(3) letter yet. The December board meeting day is not set yet.
-    - The two new Help sentences for the club pages: three wording options are drafted for a choice.
+    - The two new Help sentences for the club pages, for the day the pages go on. My region's "Who sees the stamps": "Here you see the exact day a club was last checked. Visitors to the club's page see the month and year." The club editor's "Preview": "This shows the club's public page and how it appears in searches, shared links and the club directory. It changes as you type."
