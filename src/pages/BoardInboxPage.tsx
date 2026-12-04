@@ -426,7 +426,7 @@ export function BoardInboxPage() {
                           <Input
                             id="occurredAt"
                             type="datetime-local"
-                            className="mt-1 h-8 max-w-[240px] text-sm"
+                            className="mt-1 h-11 max-w-[240px] text-sm"
                             value={occurredAt}
                             onChange={(e) => setOccurredAt(e.target.value)}
                           />

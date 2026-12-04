@@ -89,7 +89,7 @@ function MemberCard({
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <Input
-              className="h-7 text-[11px] font-semibold uppercase tracking-wide text-ink"
+              className="h-11 text-[11px] font-semibold uppercase tracking-wide text-ink"
               value={member.role}
               disabled={saving}
               onBlur={(e) => onSave(seat.id, 'role', e.target.value)}
@@ -129,7 +129,7 @@ function MemberCard({
           ) : (
             <>
               <Input
-                className="h-8 font-semibold text-ink"
+                className="h-11 font-semibold text-ink"
                 value={member.name}
                 disabled={saving}
                 placeholder="Full name, or TBD"
@@ -365,8 +365,8 @@ export function BoardPage() {
                   <div className="rounded-xl border bg-card p-4 shadow-sm space-y-3">
                     <p className="text-sm font-medium text-ink">Add a board seat</p>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div><Label className="text-xs">Role</Label><Input className="mt-1 h-8 text-sm" placeholder="e.g. President, or '… Representative'" value={newMember.role} onChange={(e) => setNewMember((p) => ({ ...p, role: e.target.value }))} /></div>
-                      <div><Label className="text-xs">Name</Label><Input className="mt-1 h-8 text-sm" placeholder="Full name, or TBD" value={newMember.name} onChange={(e) => setNewMember((p) => ({ ...p, name: e.target.value }))} /></div>
+                      <div><Label className="text-xs">Role</Label><Input className="mt-1 h-11 text-sm" placeholder="e.g. President, or '… Representative'" value={newMember.role} onChange={(e) => setNewMember((p) => ({ ...p, role: e.target.value }))} /></div>
+                      <div><Label className="text-xs">Name</Label><Input className="mt-1 h-11 text-sm" placeholder="Full name, or TBD" value={newMember.name} onChange={(e) => setNewMember((p) => ({ ...p, name: e.target.value }))} /></div>
                     </div>
                     <p className="text-xs text-muted-foreground">
                       A role containing "Representative" is grouped under Regional

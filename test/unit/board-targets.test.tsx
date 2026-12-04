@@ -8,7 +8,9 @@
 // document's Edit and Delete icons, which now also carry a name and sit
 // beside the open and close button, not inside it; and on the Board inbox,
 // the seat filter, now named, Awaiting reply, which says whether it is on,
-// Send reply, Mark resolved and Delete. jsdom draws no layout, so
+// Send reply, Mark resolved and Delete. Every text field on these pages is
+// 44 pixels tall as well (h-11): a seat's role and name, the new seat's,
+// a document's title and date, and the date of an email logged in the inbox. jsdom draws no layout, so
 // each target is held to the classes that give it its size, and those
 // classes to the pixels Tailwind builds them into with the site's tokens
 // (test/unit/helpers/tailwindPx.ts). The print page's three selects are
@@ -53,6 +55,13 @@ afterEach(() => {
 /** A control's classes. */
 const classes = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/)
 /** A target 44 pixels tall at least, and for an icon button 44 wide too. */
+/** Every field a person types in, inside an element: none hidden, each 44 pixels tall. */
+function fieldsAreTall(root: ParentNode) {
+  const fields = [...root.querySelectorAll('input')].filter((f) => f.type !== 'file' && f.type !== 'hidden')
+  expect(fields.length).toBeGreaterThan(0)
+  for (const field of fields) expect(classes(field), field.outerHTML.slice(0, 80)).toContain('h-11')
+  return fields.length
+}
 function isTarget(el: Element, icon = false) {
   const what = `${el.tagName} ${el.getAttribute('aria-label') ?? el.getAttribute('title') ?? el.textContent}`
   expect(classes(el), what).toContain('min-h-11')
@@ -102,6 +111,8 @@ describe('the Board page an admin edits', () => {
     })
     for (const name of ['Add seat', 'Cancel']) isTarget(screen.getByRole('button', { name }))
     isTarget(screen.getByRole('link', { name: 'Contact us' }))
+    // Each seat's role and name, and the new seat's two.
+    expect(fieldsAreTall(document)).toBeGreaterThanOrEqual(SEATS.length + 2)
   })
 })
 
@@ -121,6 +132,7 @@ describe('a governance document list an admin edits', () => {
       fireEvent.click(add)
     })
     for (const name of ['Save', 'Cancel']) isTarget(screen.getByRole('button', { name }))
+    expect(fieldsAreTall(document)).toBe(2)
     const tabs = screen.getAllByRole('tab')
     expect(tabs.map((t) => t.textContent)).toEqual(['Write', 'Upload & convert'])
     for (const tab of tabs) {
@@ -152,5 +164,9 @@ describe('the Board inbox', () => {
     isTarget(await screen.findByRole('button', { name: /Mark resolved/ }))
     isTarget(screen.getByRole('button', { name: 'Delete this ticket' }))
     isTarget(screen.getByRole('button', { name: /Send reply/ }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Log an email' }))
+    })
+    expect(classes(screen.getByLabelText(/When was it sent/))).toContain('h-11')
   })
 })

@@ -291,8 +291,8 @@ export function GovernanceDocuments({
             <p className="text-sm font-medium text-ink">{editingId ? 'Edit document' : 'Add document'}</p>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><Label className="text-xs">Title</Label><Input className="mt-1 h-8 text-sm" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} /></div>
-              <div><Label className="text-xs">Document date</Label><Input type="date" className="mt-1 h-8 text-sm" value={form.doc_date} onChange={(e) => setForm((p) => ({ ...p, doc_date: e.target.value }))} /></div>
+              <div><Label className="text-xs">Title</Label><Input className="mt-1 h-11 text-sm" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} /></div>
+              <div><Label className="text-xs">Document date</Label><Input type="date" className="mt-1 h-11 text-sm" value={form.doc_date} onChange={(e) => setForm((p) => ({ ...p, doc_date: e.target.value }))} /></div>
             </div>
 
             <Tabs defaultValue="write">
