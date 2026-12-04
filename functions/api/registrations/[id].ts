@@ -34,6 +34,7 @@ import { sendRegistrationConfirmations } from '../../utils/registration/registra
 import { resolveSiteUrl } from '../../utils/site'
 import { hasPassed } from '../../utils/time'
 import { updateRegistrationRequestSchema } from '../../../domain/contracts/registration'
+import { checkByeRequest } from '../../utils/registration/byes'
 
 /**
  * The instant a stored registered_at stands for. SQLite's datetime('now')
@@ -54,13 +55,6 @@ function parseStoredByes(raw: string | null): number[] {
   } catch {
     return []
   }
-}
-
-/** Returns a sorted, deduped array of integers, or null if input is malformed. */
-function normalizeByes(input: unknown): number[] | null {
-  if (!Array.isArray(input)) return null
-  if (input.some((n) => typeof n !== 'number' || !Number.isInteger(n))) return null
-  return [...new Set(input as number[])].sort((a, b) => a - b)
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -348,20 +342,21 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   // ── Bye rounds ─────────────────────────────────────────────────────────────
   if (body.byeRounds !== undefined) {
-    const newByes = normalizeByes(body.byeRounds)
-    if (newByes === null) {
+    // The rules every way of entering shares (utils/registration/byes.ts),
+    // answered in this route's own words.
+    const byes = checkByeRequest(body.byeRounds, tournament.rounds)
+    if (!byes.ok && byes.problem === 'malformed') {
       return errorResponse('byeRounds must be an array of whole numbers', 400)
     }
-
-    const maxByes = tournament.rounds - 1
-    if (newByes.length > maxByes) {
+    if (!byes.ok && byes.problem === 'too-many') {
       return errorResponse(
-        `You can request at most ${maxByes} bye${maxByes !== 1 ? 's' : ''} (one less than total rounds)`,
+        `You can request at most ${byes.maxByes} bye${byes.maxByes !== 1 ? 's' : ''} (one less than total rounds)`,
         400,
       )
     }
-
-    const invalidRound = newByes.find((r) => r < 1 || r > tournament.rounds)
+    // Every refusal returns here or just below, so this is read only for byes that passed.
+    const newByes = byes.ok ? byes.byeRounds : []
+    const invalidRound = !byes.ok && byes.problem === 'no-such-round' ? byes.round : undefined
     if (invalidRound !== undefined) {
       return errorResponse(`Round ${invalidRound} is not valid for this tournament`, 400)
     }
