@@ -86,7 +86,7 @@ const attendeeRows = (tournamentId: string) =>
 
 /** The reminders kept for the five-minute run (functions/utils/mail/kept.ts), with the sends each has had. */
 const keptReminders = () =>
-  env.DB.prepare('SELECT kind, tries FROM mail_retries ORDER BY created_at, id').all<{ kind: string; tries: number }>().then((r) => r.results)
+  env.DB.prepare('SELECT kind, tries FROM mail_retries ORDER BY tries DESC').all<{ kind: string; tries: number }>().then((r) => r.results)
 
 /** The lines the run logged with console.warn that count the rows a phase left. */
 const leftLines = (warn: { mock: { calls: unknown[][] } }) => warn.mock.calls.map(([words]) => String(words)).filter((words) => words.includes('not sent today'))
@@ -185,7 +185,7 @@ describe('(a) a 429 that passes, on Workers Paid', () => {
 })
 
 describe('(b) a 429 that never passes', () => {
-  it('makes three calls for the first row, keeps its claim with the reminder kept for the five-minute run, leaves the other rows untried, logs the count with no address, and the next day\'s run sends none of them', async () => {
+  it('makes three calls for the first row, keeps its claim with the reminder kept for the five-minute run, keeps the other rows unsent with their claims, logs no row left, and the next day\'s run sends none of them', async () => {
     const clock = holdClock()
     const warn = vi.spyOn(console, 'warn')
     const { tournamentId } = await paidEntrants(4)
@@ -199,10 +199,11 @@ describe('(b) a 429 that never passes', () => {
     expect(throttle.mail()).toHaveLength(3)
     expect(asked).toEqual([1000, 2000])
     expect(emailOutbox).toEqual([])
-    // The first row's reminder is kept, after its three sends, and its claim stays: the five-minute run sends it.
-    expect(await attendeeRows(tournamentId)).toBe(1)
-    expect(await keptReminders()).toEqual([{ kind: 'reminder', tries: 3 }])
-    expect(leftLines(warn)).toEqual(['daily-emails: 3 row(s) of "attendee reminder 1" not sent today'])
+    // The first row's reminder is kept after its three sends, and the three after it unsent; every claim stays, and the
+    // five-minute run sends them.
+    expect(await attendeeRows(tournamentId)).toBe(4)
+    expect(await keptReminders()).toEqual([{ kind: 'reminder', tries: 3 }, ...Array.from({ length: 3 }, () => ({ kind: 'reminder', tries: 0 }))])
+    expect(leftLines(warn)).toEqual([])
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/@/)
 
     // The attendee query names the day each reminder falls on, so no later day reads these rows: the loss the record keeps.
@@ -216,7 +217,7 @@ describe('(b) a 429 that never passes', () => {
     }
     expect(next.hosts).toEqual([])
     expect(emailOutbox).toEqual([])
-    expect(await attendeeRows(tournamentId)).toBe(1)
+    expect(await attendeeRows(tournamentId)).toBe(4)
   })
 })
 
@@ -468,7 +469,7 @@ describe('(h) the edges of the second try', () => {
     expect(leftLines(warn)).toEqual([])
   })
 
-  it('reads a 503 as it reads a 429: three calls for the first row, its reminder kept with its claim, and the count of the rest in the log', async () => {
+  it('reads a 503 as it reads a 429: three calls for the first row, its reminder kept with its claim, and the rest kept unsent', async () => {
     const warn = vi.spyOn(console, 'warn')
     const { tournamentId } = await paidEntrants(3)
     emailBehavior.succeed = false
@@ -482,9 +483,9 @@ describe('(h) the edges of the second try', () => {
     }
     expect(hosts.hosts.filter((h) => h === 'api.resend.com')).toHaveLength(3)
     expect(asked).toEqual([1000, 2000])
-    expect(await attendeeRows(tournamentId)).toBe(1)
-    expect(await keptReminders()).toEqual([{ kind: 'reminder', tries: 3 }])
-    expect(leftLines(warn)).toEqual(['daily-emails: 2 row(s) of "attendee reminder 1" not sent today'])
+    expect(await attendeeRows(tournamentId)).toBe(3)
+    expect(await keptReminders()).toEqual([{ kind: 'reminder', tries: 3 }, { kind: 'reminder', tries: 0 }, { kind: 'reminder', tries: 0 }])
+    expect(leftLines(warn)).toEqual([])
   })
 
   it('does not send again after an answer that is not a later one: a 500 is tried once per row, the claims are kept, no wait is asked for and nothing is logged', async () => {
@@ -549,12 +550,13 @@ describe('(h) the edges of the second try', () => {
     expect(throttle.calls).toHaveLength(45)
     expect(throttle.mail()).toHaveLength(45)
     expect(emailOutbox).toHaveLength(22)
-    // The 23rd row, answered 429 with no outside call left for its second send, is kept for the five-minute run.
-    expect(await attendeeRows(tournamentId)).toBe(23)
-    expect(await keptReminders()).toEqual([{ kind: 'reminder', tries: 1 }])
+    // The 23rd row, answered 429 with no outside call left for its second send, is kept for the five-minute run, and
+    // the two after it are kept unsent.
+    expect(await attendeeRows(tournamentId)).toBe(25)
+    expect(await keptReminders()).toEqual([{ kind: 'reminder', tries: 1 }, { kind: 'reminder', tries: 0 }, { kind: 'reminder', tries: 0 }])
     expect(await stamped()).toBe(0)
     expect(asked).toEqual([1000, ...Array.from({ length: 21 }, () => [500, 1000]).flat(), 500])
-    expect(leftLines(warn)).toEqual(['daily-emails: 2 row(s) of "attendee reminder 1" not sent today'])
+    expect(leftLines(warn)).toEqual([])
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/@/)
   })
 

@@ -18,7 +18,7 @@ import { CLAIM_LOST_MIN, RETRY_WAITS_MIN, runKeptMail } from '../../functions/ut
 import worker from '../../workers/daily-emails/src/index'
 import { seedAdmin, seedMember, seedRegistration, seedTournament } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
-import { bindings, dayFromToday, nextSeq, noLongerReceives, noWaits, runDaily } from './mailRuns'
+import { bindings, countingDb, dayFromToday, nextSeq, noLongerReceives, noWaits, runDaily } from './mailRuns'
 
 const MINUTE = 60_000
 const CONTACT = 'contact@louisianachess.org'
@@ -190,9 +190,10 @@ describe.each(PATHS)('$name', (path) => {
     expect(row.subject).toMatch(path.subject)
 
     serviceWell()
-    // Not before its wait.
-    expect(await runKeptMail(bindings, Date.now())).toEqual({ sent: 0, kept: 0, failed: 0 })
-    expect(await runKeptMail(bindings, Date.now() + (RETRY_WAITS_MIN[0] + 1) * MINUTE)).toEqual({ sent: 1, kept: 0, failed: 0 })
+    // Not before its wait, and sent once it has passed.
+    const { next_at } = (await env.DB.prepare('SELECT next_at FROM mail_retries WHERE id = ?').bind(row.id).first<{ next_at: string }>())!
+    expect(await runKeptMail(bindings, Date.parse(next_at) - MINUTE)).toEqual({ sent: 0, kept: 0, failed: 0 })
+    expect(await runKeptMail(bindings, Date.parse(next_at))).toEqual({ sent: 1, kept: 0, failed: 0 })
     const sent = taken(to, path.subject)
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({ subject: row.subject, html: row.html, ...(row.body_text !== null ? { text: row.body_text } : {}) })
@@ -200,18 +201,15 @@ describe.each(PATHS)('$name', (path) => {
     expect(await notSentRows()).toEqual([])
   })
 
-  it.skipIf(path.staff !== undefined)('a verdict on the address: not kept, and written down with no full address', async () => {
+  it.skipIf(path.staff !== undefined)('a verdict on the address: not sent, not kept and not written down, since nothing may tell that a mailbox is refused', async () => {
     const to = address()
     await noLongerReceives(to)
     await path.setOff(to)
     expect(taken(to, path.subject)).toEqual([])
     expect(await keptRows(to)).toEqual([])
-    const rows = await notSentOf(path.kind)
-    expect(rows).toHaveLength(1)
-    expect(rows[0].actor_id).toBeNull()
-    expect(rows[0].actor_label).toBe('the site')
-    expect(JSON.parse(rows[0].detail)).toMatchObject({ kind: path.kind, reason: 'address', to: 'p***@example.org' })
-    expect(JSON.stringify(rows[0])).not.toContain(to)
+    expect(await notSentOf(path.kind)).toEqual([])
+    await runKeptMail(bindings, Date.now() + 6 * 60 * MINUTE)
+    expect(taken(to, path.subject)).toEqual([])
   })
 
   it('a final failure: five sends in all with a growing wait, then written down and not kept', async () => {
@@ -231,12 +229,18 @@ describe.each(PATHS)('$name', (path) => {
     }
     expect(await keptRows(to)).toEqual([])
     expect(taken(to, path.subject)).toEqual([])
-    expect(waits.length).toBeGreaterThanOrEqual(2)
-    for (let i = 1; i < waits.length; i++) expect(waits[i]).toBeGreaterThan(waits[i - 1])
+    // The daily run's three sends of a reminder come first, so its kept row waits out the last two waits only.
+    expect(waits).toEqual(path.kind === 'reminder' ? [45, 120] : [5, 15, 45, 120])
     const rows = await notSentOf(path.kind)
     expect(rows).toHaveLength(1)
-    expect(JSON.parse(rows[0].detail)).toMatchObject({ kind: path.kind, reason: 'still_refused', tries: 5 })
-    if (!path.staff) expect(JSON.stringify(rows[0])).not.toContain(to)
+    expect(rows[0]).toMatchObject({ actor_id: null, actor_label: 'the site' })
+    expect(JSON.parse(rows[0].detail)).toMatchObject({ kind: path.kind, reason: 'still_refused', tries: 5, words: expect.stringContaining('Tried 5 times.') })
+    // Neither the full address nor the subject, which can carry a name.
+    if (!path.staff) {
+      expect(JSON.stringify(rows[0])).not.toContain(to)
+      expect(JSON.parse(rows[0].detail).to).toMatch(/^p\*\*\*@example\.org$/)
+    }
+    expect(JSON.stringify(rows[0])).not.toMatch(/Parking|registered|Withdrawal|spot opened|Sample/)
   })
 
   it('no second email: one that went the first time is not kept, and one whose answer was lost is never sent again', async () => {
@@ -288,6 +292,25 @@ describe('the five-minute run', () => {
     expect(taken(to, PATHS[0].subject)).toEqual([])
     expect(await keptRows(to)).toEqual([])
     expect(JSON.parse((await notSentRows())[0].detail)).toMatchObject({ reason: 'unknown' })
+  })
+
+  it('does not send a row another run sent and put back to wait after this run read it', async () => {
+    const to = address()
+    tooFastFor(to)
+    await PATHS[0].setOff(to)
+    serviceWell()
+    const now = Date.now() + (RETRY_WAITS_MIN[0] + 1) * MINUTE
+    // Between this run's read and its claim, another run sends the row, is turned away again, and puts it back to wait.
+    const { db } = countingDb({
+      afterAll: async (sql) => {
+        if (sql.includes('FROM mail_retries')) {
+          await env.DB.prepare('UPDATE mail_retries SET tries = tries + 1, next_at = ? WHERE to_address = ?').bind(new Date(now + 15 * MINUTE).toISOString(), to).run()
+        }
+      },
+    })
+    expect(await runKeptMail({ ...bindings, DB: db }, now)).toEqual({ sent: 0, kept: 0, failed: 0 })
+    expect(taken(to, PATHS[0].subject)).toEqual([])
+    expect(await keptRows(to)).toMatchObject([{ tries: 2, claimed_at: null }])
   })
 
   it('leaves a row another run claimed just now to that run', async () => {

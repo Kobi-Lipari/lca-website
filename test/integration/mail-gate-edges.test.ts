@@ -520,7 +520,8 @@ describe('the daily run, a claim given back and a claim kept', () => {
     emailBehavior.limitAfter = null
     await runDaily()
     expect(mailTo('limited@example.org')).toHaveLength(1)
-    await runKeptMail(bindings, Date.now() + 6 * 60_000)
+    // Kept after the daily run's sends, so each waits the longer wait those sends call for.
+    await runKeptMail(bindings, Date.now() + 3 * 60 * 60_000)
     expect(mailTo('limited@example.org')).toHaveLength(3)
     await runDaily()
     await runKeptMail(bindings, Date.now() + 6 * 60 * 60_000)

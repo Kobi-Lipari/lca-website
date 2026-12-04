@@ -34,18 +34,18 @@ export const KEPT_KIND_WORDS: Record<KeptKind, string> = {
 }
 
 /**
- * Why an email finally did not go:
- * - address: the site does not send to this address (the do-not-send list, or not a real address).
+ * Why an email finally did not go. A verdict on the address is not among them: such an email is neither kept nor
+ * written down, since nothing may store or tell anyone that a mailbox is refused (addressRefused in
+ * functions/utils/mail/outcome.ts).
  * - refused: the service refused this email, and another try would meet the same answer.
  * - unknown: no clear answer came, so the email may have gone. It is not sent again, so nobody gets it twice.
  * - still_refused: the service turned it away for a passing reason at every try.
  */
-export const NOT_SENT_REASONS = ['address', 'refused', 'unknown', 'still_refused'] as const
+export const NOT_SENT_REASONS = ['refused', 'unknown', 'still_refused'] as const
 
 export type NotSentReason = (typeof NOT_SENT_REASONS)[number]
 
 export const NOT_SENT_WORDS: Record<NotSentReason, string> = {
-  address: 'This address does not receive mail from the site.',
   refused: 'The mail service refused it.',
   unknown: 'No clear answer came, so it may have gone. It was not sent again.',
   still_refused: 'The mail service turned it away at every try.',

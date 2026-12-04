@@ -86,7 +86,7 @@
 // passing reason, sent again after a wait that grows, five sends at most.
 // An attendee or week-before reminder still turned away after its tries in
 // the daily run is kept there too, its claim held, so its day does not pass
-// it by; with the rules off such a reminder goes through sendKept and is
+// it by, and so is each row of its phase after it, kept unsent; with the rules off such a reminder goes through sendKept and is
 // marked whatever came of it.
 
 import {
@@ -450,9 +450,10 @@ class ReminderBudget {
  * One phase's loop under the rules: one gate over all its rows, each row claimed before its send. In a phase whose
  * query names one day (`oneDay`: the attendee reminders and the week-before reminder), a 'later' is sent again with the
  * claim held, three sends at most, since no later day reads the row; still 'later' after that, the reminder is kept,
- * claim and all, for the five-minute run to send again (functions/utils/mail/kept.ts), and the phase ends. Were it not
+ * claim and all, for the five-minute run to send again (functions/utils/mail/kept.ts), and so is each row after it,
+ * claimed and kept unsent, and the phase ends. Were it not
  * kept, the claim goes back, as in the registration-open phase at its first 'later'. A 'never' keeps its claim and is
- * written down in the activity log as not sent. Such a phase runs even when the budget is
+ * written down in the activity log as not sent, unless it is a verdict on the address. Such a phase runs even when the budget is
  * spent, reading no gate and making no claim, so that the rows it leaves are counted in the log, which names no address.
  */
 async function sendClaimed(env: Env, name: string, due: DueReminder[], budget: ReminderBudget, oneDay: boolean): Promise<void> {
@@ -460,7 +461,7 @@ async function sendClaimed(env: Env, name: string, due: DueReminder[], budget: R
   try {
     if (due.length === 0 || budget.spent) return
     const gate = await openLoopGate(env.DB, due.map((reminder) => reminder.to))
-    for (const reminder of due) {
+    for (const [index, reminder] of due.entries()) {
       if (budget.spent) return
       // Before the claim, so that no claim is held across the gap.
       if (budget.slowed) await wait(SLOWED_GAP_MS)
@@ -484,6 +485,13 @@ async function sendClaimed(env: Env, name: string, due: DueReminder[], budget: R
       // No later day reads the row: the reminder is kept, with its claim, for the five-minute run to send again.
       if (outcome === 'later' && oneDay && (await keepForLater(env, 'reminder', message, sends))) {
         left--
+        // The service is pushing back, and no later day reads these rows: each one after it is claimed and kept unsent.
+        for (const rest of due.slice(index + 1)) {
+          const taken = await rest.claim().run()
+          if (taken.meta.changes !== 1) left--
+          else if (await keepForLater(env, 'reminder', { ...rest.message(), to: rest.to }, 0)) left--
+          else await rest.release().run()
+        }
         return
       }
       if (outcome === 'later') {
