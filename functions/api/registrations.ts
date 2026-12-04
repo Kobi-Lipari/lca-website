@@ -20,6 +20,7 @@ import { loadSections, sectionWithRules } from '../utils/events/sectionsRepo'
 import { createRegistrationRequestSchema } from '../../domain/contracts/registration'
 import { formatDate } from '../../domain/format'
 import { markCheckoutStarted } from '../utils/payments/checkoutStarted'
+import { expireCheckoutsLater } from '../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../utils/registration/byes'
 import {
   guardedEntryStatements,
@@ -260,8 +261,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   // When this writes nothing, the checkout made above is never handed out,
-  // so nobody can pay for an entry that does not exist.
-  if (!(await enter({ paymentStatus: 'pending', amount, stripeSessionId: session.id }))) return lostTheSeat()
+  // so nobody can pay for an entry that does not exist, and it is closed too.
+  if (!(await enter({ paymentStatus: 'pending', amount, stripeSessionId: session.id }))) {
+    expireCheckoutsLater(context, [session.id])
+    return lostTheSeat()
+  }
   await markCheckoutStarted(context.env.DB, [paymentId])
 
   const registration = await context.env.DB.prepare(

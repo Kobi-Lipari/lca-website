@@ -61,6 +61,57 @@ export async function createCheckoutSession(
 }
 
 /**
+ * What asking Stripe to close a checkout came to: 'expired' when the page is
+ * now closed, 'closed' when Stripe said it was no longer open (already paid,
+ * or already lapsed), and 'failed' for anything else, the request included.
+ */
+export type ExpireCheckoutOutcome = 'expired' | 'closed' | 'failed'
+
+/** The one log line for a checkout that could not be closed; it names the session and Stripe's answer, nothing else. */
+export const CHECKOUT_EXPIRE_FAILED_LOG = 'checkout session could not be expired'
+
+/**
+ * Closes a Checkout Session so its page can no longer take a payment
+ * (POST /v1/checkout/sessions/{id}/expire).
+ *
+ * Stripe closes only an open session. One already paid or already lapsed is
+ * refused with a 400 that says so, which is the outcome wanted anyway, so it
+ * counts as 'closed' and nothing is logged. Any other answer, or no answer,
+ * is logged in one plain line and reported as 'failed'.
+ *
+ * Never throws: a caller runs this after its own write, and the person's
+ * request must not fail because Stripe did not close a page.
+ */
+export async function expireCheckoutSession(
+  secretKey: string,
+  sessionId: string,
+): Promise<ExpireCheckoutOutcome> {
+  try {
+    const res = await fetch(
+      `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+      },
+    )
+    if (res.ok) return 'expired'
+    const answer = await res.json<{ error?: { message?: string; code?: string } }>().catch(() => null)
+    const message = answer?.error?.message ?? ''
+    // Stripe's words for a session that is not open: "Only Checkout Sessions
+    // with a status in ["open"] can be expired."
+    if (res.status === 400 && /status/i.test(message) && /open/i.test(message)) return 'closed'
+    console.warn(CHECKOUT_EXPIRE_FAILED_LOG, { sessionId, status: res.status, code: answer?.error?.code ?? null })
+    return 'failed'
+  } catch (err) {
+    console.warn(CHECKOUT_EXPIRE_FAILED_LOG, { sessionId, status: null, reason: err instanceof Error ? err.message : String(err) })
+    return 'failed'
+  }
+}
+
+/**
  * How old a signed payload may be, matching Stripe's own default tolerance.
  *
  * Without this the signature alone proves the body was signed at some point,

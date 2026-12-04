@@ -35,6 +35,9 @@ import { resolveSiteUrl } from '../../utils/site'
 import { hasPassed } from '../../utils/time'
 import { updateRegistrationRequestSchema } from '../../../domain/contracts/registration'
 import { checkByeRequest } from '../../utils/registration/byes'
+import {
+  expireCheckoutsLater, madeByFamilyCheckout, pendingCheckoutSessions, unneededCheckoutSessions,
+} from '../../utils/payments/staleCheckouts'
 
 /**
  * The instant a stored registered_at stands for. SQLite's datetime('now')
@@ -435,11 +438,25 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     }
   }
 
+  // A withdrawal, a fee that changes here, or a payment a manager records
+  // leaves the entry's checkout stale: a withdrawn entry owes nothing, a
+  // repriced one is charged the old price there, and one recorded as paid
+  // is paid. That checkout is closed once the write is done. A fee held for
+  // a family checkout above was not changed, so that checkout stays open.
+  // The sessions are read before the write, which completes a row moved to a
+  // free section; which of them no other entry still needs is read after it,
+  // so two children withdrawn at once still close their family's checkout.
+  const recordedPaid = changes.paymentStatus === 'paid' && body.paymentStatus === 'paid'
+  const checkoutsBefore = body.withdrawn === true || paymentQueries.length > 0 || recordedPaid
+    ? await pendingCheckoutSessions(context.env.DB, [registrationId])
+    : []
+
   if (Object.keys(changes).length > 0) {
     await runBatch(db, [
       ...paymentQueries,
       db.update(registrations).set(changes).where(eq(registrations.id, registrationId)),
     ])
+    expireCheckoutsLater(context, await unneededCheckoutSessions(context.env.DB, checkoutsBefore, [registrationId]))
     for (const entry of auditEntries) await recordAdminAction(context.env.DB, actor, entry)
     if (settledFree) {
       await sendRegistrationConfirmations(
@@ -479,18 +496,5 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 /** How long a family checkout holds its entries' fees: a checkout lasts a day, and a late webhook comes within three. */
 const FAMILY_CHECKOUT_HOLD_MS = 3 * 24 * 60 * 60 * 1000
 
-/**
- * Whether an entry was written by a family checkout
- * (functions/api/registrations/batch.ts), told by its id alone: that writer
- * names an entry reg-<event>-<stamp>-<n><4 hex>, with n from 0 to 8, so the
- * whole part after the stamp is exactly 5 characters. A single entry
- * (functions/api/registrations.ts) and a walk-in
- * (functions/api/admin/tournaments/[id]/walk-ins.ts) never end that way. A
- * family checkout of one paid entry shares its session id with no other
- * row, so this is how it is known.
- */
-export function madeByFamilyCheckout(registrationId: string, tournamentId: string): boolean {
-  const prefix = `reg-${tournamentId}-`
-  return registrationId.startsWith(prefix)
-    && /^[0-9a-z]+-[0-8][0-9a-f]{4}$/.test(registrationId.slice(prefix.length))
-}
+// Whether an entry was written by a family checkout; kept here as well, where it was first defined.
+export { madeByFamilyCheckout }
