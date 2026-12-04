@@ -232,7 +232,7 @@ describe('the bar at the foot, from 768 pixels up', () => {
     // The bar is the page's own last part, so Tab reaches it after the letter and the side, as the eye does.
     const page = document.querySelector('[data-slot="newsletter-page"]') as HTMLElement
     expect(page.lastElementChild).toBe(theBar())
-    expect(screen.getByRole('button', { name: 'Make bigger' }).compareDocumentPosition(theBar()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Bigger box' }).compareDocumentPosition(theBar()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // More options is no numbered step: it is no fill and no number, and says whether it is open.
     expect(moreButton().getAttribute('aria-expanded')).toBe('false')
     expect(moreButton().hasAttribute('aria-disabled')).toBe(false)
@@ -286,7 +286,7 @@ describe('the bar at the foot, from 768 pixels up', () => {
     // Opening More options, closing it and making the letter bigger ask nothing more.
     fireEvent.click(moreButton())
     key(focused(), 'Escape')
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     await settle()
     expect(countCalls()).toBe(1)
     cleanup()
@@ -356,7 +356,7 @@ describe('the bar on a phone, under 768 pixels', () => {
     const more = moreButton()
     expect(theBar().contains(more)).toBe(false)
     expect(more.closest('[data-slot="more-options"]')?.getAttribute('data-place')).toBe('end')
-    expect(screen.getByRole('button', { name: 'Make bigger' }).compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Bigger box' }).compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(more.compareDocumentPosition(theBar()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(more.getAttribute('aria-expanded')).toBe('false')
   })
@@ -430,7 +430,7 @@ describe('the bar on a phone, under 768 pixels', () => {
   it('gives the focus to the letter\'s own "Show the email" when the window grows past 768 pixels while the letter is made bigger, from the bar\'s "See the email" and from the sheet it opened', async () => {
     const move = windowAt(390)
     await thePage()
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     await settle(200)
     const bigger = screen.getByRole('dialog', { name: 'The letter, made bigger' })
     const show = within(bigger).getByRole('button', { name: 'Show the email' })
@@ -454,7 +454,7 @@ describe('the bar on a phone, under 768 pixels', () => {
     key(show, 'Escape')
     await settle()
     expect(screen.queryByRole('dialog', { name: 'The letter, made bigger' })).toBeNull()
-    expect(focused()).toBe(screen.getByRole('button', { name: 'Make bigger' }))
+    expect(focused()).toBe(screen.getByRole('button', { name: 'Bigger box' }))
   })
 })
 
@@ -496,7 +496,7 @@ describe('More options', () => {
     expect(moreRows()).toBeNull()
     expect(focused()).toBe(moreButton())
     // With the letter made bigger, the bar is at its foot, and Escape in More options closes More options alone.
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     const bigger = screen.getByRole('dialog', { name: 'The letter, made bigger' })
     expect(bigger.contains(theBar())).toBe(true)
     fireEvent.click(moreButton())

@@ -83,6 +83,7 @@ import {
 import {
   emailChoicesRequestSchema,
   emailChoicesResponseSchema,
+  entrantSendLastResponseSchema,
   newsletterRequestSchema,
   newsletterResponseSchema,
   newsletterStopResponseSchema,
@@ -99,6 +100,8 @@ import {
   newsletterIssueResponseSchema,
   newsletterIssueSavedResponseSchema,
   newsletterIssueSaveRequestSchema,
+  newsletterIssueRemoveRequestSchema,
+  newsletterIssueRemovedResponseSchema,
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
   newsletterEventsResponseSchema,
@@ -233,6 +236,7 @@ export const contracts = {
   },
   'admin/mail/newsletter/issues': {
     GET: { response: newsletterIssuesResponseSchema },
+    DELETE: { request: newsletterIssueRemoveRequestSchema, response: newsletterIssueRemovedResponseSchema },
   },
   'admin/mail/newsletter/stop': {
     POST: { response: newsletterStopResponseSchema },
@@ -258,6 +262,10 @@ export const contracts = {
   },
   'admin/tournaments/[id]': {
     PATCH: { request: updateTournamentRequestSchema, response: adminTournamentResponseSchema },
+  },
+  // The event's last send to its entrants; the send itself, POST, is still in test/unit/contracts-pending.ts.
+  'admin/tournaments/[id]/announce': {
+    GET: { response: entrantSendLastResponseSchema },
   },
   'admin/tournaments/[id]/approval': {
     POST: { request: tournamentApprovalRequestSchema, response: tournamentApprovalResponseSchema },

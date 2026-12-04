@@ -219,7 +219,9 @@ describe('the announce to an event\'s entrants under the mail engine\'s rules', 
   }
   const send = (as: string, id: string) => invoke(announce, { method: 'POST', as, params: { id }, body: { subject: 'Example subject', body: 'Example body' } })
 
-  it('counts a refused entrant failed with no call to the service, and a 429 for one entrant does not end the loop', async () => {
+  // Moved by the paced group sends: a 429 is the service asking for slower sending, not a verdict on one address, so it
+  // is tried again three times, and one that lasts through its tries leaves the rest for the five-minute run.
+  it('counts a refused entrant failed with no call to the service, and a 429 that lasts through its tries leaves the rest for later', async () => {
     const w = await running()
     emailBehavior.succeed = false
     emailBehavior.status = 429
@@ -228,9 +230,10 @@ describe('the announce to an event\'s entrants under the mail engine\'s rules', 
     try {
       const res = await send(w.representative, w.id)
       expect(res.status).toBe(200)
-      expect(await res.json()).toEqual({ sent: 1, failed: 3, total: 4 })
-      // The service was asked twice: the reached entrant and the throttled one; the two refused were never sent.
-      expect(watch.mail()).toHaveLength(2)
+      expect(await res.json()).toEqual({ sent: 1, failed: 1, left: 2, total: 4, words: 'Sent to 1. 1 could not be sent. 2 still to go. They go out within the next few minutes.' }) // moved by the paced group sends: the answer carries what is left and the words
+      // The service was asked five times: the reached entrant, and the throttled one with its three tries again; the
+      // refused one was never sent, and the one after the throttled one is left untried.
+      expect(watch.mail()).toHaveLength(5)
     } finally {
       watch.stop()
     }
@@ -243,7 +246,7 @@ describe('the announce to an event\'s entrants under the mail engine\'s rules', 
     const w = await running()
     const res = await send(w.representative, w.id)
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ sent: 4, failed: 0, total: 4 })
+    expect(await res.json()).toEqual({ sent: 4, failed: 0, left: 0, total: 4, words: 'Sent to 4.' }) // moved by the paced group sends: the answer carries what is left and the words
     expect(emailOutbox.map((e) => e.to).sort()).toEqual(Object.values(w.entrants).sort())
   })
 })

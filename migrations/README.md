@@ -55,8 +55,9 @@ To change the schema:
    the club check marks `0069`, the club event approval `0070`, the rate
    limits `0071`, the regions by seat `0072`, the seat listing `0073`, sending
    later `0074`, the member delete `0075`, an announcement's club and event
-   `0076`, the club photos `0077`; `0078` is next), adds a header and writes
-   it here as `0078_club_notes.sql`. Commit it
+   `0076`, the club photos `0077`, a sent newsletter hidden from the page's
+   list `0078`, the entrant sends `0079`; `0080` is next), adds a header and
+   writes it here as `0080_club_notes.sql`. Commit it
    together with the new snapshot in `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -65,7 +66,7 @@ To give the file a number of its own, add `--number` and four digits
 The script refuses a number that is not four digits, or that a file here
 already has, says why, and writes nothing; without `--number` it numbers
 the file as in step 2, the highest prefix here plus one, so with
-`0077_club_photos.sql` in this folder it gives `0078` next. Two streams of
+`0079_entrant_sends.sql` in this folder it gives `0080` next. Two streams of
 work share this folder: `0061` to `0064` are kept for the mail work and
 `0065` to `0071` for the clubs work, and each stream makes its files with
 `--number`, so that once a clubs file is on `main` nobody is handed a number
@@ -82,10 +83,12 @@ for Delete member (decision 95), and the mail work took `0076`, an
 announcement's club and event, as agreed with the clubs stream the same day;
 gaps in the numbers are allowed, as `0062` to `0064` are unused. The clubs
 work took `0077`, the club photos, with `--number`, the number the mail
-work's lead gave it on Wednesday, December 2, 2026. The clubs work's next
-file, `0078`, is made with `--number` as well, like each of its files after
+work's lead gave it on Wednesday, December 2, 2026. The mail work took
+`0079`, the entrant sends, with `--number`, the number its lead gave on
+Thursday, December 3, 2026. The clubs work's next
+file, `0080`, is made with `--number` as well, like each of its files after
 it, once the two streams have agreed it; the mail work's next files are
-numbered from `0078` too, so the two streams agree a number before either
+numbered from `0080` too, so the two streams agree a number before either
 takes one. Whichever of the two merges second renumbers its own
 drizzle snapshot in `drizzle/meta`.
 

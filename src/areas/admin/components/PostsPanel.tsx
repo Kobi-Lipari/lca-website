@@ -12,7 +12,7 @@ import { ExternalLink, ImagePlus, Pin, Plus, Share2, Trash2 } from 'lucide-react
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { RichTextEditor } from '@/areas/governance/components/RichTextEditor'
+import { RichTextEditor } from '@/areas/governance'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import {
   adminCreatePost,

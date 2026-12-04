@@ -188,7 +188,7 @@ export function DashboardPage() {
           // that did land — and leave the form open so they can correct the
           // address without retyping everything.
           setSaveError(
-            `Saved your name and USCF details, but the email address was not changed: ${emailError.message}`,
+            `Saved your name and US Chess details, but the email address was not changed: ${emailError.message}`,
           )
           return
         }
@@ -396,6 +396,7 @@ export function DashboardPage() {
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-h-11 min-w-11"
                       onClick={() => setEditing(true)}
                     >
                       Edit
@@ -474,7 +475,7 @@ export function DashboardPage() {
                     {/* Show current USCF ID if they haven't changed it */}
                     {!uscfPlayer && member?.uscf_id && (
                       <p className="text-xs text-muted-foreground">
-                        Current USCF ID: {member.uscf_id}
+                        Current US Chess ID: {member.uscf_id}
                         {member.uscf_rating != null && ` · Rating: ${member.uscf_rating}`}
                       </p>
                     )}
@@ -517,13 +518,13 @@ export function DashboardPage() {
                     </div>
                     {member?.uscf_id && (
                       <div>
-                        <dt className="font-medium text-ink">USCF ID</dt>
+                        <dt className="font-medium text-ink">US Chess ID</dt>
                         <dd className="text-muted-foreground">{member.uscf_id}</dd>
                       </div>
                     )}
                     {member?.uscf_rating != null && (
                       <div>
-                        <dt className="font-medium text-ink">USCF Rating</dt>
+                        <dt className="font-medium text-ink">US Chess Rating</dt>
                         <dd className="text-muted-foreground">
                           {member.uscf_rating}
                           {member.uscf_rating_updated_at && (
@@ -618,6 +619,7 @@ export function DashboardPage() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="min-h-11"
                     onClick={() => {
                       setChangingPassword(true)
                       setPasswordNotice(null)
@@ -713,7 +715,7 @@ export function DashboardPage() {
                     ? 'Required for admin accounts — the admin panel stays locked until it is set up.'
                     : 'Add a code from your phone on top of your password.'}
                 </p>
-                <Button asChild variant="outline" size="sm" className="mt-3">
+                <Button asChild variant="outline" size="sm" className="mt-3 min-h-11">
                   <Link to="/account/security">Manage two-factor</Link>
                 </Button>
               </div>
@@ -764,7 +766,7 @@ export function DashboardPage() {
                     >
                       {reg.waitlisted_at ? 'Waitlisted' : reg.payment_status === 'paid' ? 'Paid' : 'Payment pending'}
                     </span>
-                    <Button asChild variant="outline" size="sm">
+                    <Button asChild variant="outline" size="sm" className="min-h-11">
                       <Link to={`/tournaments/${reg.tournament_id}`}>View</Link>
                     </Button>
                   </div>

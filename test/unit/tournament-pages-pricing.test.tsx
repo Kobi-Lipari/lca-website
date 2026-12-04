@@ -264,7 +264,7 @@ describe('the family panel prices each player from the section objects in the an
     await renderPanel(tournamentAnswer(), [child('c1', 'Sam Player')])
     tick('Sam Player')
     fireEvent.change(screen.getByLabelText('Section for Sam Player'), { target: { value: 'Reserve' } })
-    fireEvent.click(screen.getByRole('button', { name: /^Register 1/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Register Sam Player/ }))
     await waitFor(() => expect(api.createBatchRegistration).toHaveBeenCalled())
     expect(api.createBatchRegistration).toHaveBeenCalledWith('t1', [{ memberId: 'c1', section: 'Reserve', byeRounds: [], gradeRange: null }])
   })
@@ -405,12 +405,12 @@ describe('the family panel total follows the clock while the page is open', () =
     await screen.findByText('Register your family')
   }
   const tick = (name: string) => fireEvent.click(screen.getByRole('checkbox', { name }))
-  const registerButton = () => screen.getByRole('button', { name: /^Register \d/ }).textContent
+  const registerButton = () => screen.getByRole('button', { name: /^Register (\d|Pat Player)/ }).textContent
 
   it('opened before the early deadline and used after it: ticking a player and changing a section price at the regular fee', async () => {
     await renderPanel()
     tick('Pat Player (me)')
-    expect(registerButton()).toBe('Register 1 · pay $40')
+    expect(registerButton()).toBe('Register Pat Player, pay $40')
 
     vi.setSystemTime(AFTER_EARLY)
     tick('Sam Player')

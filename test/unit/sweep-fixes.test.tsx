@@ -375,9 +375,13 @@ describe('the bye rounds on the tournament page say which are picked, with the s
       fireEvent.click(screen.getByRole('button', { name: 'Rd 2' }))
       await waitFor(() => expect(screen.getByRole('button', { name: 'Rd 2', pressed: true })).toBeTruthy())
       expect(pressedOf(toggles())).toEqual([['Rd 1', 'false'], ['Rd 2', 'true'], ['Rd 3', 'false'], ['Rd 4', 'false']])
-      // The fill is what it was: the pressed state is for a screen reader, and changes nothing seen.
-      expect(screen.getByRole('button', { name: 'Rd 2' }).className).toBe('rounded-full border px-2.5 py-1 text-xs font-medium transition-colors border-brand-navy bg-brand-navy text-white')
-      expect(screen.getByRole('button', { name: 'Rd 1' }).className).toBe('rounded-full border px-2.5 py-1 text-xs font-medium transition-colors border-border text-muted-foreground hover:border-ink/40')
+      // The fill is what it was. The member pages' target change gave each a
+      // 44 pixel box (min-h-11 min-w-11, centred) and the pressed one a check,
+      // so it shows by more than colour.
+      expect(screen.getByRole('button', { name: 'Rd 2' }).className).toBe('inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors border-brand-navy bg-brand-navy text-white')
+      expect(screen.getByRole('button', { name: 'Rd 1' }).className).toBe('inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors border-border text-muted-foreground hover:border-ink/40')
+      expect(screen.getByRole('button', { name: 'Rd 2' }).querySelector('svg')).not.toBeNull()
+      expect(screen.getByRole('button', { name: 'Rd 1' }).querySelector('svg')).toBeNull()
     })
 
     it(`a player's own entry${on ? ' under the new look' : ''}: the round they asked off is pressed, and a click presses another`, async () => {
@@ -388,7 +392,9 @@ describe('the bye rounds on the tournament page say which are picked, with the s
       for (const editor of editors) {
         const toggles = within(editor).getAllByRole('button', { name: /^Round \d$/ })
         expect(pressedOf(toggles)).toEqual([['Round 1', 'false'], ['Round 2', 'true'], ['Round 3', 'false'], ['Round 4', 'false']])
-        expect(toggles[1].className).toBe('rounded-full border px-3 py-1 text-xs font-medium transition-colors border-brand-navy bg-brand-navy text-white')
+        // With the 44 pixel box and the check the member pages' target change gave it.
+        expect(toggles[1].className).toBe('inline-flex min-h-11 items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors border-brand-navy bg-brand-navy text-white')
+        expect(toggles[1].querySelector('svg')).not.toBeNull()
       }
       const editor = editors[0]
       fireEvent.click(within(editor).getByRole('button', { name: 'Round 3' }))
@@ -411,7 +417,9 @@ describe('the bye rounds on the tournament page say which are picked, with the s
       expect(pressedOf(within(row).getAllByRole('button')), String(on)).toEqual([['1', 'false'], ['2', 'false'], ['3', 'false'], ['4', 'false']])
       fireEvent.click(within(row).getByRole('button', { name: '3' }))
       await waitFor(() => expect(within(row).getByRole('button', { name: '3' }).getAttribute('aria-pressed')).toBe('true'))
-      expect(within(row).getByRole('button', { name: '3' }).className).toBe('rounded-full border px-2 py-0.5 text-[11px] font-medium border-brand-navy bg-brand-navy text-white')
+      // With the 44 pixel box and the check the member pages' target change gave it.
+      expect(within(row).getByRole('button', { name: '3' }).className).toBe('inline-flex min-h-11 min-w-11 items-center justify-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-medium border-brand-navy bg-brand-navy text-white')
+      expect(within(row).getByRole('button', { name: '3' }).querySelector('svg')).not.toBeNull()
       cleanup()
     }
   })
@@ -431,7 +439,8 @@ describe('the Upcoming and Past tabs on /tournaments say which list is shown, wi
       const tab = (name: string) => screen.getByRole('button', { name })
       await waitFor(() => expect(tab('upcoming').getAttribute('aria-pressed')).toBe('true'))
       expect(tab('past').getAttribute('aria-pressed')).toBe('false')
-      expect(tab('upcoming').className).toBe('rounded-md px-2 py-0.5 text-xs font-semibold capitalize transition-colors bg-brand-navy text-white')
+      // With the 44 pixel box and the underline the member pages' target change gave it.
+      expect(tab('upcoming').className).toBe('inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 py-0.5 text-xs font-semibold capitalize transition-colors bg-brand-navy text-white underline decoration-2 underline-offset-4')
       fireEvent.click(tab('past'))
       await waitFor(() => expect(tab('past').getAttribute('aria-pressed')).toBe('true'))
       expect(tab('upcoming').getAttribute('aria-pressed')).toBe('false')
@@ -467,8 +476,12 @@ async function renderTournaments() {
   return view
 }
 
-/** The classes of a view button and of a row in the list, as they were before the step. */
-const VIEW = 'flex items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors'
+/**
+ * The classes of a view button and of a row in the list, as they were before
+ * the step; a view button has since gained min-h-11 (the member pages' target
+ * change), and the chosen one an underline.
+ */
+const VIEW = 'flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors'
 const ROW = 'flex w-full items-center justify-between border-b border-border px-3 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/30'
 
 describe('the other buttons on /tournaments that show which is picked say it, with the switch off and on, their look as before', () => {
@@ -480,12 +493,12 @@ describe('the other buttons on /tournaments that show which is picked say it, wi
       await renderTournaments()
       const view = (name: string) => screen.getByRole('button', { name })
       expect([view('List').getAttribute('aria-pressed'), view('Calendar').getAttribute('aria-pressed')]).toEqual(['true', 'false'])
-      expect(view('List').className).toBe(`${VIEW} bg-lca-gold text-brand-navy`)
+      expect(view('List').className).toBe(`${VIEW} bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4`)
       expect(view('Calendar').className).toBe(`${VIEW} text-white/70 hover:text-white`)
       fireEvent.click(view('Calendar'))
       await waitFor(() => expect(view('Calendar').getAttribute('aria-pressed')).toBe('true'))
       expect(view('List').getAttribute('aria-pressed')).toBe('false')
-      expect(view('Calendar').className).toBe(`${VIEW} bg-lca-gold text-brand-navy`)
+      expect(view('Calendar').className).toBe(`${VIEW} bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4`)
     })
 
     it(`the list's rows: the one whose details are shown beside the list is the current one, ${label}`, async () => {
@@ -543,8 +556,8 @@ describe('the other buttons on /tournaments that show which is picked say it, wi
         ['Louisiana (3)', 'true'], ['Mississippi (0)', 'false'], ['Alabama (0)', 'false'], ['Texas (0)', 'false'],
         ['Florida (0)', 'false'], ['Out of State (0)', 'false'], ['All (3)', 'false'],
       ])
-      expect(options()[0].className).toBe('flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50 bg-lca-gold/8 font-medium text-ink')
-      expect(options()[1].className).toBe('flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50 text-muted-foreground')
+      expect(options()[0].className).toBe('flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50 bg-lca-gold/8 font-medium text-ink')
+      expect(options()[1].className).toBe('flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50 text-muted-foreground')
       fireEvent.click(options()[6])
       await waitFor(() => expect(screen.getByRole('button', { name: 'All (3)' }).getAttribute('aria-expanded')).toBe('false'))
       fireEvent.click(screen.getByRole('button', { name: 'All (3)' }))
