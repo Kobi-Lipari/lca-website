@@ -422,6 +422,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     }
     if (onFamilyCheckout) {
       paymentQueries.length = 0
+      // Nothing was settled, so no confirmation goes out for a move to a free section.
+      settledFree = false
       if (paymentStatusBeforeMove === undefined) delete changes.paymentStatus
       else changes.paymentStatus = paymentStatusBeforeMove
       feeNote = `Fee left at $${onFamilyCheckout.amount} because a family checkout for this entry can still be paid. Settle any difference by hand.`

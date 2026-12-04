@@ -6,7 +6,7 @@
 // keeps that fee until the checkout is paid or can no longer be.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { env } from 'cloudflare:test'
-import { invoke, resetHarness, signStripePayload, stripeSessions } from './harness'
+import { emailOutbox, flushWaitUntil, invoke, resetHarness, signStripePayload, stripeSessions } from './harness'
 import { seedAdmin, seedMember, seedRegistration, seedTournament, seedTournamentDirector } from './factories'
 
 import { madeByFamilyCheckout, onRequestPatch as registrationPatch } from '../../functions/api/registrations/[id]'
@@ -170,7 +170,7 @@ describe('directors and LCA admins still place a player by hand', () => {
 })
 
 describe('an entry on a family checkout keeps its fee while that checkout can be paid', () => {
-  const FAMILY_SECTIONS = [{ name: 'Open', entryFee: 30 }, { name: 'Reserve', entryFee: 15 }, { name: 'Side', entryFee: 30 }]
+  const FAMILY_SECTIONS = [{ name: 'Open', entryFee: 30 }, { name: 'Reserve', entryFee: 15 }, { name: 'Side', entryFee: 30 }, { name: 'Free', entryFee: 0 }]
 
   /** A parent enters two children in Open, $30 each, in one checkout of $60. */
   async function familyCheckout() {
@@ -235,6 +235,25 @@ describe('an entry on a family checkout keeps its fee while that checkout can be
     await payCheckout(session)
     expect(await entryState(regA)).toMatchObject({ section: 'Reserve', amount: 30, payment_status: 'paid' })
     expect(await entryState(regB)).toMatchObject({ section: 'Reserve', amount: 30, payment_status: 'paid' })
+  })
+
+  it('a director moving such an entry into a free section leaves it unpaid and sends no confirmation', async () => {
+    const { tournamentId, regA, session } = await familyCheckout()
+    const td = await seedMember()
+    await seedTournamentDirector(tournamentId, td)
+    await flushWaitUntil()
+    const mailBefore = emailOutbox.length
+
+    const res = await move(td, regA, 'Free')
+    expect(res.status).toBe(200)
+    expect((await res.json<{ feeNote: string | null }>()).feeNote)
+      .toBe('Fee left at $30 because a family checkout for this entry can still be paid. Settle any difference by hand.')
+    await flushWaitUntil()
+    expect(emailOutbox.length).toBe(mailBefore)
+    expect(await entryState(regA)).toMatchObject({ section: 'Free', amount: 30, payment_status: 'pending' })
+    const row = await env.DB.prepare(`SELECT status FROM payments WHERE reference_id = ?`).bind(regA).first<{ status: string }>()
+    expect(row?.status).toBe('pending')
+    expect(await sessionOf(regA)).toBe(session.id)
   })
 
   describe('on a fixed clock', () => {
