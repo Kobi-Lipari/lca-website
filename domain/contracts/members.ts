@@ -35,3 +35,57 @@ export const memberImportResponseSchema = z.strictObject({
 
 export type MemberImportRequest = z.infer<typeof memberImportRequestSchema>
 export type MemberImportResponse = z.infer<typeof memberImportResponseSchema>
+
+/**
+ * GET /api/admin/members, read a page at a time (the paging plan's first part): asked with any of `filter`, `q`,
+ * `limit` or `offset`. Without them the answer is today's, every member who is not a guest in one list.
+ * With a search, the filter is not used: a search looks across every member, as the Members tab does.
+ */
+export const MEMBERS_PAGE_DEFAULT = 100
+export const MEMBERS_PAGE_MAX = 200
+export const MEMBERS_SEARCH_MAX = 100
+
+export const membersFilterSchema = z.enum(['active', 'all', 'unclaimed'])
+
+export const adminMembersQuerySchema = z.looseObject({
+  filter: membersFilterSchema.optional(),
+  q: z.string().max(MEMBERS_SEARCH_MAX).optional(),
+  limit: z.coerce.number().int().min(1).max(MEMBERS_PAGE_MAX).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+})
+
+/**
+ * One member as the list answers. An LCA admin or an observer is sent the member's whole row with the club's name;
+ * any other reader the directory allows is sent these six columns alone, which the role safety cases hold.
+ */
+const adminMemberRowSchema = z.looseObject({
+  id: z.string(),
+  full_name: z.string(),
+  email: z.string(),
+  uscf_id: z.string().nullable(),
+  membership_status: z.string(),
+  membership_expiry: z.string().nullable(),
+})
+
+/** Today's answer: every member who is not a guest, by name. */
+export const adminMembersListResponseSchema = z.strictObject({
+  members: z.array(adminMemberRowSchema),
+})
+
+/**
+ * A page: its members by name, then id; `total` the members the filter or search matches; `all` every member who
+ * is not a guest; `unclaimed` those with no name yet; `nextOffset` where the next page starts, null on the last.
+ */
+export const adminMembersPageResponseSchema = z.strictObject({
+  members: z.array(adminMemberRowSchema),
+  total: count,
+  all: count,
+  unclaimed: count,
+  nextOffset: count.nullable(),
+})
+
+export const adminMembersResponseSchema = adminMembersPageResponseSchema.or(adminMembersListResponseSchema)
+
+export type MembersFilter = z.infer<typeof membersFilterSchema>
+export type AdminMembersQuery = z.infer<typeof adminMembersQuerySchema>
+export type AdminMembersPageResponse = z.infer<typeof adminMembersPageResponseSchema>
