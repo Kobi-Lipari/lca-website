@@ -92,7 +92,7 @@ const ASK = ['mailAsk'] as const
 /** The mail tools of checkpoint N (decision 107): held off until they are turned on in a change of their own, with MAIL_TOOLS_ON. */
 const MAIL_TOOLS = ['mailTools'] as const
 
-/** The one Email page (decisions 109 and 110): held off until it is turned on in a change of its own. */
+/** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; held off until the one mail page is turned on. */
 const MAIL_ONE_PAGE = ['mailOnePage'] as const
 
 /**
@@ -196,7 +196,7 @@ describe('feature switches', () => {
   })
 
   // A subset check, not an exact one: later work adds its own switches here.
-  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo switch, Add past members\', the mail tools\' and the family view\'s', () => {
+  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo switch, Add past members\', the mail tools\', the one mail page\'s and the family view\'s', () => {
     expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...MEMBER_IMPORT, ...FAMILY_VIEW]))
   })
 

@@ -283,7 +283,7 @@ const SWITCHES = {
   /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. Off until it is turned on in a change of its own; turned on with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, in the same change. */
   mailTools: false,
 
-  /** The one Email page (decisions 109 and 110): Email in Admin's list at /admin/mail, with the tabs Write, Requests and Sent; Sent lists every send, with Stop on one that is sending, then the Not delivered list while mailTools is on. While it is on, /admin/newsletter and /admin/email send there, and Write's cards open today's newsletter page and today's letter to chosen people under /admin/mail. Off until it is turned on in a change of its own. */
+  /** One mail page, part A (decisions 109 and 110): a "Your tools" section at the top of My LCA lists each tool a leader holds, one row each with a plain line and a count when something waits; and it turns the navigation bar's account links (Admin panel, Workspace, Board inbox, Group email, Newsletter, My region's clubs), and the role rows of the new header's My LCA menu and Menu sheet, into the one My LCA way in. Off. Do not turn it on before /admin/mail exists (the Email page's own pull request): the Email row links there. */
   mailOnePage: false,
 
   // Redesign, members (decision 103). On, turned on in a change of its own
