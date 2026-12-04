@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { GOLD_BUTTON } from '@/lib/brand'
 import { cn } from '@/lib/utils'
+import { formatDate, formatTime } from '@/lib/format'
 import {
   adminCreateAnnouncement,
   adminDeleteAnnouncement,
@@ -59,6 +60,9 @@ const toSql = (v: string) => (v ? v.replace('T', ' ') + ':00' : null)
 /** And back again, so an existing banner opens with its dates filled in. */
 const toLocalInput = (v: string | null) => (v ? v.replace(' ', 'T').slice(0, 16) : '')
 
+/** A start or end as it was typed, in words: "Sunday, September 6, 2026, 4:30 PM". */
+const bannerTime = (v: string) => `${formatDate(v, { year: true })}, ${formatTime(v)}`
+
 const draftFrom = (a: ApiAdminAnnouncement): Draft => ({
   message: a.message ?? '',
   linkUrl: a.link_url ?? '',
@@ -94,7 +98,7 @@ function BannerFields({
           id={`${idPrefix}-message`}
           value={value.message}
           onChange={(e) => set('message', e.target.value)}
-          placeholder="Annual business meeting — Sunday, Sept 6, 4:30 PM Central."
+          placeholder="Annual business meeting: Sunday, September 6, 4:30 PM Central."
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -380,9 +384,9 @@ export function AdminAnnouncementPanel() {
                     </p>
                     {(a.starts_at || a.ends_at) && (
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {a.starts_at ? `From ${a.starts_at.slice(0, 16)}` : 'From now'}
+                        {a.starts_at ? `From ${bannerTime(a.starts_at)}` : 'From now'}
                         {' · '}
-                        {a.ends_at ? `until ${a.ends_at.slice(0, 16)}` : 'no end date'}
+                        {a.ends_at ? `until ${bannerTime(a.ends_at)}` : 'no end date'}
                       </p>
                     )}
                   </div>

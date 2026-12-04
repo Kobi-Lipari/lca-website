@@ -366,10 +366,10 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     expect(club.split('\n')[427]).toContain('color: clubTextColor(color),')
     expect(club.split('\n')[709]).toContain('? <KeptBackEmptyWords club={club} />')
     expect(club.indexOf('function KeptBackEmptyWords(')).toBeGreaterThan(club.indexOf('const ClubWaitingEvents = lazy('))
-    // The wizard keeps the base's line once, unchanged, inside the conditional's fragment.
+    // The wizard keeps the base's line once inside the conditional's fragment, with a comma where its long dash was.
     const wizard = read('src/areas/admin/components/TournamentWizard.tsx')
     expect(wizard.split('hidden from the public until you make it visible in the management page.')).toHaveLength(2)
-    expect(wizard).toContain(`\n          Tournament will be created as a <strong>draft</strong> ${String.fromCharCode(0x2014)} hidden from the public until you make it visible in the management page.\n`)
+    expect(wizard).toContain('\n          Tournament will be created as a <strong>draft</strong>, hidden from the public until you make it visible in the management page.\n')
     const manage = codeOf('src/pages/TournamentManagePage.tsx')
     expect(manage).toContain('const backToRegion = regionEventsOn() && !canAccessAdmin(authRole) && !WORKSPACE_ROLES.includes(authRole) && directedTournamentIds.length === 0')
     expect(manage).toContain('{backToRegion ? \'My region\' : \'All Tournaments\'}')

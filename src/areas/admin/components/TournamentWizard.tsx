@@ -40,6 +40,7 @@ import { SectionRulesEditor } from '@/areas/events'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { FeeNotice, FeeNoticeStatus } from './FeeNotice'
+import { formatDate } from '@/lib/format'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -140,7 +141,7 @@ function PreviewBanner({ w }: { w: WizardState }) {
       <p className="text-sm font-semibold text-ink">{w.name || 'New tournament'}</p>
       {(w.startDate || w.location) && (
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {w.startDate}{w.location ? ` · ${w.location}` : ''}
+          {w.startDate ? formatDate(w.startDate, { year: true }) : ''}{w.startDate && w.location ? ' · ' : ''}{w.location}
         </p>
       )}
       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -168,9 +169,9 @@ function PreviewSidebar({ w }: { w: WizardState }) {
           <p className="text-sm font-semibold text-white">{w.name || 'New tournament'}</p>
         </div>
         <div className="space-y-1.5 p-3 text-xs text-muted-foreground">
-          <p>{w.startDate || 'Date not set'}</p>
+          <p>{w.startDate ? formatDate(w.startDate, { year: true }) : 'Date not set'}</p>
           <p>{w.location || 'Location not set'}</p>
-          <p>{w.rounds} rounds · {w.timeControl || '—'}</p>
+          <p>{w.rounds} rounds · {w.timeControl || 'Time control not set'}</p>
           {w.sections.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">
               {w.sections.map((s) => (
@@ -524,7 +525,7 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
         {copiedFrom && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-lca-gold/30 bg-lca-gold/8 px-3 py-2 text-xs text-gold-ink-badge">
             <Copy className="size-3.5 flex-shrink-0 text-gold-ink" />
-            Pre-filled from {copiedFrom} · edit freely — the original is unchanged.
+            Pre-filled from {copiedFrom}. Edit freely: the original is unchanged.
           </div>
         )}
         <div className="mb-3">
@@ -651,11 +652,11 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
         <div className="space-y-4 rounded-xl border bg-card p-5">
           <h3 className="text-base font-semibold text-ink">{w.name}</h3>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <div><dt className="text-muted-foreground">Date</dt><dd className="font-medium">{w.startDate}{w.endDate ? ` – ${w.endDate}` : ''}</dd></div>
+            <div><dt className="text-muted-foreground">Date</dt><dd className="font-medium">{w.startDate ? formatDate(w.startDate, { year: true }) : 'Not set'}{w.endDate ? ` to ${formatDate(w.endDate, { year: true })}` : ''}</dd></div>
             <div><dt className="text-muted-foreground">Location</dt><dd className="font-medium">{w.location}</dd></div>
             {w.venue && <div><dt className="text-muted-foreground">Venue</dt><dd className="font-medium">{w.venue}</dd></div>}
             <div><dt className="text-muted-foreground">Rounds</dt><dd className="font-medium">{w.rounds}</dd></div>
-            <div><dt className="text-muted-foreground">Time control</dt><dd className="font-medium">{w.timeControl || '—'}</dd></div>
+            <div><dt className="text-muted-foreground">Time control</dt><dd className="font-medium">{w.timeControl || 'Not set'}</dd></div>
             <div><dt className="text-muted-foreground">Rating</dt><dd className="font-medium">{w.isRated ? 'US Chess Rated' : 'Unrated'}</dd></div>
           </dl>
           <div>
@@ -675,7 +676,7 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
             <>Tournament will be created as a <strong>draft</strong> for {fixedClub.name}. It waits for LCA approval: send it for LCA review from its management page, and an LCA admin publishes it.</>
           ) : (
             <>
-          Tournament will be created as a <strong>draft</strong> — hidden from the public until you make it visible in the management page.
+          Tournament will be created as a <strong>draft</strong>, hidden from the public until you make it visible in the management page.
             </>
           )}
         </div>

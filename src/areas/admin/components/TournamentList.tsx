@@ -18,6 +18,7 @@ import type { ApiClubListItem, ApiTournamentListItem } from '@/lib/api'
 import { COMPLETED_PAGE, type CompletedPages } from '@/areas/admin/useCompletedPages'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { formatDate } from '@/lib/format'
 
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/15 text-gold-ink-badge border border-lca-gold/40' },
@@ -103,7 +104,7 @@ export function TournamentList({
           <div className="min-w-0">
             <p className="truncate font-semibold text-ink">{t.name}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {t.date} · {t.location}{t.rounds ? ` · ${t.rounds} rounds` : ''}
+              {formatDate(t.date, { year: true })} · {t.location}{t.rounds ? ` · ${t.rounds} rounds` : ''}
               {!clubs && t.club_name ? ` · ${t.club_name}` : ''}
             </p>
           </div>

@@ -21,12 +21,13 @@ import {
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/format'
 import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
 
-function formatDate(value: string | null): string {
+/** A term's start or end as the site writes a date, in Louisiana, read as the UTC that datetime('now') wrote. */
+function termDate(value: string | null): string {
   if (!value) return 'present'
-  const d = new Date(value.replace(' ', 'T') + 'Z')
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString()
+  return formatDate(value, { stored: 'utc', year: true })
 }
 
 /**
@@ -135,7 +136,7 @@ function SeatRow({
                 <li key={h.assignment_id} className="flex items-center gap-2 text-sm">
                   <span className="font-semibold text-ink">{h.member_name}</span>
                   <span className="text-xs text-muted-foreground">
-                    since {formatDate(h.started_at)}
+                    since {termDate(h.started_at)}
                   </span>
                   <button
                     type="button"
@@ -151,7 +152,7 @@ function SeatRow({
             </ul>
           ) : (
             <p className="mt-1 text-sm italic text-muted-foreground">
-              No account linked — messages go to the LCA inbox
+              No account linked. Messages go to the LCA inbox.
             </p>
           )}
 
@@ -236,7 +237,7 @@ function SeatRow({
           </div>
           <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
             {seat.is_shared === 1
-              ? 'This seat can be held by several people at once — adding someone leaves the current holders in place.'
+              ? 'This seat can be held by several people at once. Adding someone leaves the current holders in place.'
               : 'Assigning replaces the current holder. They keep their account, ratings and registrations; they just stop seeing this inbox.'}
           </p>
         </div>
@@ -259,8 +260,8 @@ function SeatRow({
                 <li key={h.id}>
                   <span className="font-medium text-foreground">{h.member_name ?? 'Unknown'}</span>
                   {' · '}
-                  {formatDate(h.started_at)} – {formatDate(h.ended_at)}
-                  {h.note && <span className="italic"> — {h.note}</span>}
+                  {termDate(h.started_at)} to {termDate(h.ended_at)}
+                  {h.note && <span className="italic">: {h.note}</span>}
                 </li>
               ))}
             </ul>

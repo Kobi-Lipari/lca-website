@@ -23,6 +23,7 @@ import { needsProfile } from '@domain/members/pastMember'
 import { inMembersList, MEMBERS_PAGE, type MembersPage, type MembershipFilter } from '@/areas/admin/useMembersPage'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL } from '@/lib/brand'
+import { formatDate } from '@/lib/format'
 
 // ── Members tab content (membership-focused, searchable + filterable; edit controls admin-only) ────
 
@@ -313,7 +314,7 @@ export function MembersTable({ members, admin, page }: {
                         onChange={(e) => admin!.onMembershipChange(m.id, 'expiry', e.target.value)}
                       />
                     ) : (
-                      <span className="text-muted-foreground">{m.membership_expiry ?? '—'}</span>
+                      <span className="text-muted-foreground">{m.membership_expiry ? formatDate(m.membership_expiry, { year: true }) : 'No expiry'}</span>
                     )}
                   </td>
                   {isAdmin && !canEdit && (
@@ -330,7 +331,7 @@ export function MembersTable({ members, admin, page }: {
                         .filter((h) => h.member_id === m.id)
                         .map((h) => admin!.boardSeats.find((b) => b.id === h.seat_id)?.role)
                         .filter(Boolean)
-                        .join(', ') || '—'}
+                        .join(', ') || 'None'}
                     </td>
                   )}
                   {canEdit && (
