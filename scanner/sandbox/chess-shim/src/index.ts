@@ -612,7 +612,10 @@ export class Chess {
     return san + suffix;
   }
 
-  moves(options?: { verbose?: boolean; square?: string }): any[] {
+  moves(options: { verbose: true; square?: string }): Move[];
+  moves(options?: { verbose?: false; square?: string }): string[];
+  moves(options?: { verbose?: boolean; square?: string }): string[] | Move[];
+  moves(options?: { verbose?: boolean; square?: string }): string[] | Move[] {
     const legal = this.generateLegalMoves();
     if (!options?.verbose) {
       return legal.map((m) => this.moveToSan(m, legal));
@@ -715,7 +718,7 @@ export class Chess {
     const sans: string[] = [];
     const replay = new Chess();
     for (const entry of this.history) {
-      const legal = (replay as any).generateLegalMoves() as InternalMove[];
+      const legal = replay.generateLegalMoves();
       const match = legal.find(
         (m) =>
           m.from === entry.move.from &&
@@ -723,8 +726,8 @@ export class Chess {
           m.promotion === entry.move.promotion,
       );
       if (!match) break;
-      sans.push((replay as any).moveToSan(match, legal));
-      (replay as any).makeMove(match);
+      sans.push(replay.moveToSan(match, legal));
+      replay.makeMove(match);
     }
     return sans;
   }

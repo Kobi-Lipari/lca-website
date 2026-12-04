@@ -212,7 +212,7 @@ export function TournamentPairingsPage() {
         <div className="mx-auto max-w-4xl px-6 py-10">
           <Link
             to={`/tournaments/${id}`}
-            className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
           >
             <ArrowLeft className="size-3.5" /> Back to {tournament.name}
           </Link>
@@ -243,7 +243,7 @@ export function TournamentPairingsPage() {
         <div className="mx-auto max-w-4xl px-6 py-10">
           <Link
             to={`/tournaments/${id}`}
-            className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
           >
             <ArrowLeft className="size-3.5" /> Back to {tournament.name}
           </Link>
@@ -253,7 +253,7 @@ export function TournamentPairingsPage() {
           <p className="mt-2 text-sm text-white/60">
             {tournament.name} · {pairedRounds.length} of {tournament.rounds} rounds posted
           </p>
-          <Link to={`/tournaments/${id}/print`} className="mt-3 inline-flex items-center gap-1.5 text-sm text-white/70 hover:text-lca-gold">
+          <Link to={`/tournaments/${id}/print`} className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 hover:text-lca-gold">
             <Printer className="size-3.5" /> Print pairings or standings
           </Link>
         </div>
@@ -278,8 +278,8 @@ export function TournamentPairingsPage() {
                     aria-selected={view === v}
                     onClick={() => setView(v)}
                     className={view === v
-                      ? 'rounded-md bg-brand-navy px-3 py-1 font-medium text-white'
-                      : 'rounded-md px-3 py-1 text-muted-foreground hover:text-ink'}
+                      ? 'min-h-11 rounded-md bg-brand-navy px-3 py-1 font-medium text-white underline decoration-2 underline-offset-4'
+                      : 'min-h-11 rounded-md px-3 py-1 text-muted-foreground hover:text-ink'}
                   >
                     {v === 'standings' ? 'Standings' : 'Crosstable'}
                   </button>

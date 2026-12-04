@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, Bell, BellOff, Calendar, CheckCircle2,
+  ArrowLeft, Bell, BellOff, Calendar, Check, CheckCircle2,
   Clock, MapPin, Trophy, Users, X, ChevronRight,
 } from 'lucide-react'
 
@@ -211,7 +211,7 @@ function ByeRoundsEditor({
               disabled={wouldExceed}
               onClick={() => toggle(round)}
               className={cn(
-                'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                'inline-flex min-h-11 items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                 isSel
                   ? 'border-brand-navy bg-brand-navy text-white'
                   : wouldExceed
@@ -219,13 +219,14 @@ function ByeRoundsEditor({
                   : 'border-border text-muted-foreground hover:border-ink/40',
               )}
             >
+              {isSel && <Check className="size-3.5" aria-hidden="true" />}
               Round {round}
             </button>
           )
         })}
       </div>
       {saveError && <p className="text-xs text-destructive">{saveError}</p>}
-      <Button type="button" size="sm" className={goldBtn} onClick={handleSave} disabled={saving}>
+      <Button type="button" size="sm" className={cn('min-h-11', goldBtn)} onClick={handleSave} disabled={saving}>
         {saving ? 'Saving…' : saved ? 'Saved ✓' : 'Update bye rounds'}
       </Button>
     </div>
@@ -538,7 +539,7 @@ export function TournamentDetailPage() {
         <div className="mx-auto max-w-6xl px-6 py-10">
           <Link
             to="/tournaments"
-            className="inline-flex items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
           >
             <ArrowLeft className="size-3.5" /> All tournaments
           </Link>
@@ -553,7 +554,7 @@ export function TournamentDetailPage() {
                   {status.label}
                 </span>
                 {!!tournament.is_state_championship && (
-                  <Link to="/champions" className="rounded-full bg-lca-gold px-2.5 py-0.5 text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
+                  <Link to="/champions" className="inline-flex min-h-11 items-center rounded-full bg-lca-gold px-2.5 py-0.5 text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
                     State Championship
                   </Link>
                 )}
@@ -601,7 +602,7 @@ export function TournamentDetailPage() {
                 <Button
                   asChild
                   size="sm"
-                  className={FEATURES.newLook ? 'border-lca-gold/50 bg-lca-gold/15 text-white hover:bg-lca-gold/25 hover:text-white' : 'border-lca-gold/50 bg-lca-gold/15 text-ink hover:bg-lca-gold/25'}
+                  className={cn('min-h-11', FEATURES.newLook ? 'border-lca-gold/50 bg-lca-gold/15 text-white hover:bg-lca-gold/25 hover:text-white' : 'border-lca-gold/50 bg-lca-gold/15 text-ink hover:bg-lca-gold/25')}
                   variant="outline"
                 >
                   <Link to={`/tournaments/${id}/pairings`}>
@@ -614,7 +615,7 @@ export function TournamentDetailPage() {
                     size="sm"
                     disabled
                     variant="outline"
-                    className="border-white/15 bg-white/5 text-white/30 cursor-not-allowed"
+                    className="min-h-11 border-white/15 bg-white/5 text-white/30 cursor-not-allowed"
                   >
                     See pairings / results <ChevronRight className="ml-1 size-3.5" />
                   </Button>
@@ -1039,7 +1040,7 @@ export function TournamentDetailPage() {
                                   disabled={wouldExceed}
                                   onClick={() => toggleBye(round)}
                                   className={cn(
-                                    'rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+                                    'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
                                     isSel
                                       ? 'border-brand-navy bg-brand-navy text-white'
                                       : wouldExceed
@@ -1047,6 +1048,7 @@ export function TournamentDetailPage() {
                                       : 'border-border text-muted-foreground hover:border-ink/40',
                                   )}
                                 >
+                                  {isSel && <Check className="size-3.5" aria-hidden="true" />}
                                   Rd {round}
                                 </button>
                               )
@@ -1058,7 +1060,7 @@ export function TournamentDetailPage() {
                         </div>
                       )}
 
-                      <Button type="submit" size="lg" className={cn('w-full', goldBtn)} disabled={registering || !!blockingProblem}>
+                      <Button type="submit" size="lg" className={cn('min-h-11 w-full', goldBtn)} disabled={registering || !!blockingProblem}>
                         {registering ? 'Submitting…' : isFull ? 'Join the waitlist' : 'Register now'}
                       </Button>
 
@@ -1096,7 +1098,7 @@ export function TournamentDetailPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="w-full"
+                        className="min-h-11 w-full"
                         onClick={handleToggleReminder}
                         disabled={togglingReminder}
                       >
@@ -1109,7 +1111,7 @@ export function TournamentDetailPage() {
                     )}
                     {reminderRefusal && <p role="alert" className="text-sm text-destructive">{reminderRefusal}</p>}
                     {!user && (
-                      <Button asChild size="lg" className={cn('w-full', goldBtn)}>
+                      <Button asChild size="lg" className={cn('min-h-11 w-full', goldBtn)}>
                         <Link to="/login" state={{ from: location.pathname }}>
                           Log in to get notified
                         </Link>

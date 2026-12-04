@@ -131,7 +131,7 @@ export function TournamentPrintPage() {
         </p>
       )}
       <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" size="sm" className="min-h-11">
           <Link to={`/tournaments/${id}/pairings`}><ArrowLeft className="size-4" /> Back</Link>
         </Button>
         <select aria-label="What to print" className="rounded-md border bg-background px-2.5 py-1.5 text-sm" value={what} onChange={(e) => set('what', e.target.value)}>
@@ -151,7 +151,7 @@ export function TournamentPrintPage() {
             {rounds.map((r) => <option key={r} value={r}>Round {r}</option>)}
           </select>
         )}
-        <Button type="button" size="sm" className="ml-auto" onClick={() => window.print()}>
+        <Button type="button" size="sm" className="ml-auto min-h-11" onClick={() => window.print()}>
           <Printer className="size-4" /> Print
         </Button>
       </div>

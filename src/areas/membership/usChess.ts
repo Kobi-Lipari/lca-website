@@ -8,6 +8,9 @@
 
 const SOON_DAYS = 45
 
+/** US Chess sign-in, which lands on their membership renewal form. */
+export const USCHESS_RENEW_URL = 'https://new.uschess.org/user/login?destination=/form/membership'
+
 export type UsChessState = 'none' | 'unknown' | 'valid' | 'soon' | 'expired'
 
 export function usChessState(uscfId: string | null | undefined, expiration: string | null | undefined, now = new Date()): UsChessState {

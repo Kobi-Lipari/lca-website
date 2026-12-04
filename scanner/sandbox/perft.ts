@@ -6,7 +6,7 @@
  */
 import { Chess } from 'chess.js';
 
-function perft(chess: any, depth: number): number {
+function perft(chess: Chess, depth: number): number {
   if (depth === 0) return 1;
   const moves = chess.moves({ verbose: true });
   if (depth === 1) return moves.length;

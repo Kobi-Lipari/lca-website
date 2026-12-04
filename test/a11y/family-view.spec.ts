@@ -7,12 +7,10 @@
 // the page's content is at least 44 pixels tall (a mark's pressable layer
 // counted; only a link inside running text is left out).
 //
-// familyView ships off, and the test builds take the switches they are made
-// with, so for this page alone the browser is handed the site's own switches
-// file with familyView set, in place of the one the build serves: the one
-// change is checked to have been made exactly once. The server's half,
-// FAMILY_VIEW_ON, is off too, so the child's read and the list of children
-// are answered in the browser for the parent of test/unit/fixtures/navPersonas.ts,
+// familyView ships on, so both test builds carry it as the site does: the
+// switches file the build serves is checked to hold it on exactly once, and
+// is served unchanged. The child's read and the list of children are
+// answered in the browser for the parent of test/unit/fixtures/navPersonas.ts,
 // whose made-up children they are; nothing reaches a database.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
@@ -23,18 +21,18 @@ import { navPersona } from '../unit/fixtures/navPersonas'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const CHILD = { id: 'fx-m-child-1', name: 'Robin Fixture' }
 
-/** Serves the build's switches file with familyView on, and checks the one change was made. */
+/** Checks that the build's switches file holds familyView on, once, and serves it unchanged. */
 async function switchOn(page: Page) {
   await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
     const response = await route.fetch()
     const text = await response.text()
-    const found = text.match(/familyView:!1/g) ?? []
-    if (found.length !== 1) throw new Error(`expected familyView:!1 once in the switches file, found it ${found.length} times`)
-    await route.fulfill({ response, body: text.replace('familyView:!1', 'familyView:!0') })
+    const found = text.match(/familyView:!0/g) ?? []
+    if (found.length !== 1) throw new Error(`expected familyView:!0 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text })
   })
 }
 
-/** Answers the child's read and the list of children for the parent, as the server would with FAMILY_VIEW_ON set. */
+/** Answers the child's read and the list of children for the parent, as the server does with FAMILY_VIEW_ON set. */
 async function answerFamily(page: Page) {
   const parent = navPersona('parent')
   const children = parent.answers?.me.children ?? []
