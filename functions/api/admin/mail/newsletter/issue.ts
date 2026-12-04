@@ -86,6 +86,7 @@ import { isResponse, requireListMailer, type AuthedMember } from '../../../../ut
 import { cleanedLetter, openIssue, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
 import { NO_SENDER_HELD_WORDS, listHasSender } from '../../../../../domain/mail/letterKinds'
 import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { pictureOriginFor } from '../../../../utils/mail/pictures'
 import { announcementRetaken, announcementState, letterEvent } from '../../../../utils/mail/eventFacts'
 import { FACTS_CHANGED_WORDS, NEWSLETTER_NO_EVENT_WORDS, NO_EVENT_ON_LETTER_WORDS, centralDate, storedFacts } from '../../../../../domain/mail/eventFacts'
 import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
@@ -171,7 +172,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   const save = await parseBody(context.request, newsletterIssueSaveRequestSchema)
   if (save instanceof Response) return save
 
-  const letter = await cleanedLetter(save.bodyHtml)
+  const letter = await cleanedLetter(save.bodyHtml, 'save', pictureOriginFor(context.env))
   if ('refused' in letter) return errorResponse(letter.refused.error, letter.refused.status)
 
   // Change B: the event's details taken again, checked as a Start checks them, before anything is written.
