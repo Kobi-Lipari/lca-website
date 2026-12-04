@@ -31,6 +31,7 @@ import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
+import { clubPagesOn } from '@/areas/clubs/switches'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { AdminEmailPage } from '@/pages/AdminEmailPage'
@@ -520,7 +521,9 @@ function MembersSection() {
       />
       <SectionHeading
         title="Members"
-        description="Edit roles, clubs, and membership; log in as a member to see what they see."
+        description={clubPagesOn()
+          ? 'Edit roles and membership; log in as a member to see what they see.'
+          : 'Edit roles, clubs, and membership; log in as a member to see what they see.'}
         action={canImport ? (
           <div className="flex flex-wrap items-start gap-2">
             <Button ref={importButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
@@ -750,7 +753,11 @@ function ClubsSection() {
               </select>
             </div>
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">You'll add the description, meeting details, logo and officers on the next screen.</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {clubPagesOn()
+              ? "You'll add the description, meeting details, logo and the people who run the club on the next screen."
+              : "You'll add the description, meeting details, logo and officers on the next screen."}
+          </p>
           <div className="mt-4 flex gap-2">
             <Button type="submit" className={GOLD} disabled={creating}>{creating ? 'Creating…' : 'Create club'}</Button>
             <Button type="button" variant="outline" onClick={() => setShowNew(false)}>Cancel</Button>

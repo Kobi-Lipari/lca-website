@@ -525,7 +525,7 @@ describe('(f) the seat holder keeps their own role\'s rights', () => {
 
     const own = await invoke(announcePost, { as: director.id, method: 'POST', params: { id: theirs }, body: notice })
     expect(own.status).toBe(200)
-    expect(await own.json()).toEqual({ sent: 1, failed: 0, total: 1 })
+    expect(await own.json()).toEqual({ sent: 1, failed: 0, left: 0, total: 1, words: 'Sent to 1.' }) // moved by the paced group sends: the answer carries what is left and the words
     expect(emailOutbox.map((e) => e.to)).toEqual([(await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(entrant).first<{ email: string }>())!.email])
   })
 })

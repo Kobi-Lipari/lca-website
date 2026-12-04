@@ -174,9 +174,9 @@ describe('functions/db/schema.ts matches the migrations', () => {
     expect(foreignKeysOn(db)).toBe(1)
   })
 
-  it('has the 46 tables the migrations create', () => {
-    expect(userTables(db)).toHaveLength(46)
-    expect(drizzleTables).toHaveLength(46)
+  it('has the 48 tables the migrations create', () => {
+    expect(userTables(db)).toHaveLength(48) // moved by the entrant sends (migration 0079)
+    expect(drizzleTables).toHaveLength(48)
   })
 
   it('has no difference in tables, columns, indexes or foreign keys', () => {
@@ -186,8 +186,8 @@ describe('functions/db/schema.ts matches the migrations', () => {
   it('compares every column of every table', () => {
     const counted = userTables(db).reduce((n, t) => n + dbColumns(db, t).size, 0)
     const modelled = drizzleTables.reduce((n, t) => n + getTableConfig(t).columns.length, 0)
-    expect(counted).toBe(465)
-    expect(modelled).toBe(465)
+    expect(counted).toBe(484) // moved by the entrant sends (migration 0079)
+    expect(modelled).toBe(484)
   })
 })
 

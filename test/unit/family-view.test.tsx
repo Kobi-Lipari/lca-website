@@ -575,7 +575,7 @@ describe('the child\'s page', () => {
   })
 
   it('edits the name and US Chess ID with the existing call, checks 8 digits first, and words a refusal by its status', async () => {
-    api.updateChild.mockRejectedValueOnce(new ApiError('That USCF ID already belongs to another LCA account', 409))
+    api.updateChild.mockRejectedValueOnce(new ApiError('That US Chess ID already belongs to another LCA account', 409))
       .mockResolvedValueOnce([{ ...CHILDREN[0], full_name: 'Child Uno' }, CHILDREN[1]])
     await onChildPage()
     fireEvent.click(screen.getByRole('button', { name: 'Edit name and US Chess ID' }))

@@ -87,6 +87,8 @@ describe('children on an account', () => {
     await seedMember({ uscfId: '12345678' })
     const res = await invoke(childrenPost, { method: 'POST', as: parent, body: { fullName: 'Dup', uscfId: '12345678' } })
     expect(res.status).toBe(409)
+    // The refusal reaches the page, so its words say US Chess.
+    expect(JSON.stringify(await res.json())).toContain('That US Chess ID already belongs to')
   })
 })
 

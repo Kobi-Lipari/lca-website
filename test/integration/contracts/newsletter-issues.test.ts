@@ -11,6 +11,9 @@
 //   the events one may announce, and its 400 for the newsletter;
 // - GET /api/admin/mail/newsletter/issues, with a letter set aside, a sent
 //   letter and a send from the plain tab;
+// - DELETE /api/admin/mail/newsletter/issues, one of them taken out of the
+//   list: its request contract, its 200 (deleted or hidden), its 404 and 409
+//   in words, and its 400 for a body that names both ids or neither;
 // - since page step 6, POST /api/admin/mail/newsletter/test's second form, a
 //   test of the stored letter, its body read through the endpoint's request
 //   contract beside today's form, its 200, its 409 and its refusals;
@@ -31,7 +34,7 @@ import { SEND_CHANGED } from '../../../domain/mail/newsletterWords'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../../functions/api/admin/mail/newsletter/issue'
 import { onRequestPost as sendPost } from '../../../functions/api/admin/mail/newsletter/issue/send'
 import { onRequestGet as eventsGet, onRequestPost as startPost } from '../../../functions/api/admin/mail/newsletter/issue/start'
-import { onRequestGet as issuesGet } from '../../../functions/api/admin/mail/newsletter/issues'
+import { onRequestDelete as issuesDelete, onRequestGet as issuesGet } from '../../../functions/api/admin/mail/newsletter/issues'
 import {
   onRequestDelete as templatesDelete,
   onRequestGet as templatesGet,
@@ -76,6 +79,7 @@ const save = contracts['admin/mail/newsletter/issue'].PUT
 const start = contracts['admin/mail/newsletter/issue/start'].POST
 const events = contracts['admin/mail/newsletter/issue/start'].GET
 const last = contracts['admin/mail/newsletter/issues'].GET
+const lastRemove = contracts['admin/mail/newsletter/issues'].DELETE
 const test = contracts['admin/mail/newsletter/test'].POST
 const send = contracts['admin/mail/newsletter/issue/send'].POST
 const templateList = contracts['admin/mail/newsletter/templates'].GET
@@ -270,6 +274,72 @@ describe('GET /api/admin/mail/newsletter/issues', () => {
   it('answers 404 with the error body while MAIL_PAGE_ON is unset', async () => {
     flags.pageOn = false
     const res = await invoke(issuesGet, { as: await seedAdmin() })
+    expect(res.status).toBe(404)
+    expect(await expectContract(res, errorBodySchema)).toEqual({ error: 'Not found' })
+  })
+})
+
+describe('DELETE /api/admin/mail/newsletter/issues', () => {
+  it('takes a body its request contract accepts, answers its 200 to its contract for a letter deleted and for a send hidden', async () => {
+    const admin = await seedAdmin()
+    await env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, status, created_by, list_id, created_at)
+       VALUES ('campaign-one', 'Sample newsletter one', '<p>Sample words.</p>', '{}', 3, 'completed', ?1, ?2, '2026-11-02 15:00:00')`,
+    ).bind(admin, NEWSLETTER_LIST_ID).run()
+    await env.DB.prepare(
+      `INSERT INTO newsletter_issues (id, list_id, month_label, subject, body_html, created_by, updated_by, campaign_id, set_aside_at)
+       VALUES ('issue-aside', ?2, 'December 2026', 'Sample subject one', ?3, ?1, ?1, NULL, '2026-11-05 15:00:00')`,
+    ).bind(admin, NEWSLETTER_LIST_ID, LETTER).run()
+
+    expect(lastRemove.request.safeParse({ issueId: 'issue-aside' }).success).toBe(true)
+    expect(lastRemove.request.safeParse({ campaignId: 'campaign-one' }).success).toBe(true)
+    for (const bad of [{}, { issueId: 'issue-aside', campaignId: 'campaign-one' }, { issueId: '' }, { issueId: 7 }, { campaignId: 'c'.repeat(65) }]) {
+      expect(lastRemove.request.safeParse(bad).success, JSON.stringify(bad)).toBe(false)
+    }
+
+    const deleted = await invoke(issuesDelete, { as: admin, method: 'DELETE', body: { issueId: 'issue-aside' } })
+    expect(deleted.status).toBe(200)
+    expect(await expectContract(deleted, lastRemove.response)).toEqual({ removed: 'deleted' })
+    const hidden = await invoke(issuesDelete, { as: admin, method: 'DELETE', body: { campaignId: 'campaign-one' } })
+    expect(hidden.status).toBe(200)
+    expect(await expectContract(hidden, lastRemove.response)).toEqual({ removed: 'hidden' })
+    expect(lastRemove.response.safeParse({ removed: 'gone' }).success).toBe(false)
+    expect(lastRemove.response.safeParse({ removed: 'hidden', issueId: 'issue-aside' }).success).toBe(false)
+  })
+
+  it('answers its 404 and its 409 with the shared error body, and a body naming both ids or neither with the field error body', async () => {
+    const admin = await seedAdmin()
+    await env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, status, created_by, list_id, created_at)
+       VALUES ('campaign-two', 'Sample newsletter two', '<p>Sample words.</p>', '{}', 4, 'sending', ?1, ?2, '2026-11-04 15:00:00')`,
+    ).bind(admin, NEWSLETTER_LIST_ID).run()
+    await env.DB.prepare(
+      `INSERT INTO newsletter_issues (id, list_id, month_label, subject, body_html, created_by, updated_by, send_at)
+       VALUES ('issue-open', ?2, 'December 2026', 'Sample subject one', ?3, ?1, ?1, '2026-12-10 15:00:00')`,
+    ).bind(admin, NEWSLETTER_LIST_ID, LETTER).run()
+
+    const missing = await invoke(issuesDelete, { as: admin, method: 'DELETE', body: { issueId: 'issue-nowhere' } })
+    expect(missing.status).toBe(404)
+    expect(await expectContract(missing, errorBodySchema)).toEqual({ error: expect.stringContaining('no longer on the list') })
+    for (const body of [{ campaignId: 'campaign-two' }, { issueId: 'issue-open' }]) {
+      const refused = await invoke(issuesDelete, { as: admin, method: 'DELETE', body })
+      expect(refused.status, JSON.stringify(body)).toBe(409)
+      await expectContract(refused, errorBodySchema)
+    }
+    for (const body of [{}, { issueId: 'issue-open', campaignId: 'campaign-two' }]) {
+      const field = await invoke(issuesDelete, { as: admin, method: 'DELETE', body })
+      expect(field.status, JSON.stringify(body)).toBe(400)
+      expect(Object.keys((await expectContract(field, fieldErrorBodySchema)).fields)).toEqual(['body'])
+    }
+  })
+
+  it('answers 403 to a plain member with the error body, and 404 with the error body while MAIL_PAGE_ON is unset', async () => {
+    const plain = await seedMember({ fullName: 'Player One' })
+    const refused = await invoke(issuesDelete, { as: plain, method: 'DELETE', body: { issueId: 'issue-nowhere' } })
+    expect(refused.status).toBe(403)
+    await expectContract(refused, errorBodySchema)
+    flags.pageOn = false
+    const res = await invoke(issuesDelete, { as: await seedAdmin(), method: 'DELETE', body: { issueId: 'issue-nowhere' } })
     expect(res.status).toBe(404)
     expect(await expectContract(res, errorBodySchema)).toEqual({ error: 'Not found' })
   })

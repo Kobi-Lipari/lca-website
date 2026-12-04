@@ -551,6 +551,20 @@ export async function getLastNewsletters(kind: NewsletterKind = 'newsletter'): P
 }
 
 /**
+ * Takes one of the last newsletters out of the list for everyone who may send it: a letter never sent is deleted, a sent
+ * one only leaves the list. Every refusal throws ApiError with the server's words: 409 while it is sending or holds a
+ * time, 404 once it is no longer on the list.
+ */
+export async function removeLastNewsletter(row: { issueId: string } | { campaignId: string }, kind: NewsletterKind = 'newsletter'): Promise<{ removed: 'deleted' | 'hidden' }> {
+  const response = await fetch('/api/admin/mail/newsletter/issues' + kindQuery(kind), {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify(row),
+  })
+  return handleResponse(response)
+}
+
+/**
  * The events an announcement may be started for (GET .../issue/start?kind=tournament, change D), soonest first, at most
  * 100. Only the tournament kind has them, so the call names that kind itself.
  */

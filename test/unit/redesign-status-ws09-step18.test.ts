@@ -382,9 +382,10 @@ describe('REDESIGN_STATUS.md, WS09 step 18: the parts against the files', () => 
     expect(read('test/unit/redesign-status-ws09-u-notice.test.ts')).toContain('if (latestBlock === BLOCK || file !== \'test/integration/role-safety.test.ts\') expect(casesIn(file), file).toBe(count)')
     // The seat that is not shown publicly adds a label and a detail case above the badge, so the line moves from 278 to 280;
     // sending the newsletter later adds its filter, its four labels and their details above it, so it moves on to 312;
-    // the mail tools (decision 107) add their filter and six labels above it, so it moves on to 320.
-    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:320 \',')
-    expect(read(PANEL).split('\n')[319]).toContain('<span')
+    // the registration-open email's activity row adds its import, its label and its detail, and the mail tools (decision 107)
+    // add their filter and six labels above it, so it moves on to 327.
+    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:327 \',')
+    expect(read(PANEL).split('\n')[326]).toContain('<span')
     expect(read('test/unit/redesign-status-ws08-step6-claims.test.ts')).toContain('[send, functionNamed(notice, \'lcaAdminAddresses\')]')
   })
 

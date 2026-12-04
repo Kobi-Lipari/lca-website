@@ -820,14 +820,14 @@ describe('the gold guard on the tree', () => {
     expect(clubEvents).toBeGreaterThan(0)
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
-      'src/areas/governance/components/GovLayout.tsx:93 <ThickThinRule> on=light (its default) -> light',
+      'src/areas/governance/components/GovLayout.tsx:94 <ThickThinRule> on=light (its default) -> light',
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
       'src/pages/AboutPage.tsx:47 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/AdminEmailPage.tsx:760 <MultiSelectDropdown> on=light (its default) -> light',
-      'src/pages/AdminEmailPage.tsx:761 <MultiSelectDropdown> on=light (its default) -> light',
-      'src/pages/AdminEmailPage.tsx:767 <MultiSelectDropdown> on=light (its default) -> light',
+      'src/pages/AdminEmailPage.tsx:766 <MultiSelectDropdown> on=light (its default) -> light',
+      'src/pages/AdminEmailPage.tsx:768 <MultiSelectDropdown> on=light (its default) -> light',
+      'src/pages/AdminEmailPage.tsx:775 <MultiSelectDropdown> on=light (its default) -> light',
       'src/pages/AnnualMeetingPage.tsx:135 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BoardPage.tsx:334 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BoardPage.tsx:390 <ThickThinRule> on=light (its default) -> light',
@@ -839,8 +839,8 @@ describe('the gold guard on the tree', () => {
       'src/pages/ChampionsPage.tsx:183 <ThickThinRule> on=light (its default) -> light',
       'src/pages/ChampionsPage.tsx:74 <ThickThinRule> on=light (its default) -> light',
       'src/pages/MinutesPage.tsx:21 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/ScholasticPage.tsx:69 <StatusBadge> on=light -> light',
-      'src/pages/TournamentsPage.tsx:557 <FilterDropdown> on=navy -> navy',
+      'src/pages/ScholasticPage.tsx:70 <StatusBadge> on=light -> light',
+      'src/pages/TournamentsPage.tsx:558 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1241,19 +1241,19 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the tournaments filter drawn on its navy hero without on="navy"',
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n', to: '' },
-      'src/pages/TournamentsPage.tsx:557 ',
+      'src/pages/TournamentsPage.tsx:558 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:69 ',
+      'src/pages/ScholasticPage.tsx:70 ',
       'is drawn with on="navy" on a light ground',
     ],
     [
       'the audit log\'s rows, which read six listed badges, moved onto navy',
       { file: 'src/areas/admin/components/AuditLogPanel.tsx', from: 'rounded-xl border bg-card`}>', to: 'rounded-xl border bg-brand-navy`}>' },
-      'src/areas/admin/components/AuditLogPanel.tsx:320 ',
+      'src/areas/admin/components/AuditLogPanel.tsx:327 ', // moved by the registration-open email's activity row, then by the mail tools (decision 107)
       'reads text-gold-ink-badge through meta.className on a navy ground',
     ],
   ])('fails on %s', (_, change, where, message) => {

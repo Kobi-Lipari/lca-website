@@ -87,7 +87,7 @@
 // Send question; the Send's question names the announcement; and Help has
 // its own cards. A 404 for the kind says it is not available yet.
 //
-// Make bigger fills the window with the letter: the page itself, its head
+// Bigger box fills the window with the letter: the page itself, its head
 // then the letter's top with "Show the email", is the dialog, so the saved
 // line in the head is one element whatever the letter's size.
 
@@ -556,7 +556,7 @@ function useFocusCarry(): FocusCarry {
     }
   })
   // The carry's last step, each time the page has been drawn: after every effect of the parts inside it, so the letter's
-  // own giving of the focus to Make bigger as it is made smaller is left where it is.
+  // own giving of the focus to Bigger box as it is made smaller is left where it is.
   useEffect(() => carry.settle())
   return carry
 }

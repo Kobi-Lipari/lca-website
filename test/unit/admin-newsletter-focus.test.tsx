@@ -12,14 +12,16 @@
 // - the Subject, which shows its count while it has the focus, a guide that
 //   never stops the typing;
 // - the month's box in the band, from its "Click to edit" chip;
-// - Make bigger, which fills the window, takes the focus into the letter,
-//   keeps the keyboard inside it, shows Make smaller and closes on Escape;
+// - Bigger box, which fills the window, takes the focus into the letter,
+//   keeps the keyboard inside it, says it is pressed and closes on Escape;
 // - Hide and Show the email, which stand in one place;
 // - the question "Show their letter" asks, once, before it replaces the
 //   person's words, and a read of their letter that fails, said at once in
 //   the refusal's own region with the focus back on Show their letter.
 // And the controls a keyboard moves: the tools, one stop with the arrow keys
-// among them, Heading's three forms in words, and "Pull to make taller".
+// among them, Heading's three forms in words; Formatting, which keeps the six
+// tools closed at first and remembers them on this device, the keys for bold
+// and the rest at work while they are closed; and Bigger box.
 // Since the second half, the page on a tablet and a phone: the saved line's
 // two regions kept in place as the letter is made bigger and smaller; the
 // email's sheet, from "See the email" and from the letter made bigger, which
@@ -117,6 +119,7 @@ const ADMIN = {
 
 beforeEach(() => {
   window.localStorage.setItem('lca-newsletter-page-help', 'shown') // Help has been seen once, so it does not open by itself here.
+  window.localStorage.setItem('lca.newsletter.formatting', 'open') // The tools open, as this device last left them, so each case reaches them.
   answers = {}
   puts = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -303,14 +306,15 @@ describe('the Subject, the month and the side', () => {
   })
 })
 
-describe('Make bigger', () => {
-  it('fills the window with the letter, takes the focus into it, keeps the keyboard inside, shows Make smaller and gives the focus back on Escape', async () => {
+describe('Bigger box', () => {
+  it('fills the window with the letter, takes the focus into it, keeps the keyboard inside, says it is pressed and gives the focus back on Escape', async () => {
     await thePage()
-    const bigger = screen.getByRole('button', { name: 'Make bigger' })
+    const bigger = screen.getByRole('button', { name: 'Bigger box' })
     fireEvent.click(bigger)
     const dialog = screen.getByRole('dialog', { name: 'The letter, made bigger' })
     expect(dialog.getAttribute('aria-modal')).toBe('true')
-    expect(within(dialog).getByRole('button', { name: 'Make smaller' })).toBe(bigger)
+    expect(within(dialog).getByRole('button', { name: 'Bigger box' })).toBe(bigger)
+    expect(bigger.getAttribute('aria-pressed')).toBe('true')
     await waitFor(() => expect(editorOf().isFocused).toBe(true))
     // The keyboard stays inside: Tab from the last control, the last of the bar at the letter's foot since page step 5,
     // goes to the first, "Show the email" in the letter's own top, and Shift and Tab from the first to the last.
@@ -324,12 +328,12 @@ describe('Make bigger', () => {
     key(dialog, 'Escape')
     expect(screen.queryByRole('dialog', { name: 'The letter, made bigger' })).toBeNull()
     await settle()
-    expect(focused()).toBe(screen.getByRole('button', { name: 'Make bigger' }))
+    expect(focused()).toBe(screen.getByRole('button', { name: 'Bigger box' }))
   })
 
   it('gives the page back on Escape with the caret in the letter, though the editor marks that key as its own', async () => {
     await thePage()
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     await waitFor(() => expect(editorOf().isFocused).toBe(true))
     const letter = document.querySelector('.ProseMirror') as HTMLElement
     // The key as a browser sends it: the editor reads its code, 27, and marks it handled.
@@ -337,12 +341,12 @@ describe('Make bigger', () => {
     expect(sent).toBe(false)
     expect(screen.queryByRole('dialog', { name: 'The letter, made bigger' })).toBeNull()
     await settle()
-    expect(focused()).toBe(screen.getByRole('button', { name: 'Make bigger' }))
+    expect(focused()).toBe(screen.getByRole('button', { name: 'Bigger box' }))
   })
 
-  it('brings Make bigger into view, with no second focus, when a press of Make smaller leaves the focus on it, and gives it the focus on Escape from the letter, asking for no scroll', async () => {
+  it('brings Bigger box into view, with no second focus, when a second press of it leaves the focus on it, and gives it the focus on Escape from the letter, asking for no scroll', async () => {
     await thePage()
-    const size = screen.getByRole('button', { name: 'Make bigger' })
+    const size = screen.getByRole('button', { name: 'Bigger box' })
     const asked: unknown[] = []
     const given: Element[] = []
     const had = { into: Element.prototype.scrollIntoView, focus: HTMLElement.prototype.focus }
@@ -406,14 +410,14 @@ describe('the saved line as the letter is made bigger and smaller', () => {
     const alert = within(line()).getByRole('alert')
     const status = within(line()).getByRole('status')
     expect(alert.textContent).toBe('Player Two changed this letter at 2:17 PM. Nothing more is saved over their letter. Your words stay here for you to copy.')
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     const bigger = screen.getByRole('dialog', { name: 'The letter, made bigger' })
     // The one line, now in the bigger letter's own top, with the very regions it had.
     expect(document.querySelectorAll('[data-slot="saved-line"]')).toHaveLength(1)
     expect(bigger.contains(line())).toBe(true)
     expect(within(line()).getByRole('alert')).toBe(alert)
     expect(within(line()).getByRole('status')).toBe(status)
-    fireEvent.click(within(bigger).getByRole('button', { name: 'Make smaller' }))
+    fireEvent.click(within(bigger).getByRole('button', { name: 'Bigger box' }))
     await settle()
     expect(screen.queryByRole('dialog', { name: 'The letter, made bigger' })).toBeNull()
     expect(within(line()).getByRole('alert')).toBe(alert)
@@ -457,7 +461,7 @@ describe('"See the email" and its sheet', () => {
 
   it('opens over the letter made bigger from its "Show the email", and Escape closes the sheet alone', async () => {
     await thePage()
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     const bigger = screen.getByRole('dialog', { name: 'The letter, made bigger' })
     const show = within(bigger).getByRole('button', { name: 'Show the email' })
     fireEvent.click(show)
@@ -631,7 +635,7 @@ describe('the question before their letter takes the place of the person\'s word
   it('closes alone on Escape while the letter fills the window, which stays, and gives the focus back to its button there', async () => {
     on('PUT', ISSUE_URL, { status: 409, body: { error: 'x', reason: 'changed', changedBy: 'Player Two', changedAt: '2026-11-13 20:17:00' } })
     await thePage()
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     const bigger = screen.getByRole('dialog', { name: 'The letter, made bigger' })
     await act(async () => {
       editorOf().chain().focus('end').insertContent('<p>Mine</p>').run()
@@ -646,14 +650,14 @@ describe('the question before their letter takes the place of the person\'s word
     await settle()
     expect(screen.queryByRole('dialog', { name: 'Show their letter?' })).toBeNull()
     expect(screen.getByRole('dialog', { name: 'The letter, made bigger' })).toBe(bigger)
-    expect(within(bigger).getByRole('button', { name: 'Make smaller' })).toBeTruthy()
+    expect(within(bigger).getByRole('button', { name: 'Bigger box' })).toBeTruthy()
     expect(focused()).toBe(within(bigger).getByRole('button', { name: 'Show their letter' }))
     expect(editorOf().getHTML()).toContain('<p>Mine</p>')
     // Escape from inside the bigger letter itself still gives the page back.
     key(focused(), 'Escape')
     expect(screen.queryByRole('dialog', { name: 'The letter, made bigger' })).toBeNull()
     await settle()
-    expect(focused()).toBe(screen.getByRole('button', { name: 'Make bigger' }))
+    expect(focused()).toBe(screen.getByRole('button', { name: 'Bigger box' }))
   })
 })
 
@@ -662,18 +666,18 @@ describe('the controls a keyboard moves', () => {
     await thePage()
     const toolbar = screen.getByRole('toolbar', { name: 'Writing tools' })
     const tools = within(toolbar).getAllByRole('button')
-    expect(tools.map((t) => t.textContent)).toEqual(['Bold', 'Italic', 'Heading', 'List', 'Link', 'Undo', 'Add an event or line'])
+    expect(tools.map((t) => t.textContent)).toEqual(['Formatting', 'Add an event or line', 'Bigger box', 'Bold', 'Italic', 'Heading', 'List', 'Link', 'Undo'])
     expect(tools.filter((t) => t.tabIndex === 0)).toHaveLength(1)
     act(() => tools[0].focus())
     key(tools[0], 'ArrowRight')
     expect(focused()).toBe(tools[1])
     key(tools[1], 'End')
-    expect(focused()).toBe(tools[6])
-    key(tools[6], 'ArrowRight')
+    expect(focused()).toBe(tools[8])
+    key(tools[8], 'ArrowRight')
     expect(focused()).toBe(tools[0])
     key(tools[0], 'ArrowLeft')
-    expect(focused()).toBe(tools[6])
-    expect(tools.filter((t) => t.tabIndex === 0)).toEqual([tools[6]])
+    expect(focused()).toBe(tools[8])
+    expect(tools.filter((t) => t.tabIndex === 0)).toEqual([tools[8]])
   })
 
   it('says by aria-pressed when a tool is on, and Heading\'s three forms in words, a smaller heading only under a main one', async () => {
@@ -794,170 +798,113 @@ describe('the controls a keyboard moves', () => {
     }
   })
 
-  it('moves "Pull to make taller" by the arrow keys, Page Up and Down, Home and End, and the letter\'s box with it', async () => {
-    await thePage()
-    // Named with its own visible words, whole, so a person who says what they see reaches it.
-    const pull = screen.getByRole('separator', { name: 'Pull to make taller' })
-    expect(pull.textContent).toBe('Pull to make taller')
-    const sheet = document.querySelector('[data-slot="letter-sheet"]') as HTMLElement
-    expect(pull.tabIndex).toBe(0)
-    const start = Number(pull.getAttribute('aria-valuenow'))
-    const now = () => Number(pull.getAttribute('aria-valuenow'))
-    key(pull, 'ArrowDown')
-    expect(now()).toBe(start + 40)
-    expect(sheet.style.height).toBe(`${start + 40}px`)
-    key(pull, 'PageDown')
-    expect(now()).toBe(start + 200)
-    key(pull, 'ArrowUp')
-    expect(now()).toBe(start + 160)
-    key(pull, 'PageUp')
-    expect(now()).toBe(start)
-    expect(sheet.style.height).toBe(`${start}px`)
-    key(pull, 'Home')
-    expect(pull.getAttribute('aria-valuenow')).toBe('320')
-    expect(pull.getAttribute('aria-valuetext')).toBe('320 pixels tall')
-    key(pull, 'End')
-    expect(pull.getAttribute('aria-valuenow')).toBe('3000')
-  })
 })
 
-describe('"Pull to make taller" for a person who cannot drag', () => {
-  /**
-   * One pointer on the grip, as a mouse makes it: down at the first height, through any others, up at the last, and the
-   * click the browser sends after it, which counts one press as a browser's does; a click with no pointer of its own, as
-   * a screen reader gives, counts none.
-   */
-  const pointer = (grip: Element, ...ys: number[]) => {
-    fireEvent.pointerDown(grip, { pointerId: 1, button: 0, clientY: ys[0] })
-    for (const y of ys.slice(1)) fireEvent.pointerMove(grip, { pointerId: 1, button: -1, clientY: y })
-    fireEvent.pointerUp(grip, { pointerId: 1, button: 0, clientY: ys[ys.length - 1] })
-    fireEvent.click(grip, { button: 0, detail: 1, clientY: ys[ys.length - 1] })
-  }
-  const theGrip = async () => {
+describe('Formatting and Bigger box', () => {
+  const tool = (name: string) => screen.queryByRole('button', { name })
+
+  it('keeps the six tools behind Formatting, closed at first, opened and closed by it and remembered on this device', async () => {
+    window.localStorage.removeItem('lca.newsletter.formatting')
     await thePage()
-    const pull = screen.getByRole('separator', { name: 'Pull to make taller' })
-    const sheet = document.querySelector('[data-slot="letter-sheet"]') as HTMLElement
-    return { pull, sheet, now: () => Number(pull.getAttribute('aria-valuenow')) }
-  }
-
-  it('makes the letter one step taller at a press, the step Page Down gives, and says its new height in words', async () => {
-    const { pull, sheet, now } = await theGrip()
-    const start = now()
-    act(() => screen.getByRole('button', { name: 'Hide' }).focus())
-    pointer(pull, 500)
-    expect(now()).toBe(start + 160)
-    expect(sheet.style.height).toBe(`${start + 160}px`)
-    // The grip has the focus, as after a key, so a screen reader says its new height in words.
-    expect(focused()).toBe(pull)
-    expect(pull.getAttribute('aria-valuetext')).toBe(`${start + 160} pixels tall`)
-    // A finger that strays a few pixels as it presses still presses; Page Down moves it by the same step.
-    pointer(pull, 500, 503, 497, 501)
-    expect(now()).toBe(start + 320)
-    key(pull, 'PageDown')
-    expect(now()).toBe(start + 480)
-    // A click with no pointer of its own, as a screen reader gives, is a press too.
-    fireEvent.click(pull)
-    expect(now()).toBe(start + 640)
-    expect(pull.getAttribute('aria-label')).toBe('Pull to make taller')
-    expect(pull.textContent).toBe('Pull to make taller')
+    const formatting = screen.getByRole('button', { name: 'Formatting' })
+    expect(formatting.getAttribute('aria-expanded')).toBe('false')
+    expect(formatting.getAttribute('aria-controls')).toBeNull()
+    expect(formatting.className).toContain('h-11')
+    for (const name of ['Bold', 'Italic', 'Heading', 'List', 'Link', 'Undo']) expect(tool(name)).toBeNull()
+    fireEvent.click(formatting)
+    expect(formatting.getAttribute('aria-expanded')).toBe('true')
+    const group = screen.getByRole('group', { name: 'Formatting' })
+    expect(formatting.getAttribute('aria-controls')).toBe(group.id)
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bold', 'Italic', 'Heading', 'List', 'Link', 'Undo'])
+    expect(window.localStorage.getItem('lca.newsletter.formatting')).toBe('open')
+    // The link's field goes with the tools.
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    expect(screen.getByRole('textbox', { name: 'Link address' })).toBeTruthy()
+    fireEvent.click(formatting)
+    expect(screen.queryByRole('group', { name: 'Formatting' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Link address' })).toBeNull()
+    expect(window.localStorage.getItem('lca.newsletter.formatting')).toBe('closed')
+    // Opened again on this device's next visit.
+    fireEvent.click(formatting)
+    cleanup()
+    await thePage()
+    expect(screen.getByRole('button', { name: 'Formatting' }).getAttribute('aria-expanded')).toBe('true')
+    expect(tool('Bold')).toBeTruthy()
   })
 
-  it('goes to its shortest at a press when it is at its tallest, so presses alone reach a letter shorter than at first', async () => {
-    const { pull, sheet, now } = await theGrip()
-    const start = now()
-    key(pull, 'End')
-    expect(now()).toBe(3000)
-    pointer(pull, 500)
-    expect(now()).toBe(320)
-    expect(now()).toBeLessThan(start)
-    expect(sheet.style.height).toBe('320px')
-    expect(pull.getAttribute('aria-valuetext')).toBe('320 pixels tall')
-    // From the shortest, presses walk the whole range in the step Page Down gives, and from the tallest go round again.
-    const walked: number[] = []
-    for (let i = 0; i < 18; i++) {
-      pointer(pull, 500)
-      walked.push(now())
+  it('keeps the keys for bold and italic at work while the tools are closed', async () => {
+    window.localStorage.removeItem('lca.newsletter.formatting')
+    await thePage()
+    expect(tool('Bold')).toBeNull()
+    const letter = document.querySelector('.ProseMirror') as HTMLElement
+    await act(async () => {
+      editorOf().chain().focus().setTextSelection({ from: 21, to: 27 }).run()
+    })
+    await act(async () => {
+      fireEvent.keyDown(letter, { key: 'b', code: 'KeyB', ctrlKey: true })
+    })
+    expect(editorOf().getHTML()).toContain('<strong>Sample</strong>')
+    await act(async () => {
+      fireEvent.keyDown(letter, { key: 'i', code: 'KeyI', ctrlKey: true })
+    })
+    expect(editorOf().isActive('italic')).toBe(true)
+    expect(editorOf().isActive('bold')).toBe(true)
+  })
+
+  it('works the same where this device keeps nothing: closed at first, and opened and closed by its button', async () => {
+    const had = { get: Storage.prototype.getItem, set: Storage.prototype.setItem }
+    // Help's own memory is left alone; only the tools' throws, as a private window's storage can.
+    Storage.prototype.getItem = function getItem(this: Storage, name: string) {
+      if (name === 'lca.newsletter.formatting') throw new Error('No storage here')
+      return had.get.call(this, name)
     }
-    expect(walked).toEqual([...Array.from({ length: 16 }, (_, i) => 480 + i * 160), 3000, 320])
-  })
-
-  it('takes a drag as a drag and never as a press, even one that comes back to where it began', async () => {
-    const { pull, now } = await theGrip()
-    const start = now()
-    pointer(pull, 500, 560, 620)
-    expect(now()).toBe(start + 120)
-    pointer(pull, 500, 600, 500)
-    expect(now()).toBe(start + 120)
-    pointer(pull, 500, 440)
-    expect(now()).toBe(start + 60)
-    // A pointer the browser takes back is no press either.
-    fireEvent.pointerDown(pull, { pointerId: 1, button: 0, clientY: 500 })
-    fireEvent.pointerCancel(pull, { pointerId: 1, button: 0, clientY: 500 })
-    expect(now()).toBe(start + 60)
-    // Nothing of a drag is left over to change the next press, which is a press.
-    pointer(pull, 500)
-    expect(now()).toBe(start + 220)
-  })
-
-  it('takes a click with no pointer of its own as a press from the height as it stands, whatever a gesture with no click left', async () => {
-    const { pull, now } = await theGrip()
-    const start = now()
-    // A right press, for which the browser sends no click: the click a screen reader gives next still presses.
-    fireEvent.pointerDown(pull, { pointerId: 1, button: 2, clientY: 500 })
-    fireEvent.pointerUp(pull, { pointerId: 1, button: 2, clientY: 500 })
-    fireEvent.click(pull)
-    expect(now()).toBe(start + 160)
-    // A pointer the browser takes back, with no click after it: the same.
-    fireEvent.pointerDown(pull, { pointerId: 1, button: 0, clientY: 500 })
-    fireEvent.pointerCancel(pull, { pointerId: 1, button: 0, clientY: 500 })
-    fireEvent.click(pull)
-    expect(now()).toBe(start + 320)
-    // A tap that only stops a fling, so no click follows it, and then a key: the click with no pointer steps from the
-    // height as it stands, not from the tap's.
-    fireEvent.pointerDown(pull, { pointerId: 1, button: 0, clientY: 500 })
-    fireEvent.pointerUp(pull, { pointerId: 1, button: 0, clientY: 500 })
-    key(pull, 'ArrowDown')
-    expect(now()).toBe(start + 360)
-    fireEvent.click(pull)
-    expect(now()).toBe(start + 520)
-  })
-
-  it('scrolls the page by what the letter grew or shrank at a press, at once, so the grip stays under the pointer', async () => {
-    const { pull, sheet, now } = await theGrip()
-    const start = now()
-    // The grip stands under the letter's box, whose top is 300 pixels down the window, less what the page has scrolled.
-    let scrolled = 0
-    pull.getBoundingClientRect = () => new DOMRect(0, 300 + parseFloat(sheet.style.height) - scrolled, 400, 52)
-    const scroll = vi.spyOn(window, 'scrollBy').mockImplementation(((options: ScrollToOptions) => {
-      scrolled += options.top ?? 0
-    }) as typeof window.scrollBy)
+    Storage.prototype.setItem = function setItem(this: Storage, name: string, value: string) {
+      if (name === 'lca.newsletter.formatting') throw new Error('No storage here')
+      return had.set.call(this, name, value)
+    }
     try {
-      const at = pull.getBoundingClientRect().top
-      pointer(pull, 500)
-      expect(now()).toBe(start + 160)
-      expect(scroll).toHaveBeenCalledTimes(1)
-      // With no smooth scroll, whatever the person's setting for motion: the grip is under the pointer for the next press.
-      expect(scroll).toHaveBeenLastCalledWith({ top: 160, behavior: 'instant' })
-      expect(pull.getBoundingClientRect().top).toBe(at)
-      // A click with no pointer of its own is a press too, and the page follows the grip the same way.
-      fireEvent.click(pull)
-      expect(scroll).toHaveBeenLastCalledWith({ top: 160, behavior: 'instant' })
-      expect(pull.getBoundingClientRect().top).toBe(at)
-      // The keys move the grip as before, with no scroll of the page's own; a press at the tallest goes to the shortest,
-      // and the page scrolls back by what the letter shrank.
-      key(pull, 'End')
-      expect(scroll).toHaveBeenCalledTimes(2)
-      const tallest = pull.getBoundingClientRect().top
-      pointer(pull, 500)
-      expect(now()).toBe(320)
-      expect(scroll).toHaveBeenLastCalledWith({ top: 320 - 3000, behavior: 'instant' })
-      expect(pull.getBoundingClientRect().top).toBe(tallest)
-      // A drag moves no page: the grip follows the pointer by itself.
-      pointer(pull, 500, 560, 620)
-      expect(now()).toBe(440)
-      expect(scroll).toHaveBeenCalledTimes(3)
+      await thePage()
+      const formatting = screen.getByRole('button', { name: 'Formatting' })
+      expect(formatting.getAttribute('aria-expanded')).toBe('false')
+      expect(() => fireEvent.click(formatting)).not.toThrow()
+      expect(formatting.getAttribute('aria-expanded')).toBe('true')
+      expect(tool('Bold')).toBeTruthy()
+      fireEvent.click(formatting)
+      expect(tool('Bold')).toBeNull()
     } finally {
-      scroll.mockRestore()
+      Storage.prototype.getItem = had.get
+      Storage.prototype.setItem = had.set
     }
+  })
+
+  it('gives the row\'s one stop back to Formatting when the tool last reached is put away', async () => {
+    await thePage()
+    const bold = screen.getByRole('button', { name: 'Bold' })
+    act(() => bold.focus())
+    expect(bold.tabIndex).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Formatting' }))
+    const toolbar = screen.getByRole('toolbar', { name: 'Writing tools' })
+    expect(within(toolbar).getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([screen.getByRole('button', { name: 'Formatting' })])
+  })
+
+  it('puts Bigger box after the Add menu, says by aria-pressed whether the letter fills the window, and draws nothing under the letter', async () => {
+    await thePage()
+    const toolbar = screen.getByRole('toolbar', { name: 'Writing tools' })
+    const names = within(toolbar).getAllByRole('button').map((b) => b.textContent)
+    expect(names.indexOf('Bigger box')).toBe(names.indexOf('Add an event or line') + 1)
+    const size = screen.getByRole('button', { name: 'Bigger box' })
+    expect(size.className).toContain('h-11')
+    expect(size.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(size)
+    expect(screen.getByRole('dialog', { name: 'The letter, made bigger' })).toBeTruthy()
+    expect(size.getAttribute('aria-pressed')).toBe('true')
+    expect(size.textContent).toBe('Bigger box')
+    fireEvent.click(size)
+    await settle()
+    expect(screen.queryByRole('dialog', { name: 'The letter, made bigger' })).toBeNull()
+    expect(size.getAttribute('aria-pressed')).toBe('false')
+    // The grip and its row are gone: the letter's box is the last thing of the editor.
+    expect(screen.queryByRole('separator')).toBeNull()
+    expect(screen.queryByText('Pull to make taller')).toBeNull()
   })
 })

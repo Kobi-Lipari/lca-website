@@ -434,7 +434,7 @@ function ClubsMap(props: AllClubsProps | SingleClubProps) {
         <button
           type="button"
           onClick={showAll}
-          className="absolute left-2.5 top-2.5 z-10 rounded-md bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-md ring-1 ring-black/5 transition-colors hover:bg-muted"
+          className="absolute left-2.5 top-2.5 z-10 min-h-11 rounded-md bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-md ring-1 ring-black/5 transition-colors hover:bg-muted"
         >
           ← Show all clubs
         </button>
