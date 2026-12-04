@@ -265,7 +265,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     for (const piece of ['one log line, naming no club and no member', '`added_by`', 'reads `club_photos` first with a read that changes nothing']) expect(deletes, piece).toContain(piece)
     expect(read('functions/utils/clubs/photoSwitch.ts')).toContain('export const CLUB_PHOTOS_ON = false')
     expect(FEATURES.clubPhotos).toBe(false)
-    expect(Object.keys(FEATURES)).toHaveLength(57) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182, then Add past members' memberImport, then by the family view (decision 104), then by the mail tools (decision 107)
+    expect(Object.keys(FEATURES)).toHaveLength(58) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182, then Add past members' memberImport, then by the family view (decision 104), then by the mail tools (decision 107), then by the one Email page (mailOnePage)
     expect(read('src/areas/clubs/switches.ts')).toContain('return features.clubPhotos && features.clubKeepers')
     const switches = bullet(block, '- **The switches.**')
     for (const piece of ['`clubPhotos` in `src/lib/features.ts`', '`CLUB_PHOTOS_ON` in `functions/utils/clubs/photoSwitch.ts`', '`CLUB_KEEPERS_ON`', '`CLUB_PAGES_ON`']) expect(switches, piece).toContain(piece)

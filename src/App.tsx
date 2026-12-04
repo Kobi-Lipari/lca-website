@@ -21,7 +21,7 @@ const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m 
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })))
 const AdminNewsletterPage = lazy(() => import('@/pages/AdminNewsletterPage').then(m => ({ default: m.AdminNewsletterPage })))
-const MailPage = lazy(() => import('@/areas/admin/mail/MailPage').then(m => ({ default: m.MailPage })))
+const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
 const MailPeoplePage = lazy(() => import('@/pages/AdminEmailPage').then(m => ({ default: m.AdminEmailPeoplePage })))
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
@@ -298,7 +298,7 @@ function App() {
                 to the page). The route lets in whom /admin/newsletter lets in; each page says who it is for. */}
             {FEATURES.mailOnePage && (
               <>
-                <Route path="/admin/mail" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><MailPage /></RoleProtectedRoute>} />
+                <Route path="/admin/mail" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminMailPage /></RoleProtectedRoute>} />
                 {FEATURES.mailPage && <Route path="/admin/mail/newsletter" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminNewsletterPage /></RoleProtectedRoute>} />}
                 <Route path="/admin/mail/people" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><MailPeoplePage /></RoleProtectedRoute>} />
                 <Route path="/admin/newsletter" element={<KeepQuery to="/admin/mail/newsletter" />} />

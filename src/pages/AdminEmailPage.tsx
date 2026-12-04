@@ -971,7 +971,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           )}
         </div>
         {/* The Not delivered list (decision 107), while mailTools is on, for everyone this page lets send. */}
-        {FEATURES.mailTools && canSend && !peopleOnly && <NotDeliveredPanel />}
+        {/* The people form under the Email page leaves it to the Sent tab. */}
+        {!peopleOnly && <>{FEATURES.mailTools && canSend && <NotDeliveredPanel />}</>}
       </section>
     </div>
   )

@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 import { sentRows, type ListSend, type MailSender, type SentRow } from './mailTabs'
 
 const STATE: Record<SentRow['status'], { words: string; icon: typeof Clock; className: string }> = {
-  sending: { words: 'Sending', icon: Clock, className: 'bg-lca-gold/15 text-gold-ink-badge' },
+  sending: { words: 'Sending', icon: Clock, className: 'bg-info-100 text-info-800' },
   completed: { words: 'Sent', icon: CheckCircle2, className: 'bg-ok-100 text-ok' },
   failed: { words: 'Failed', icon: XCircle, className: 'bg-bad-100 text-bad-700' },
 }

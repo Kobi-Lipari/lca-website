@@ -45,7 +45,7 @@ function TabRow({ open }: { open: MailTab }) {
                 aria-current={current ? 'page' : undefined}
                 className={cn(
                   'flex min-h-11 items-center justify-center border-b-[3px] px-4 text-[15px] outline-none focus-visible:ring-3 focus-visible:ring-focus',
-                  current ? 'border-lca-gold font-bold text-ink' : 'border-transparent font-medium text-muted-foreground hover:text-ink hover:underline',
+                  current ? 'border-ink font-bold text-ink' : 'border-transparent font-medium text-muted-foreground hover:text-ink hover:underline',
                 )}
               >
                 {TAB_WORDS[tab]}
@@ -68,7 +68,7 @@ function WriteTab({ sender }: { sender: MailSender }) {
           const Icon = CARD_ICONS[card.id]
           return (
             <li key={card.id} className="flex flex-col rounded-xl border bg-card p-5 shadow-sm">
-              <Icon className="size-6 text-gold-ink" aria-hidden="true" />
+              <Icon className="size-6 text-ink" aria-hidden="true" />
               <h3 className="mt-3 text-lg font-bold text-ink">{card.title}</h3>
               <p className="mt-1 flex-1 text-[15px] text-ink">{card.line}</p>
               <Link
