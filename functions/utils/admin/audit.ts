@@ -27,6 +27,9 @@ export type AdminAction =
   | 'pairing_edit'
   | 'tournament_complete'
   | 'announcement_sent'
+  // The email to everyone waiting for an event's registration to open, sent
+  // when someone opens it: the event and the counts alone, never an address.
+  | 'registration_open_emailed'
   | 'director_assign'
   | 'director_remove'
   | 'payment_change'
@@ -123,6 +126,16 @@ export type AdminAction =
   // name and id (the sign-in's own id), and which step it followed, so the
   // sign-in can be found and removed by hand. Never an email address.
   | 'member_signin_left'
+  // News posts and site banners (decision 107), written only while MAIL_TOOLS_ON is set, by
+  // recordPostAction in ./postAudit.ts: a post or banner created, published (a post's status turned to
+  // published, a banner turned on) or deleted, by an LCA admin or the holder of the Media manager seat. Each
+  // names the title or the banner's words and the row's id.
+  | 'post_create'
+  | 'post_publish'
+  | 'post_delete'
+  | 'banner_create'
+  | 'banner_publish'
+  | 'banner_delete'
 
 export interface AuditEntry {
   action: AdminAction

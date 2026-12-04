@@ -214,7 +214,9 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents on main\'s tree: ag
     expect(handler).toContain('reviewNotSent: \'Sent for LCA review, but the email to the LCA admins was not sent.\',')
     expect(read('functions/utils/mail/send.ts')).toContain('const ruled = engineRulesOn() || kind === \'optional\' || sender === \'ses\'')
     expect(read('functions/utils/mail/gate.ts')).toContain('if (kind !== \'event\' && !isListAddress(address)) return \'not_sendable\'')
-    expect(read(ANNOUNCE)).toContain('const gate = engineRulesOn() ? await openLoopGate(context.env.DB, list.map((r) => r.email)) : undefined')
+    // moved by the paced group sends: the announce path's loop, and its one gate read, are in functions/utils/mail/entrantSends.ts now.
+    expect(read('functions/utils/mail/entrantSends.ts')).toContain('const gate = await openLoopGate(db, rows.map((r) => r.email))')
+    expect(read(ANNOUNCE)).toContain('const { counts } = await runStartedSend(context.env, started.id, context.request)')
     expect(mail).toContain(`\`${MAIL_TEST}\` (${casesIn(MAIL_TEST)})`)
     expect(mail).toContain(`\`${EDGES_TEST}\` (${casesIn(EDGES_TEST)})`)
     expect(mail).toContain(`"${'Sent for LCA review. No LCA admin has an email address on file, so no email was sent.'}"`)

@@ -426,10 +426,30 @@ export async function adminGetRatingReport(
   return handleResponse(response)
 }
 
+/** What a send to an event's entrants came to: its counts, and the plain words the page shows. */
+export interface ApiEntrantSendCounts {
+  sent: number
+  failed: number
+  /** Still to go: the five-minute run sends them. */
+  left: number
+  total: number
+  words: string
+}
+
+/** The event's last send to its entrants, or null when there has been none. */
+export async function adminLastAnnouncement(
+  tournamentId: string,
+): Promise<{ last: (ApiEntrantSendCounts & { subject: string; sending: boolean; startedAt: string }) | null }> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/announce`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse(response)
+}
+
 export async function adminAnnounce(
   tournamentId: string,
   body: { subject: string; body: string },
-): Promise<{ sent: number; failed: number; total: number }> {
+): Promise<ApiEntrantSendCounts> {
   const response = await fetch(`/api/admin/tournaments/${tournamentId}/announce`, {
     method: 'POST',
     headers: await authHeaders(),

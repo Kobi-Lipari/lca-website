@@ -9,7 +9,7 @@ import { getMemberById, upsertMemberFromAuth } from './admin/members'
 import { OBSERVER_ROLES } from './admin/observerRoles'
 import { holdsPresidentSeat } from './admin/presidentSeat'
 import { listMailerStanding } from './mail/listMailers'
-import { MAIL_LISTS_ON } from './mail/switches'
+import { MAIL_LISTS_ON, MAIL_TOOLS_ON } from './mail/switches'
 import { errorResponse, jsonResponse } from './response'
 import { isMemberRole, type MemberRole } from './admin/permissions'
 
@@ -328,6 +328,55 @@ function presidentAdmitted(request: Request, authed: AuthedMember): AuthedMember
 export async function sendsAsMediaManager(db: D1Database, member: { id: string; role: string }): Promise<boolean> {
   if (member.role === 'lca_admin') return false
   return holdsMediaManagerSeat(db, member.id)
+}
+
+/**
+ * The five News post and site banner handler files (functions/api/admin/posts.ts, posts/[id].ts,
+ * posts/[id]/image.ts, announcement.ts and announcement/[id].ts), each change: while MAIL_TOOLS_ON is unset,
+ * requireAdmin exactly as before. While it is set (decision 107, decision 17's scope), an LCA admin as requireAdmin
+ * admits one, with a second factor and the session verified once, and the holder of the Media manager seat
+ * (sendsAsMediaManager, read at each request) whatever their role, with a second factor only while
+ * MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set, which ships unset (decision 82). Everyone else gets requireAdmin's own
+ * 'Forbidden'. The constants are read here, at each call.
+ */
+export async function requirePostWriter(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  if (!MAIL_TOOLS_ON) return requireAdmin(request, env)
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
+  if (await sendsAsMediaManager(env.DB, authed.member)) return mediaManagerAdmitted(request, authed)
+  return errorResponse('Forbidden', 403)
+}
+
+/**
+ * The same five files' reads: while MAIL_TOOLS_ON is unset, requireAdminView exactly as before. While it is set, an
+ * LCA admin with a second factor and an LCA Observer or officer as requireAdminView admits them, the observer with no
+ * seat read, and the holder of the Media manager seat whatever their role, as requirePostWriter admits them; everyone
+ * else gets requireAdmin's own 'Forbidden'.
+ */
+export async function requirePostReader(
+  request: Request,
+  env: Env,
+): Promise<AuthedMember | Response> {
+  if (!MAIL_TOOLS_ON) return requireAdminView(request, env)
+  const authed = await requireAuthedMember(request, env)
+  if (isResponse(authed)) return authed
+  if (authed.member.role === 'lca_admin') return secondFactorMissing(request) ?? authed
+  if (isObserver(authed.member)) return authed
+  if (await sendsAsMediaManager(env.DB, authed.member)) return mediaManagerAdmitted(request, authed)
+  return errorResponse('Forbidden', 403)
+}
+
+/** The 403 the seat holder gets from the post guards, with mfaRequired, while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set and the session has no second factor; unset, as it ships, nobody gets it. */
+export const POSTS_SECOND_FACTOR = 'Two-factor sign-in is required to change News posts and site banners. Set it up in your account security settings.'
+
+/** The seat holder admitted by the post guards: the session as verified, or POSTS_SECOND_FACTOR's 403 while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set and the session has no second factor. */
+function mediaManagerAdmitted(request: Request, authed: AuthedMember): AuthedMember | Response {
+  if (!MEDIA_MANAGER_NEEDS_SECOND_FACTOR || hasSecondFactor(request)) return authed
+  return jsonResponse({ error: POSTS_SECOND_FACTOR, mfaRequired: true }, 403)
 }
 
 /**

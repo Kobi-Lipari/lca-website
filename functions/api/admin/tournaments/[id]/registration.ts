@@ -1,6 +1,7 @@
 // functions/api/admin/tournaments/[id]/registration.ts
 import type { Env, TournamentRow } from '../../../../types'
 import { isResponse, requireTournamentManager } from '../../../../utils/auth'
+import { recordAdminAction } from '../../../../utils/admin/audit'
 import { notifyRegistrationOpen } from '../../../../utils/registration/registrationOpenNotify'
 import {
   errorResponse,
@@ -62,7 +63,15 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const wasOpen = tournament.registration_status === 'open'
   const isNowOpen = body.registration_status === 'open'
   if (!wasOpen && isNowOpen) {
-    context.waitUntil(notifyRegistrationOpen(context.env, tournamentId, tournament.name))
+    // The counts go to the activity log in plain words, once the send is over; nothing is written when nobody was waiting.
+    context.waitUntil(notifyRegistrationOpen(context.env, tournamentId, tournament.name).then(async (tally) => {
+      if (tally.sent + tally.failed + tally.left === 0) return
+      await recordAdminAction(context.env.DB, authResult.member, {
+        action: 'registration_open_emailed',
+        targetLabel: tournament.name,
+        detail: { tournament_id: tournamentId, sent: tally.sent, failed: tally.failed, left: tally.left },
+      })
+    }))
   }
 
   // The page reloads the event after saving and reads nothing from this

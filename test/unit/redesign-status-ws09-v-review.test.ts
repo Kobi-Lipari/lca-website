@@ -276,7 +276,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     for (const piece of ['"FOREIGN KEY constraint failed", answered 500 by the runtime', 'with `approved_by` on the event still theirs', 'its first and third cases pass there', 'because `main` never clears `approved_by`']) {
       expect(b1, piece).toContain(piece)
     }
-    expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG])') // moved by club photos (WS09 step 36)
+    expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])') // moved by club photos (WS09 step 36), then by the entrant sends (migration 0079)
   })
 
   it('C1 and C2: the naming refused in words with no query more, and the emails left out only while the constant is set', () => {
@@ -448,7 +448,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     expect(read('test/unit/redesign-status-ws09-v-asked.test.ts')).toContain('expect(statusLine).not.toMatch(/checkpoint U[^;]*waits for the word for its merge/)')
     // 33 at this review; 34 with the newsletter's own page, whose "In this issue" label is one more (WS16 part two, page step 4).
     expect(read('test/unit/goldText.test.ts')).toContain('expect(result.badgeUses).toHaveLength(34)')
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 93') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
   })
 
   it('names the judgement calls: the limit of five, the emails kept back, the rows in review alone, Submit for an LCA admin and the delete\'s clear in the batch', () => {

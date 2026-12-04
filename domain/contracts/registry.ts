@@ -22,6 +22,16 @@ import {
 } from './announceRequests'
 import { boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import {
+  adminBannerRequestSchema,
+  adminBannerResponseSchema,
+  adminBannersResponseSchema,
+  adminPostImageResponseSchema,
+  adminPostRequestSchema,
+  adminPostResponseSchema,
+  adminPostsResponseSchema,
+  adminRemovedResponseSchema,
+} from './posts'
+import {
   adminClubAnswerSchema,
   clubConfirmRequestSchema,
   clubConfirmResponseSchema,
@@ -72,6 +82,7 @@ import {
 import {
   emailChoicesRequestSchema,
   emailChoicesResponseSchema,
+  entrantSendLastResponseSchema,
   newsletterRequestSchema,
   newsletterResponseSchema,
   newsletterStopResponseSchema,
@@ -137,6 +148,29 @@ export type RouteContracts = Partial<Record<ContractMethod, MethodContract>>
 export const contracts = {
   tournaments: {
     GET: { response: tournamentsListResponseSchema },
+  },
+  // News posts and site banners: the eleven methods of the five files the Media manager seat writes with while the
+  // mail tools' switch is set (decision 107).
+  'admin/announcement': {
+    GET: { response: adminBannersResponseSchema },
+    POST: { request: adminBannerRequestSchema, response: adminBannerResponseSchema },
+  },
+  'admin/announcement/[id]': {
+    PATCH: { request: adminBannerRequestSchema, response: adminBannerResponseSchema },
+    DELETE: { response: adminRemovedResponseSchema },
+  },
+  'admin/posts': {
+    GET: { response: adminPostsResponseSchema },
+    POST: { request: adminPostRequestSchema, response: adminPostResponseSchema },
+  },
+  'admin/posts/[id]': {
+    GET: { response: adminPostResponseSchema },
+    PATCH: { request: adminPostRequestSchema, response: adminPostResponseSchema },
+    DELETE: { response: adminRemovedResponseSchema },
+  },
+  'admin/posts/[id]/image': {
+    POST: { response: adminPostImageResponseSchema },
+    DELETE: { response: adminRemovedResponseSchema },
   },
   'admin/club-reports/[reportId]': {
     POST: { request: clubRequestHandledRequestSchema, response: clubRequestHandledResponseSchema },
@@ -220,6 +254,10 @@ export const contracts = {
   },
   'admin/tournaments/[id]': {
     PATCH: { request: updateTournamentRequestSchema, response: adminTournamentResponseSchema },
+  },
+  // The event's last send to its entrants; the send itself, POST, is still in test/unit/contracts-pending.ts.
+  'admin/tournaments/[id]/announce': {
+    GET: { response: entrantSendLastResponseSchema },
   },
   'admin/tournaments/[id]/approval': {
     POST: { request: tournamentApprovalRequestSchema, response: tournamentApprovalResponseSchema },

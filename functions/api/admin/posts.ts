@@ -1,13 +1,17 @@
 // functions/api/admin/posts.ts — LCA news posts: list all (admin) and create.
+// With MAIL_TOOLS_ON set the holder of the Media manager seat is let in beside an LCA admin (requirePostReader and
+// requirePostWriter in functions/utils/auth.ts), and a creation writes an Admin activity row, and a second one when the
+// post is created published (functions/utils/admin/postAudit.ts); unset, both answer as before.
 import type { Env } from '../../types'
-import { isResponse, requireAdmin, requireAdminView } from '../../utils/auth'
+import { isResponse, requirePostReader, requirePostWriter } from '../../utils/auth'
+import { recordPostAction } from '../../utils/admin/postAudit'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 import { applyPostEdits, checkPostBody, POST_LIST_COLUMNS, uniqueSlug, type PostBody } from '../../utils/posts'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdminView(context.request, context.env)
+  const authed = await requirePostReader(context.request, context.env)
   if (isResponse(authed)) return authed
 
   // Drafts first (they're what you're working on), then newest.
@@ -19,7 +23,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdmin(context.request, context.env)
+  const authed = await requirePostWriter(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const body = await parseJsonBody<PostBody>(context.request)
@@ -42,5 +46,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     await context.env.DB.prepare('DELETE FROM lca_posts WHERE id = ?').bind(id).run()
     return errorResponse(result, 400)
   }
+  await recordPostAction(context.env.DB, authed.member, 'post_create', result.title, { postId: id })
+  if (result.status === 'published') await recordPostAction(context.env.DB, authed.member, 'post_publish', result.title, { postId: id })
   return jsonResponse({ post: result }, 201)
 }
