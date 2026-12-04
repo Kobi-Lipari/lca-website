@@ -303,7 +303,7 @@ export function AdminAnnouncementPanel() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="sm" className="min-h-11"
             onClick={() => { setEditingId(null); setAdding(true) }}
           >
             <Plus className="mr-1.5 size-3.5" /> Add banner
@@ -322,10 +322,10 @@ export function AdminAnnouncementPanel() {
         <form onSubmit={handleCreate} className="mb-5 space-y-3 rounded-lg border bg-muted/30 p-4">
           <BannerFields idPrefix="ann-new" value={form} onChange={setForm} />
           <div className="flex gap-2 pt-1">
-            <Button type="submit" size="sm" className={GOLD_BUTTON}>Add banner</Button>
+            <Button type="submit" size="sm" className={cn(GOLD_BUTTON, 'min-h-11')}>Add banner</Button>
             <Button
               type="button"
-              size="sm"
+              size="sm" className="min-h-11"
               variant="outline"
               onClick={() => { setAdding(false); setForm(blank) }}
             >
@@ -348,10 +348,10 @@ export function AdminAnnouncementPanel() {
                   <form onSubmit={handleEditSave} className="space-y-3 rounded-lg border bg-muted/30 p-4">
                     <BannerFields idPrefix={`ann-${a.id}`} value={editForm} onChange={setEditForm} />
                     <div className="flex gap-2 pt-1">
-                      <Button type="submit" size="sm" className={GOLD_BUTTON} disabled={savingId === a.id}>
+                      <Button type="submit" size="sm" className={cn(GOLD_BUTTON, 'min-h-11')} disabled={savingId === a.id}>
                         {savingId === a.id ? 'Saving…' : 'Save changes'}
                       </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={() => setEditingId(null)}>
+                      <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => setEditingId(null)}>
                         Cancel
                       </Button>
                     </div>
@@ -362,7 +362,7 @@ export function AdminAnnouncementPanel() {
 
             return (
               <li key={a.id} className="py-3 first:pt-0 last:pb-0">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', st.className)}>
@@ -388,7 +388,7 @@ export function AdminAnnouncementPanel() {
                   </div>
                   <div className="flex flex-shrink-0 items-center gap-1">
                     <Button
-                      type="button" variant="outline" size="sm"
+                      type="button" variant="outline" size="sm" className="min-h-11 min-w-11"
                       disabled={savingId === a.id}
                       onClick={() => startEdit(a)}
                       aria-label="Edit banner"
@@ -396,14 +396,14 @@ export function AdminAnnouncementPanel() {
                       <Pencil className="size-3.5" />
                     </Button>
                     <Button
-                      type="button" variant="outline" size="sm"
+                      type="button" variant="outline" size="sm" className="min-h-11 min-w-11"
                       disabled={savingId === a.id}
                       onClick={() => patch(a.id, { enabled: !a.enabled })}
                     >
                       {a.enabled ? 'Turn off' : 'Turn on'}
                     </Button>
                     <Button
-                      type="button" variant="outline" size="sm"
+                      type="button" variant="outline" size="sm" className="min-h-11 min-w-11"
                       disabled={savingId === a.id || i === 0}
                       onClick={() => patch(a.id, { sortOrder: a.sort_order - 1 })}
                       aria-label="Move up"
@@ -412,7 +412,7 @@ export function AdminAnnouncementPanel() {
                     </Button>
                     <Button
                       type="button" variant="outline" size="sm"
-                      className="text-bad hover:bg-bad-50"
+                      className="min-h-11 min-w-11 text-bad hover:bg-bad-50"
                       disabled={savingId === a.id}
                       onClick={() => handleDelete(a)}
                       aria-label="Delete banner"

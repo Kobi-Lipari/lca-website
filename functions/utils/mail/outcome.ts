@@ -86,6 +86,19 @@ export function classifyOnce(result: SendResult): OutcomeKind {
   return 'never'
 }
 
+/** Amazon's codes for a throttle: the service asks for slower sending, and took nothing. */
+const TOO_FAST_CODES = new Set(['TooManyRequestsException', 'ThrottlingException', 'Throttling'])
+
+/**
+ * True for a refusal for sending too fast: a 429, or one of Amazon's throttle codes. The service took nothing, so the
+ * same message may be tried again after a pause and cannot arrive twice. "Daily message quota exceeded" comes with
+ * ThrottlingException too; a few tries a few seconds apart cannot mend it, so a loop that still meets it stops.
+ */
+export function tooFast(result: SendResult): boolean {
+  if (result.ok) return false
+  return result.status === 429 || (result.code !== undefined && TOO_FAST_CODES.has(result.code))
+}
+
 /** The rule that holds now: classifyOnce under the engine's rules, classifyToday otherwise, read at each call. */
 export function classify(result: SendResult): OutcomeKind {
   return engineRulesOn() ? classifyOnce(result) : classifyToday(result)

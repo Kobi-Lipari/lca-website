@@ -4,7 +4,8 @@
 //
 //   0 12 * * *   daily tournament emails, then the clubs' 14 days
 //   */5 * * * *  the scheduled newsletter, then the campaign sweep, then the
-//                clubs' monthly check on the first Monday of the month
+//                rest of each "Email all entrants" send, then the clubs'
+//                monthly check on the first Monday of the month
 //
 // The name is historical — it predates the sweep, and see the note in
 // wrangler.toml for why renaming it would be worse than living with it.
@@ -92,6 +93,7 @@ import {
 import { recordRun } from '../../../functions/utils/admin/automations'
 import { sweepPendingCampaigns } from '../../../functions/utils/admin/campaigns'
 import { openLoopGate } from '../../../functions/utils/mail/gate'
+import { finishEntrantSends } from '../../../functions/utils/mail/entrantSends'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { laterJobOf, laterRunsFor, letterDue, sendDueLetter } from '../../../functions/utils/mail/later'
 import { dailyBudget } from '../../../functions/utils/mail/plan'
@@ -155,6 +157,18 @@ async function sweepCampaigns(env: Env): Promise<void> {
     console.log(
       `campaign sweep: ${result.sent} sent, ${result.failed} failed across ${result.campaignsTouched} campaign(s)`,
     )
+  }
+}
+
+/**
+ * Finishes the "Email all entrants" sends a request could not finish in its time
+ * (functions/utils/mail/entrantSends.ts): paced, a row claimed before its send, so
+ * nothing goes twice. Silent when there was nothing to do.
+ */
+async function entrantSends(env: Env): Promise<void> {
+  const result = await finishEntrantSends(env)
+  if (result.sends > 0) {
+    console.log(`entrant sends: ${result.sent} sent, ${result.failed} not sent, ${result.left} still to go across ${result.sends} send(s)`)
   }
 }
 
@@ -485,6 +499,7 @@ export default {
         if (await scheduledLetter(env, TOURNAMENTS_LIST_ID, 'scheduled tournament announcement')) letterDueNow = true
       })
       await phase('campaign sweep', () => sweepCampaigns(env))
+      await phase('entrant sends', () => entrantSends(env))
       // After the newsletter's phases, and not in a run where a letter was due: the next run, five minutes on, has it.
       if (!letterDueNow) await phase('club monthly check', () => monthlyCheck(env, new Date()))
       return

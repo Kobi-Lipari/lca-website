@@ -35,6 +35,10 @@
 //   member, support, the activity log, News posts, the banner, the board
 //   seats, tournaments and a director's announce for an event they do not
 //   manage, each refused in today's words with nothing written or sent;
+//   News posts and the banner are refused so only while the mail tools'
+//   switch, MAIL_TOOLS_ON, is unset: with it set the holder reads and writes
+//   them (decision 107), and still nothing else here, as the case after
+//   (e) holds; test/integration/posts-mail-tools.test.ts holds every method;
 // - (f) a club rep and a director who hold the seat keep their own rights;
 // - (g) with the constant set, who else is refused and in what words, an
 //   officer without the seat among them (an officer who holds it sends as
@@ -81,7 +85,7 @@ import { seedAdmin, seedClub, seedMember, seedPresident, seedRegistration, seedS
 import { emailOutbox, fetchCount, invoke, resetHarness, type InvokeOptions } from './harness'
 import { countingDb } from './mailRuns'
 
-const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
+const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true, toolsOn: false }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -97,6 +101,9 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     },
     get COMPLAINT_STOPS_OTHER_SENDERS() {
       return flags.complaintStops
+    },
+    get MAIL_TOOLS_ON() {
+      return flags.toolsOn
     },
   }
 })
@@ -193,6 +200,7 @@ beforeEach(async () => {
   flags.sender = 'resend'
   flags.plan = 'free'
   flags.complaintStops = true
+  flags.toolsOn = false
   turned.president = null
   turned.mediaManager = null
   // The seats a case made, with their terms, which cascade; and every newsletter and mail row a case left.
@@ -429,8 +437,30 @@ describe('(d) the seat, read at each request', () => {
   })
 })
 
+/** News posts and the banner, refused to the seat holder while the mail tools are off and theirs while on. */
+const POSTS_AND_BANNER: ReadonlyArray<readonly [string, Handler, InvokeOptions]> = [
+  ['GET /api/admin/posts', postsGet, {}],
+  ['POST /api/admin/posts', postsPost, { method: 'POST', body: { title: 'Sample news post' } }],
+  ['GET /api/admin/announcement', announcementGet, {}],
+  ['POST /api/admin/announcement', announcementPost, { method: 'POST', body: { message: 'Sample banner words.' } }],
+]
+
 describe('(e) every other part of Admin, refused to the media manager in today\'s words', () => {
-  it('refuses the members list, a member\'s record, its export, a role change, logging in as a member, support, the activity log, News posts, the banner, the board seats, tournaments and an event\'s entrants, with nothing written or sent', async () => {
+  it('with the mail tools on, lets the media manager read and write News posts and the banner, and refuses everything else as before', async () => {
+    flags.toolsOn = true
+    const seated = await holder()
+    const answers = []
+    for (const [name, handler, options] of POSTS_AND_BANNER) answers.push([name, (await invoke(handler, { ...options, as: seated.id })).status])
+    expect(answers).toEqual([['GET /api/admin/posts', 200], ['POST /api/admin/posts', 201], ['GET /api/admin/announcement', 200], ['POST /api/admin/announcement', 201]])
+    for (const [name, handler, options] of [
+      ['GET /api/admin/members', membersGet, {}], ['GET /api/admin/audit', auditGet, {}], ['GET /api/admin/support', supportGet, {}],
+      ['GET /api/admin/board-seats', boardSeatsGet, {}],
+    ] as ReadonlyArray<readonly [string, Handler, InvokeOptions]>) {
+      expect(await written(await invoke(handler, { ...options, as: seated.id })), name).toEqual(answerOf(403, { error: 'Forbidden' }))
+    }
+  })
+
+  it('with the mail tools off, refuses the members list, a member\'s record, its export, a role change, logging in as a member, support, the activity log, News posts, the banner, the board seats, tournaments and an event\'s entrants, with nothing written or sent', async () => {
     const seated = await holder()
     const other = await member({ email: address('other') })
     const elsewhere = await seedTournament({ name: 'Sample Winter Open' })
@@ -446,10 +476,7 @@ describe('(e) every other part of Admin, refused to the media manager in today\'
       ['POST /api/admin/impersonate/[memberId]', impersonatePost, { method: 'POST', params: { memberId: other } }],
       ['GET /api/admin/support', supportGet, {}],
       ['GET /api/admin/audit', auditGet, {}],
-      ['GET /api/admin/posts', postsGet, {}],
-      ['POST /api/admin/posts', postsPost, { method: 'POST', body: { title: 'Sample news post' } }],
-      ['GET /api/admin/announcement', announcementGet, {}],
-      ['POST /api/admin/announcement', announcementPost, { method: 'POST', body: { message: 'Sample banner words.' } }],
+      ...(flags.toolsOn ? [] : POSTS_AND_BANNER),
       ['GET /api/admin/board-seats', boardSeatsGet, {}],
       ['POST /api/admin/board-seats', boardSeatsPost, { method: 'POST', body: { seatId: seated.seat, memberId: other } }],
       ['POST /api/admin/tournaments', tournamentsPost, { method: 'POST', body: { name: 'Sample Spring Swiss', location: 'Sample City', date: '2026-12-12', entryFee: 0 } }],
@@ -496,7 +523,7 @@ describe('(f) the seat holder keeps their own role\'s rights', () => {
 
     const own = await invoke(announcePost, { as: director.id, method: 'POST', params: { id: theirs }, body: notice })
     expect(own.status).toBe(200)
-    expect(await own.json()).toEqual({ sent: 1, failed: 0, total: 1 })
+    expect(await own.json()).toEqual({ sent: 1, failed: 0, left: 0, total: 1, words: 'Sent to 1.' }) // moved by the paced group sends: the answer carries what is left and the words
     expect(emailOutbox.map((e) => e.to)).toEqual([(await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(entrant).first<{ email: string }>())!.email])
   })
 })

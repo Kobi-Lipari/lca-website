@@ -215,7 +215,7 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
     expect(pins).toContain('`test/unit/fixtures/navPersonas.ts`, WS02\'s people list')
     expect(pins).toContain(`\`test/unit/nav-personas-edges.test.ts\` (${casesIn('test/unit/nav-personas-edges.test.ts')})`)
     // Since WS16 part 3's change B, its 0076 was the last file; club photos' 0077 was the last until the newsletter hidden column's 0078.
-    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0078_newsletter_hidden.sql')") // moved by club photos (WS09 step 36), then by the newsletter hidden column
+    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0079_entrant_sends.sql')") // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the entrant sends (migration 0079)
   })
 
   it('gives each figure of the checks once, the integration figure with the one todo beside it', () => {

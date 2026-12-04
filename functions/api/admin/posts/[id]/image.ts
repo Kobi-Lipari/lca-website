@@ -1,8 +1,9 @@
 // functions/api/admin/posts/[id]/image.ts — upload (POST) or remove (DELETE)
 // a post's picture. The browser shrinks it first (longest edge 1600px), so
-// R2 only ever stores a reasonably sized JPEG.
+// R2 only ever stores a reasonably sized JPEG. With MAIL_TOOLS_ON set the holder of the Media manager seat is let in
+// beside an LCA admin (requirePostWriter in functions/utils/auth.ts); unset, only an LCA admin, as before.
 import type { Env } from '../../../../types'
-import { isResponse, requireAdmin } from '../../../../utils/auth'
+import { isResponse, requirePostWriter } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/response'
 
 const MAX_BYTES = 3 * 1024 * 1024
@@ -10,7 +11,7 @@ const MAX_BYTES = 3 * 1024 * 1024
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdmin(context.request, context.env)
+  const authed = await requirePostWriter(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const id = context.params.id as string
@@ -37,7 +38,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdmin(context.request, context.env)
+  const authed = await requirePostWriter(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const id = context.params.id as string

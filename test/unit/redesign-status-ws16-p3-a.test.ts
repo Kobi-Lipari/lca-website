@@ -171,7 +171,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change A: the claims, read from the c
 
   it('keeps the handler count it gives', () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
-    expect(handlerFiles()).toHaveLength(122) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Group email preview's removal (decision 107)
+    expect(handlerFiles()).toHaveLength(124) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
   })
 
   it('gives both of the worker\'s sizes exactly as measured, each under the guard of decision 94', () => {
@@ -201,7 +201,8 @@ describe('REDESIGN_STATUS.md, WS16: the lines change A mended', () => {
   it('gives the WS16 status and pull request lines sending later merged and change A waiting', () => {
     const st = line('**Status:** in progress: part one, the mail engine')
     const pr = line('**PR:** checkpoint M (steps 1 to 8) was draft pull request 126')
-    for (const piece of ['merged up to pull request 165, checkpoint Q, sending later, on Tuesday, December 1, 2026, and', "part 3's change A", 'waits in a draft pull request', 'checkpoints N and O are not built']) expect(st, piece).toContain(piece)
+    // Since the cutover's record (decision 107) the line names changes A to F as joined and checkpoint N as built again.
+    for (const piece of ['merged up to pull request 165, checkpoint Q, sending later, on Tuesday, December 1, 2026;', "part 3's changes A to F joined `main` in pull requests 169, 171, 174, 177, 185 and 182", 'checkpoint O is not built']) expect(st, piece).toContain(piece)
     // One plain sentence: the merge named once.
     expect(st).not.toContain('has merged to pull request 165')
     expect(st.match(/\bmerged\b/g)).toHaveLength(2)
