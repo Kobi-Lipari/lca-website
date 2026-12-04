@@ -39,7 +39,10 @@ async function standIn(page: Page): Promise<{ release: () => void }> {
     if (Number(new URL(url).searchParams.get('offset') ?? 0) > 0) await held
     return route.fulfill({ status: 200, json: asMembersPage(MEMBERS, url) })
   })
-  await page.route((url) => url.pathname === '/api/admin/board-seats', (route) => route.fulfill({ status: 200, json: { seats: [], holders: [], history: [] } }))
+  // One seat, held by the first player, so that row draws its seat chip and the plus beside it.
+  const seat = { id: 'seat-example', slug: 'seat-example', role: 'Sample seat', category: 'officer', is_active: 1, is_shared: 0, is_listed: 1, sort_order: 10, fallback_name: '', ticket_count: 0, regions: [] }
+  const holder = { assignment_id: 'assignment-example', seat_id: seat.id, member_id: MEMBERS[0].id, member_name: MEMBERS[0].full_name, member_email: MEMBERS[0].email, started_at: '2026-01-01' }
+  await page.route((url) => url.pathname === '/api/admin/board-seats', (route) => route.fulfill({ status: 200, json: { seats: [seat], holders: [holder], history: [], regionClubs: [] } }))
   return { release: () => release() }
 }
 
@@ -68,6 +71,7 @@ for (const size of SIZES) {
       await expect(main.getByLabel(/^Name for Player /)).toHaveCount(100)
       const more = main.getByRole('button', { name: 'Show 100 more (150 left)' })
       await expect(more).toBeVisible()
+      await expect(main.getByRole('button', { name: 'Add a seat for Player 001' })).toBeVisible()
       const box = await more.boundingBox()
       expect(box && box.width >= 44 && box.height >= 44, `the button is ${box?.width} by ${box?.height}`).toBe(true)
       expect(await axeFindings(page)).toEqual([])

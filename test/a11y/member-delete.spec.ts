@@ -83,7 +83,7 @@ test('the member delete window at 390 by 844: nothing for axe, no sideways scrol
   const row = page.getByLabel('Name for Player One').locator('xpath=ancestor::tr')
   await expect(row).toHaveCount(1, { timeout: 15_000 })
 
-  await row.getByRole('button', { name: 'Delete member' }).click()
+  await row.getByRole('button', { name: 'Delete Player One' }).click()
   await expect(page.getByText("Delete Player One's account? If nothing needs a choice, it is deleted now, and that can't be undone. If something does, a list shows it first.")).toBeVisible()
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(windowOf(page)).toBeVisible()
