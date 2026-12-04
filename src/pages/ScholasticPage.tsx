@@ -138,7 +138,7 @@ export function ScholasticPage() {
               <div className="rounded-xl border border-dashed px-6 py-10 text-center">
                 <Trophy className="mx-auto mb-3 size-8 text-muted-foreground" />
                 <p className="font-medium text-ink">No upcoming scholastic tournaments</p>
-                <p className="mt-1 text-sm text-muted-foreground">Check back soon — events are added regularly.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Check back soon. Events are added regularly.</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -171,7 +171,7 @@ export function ScholasticPage() {
                 <h3 className="font-semibold text-ink">K-12 rated play</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                   LCA-sanctioned scholastic tournaments are US Chess rated and open to players
-                  in grades K–12. Sections are organized by grade level to ensure fair,
+                  from kindergarten through grade 12. Sections are organized by grade level to ensure fair,
                   age-appropriate competition.
                 </p>
               </div>
