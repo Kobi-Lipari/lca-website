@@ -389,7 +389,7 @@ export function MembersTable({ members, admin, page }: {
         </table>
       </div>
       {page && (left > 0 || page.moreError) && (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div data-slot="members-more" className="mt-3 flex flex-wrap items-center gap-3">
           {left > 0 && (
             <Button
               type="button"
