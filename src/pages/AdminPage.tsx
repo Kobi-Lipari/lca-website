@@ -28,6 +28,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { AdminAnnouncementPanel } from '@/areas/admin/components/AdminAnnouncementPanel'
 import { AuditLogPanel } from '@/areas/admin/components/AuditLogPanel'
 import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
+import { BoardPageChecklist } from '@/areas/governance/components/BoardPageChecklist'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
@@ -293,7 +294,7 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
   const postsViewOnly = writesPosts ? false : undefined
   switch (section) {
     case 'members': return <MembersSection key="members" />
-    case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." /><ViewOnlyNote /><ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
+    case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." /><ViewOnlyNote />{FEATURES.boardBios && <BoardPageChecklist />}<ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
     case 'tournaments': return <TournamentsSection key="tournaments" />
     case 'clubs': return <ClubsSection key="clubs" />
     case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." /><ViewOnlyNote /><ChampionsPanel /></>

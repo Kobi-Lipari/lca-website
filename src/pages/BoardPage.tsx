@@ -1,6 +1,6 @@
 // src/pages/BoardPage.tsx
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Archive, Castle, Mail, Plus, ShieldCheck, MapPin } from 'lucide-react'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { BoardBioControl, OfficerPhoto, OfficerPhotoControl, OfficerPortrait } from '@/areas/governance/components/OfficerPhoto'
@@ -22,6 +22,7 @@ import {
   type ApiBoardSeat,
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { seatCardId } from '@/areas/governance/boardEntries'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 
@@ -82,6 +83,7 @@ function MemberCard({
 
   const card = (
     <div
+      id={editing && FEATURES.boardBios ? seatCardId(seat.id) : undefined}
       data-heritage={editing ? undefined : hook('card')}
       className="rounded-xl border bg-card p-4 shadow-sm"
       style={{ borderLeftColor: LCA.gold, borderLeftWidth: 3 }}
@@ -353,6 +355,17 @@ export function BoardPage() {
       })
       .finally(() => setLoading(false))
   }, [])
+
+  // A link from Admin's Board page list opens on a seat's card (#seat-card-…),
+  // which exists only once the seats have come; the browser's own jump to it
+  // has passed by then, so it is made here once the page is drawn.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (loading || !FEATURES.boardBios || !hash.startsWith('#seat-card-')) return
+    const target = document.getElementById(hash.slice(1))
+    target?.scrollIntoView({ block: 'start' })
+    target?.querySelector<HTMLElement>('input, textarea, button')?.focus({ preventScroll: true })
+  }, [loading, hash])
 
   function handleLocalChange(id: string, field: EditableField, value: string) {
     setMembers((prev) => prev.map((x) => (x.id === id ? { ...x, [field]: value } : x)))

@@ -36,6 +36,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { FamilyCard } from '@/areas/households/components/FamilyCard'
 import { SwitchTo } from '@/areas/households/components/SwitchTo'
 import { BoardPhotoCard } from '@/areas/governance/components/BoardPhotoCard'
+import { BoardEntryPrompt } from '@/areas/governance/components/BoardEntryPrompt'
 import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/components/UsChessMembership'
 import { usChessState } from '@/areas/membership/usChess'
 import { YourTools } from '@/components/dashboard/YourTools'
@@ -606,6 +607,10 @@ export function DashboardPage() {
               hadFamilyPlan={member?.membership_type === 'family'}
               onChildrenChange={setChildren}
             />
+
+            {/* With boardBios on, a reminder for a seat holder whose Board page
+                entry has no photo or no bio yet. It draws itself only then. */}
+            {FEATURES.boardBios && seats.length > 0 && member && <BoardEntryPrompt memberId={member.id} />}
 
             {/* Decision 19: a seat holder's own photo for the Board page. It
                 draws itself only for someone the Board page lists as a holder. */}
