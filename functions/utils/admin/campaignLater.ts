@@ -3,33 +3,24 @@
 // A letter to chosen people sent later (Group email, migration 0084), the
 // stored side and the scheduled-jobs worker's half. The newsletter's letter
 // is sent later by functions/utils/mail/schedule.ts and later.ts; this reuses
-// their rules (domain/mail/sendLater.ts) for a send made by
-// POST /api/admin/campaigns with a time.
+// their rules (domain/mail/sendLater.ts) for a letter that
+// POST /api/admin/campaigns is given a time.
 //
-// - How one is stored. The status keeps its CHECK of migration 0021, so a
-//   letter waiting for its time is a row with send_at set, the status
-//   'failed' and no completed_at, a mix no send made at once ever has
-//   (waitingSql). The POST writes the row inert first, with completed_at
-//   set, then its recipient rows as Send writes them, and only then, in one
-//   batch with its activity row, empties completed_at (activateStatements),
-//   so a request cut off part way leaves a send that is never sent and never
-//   reads as scheduled. The rows wait 'pending': the sweep reads only sends
-//   whose status is 'sending', so it never touches them. The answers read a
-//   waiting row as 'scheduled' (statusSql), until it is more than
-//   GIVE_UP_HOURS past its time, when it reads as 'failed' with the too late
-//   words (heldReasonSql), whether or not the worker has run, as the
-//   newsletter's timeStanding does.
+// - How one is stored. A letter waiting for its time is a row of
+//   email_campaign_schedules alone: what it says, the members picked by id,
+//   the addresses typed in, its time, who gave it and who wrote it, and where
+//   it stands ('waiting', 'sent', 'held' or 'stopped'). No email_campaigns
+//   row and no recipient row exists for it until it goes, so nothing that
+//   reads email_campaigns, the sweep included, ever sees one. The POST writes
+//   the row and its activity row in one batch (scheduleStatements).
 // - Changing the time and stopping it (changeCampaignTime and stopCampaign,
 //   for functions/api/admin/campaigns/[id]/schedule.ts). Each is refused once
 //   the letter has closed, CLOSE_MINUTES before its time, as the newsletter's
 //   close. Each is one batch: the write, then its activity row only when
 //   changes() = 1, so a write that changed nothing leaves no row. A change
-//   requires the time read, so two changes cannot both land. A stop takes
-//   any open, waiting letter, whatever its time now, and its activity row
-//   reads the time from the row it stopped. It ends the letter as Stop ends a
-//   newsletter (stopListCampaign in ../mail/lists): its untried rows failed
-//   with STOPPED_WORDS and counted in failed_count, the send 'failed', and
-//   held_reason the same words.
+//   requires the time read, so two changes cannot both land. A stop takes any
+//   open, waiting letter, whatever its time now, and its activity row reads
+//   the time from the row it stopped. A stopped letter is never sent.
 // - The five-minute run (workers/daily-emails/src/index.ts). campaignDue is
 //   one indexed read that writes nothing; only when it says yes does the run
 //   call sendDueCampaigns inside recordRun. Each due letter is checked in
@@ -38,19 +29,27 @@
 //   now off; the account of the person who gave the time is gone, or that
 //   person is no longer an LCA admin or the President seat's holder, the
 //   rule requireMailer asks of a person who sends now (listMailerStanding
-//   with the list switch off, so the Media manager seat never counts); and,
-//   when the letter holds typed addresses, the same of the person who typed
-//   them, its maker (created_by), as the newsletter judges typed addresses
-//   by the person who added them (decision 91). A second factor cannot be
-//   checked without a session, as the newsletter's worker says too. A hold
-//   ends the letter as a stop does, with CAMPAIGN_HELD_WORDS, and writes
-//   group_email_held in the scheduler's name, or, with that account gone,
-//   with no actor and GONE_ACTOR as its label, as the member delete leaves
-//   the rows of a deleted member. Otherwise the letter becomes 'sending',
-//   with group_email_sent in the scheduler's name, and each untried row of a
-//   member takes the member's address as it is now, in the same batch; then
-//   it is drained as Send drains one (drainCampaign), and the sweep after it
-//   finishes the rest.
+//   with the list switch off, so the Media manager seat never counts); when
+//   it holds typed addresses, the same of the person who typed them, its
+//   writer (created_by), as the newsletter judges typed addresses by the
+//   person who added them (decision 91); or nobody it was to go to is left.
+//   A second factor cannot be checked without a session, as the newsletter's
+//   worker says too. A hold is final: one batch makes the row 'held' with
+//   the reason and writes group_email_held in the scheduler's name, or, with
+//   that account gone, with no actor and GONE_ACTOR as its label, as the
+//   member delete leaves the rows of a deleted member; then the scheduler,
+//   when the account is there, is told by one email (groupEmailHeldEmail),
+//   as the newsletter's worker tells of a held letter.
+// - Otherwise the letter goes. Its people are resolved now, exactly as Send
+//   resolves them (pickedRecipients in ./campaigns), so each member's address
+//   is the one they hold now. Then one batch marks the row 'sent' with the new
+//   send's id, only while it still waits at the time read, and, only when it
+//   did, writes the send, every recipient row (one statement, over json_each)
+//   and group_email_sent in the scheduler's name. Two runs over the same
+//   letter make one send: the second batch finds the row no longer waiting
+//   and writes nothing. A run cut off before its batch has written nothing,
+//   and the next run tries again. Then the send is drained as Send drains one
+//   (drainCampaign), and the sweep after it finishes the rest.
 //
 // It imports nothing of the audit log's helpers or of the answers', so the
 // worker takes in no more than it already has; the activity rows are written
@@ -61,38 +60,44 @@ import {
   CLOSE_MODIFIER,
   GIVE_UP_MODIFIER,
   centralDayTime,
+  sendAtWords,
   type CampaignHeldCause,
 } from '../../../domain/mail/sendLater'
+import { groupEmailHeldEmail, trySendEmail } from '../email'
 import { listMailerStanding } from '../mail/listMailers'
 import { MAIL_LATER_ON } from '../mail/switches'
+import { resolveSiteUrl } from '../site'
 import type { RunReport } from './automations'
 import { auditId } from './auditId'
-import { STOPPED_WORDS, drainCampaign, type CampaignEnv } from './campaigns'
+import { STOPPED_WORDS, drainCampaign, pickedFilterJson, pickedRecipients, recipientRowId, type CampaignEnv } from './campaigns'
 
 /** The phase's job in automation_runs, by the five-minute run's own naming. */
 export const CAMPAIGN_LATER_JOB = 'five_minute:group_email_later'
 
-/** The status a letter waiting for its time is written with: the CHECK of migration 0021 allows no new value. */
-export const WAITING_STATUS = 'failed'
-
 /** The label of a hold's activity row whose scheduler's account is gone, as the Admin activity page names one. */
 export const GONE_ACTOR = 'a deleted member'
 
-/** SQL for "this send waits for its time". `c` is the table's alias with its dot, such as "c.", or empty. Holds only constants. */
-export const waitingSql = (c = ''): string => `(${c}send_at IS NOT NULL AND ${c}status = '${WAITING_STATUS}' AND ${c}completed_at IS NULL)`
-
-/** SQL for a waiting send more than GIVE_UP_HOURS past its time: the worker will only hold it, so it no longer reads as scheduled. */
-export const staleSql = (c = ''): string => `(${waitingSql(c)} AND ${c}send_at < datetime('now', '${GIVE_UP_MODIFIER}'))`
-
-/** SQL for the status the answers give: 'scheduled' for a send that waits for a time not yet 6 hours past, else the stored one. */
-export const statusSql = (c = ''): string => `CASE WHEN ${waitingSql(c)} AND NOT ${staleSql(c)} THEN 'scheduled' ELSE ${c}status END`
-
-/** SQL for the held reason the answers give: the too late words for a stale waiting send, else the stored reason. */
-export const heldReasonSql = (c = ''): string =>
-  `CASE WHEN ${staleSql(c)} THEN '${CAMPAIGN_HELD_WORDS.tooLate.replace(/'/g, "''")}' ELSE ${c}held_reason END`
-
 /** How many due letters one five-minute run takes; the rest are the next run's. */
 export const DUE_PER_RUN = 5
+
+/**
+ * SQL for a waiting letter more than GIVE_UP_HOURS past its time: the worker will only hold it, so Sent reads it as not
+ * sent, with the too late words, whether or not the worker has run. `s` is the table's alias with its dot. Holds only
+ * constants.
+ */
+export const staleScheduleSql = (s = ''): string => `(${s}status = 'waiting' AND ${s}send_at < datetime('now', '${GIVE_UP_MODIFIER}'))`
+
+/** Eight random hex characters, for an id. */
+function hex8(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(4))
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** A new letter's id: "schedule-", the time in base 36, "-" and 8 hex characters. */
+export const newScheduleId = (): string => `schedule-${Date.now().toString(36)}-${hex8()}`
+
+/** A send the worker makes: "campaign-", the time in base 36, "-" and 8 hex characters, as the newsletter page's sends are named. */
+const newCampaignId = (): string => `campaign-${Date.now().toString(36)}-${hex8()}`
 
 /** A member as an activity row names them. */
 interface Actor {
@@ -108,41 +113,6 @@ export interface CampaignSchedule {
   scheduledAt: string
 }
 
-/** The row a change or a stop reads first. */
-interface ReadRow {
-  subject: string
-  send_at: string | null
-  scheduled_by_name: string | null
-  scheduled_at: string | null
-  waiting: number
-  closed: number
-}
-
-const nameOf = (name: string | null | undefined): string | null => (typeof name === 'string' && name.trim() !== '' ? name : null)
-
-const readStatement = (db: D1Database, id: string) =>
-  db
-    .prepare(
-      `SELECT c.subject, c.send_at, k.full_name AS scheduled_by_name, c.scheduled_at, ${waitingSql('c.')} AS waiting,
-              (c.send_at IS NOT NULL AND c.send_at <= datetime('now', ?2)) AS closed
-         FROM email_campaigns c LEFT JOIN members k ON k.id = c.scheduled_by
-        WHERE c.id = ?1`,
-    )
-    .bind(id, CLOSE_MODIFIER)
-
-function scheduleOf(row: ReadRow): CampaignSchedule | null {
-  if (row.send_at === null || row.scheduled_at === null) return null
-  return { sendAt: row.send_at, scheduledBy: nameOf(row.scheduled_by_name), scheduledAt: row.scheduled_at }
-}
-
-/** Why a change or a stop was not made, read from the row as it stands; null when it still waits and is open. */
-function refusalOf(row: ReadRow | null): { notFound: true } | { notScheduled: true } | { closed: string } | null {
-  if (!row) return { notFound: true }
-  if (row.waiting !== 1 || row.send_at === null) return { notScheduled: true }
-  if (row.closed === 1) return { closed: row.send_at }
-  return null
-}
-
 /** An activity row, in the actor's name, written only when the statement just before it in the batch changed one row. */
 const auditWhenChanged = (db: D1Database, actor: Actor, action: string, label: string, detail: Record<string, unknown>) =>
   db
@@ -155,21 +125,69 @@ const auditWhenChanged = (db: D1Database, actor: Actor, action: string, label: s
 /** The time in an activity row: in UTC as send_at holds it, and as the Central day and time. */
 const timeDetail = (sendAt: string) => ({ sendAt, ...(centralDayTime(sendAt) ?? {}) })
 
-/**
- * The POST's last batch for a letter given a time: the inert row it wrote first (completed_at set, so waitingSql does
- * not match it) made a waiting letter, once every recipient row is written, then group_email_scheduled only when that
- * changed the row. A request cut off before this leaves a send that is never sent and never reads as scheduled.
- */
-export function activateStatements(db: D1Database, args: { id: string; actor: Actor; subject: string; sendAt: string; recipients: number }): D1PreparedStatement[] {
+/** What the POST stores of a letter given a time. */
+export interface NewSchedule {
+  id: string
+  subject: string
+  bodyHtml: string
+  /** The members picked by hand, by id, each once. */
+  memberIds: string[]
+  /** The typed addresses, through typedAddresses. */
+  extras: string[]
+  /** How many people it would go to now, for Sent. */
+  totalRecipients: number
+  sendAt: string
+  actor: Actor
+}
+
+/** The POST's one batch for a letter given a time: its row, waiting, and group_email_scheduled only when the row was written. */
+export function scheduleStatements(db: D1Database, letter: NewSchedule): D1PreparedStatement[] {
   return [
     db
       .prepare(
-        `UPDATE email_campaigns SET completed_at = NULL
-          WHERE id = ?1 AND completed_at IS NOT NULL AND status = '${WAITING_STATUS}' AND send_at IS NOT NULL AND held_reason IS NULL`,
+        `INSERT INTO email_campaign_schedules (id, subject, body_html, member_ids, extra_emails, total_recipients, send_at, scheduled_by, created_by)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)`,
       )
-      .bind(args.id),
-    auditWhenChanged(db, args.actor, 'group_email_scheduled', args.subject, { campaign_id: args.id, recipients: args.recipients, ...timeDetail(args.sendAt) }),
+      .bind(letter.id, letter.subject, letter.bodyHtml, JSON.stringify(letter.memberIds), JSON.stringify(letter.extras), letter.totalRecipients, letter.sendAt, letter.actor.id),
+    auditWhenChanged(db, letter.actor, 'group_email_scheduled', letter.subject, {
+      schedule_id: letter.id,
+      recipients: letter.totalRecipients,
+      ...timeDetail(letter.sendAt),
+    }),
   ]
+}
+
+/** The row a change or a stop reads first, and again in its own batch. */
+interface ReadRow {
+  subject: string
+  send_at: string
+  scheduled_by_name: string | null
+  scheduled_at: string
+  total_recipients: number
+  waiting: number
+  closed: number
+}
+
+const nameOf = (name: string | null | undefined): string | null => (typeof name === 'string' && name.trim() !== '' ? name : null)
+
+const readStatement = (db: D1Database, id: string) =>
+  db
+    .prepare(
+      `SELECT s.subject, s.send_at, k.full_name AS scheduled_by_name, s.scheduled_at, s.total_recipients, (s.status = 'waiting') AS waiting,
+              (s.send_at <= datetime('now', ?2)) AS closed
+         FROM email_campaign_schedules s LEFT JOIN members k ON k.id = s.scheduled_by
+        WHERE s.id = ?1`,
+    )
+    .bind(id, CLOSE_MODIFIER)
+
+const scheduleOf = (row: ReadRow): CampaignSchedule => ({ sendAt: row.send_at, scheduledBy: nameOf(row.scheduled_by_name), scheduledAt: row.scheduled_at })
+
+/** Why a change or a stop was not made, read from the row as it stands; null when it still waits and is open. */
+function refusalOf(row: ReadRow | null): { notFound: true } | { notScheduled: true } | { closed: string } | null {
+  if (!row) return { notFound: true }
+  if (row.waiting !== 1) return { notScheduled: true }
+  if (row.closed === 1) return { closed: row.send_at }
+  return null
 }
 
 export type ChangeResult =
@@ -191,21 +209,20 @@ export async function changeCampaignTime(db: D1Database, args: { id: string; sen
   const refused = refusalOf(read)
   if (refused) return refused
   const before = read as ReadRow
-  const from = before.send_at as string
-  if (from === args.sendAt) return { unchanged: scheduleOf(before) as CampaignSchedule }
+  if (before.send_at === args.sendAt) return { unchanged: scheduleOf(before) }
 
   const [update, , after] = await db.batch([
     db
       .prepare(
-        `UPDATE email_campaigns SET send_at = ?2, scheduled_by = ?3, scheduled_at = datetime('now'), held_reason = NULL
-          WHERE id = ?1 AND ${waitingSql()} AND send_at = ?4 AND send_at > datetime('now', ?5)`,
+        `UPDATE email_campaign_schedules SET send_at = ?2, scheduled_by = ?3, scheduled_at = datetime('now')
+          WHERE id = ?1 AND status = 'waiting' AND send_at = ?4 AND send_at > datetime('now', ?5)`,
       )
-      .bind(args.id, args.sendAt, args.actor.id, from, CLOSE_MODIFIER),
-    auditWhenChanged(db, args.actor, 'group_email_time_changed', before.subject, { campaign_id: args.id, ...timeDetail(args.sendAt), from }),
+      .bind(args.id, args.sendAt, args.actor.id, before.send_at, CLOSE_MODIFIER),
+    auditWhenChanged(db, args.actor, 'group_email_time_changed', before.subject, { schedule_id: args.id, ...timeDetail(args.sendAt), from: before.send_at }),
     readStatement(db, args.id),
   ])
   const now = ((after?.results ?? []) as ReadRow[])[0] ?? null
-  if (update?.meta.changes === 1 && now) return { changed: scheduleOf(now) as CampaignSchedule }
+  if (update?.meta.changes === 1 && now) return { changed: scheduleOf(now) }
   return refusalOf(now) ?? { lost: true }
 }
 
@@ -218,78 +235,70 @@ export type StopResult =
   | { lost: true }
 
 /**
- * The one statement that ends a waiting letter, held or stopped: 'failed', its untried rows counted, the reason kept.
- * A hold names the time it read (`sendAt`); a stop takes the letter whatever its time now, while it is still open.
- */
-const endStatement = (db: D1Database, id: string, reason: string, guard: { sendAt: string } | { open: true }) =>
-  db
-    .prepare(
-      `UPDATE email_campaigns
-          SET status = 'failed', completed_at = datetime('now'), held_reason = ?2,
-              failed_count = failed_count + (SELECT COUNT(*) FROM email_campaign_recipients r
-                                              WHERE r.campaign_id = email_campaigns.id AND r.status = 'pending' AND r.sending_at IS NULL)
-        WHERE id = ?1 AND ${waitingSql()} AND ${'sendAt' in guard ? 'send_at = ?3' : `send_at > datetime('now', ?3)`}`,
-    )
-    .bind(id, reason, 'sendAt' in guard ? guard.sendAt : CLOSE_MODIFIER)
-
-/** The untried rows of a send just ended, failed with the reason; a send still waiting or sending keeps its rows. */
-const failRowsStatement = (db: D1Database, id: string, reason: string) =>
-  db
-    .prepare(
-      `UPDATE email_campaign_recipients SET status = 'failed', error = ?2
-        WHERE campaign_id = ?1 AND status = 'pending' AND sending_at IS NULL
-          AND EXISTS (SELECT 1 FROM email_campaigns c WHERE c.id = ?1 AND c.status = 'failed' AND c.completed_at IS NOT NULL)`,
-    )
-    .bind(id, reason)
-
-/**
- * "Stop it": a waiting letter, still open, ended as a stopped send ends, in one batch with group_email_unscheduled
- * written only when the stop changed the row, its time read from the row it stopped, so a time changed between the read
- * and the stop is the one recorded. Answers how many people it was not sent to. `afterRead` runs between the first read
- * and the batch, for the tests that make a write land there.
+ * "Stop it": a waiting letter, still open, made 'stopped' with STOPPED_WORDS, whatever its time now, in one batch with
+ * group_email_unscheduled written only when the stop changed the row, its time read from the row it stopped, so a time
+ * changed between the read and the stop is the one recorded. Answers how many people it would have gone to. `afterRead`
+ * runs between the first read and the batch, for the tests that make a write land there.
  */
 export async function stopCampaign(db: D1Database, args: { id: string; actor: Actor; afterRead?: () => Promise<void> }): Promise<StopResult> {
-  const refused = refusalOf(await readStatement(db, args.id).first<ReadRow>())
+  const read = await readStatement(db, args.id).first<ReadRow>()
+  const refused = refusalOf(read)
   if (refused) return refused
   await args.afterRead?.()
 
-  const [update, , rows, after] = await db.batch([
-    endStatement(db, args.id, STOPPED_WORDS, { open: true }),
+  const [update, , after] = await db.batch([
+    db
+      .prepare(
+        `UPDATE email_campaign_schedules SET status = 'stopped', held_reason = ?2, ended_at = datetime('now')
+          WHERE id = ?1 AND status = 'waiting' AND send_at > datetime('now', ?3)`,
+      )
+      .bind(args.id, STOPPED_WORDS, CLOSE_MODIFIER),
     db
       .prepare(
         `INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_member_id, target_label, detail)
-         SELECT ?1, ?2, ?3, 'group_email_unscheduled', NULL, c.subject, json_object('campaign_id', c.id, 'sendAt', c.send_at)
-           FROM email_campaigns c WHERE c.id = ?4 AND changes() = 1`,
+         SELECT ?1, ?2, ?3, 'group_email_unscheduled', NULL, s.subject, json_object('schedule_id', s.id, 'sendAt', s.send_at)
+           FROM email_campaign_schedules s WHERE s.id = ?4 AND changes() = 1`,
       )
       .bind(auditId(), args.actor.id, args.actor.email, args.id),
-    failRowsStatement(db, args.id, STOPPED_WORDS),
     readStatement(db, args.id),
   ])
-  if (update?.meta.changes === 1) return { stopped: { notSent: rows?.meta.changes ?? 0 } }
-  return refusalOf(((after?.results ?? []) as ReadRow[])[0] ?? null) ?? { lost: true }
+  const now = ((after?.results ?? []) as ReadRow[])[0] ?? null
+  if (update?.meta.changes === 1) return { stopped: { notSent: now?.total_recipients ?? (read as ReadRow).total_recipients } }
+  return refusalOf(now) ?? { lost: true }
 }
 
 // ── The five-minute run ──────────────────────────────────────────────────────
 
 /** Whether a letter to chosen people waits for a time that has come: one indexed read, nothing written. */
 export async function campaignDue(db: D1Database): Promise<boolean> {
-  const row = await db.prepare(`SELECT 1 AS due FROM email_campaigns WHERE ${waitingSql()} AND send_at <= datetime('now') LIMIT 1`).first()
+  const row = await db.prepare(`SELECT 1 AS due FROM email_campaign_schedules WHERE status = 'waiting' AND send_at <= datetime('now') LIMIT 1`).first()
   return row !== null
 }
 
-/** A due letter as the phase reads it, with the person who gave its time and the person who typed its addresses. */
+/** A due letter as the phase reads it, with the person who gave its time and the person who wrote it. */
 interface DueRow {
   id: string
   subject: string
+  body_html: string
+  member_ids: string
+  extra_emails: string
   send_at: string
-  total_recipients: number
   too_late: number
   member_id: string | null
   member_email: string | null
   member_role: string | null
-  has_typed: number
   typer_id: string | null
   typer_role: string | null
+}
+
+/** A JSON text column's array of strings, read back; empty for anything else. */
+function stringsOf(text: string): string[] {
+  try {
+    const value: unknown = JSON.parse(text)
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
 }
 
 /** Whether a member still passes requireMailer's rule: an LCA admin, or the President seat's holder. */
@@ -298,13 +307,13 @@ async function mayStillSend(db: D1Database, id: string, role: string): Promise<b
   return standing === 'lca_admin' || standing === 'president'
 }
 
-/** Why waiting will not send the letter, in the order the header gives, or null when it may go. */
-async function heldCause(db: D1Database, row: DueRow): Promise<CampaignHeldCause | null> {
+/** Why the letter cannot go, before its people are read, in the order the header gives; or null. */
+async function heldCause(db: D1Database, row: DueRow, extras: string[]): Promise<CampaignHeldCause | null> {
   if (row.too_late === 1) return 'tooLate'
   if (!MAIL_LATER_ON) return 'laterOff'
   if (row.member_id === null || row.member_role === null) return 'schedulerGone'
   if (!(await mayStillSend(db, row.member_id, row.member_role))) return 'schedulerMayNotSend'
-  if (row.has_typed === 1) {
+  if (extras.length > 0) {
     if (row.typer_id === null || row.typer_role === null) return 'typerGone'
     if (!(await mayStillSend(db, row.typer_id, row.typer_role))) return 'typerMayNotSend'
   }
@@ -312,14 +321,19 @@ async function heldCause(db: D1Database, row: DueRow): Promise<CampaignHeldCause
 }
 
 /**
- * A hold: the letter ended with the reason, at the time read, and its activity row in the scheduler's name, or with no
- * actor and GONE_ACTOR as its label when that account is gone. Answers whether it took.
+ * A hold: the letter made 'held' with the reason, at the time read, and its activity row in the scheduler's name, or
+ * with no actor and GONE_ACTOR as its label when that account is gone, in one batch. Answers whether it took.
  */
 async function hold(db: D1Database, row: DueRow, cause: CampaignHeldCause): Promise<boolean> {
   const reason = CAMPAIGN_HELD_WORDS[cause]
-  const detail = { campaign_id: row.id, ...timeDetail(row.send_at), cause, reason }
+  const detail = { schedule_id: row.id, ...timeDetail(row.send_at), cause, reason }
   const [update] = await db.batch([
-    endStatement(db, row.id, reason, { sendAt: row.send_at }),
+    db
+      .prepare(
+        `UPDATE email_campaign_schedules SET status = 'held', held_reason = ?2, ended_at = datetime('now')
+          WHERE id = ?1 AND status = 'waiting' AND send_at = ?3`,
+      )
+      .bind(row.id, reason, row.send_at),
     // changes() is the hold's own count, the statement just before this one in the batch's one transaction.
     db
       .prepare(
@@ -329,62 +343,86 @@ async function hold(db: D1Database, row: DueRow, cause: CampaignHeldCause): Prom
           WHERE changes() = 1`,
       )
       .bind(auditId(), row.subject, JSON.stringify(detail), row.member_id, GONE_ACTOR),
-    failRowsStatement(db, row.id, reason),
   ])
   return update?.meta.changes === 1
 }
 
+/** Tells the person who scheduled a held letter, when the account is there: one email. Answers whether it went. */
+async function tellScheduler(env: CampaignEnv, row: DueRow, cause: CampaignHeldCause): Promise<boolean | null> {
+  if (row.member_email === null) return null
+  const message = groupEmailHeldEmail({
+    siteUrl: resolveSiteUrl(env),
+    subject: row.subject,
+    due: sendAtWords(row.send_at)?.when ?? row.send_at,
+    reason: CAMPAIGN_HELD_WORDS[cause],
+  })
+  return trySendEmail(env, { ...message, to: row.member_email })
+}
+
 /**
- * The start: the letter becomes 'sending', with group_email_sent in the scheduler's name, only when it still waits at
- * the time read; and in the same batch each untried row of a member takes the member's address as it is now, so an
- * address changed since the time was given is the one written to. A new address already on the letter's list keeps the
- * row as it was, so nobody gets the letter twice.
+ * The start: one batch that marks the letter 'sent' with the new send's id, only while it still waits at the time read,
+ * and, only when that took, writes the send in the scheduler's name, every recipient row in one statement over
+ * json_each, and group_email_sent. Answers the send's id, or null when another write came first and nothing was written.
  */
-async function start(db: D1Database, row: DueRow, actor: Actor): Promise<boolean> {
-  const detail = { campaign_id: row.id, recipients: row.total_recipients, by: 'schedule', ...timeDetail(row.send_at) }
-  const [update] = await db.batch([
-    db.prepare(`UPDATE email_campaigns SET status = 'sending' WHERE id = ?1 AND ${waitingSql()} AND send_at = ?2`).bind(row.id, row.send_at),
-    auditWhenChanged(db, actor, 'group_email_sent', row.subject, detail),
+async function start(db: D1Database, row: DueRow, recipients: Awaited<ReturnType<typeof pickedRecipients>>, picked: number, typed: number): Promise<string | null> {
+  const campaignId = newCampaignId()
+  const rows = recipients.map((r, i) => ({ id: recipientRowId(campaignId, r, i), member_id: r.id, email: r.email }))
+  const linked = `EXISTS (SELECT 1 FROM email_campaign_schedules s WHERE s.id = ?2 AND s.campaign_id = ?1)`
+  const detail = { campaign_id: campaignId, schedule_id: row.id, recipients: rows.length, by: 'schedule', ...timeDetail(row.send_at) }
+  const [flip] = await db.batch([
     db
       .prepare(
-        `UPDATE email_campaign_recipients
-            SET email = (SELECT m.email FROM members m WHERE m.id = email_campaign_recipients.member_id)
-          WHERE campaign_id = ?1 AND status = 'pending' AND sending_at IS NULL AND member_id IS NOT NULL
-            AND EXISTS (SELECT 1 FROM email_campaigns c WHERE c.id = ?1 AND c.status = 'sending')
-            AND EXISTS (SELECT 1 FROM members m WHERE m.id = email_campaign_recipients.member_id AND m.email <> email_campaign_recipients.email)
-            AND NOT EXISTS (SELECT 1 FROM email_campaign_recipients o JOIN members m ON m.id = email_campaign_recipients.member_id
-                             WHERE o.campaign_id = ?1 AND o.id <> email_campaign_recipients.id AND lower(trim(o.email)) = lower(trim(m.email)))`,
+        `UPDATE email_campaign_schedules SET status = 'sent', campaign_id = ?2, ended_at = datetime('now')
+          WHERE id = ?1 AND status = 'waiting' AND send_at = ?3`,
       )
-      .bind(row.id),
+      .bind(row.id, campaignId, row.send_at),
+    db
+      .prepare(
+        `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
+         SELECT ?1, s.subject, s.body_html, ?3, ?4, s.scheduled_by FROM email_campaign_schedules s WHERE s.id = ?2 AND s.campaign_id = ?1`,
+      )
+      .bind(campaignId, row.id, pickedFilterJson(picked, typed), rows.length),
+    db
+      .prepare(
+        `INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email)
+         SELECT json_extract(r.value, '$.id'), ?1, json_extract(r.value, '$.member_id'), json_extract(r.value, '$.email')
+           FROM json_each(?3) AS r WHERE ${linked}`,
+      )
+      .bind(campaignId, row.id, JSON.stringify(rows)),
+    db
+      .prepare(
+        `INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_member_id, target_label, detail)
+         SELECT ?3, m.id, m.email, 'group_email_sent', NULL, ?4, ?5 FROM members m WHERE m.id = ?6 AND ${linked}`,
+      )
+      .bind(campaignId, row.id, auditId(), row.subject, JSON.stringify(detail), row.member_id),
   ])
-  return update?.meta.changes === 1
+  return flip?.meta.changes === 1 ? campaignId : null
 }
 
 /** What the phase did, for the run's record, the worker's log and the tests. */
 export interface CampaignLaterReport extends RunReport {
+  /** The sends made, by their campaign ids. */
   started: string[]
   held: Array<{ id: string; cause: CampaignHeldCause }>
 }
 
 /**
- * The phase: up to DUE_PER_RUN due letters, oldest time first, each held or started and drained, as the header says.
- * Call only once campaignDue said yes, inside recordRun. A hold or a start that lost to a write made after the read
- * does nothing this run. `afterRead` runs between the read and the first hold or start, for the tests that make a write
- * land there.
+ * The phase: up to DUE_PER_RUN due letters, oldest time first, each held or sent and drained, as the header says. Call
+ * only once campaignDue said yes, inside recordRun. A hold or a start that lost to a write made after the read does
+ * nothing this run. `afterRead` runs between the read and the first hold or start, for the tests that make a write land
+ * there. sentCount and failedCount count the emails to the schedulers of held letters.
  */
 export async function sendDueCampaigns(env: CampaignEnv, hooks: { afterRead?: () => Promise<void> } = {}): Promise<CampaignLaterReport> {
   const db = env.DB
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.subject, c.send_at, c.total_recipients, (c.send_at < datetime('now', ?1)) AS too_late,
-              k.id AS member_id, k.email AS member_email, k.role AS member_role,
-              EXISTS (SELECT 1 FROM email_campaign_recipients r WHERE r.campaign_id = c.id AND r.member_id IS NULL) AS has_typed,
-              t.id AS typer_id, t.role AS typer_role
-         FROM email_campaigns c
-         LEFT JOIN members k ON k.id = c.scheduled_by
-         LEFT JOIN members t ON t.id = c.created_by
-        WHERE ${waitingSql('c.')} AND c.send_at <= datetime('now')
-        ORDER BY c.send_at, c.rowid
+      `SELECT s.id, s.subject, s.body_html, s.member_ids, s.extra_emails, s.send_at, (s.send_at < datetime('now', ?1)) AS too_late,
+              k.id AS member_id, k.email AS member_email, k.role AS member_role, t.id AS typer_id, t.role AS typer_role
+         FROM email_campaign_schedules s
+         LEFT JOIN members k ON k.id = s.scheduled_by
+         LEFT JOIN members t ON t.id = s.created_by
+        WHERE s.status = 'waiting' AND s.send_at <= datetime('now')
+        ORDER BY s.send_at, s.rowid
         LIMIT ?2`,
     )
     .bind(GIVE_UP_MODIFIER, DUE_PER_RUN)
@@ -393,16 +431,26 @@ export async function sendDueCampaigns(env: CampaignEnv, hooks: { afterRead?: ()
 
   const started: string[] = []
   const held: CampaignLaterReport['held'] = []
+  let told = 0
+  let notTold = 0
   for (const row of results ?? []) {
-    const cause = await heldCause(db, row)
+    const memberIds = stringsOf(row.member_ids)
+    const extras = stringsOf(row.extra_emails)
+    let cause = await heldCause(db, row, extras)
+    const recipients = cause ? [] : await pickedRecipients(db, memberIds, extras)
+    if (!cause && recipients.length === 0) cause = 'nobody'
     if (cause) {
-      if (await hold(db, row, cause)) held.push({ id: row.id, cause })
+      if (!(await hold(db, row, cause))) continue
+      held.push({ id: row.id, cause })
+      const sent = await tellScheduler(env, row, cause)
+      if (sent === true) told++
+      else if (sent === false) notTold++
       continue
     }
-    if (row.member_id === null || row.member_email === null) continue
-    if (!(await start(db, row, { id: row.member_id, email: row.member_email }))) continue
-    started.push(row.id)
-    await drainCampaign(env, row.id)
+    const campaignId = await start(db, row, recipients, memberIds.length, extras.length)
+    if (campaignId === null) continue
+    started.push(campaignId)
+    await drainCampaign(env, campaignId)
   }
 
   const parts = [
@@ -411,6 +459,8 @@ export async function sendDueCampaigns(env: CampaignEnv, hooks: { afterRead?: ()
   ]
   return {
     outcome: held.length > 0 ? 'partial' : 'ok',
+    sentCount: told,
+    failedCount: notTold,
     detail: parts.length > 0 ? parts.join(' ') : 'No scheduled group email was due.',
     started,
     held,

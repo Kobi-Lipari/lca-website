@@ -542,6 +542,50 @@ export function typedAddresses(raw: readonly string[] | undefined, max: number =
   return { extras }
 }
 
+/** A person a letter to chosen people goes to: a member picked by hand, or an address typed in, with no account. */
+export type PickedRecipient = ResolvedRecipient | { id: null; email: string; full_name: string }
+
+/** How many picked members one statement reads, under D1's 100 bound values. */
+const PICKED_CHUNK = 90
+
+/**
+ * The people a letter to chosen people goes to, resolved as Send has always resolved them (POST /api/admin/campaigns):
+ * each member picked by hand who still has an account, by id, read in chunks; then each typed address (already through
+ * typedAddresses), skipped when it already belongs to someone on the list, so nobody is emailed twice. The
+ * scheduled-jobs worker resolves a letter given a time the same way, through this, when its time comes, so a member's
+ * address is the one they hold then.
+ */
+export async function pickedRecipients(db: D1Database, memberIds: readonly string[], extras: readonly string[]): Promise<PickedRecipient[]> {
+  let recipients: PickedRecipient[] = []
+  const picked = [...new Set(memberIds)]
+  for (let i = 0; i < picked.length; i += PICKED_CHUNK) {
+    const chunk = picked.slice(i, i + PICKED_CHUNK)
+    const { results } = await db
+      .prepare(`SELECT id, email, full_name FROM members WHERE id IN (${chunk.map(() => '?').join(', ')})`)
+      .bind(...chunk)
+      .all<ResolvedRecipient>()
+    recipients = [...recipients, ...(results ?? [])]
+  }
+  const onList = new Set(recipients.map((r) => r.email.trim().toLowerCase()))
+  for (const email of extras) {
+    if (onList.has(email)) continue
+    onList.add(email)
+    recipients.push({ id: null, email, full_name: email })
+  }
+  return recipients
+}
+
+/**
+ * The filter_json a letter to chosen people keeps: a record of how the people were chosen, in the shape the history has
+ * always stored, picked by hand and none taken off a filter.
+ */
+export const pickedFilterJson = (picked: number, typed: number): string =>
+  JSON.stringify({ excludedCount: 0, manuallyAddedCount: picked, onlySelected: true, typedInCount: typed })
+
+/** A recipient row's id, as Send has always written it: the member's id, or "ext-" and the row's place in the list. */
+export const recipientRowId = (campaignId: string, recipient: PickedRecipient, index: number): string =>
+  `rcpt-${campaignId}-${recipient.id ?? `ext-${index}`}`
+
 /** A list send made in a look this deployment cannot draw (lookOf answers 'unknown'): nothing is sent until it can. */
 export const LOOK_UNKNOWN_WORDS = "Not sent yet: this deployment cannot draw this email's look."
 

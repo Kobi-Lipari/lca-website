@@ -112,11 +112,13 @@ export type AdminAction =
   | 'newsletter_held'
   // A letter to chosen people sent later (Group email, migration 0084): a
   // time given by POST /api/admin/campaigns, a time changed, and "Stop it",
-  // each with the campaign's id and the time in UTC and as the Central day
-  // and time. A send made at its time is group_email_sent in the
-  // scheduler's name, with by 'schedule'. The worker's hold,
-  // group_email_held, is "not sent" in the scheduler's name, with its
-  // reason. The change, the stop, the start and the hold each write theirs
+  // each with the letter's schedule_id and the time in UTC (and, but for the
+  // stop, as the Central day and time). A send made at its time is
+  // group_email_sent in the scheduler's name, with by 'schedule'. The
+  // worker's hold, group_email_held, is "not sent" in the scheduler's name,
+  // or with no actor and the label "a deleted member" when that account is
+  // gone, with its reason. The schedule, the change, the stop, the start and
+  // the hold each write theirs
   // in their own batch, only when the write changed the row
   // (functions/utils/admin/campaignLater.ts).
   | 'group_email_scheduled'

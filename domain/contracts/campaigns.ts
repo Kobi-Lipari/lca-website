@@ -1,11 +1,13 @@
 // domain/contracts/campaigns.ts
 // The contracts of Group email's letter to chosen people, behind
 // requireMailer:
-// - GET /api/admin/campaigns, the last 50 sends, each with its time, who
-//   gave it by name and why it was not sent at it, since a letter to chosen
-//   people may be sent later (migration 0084);
+// - GET /api/admin/campaigns, the last 50 sends and, since a letter to chosen
+//   people may be sent later (migration 0084), the letters waiting for their
+//   time or held, each with its time, who gave it by name and why it was not
+//   sent;
 // - POST /api/admin/campaigns, a letter to the people picked by hand
-//   (decision 107), sent now, or, with sendAt, kept for its time;
+//   (decision 107), sent now, or, with sendAt, kept for its time as a row of
+//   email_campaign_schedules;
 // - PUT and DELETE /api/admin/campaigns/:id/schedule, a waiting letter's time
 //   changed, or the letter stopped before it goes.
 // Response schemas are strict, like the other contracts. The requests are
@@ -15,15 +17,21 @@ import { z } from 'zod'
 import { idSchema, storedTimestampSchema } from './common'
 
 /**
- * Where a send stands: 'sending' until every row is tried, then 'completed', or 'failed' when nothing went (a stopped
- * or held letter too); and 'scheduled' for a letter to chosen people waiting for its time.
+ * Where a row of Sent stands. A send: 'sending' until every row is tried, then 'completed', or 'failed' when nothing
+ * went. A letter to chosen people given a time: 'scheduled' while it waits, and 'held' when the worker held it, or once
+ * it is more than 6 hours past its time.
  */
-export const campaignStatusSchema = z.enum(['sending', 'completed', 'failed', 'scheduled'])
+export const campaignStatusSchema = z.enum(['sending', 'completed', 'failed', 'scheduled', 'held'])
 
 const countSchema = z.number().int().min(0)
 
-/** One send as GET /api/admin/campaigns lists it. Its time, the name of who gave it and why it was not sent at it are empty for a send made at once. */
+/**
+ * One row of Sent as GET /api/admin/campaigns lists it: a send ('campaign'), or a letter given a time that has not gone
+ * ('schedule'), whose id is the one PUT and DELETE .../schedule take. A send made at once has no time and no name of who
+ * gave it; a letter's counts of sent and failed are 0, and completed_at is when it was held.
+ */
 export const campaignSummarySchema = z.strictObject({
+  kind: z.enum(['campaign', 'schedule']),
   id: idSchema,
   subject: z.string(),
   total_recipients: countSchema,
@@ -36,11 +44,11 @@ export const campaignSummarySchema = z.strictObject({
   send_at: storedTimestampSchema.nullable(),
   /** Who gave or last changed that time, by name; null once that account is gone. */
   scheduled_by_name: z.string().nullable(),
-  /** Why a letter given a time was not sent at it, in words, as the worker or a stop wrote it. */
+  /** Why a letter given a time was not sent, in words, as the worker wrote it; empty for a send. */
   held_reason: z.string().nullable(),
 })
 
-/** GET /api/admin/campaigns: the last 50 sends, newest first. */
+/** GET /api/admin/campaigns: the last 50 sends and letters waiting or held, newest first. */
 export const campaignsResponseSchema = z.strictObject({
   campaigns: z.array(campaignSummarySchema),
 })
@@ -66,10 +74,13 @@ export const createCampaignRequestSchema = z.looseObject({
   sendAt: z.string({ error: SEND_AT_WORDS }).optional(),
 })
 
-/** The 201 of POST /api/admin/campaigns: a send started now, or a letter kept for its time, with that time. */
+/**
+ * The 201 of POST /api/admin/campaigns: a send started now, by its campaign id; or a letter kept for its time, by the
+ * id PUT and DELETE .../schedule take, with that time and how many it would go to now.
+ */
 export const createCampaignResponseSchema = z.discriminatedUnion('status', [
   z.strictObject({ campaignId: idSchema, totalRecipients: countSchema, status: z.literal('sending') }),
-  z.strictObject({ campaignId: idSchema, totalRecipients: countSchema, status: z.literal('scheduled'), sendAt: storedTimestampSchema }),
+  z.strictObject({ scheduleId: idSchema, totalRecipients: countSchema, status: z.literal('scheduled'), sendAt: storedTimestampSchema }),
 ])
 
 /** PUT /api/admin/campaigns/:id/schedule: the new time, in the form POST takes it. */
@@ -87,16 +98,16 @@ export const campaignScheduleSchema = z.strictObject({
 
 /** The 200 of PUT .../schedule: the letter's time as it now stands, and whether this request changed it. */
 export const campaignScheduleResponseSchema = z.strictObject({
-  campaignId: idSchema,
+  scheduleId: idSchema,
   status: z.literal('scheduled'),
   changed: z.boolean(),
   schedule: campaignScheduleSchema,
 })
 
-/** The 200 of DELETE .../schedule, "Stop it": the letter ended, nothing sent, and how many people it was not sent to. */
+/** The 200 of DELETE .../schedule, "Stop it": the letter stopped, nothing sent, and how many people it would have gone to. */
 export const campaignStoppedResponseSchema = z.strictObject({
-  campaignId: idSchema,
-  status: z.literal('failed'),
+  scheduleId: idSchema,
+  status: z.literal('stopped'),
   heldReason: z.string(),
   notSent: countSchema,
 })

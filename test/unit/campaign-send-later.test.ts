@@ -5,8 +5,8 @@
 // text taken or refused in words, by the newsletter's rules (a whole minute,
 // more than CLOSE_MINUTES ahead so it can still be changed or stopped, and
 // within LATEST_DAYS); the words of a hold; and how Sent names a letter that
-// waits. Also the SQL that tells a waiting send from every other
-// (functions/utils/admin/campaignLater.ts). No database, no clock: every
+// waits. Also the SQL that tells a waiting letter past 6 hours, and a
+// letter's id (functions/utils/admin/campaignLater.ts). No database, no clock: every
 // "now" is given.
 import { describe, expect, it } from 'vitest'
 import { lcaTimeToMs } from '../../domain/format/centralTime'
@@ -20,7 +20,7 @@ import {
   scheduledForWords,
   toSendAt,
 } from '../../domain/mail/sendLater'
-import { WAITING_STATUS, heldReasonSql, staleSql, statusSql, waitingSql } from '../../functions/utils/admin/campaignLater'
+import { newScheduleId, staleScheduleSql } from '../../functions/utils/admin/campaignLater'
 
 const MINUTE = 60_000
 /** Friday, December 4, 2026 at 10:00 AM Central. */
@@ -85,8 +85,8 @@ describe('scheduledForWords', () => {
 })
 
 describe('CAMPAIGN_HELD_WORDS', () => {
-  it('holds six causes, the newsletter\'s words where they fit, each one plain sentence', () => {
-    expect(Object.keys(CAMPAIGN_HELD_WORDS).sort()).toEqual(['laterOff', 'schedulerGone', 'schedulerMayNotSend', 'tooLate', 'typerGone', 'typerMayNotSend'])
+  it('holds seven causes, the newsletter\'s words where they fit, each one plain sentence', () => {
+    expect(Object.keys(CAMPAIGN_HELD_WORDS).sort()).toEqual(['laterOff', 'nobody', 'schedulerGone', 'schedulerMayNotSend', 'tooLate', 'typerGone', 'typerMayNotSend'])
     expect(CAMPAIGN_HELD_WORDS.tooLate).toBe(HELD_WORDS.tooLate)
     expect(CAMPAIGN_HELD_WORDS.schedulerGone).toBe(HELD_WORDS.schedulerGone)
     for (const words of Object.values(CAMPAIGN_HELD_WORDS)) {
@@ -98,17 +98,16 @@ describe('CAMPAIGN_HELD_WORDS', () => {
   })
 })
 
-describe('the SQL that tells a waiting send', () => {
-  it('is a send with a time, the status the CHECK allows, and no completed_at', () => {
-    expect(WAITING_STATUS).toBe('failed')
-    expect(waitingSql('c.')).toBe("(c.send_at IS NOT NULL AND c.status = 'failed' AND c.completed_at IS NULL)")
+describe('the SQL that tells a stale waiting letter', () => {
+  it('is a letter still waiting more than 6 hours past its time', () => {
+    expect(staleScheduleSql('s.')).toBe("(s.status = 'waiting' AND s.send_at < datetime('now', '-6 hours'))")
   })
+})
 
-  it('reads as scheduled only until 6 hours past its time, then as not sent with the too late words', () => {
-    const waiting = "(send_at IS NOT NULL AND status = 'failed' AND completed_at IS NULL)"
-    const stale = `(${waiting} AND send_at < datetime('now', '-6 hours'))`
-    expect(staleSql()).toBe(stale)
-    expect(statusSql()).toBe(`CASE WHEN ${waiting} AND NOT ${stale} THEN 'scheduled' ELSE status END`)
-    expect(heldReasonSql()).toBe(`CASE WHEN ${stale} THEN '${CAMPAIGN_HELD_WORDS.tooLate}' ELSE held_reason END`)
+describe('the ids a letter and its send are given', () => {
+  it('names a letter "schedule-", the time in base 36 and 8 hex characters, each new', () => {
+    const one = newScheduleId()
+    expect(one).toMatch(/^schedule-[0-9a-z]+-[0-9a-f]{8}$/)
+    expect(newScheduleId()).not.toBe(one)
   })
 })

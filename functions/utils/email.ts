@@ -574,6 +574,32 @@ export function newsletterHeldEmail(data: {
 }
 
 /**
+ * To the person who gave a letter to chosen people its time (Group email, migration 0084), when the five-minute worker
+ * held it rather than send it, as newsletterHeldEmail tells of a held newsletter: which letter, by its subject; when it
+ * was due, in Central with its weekday, as sendAtWords writes it; why, in the held reason's own one sentence; and that
+ * nothing was sent and it will not go by itself, with Group email's link. Never names the people it was to go to.
+ */
+export function groupEmailHeldEmail(data: { siteUrl: string; subject: string; due: string; reason: string }): EmailMessage {
+  const url = `${data.siteUrl}/admin/email`
+  const heading = 'Your scheduled email was not sent'
+  const which = `Your email "${data.subject}" was due on ${data.due}.`
+  const after = 'Nobody got it, and it will not go by itself. Write it again in Group email to send it.'
+  return {
+    to: '',
+    subject: heading,
+    html: renderEmail({
+      siteUrl: data.siteUrl,
+      heading,
+      preheader: data.reason,
+      body: p(escapeHtml(which)) + p(escapeHtml(data.reason)) + p(after),
+      cta: { label: 'Open Group email', url },
+      footerNote: 'Sent to the person who scheduled this email.',
+    }),
+    text: `${which}\n\n${data.reason}\n\n${after}\n\nOpen Group email: ${url}`,
+  }
+}
+
+/**
  * To the representative who asked LCA to announce an event (WS16 part 3, change F, decision 96 (5)), once, when the
  * announcement's send has closed having reached anyone: that it was sent, the event's name, how many it reached and
  * when it was marked for sending (`when`, in Central with its weekday, as sendAtWords writes it), and the event's page.

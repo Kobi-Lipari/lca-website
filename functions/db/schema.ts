@@ -466,22 +466,9 @@ export const emailCampaigns = sqliteTable('email_campaigns', {
    * its counts, its recipients and its activity rows are all kept; only that list stops showing it. Empty while shown.
    */
   hiddenAt: text('hidden_at'),
-  // Sending a letter to chosen people later (migration 0084), as the newsletter's letter is sent later. The status's
-  // CHECK allows no new value, so a letter waiting for its time is stored as 'failed' with send_at set and no
-  // completed_at, a mix no other send ever has (waitingSql in functions/utils/admin/campaignLater.ts). The answers
-  // read it as 'scheduled'. All four are empty for a send made at once.
-  /** The instant it is to go, in UTC, in the form of the other times here (toSendAt in domain/mail/sendLater.ts). */
-  sendAt: text('send_at'),
-  /** Who gave it that time, or changed it last; emptied when that account is deleted. */
-  scheduledBy: text('scheduled_by').references(() => members.id, { onDelete: 'set null' }),
-  /** When the time was given or last changed. */
-  scheduledAt: text('scheduled_at'),
-  /** Why a letter given a time was not sent at it, in words: held by the scheduled-jobs worker, or stopped. */
-  heldReason: text('held_reason'),
 },
 (table) => [
   index('idx_campaigns_status').on(table.status),
-  index('idx_campaigns_send_at').on(table.sendAt),
 ])
 
 export const siteAnnouncement = sqliteTable('site_announcement', {
@@ -1067,4 +1054,46 @@ export const mailRetries = sqliteTable('mail_retries', {
 },
 (table) => [
   index('idx_mail_retries_next').on(table.nextAt),
+])
+
+/**
+ * A letter to chosen people waiting to be sent later (Group email, POST /api/admin/campaigns with sendAt, migration
+ * 0084). It holds what the letter says and who it goes to, as the people were picked, and no email_campaigns row: the
+ * five-minute worker resolves the people and writes the send, its recipient rows and this row's link to it in one batch
+ * when its time comes (functions/utils/admin/campaignSchedules.ts). The migration holds a CHECK on status, as CHECK
+ * constraints stay out of this file.
+ */
+export const emailCampaignSchedules = sqliteTable('email_campaign_schedules', {
+  /** "schedule-", the time in base 36, "-" and 8 hex characters. */
+  id: text().primaryKey(),
+  /** The subject, trimmed, as Send writes it. */
+  subject: text().notNull(),
+  /** The letter, as Send takes it. */
+  bodyHtml: text('body_html').notNull(),
+  /** The members picked by hand, by id, as JSON text: an array of strings, each once. */
+  memberIds: text('member_ids').default('[]').notNull(),
+  /** The addresses typed in, as JSON text: an array of strings, each trimmed, lowercased and once (typedAddresses). */
+  extraEmails: text('extra_emails').default('[]').notNull(),
+  /** How many people it would go to when the time was given, for Sent; the send counts again when it goes. */
+  totalRecipients: integer('total_recipients').default(0).notNull(),
+  /** The instant it is to go, in UTC, in the form of the other times here (toSendAt in domain/mail/sendLater.ts). */
+  sendAt: text('send_at').notNull(),
+  /** Who gave it that time, or changed it last; emptied when that account is deleted. */
+  scheduledBy: text('scheduled_by').references(() => members.id, { onDelete: 'set null' }),
+  /** When the time was given or last changed. */
+  scheduledAt: text('scheduled_at').default(sql`(datetime('now'))`).notNull(),
+  /** Who wrote it, and so typed its addresses; emptied when that account is deleted. */
+  createdBy: text('created_by').references(() => members.id, { onDelete: 'set null' }),
+  createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
+  /** 'waiting' until its time; then 'sent' (campaign_id is the send), 'held' by the worker, or 'stopped' by a person. */
+  status: text().default('waiting').notNull(),
+  /** Why it was not sent, in words: held, or stopped. */
+  heldReason: text('held_reason'),
+  /** When it was sent, held or stopped. */
+  endedAt: text('ended_at'),
+  /** The send it became (email_campaigns.id, with no foreign key), as newsletter_issues holds its send. */
+  campaignId: text('campaign_id'),
+},
+(table) => [
+  index('idx_campaign_schedules_due').on(table.status, table.sendAt),
 ])

@@ -4,8 +4,9 @@
 // Group email's sent list (src/pages/AdminEmailPage.tsx) with a letter to
 // chosen people sent later (migration 0084): with mailLater on, a letter
 // waiting for its time reads "Scheduled" beside a clock mark and gives its
-// time in words on a line of its own, and a letter that was held or stopped
-// gives its reason on a plain line, so neither is told by colour alone. With
+// time in words on a line of its own, and a letter the worker held reads
+// "Not sent" beside its mark and gives its reason on a plain line, so neither
+// is told by colour alone. With
 // mailLater off the rows draw as before. mailLists is held off, so the page
 // opens on Group email's own tab with its history. Every name and word here
 // is made up.
@@ -52,11 +53,11 @@ const { AdminEmailPage } = await import('@/pages/AdminEmailPage')
 
 const BASE = { total_recipients: 2, sent_count: 0, created_at: '2026-12-04 15:00:00' }
 const WAITING: ApiCampaign = {
-  ...BASE, id: 'campaign-waiting', subject: 'Sample waiting letter', failed_count: 0, status: 'scheduled', completed_at: null,
+  ...BASE, kind: 'schedule', id: 'schedule-waiting', subject: 'Sample waiting letter', failed_count: 0, status: 'scheduled', completed_at: null,
   send_at: '2026-12-16 01:00:00', scheduled_by_name: 'Player One', held_reason: null,
 }
 const HELD: ApiCampaign = {
-  ...BASE, id: 'campaign-held', subject: 'Sample held letter', failed_count: 2, status: 'failed', completed_at: '2026-12-05 15:00:00',
+  ...BASE, kind: 'schedule', id: 'schedule-held', subject: 'Sample held letter', failed_count: 0, status: 'held', completed_at: '2026-12-05 15:00:00',
   send_at: '2026-12-05 14:55:00', scheduled_by_name: 'Player Two', held_reason: CAMPAIGN_HELD_WORDS.schedulerMayNotSend,
 }
 
@@ -87,7 +88,7 @@ describe('Sent, with a letter to chosen people sent later', () => {
     const badge = screen.getByText('Scheduled', { exact: true })
     expect(badge.querySelector('svg')).not.toBeNull()
     expect(screen.getByText(CAMPAIGN_HELD_WORDS.schedulerMayNotSend).tagName).toBe('P')
-    expect(screen.getByText('Failed', { exact: true }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByText('Not sent', { exact: true }).querySelector('svg')).not.toBeNull()
   })
 
   it('with mailLater off draws neither line, and the waiting row falls back as before', async () => {

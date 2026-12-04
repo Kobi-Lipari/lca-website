@@ -99,7 +99,7 @@ describe('drizzle-kit generate on the committed baseline', () => {
     const run = runDrizzleKit(['generate', '--name', 'check'], root)
     expect(run.status).toBe(0)
     expect(run.output).toMatch(/No schema changes/)
-    expect(run.output).toMatch(/49 tables/) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
+    expect(run.output).toMatch(/50 tables/) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by a letter to chosen people sent later (migration 0084)
     expect({ drizzle: tree(join(root, 'drizzle')), migrations: tree(join(root, 'migrations')) }).toEqual(before)
   }, TIMEOUT)
 

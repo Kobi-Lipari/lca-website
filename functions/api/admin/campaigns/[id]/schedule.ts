@@ -1,8 +1,9 @@
 // functions/api/admin/campaigns/[id]/schedule.ts
 //
 // PUT and DELETE /api/admin/campaigns/:id/schedule: a letter to chosen
-// people given a time by POST /api/admin/campaigns (migration 0084), its time
-// changed or the letter stopped before it goes, for the people requireMailer
+// people given a time by POST /api/admin/campaigns (migration 0084), by the
+// id the POST answered with (scheduleId, a row of email_campaign_schedules),
+// its time changed or the letter stopped before it goes, for the people requireMailer
 // admits, the guard of the POST that made it. Their contracts are in
 // domain/contracts/campaigns.ts. Both close CLOSE_MINUTES before the time,
 // as the newsletter's letter closes, and each refusal is in words with
@@ -13,14 +14,14 @@
 //   set. The person becomes the one who scheduled it, as the newsletter's
 //   rule 23 has it. One group_email_time_changed activity row, written in the
 //   change's own batch only when the change changed the row; the same time
-//   again changes nothing and writes none. 200 { campaignId, status,
+//   again changes nothing and writes none. 200 { scheduleId, status,
 //   changed, schedule }.
-// - DELETE is "Stop it": the letter ends as a stopped send ends, nothing sent,
+// - DELETE is "Stop it": the letter becomes 'stopped' and is never sent,
 //   with group_email_unscheduled written the same way, naming the time the
-//   letter held when it was stopped, even one changed a moment before. It works whatever
-//   MAIL_LATER_ON says, so a letter can always be stopped. 200 { campaignId,
-//   status, heldReason, notSent }.
-// 404 for no such send; 409 for a send that no longer waits for its time
+//   letter held when it was stopped, even one changed a moment before. It
+//   works whatever MAIL_LATER_ON says, so a letter can always be stopped.
+//   200 { scheduleId, status, heldReason, notSent }.
+// 404 for no such letter; 409 for one that no longer waits for its time
 // (sent, stopped or held already), or one closed for changes, or a time
 // changed by someone else between the read and the write.
 import type { Env } from '../../../../types'
@@ -37,7 +38,7 @@ import { MAIL_LATER_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 
 /** The words of each refusal. */
-export const NOT_FOUND = 'Campaign not found'
+export const NOT_FOUND = 'Scheduled email not found'
 export const CHANGE_SWITCHED_OFF = 'Sending later is turned off, so the time was not changed. Stop it, or send it again now.'
 export const CHANGE_NOT_SCHEDULED = 'This email is no longer waiting for its time, so its time was not changed.'
 export const STOP_NOT_SCHEDULED = 'This email is no longer waiting for its time, so there was nothing to stop.'
@@ -63,14 +64,14 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   const checked = checkSendAt(asked.sendAt, Date.now())
   if (!checked.ok) return errorResponse(checked.words, 400)
 
-  const campaignId = context.params.id as string
-  const result = await changeCampaignTime(context.env.DB, { id: campaignId, sendAt: checked.sendAt, actor: authed.member })
+  const scheduleId = context.params.id as string
+  const result = await changeCampaignTime(context.env.DB, { id: scheduleId, sendAt: checked.sendAt, actor: authed.member })
   if ('notFound' in result) return errorResponse(NOT_FOUND, 404)
   if ('notScheduled' in result) return errorResponse(CHANGE_NOT_SCHEDULED, 409)
   if ('closed' in result) return errorResponse(closedWords(result.closed, 'change'), 409)
   if ('lost' in result) return errorResponse(CHANGE_LOST, 409)
   const changed = 'changed' in result
-  const body: CampaignScheduleResponse = { campaignId, status: 'scheduled', changed, schedule: changed ? result.changed : result.unchanged }
+  const body: CampaignScheduleResponse = { scheduleId, status: 'scheduled', changed, schedule: changed ? result.changed : result.unchanged }
   return jsonResponse(body)
 }
 
@@ -78,12 +79,12 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
   const authed = await requireMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
-  const campaignId = context.params.id as string
-  const result = await stopCampaign(context.env.DB, { id: campaignId, actor: authed.member })
+  const scheduleId = context.params.id as string
+  const result = await stopCampaign(context.env.DB, { id: scheduleId, actor: authed.member })
   if ('notFound' in result) return errorResponse(NOT_FOUND, 404)
   if ('notScheduled' in result) return errorResponse(STOP_NOT_SCHEDULED, 409)
   if ('closed' in result) return errorResponse(closedWords(result.closed, 'stop'), 409)
   if ('lost' in result) return errorResponse(STOP_LOST, 409)
-  const body: CampaignStoppedResponse = { campaignId, status: 'failed', heldReason: STOPPED_WORDS, notSent: result.stopped.notSent }
+  const body: CampaignStoppedResponse = { scheduleId, status: 'stopped', heldReason: STOPPED_WORDS, notSent: result.stopped.notSent }
   return jsonResponse(body)
 }

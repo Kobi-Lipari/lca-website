@@ -2,8 +2,8 @@
 //
 // The contracts of Group email's letter to chosen people
 // (domain/contracts/campaigns.ts), through the real handlers:
-// - GET /api/admin/campaigns, with a send made at once, one waiting for its
-//   time and one stopped;
+// - GET /api/admin/campaigns, with a send made at once and a letter waiting
+//   for its time;
 // - POST /api/admin/campaigns, sent now and with sendAt;
 // - PUT and DELETE /api/admin/campaigns/:id/schedule;
 // and every refusal in the shared error bodies. MAIL_LATER_ON is read
@@ -41,7 +41,7 @@ const BODY = { subject: 'Sample chosen people letter', bodyHtml: '<p>Example wor
 beforeEach(async () => {
   resetHarness()
   flags.laterOn = true
-  for (const table of ['email_campaign_recipients', 'email_campaigns']) await env.DB.prepare(`DELETE FROM ${table}`).run()
+  for (const table of ['email_campaign_recipients', 'email_campaigns', 'email_campaign_schedules']) await env.DB.prepare(`DELETE FROM ${table}`).run()
 })
 
 describe('GET and POST /api/admin/campaigns', () => {
@@ -51,12 +51,13 @@ describe('GET and POST /api/admin/campaigns', () => {
     const refused = create.request.safeParse({ ...BODY, sendAt: 7 })
     expect(refused.success ? null : refused.error.issues.map((i) => i.message)).toEqual(['Pick a day and a time.'])
     expect(create.response.safeParse({ campaignId: 'campaign-a', totalRecipients: 2, status: 'sending' }).success).toBe(true)
-    expect(create.response.safeParse({ campaignId: 'campaign-a', totalRecipients: 2, status: 'scheduled', sendAt: '2027-01-05 15:00:00' }).success).toBe(true)
-    expect(create.response.safeParse({ campaignId: 'campaign-a', totalRecipients: 2, status: 'scheduled' }).success).toBe(false)
+    expect(create.response.safeParse({ scheduleId: 'schedule-a', totalRecipients: 2, status: 'scheduled', sendAt: '2027-01-05 15:00:00' }).success).toBe(true)
+    expect(create.response.safeParse({ scheduleId: 'schedule-a', totalRecipients: 2, status: 'scheduled' }).success).toBe(false)
+    expect(create.response.safeParse({ campaignId: 'campaign-a', totalRecipients: 2, status: 'scheduled', sendAt: '2027-01-05 15:00:00' }).success).toBe(false)
     expect(create.response.safeParse({ campaignId: 'campaign-a', totalRecipients: 2, status: 'sending', sendAt: '2027-01-05 15:00:00' }).success).toBe(false)
   })
 
-  it('answers each to its contract, sent now, kept for its time and stopped, and every refusal with the error body', async () => {
+  it('answers each to its contract, sent now, kept for its time and held, and every refusal with the error body', async () => {
     const admin = await seedMember({ fullName: 'Player One', role: 'lca_admin', email: 'player.one@example.org' })
     const picked = await seedMember({ fullName: 'Player Two', email: 'player.two@example.org' })
 
@@ -69,12 +70,16 @@ describe('GET and POST /api/admin/campaigns', () => {
     const later = await invoke(campaignsPost, { as: admin, method: 'POST', body: { ...BODY, includeMemberIds: [picked], extraEmails: ['typed.sample@example.org'], sendAt } })
     expect(later.status).toBe(201)
     const kept = await expectContract(later, create.response)
-    expect(kept).toEqual({ campaignId: expect.any(String), totalRecipients: 2, status: 'scheduled', sendAt })
+    expect(kept).toEqual({ scheduleId: expect.any(String), totalRecipients: 2, status: 'scheduled', sendAt })
 
     const read = await expectContract(await invoke(campaignsGet, { as: admin }), list.response)
     expect(read.campaigns.map((c) => c.status).sort()).toEqual(['completed', 'scheduled'])
-    expect(read.campaigns.find((c) => c.status === 'scheduled')).toMatchObject({ send_at: sendAt, scheduled_by_name: 'Player One', held_reason: null })
-    expect(read.campaigns.find((c) => c.status === 'completed')).toMatchObject({ send_at: null, scheduled_by_name: null, held_reason: null })
+    expect(read.campaigns.find((c) => c.status === 'scheduled')).toMatchObject({ kind: 'schedule', send_at: sendAt, scheduled_by_name: 'Player One', held_reason: null })
+    expect(read.campaigns.find((c) => c.status === 'completed')).toMatchObject({ kind: 'campaign', send_at: null, scheduled_by_name: null, held_reason: null })
+    // A letter the worker held keeps the same shape, with its reason and when it was held.
+    await env.DB.prepare(`UPDATE email_campaign_schedules SET status = 'held', held_reason = 'Not sent: a sample reason.', ended_at = datetime('now')`).run()
+    const held = await expectContract(await invoke(campaignsGet, { as: admin }), list.response)
+    expect(held.campaigns.find((c) => c.kind === 'schedule')).toMatchObject({ status: 'held', held_reason: 'Not sent: a sample reason.' })
 
     for (const [body, status] of [
       [{ ...BODY, includeMemberIds: [picked], sendAt: inMinutes(2) }, 400],
@@ -101,13 +106,13 @@ describe('PUT and DELETE /api/admin/campaigns/:id/schedule', () => {
     const admin = await seedMember({ fullName: 'Player One', role: 'lca_admin', email: 'player.one@example.org' })
     const picked = await seedMember({ fullName: 'Player Two', email: 'player.two@example.org' })
     const made = await invoke(campaignsPost, { as: admin, method: 'POST', body: { ...BODY, includeMemberIds: [picked], sendAt: inMinutes(60) } })
-    const { campaignId: id } = await made.json<{ campaignId: string }>()
+    const { scheduleId: id } = await made.json<{ scheduleId: string }>()
 
     expect(change.request.safeParse({ sendAt: '2027-01-05 15:00:00' }).success).toBe(true)
     const newTime = inMinutes(90)
     const moved = await invoke(changePut, { as: admin, method: 'PUT', params: { id }, body: { sendAt: newTime } })
     expect(moved.status).toBe(200)
-    expect(await expectContract(moved, change.response)).toMatchObject({ campaignId: id, status: 'scheduled', changed: true, schedule: { sendAt: newTime, scheduledBy: 'Player One' } })
+    expect(await expectContract(moved, change.response)).toMatchObject({ scheduleId: id, status: 'scheduled', changed: true, schedule: { sendAt: newTime, scheduledBy: 'Player One' } })
     const same = await invoke(changePut, { as: admin, method: 'PUT', params: { id }, body: { sendAt: newTime } })
     expect(await expectContract(same, change.response)).toMatchObject({ changed: false })
 
@@ -116,7 +121,7 @@ describe('PUT and DELETE /api/admin/campaigns/:id/schedule', () => {
     expect(Object.keys((await expectContract(field, fieldErrorBodySchema)).fields)).toEqual(['sendAt'])
     for (const [params, body, status] of [
       [{ id }, { sendAt: inMinutes(1) }, 400],
-      [{ id: 'campaign-nowhere' }, { sendAt: inMinutes(90) }, 404],
+      [{ id: 'schedule-nowhere' }, { sendAt: inMinutes(90) }, 404],
     ] as const) {
       const refused = await invoke(changePut, { as: admin, method: 'PUT', params, body })
       expect(refused.status).toBe(status)
@@ -125,7 +130,7 @@ describe('PUT and DELETE /api/admin/campaigns/:id/schedule', () => {
 
     const stopped = await invoke(stopDelete, { as: admin, method: 'DELETE', params: { id } })
     expect(stopped.status).toBe(200)
-    expect(await expectContract(stopped, stop.response)).toMatchObject({ campaignId: id, status: 'failed', notSent: 1 })
+    expect(await expectContract(stopped, stop.response)).toMatchObject({ scheduleId: id, status: 'stopped', notSent: 1 })
     for (const response of [
       await invoke(stopDelete, { as: admin, method: 'DELETE', params: { id } }),
       await invoke(changePut, { as: admin, method: 'PUT', params: { id }, body: { sendAt: inMinutes(90) } }),
