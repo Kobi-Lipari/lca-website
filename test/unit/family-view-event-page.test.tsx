@@ -124,6 +124,12 @@ describe('the event page while a parent has switched to a child', () => {
 
   it('enters the child through the family path and never calls the single entry path', async () => {
     viewChild()
+    // The mocked answer has no payment link, so the panel reloads the page 1200 ms later; that timer is held back, as
+    // in the free entry case below, so it never runs after the file has ended.
+    const realSetTimeout = window.setTimeout
+    const timers = vi.spyOn(window, 'setTimeout').mockImplementation(((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
+      (ms === 1200 ? 0 : realSetTimeout(fn, ms, ...rest))) as typeof window.setTimeout)
+    onTestFinished(() => timers.mockRestore())
     await draw()
     await waitFor(() => expect(box('Child One').checked).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: 'Register Child One, pay $30' }))
