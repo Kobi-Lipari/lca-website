@@ -142,7 +142,7 @@ async function resolveRecipientRows(
     binds.push(...filter.roles)
   }
   if (filter.clubIds?.length) {
-    // The endpoints refuse a club with the club pages on; were one to reach here, nobody is chosen rather than more.
+    // With the club pages on a club is refused here, so nobody is chosen rather than more (decision 19).
     if (CLUB_PAGES_ON) throw new Error(BY_CLUB_REFUSED)
     clauses.push(`club_id IN (${filter.clubIds.map(() => '?').join(', ')})`)
     binds.push(...filter.clubIds)

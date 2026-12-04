@@ -42,8 +42,7 @@ const SNAPSHOT = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-exports.j
 const MAP = JSON.parse(readFileSync(join(ROOT, 'scripts/moves/api-split.json'), 'utf8')) as Record<string, string>
 /** What the area modules gained after the split: the paths they call, and the names they export with the module that declares each. */
 const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string>; removed: { paths: string[]; exports: string[] } }
-/** The split's map with the names added since, each to its module. */
-/** The map with the names added since the split, less the split's names removed since. */
+/** The split's map with the names added since, each to its module, less the split's names removed since. */
 const JOINED: Record<string, string> = Object.fromEntries(Object.entries({ ...MAP, ...ADDED.exports }).filter(([name]) => !ADDED.removed.exports.includes(name)))
 const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance']
 const PRIVATE_HELPERS = ['authHeaders', 'handleResponse', 'exportQuery']

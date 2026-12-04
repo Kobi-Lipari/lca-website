@@ -253,11 +253,11 @@ describe('REDESIGN_STATUS.md, WS09 step 24: the parts against the files', () => 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by club photos (WS09 step 36), then by Add past members (decision 103)
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(122)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Group email preview's removal (decision 107)
     expect(read('test/unit/routes.test.ts')).toContain('expect(real).toEqual(expect.arrayContaining([\'tournaments/[id]\', \'clubs/[id]\', \'news/[slug]\', \'sitemap.xml\']))')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('\'GET /sitemap.xml\':')
     expect(read('test/unit/contract-coverage.test.ts')).toContain('for (const [id, reason] of Object.entries(EXCLUDED)) expect(reason).toMatch(pictures.includes(id) ? /JPEG/ : /HTML/)') // moved by club photos (WS09 step 36)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 103') // moved by the Group email preview's removal (decision 107)
     expect(read('domain/contracts/registry.ts')).not.toContain('sitemap')
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(41)

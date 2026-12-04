@@ -207,9 +207,9 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     const drift = read('test/unit/schema-drift.test.ts')
     expect(drift).toContain('expect(userTables(db)).toHaveLength(46)')
     expect(drift).toContain('expect(counted).toBe(466)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by the newsletter hidden column's one column
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103)
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(122)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103), then by the Group email preview's removal (decision 107)
     for (const route of ['functions/api/admin/clubs/[id]/photos.ts', 'functions/api/clubs/[id]/photos/[photoId].ts']) expect(existsSync(join(ROOT, route)), route).toBe(true)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 104')
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 103') // moved by the Group email preview's removal (decision 107)
     expect(read('domain/contracts/registry.ts')).toContain("'admin/clubs/[id]/photos': {")
     expect(read('test/unit/contract-coverage.test.ts')).toContain("'GET /api/clubs/[id]/photos/[photoId]':")
   })
