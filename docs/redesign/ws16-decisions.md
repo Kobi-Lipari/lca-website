@@ -302,3 +302,15 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - The hidden door in `functions/api/admin/campaigns.ts` (account mail with no unsubscribe to every member a filter matches) is closed, with tests, and no member groups are offered.
     - Pull requests: A, the switch pair and part 2; B, part 1 and the cutover record; C, part 3, after the change on the club audience parts of the same file; D, the switch on.
 
+
+108. The night's merges (Fri, Dec 4, 2026), between 12:00 AM and 5:00 AM CST as decision 106 says. By decision 99, merged without asking and said after. Each with a merge (never a rebase), after green checks on GitHub on its final head; where several were built on an older `main`, the full check was run on `main` with all of them merged together, and they were merged only when that tree passed, so `main` after each batch is exactly the tree that was checked. Probes 401, 400, 204 and 200 after each deploy.
+    - 12:00 AM: 190 (`8e46308`, tests on a fixed clock), 191 (`93c7d91`, the lint baseline), 192 (`c74f39a`, US Chess search words), 193 (`ac4e8b8`, member page targets).
+    - 12:01 AM, by the clubs stream: 195 (`cb02ce5`, asking LCA to announce an event from its Manage page; switch `mailAsk` off).
+    - 12:05 AM: 194 (`d626d4b`, `memberImport` and `familyView` on, decision 106).
+    - 12:42 AM, after the full check of `main` with them: 196 (`4c65c41`, the Newsletter page made easier to take in; migration 0078), 197 (`bb3c31a`, the club audience parts), 198 (`11ccd68`, the Media manager seat's posts and banners behind `mailTools`, off), 201 (`c8ec6ce`, the Not delivered list behind the same switch). 199 (group sends paced; migration 0079) and 202 (the Group email editor crash) came in with them.
+    - 2:04 AM, after the full check of `main` with them: 203 (`7f56504`, mail set off by a person is kept and tried again; migration 0081), 206 (`079cfb1`, the area boundary rules are errors), 200 (`afa2944`, the old send to every member a filter matches is closed).
+    - 3:27 AM, after the full check of `main` with them: 205 (`b087f85`, Group email's unused parts removed), 208 (`d50e87b`, ten tests that failed only under load made steady).
+    - 4:06 AM, after the full check of `main` with it: 207 (`c6a052a`, the last small targets on the member pages).
+    - Migrations 0078, 0079 and 0081 applied by the workflow on merge. The daily-emails worker redeployed each time; about 214 KiB, under the 256 KiB guard.
+    - Held for a later night: 204 (fewer rows read on busy pages; migration 0082, next 0083, so the clubs work's next file is 0083).
+    - Owed: `mailTools` on waits for the word in chat, after its pictures; the plan for one mail page and the paging plan wait for their choices; the tool footer is removed by hand from every pull request text that carries it; the texts of 192 and 207 are older than their last commits.
