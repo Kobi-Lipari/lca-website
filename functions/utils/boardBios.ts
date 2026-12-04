@@ -20,4 +20,4 @@
  * src/lib/features.ts, in the same change; test/unit/board-bios-switch.test.ts
  * holds the two equal.
  */
-export const BOARD_BIOS_ON = false
+export const BOARD_BIOS_ON = true

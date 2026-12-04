@@ -251,8 +251,8 @@ const SWITCHES = {
   /** A box on My Profile where a person who holds a seat listed on the Board page puts up or removes their own photo there (decision 19). Off until checked on a preview; turned on with BOARD_PHOTOS_SELF_ON, in the same change. */
   boardPhotosSelf: false,
 
-  /** The Board page's photos and short bios: the first officer in a seat featured with a large photo and their bio, the other officers as square photos and the representatives in rows, each role first in bold capitals; an LCA admin's box for each bio, and with boardPhotosSelf on a seat holder's own on My Profile. Off until checked on a preview; turned on with BOARD_BIOS_ON, in the same change. */
-  boardBios: false,
+  /** The Board page's photos and short bios: the first officer in a seat featured with a large photo and their bio, the other officers as square photos and the representatives in rows, each role first in bold capitals; an LCA admin's box for each bio, and with boardPhotosSelf on a seat holder's own on My Profile. On since the owner's yes on Friday, December 4, 2026; turned on with BOARD_BIOS_ON, in the same change. */
+  boardBios: true,
 
   // Redesign, mail. mailLists is on since the switch-on change, mailPage
   // since the page's own switch-on change, and mailPageSend since the Send's
