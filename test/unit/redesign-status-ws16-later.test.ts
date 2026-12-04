@@ -197,7 +197,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
 
   it('gives the handler count the tree holds', () => {
     expect(bullet('Files.')).toContain('The handler files are 119')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 124 handler files') // moved by change F, which adds announce-requests.ts, and by club photos (WS09 step 36), and by Add past members (decision 103), which adds import.ts, then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 125 handler files') // moved by change F, which adds announce-requests.ts, and by club photos (WS09 step 36), and by Add past members (decision 103), which adds import.ts, then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Names to check (nameParts)
   })
 
   it('holds the page words it quotes, each in its file', () => {

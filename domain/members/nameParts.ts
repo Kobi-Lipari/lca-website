@@ -250,3 +250,15 @@ export function splitName(raw: string): NameSplit | null {
     doubts,
   }
 }
+
+/**
+ * The parts to show for a stored name in a form: the row's own when it is
+ * split; else the rules' guess; else the whole line as the first name. The
+ * placeholder of an account made ahead shows as empty.
+ */
+export function partsOf(member: { full_name: string; first_name?: string | null; last_name?: string | null }): { first: string; last: string } {
+  if (member.first_name != null || member.last_name != null) return { first: member.first_name ?? '', last: member.last_name ?? '' }
+  if (member.full_name === PAST_MEMBER_NAME) return { first: '', last: '' }
+  const split = splitName(member.full_name)
+  return split ? { first: split.first, last: split.last } : { first: tidyName(member.full_name), last: '' }
+}
