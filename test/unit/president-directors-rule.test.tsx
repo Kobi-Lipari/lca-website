@@ -94,7 +94,13 @@ beforeEach(() => {
       return reply(200, { tournaments: signedIn ? ROWS : ROWS.filter((r) => r.is_visible === 1).map(withoutCreator) })
     }
     if (path === '/api/clubs') return reply(200, { clubs: [{ id: 'club-k', name: 'Kenner Chess Club', color: null }] })
-    if (path === '/api/admin/members') return reply(200, { members: MEMBERS })
+    if (path === '/api/admin/members') {
+      // A search (the paging plan's second part) answers a page of the members whose name or email holds it.
+      const q = new URL(url, 'https://example.org').searchParams.get('q')
+      if (q === null) return reply(200, { members: MEMBERS })
+      const found = MEMBERS.filter((m) => m.full_name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))
+      return reply(200, { members: found, total: found.length, all: MEMBERS.length, unclaimed: 0, nextOffset: null })
+    }
     if (path === '/api/admin/tournaments' && method === 'POST') return reply(201, { tournament: { id: 't-new' } })
     const directors = /^\/api\/admin\/tournaments\/([^/]+)\/directors$/.exec(path)
     if (directors) {
@@ -200,10 +206,13 @@ describe('the Directors window the president opens', () => {
     await screen.findByText('No directors assigned yet.')
     const load = requestsTo('/api/admin/tournaments/t-own-draft/directors')
     expect(load.map((s) => [s.method, s.headers.Authorization])).toEqual([['GET', 'Bearer tok-pres']])
-    expect(requestsTo('/api/admin/members').map((s) => s.headers.Authorization)).toEqual(['Bearer tok-pres'])
+    // Changed by the paging plan's second part: the members are no longer read as the window opens, but searched for
+    // as a name is typed, with the president's sign-in.
+    expect(requestsTo('/api/admin/members')).toEqual([])
 
     fireEvent.change(screen.getByPlaceholderText(/Search members/), { target: { value: 'Remy' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Add' }))
+    expect(requestsTo('/api/admin/members').map((s) => s.headers.Authorization)).toEqual(['Bearer tok-pres'])
     await screen.findByText('remy.guidry@example.invalid')
     const named = requestsTo('/api/admin/tournaments/t-own-draft/directors').filter((s) => s.method === 'POST')
     expect(named).toHaveLength(1)
