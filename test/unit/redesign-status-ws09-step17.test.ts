@@ -315,7 +315,7 @@ describe('REDESIGN_STATUS.md, WS09 step 17: the parts against the files', () => 
     expect(read(CONTRACT_TEST)).toContain("contracts['admin/tournaments/[id]/directors'].DELETE")
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(39)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 92') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 91') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part)
     expect(PENDING_CONTRACTS).toHaveLength(93) // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(103)')
   })
