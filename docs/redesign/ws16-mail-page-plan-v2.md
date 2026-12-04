@@ -20,7 +20,8 @@ Facts behind the table, on `main`:
 
 - Newsletter and advertisement: `requireListMailer`, the Newsletter page and `?kind=tournament` (`mailTournaments`, off). Starters in `domain/mail/letter.ts`.
 - Letter to chosen people: Group email's "Specific people" tab, `requireMailer`, `POST /api/admin/campaigns` with hand-picked members only (decision 107 closed the old filter send).
-- Asking: the "Ask LCA to announce this" panel on an event's Manage page, Details tab (195, `mailAsk`, off). Whoever may manage the event asks, with a subject and words in a plain editor, started from the event's facts. A request is asked, being written, sent, withdrawn or declined. The asker may change or withdraw it while it is asked. An LCA sender starts a letter from it, or declines it with one of four fixed reasons. The asker gets one email when it is sent; none when it is declined.
+- Asking: the "Ask LCA to announce this" panel on an event's Manage page, Details tab (195, `mailAsk`, off). Whoever may manage the event asks, with a subject and words in a plain editor, started from the event's facts. A request is asked, being written, sent, withdrawn or declined. The asker may change or withdraw it while it is asked. On the server, an LCA sender starts a letter from it, or declines it with one of four fixed reasons. The asker gets one email when it is sent; none when it is declined.
+- Not yet usable: `functions/api/admin/mail/announce-requests.ts` answers 404 unless `MAIL_ASK_ON`, `MAIL_TOURNAMENTS_ON` and `MAIL_PAGE_ON` are all on, and `mailTournaments` is still off. No page shows an LCA sender the open requests: `getOpenAnnounceRequests` and `declineAnnounceRequest` in `src/areas/admin/api.ts` are called nowhere. The Requests list on the Newsletter page, owed after change E, was never built.
 
 ## 2. The way in: the leader's profile section
 
@@ -93,9 +94,25 @@ Behind one site switch, `mailOnePage`, shipped off and turned on in its own nigh
 - **D. Requests and the asker (about 30 files).** The Requests tab; the asker's view of the letter page in place of today's panel; the decline email if choice 7 says so.
 - **E. On, and retire (about 20 files).** The switch on; Group email's page, the old Ask panel and the old routes retired; the switch itself in a later change.
 
-Order: A and B in either order, then C, then D, then E. `mailAsk` goes on first, as decision 109 says, with today's panel.
+Order: section 6 first, on today's pages; then A and B in either order, then C, then D, then E.
 
-## 6. Choices waiting for an answer
+## 6. Before the one page: requests on today's pages
+
+Decision 109 turns `mailAsk` on in its own change. On `main` that change alone would show the asker a panel whose server answers 404, and leave no LCA sender able to see a request. So the asking path is finished on today's pages first, in two pull requests, and the switches go on together.
+
+- **R1. The Requests list on the Newsletter page (about 15 files).** On the announcement kind (`?kind=tournament`), a "Requests" section above the chooser: each open request with its event, club, who asked and when (a weekday on the date), its subject, and three buttons.
+  - "Open": shows the asker's subject and words, read only.
+  - "Start from this": starts the announcement from the request, as `POST .../issue/start` with `from: { requestId, version }` already does. The sender edits it as any announcement, tests it, and sends or schedules it. That is the approval: nothing goes out until an LCA sender presses Send.
+  - "Decline": one of the four fixed reasons, then the request closes and the asker sees the reason on the event.
+  - A request already being written shows who started it, with a link to the letter.
+  - Guard `requireListMailer`, as the endpoint has. Tests for each state and each refusal.
+- **R2. The switches on, together, in the night window (about 6 files).** `mailTournaments` and `MAIL_TOURNAMENTS_ON`, then `mailAsk` and `MAIL_ASK_ON`, in one change, after R1 has merged. `MAIL_PAGE_ON` is on already. The browser builds test and the switch counts move with it. Reviewed on the live site after, as decision 109 says.
+
+Order: R1, then R2. If the announcements are wanted before the requests, R2 can turn on `mailTournaments` alone first, and `mailAsk` a night later; the asker's panel never shows while its server is off.
+
+When the one page comes, D moves this Requests list into the Requests tab, unchanged in what it does.
+
+## 7. Choices waiting for an answer
 
 1. The page.
    1. Option A: Write, Requests, Sent (recommended: one page to learn, and what waits is plain).
@@ -122,3 +139,6 @@ Order: A and B in either order, then C, then D, then E. `mailAsk` goes on first,
 8. Where the asker starts.
    1. Both My LCA and the event's Manage page (recommended: each place a leader already looks).
    2. My LCA only.
+9. The switches for asking.
+   1. `mailTournaments` and `mailAsk` on together, after the Requests list (recommended: the asker and the sender start on the same night).
+   2. `mailTournaments` first, `mailAsk` a night later.
