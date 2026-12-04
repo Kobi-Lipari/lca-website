@@ -167,9 +167,16 @@ export interface ApiCampaign {
   total_recipients: number
   sent_count: number
   failed_count: number
-  status: 'sending' | 'completed' | 'failed'
+  /** 'scheduled' for a letter to chosen people waiting for its time (campaignsResponseSchema in domain/contracts/campaigns.ts). */
+  status: 'sending' | 'completed' | 'failed' | 'scheduled'
   created_at: string
   completed_at: string | null
+  /** The time a letter to chosen people is or was to go, in UTC as the table keeps its times; empty for a send made at once. */
+  send_at?: string | null
+  /** Who gave or last changed that time, by name. */
+  scheduled_by_name?: string | null
+  /** Why it was not sent at its time, in words: held by the worker, or stopped. */
+  held_reason?: string | null
 }
 
 export async function getCampaigns(): Promise<ApiCampaign[]> {
@@ -188,7 +195,9 @@ export async function createCampaign(payload: {
   onlySelected: true
   /** Addresses that don't have an account. */
   extraEmails?: string[]
-}): Promise<{ campaignId: string; totalRecipients: number; status: string }> {
+  /** When to send it, as send_at holds a time (centralInstant's sendAt); left out, it is sent now. Taken only while mailLater is on. */
+  sendAt?: string
+}): Promise<{ campaignId: string; totalRecipients: number; status: string; sendAt?: string }> {
   const response = await fetch('/api/admin/campaigns', {
     method: 'POST',
     headers: await authHeaders(),

@@ -21,6 +21,14 @@ import {
   announceRequestSaveSchema,
 } from './announceRequests'
 import { boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
+import {
+  campaignScheduleRequestSchema,
+  campaignScheduleResponseSchema,
+  campaignStoppedResponseSchema,
+  campaignsResponseSchema,
+  createCampaignRequestSchema,
+  createCampaignResponseSchema,
+} from './campaigns'
 import { notDeliveredClearRequestSchema, notDeliveredClearResponseSchema, notDeliveredResponseSchema } from './notDelivered'
 import {
   adminBannerRequestSchema,
@@ -229,6 +237,16 @@ export const contracts = {
   },
   'admin/mail/newsletter/issue/send': {
     POST: { request: newsletterSendRequestSchema, response: newsletterResponseSchema },
+  },
+  // Group email's letter to chosen people, sent now or later (migration 0084), and a waiting letter's time changed or
+  // the letter stopped. GET admin/campaigns/[id] and POST admin/campaigns/test still wait in contracts-pending.ts.
+  'admin/campaigns': {
+    GET: { response: campaignsResponseSchema },
+    POST: { request: createCampaignRequestSchema, response: createCampaignResponseSchema },
+  },
+  'admin/campaigns/[id]/schedule': {
+    PUT: { request: campaignScheduleRequestSchema, response: campaignScheduleResponseSchema },
+    DELETE: { response: campaignStoppedResponseSchema },
   },
   'admin/mail/newsletter/issue/schedule': {
     POST: { request: newsletterScheduleRequestSchema, response: newsletterScheduleResponseSchema },

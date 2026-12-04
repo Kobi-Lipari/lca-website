@@ -3,9 +3,10 @@
 // The site scheduled-jobs Worker. Two crons, dispatched below:
 //
 //   0 12 * * *   daily tournament emails, then the clubs' 14 days
-//   */5 * * * *  the scheduled newsletter, then the campaign sweep, then the
-//                rest of each "Email all entrants" send, then the clubs'
-//                monthly check on the first Monday of the month
+//   */5 * * * *  the scheduled newsletter, then the scheduled letters to
+//                chosen people, then the campaign sweep, then the rest of
+//                each "Email all entrants" send, then the clubs' monthly
+//                check on the first Monday of the month
 //
 // The name is historical — it predates the sweep, and see the note in
 // wrangler.toml for why renaming it would be worse than living with it.
@@ -101,6 +102,7 @@ import { deliverLogged, keepForLater, notSentReason, recordNotSent, runKeptMail,
 import { classify } from '../../../functions/utils/mail/outcome'
 import { recordRun } from '../../../functions/utils/admin/automations'
 import { sweepPendingCampaigns } from '../../../functions/utils/admin/campaigns'
+import { CAMPAIGN_LATER_JOB, campaignDue, sendDueCampaigns } from '../../../functions/utils/admin/campaignLater'
 import { openLoopGate } from '../../../functions/utils/mail/gate'
 import { finishEntrantSends } from '../../../functions/utils/mail/entrantSends'
 import { NEWSLETTER_LIST_ID, TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
@@ -195,6 +197,20 @@ async function scheduledLetter(env: Env, listId: string, name: string): Promise<
   const report = await recordRun(env.DB, laterJobOf(listId), () => sendDueLetter(env, listId))
   // One plain line, naming no person and no address.
   console.log(`${name}: ${report.detail ?? report.outcome}`)
+  return true
+}
+
+/**
+ * A letter to chosen people sent later (Group email, migration 0084): each one whose time has come, held with the
+ * reason in words or started and drained as Send drains one, by functions/utils/admin/campaignLater.ts, before the
+ * sweep, which finishes what the drain leaves. A cheap read first, so a run with nothing due writes nothing, not even
+ * its run record. Answers whether one was due, so the monthly check stays out of that run.
+ */
+async function scheduledCampaigns(env: Env): Promise<boolean> {
+  if (!(await campaignDue(env.DB))) return false
+  const report = await recordRun(env.DB, CAMPAIGN_LATER_JOB, () => sendDueCampaigns(env))
+  // One plain line, naming no person and no address.
+  console.log(`scheduled group email: ${report.detail ?? report.outcome}`)
   return true
 }
 
@@ -549,6 +565,9 @@ export default {
       })
       await phase('scheduled tournament announcement', async () => {
         if (await scheduledLetter(env, TOURNAMENTS_LIST_ID, 'scheduled tournament announcement')) letterDueNow = true
+      })
+      await phase('scheduled group email', async () => {
+        if (await scheduledCampaigns(env)) letterDueNow = true
       })
       await phase('campaign sweep', () => sweepCampaigns(env))
       await phase('entrant sends', () => entrantSends(env))

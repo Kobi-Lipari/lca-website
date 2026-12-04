@@ -1,0 +1,89 @@
+// functions/api/admin/campaigns/[id]/schedule.ts
+//
+// PUT and DELETE /api/admin/campaigns/:id/schedule: a letter to chosen
+// people given a time by POST /api/admin/campaigns (migration 0084), its time
+// changed or the letter stopped before it goes, for the people requireMailer
+// admits, the guard of the POST that made it. Their contracts are in
+// domain/contracts/campaigns.ts. Both close CLOSE_MINUTES before the time,
+// as the newsletter's letter closes, and each refusal is in words with
+// nothing written.
+//
+// - PUT { sendAt } gives the letter a new time, send_at's own text, checked
+//   by checkSendAt as the POST checks it, and only while MAIL_LATER_ON is
+//   set. The person becomes the one who scheduled it, as the newsletter's
+//   rule 23 has it. One group_email_time_changed activity row, written in the
+//   change's own batch only when the change changed the row; the same time
+//   again changes nothing and writes none. 200 { campaignId, status,
+//   changed, schedule }.
+// - DELETE is "Stop it": the letter ends as a stopped send ends, nothing sent,
+//   with group_email_unscheduled written the same way, naming the time the
+//   letter held when it was stopped, even one changed a moment before. It works whatever
+//   MAIL_LATER_ON says, so a letter can always be stopped. 200 { campaignId,
+//   status, heldReason, notSent }.
+// 404 for no such send; 409 for a send that no longer waits for its time
+// (sent, stopped or held already), or one closed for changes, or a time
+// changed by someone else between the read and the write.
+import type { Env } from '../../../../types'
+import { CLOSE_MINUTES, checkSendAt, sendAtWords } from '../../../../../domain/mail/sendLater'
+import {
+  campaignScheduleRequestSchema,
+  type CampaignScheduleResponse,
+  type CampaignStoppedResponse,
+} from '../../../../../domain/contracts/campaigns'
+import { isResponse, requireMailer } from '../../../../utils/auth'
+import { STOPPED_WORDS } from '../../../../utils/admin/campaigns'
+import { changeCampaignTime, stopCampaign } from '../../../../utils/admin/campaignLater'
+import { MAIL_LATER_ON } from '../../../../utils/mail/switches'
+import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
+
+/** The words of each refusal. */
+export const NOT_FOUND = 'Campaign not found'
+export const CHANGE_SWITCHED_OFF = 'Sending later is turned off, so the time was not changed. Stop it, or send it again now.'
+export const CHANGE_NOT_SCHEDULED = 'This email is no longer waiting for its time, so its time was not changed.'
+export const STOP_NOT_SCHEDULED = 'This email is no longer waiting for its time, so there was nothing to stop.'
+export const CHANGE_LOST = 'Someone changed this email\'s time after you opened it, so yours was not saved. Look at it again, then try again.'
+export const STOP_LOST = 'Someone changed this email after you opened it, so it was not stopped. Look at it again, then try again.'
+
+/** A change or a stop refused because the letter has closed, naming its time and when it closed, in Central. */
+export function closedWords(sendAt: string, asked: 'change' | 'stop'): string {
+  const words = sendAtWords(sendAt)
+  const what = asked === 'change' ? 'its time was not changed' : 'it was not stopped'
+  if (!words) return `It closed for changes ${CLOSE_MINUTES} minutes before its time, so ${what}.`
+  return `It is set for ${words.when} and closed for changes at ${words.closes}, so ${what}.`
+}
+
+export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
+
+export const onRequestPut: PagesFunction<Env> = async (context) => {
+  const authed = await requireMailer(context.request, context.env)
+  if (isResponse(authed)) return authed
+  const asked = await parseBody(context.request, campaignScheduleRequestSchema)
+  if (asked instanceof Response) return asked
+  if (!MAIL_LATER_ON) return errorResponse(CHANGE_SWITCHED_OFF, 400)
+  const checked = checkSendAt(asked.sendAt, Date.now())
+  if (!checked.ok) return errorResponse(checked.words, 400)
+
+  const campaignId = context.params.id as string
+  const result = await changeCampaignTime(context.env.DB, { id: campaignId, sendAt: checked.sendAt, actor: authed.member })
+  if ('notFound' in result) return errorResponse(NOT_FOUND, 404)
+  if ('notScheduled' in result) return errorResponse(CHANGE_NOT_SCHEDULED, 409)
+  if ('closed' in result) return errorResponse(closedWords(result.closed, 'change'), 409)
+  if ('lost' in result) return errorResponse(CHANGE_LOST, 409)
+  const changed = 'changed' in result
+  const body: CampaignScheduleResponse = { campaignId, status: 'scheduled', changed, schedule: changed ? result.changed : result.unchanged }
+  return jsonResponse(body)
+}
+
+export const onRequestDelete: PagesFunction<Env> = async (context) => {
+  const authed = await requireMailer(context.request, context.env)
+  if (isResponse(authed)) return authed
+
+  const campaignId = context.params.id as string
+  const result = await stopCampaign(context.env.DB, { id: campaignId, actor: authed.member })
+  if ('notFound' in result) return errorResponse(NOT_FOUND, 404)
+  if ('notScheduled' in result) return errorResponse(STOP_NOT_SCHEDULED, 409)
+  if ('closed' in result) return errorResponse(closedWords(result.closed, 'stop'), 409)
+  if ('lost' in result) return errorResponse(STOP_LOST, 409)
+  const body: CampaignStoppedResponse = { campaignId, status: 'failed', heldReason: STOPPED_WORDS, notSent: result.stopped.notSent }
+  return jsonResponse(body)
+}

@@ -466,9 +466,22 @@ export const emailCampaigns = sqliteTable('email_campaigns', {
    * its counts, its recipients and its activity rows are all kept; only that list stops showing it. Empty while shown.
    */
   hiddenAt: text('hidden_at'),
+  // Sending a letter to chosen people later (migration 0084), as the newsletter's letter is sent later. The status's
+  // CHECK allows no new value, so a letter waiting for its time is stored as 'failed' with send_at set and no
+  // completed_at, a mix no other send ever has (waitingSql in functions/utils/admin/campaignLater.ts). The answers
+  // read it as 'scheduled'. All four are empty for a send made at once.
+  /** The instant it is to go, in UTC, in the form of the other times here (toSendAt in domain/mail/sendLater.ts). */
+  sendAt: text('send_at'),
+  /** Who gave it that time, or changed it last; emptied when that account is deleted. */
+  scheduledBy: text('scheduled_by').references(() => members.id, { onDelete: 'set null' }),
+  /** When the time was given or last changed. */
+  scheduledAt: text('scheduled_at'),
+  /** Why a letter given a time was not sent at it, in words: held by the scheduled-jobs worker, or stopped. */
+  heldReason: text('held_reason'),
 },
 (table) => [
   index('idx_campaigns_status').on(table.status),
+  index('idx_campaigns_send_at').on(table.sendAt),
 ])
 
 export const siteAnnouncement = sqliteTable('site_announcement', {

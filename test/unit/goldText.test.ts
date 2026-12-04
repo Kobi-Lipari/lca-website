@@ -1252,7 +1252,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the audit log\'s rows, which read six listed badges, moved onto navy',
       { file: 'src/areas/admin/components/AuditLogPanel.tsx', from: 'rounded-xl border bg-card`}>', to: 'rounded-xl border bg-brand-navy`}>' },
-      'src/areas/admin/components/AuditLogPanel.tsx:330 ', // moved by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list
+      'src/areas/admin/components/AuditLogPanel.tsx:340 ', // moved by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list, then by a letter to chosen people sent later (its filter, four labels and details)
       'reads text-gold-ink-badge through meta.className on a navy ground',
     ],
   ])('fails on %s', (_, change, where, message) => {

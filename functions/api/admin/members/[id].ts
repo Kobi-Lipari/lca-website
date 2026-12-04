@@ -58,6 +58,7 @@ interface Present {
   checkMarks: boolean // 0069: club_check_marks
   approvals: boolean // 0070: tournaments.approved_by
   announce: boolean // 0076: announce_requests
+  campaignTimes: boolean // 0084: email_campaigns.scheduled_by
   keep: boolean // 0075: admin_audit_log.actor_label, payments.payer_name and payments.checkout_at
 }
 
@@ -161,6 +162,7 @@ function partsOf(present: Present, today: string): Part[] {
     )
   }
   if (present.checkMarks) parts.push({ key: 'checkMarks', table: 'club_check_marks', where: 'x.member_id = ?1' })
+  if (present.campaignTimes) parts.push({ key: 'campaignsScheduled', table: 'email_campaigns', where: 'x.scheduled_by = ?1', name: true })
   return parts
 }
 
@@ -566,7 +568,8 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     console.warn(CLUB_REFERENCES_UNCLEARED_LOG)
   }
   // Read only to count rows for the list: newsletter_issues (0061) and
-  // announce_requests (0076) name a member with ON DELETE SET NULL and
+  // announce_requests (0076) name a member with ON DELETE SET NULL, as
+  // email_campaigns.scheduled_by (0084) does, and
   // club_check_marks (0069) goes by its cascade, so none needs a statement of
   // its own. 0075 adds the columns
   // that keep the member's name on the activity log and on payments.
@@ -586,6 +589,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     checkMarks: await has('SELECT member_id FROM club_check_marks LIMIT 0'),
     approvals: approvalsClear.length > 0,
     announce: await has('SELECT requested_by, started_by, closed_by FROM announce_requests LIMIT 0'),
+    campaignTimes: await has('SELECT scheduled_by FROM email_campaigns LIMIT 0'),
     keep: await has('SELECT a.actor_label, p.payer_name, p.checkout_at FROM admin_audit_log a, payments p LIMIT 0'),
   }
   const today = centralToday(Date.now())
