@@ -1,6 +1,6 @@
 // src/pages/AdminEmailPage.tsx
 import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import {
   Mail, Send, Users, CheckCircle2, XCircle, Clock,
   Eye, EyeOff, FlaskConical, X, UserPlus, Search, CircleHelp, ChevronDown,
@@ -15,7 +15,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { NotDeliveredPanel } from '@/areas/admin/components/NotDeliveredPanel'
-import { mediaManagerMayCall } from '@/areas/admin/roles'
+import { holdsPresidentSeat, mediaManagerMayCall, presidentMayCall } from '@/areas/admin/roles'
 import { formatDate, formatTime } from '@/lib/format'
 import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
@@ -309,8 +309,20 @@ function SesTestChoice({ checked, onChange }: { checked: boolean; onChange: (on:
  * while mediaManagerMayCall says no (its constant set, no second factor), one
  * line linked to where it is set up in place of the send buttons.
  */
-export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor = false }: { embedded?: boolean; mediaManager?: { secondFactor: boolean }; noSecondFactor?: boolean } = {}) {
-  usePageTitle(embedded ? 'Admin · Group email' : 'Group Email')
+/**
+ * A letter to chosen people, opened from the Email page's Write tab while mailOnePage is on (/admin/mail/people): the
+ * page in its people form, for the LCA admins and the President seat's holder, who alone send it; anyone else goes to
+ * the Email page. The history and the Not delivered list are the Email page's Sent tab.
+ */
+export function AdminEmailPeoplePage() {
+  const { role, seats, assuranceLevel } = useAuth()
+  const president = holdsPresidentSeat(seats)
+  if (role !== 'lca_admin' && !president) return <Navigate to="/admin/mail" replace />
+  return <AdminEmailPage peopleOnly noSecondFactor={president && (role === 'lca_admin' ? assuranceLevel !== 'aal2' : !presidentMayCall(assuranceLevel))} />
+}
+
+export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor = false, peopleOnly = false }: { embedded?: boolean; mediaManager?: { secondFactor: boolean }; noSecondFactor?: boolean; peopleOnly?: boolean } = {}) {
+  usePageTitle(peopleOnly ? 'Email · A letter to chosen people' : embedded ? 'Admin · Group email' : 'Group Email')
   const forMediaManager = FEATURES.mailLists && mediaManager !== undefined
   // noSecondFactor: the president whom presidentMayCall refuses, or an LCA admin seat holder without a second factor.
   const canSend = !noSecondFactor && (!forMediaManager || mediaManagerMayCall(mediaManager?.secondFactor === true))
@@ -331,7 +343,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const [manuallyAdded, setManuallyAdded] = useState<ApiCampaignRecipient[]>([])
   // 'people' = start from nobody and add names or typed-in addresses.
   // 'newsletter' = the LCA newsletter list, with mailLists on, where the page opens.
-  const [mode, setMode] = useState<Mode>(FEATURES.mailLists ? 'newsletter' : 'people')
+  const [mode, setMode] = useState<Mode>(FEATURES.mailLists && !peopleOnly ? 'newsletter' : 'people')
   // Addresses with no account behind them.
   const [extraEmails, setExtraEmails] = useState<string[]>([])
   const [addSearch, setAddSearch] = useState('')
@@ -555,7 +567,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     : []
 
   // With mailLists on the subtitle says what the page offers now; today's promises a group by role, club or status.
-  const tabs = forMediaManager ? MEDIA_MANAGER_TABS : FEATURES.mailLists ? NEWSLETTER_TABS : TODAY_TABS
+  const tabs = forMediaManager ? MEDIA_MANAGER_TABS : FEATURES.mailLists && !peopleOnly ? NEWSLETTER_TABS : TODAY_TABS
   const subtitle = forMediaManager ? MEDIA_MANAGER_SUBTITLE : NEWSLETTER_SUBTITLE
   const waitsForSes = newsletter?.sendsThrough === 'resend'
   // The newsletter tab's own words are 14px or more, its openers and its controls on a phone 44px tall (checkpoint M's
@@ -598,7 +610,9 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
 
   return (
     <div>
-      {FEATURES.mailLists && embedded ? (
+      {peopleOnly ? (
+        <PageHero title="A letter to chosen people" subtitle={PEOPLE_SUBTITLE} backTo={{ to: '/admin/mail', label: 'Email' }} size="compact" />
+      ) : FEATURES.mailLists && embedded ? (
         <div className="mb-5">
           <h2 className="text-xl font-bold text-ink">Group email</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>
@@ -620,7 +634,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
       )}
 
       <section className={embedded ? '' : 'mx-auto max-w-6xl px-6 py-10'}>
-        <div className={cn('grid gap-10', !forMediaManager && !noSecondFactor && (embedded ? 'xl:grid-cols-[1.3fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr]'))}>
+        <div className={cn('grid gap-10', !forMediaManager && !noSecondFactor && !peopleOnly && (embedded ? 'xl:grid-cols-[1.3fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr]'))}>
 
           {/* ── Compose ── */}
           <div>
@@ -935,7 +949,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           </div>
 
           {/* ── History ── (none for a president marked noSecondFactor: nothing was read to show) */}
-          {!forMediaManager && !noSecondFactor && (
+          {!forMediaManager && !noSecondFactor && !peopleOnly && (
           <div>
             <h2 className="mb-4 text-xl font-bold text-ink">Send history</h2>
             {mode === 'newsletter' ? (
@@ -957,7 +971,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           )}
         </div>
         {/* The Not delivered list (decision 107), while mailTools is on, for everyone this page lets send. */}
-        {FEATURES.mailTools && canSend && <NotDeliveredPanel />}
+        {FEATURES.mailTools && canSend && !peopleOnly && <NotDeliveredPanel />}
       </section>
     </div>
   )

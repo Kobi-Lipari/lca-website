@@ -1,0 +1,151 @@
+// src/areas/admin/mail/MailPage.tsx
+//
+// The Email page, /admin/mail (decisions 109 and 110, ws16-mail-page-plan-v2.md, option A), drawn only while
+// mailOnePage is on (src/App.tsx). Three tabs, kept in the address as ?tab=:
+// - Write: what is being sent, as cards. Start opens the tool for that kind of email.
+// - Requests: club requests to announce an event.
+// - Sent: every send, with Stop on one that is sending, then the Not delivered list (SentTab.tsx).
+//
+// Who is let in, as the Newsletter page lets them in: the LCA admins and the President seat's holder, who send
+// everything, and the Media manager seat's holder on the server's answer, who sends the newsletter and the
+// advertisements only. An LCA Observer who holds neither reads why; anyone else goes to Admin.
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { Inbox, Megaphone, Newspaper, Users } from 'lucide-react'
+
+import { PageHero } from '@/components/PageHero'
+import { useAuth } from '@/contexts/auth-context'
+import { holdsPresidentSeat, mediaManagerMayCall, presidentMayCall } from '@/areas/admin/roles'
+import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
+import { usePageTitle } from '@/hooks/usePageTitle'
+import { FEATURES } from '@/lib/features'
+import { cn } from '@/lib/utils'
+import { MAIL_TABS, TAB_WORDS, tabAsked, tabPath, writeCards, type MailSender, type MailTab, type WriteCard } from './mailTabs'
+import { SentTab } from './SentTab'
+
+/** Why an LCA Observer who sends no email is not shown the page. */
+const EMAIL_PAGE_ONLY = 'The Email page is for LCA admins and the holders of the President and Media manager seats.'
+
+const CARD_ICONS: Record<WriteCard['id'], typeof Newspaper> = {
+  newsletter: Newspaper,
+  tournament: Megaphone,
+  people: Users,
+}
+
+/** The tab row: links kept in the address, each at least 44 pixels tall; the open one is marked in words for a screen reader and by its bar and weight on screen. */
+function TabRow({ open }: { open: MailTab }) {
+  return (
+    <nav aria-label="Email" className="border-b border-border">
+      <ul className="-mb-px grid grid-cols-3 sm:flex sm:gap-2">
+        {MAIL_TABS.map((tab) => {
+          const current = tab === open
+          return (
+            <li key={tab}>
+              <Link
+                to={tabPath(tab)}
+                aria-current={current ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-11 items-center justify-center border-b-[3px] px-4 text-[15px] outline-none focus-visible:ring-3 focus-visible:ring-focus',
+                  current ? 'border-lca-gold font-bold text-ink' : 'border-transparent font-medium text-muted-foreground hover:text-ink hover:underline',
+                )}
+              >
+                {TAB_WORDS[tab]}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
+function WriteTab({ sender }: { sender: MailSender }) {
+  const cards = writeCards(sender, FEATURES.mailTournaments)
+  return (
+    <section aria-labelledby="mail-write-heading">
+      <h2 id="mail-write-heading" className="text-xl font-bold text-ink">What are you sending?</h2>
+      <ul className={cn('mt-4 grid gap-4', cards.length === 3 ? 'md:grid-cols-3' : cards.length === 2 ? 'md:grid-cols-2' : 'md:max-w-sm')}>
+        {cards.map((card) => {
+          const Icon = CARD_ICONS[card.id]
+          return (
+            <li key={card.id} className="flex flex-col rounded-xl border bg-card p-5 shadow-sm">
+              <Icon className="size-6 text-gold-ink" aria-hidden="true" />
+              <h3 className="mt-3 text-lg font-bold text-ink">{card.title}</h3>
+              <p className="mt-1 flex-1 text-[15px] text-ink">{card.line}</p>
+              <Link
+                to={card.to}
+                className="mt-4 inline-flex min-h-11 items-center justify-center self-start rounded-lg bg-brand-navy px-5 text-[15px] font-semibold text-white outline-none hover:bg-brand-navy/90 focus-visible:ring-3 focus-visible:ring-focus"
+              >
+                Start<span className="sr-only">: {card.title}</span>
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+function RequestsTab() {
+  return (
+    <section aria-labelledby="mail-requests-heading">
+      <h2 id="mail-requests-heading" className="text-xl font-bold text-ink">Requests</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Club requests to announce an event, oldest first.</p>
+      <div className="mt-4 flex items-start gap-3 rounded-xl border bg-card p-5">
+        <Inbox className="mt-0.5 size-5 flex-none text-muted-foreground" aria-hidden="true" />
+        <p className="text-[15px] text-ink">No club has asked LCA to announce an event.</p>
+      </div>
+    </section>
+  )
+}
+
+export function MailPage() {
+  const [params] = useSearchParams()
+  const tab = tabAsked(params.get('tab'))
+  usePageTitle(`Email · ${TAB_WORDS[tab]}`)
+  const { role, seats, assuranceLevel } = useAuth()
+  const answer = useMediaManagerAnswer()
+  const president = holdsPresidentSeat(seats)
+  const asThemselves = role === 'lca_admin' || president
+
+  if (!asThemselves && answer.asking) {
+    return (
+      <div className="mx-auto flex max-w-6xl items-center justify-center px-6 py-24">
+        <p role="status" className="text-muted-foreground">Loading...</p>
+      </div>
+    )
+  }
+  if (!asThemselves && !answer.mediaManager) {
+    if (role !== 'lca_observer') return <Navigate to="/admin" replace />
+    return (
+      <div>
+        <PageHero title="Email" size="compact" />
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+          <p role="status" className="text-ink">{EMAIL_PAGE_ONLY}</p>
+        </div>
+      </div>
+    )
+  }
+
+  const sender: MailSender = asThemselves ? 'everything' : 'newsletterOnly'
+  const mayCall = role === 'lca_admin' || (president ? presidentMayCall(assuranceLevel) : mediaManagerMayCall(answer.secondFactor))
+
+  return (
+    <div>
+      <PageHero
+        title="Email"
+        subtitle={sender === 'everything'
+          ? 'Write the newsletter, a tournament advertisement or a letter to chosen people, and see what was sent.'
+          : 'Write the newsletter or a tournament advertisement, and see what was sent.'}
+        size="compact"
+      />
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+        <TabRow open={tab} />
+        <div className="pt-6">
+          {tab === 'write' && <WriteTab sender={sender} />}
+          {tab === 'requests' && <RequestsTab />}
+          {tab === 'sent' && <SentTab sender={sender} mayCall={mayCall} />}
+        </div>
+      </div>
+    </div>
+  )
+}
