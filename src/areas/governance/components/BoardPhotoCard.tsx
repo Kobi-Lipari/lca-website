@@ -252,8 +252,8 @@ function BoardBioSection({ bio, onSaved }: { bio: string | null; onSaved: (bio: 
   const [status, setStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
 
-  // The bio arrives with the seat list, after the box is first drawn.
-  useEffect(() => setText(bio ?? ''), [bio])
+  // The card draws nothing until the seat list has come, and the bio with it,
+  // so the box starts from the bio as the Board page shows it.
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
