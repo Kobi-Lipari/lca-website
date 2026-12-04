@@ -314,3 +314,11 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - Migrations 0078, 0079 and 0081 applied by the workflow on merge. The daily-emails worker redeployed each time; about 214 KiB, under the 256 KiB guard.
     - Held for a later night: 204 (fewer rows read on busy pages; migration 0082, next 0083, so the clubs work's next file is 0083).
     - Owed: `mailTools` on waits for the word in chat, after its pictures; the plan for one mail page and the paging plan wait for their choices; the tool footer is removed by hand from every pull request text that carries it; the texts of 192 and 207 are older than their last commits.
+
+109. The morning's answers (Fri, Dec 4, 2026), from the brief and the plans `ws16-mail-page-plan.md` and `admin-paging-plan.md`.
+    - Pull request texts: the tool adds its footer line to every pull request text it writes, and adds it again after any edit (tried again on 205 today: the line came back). So texts are not edited after; each morning's brief lists every text that carries the line, for removal by hand in one sitting.
+    - One mail page: three tabs (Newsletter, People, Sent); named "Email" in the admin list; the navigation bar entries go, and every function a leader needs is reached from their profile section, so it explains itself and can guide them; the Media manager seat sees newsletter and announcement sends only. Before any building, a second plan (`ws16-mail-page-plan-v2.md`) works out one letter page of one design for the newsletter, a letter to chosen people and a club tournament advertisement, and how club representatives and organisers make an advertisement and ask LCA to send it, with options and choices.
+    - Paging: "Show more" in four pull requests, as `admin-paging-plan.md` lays out.
+    - `mailTools`: pictures of each screen first, from a local build with made-up data; on or not yet after.
+    - `mailAsk`: on, in its own change, in the night window; reviewed on the live site after, and changed from there.
+    - The three old open pull requests 101, 102 and 106 are checked against `main` (read only) and a close or finish is recommended for each.
