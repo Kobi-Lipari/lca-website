@@ -410,10 +410,22 @@ export interface ApiRatingReport {
       city: string
       state: string
       zip: string
+      /** The USCF IDs of the directors after the first two, separated by commas. */
+      otherTdIds: string
     }
   }
-  sections: Array<{ name: string; players: ApiRatingReportPlayer[] }>
+  sections: Array<{
+    name: string
+    /** The section's own time control, else the event's, as typed. */
+    timeControl: string | null
+    gradeMin: number | null
+    gradeMax: number | null
+    players: ApiRatingReportPlayer[]
+  }>
+  /** What stops the report being sent to US Chess. */
   validationErrors: string[]
+  /** What to check first, which does not stop it. */
+  warnings: string[]
 }
 
 export async function adminGetRatingReport(
