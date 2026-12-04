@@ -46,7 +46,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Same rule as online registration: rated games need a US Chess ID for the report
   if (tournament.is_rated && !uscfId) {
-    return errorResponse('A US Chess ID is required for walk-ins to rated tournaments.', 400)
+    return errorResponse('A USCF ID is required for walk-ins to rated tournaments.', 400)
   }
 
   // Live sections only, matched by exact name (case and all), as before.
@@ -72,7 +72,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
        WHERE r.tournament_id = ? AND m.uscf_id = ? AND r.withdrawn_at IS NULL
        LIMIT 1`,
     ).bind(tournamentId, uscfId).first()
-    if (dup) return errorResponse('A player with this US Chess ID is already registered.', 409)
+    if (dup) return errorResponse('A player with this USCF ID is already registered.', 409)
   }
 
   const suffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`

@@ -101,7 +101,7 @@ function MembershipSuccessContent() {
                 <p className="font-semibold text-ink">One more step: add your children</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Your membership covers them as soon as they're added to your profile. It takes a minute: just their name,
-                  and their US Chess ID if they have one.
+                  and their USCF ID if they have one.
                 </p>
               </div>
               <Button asChild className={cn('mt-6', goldButtonClass)}>

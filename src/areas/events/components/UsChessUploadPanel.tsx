@@ -85,7 +85,7 @@ export function UsChessUploadPanel({ tournamentId, report, canEdit }: {
           <Input id="us-aff" placeholder="A1234567" value={s.affiliateId} onChange={(e) => set({ affiliateId: e.target.value.toUpperCase() })} />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="us-ctd" className="text-xs">Chief TD's US Chess ID</Label>
+          <Label htmlFor="us-ctd" className="text-xs">Chief TD's USCF ID</Label>
           <Input id="us-ctd" inputMode="numeric" value={s.chiefTdId} onChange={(e) => set({ chiefTdId: e.target.value.replace(/\D/g, '') })} />
           {report.upload?.suggested.chiefTdName && s.chiefTdId === report.upload.suggested.chiefTdId && (
             <p className="text-[11px] text-muted-foreground">{report.upload.suggested.chiefTdName}</p>

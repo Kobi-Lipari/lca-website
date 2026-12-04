@@ -108,7 +108,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // it is much harder to trace back to the profile form.
   if (body.uscfId !== undefined && body.uscfId !== null && body.uscfId !== '') {
     if (!isValidUscfId(body.uscfId)) {
-      return errorResponse('A US Chess ID is 8 digits', 400)
+      return errorResponse('A USCF ID is 8 digits', 400)
     }
   }
 

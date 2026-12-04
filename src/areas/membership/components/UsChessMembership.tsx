@@ -36,14 +36,14 @@ export function UsChessMembershipDetail({ uscfId, expiration, profileHref = '#pr
   return (
     <div>
       <p className="text-sm text-muted-foreground">
-        {state === 'none' && <>Add your US Chess ID to your profile to play in rated events and see your membership here.</>}
-        {state === 'unknown' && <>US Chess ID {uscfId}. We check membership dates with US Chess nightly; yours will show here soon.</>}
+        {state === 'none' && <>Add your USCF ID to your profile to play in rated events and see your membership here.</>}
+        {state === 'unknown' && <>USCF ID {uscfId}. We check membership dates with US Chess nightly; yours will show here soon.</>}
         {state === 'valid' && <>Your US Chess membership is valid through <span className="font-medium text-ink">{fmtDate(expiration as string)}</span>.</>}
         {state === 'soon' && <>Your US Chess membership expires <span className="font-medium text-ink">{fmtDate(expiration as string)}</span>. Renew so your next rated games count.</>}
         {state === 'expired' && <>Your US Chess membership expired <span className="font-medium text-ink">{fmtDate(expiration as string)}</span>. Renew it before your next rated event, or your games can't be rated.</>}
       </p>
       {state === 'none' ? (
-        <Link to={profileHref} className="mt-4 inline-block text-sm font-medium text-ink underline underline-offset-2">Add your US Chess ID</Link>
+        <Link to={profileHref} className="mt-4 inline-block text-sm font-medium text-ink underline underline-offset-2">Add your USCF ID</Link>
       ) : (
         <a
           href={USCHESS_RENEW_URL}
