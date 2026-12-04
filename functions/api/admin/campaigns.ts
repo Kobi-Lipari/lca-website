@@ -1,7 +1,29 @@
 // functions/api/admin/campaigns.ts
+//
+// Group email's sends, for the people requireMailer admits: GET, the last 50
+// sends, and POST, a letter to the people picked by hand (decision 107).
+// Their contracts are in domain/contracts/campaigns.ts.
+//
+// Since a letter to chosen people may be sent later (migration 0084), POST
+// takes an optional sendAt: send_at's own text, UTC "YYYY-MM-DD HH:MM:00",
+// read through the contract's own schema (a value that is not text gets the
+// fields body), checked by checkSendAt (domain/mail/sendLater.ts) and taken
+// only while MAIL_LATER_ON is set, each refusal in words with nothing
+// written. With it, the send is written inert, the people are resolved and
+// stored exactly as Send stores them, and only then, in one batch with its
+// group_email_scheduled activity row, is the send made to wait for its time
+// (activateStatements in functions/utils/admin/campaignLater.ts), so a
+// request cut off part way leaves nothing that is ever sent. Nothing is sent:
+// the scheduled-jobs worker sends it at its time. GET gives each send's time,
+// who gave it by name, and why it was not sent at it, with a waiting send's
+// status as 'scheduled' until 6 hours past its time.
 import type { Env } from '../../types'
+import { createCampaignRequestSchema } from '../../../domain/contracts/campaigns'
+import { checkSendAt } from '../../../domain/mail/sendLater'
 import { isResponse, requireMailer } from '../../utils/auth'
 import { drainCampaign, PICKED_PEOPLE_ONLY, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
+import { WAITING_STATUS, activateStatements, heldReasonSql, statusSql } from '../../utils/admin/campaignLater'
+import { MAIL_LATER_ON } from '../../utils/mail/switches'
 import {
   errorResponse,
   handleOptions,
@@ -23,7 +45,15 @@ interface CreateCampaignBody {
   onlySelected?: boolean
   /** Addresses with no account behind them (not members yet). */
   extraEmails?: string[]
+  /** When to send it, as send_at holds a time (UTC, "YYYY-MM-DD HH:MM:00"); left out, it is sent now. */
+  sendAt?: unknown
 }
+
+/** The contract's reading of sendAt alone, so a value that is not text is answered with the fields body, as parseBody answers one. */
+const SEND_AT_SCHEMA = createCampaignRequestSchema.pick({ sendAt: true })
+
+/** A time asked for while sending later is switched off: refused, nothing written. */
+export const LATER_SWITCHED_OFF = 'Sending later is turned off, so this email was not scheduled. Send it now instead.'
 
 /** How many picked members one statement reads, under D1's 100 bound values. */
 const PICKED_CHUNK = 90
@@ -36,10 +66,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authResult = await requireMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
+  // A send waiting for its time reads as 'scheduled', and as not sent once 6 hours past it; who gave the time is named, never given by id.
   const { results } = await context.env.DB.prepare(
-    `SELECT id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at
-     FROM email_campaigns
-     ORDER BY created_at DESC
+    `SELECT c.id, c.subject, c.total_recipients, c.sent_count, c.failed_count, ${statusSql('c.')} AS status, c.created_at, c.completed_at,
+            c.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, ${heldReasonSql('c.')} AS held_reason
+     FROM email_campaigns c LEFT JOIN members k ON k.id = c.scheduled_by
+     ORDER BY c.created_at DESC
      LIMIT 50`,
   ).all()
 
@@ -59,6 +91,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // without onlySelected once sent account mail, with no unsubscribe, to every member a filter matched; it is refused,
   // whatever its filter, and the filter is never read.
   if (body.onlySelected !== true) return errorResponse(PICKED_PEOPLE_ONLY, 400)
+
+  // A time, checked before anything is read or written, by the newsletter's rules.
+  let sendAt: string | null = null
+  if (body.sendAt !== undefined) {
+    const asked = SEND_AT_SCHEMA.safeParse(body)
+    if (!asked.success) {
+      return jsonResponse({ error: 'Some fields are missing or not valid.', fields: { sendAt: asked.error.issues[0]?.message ?? 'Pick a day and a time.' } }, 400)
+    }
+    if (!MAIL_LATER_ON) return errorResponse(LATER_SWITCHED_OFF, 400)
+    const checked = checkSendAt(asked.data.sendAt, Date.now())
+    if (!checked.ok) return errorResponse(checked.words, 400)
+    sendAt = checked.sendAt
+  }
+
   let recipients: CampaignRecipient[] = []
 
   // The members picked by hand, read in chunks: D1 binds at most 100 values to one statement.
@@ -96,12 +142,23 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     typedInCount: extras.length,
   }
 
-  await context.env.DB.prepare(
-    `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(campaignId, body.subject.trim(), body.bodyHtml, JSON.stringify(auditFilter), recipients.length, authResult.member.id)
-    .run()
+  if (sendAt === null) {
+    await context.env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(campaignId, body.subject.trim(), body.bodyHtml, JSON.stringify(auditFilter), recipients.length, authResult.member.id)
+      .run()
+  } else {
+    // Written inert: 'failed' with completed_at set, which neither the sweep nor the worker reads, and which reads as a
+    // send that did not go. activateStatements below makes it wait for its time once every recipient row is written.
+    await context.env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status, send_at, scheduled_by, scheduled_at, completed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`,
+    )
+      .bind(campaignId, body.subject.trim(), body.bodyHtml, JSON.stringify(auditFilter), recipients.length, authResult.member.id, WAITING_STATUS, sendAt, authResult.member.id)
+      .run()
+  }
 
   // Batch-insert recipient rows. D1 batch() caps around ~100 statements per
   // call in practice — chunk to be safe at ~600+ scale.
@@ -115,6 +172,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         ).bind(`rcpt-${campaignId}-${r.id ?? `ext-${i + j}`}`, campaignId, r.id, r.email),
       ),
     )
+  }
+
+  if (sendAt !== null) {
+    await context.env.DB.batch(
+      activateStatements(context.env.DB, { id: campaignId, actor: authResult.member, subject: body.subject.trim(), sendAt, recipients: recipients.length }),
+    )
+    return jsonResponse({ campaignId, totalRecipients: recipients.length, status: 'scheduled', sendAt }, 201)
   }
 
   // Respond immediately; sending happens in the background so this request
