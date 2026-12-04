@@ -331,3 +331,13 @@ Added at about 10:00 PM UTC on Tuesday, November 10, 2026:
     - About, Board, Bylaws and Minutes, and the standings table: the dashes and dates are fixed and the stored copies of those pages are updated; the association's own first person wording in its mission text stays.
     - Pull requests 101 and 106 are closed with their branches kept (the documentation branch stays in use). 102 is closed, and its seven open fixes are made again from `main` in three pull requests: checkout and section change; registration races, byes and walk-ins; times. Banners start and stop on Louisiana (Central) time, and saved banners are read as Central.
     - The governance pages' photos are too small: two or three options, after a look at well regarded leadership pages elsewhere, come before any change.
+
+111. The evening's answers (Fri, Dec 4, 2026), from the Board page pictures and the backlog read from these documents. "all recommended, but" five.
+    - Board page: option B, with the role named first in bold capitals. Representatives are shown with the same weight as officers (the same tile, photo size, role style and bio room), since they do a great deal of good work too. Approved without a second look at pictures; it goes live behind `boardBios` in its own small change, and is reviewed on the live site.
+    - Deleting a member who appears in the activity history or created an event is refused, with the reason said on the screen.
+    - The US Chess rating upload fix: LCA runs no real Grand Prix events, and problems found in the file show as warnings before download.
+    - "USCF" becomes "US Chess" in every label a person reads.
+    - The newsletter spreadsheet import (checkpoint R): the Media manager seat may add addresses as well as LCA admins. Keeping imported people as a named group to reach again is a choice made at each import, not automatic.
+    - Only LCA admins and the President may mark an event as the State Championship.
+    - LCA does not hold its own 501(c)(3) letter yet. The December board meeting day is not set yet.
+    - The two new Help sentences for the club pages: three wording options are drafted for a choice.
