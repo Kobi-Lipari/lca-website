@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { PageHero } from '@/components/PageHero'
 import { StatusBadge } from '@/components/StatusBadge'
 import { TOURNAMENT_STATUS } from '@/areas/events/tournamentStatus'
+import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { isScholasticTournament } from '@/areas/events/scholastic'
 import { cn } from '@/lib/utils'
@@ -93,9 +94,8 @@ export function ScholasticPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch('/api/clearinghouse?upcoming=true')
-      .then((r) => r.json())
-      .then((d: { tournaments: UnifiedTournament[] }) => {
+    getClearinghouse(true)
+      .then((d) => {
         const scholastic = (d.tournaments ?? [])
           .filter((t) => isScholasticTournament(t.name, t.sections))
           // LCA events first, then soonest first within each group

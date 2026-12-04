@@ -35,7 +35,7 @@ import {
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
-import { SectionRulesEditor } from '@/areas/events/components/SectionRulesEditor'
+import { SectionRulesEditor } from '@/areas/events'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { FeeNotice, FeeNoticeStatus } from './FeeNotice'
