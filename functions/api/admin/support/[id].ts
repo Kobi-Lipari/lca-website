@@ -7,7 +7,8 @@ import {
   jsonResponse,
   parseJsonBody,
 } from '../../../utils/response'
-import { trySendEmail, supportReplyNotificationEmail } from '../../../utils/email'
+import { supportReplyNotificationEmail } from '../../../utils/email'
+import { sendKept } from '../../../utils/mail/kept'
 import { resolveSiteUrl } from '../../../utils/site'
 import { recordAdminAction } from '../../../utils/admin/audit'
 
@@ -89,7 +90,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     hasAccount: !!ticket.member_id,
     siteUrl: resolveSiteUrl(context.env, context.request),
   })
-  await trySendEmail(context.env, { ...notification, to: ticket.email })
+  await sendKept(context.env, 'support_reply', { ...notification, to: ticket.email })
 
   if (isObserver(authResult.member)) {
     await recordAdminAction(context.env.DB, authResult.member, {

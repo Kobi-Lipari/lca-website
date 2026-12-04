@@ -8,7 +8,8 @@
 // parent's, so a parent who enters three children (and maybe themselves)
 // gets one email listing everyone, not four.
 
-import { registrationConfirmationEmail, trySendEmail, type ConfirmedEntry, type EmailEnv } from '../email'
+import { registrationConfirmationEmail, type ConfirmedEntry, type EmailEnv } from '../email'
+import { sendKept } from '../mail/kept'
 
 interface EntryRow {
   id: string
@@ -86,7 +87,7 @@ export async function sendRegistrationConfirmations(
       byeRounds: parseByes(r.bye_rounds),
       amount: r.amount ?? 0,
     }))
-    const ok = await trySendEmail(env, {
+    const outcome = await sendKept(env, 'registration_confirmation', {
       ...registrationConfirmationEmail({
         siteUrl,
         recipientName: name,
@@ -102,7 +103,7 @@ export async function sendRegistrationConfirmations(
       }),
       to,
     })
-    if (ok) sent++
+    if (outcome === 'sent') sent++
   }
   return sent
 }

@@ -625,15 +625,26 @@ describe('(k) with the rules off, the daily run as today', () => {
     expect(ran.filter((r) => /\bmail_|AND sent_registration_open = 0|AND sent_week_before = 0/.test(r.sql))).toEqual([])
   })
 
-  it('marks a reminder only after a send that worked, so a lost answer is sent again on the next run, as today', async () => {
+  it('marks a registration-open reminder only after a send that worked, as today; a one-day reminder that failed is marked and written down, never sent twice', async () => {
+    // The rows other cases of this file wrote, so this case reads its own.
+    await env.DB.prepare(`DELETE FROM admin_audit_log WHERE action = 'email_not_sent'`).run()
     const { rows } = await dueToday(['today@example.org'])
     emailBehavior.succeed = false
     await runDaily()
     expect(await reminderRow(rows['today@example.org'].open)).toMatchObject({ sent_registration_open: 0 })
+    // The week-before and attendee reminders met a 500, which may come after the service took them: marked, not kept.
+    expect(await reminderRow(rows['today@example.org'].soon)).toMatchObject({ sent_week_before: 1 })
+    const notSent = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'email_not_sent'`).all<{ detail: string }>()
+    expect(notSent.results.map((r) => JSON.parse(r.detail))).toEqual([
+      expect.objectContaining({ kind: 'reminder', reason: 'unknown' }),
+      expect.objectContaining({ kind: 'reminder', reason: 'unknown' }),
+    ])
+    expect(JSON.stringify(notSent.results)).not.toContain('today@example.org')
     emailBehavior.succeed = true
     emailBehavior.loseAnswer = 3
     await runDaily()
     await runDaily()
-    expect(mailTo('today@example.org')).toHaveLength(6)
+    expect(mailTo('today@example.org')).toHaveLength(2)
+    await env.DB.prepare(`DELETE FROM admin_audit_log WHERE action = 'email_not_sent'`).run()
   })
 })
