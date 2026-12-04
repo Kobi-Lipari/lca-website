@@ -170,7 +170,7 @@ export function useMembersPage(): MembersPage {
       const next: Loaded = { ...now, rows: [...now.rows, ...fresh], more: new Set([...now.more, ...fresh.map((m) => m.id)]), total: page.total, all: page.all, unclaimed: page.unclaimed, read: now.read + page.members.length }
       setLoaded(next)
       // A page that held only rows shown already gives the last row "Show more" brought.
-      return { first: fresh[0]?.id ?? [...now.more].at(-1) ?? null, left: Math.max(0, next.total - next.read) }
+      return { first: fresh[0]?.id ?? [...now.more][now.more.size - 1] ?? null, left: Math.max(0, next.total - next.read) }
     } catch (err) {
       if (latest.current && sameAsk(latest.current.asked, start.asked)) {
         setMoreError(err instanceof Error ? err.message : 'More members could not be loaded. Try again.')
