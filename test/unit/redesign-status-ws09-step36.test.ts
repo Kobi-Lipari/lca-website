@@ -202,8 +202,8 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     const table = bullet(block, '- **The table.**')
     for (const piece of ['`migrations/0077_club_photos.sql`', '`drizzle/0022_club_photos.sql`', '`drizzle/meta/0022_snapshot.json`', 'twenty-third entry', '46 tables and 465 columns', 'in place of 45 and 457']) expect(table, piece).toContain(piece) // moved by the mail stream's pull requests 170 to 182, which came in first
     const journal = JSON.parse(read('drizzle/meta/_journal.json')) as { entries: Array<{ tag: string }> }
-    expect(journal.entries).toHaveLength(23) // moved by the mail stream's pull requests 170 to 182, which came in first
-    expect(journal.entries.at(-1)?.tag).toBe('0022_club_photos') // moved by the mail stream's pull requests 170 to 182, which came in first
+    expect(journal.entries).toHaveLength(24) // moved by the payments indexes (0082), staged after the club photos
+    expect(journal.entries[22]?.tag).toBe('0022_club_photos') // moved by the payments indexes (0082), staged after the club photos
     const drift = read('test/unit/schema-drift.test.ts')
     expect(drift).toContain('expect(userTables(db)).toHaveLength(46)')
     expect(drift).toContain('expect(counted).toBe(465)') // moved by the mail stream's pull requests 170 to 182, which came in first

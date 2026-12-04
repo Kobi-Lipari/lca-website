@@ -839,6 +839,7 @@ const feedPartnerEventSchema = z.strictObject({
 /**
  * GET /api/clearinghouse (getClearinghouse): visible LCA events merged with
  * partner events, by start date. `state` and `upcoming` filter both.
+ * `view=home` with `upcoming=true` sends only the rows the homepage can show.
  */
 export const clearinghouseResponseSchema = z.strictObject({
   tournaments: z.array(z.discriminatedUnion('source', [feedLcaEventSchema, feedPartnerEventSchema])),
@@ -846,6 +847,7 @@ export const clearinghouseResponseSchema = z.strictObject({
 export const clearinghouseQuerySchema = z.looseObject({
   state: z.string().optional(),
   upcoming: z.string().optional(),
+  view: z.literal('home').optional(),
 })
 
 export type TournamentStatus = z.infer<typeof tournamentStatusSchema>

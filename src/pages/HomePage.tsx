@@ -213,7 +213,7 @@ export function HomePage() {
     tournaments.find((t) => t.state === 'LA')
 
   useEffect(() => {
-    fetch('/api/clearinghouse?upcoming=true')
+    fetch('/api/clearinghouse?upcoming=true&view=home')
       .then((r) => r.json())
       .then((d: { tournaments: UnifiedTournament[] }) => setTournaments(louisianaFirst((d.tournaments ?? []).filter((t) => t.status !== 'completed'))))
       .catch(() => setTournaments([]))
