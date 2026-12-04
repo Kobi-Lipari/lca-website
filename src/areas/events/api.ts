@@ -12,7 +12,7 @@
 
 // Types only: a runtime import of the contracts would bring zod into the site
 // bundle, which npm run check:bundle refuses.
-import type { ClearinghouseResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
+import type { ClearinghouseResponse, CompletedTournamentLine, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiMyRegistration } from '@/areas/registration/api'
 import type { ApiTournamentPairing, ApiStanding, ApiTournamentGame } from '@/areas/live/api'
@@ -77,6 +77,9 @@ export interface ApiPrizeAward {
  * of events the viewer manages.
  */
 export type ApiTournamentListItem = TournamentListItem
+
+/** A completed event as the current list lines it: id, name, date, draft or not, club, and its creator for a manager. */
+export type ApiCompletedTournamentLine = CompletedTournamentLine
 
 /**
  * One round of the main schedule as every tournament answer gives it in
@@ -167,6 +170,30 @@ export async function getTournaments(options: { signedIn?: boolean } = {}): Prom
   const data = await handleResponse<{ tournaments: ApiTournamentListItem[] }>(
     response,
   )
+  return data.tournaments
+}
+
+/**
+ * The events not completed, in full, and a line for each completed one, newest first (GET /api/tournaments
+ * ?status=current, the paging plan's fourth part): what Admin's and the Workspace's lists draw first, with the count of
+ * the completed ones. signedIn as getTournaments takes it.
+ */
+export async function getCurrentTournaments(options: { signedIn?: boolean } = {}): Promise<{
+  tournaments: ApiTournamentListItem[]
+  completed: ApiCompletedTournamentLine[]
+}> {
+  const response = options.signedIn
+    ? await fetch('/api/tournaments?status=current', { headers: await authHeaders() })
+    : await fetch('/api/tournaments?status=current')
+  const data = await handleResponse<{ tournaments: ApiTournamentListItem[]; completed?: ApiCompletedTournamentLine[] }>(response)
+  return { tournaments: data.tournaments, completed: data.completed ?? [] }
+}
+
+/** These events in full, newest first, as the list gives them to the reader (GET /api/tournaments?ids=, at most 50). */
+export async function getTournamentsByIds(ids: readonly string[], options: { signedIn?: boolean } = {}): Promise<ApiTournamentListItem[]> {
+  const url = `/api/tournaments?ids=${ids.map(encodeURIComponent).join(',')}`
+  const response = options.signedIn ? await fetch(url, { headers: await authHeaders() }) : await fetch(url)
+  const data = await handleResponse<{ tournaments: ApiTournamentListItem[] }>(response)
   return data.tournaments
 }
 

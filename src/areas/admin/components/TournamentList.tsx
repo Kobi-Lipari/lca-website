@@ -2,6 +2,11 @@
 // The "your tournaments" list plus the new-tournament wizard. Shared by the
 // admin panel (every event, with a club column) and the club workspace
 // (only the events that person manages). Callers pass an already-scoped list.
+//
+// With `completed` (useCompletedPages, the paging plan's fourth part), the
+// list holds the events not completed, and the completed ones are read 50 at a
+// time when "Show completed" is pressed, with "Show 50 more" under them. The
+// caller scopes their lines as it scopes the list, so the count is the same.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { EyeOff, Plus, Trophy, Users } from 'lucide-react'
@@ -10,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { DirectorsModal } from '@/areas/admin/components/DirectorsModal'
 import { TournamentWizard } from '@/areas/admin/components/TournamentWizard'
 import type { ApiClubListItem, ApiTournamentListItem } from '@/lib/api'
+import { COMPLETED_PAGE, type CompletedPages } from '@/areas/admin/useCompletedPages'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
 
@@ -21,6 +27,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
 
 export function TournamentList({
   tournaments,
+  completed: pages,
   canCreate,
   canAssignDirectors,
   clubs,
@@ -29,6 +36,8 @@ export function TournamentList({
   emptyHint,
 }: {
   tournaments: ApiTournamentListItem[]
+  /** The completed events, read on demand; without it, `tournaments` holds them too, as before. */
+  completed?: CompletedPages
   canCreate: boolean
   /** Per event: may this person add/remove its directors? */
   canAssignDirectors: (t: ApiTournamentListItem) => boolean
@@ -43,12 +52,31 @@ export function TournamentList({
   const [showCompleted, setShowCompleted] = useState(false)
 
   const current = tournaments.filter((t) => t.status !== 'completed')
-  const completed = tournaments.filter((t) => t.status === 'completed').reverse()
+  const completed = pages ? pages.rows : tournaments.filter((t) => t.status === 'completed').reverse()
+  const completedCount = pages ? pages.lines.length : completed.length
+
+  // Pressing "Show completed" the first time reads the first page; the focus stays on the button, which then reads
+  // "Hide". "Show more" keeps the focus while pages are left, and moves it to the first row it brought at the end.
+  async function toggleCompleted() {
+    if (showCompleted || !pages || pages.rows.length > 0 || pages.left === 0) {
+      setShowCompleted((v) => !v)
+      return
+    }
+    if (pages.loading) return
+    // A first page that could not be read leaves the list closed, with the words under the button.
+    if (!(await pages.showMore()).failed) setShowCompleted(true)
+  }
+  async function showMore() {
+    if (!pages || pages.loading) return
+    const { first, left } = await pages.showMore()
+    if (first && left === 0) setTimeout(() => document.getElementById(`completed-row-${first}`)?.focus())
+  }
 
   if (showCreate) {
     return (
       <TournamentWizard
-        templates={tournaments}
+        templates={pages ? [...tournaments, ...pages.rows] : tournaments}
+        moreTemplates={pages ? { lines: pages.lines, load: pages.load } : undefined}
         clubs={clubs}
         onCancel={() => setShowCreate(false)}
       />
@@ -58,8 +86,15 @@ export function TournamentList({
   function row(t: ApiTournamentListItem) {
     const sc = STATUS[t.status] ?? STATUS.upcoming
     const isDraft = t.is_visible === 0
+    // A completed row read on demand can take the focus; every other row is drawn as before.
+    const focusable = !!pages && t.status === 'completed'
     return (
-      <div key={t.id} className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <div
+        key={t.id}
+        id={focusable ? `completed-row-${t.id}` : undefined}
+        tabIndex={focusable ? -1 : undefined}
+        className={cn('overflow-hidden rounded-xl border bg-card shadow-sm', focusable && 'outline-none focus:ring-3 focus:ring-focus')}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
             <p className="truncate font-semibold text-ink">{t.name}</p>
@@ -125,7 +160,7 @@ export function TournamentList({
         )}
       </div>
 
-      {tournaments.length === 0 ? (
+      {tournaments.length === 0 && completedCount === 0 ? (
         <div className="rounded-xl border border-dashed px-6 py-12 text-center">
           <Trophy className="mx-auto mb-3 size-8 text-muted-foreground" />
           <p className="font-medium text-ink">No tournaments yet</p>
@@ -142,13 +177,30 @@ export function TournamentList({
           )}
           {current.length > 0 && <div className={`${ADMIN_SCROLL} space-y-3 pr-1`}>{current.map(row)}</div>}
 
-          {completed.length > 0 && (
+          {completedCount > 0 && (
             <div className="pt-3">
-              <button type="button" onClick={() => setShowCompleted((v) => !v)}
-                className="text-sm font-medium text-ink hover:underline">
-                {showCompleted ? 'Hide' : 'Show'} {completed.length} completed
+              <button type="button" onClick={() => void toggleCompleted()}
+                aria-disabled={(pages?.loading && !showCompleted) || undefined}
+                className={cn('text-sm font-medium text-ink hover:underline', pages && 'min-h-11')}>
+                {pages?.loading && !showCompleted ? 'Loading…' : `${showCompleted ? 'Hide' : 'Show'} ${completedCount} completed`}
               </button>
               {showCompleted && <div className={`${ADMIN_SCROLL} mt-3 space-y-3 pr-1`}>{completed.map(row)}</div>}
+              {pages && (showCompleted || pages.rows.length === 0) && (pages.error || (showCompleted && pages.left > 0)) && (
+                <div data-slot="completed-more" className="mt-3 flex flex-wrap items-center gap-3">
+                  {showCompleted && pages.left > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 min-w-11"
+                      aria-disabled={pages.loading || undefined}
+                      onClick={() => void showMore()}
+                    >
+                      {pages.loading ? 'Loading…' : `Show ${Math.min(COMPLETED_PAGE, pages.left)} more (${pages.left} left)`}
+                    </Button>
+                  )}
+                  {pages.error && <p role="alert" className="text-sm text-destructive">{pages.error}</p>}
+                </div>
+              )}
             </div>
           )}
         </div>

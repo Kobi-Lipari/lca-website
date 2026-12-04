@@ -77,6 +77,7 @@ import {
   tournamentDirectorRequestSchema,
   tournamentDirectorsResponseSchema,
   tournamentManageResponseSchema,
+  tournamentsListQuerySchema,
   tournamentsListResponseSchema,
   updateTournamentRequestSchema,
 } from './events'
@@ -148,7 +149,7 @@ export type RouteContracts = Partial<Record<ContractMethod, MethodContract>>
 
 export const contracts = {
   tournaments: {
-    GET: { response: tournamentsListResponseSchema },
+    GET: { query: tournamentsListQuerySchema, response: tournamentsListResponseSchema },
   },
   // News posts and site banners: the eleven methods of the five files the Media manager seat writes with while the
   // mail tools' switch is set (decision 107).

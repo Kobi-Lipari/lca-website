@@ -471,9 +471,43 @@ export const updateTournamentRequestSchema = z.looseObject({
   clubId: z.string().nullable().optional(),
 })
 
-/** GET /api/tournaments. Public; signed-in managers also see their drafts. */
+/** The most events `ids` asks for at once: one "Show more" of the completed list. */
+export const TOURNAMENTS_IDS_MAX = 50
+
+/**
+ * The query of GET /api/tournaments (the paging plan's fourth part): `status=current` for the events not completed and
+ * a short line for each completed one; `ids` for those events in full, at most TOURNAMENTS_IDS_MAX. Neither, today's
+ * whole list.
+ */
+export const tournamentsListQuerySchema = z.looseObject({
+  status: z.enum(['current']).optional(),
+  ids: z.string()
+    .transform((v) => v.split(',').map((x) => x.trim()).filter(Boolean))
+    .pipe(z.array(idSchema).min(1).max(TOURNAMENTS_IDS_MAX))
+    .optional(),
+})
+
+/**
+ * A completed event as the current answer lines it: what a page counts and chooses it by, and its name and date for
+ * New tournament's starting points. created_by only for someone who manages the event, as on a full row.
+ */
+export const completedTournamentLineSchema = z.strictObject({
+  id: idSchema,
+  name: z.string(),
+  date: z.string(),
+  is_visible: flagSchema,
+  club_id: idSchema.nullable(),
+  created_by: idSchema.nullable().optional(),
+})
+
+/**
+ * GET /api/tournaments. Public; signed-in managers also see their drafts. With status=current, the events not
+ * completed, and `completed`: the completed ones lined, newest first. Otherwise every event the reader may see, or
+ * those `ids` names, and no `completed`.
+ */
 export const tournamentsListResponseSchema = z.strictObject({
   tournaments: z.array(tournamentListItemSchema),
+  completed: z.array(completedTournamentLineSchema).optional(),
 })
 
 /** The CHECK on tournament_games.result (0019). */
@@ -852,6 +886,7 @@ export type TournamentStatus = z.infer<typeof tournamentStatusSchema>
 export type TournamentSection = z.infer<typeof tournamentSectionSchema>
 export type TournamentListItem = z.infer<typeof tournamentListItemSchema>
 export type TournamentsListResponse = z.infer<typeof tournamentsListResponseSchema>
+export type CompletedTournamentLine = z.infer<typeof completedTournamentLineSchema>
 export type SectionRequest = z.infer<typeof sectionSchema>
 export type SectionListItemRequest = z.infer<typeof sectionListItemSchema>
 export type SavedSection = z.infer<typeof savedSectionSchema>
