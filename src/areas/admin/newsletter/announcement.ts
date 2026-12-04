@@ -17,8 +17,8 @@ import type { LetterKind } from './kindWords'
 /** The kind's address: the page with no query for the newsletter, and ?kind=tournament for tournament announcements. */
 export function kindPath(kind: LetterKind): string {
   // Under the one Email page (mailOnePage) the newsletter page has its own address there.
-  const page = FEATURES.mailOnePage ? '/admin/mail/newsletter' : '/admin/newsletter'
-  return kind === 'tournament' ? `${page}?kind=tournament` : page
+  if (FEATURES.mailOnePage) return kind === 'tournament' ? '/admin/mail/newsletter?kind=tournament' : '/admin/mail/newsletter'
+  return kind === 'tournament' ? '/admin/newsletter?kind=tournament' : '/admin/newsletter'
 }
 
 /** What the event step holds: the event chosen, and for a partner listing the club chosen ('' for none yet). */
