@@ -299,7 +299,8 @@ describe('the rest of a send after the page has moved on', () => {
     for (const message of swept) {
       const row = rows.find((r) => r.email === message.to)!
       const parts = await listMailParts(bindings, { contactId: row.contact_id!, listId: NEWSLETTER_LIST_ID })
-      const drawn = renderNewsletter({ siteUrl: resolveSiteUrl(bindings), month: MONTH, subject: 'Sample subject one', preheader: 'Sample preview line', bodyHtml: LETTER, footerHtml: parts.footerHtml })
+      // With the official logo, which the newsletter shows unless a person turns it off (migration 0086).
+      const drawn = renderNewsletter({ siteUrl: resolveSiteUrl(bindings), month: MONTH, subject: 'Sample subject one', preheader: 'Sample preview line', bodyHtml: LETTER, footerHtml: parts.footerHtml, logo: true })
       expect(message.subject).toBe('Sample subject one')
       expect(message.html, message.to).toBe(drawn)
       expect(message.html).not.toContain('Example words written next.')
