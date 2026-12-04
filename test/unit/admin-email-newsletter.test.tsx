@@ -509,10 +509,14 @@ describe('Group email with mailLists on: the send, the stop and the recent sends
   })
 
   it('reads the newsletter again every 3 seconds while one is sending, on the page\'s one timer', async () => {
+    // Only the page's 3 second timer is held. Every other interval runs as usual, waitFor's own 50 ms check among them:
+    // held too, waitFor looked again only when the page changed, so a timer set after the last change was never seen.
     const timers: Array<() => void> = []
+    const realSetInterval = globalThis.setInterval
     vi.spyOn(globalThis, 'setInterval').mockImplementation(((callback: () => void, ms?: number) => {
-      if (ms === 3000) timers.push(callback)
-      return 1
+      if (ms !== 3000) return realSetInterval(callback, ms)
+      timers.push(callback)
+      return realSetInterval(() => {}, 3_600_000)
     }) as unknown as typeof setInterval)
     api.getNewsletter.mockResolvedValue(newsletter({ recent: [SENDING] }))
     draw(<AdminEmailPage embedded />)

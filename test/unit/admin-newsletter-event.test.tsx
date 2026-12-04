@@ -10,6 +10,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { holdFrames } from './helpers/holdFrames'
 import type { Editor } from '@tiptap/react'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { defaultSubject } from '@domain/mail/letter'
@@ -338,6 +339,7 @@ describe("the event's line", () => {
   })
 
   it("stops the first step's wiggle on an empty letter once the line is written", async () => {
+    const frames = holdFrames()
     const cancel = vi.fn()
     const played: Element[] = []
     // jsdom has no animations; this stand-in records the one the page asks for, as the chooser's tests do.
@@ -352,7 +354,8 @@ describe("the event's line", () => {
     try {
       on('GET', ISSUE_URL, { status: 200, body: letter('') })
       await thePage()
-      await waitFor(() => expect(played).toHaveLength(1), { timeout: 5_000 })
+      await frames.run()
+      expect(played).toHaveLength(1)
       expect(cancel).not.toHaveBeenCalled()
       const form = await theForm()
       type('Event name', 'Sample Winter Open')
@@ -360,7 +363,8 @@ describe("the event's line", () => {
       await act(async () => {
         fireEvent.click(within(form).getByRole('button', { name: 'Add the event' }))
       })
-      await waitFor(() => expect(cancel).toHaveBeenCalled())
+      await frames.run()
+      expect(cancel).toHaveBeenCalled()
       expect(played).toHaveLength(1)
     } finally {
       delete (HTMLElement.prototype as { animate?: unknown }).animate
