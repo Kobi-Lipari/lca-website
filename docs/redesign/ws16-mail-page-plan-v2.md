@@ -1,20 +1,20 @@
 # WS16: one letter page, the plan (second version)
 
-Read against `main` at `c6a052a` on Friday, December 4, 2026, with decisions 107 to 109 and `ws16-mail-page-plan.md`. Nothing is built. Decision 109 asks for this plan before any building: one letter page of one design for the newsletter, a letter to chosen people and a club tournament advertisement, reached from the leader's profile section, and how club representatives and organisers make an advertisement and ask LCA to send it. The choices at the end wait for an answer.
+Read against `main` at `c6a052a` on Friday, December 4, 2026, with decisions 107 to 109 and `ws16-mail-page-plan.md`. Nothing is built. Decision 109 asks for this plan before any building: one letter page of one design for the newsletter, a letter to chosen people and a club tournament advertisement, reached from the leader's profile section, and how club representatives and organisers make an advertisement and ask LCA to send it. The choices in section 7 were answered on Friday, December 4, 2026; section 8 lists the server changes the answers need.
 
-Settled by decision 109 and kept here: an "Email" page in the admin list, three tabs, no mail entries in the navigation bar, every leader's tools reached from their profile section, and the Media manager seat sees newsletter and announcement sends only.
+Settled by decision 109 and kept here: an "Email" page in the admin list, three tabs, no mail entries in the navigation bar, every leader's tools reached from their profile section, and the Media manager seat sees newsletter and announcement sends only. Choice 4 widens that last rule by one thing: the seat also sees its own letters to chosen people in Sent, never anyone else's (section 8).
 
 ## 1. What each kind of letter needs
 
 | | Newsletter | Letter to chosen people | Club tournament advertisement |
 | --- | --- | --- | --- |
-| Who writes | LCA admins, the President seat, the Media manager seat | LCA admins, the President seat | LCA's senders; a draft may come from the event's club representative or organiser |
+| Who writes | LCA admins, the President seat, the Media manager seat | LCA admins, the President seat, the Media manager seat (choice 4) | LCA's senders; a draft may come from the event's club representative or organiser |
 | Who checks before it goes | The sender | The sender | An LCA sender checks, may change anything, and sends |
 | Who receives | The LCA newsletter list, plus Add people | Members picked by name and typed addresses | The LCA tournament email list, plus Add people |
-| Templates | Starters, saved templates, past letters | Saved templates and past letters (choice 3) | The club tournament starter, made from the event's facts |
-| Send later | Yes | No today (choice 3) | Yes |
+| Templates | Starters, saved templates, past letters | Saved templates and past letters | The club tournament starter, made from the event's facts |
+| Send later | Yes | Yes, a server change (choice 3) | Yes |
 | Test to own address | Yes | Yes | Yes, for the sender; the asker sees a preview (choice 6) |
-| Rules today | One open letter; Stop while sending | Typed addresses for LCA admins and the President seat only | One in progress at a time, two per event at most, 12 hours apart on the list |
+| Rules today | One open letter; Stop while sending | Typed addresses for LCA admins and the President seat only, kept | One in progress at a time, two per event at most, 12 hours apart on the list |
 
 Facts behind the table, on `main`:
 
@@ -86,15 +86,15 @@ The most flexible, and the longest page at 390 pixels.
 
 ## 5. How to build it
 
-Behind one site switch, `mailOnePage`, shipped off and turned on in its own night change. No server rule changes but those choice 3 and choice 7 ask for. Each pull request under about 40 files.
+Behind one site switch, `mailOnePage`, shipped off and turned on in its own night change. No server rule changes but those choices 3, 4 and 7 ask for (section 8). Each pull request under about 40 files.
 
 - **A. Your tools on My LCA (about 15 files).** The section, its rows by role and their counts; the navigation bar entries go while the switch is on.
 - **B. The Email page and Sent (about 20 files).** The shell with the three tabs, Sent with Stop and the Not delivered list; `/admin/newsletter` and `/admin/email` send there.
-- **C. The one letter page (about 35 files).** The kind step; the newsletter and the advertisement as the Newsletter page draws them today; the letter to chosen people with the same editor and bar, sending through `POST /api/admin/campaigns` as today.
-- **D. Requests and the asker (about 30 files).** The Requests tab; the asker's view of the letter page in place of today's panel; the decline email if choice 7 says so.
+- **C. The one letter page (about 35 files).** The kind step; the newsletter and the advertisement as the Newsletter page draws them today; the letter to chosen people with the same editor and bar, sending through `POST /api/admin/campaigns`, with "Schedule it" and the Media manager seat once S1 and S2 of section 8 have merged.
+- **D. Requests and the asker (about 30 files).** The Requests tab; the asker's view of the letter page in place of today's panel; the decline email (S3 of section 8).
 - **E. On, and retire (about 20 files).** The switch on; Group email's page, the old Ask panel and the old routes retired; the switch itself in a later change.
 
-Order: A and B in either order, then C, then D, then E. `mailTournaments`, the Requests tab and `mailAsk` turn on together with D, so the asker and the LCA sender start on the same night.
+Order: A and B in either order, then C, then D, then E. S1 and S2 merge before C; S3 merges before D. `mailTournaments`, the Requests tab and `mailAsk` turn on together with D, so the asker and the LCA sender start on the same night.
 
 ## 6. If asking is wanted sooner: requests on today's pages
 
@@ -110,33 +110,46 @@ Decision 109 turns `mailAsk` on in its own change. On `main` that change alone w
 
 Order: R1, then R2. When the one page comes, D moves this Requests list into the Requests tab, unchanged in what it does.
 
-## 7. Choices waiting for an answer
+## 7. The choices, answered
+
+Answered on Friday, December 4, 2026: the recommended answer for choices 1, 2, 5, 6, 7, 8 and 9; the second answer for choices 3 and 4. The answer taken is marked **taken**.
 
 1. The page.
-   1. Option A: Write, Requests, Sent (recommended: one page to learn, and what waits is plain).
+   1. **Taken.** Option A: Write, Requests, Sent (recommended: one page to learn, and what waits is plain).
    2. Option B: Newsletter, People, Sent.
    3. Option C: a list of letters with "New letter".
 2. The kind step.
-   1. Three cards at the start of Write (recommended: the choice is made once and stays in view in the head).
+   1. **Taken.** Three cards at the start of Write (recommended: the choice is made once and stays in view in the head).
    2. A menu in the head of the letter.
 3. A letter to chosen people.
    1. Saved templates and past letters, no send later (recommended: no server change).
-   2. Also send later (a server change to schedule a campaign).
+   2. **Taken.** Also send later (a server change to schedule a campaign).
 4. Who may write to chosen people.
    1. LCA admins and the President seat (recommended: today's rule).
-   2. Also the Media manager seat.
+   2. **Taken.** Also the Media manager seat.
 5. The asker's editor.
-   1. The same letter page in asking mode (recommended: the asker sees what members will get).
+   1. **Taken.** The same letter page in asking mode (recommended: the asker sees what members will get).
    2. Today's plain panel, kept.
 6. The asker's test.
-   1. A preview on the page only (recommended: no mail leaves before LCA checks).
+   1. **Taken.** A preview on the page only (recommended: no mail leaves before LCA checks).
    2. A test to their own address.
 7. When a request is declined.
-   1. An email to the asker with the reason (recommended: they are told as they are when it is sent).
+   1. **Taken.** An email to the asker with the reason (recommended: they are told as they are when it is sent).
    2. The reason on the event only, as today.
 8. Where the asker starts.
-   1. Both My LCA and the event's Manage page (recommended: each place a leader already looks).
+   1. **Taken.** Both My LCA and the event's Manage page (recommended: each place a leader already looks).
    2. My LCA only.
 9. When asking turns on.
-   1. With D: `mailTournaments`, the Requests tab and `mailAsk` together (recommended: no work on pages that the one page replaces).
+   1. **Taken.** With D: `mailTournaments`, the Requests tab and `mailAsk` together (recommended: no work on pages that the one page replaces).
    2. Sooner, on today's pages, with R1 and R2 of section 6.
+
+## 8. The server changes the answers need
+
+Each is its own pull request, under about 20 files, with unit and integration tests, and merges in the night window after the full check. No guard other than these changes.
+
+- **S1. A letter to chosen people may be sent later (choice 3).** Today send later lives on the newsletter's letter (`send_at`, `scheduled_by`, `scheduled_at`, `held_reason` on the issue), and `email_campaigns` has no time. One additive migration gives `email_campaigns` a `send_at`, `scheduled_by`, `scheduled_at` and `held_reason`, plus a status `scheduled`. `POST /api/admin/campaigns` takes an optional `sendAt` (a time in Central, checked by the same rules in `domain/mail/sendLater.ts` as the newsletter's, closed to changes `CLOSE_MINUTES` before it goes), stores the chosen people and typed addresses then, and sends nothing. The scheduled-jobs worker drains a due one as Send does today. Before it goes, the sender may change the time or call it off ("Stop it", which writes an audit line); a letter whose sender's seat or second factor has gone by then is held with the reason in words, not sent. Sent shows it as "Scheduled for Tuesday, December 15, 2026 at 7:00 PM". Under `mailLater`, as the newsletter's send later.
+- **S2. The Media manager seat may write to chosen people (choice 4).** `POST /api/admin/campaigns` and `campaigns/test` move from `requireMailer` to `requireListMailer`, so the seat passes while `MAIL_LISTS_ON`. Kept: typed addresses stay with LCA admins and the President seat (`typedAddresses` refuses them from the seat, with words, and the picker does not offer them), and the seat picks members by name only. Decision 109 kept: `GET /api/admin/campaigns` and `campaigns/[id]` answer the seat with newsletter and announcement sends plus the chosen-people letters whose `created_by` is the seat holder, never other people's; Stop on a chosen-people letter likewise only on its own. Every send by the seat writes the audit line it writes today. Tests: the seat sends to picked members, is refused typed addresses, sees its own letter and not another's, in Sent and by id.
+- **S3. The decline email (choice 7).** Declining a request sends the asker one email with the reason, from the site's address, in the words the event page shows. One audit line; no email when the asker's account is gone.
+
+Order: S1 and S2 in either order, before C; S3 before D.
+
