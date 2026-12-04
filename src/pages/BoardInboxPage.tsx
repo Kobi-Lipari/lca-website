@@ -250,9 +250,10 @@ export function BoardInboxPage() {
           <>
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <select
+                aria-label="Filter by seat"
                 value={seatFilter}
                 onChange={(e) => setSeatFilter(e.target.value)}
-                className="h-8 rounded-md border bg-background px-2 text-sm"
+                className="min-h-11 rounded-md border bg-background px-2 text-sm"
               >
                 <option value="">All seats ({tickets.length})</option>
                 {seatOptions.map(([id, role]) => (
@@ -265,10 +266,11 @@ export function BoardInboxPage() {
               <button
                 type="button"
                 onClick={() => setOnlyUnanswered((v) => !v)}
+                aria-pressed={onlyUnanswered}
                 className={cn(
-                  'rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
+                  'inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
                   onlyUnanswered
-                    ? 'border-brand-navy bg-brand-navy text-white'
+                    ? 'border-brand-navy bg-brand-navy text-white underline underline-offset-4'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -344,7 +346,7 @@ export function BoardInboxPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={handleResolve}>
+                        <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={handleResolve}>
                           <MailOpen className="mr-1.5 size-3.5" />
                           {selected.status === 'resolved' ? 'Reopen' : 'Mark resolved'}
                         </Button>
@@ -353,7 +355,7 @@ export function BoardInboxPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="text-bad hover:bg-bad-50"
+                          className="min-h-11 text-bad hover:bg-bad-50"
                           disabled={deleting}
                           onClick={handleDelete}
                           aria-label="Delete this ticket"
@@ -424,7 +426,7 @@ export function BoardInboxPage() {
                           <Input
                             id="occurredAt"
                             type="datetime-local"
-                            className="mt-1 h-8 max-w-[240px] text-sm"
+                            className="mt-1 h-11 max-w-[240px] text-sm"
                             value={occurredAt}
                             onChange={(e) => setOccurredAt(e.target.value)}
                           />
@@ -443,7 +445,7 @@ export function BoardInboxPage() {
                       />
                       <Button
                         type="button"
-                        className={cn('mt-3', GOLD)}
+                        className={cn('mt-3 min-h-11', GOLD)}
                         disabled={sending || !draft.trim()}
                         onClick={handleSubmit}
                       >

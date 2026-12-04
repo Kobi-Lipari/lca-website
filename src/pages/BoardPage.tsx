@@ -89,7 +89,7 @@ function MemberCard({
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <Input
-              className="h-7 text-[11px] font-semibold uppercase tracking-wide text-ink"
+              className="h-11 text-[11px] font-semibold uppercase tracking-wide text-ink"
               value={member.role}
               disabled={saving}
               onBlur={(e) => onSave(seat.id, 'role', e.target.value)}
@@ -100,7 +100,7 @@ function MemberCard({
               onClick={() => onRetire(seat.id)}
               disabled={saving}
               title="Retire this seat — it disappears from the site but its message history is kept"
-              className="flex-shrink-0 text-muted-foreground hover:text-destructive"
+              className="inline-flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center text-muted-foreground hover:text-destructive"
             >
               <Archive className="size-3.5" />
             </button>
@@ -129,7 +129,7 @@ function MemberCard({
           ) : (
             <>
               <Input
-                className="h-8 font-semibold text-ink"
+                className="h-11 font-semibold text-ink"
                 value={member.name}
                 disabled={saving}
                 placeholder="Full name, or TBD"
@@ -365,8 +365,8 @@ export function BoardPage() {
                   <div className="rounded-xl border bg-card p-4 shadow-sm space-y-3">
                     <p className="text-sm font-medium text-ink">Add a board seat</p>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <div><Label className="text-xs">Role</Label><Input className="mt-1 h-8 text-sm" placeholder="e.g. President, or '… Representative'" value={newMember.role} onChange={(e) => setNewMember((p) => ({ ...p, role: e.target.value }))} /></div>
-                      <div><Label className="text-xs">Name</Label><Input className="mt-1 h-8 text-sm" placeholder="Full name, or TBD" value={newMember.name} onChange={(e) => setNewMember((p) => ({ ...p, name: e.target.value }))} /></div>
+                      <div><Label className="text-xs">Role</Label><Input className="mt-1 h-11 text-sm" placeholder="e.g. President, or '… Representative'" value={newMember.role} onChange={(e) => setNewMember((p) => ({ ...p, role: e.target.value }))} /></div>
+                      <div><Label className="text-xs">Name</Label><Input className="mt-1 h-11 text-sm" placeholder="Full name, or TBD" value={newMember.name} onChange={(e) => setNewMember((p) => ({ ...p, name: e.target.value }))} /></div>
                     </div>
                     <p className="text-xs text-muted-foreground">
                       A role containing "Representative" is grouped under Regional
@@ -374,13 +374,13 @@ export function BoardPage() {
                       link a member account in Admin → Board seats.
                     </p>
                     <div className="flex gap-2">
-                      <Button type="button" className={GOLD} size="sm" onClick={handleAdd} disabled={saving === 'new'}>Add seat</Button>
-                      <Button type="button" variant="outline" size="sm" onClick={() => setAdding(false)}>Cancel</Button>
+                      <Button type="button" className={`${GOLD} min-h-11`} size="sm" onClick={handleAdd} disabled={saving === 'new'}>Add seat</Button>
+                      <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setAdding(false)}>Cancel</Button>
                     </div>
                   </div>
                 </BaseLook>
               ) : (
-                <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>
+                <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setAdding(true)}>
                   <Plus className="mr-1.5 size-3.5" /> Add a board seat
                 </Button>
               )}
@@ -394,7 +394,7 @@ export function BoardPage() {
             <p className="mt-2 text-sm text-white/65">
               Send it as a general inquiry and we'll route it to the right person. Every message opens a ticket you can follow.
             </p>
-            <Button asChild className={cn('mt-4', GOLD)}>
+            <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
               <Link to="/contact">Contact us</Link>
             </Button>
           </div>

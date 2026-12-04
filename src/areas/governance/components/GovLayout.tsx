@@ -130,7 +130,7 @@ export function DocRow({
           target="_blank"
           rel="noopener noreferrer"
           download
-          className="flex flex-shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:border-border-strong hover:bg-muted/30"
+          className="flex min-h-11 flex-shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:border-border-strong hover:bg-muted/30"
         >
           <svg viewBox="0 0 24 24" className="size-3.5 fill-current" aria-hidden="true">
             <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>

@@ -134,20 +134,20 @@ export function TournamentPrintPage() {
         <Button asChild variant="outline" size="sm" className="min-h-11">
           <Link to={`/tournaments/${id}/pairings`}><ArrowLeft className="size-4" /> Back</Link>
         </Button>
-        <select aria-label="What to print" className="rounded-md border bg-background px-2.5 py-1.5 text-sm" value={what} onChange={(e) => set('what', e.target.value)}>
+        <select aria-label="What to print" className="min-h-11 rounded-md border bg-background px-2.5 py-1.5 text-sm" value={what} onChange={(e) => set('what', e.target.value)}>
           <option value="pairings">Pairings by board</option>
           <option value="alpha">Pairings alphabetical</option>
           <option value="standings">Standings</option>
           <option value="crosstable">Crosstable</option>
         </select>
         {sections.length > 1 && (
-          <select aria-label="Section" className="rounded-md border bg-background px-2.5 py-1.5 text-sm" value={all ? 'all' : section} onChange={(e) => set('section', e.target.value)}>
+          <select aria-label="Section" className="min-h-11 rounded-md border bg-background px-2.5 py-1.5 text-sm" value={all ? 'all' : section} onChange={(e) => set('section', e.target.value)}>
             <option value="all">All sections</option>
             {sections.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         )}
         {(what === 'pairings' || what === 'alpha') && rounds.length > 0 && (
-          <select aria-label="Round" className="rounded-md border bg-background px-2.5 py-1.5 text-sm" value={round} onChange={(e) => set('round', e.target.value)}>
+          <select aria-label="Round" className="min-h-11 rounded-md border bg-background px-2.5 py-1.5 text-sm" value={round} onChange={(e) => set('round', e.target.value)}>
             {rounds.map((r) => <option key={r} value={r}>Round {r}</option>)}
           </select>
         )}

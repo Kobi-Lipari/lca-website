@@ -88,12 +88,13 @@ function DocumentCard({
 
   return (
     <div data-heritage={hook('card')} className="rounded-xl border bg-card shadow-sm overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setExpanded((e) => !e)}
-        className="flex w-full items-start justify-between gap-2 px-4 pt-3 pb-2 text-left"
-      >
-        <div className="min-w-0 flex-1">
+      {/* The open and close button and an admin's Edit and Delete sit side by side, so no button holds another. */}
+      <div className="flex w-full items-start justify-between gap-2 px-4 pt-3 pb-2">
+        <button
+          type="button"
+          onClick={() => setExpanded((e) => !e)}
+          className="min-w-0 flex-1 text-left"
+        >
           <div className="flex items-center gap-2">
             <h4 className="font-semibold text-ink">{doc.title}</h4>
             <ChevronDown className={`size-4 flex-shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`} />
@@ -102,18 +103,18 @@ function DocumentCard({
           {layout === 'accordion' && !expanded && snippet && (
             <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{snippet}</p>
           )}
-        </div>
+        </button>
         {isAdmin && (
-          <div className="flex flex-shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={onEdit} className="p-1 text-muted-foreground hover:text-ink">
+          <div className="flex flex-shrink-0 items-center gap-1">
+            <button type="button" onClick={onEdit} aria-label={`Edit ${doc.title}`} className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-ink">
               <Pencil className="size-3.5" />
             </button>
-            <button type="button" onClick={onDelete} className="p-1 text-muted-foreground hover:text-destructive">
+            <button type="button" onClick={onDelete} aria-label={`Delete ${doc.title}`} className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-destructive">
               <Trash2 className="size-3.5" />
             </button>
           </div>
         )}
-      </button>
+      </div>
 
       {layout === 'accordion' ? (
         expanded && (
@@ -278,7 +279,7 @@ export function GovernanceDocuments({
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-base font-semibold text-ink">{title}</h3>
         {isAdmin && !adding && (
-          <Button type="button" variant="outline" size="sm" onClick={startAdd}>
+          <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add document
           </Button>
         )}
@@ -290,14 +291,14 @@ export function GovernanceDocuments({
             <p className="text-sm font-medium text-ink">{editingId ? 'Edit document' : 'Add document'}</p>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><Label className="text-xs">Title</Label><Input className="mt-1 h-8 text-sm" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} /></div>
-              <div><Label className="text-xs">Document date</Label><Input type="date" className="mt-1 h-8 text-sm" value={form.doc_date} onChange={(e) => setForm((p) => ({ ...p, doc_date: e.target.value }))} /></div>
+              <div><Label className="text-xs">Title</Label><Input className="mt-1 h-11 text-sm" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} /></div>
+              <div><Label className="text-xs">Document date</Label><Input type="date" className="mt-1 h-11 text-sm" value={form.doc_date} onChange={(e) => setForm((p) => ({ ...p, doc_date: e.target.value }))} /></div>
             </div>
 
             <Tabs defaultValue="write">
-              <TabsList>
-                <TabsTrigger value="write">Write</TabsTrigger>
-                <TabsTrigger value="upload">Upload & convert</TabsTrigger>
+              <TabsList className="h-auto">
+                <TabsTrigger value="write" className="min-h-11 underline-offset-4 data-[state=active]:underline">Write</TabsTrigger>
+                <TabsTrigger value="upload" className="min-h-11 underline-offset-4 data-[state=active]:underline">Upload & convert</TabsTrigger>
               </TabsList>
 
               <TabsContent value="write" className="mt-3">
@@ -348,10 +349,10 @@ export function GovernanceDocuments({
             </Tabs>
 
             <div className="flex gap-2">
-              <Button type="button" className={GOLD} size="sm" onClick={handleSave} disabled={saving || !form.title || !form.content}>
+              <Button type="button" className={`${GOLD} min-h-11`} size="sm" onClick={handleSave} disabled={saving || !form.title || !form.content}>
                 {editingId ? 'Save changes' : 'Save'}
               </Button>
-              <Button type="button" variant="outline" size="sm" onClick={cancelForm}>Cancel</Button>
+              <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={cancelForm}>Cancel</Button>
             </div>
           </div>
         </BaseLook>
