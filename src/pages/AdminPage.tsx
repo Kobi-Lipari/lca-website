@@ -725,7 +725,7 @@ function ClubsSection() {
         title="Clubs"
         description={`${clubs.length} clubs. Club reps can edit their own club; renaming, region and deleting stay with admins.`}
         action={!showNew && !viewOnly && (
-          <Button type="button" size="sm" className={GOLD} onClick={() => setShowNew(true)}>
+          <Button type="button" size="sm" className={cn('min-h-11', GOLD)} onClick={() => setShowNew(true)}>
             <Plus className="mr-1.5 size-3.5" /> New club
           </Button>
         )}
@@ -767,7 +767,7 @@ function ClubsSection() {
 
       {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
         <>
-          <Input type="search" placeholder="Search clubs by name or city…" value={search}
+          <Input type="search" placeholder="Search clubs by name or city…" aria-label="Search clubs by name or city" value={search}
             onChange={(e) => setSearch(e.target.value)} className="mb-4 h-9 max-w-sm text-sm" />
           <ul className={`${ADMIN_SCROLL} divide-y rounded-xl border bg-card shadow-sm`}>
             {visible.map((club) => (
@@ -779,13 +779,14 @@ function ClubsSection() {
                     {club.city}{club.region ? ` · ${club.region}` : ''}{club.meeting_schedule ? ` · ${club.meeting_schedule}` : ''}
                   </p>
                 </div>
-                <Button asChild size="sm" variant="outline" className="h-8">
-                  <Link to={`/admin/clubs/${club.id}`}>{viewOnly ? 'View' : 'Edit'}</Link>
+                <Button asChild size="sm" variant="outline" className="min-h-11">
+                  {/* Named for its club, so a list of links read out says which club each opens. */}
+                  <Link to={`/admin/clubs/${club.id}`} aria-label={`${viewOnly ? 'View' : 'Edit'} ${club.name}`}>{viewOnly ? 'View' : 'Edit'}</Link>
                 </Button>
                 {!viewOnly && (
-                  <button type="button" onClick={() => handleDelete(club)} title={`Delete ${club.name}`}
-                    className="p-1 text-muted-foreground transition-colors hover:text-destructive">
-                    <Trash2 className="size-4" />
+                  <button type="button" onClick={() => handleDelete(club)} title={`Delete ${club.name}`} aria-label={`Delete ${club.name}`}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-destructive">
+                    <Trash2 className="size-4" aria-hidden="true" />
                   </button>
                 )}
               </li>

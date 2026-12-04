@@ -75,8 +75,11 @@ export function TournamentList({
               </span>
             )}
             <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', sc.className)}>{sc.label}</span>
-            <Button asChild size="sm" className={cn('h-7 text-xs', t.status === 'completed' ? '' : GOLD)} variant={t.status === 'completed' ? 'outline' : 'default'}>
-              <Link to={`/admin/tournaments/${t.id}`}>{t.status === 'completed' ? 'Open' : 'Manage'}</Link>
+            <Button asChild size="sm" className={cn('min-h-11 text-xs', t.status === 'completed' ? '' : GOLD)} variant={t.status === 'completed' ? 'outline' : 'default'}>
+              {/* Named for its event, so a list of links read out says which event each opens. */}
+              <Link to={`/admin/tournaments/${t.id}`} aria-label={`${t.status === 'completed' ? 'Open' : 'Manage'} ${t.name}`}>
+                {t.status === 'completed' ? 'Open' : 'Manage'}
+              </Link>
             </Button>
           </div>
         </div>
@@ -86,7 +89,8 @@ export function TournamentList({
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 Club
                 <select
-                  className="max-w-[200px] rounded-md border bg-background px-2 py-1 text-xs text-foreground"
+                  className="min-h-11 max-w-[200px] rounded-md border bg-background px-2 py-1 text-xs text-foreground"
+                  aria-label={`Club for ${t.name}`}
                   value={t.club_id ?? ''}
                   disabled={savingId === t.id}
                   onChange={(e) => onClubChange(t, e.target.value || null)}
@@ -97,9 +101,9 @@ export function TournamentList({
               </label>
             )}
             {canAssignDirectors(t) && (
-              <button type="button" onClick={() => setDirectorsFor(t)}
-                className="ml-auto flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground">
-                <Users className="size-3" /> Directors
+              <button type="button" onClick={() => setDirectorsFor(t)} aria-label={`Directors for ${t.name}`}
+                className="ml-auto flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground">
+                <Users className="size-3" aria-hidden="true" /> Directors
               </button>
             )}
           </div>
@@ -119,7 +123,7 @@ export function TournamentList({
           Tournaments · {current.length} current
         </h2>
         {canCreate && (
-          <Button type="button" className={GOLD} size="sm" onClick={() => setShowCreate(true)}>
+          <Button type="button" className={cn('min-h-11', GOLD)} size="sm" onClick={() => setShowCreate(true)}>
             <Plus className="mr-1.5 size-3.5" /> New tournament
           </Button>
         )}
@@ -144,8 +148,8 @@ export function TournamentList({
 
           {completed.length > 0 && (
             <div className="pt-3">
-              <button type="button" onClick={() => setShowCompleted((v) => !v)}
-                className="text-sm font-medium text-ink hover:underline">
+              <button type="button" onClick={() => setShowCompleted((v) => !v)} aria-expanded={showCompleted}
+                className="min-h-11 text-sm font-medium text-ink hover:underline">
                 {showCompleted ? 'Hide' : 'Show'} {completed.length} completed
               </button>
               {showCompleted && <div className={`${ADMIN_SCROLL} mt-3 space-y-3 pr-1`}>{completed.map(row)}</div>}

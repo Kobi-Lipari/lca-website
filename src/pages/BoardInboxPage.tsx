@@ -293,9 +293,11 @@ export function BoardInboxPage() {
                       key={t.id}
                       type="button"
                       onClick={() => openTicket(t)}
+                      // The ticket open shows a thick edge as well as its colour, and says it is the one open.
+                      aria-current={selected?.id === t.id ? 'true' : undefined}
                       className={cn(
                         'w-full rounded-lg border p-3 text-left transition-colors hover:bg-muted/40',
-                        selected?.id === t.id ? 'border-lca-gold bg-lca-gold/8' : 'bg-card',
+                        selected?.id === t.id ? 'border-l-4 border-lca-gold bg-lca-gold/8' : 'bg-card',
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
