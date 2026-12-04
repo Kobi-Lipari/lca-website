@@ -29,7 +29,21 @@ import { sendKept } from '../../utils/mail/kept'
 import { getDb } from '../../db/client'
 import { payments, registrations, tournaments } from '../../db/schema'
 import { loadSections, runBatch } from '../../utils/events/sectionsRepo'
+import { priceEntry } from '../../utils/pricing'
+import { sendRegistrationConfirmations } from '../../utils/registration/registrationEmails'
+import { resolveSiteUrl } from '../../utils/site'
 import { updateRegistrationRequestSchema } from '../../../domain/contracts/registration'
+
+/**
+ * The instant a stored registered_at stands for. SQLite's datetime('now')
+ * writes UTC with no zone ("2026-10-24 19:00:00"); a value that carries its
+ * own zone is read as it says. Now, when the value cannot be read.
+ */
+function storedUtcToMs(stored: string | null | undefined): number {
+  const v = (stored ?? '').trim()
+  const ms = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(v) ? Date.parse(v) : Date.parse(`${v.replace(' ', 'T')}Z`)
+  return Number.isFinite(ms) ? ms : Date.now()
+}
 
 function parseStoredByes(raw: string | null): number[] {
   if (!raw) return []
@@ -70,6 +84,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     bye_rounds: string | null
     withdrawn_at: string | null
     checked_in_at: string | null
+    registered_at: string
   }>()
 
   if (!registration) return errorResponse('Registration not found', 404)
@@ -109,6 +124,10 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     name: tournaments.name,
     rounds: tournaments.rounds,
     entryFee: tournaments.entryFee,
+    earlyDeadline: tournaments.earlyDeadline,
+    earlyDiscount: tournaments.earlyDiscount,
+    lateAfter: tournaments.lateAfter,
+    lateFee: tournaments.lateFee,
   }).from(tournaments).where(eq(tournaments.id, registration.tournament_id))
 
   if (!tournament) return errorResponse('Tournament not found', 404)
@@ -117,13 +136,15 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // A repriced payment, written in the same batch as the entry.
   const paymentQueries: BatchItem<'sqlite'>[] = []
   let feeNote: string | undefined
+  // A section move that left nothing due settled the entry, which sends its confirmation.
+  let settledFree = false
   let selfWithdrawal = false
   // Written to the activity log only after the update succeeds.
   const auditEntries: AuditEntry[] = []
   const actor = isResponse(managerResult) ? authed.member : managerResult.member
   const isAdmin = actor.role === 'lca_admin'
-  const player = await context.env.DB.prepare('SELECT full_name FROM members WHERE id = ?')
-    .bind(registration.member_id).first<{ full_name: string }>()
+  const player = await context.env.DB.prepare('SELECT full_name, role FROM members WHERE id = ?')
+    .bind(registration.member_id).first<{ full_name: string; role: string | null }>()
   const playerLabel = `${player?.full_name ?? 'Player'} (${tournament.name})`
 
   // ── Withdrawal / reinstatement (manager only) ─────────────────────────────
@@ -267,20 +288,51 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     changes.section = target.name
     changes.sectionId = target.id
 
-    // Reconcile the payment: the payment row was created at the old section's fee.
+    // Reconcile the payment: the payment row was priced for the old section.
     const oldFee = current?.feeRegular ?? tournament.entryFee
     const newFee = target.feeRegular ?? tournament.entryFee
 
-    if (oldFee !== newFee) {
-      const payment = await context.env.DB.prepare(
-        `SELECT id, status FROM payments WHERE reference_id = ? AND type = 'tournament'`,
-      ).bind(registrationId).first<{ id: string; status: string }>()
+    const payment = await context.env.DB.prepare(
+      `SELECT id, status, created_at FROM payments WHERE reference_id = ? AND type = 'tournament'`,
+    ).bind(registrationId).first<{ id: string; status: string; created_at: string }>()
 
-      if (payment?.status === 'pending') {
-        paymentQueries.push(db.update(payments).set({ amount: newFee }).where(eq(payments.id, payment.id)))
-      } else if (payment) {
-        feeNote = `Entry fee changed from $${oldFee} to $${newFee} but payment is already ${payment.status}. Reconcile manually in the Stripe dashboard.`
+    // The entry owes what entering the new section would have cost at the
+    // moment its payment was priced: when the entry was made, or, for a spot
+    // offered from the waitlist, when the offer was made (waitlist.ts prices
+    // it then). An entry priced in the early window keeps the early price, a
+    // late one keeps the late fee, and a section's own early or late price
+    // counts. With no payment row, the entry's own time is used. priceEntry
+    // never goes below 0 and adds nothing to a free section.
+    //
+    // A walk-in is the exception. Its entrant is a guest member that the
+    // walk-in desk made (functions/api/admin/tournaments/[id]/walk-ins.ts),
+    // and it was charged the section's bare fee at the door, with no early
+    // or late line, so it owes the new section's bare fee.
+    const walkIn = player?.role === 'guest'
+    const pricing = {
+      entry_fee: tournament.entryFee,
+      early_deadline: tournament.earlyDeadline,
+      early_discount: tournament.earlyDiscount,
+      late_after: tournament.lateAfter,
+      late_fee: tournament.lateFee,
+    }
+    const pricedMs = storedUtcToMs(payment?.created_at ?? registration.registered_at)
+    const oldAmount = walkIn ? oldFee : priceEntry(current ?? {}, pricing, pricedMs).amount
+    const newAmount = walkIn ? newFee : priceEntry(target, pricing, pricedMs).amount
+
+    if (payment?.status === 'pending' && (oldFee !== newFee || oldAmount !== newAmount)) {
+      if (newAmount <= 0) {
+        // Nothing is due now, so the entry is settled as a free entry is at
+        // registration (functions/api/registrations.ts): the payment is
+        // completed, the entry paid, and the confirmation sent.
+        paymentQueries.push(db.update(payments).set({ amount: 0, status: 'completed' }).where(eq(payments.id, payment.id)))
+        changes.paymentStatus = 'paid'
+        settledFree = true
+      } else {
+        paymentQueries.push(db.update(payments).set({ amount: newAmount }).where(eq(payments.id, payment.id)))
       }
+    } else if (payment && payment.status !== 'pending' && oldAmount !== newAmount) {
+      feeNote = `Entry fee changed from $${oldAmount} to $${newAmount} but payment is already ${payment.status}. Reconcile manually in the Stripe dashboard.`
     }
   }
 
@@ -382,6 +434,11 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       db.update(registrations).set(changes).where(eq(registrations.id, registrationId)),
     ])
     for (const entry of auditEntries) await recordAdminAction(context.env.DB, actor, entry)
+    if (settledFree) {
+      await sendRegistrationConfirmations(
+        context.env, resolveSiteUrl(context.env, context.request), [registrationId],
+      )
+    }
   }
 
   // A player who paid by card and withdrew needs a refund decision from
