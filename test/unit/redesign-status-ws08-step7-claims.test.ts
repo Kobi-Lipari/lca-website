@@ -380,7 +380,8 @@ describe('createTicket, the one statement and its guard', () => {
     expect(flat(early[0].expression.getText(source))).toBe('guarded && (results[0]?.meta?.changes ?? 0) === 0')
     expect(flat(early[0].thenStatement.getText(source))).toBe('{ return { ticketId, ticketNumber: null, seat, holders, created: false } }')
     expect(usesOf(fn, 'changes').length).toBe(1)
-    const sends = callsOf(fn, source, 'trySendEmail')
+    // Moved by the kept mail (migration 0081): the three sends go through sendKept, which keeps an email turned away for a passing reason.
+    const sends = callsOf(fn, source, 'sendKept')
     expect(sends.length).toBe(3)
     for (const send of sends) expect(send.getStart()).toBeGreaterThan(early[0].getEnd())
     const returns = nodesOf(fn).filter(ts.isReturnStatement).map((r) => flat(r.getText(source)))
