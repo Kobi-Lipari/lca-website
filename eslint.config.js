@@ -37,8 +37,8 @@ const areaPageBans = [
 // One area reaches another only through that area's index.ts or api.ts
 // (`@/areas/events`, `@/areas/events/index` or `@/areas/events/api`), so each
 // area can rearrange its own files freely. Imports inside an area are not
-// limited. A warning for now: the deep imports that existed when the rule
-// was added are follow-ups in REDESIGN_STATUS.md.
+// limited. An error since the deep imports that existed when the rule was
+// added were all mended (REDESIGN_STATUS.md, "Imports across areas").
 const AREAS = readdirSync(new URL('./src/areas', import.meta.url), { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .map((d) => d.name)
@@ -53,8 +53,8 @@ const crossAreaBans = (area) => {
 }
 
 // Pages get their data through the area api modules, not by calling fetch
-// themselves. A warning for now: the pages that called fetch when the rule
-// was added are follow-ups in REDESIGN_STATUS.md.
+// themselves. An error since the pages that called fetch when the rule was
+// added were all mended (REDESIGN_STATUS.md, "Pages that call fetch").
 const pageFetchMessage = "Pages call the area api modules (such as '@/areas/events/api') rather than fetch."
 
 export default defineConfig([
@@ -99,19 +99,19 @@ export default defineConfig([
     },
   },
   // The TypeScript twin of no-restricted-imports carries the cross-area rule,
-  // so it can warn while the page rule above stays an error.
+  // so it stands apart from the page rule above; both are errors.
   ...AREAS.map((area) => ({
     files: [`src/areas/${area}/**/*.{ts,tsx}`],
     rules: {
-      '@typescript-eslint/no-restricted-imports': ['warn', { patterns: crossAreaBans(area) }],
+      '@typescript-eslint/no-restricted-imports': ['error', { patterns: crossAreaBans(area) }],
     },
   })),
   {
     files: ['src/pages/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-globals': ['warn', { name: 'fetch', message: pageFetchMessage }],
+      'no-restricted-globals': ['error', { name: 'fetch', message: pageFetchMessage }],
       'no-restricted-properties': [
-        'warn',
+        'error',
         ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: pageFetchMessage })),
       ],
     },
