@@ -383,9 +383,10 @@ describe('REDESIGN_STATUS.md, WS09 step 18: the parts against the files', () => 
     // The seat that is not shown publicly adds a label and a detail case above the badge, so the line moves from 278 to 280;
     // sending the newsletter later adds its filter, its four labels and their details above it, so it moves on to 312;
     // the registration-open email's activity row adds its import, its label and its detail, the mail tools (decision 107)
-    // add their filter and six labels, and the Not delivered list its label and detail case above it, so it moves on to 330.
-    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:330 \',')
-    expect(read(PANEL).split('\n')[329]).toContain('<span')
+    // add their filter and six labels, and the Not delivered list its label and detail case above it, so it moves on to 330;
+    // the name parts' split runs add their detail case above it, so it moves on to 331.
+    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:331 \',')
+    expect(read(PANEL).split('\n')[330]).toContain('<span')
     expect(read('test/unit/redesign-status-ws08-step6-claims.test.ts')).toContain('[send, functionNamed(notice, \'lcaAdminAddresses\')]')
   })
 

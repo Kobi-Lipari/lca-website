@@ -36,6 +36,11 @@ export interface ApiMember {
   guardian_id?: string | null
   /** US Chess membership expiry, from the nightly sync. */
   uscf_expiration?: string | null
+  /** The name in two parts; null until it is split. */
+  first_name?: string | null
+  last_name?: string | null
+  /** 'auto', 'check' or 'confirmed'; null until the name is split. */
+  name_check?: 'auto' | 'check' | 'confirmed' | null
   role: string
   club_id: string | null
   created_at: string
@@ -125,6 +130,9 @@ export interface ApiAdminMember
 
 export async function updateMe(body: {
   fullName?: string
+  /** The two parts, which win over fullName when sent. */
+  firstName?: string
+  lastName?: string
   uscfId?: string | null
 }): Promise<ApiMember> {
   const response = await fetch('/api/me', {
@@ -172,14 +180,15 @@ export async function adminGetMembers(): Promise<ApiAdminMember[]> {
   return data.members
 }
 
+/** Sets a member's name: one line, which the server splits, or the two parts, which it keeps as confirmed. */
 export async function adminUpdateMemberName(
   memberId: string,
-  fullName: string,
+  name: string | { firstName: string; lastName: string },
 ): Promise<ApiMember> {
   const response = await fetch(`/api/admin/members/${memberId}/name`, {
     method: 'PATCH',
     headers: await authHeaders(),
-    body: JSON.stringify({ fullName }),
+    body: JSON.stringify(typeof name === 'string' ? { fullName: name } : name),
   })
   const data = await handleResponse<{ member: ApiMember }>(response)
   return data.member

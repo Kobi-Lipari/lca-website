@@ -16,7 +16,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserPlus, Users,
+  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -74,6 +74,7 @@ import { useViewOnly } from '@/hooks/useViewOnly'
 import { ChampionsPanel } from '@/areas/admin/components/ChampionsPanel'
 import { MembersExportMenu } from '@/areas/admin/components/MembersExportMenu'
 import { PastMembersImport } from '@/areas/admin/components/PastMembersImport'
+import { NameCheckPanel } from '@/areas/admin/components/NameCheckPanel'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -341,6 +342,10 @@ function MembersSection() {
   const [importOpen, setImportOpen] = useState(false)
   const [importRunning, setImportRunning] = useState(false)
   const importButton = useRef<HTMLButtonElement>(null)
+  // Admin's "Names to check" (nameParts): an LCA admin who is not view-only, as the server allows.
+  const canCheckNames = FEATURES.nameParts && !viewOnly && role === 'lca_admin'
+  const [namesOpen, setNamesOpen] = useState(false)
+  const namesButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -524,15 +529,29 @@ function MembersSection() {
         description={clubPagesOn()
           ? 'Edit roles and membership; log in as a member to see what they see.'
           : 'Edit roles, clubs, and membership; log in as a member to see what they see.'}
-        action={canImport ? (
+        action={canImport || canCheckNames ? (
           <div className="flex flex-wrap items-start gap-2">
-            <Button ref={importButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
-              <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Add past members
-            </Button>
+            {canCheckNames && (
+              <Button ref={namesButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={namesOpen} onClick={() => setNamesOpen((open) => !open)}>
+                <UserCheck className="mr-1.5 size-3.5" aria-hidden="true" /> Names to check
+              </Button>
+            )}
+            {canImport && (
+              <Button ref={importButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
+                <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Add past members
+              </Button>
+            )}
             <MembersExportMenu />
           </div>
         ) : <MembersExportMenu />}
       />
+      {canCheckNames && namesOpen && (
+        <NameCheckPanel
+          onClose={() => { setNamesOpen(false); namesButton.current?.focus() }}
+          onSaved={(updated) => setMembers((prev) => prev.map((m) => (m.id === updated.id ? { ...m, full_name: updated.full_name } : m)))}
+          onSplit={() => { adminGetMembers().then(setMembers).catch(() => {}) }}
+        />
+      )}
       {canImport && importOpen && (
         <PastMembersImport
           onClose={() => { setImportOpen(false); importButton.current?.focus() }}

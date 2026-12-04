@@ -203,6 +203,7 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'mail_address_cleared':
       return parsed.reason === 'bounce' ? 'Had bounced' : parsed.reason === 'admin' ? 'Had been stopped by an LCA admin' : null
     default:
+      if (entry.action === 'names_split') return splitWords(parsed)
       return entry.action === 'members_import' ? importWords(parsed) : null
   }
 }
@@ -414,6 +415,8 @@ const OWN_PHOTO_META: typeof ACTION_META = {
  */
 const IMPORT_META: typeof ACTION_META = {
   members_import: { label: 'Added past members', icon: UserPlus, className: 'bg-info-100 text-info-800' },
+  // A run of the split step of "Names to check" (nameParts): one line per run, with its counts and no name.
+  names_split: { label: 'Split member names', icon: UserCog, className: 'bg-info-100 text-info-800' },
 }
 
 /**
@@ -438,7 +441,16 @@ function emailDetail(entry: ApiAuditEntry): string | null {
   }
 }
 
-const IMPORT_FILTERS: { value: string; label: string }[] = FEATURES.memberImport ? [{ value: 'members_import', label: 'Added past members' }] : []
+const IMPORT_FILTERS: { value: string; label: string }[] = [
+  ...(FEATURES.memberImport ? [{ value: 'members_import', label: 'Added past members' }] : []),
+  ...(FEATURES.nameParts ? [{ value: 'names_split', label: 'Split member names' }] : []),
+]
+
+/** A run of the split step in words, from its counts: "300 split for sure, 40 to check". */
+function splitWords(parsed: Record<string, unknown>): string {
+  const n = (key: string) => (typeof parsed[key] === 'number' ? (parsed[key] as number) : 0)
+  return `${n('sure').toLocaleString('en-US')} split for sure, ${n('toCheck').toLocaleString('en-US')} to check`
+}
 
 /** A run of "Add past members" in words, from its counts: "Added 540, already had an account 200, not an address 20". */
 function importWords(parsed: Record<string, unknown>): string {

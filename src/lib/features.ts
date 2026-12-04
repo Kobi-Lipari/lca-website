@@ -300,6 +300,16 @@ const SWITCHES = {
    * test/unit/family-view-switch.test.ts holds the two equal.
    */
   familyView: true,
+
+  /**
+   * A member's first and last name, asked for and shown in two parts: Admin's
+   * "Names to check", with the step that splits the names stored before the
+   * parts existed; First name and Last name on My Profile. Off until it is
+   * turned on in a change of its own, with NAME_PARTS_ON in
+   * functions/utils/admin/switches.ts; test/unit/admin-switches.test.ts holds
+   * the two equal. The parts are stored whatever it says.
+   */
+  nameParts: false,
 } as const
 
 /** The name of one switch. */
