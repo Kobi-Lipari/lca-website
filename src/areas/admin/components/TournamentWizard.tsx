@@ -35,7 +35,7 @@ import {
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
-import { SectionRulesEditor } from '@/areas/events/components/SectionRulesEditor'
+import { SectionRulesEditor } from '@/areas/events'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { FeeNotice, FeeNoticeStatus } from './FeeNotice'
@@ -143,7 +143,7 @@ function PreviewBanner({ w }: { w: WizardState }) {
         </p>
       )}
       <p className="mt-0.5 text-xs text-muted-foreground">
-        {w.rounds} rounds · {w.timeControl || w.customTimeControl || '—'} · {w.isRated ? 'USCF Rated' : 'Unrated'}
+        {w.rounds} rounds · {w.timeControl || w.customTimeControl || 'No time control yet'} · {w.isRated ? 'US Chess Rated' : 'Unrated'}
       </p>
       {w.sections.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1">
@@ -350,7 +350,7 @@ function StepBasics({ w, set, onBack, onNext, onDraft, clubs, fixedClub }: {
           <div>
             <Label>Rating</Label>
             <div className="mt-1.5 flex gap-2">
-              {[{ val: true, label: 'USCF Rated' }, { val: false, label: 'Unrated' }].map(({ val, label }) => (
+              {[{ val: true, label: 'US Chess Rated' }, { val: false, label: 'Unrated' }].map(({ val, label }) => (
                 <button key={label} type="button" onClick={() => set({ isRated: val })}
                   className={cn('flex-1 rounded-lg border py-2 text-sm font-medium transition-colors',
                     w.isRated === val ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}>
@@ -604,7 +604,7 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
             {w.venue && <div><dt className="text-muted-foreground">Venue</dt><dd className="font-medium">{w.venue}</dd></div>}
             <div><dt className="text-muted-foreground">Rounds</dt><dd className="font-medium">{w.rounds}</dd></div>
             <div><dt className="text-muted-foreground">Time control</dt><dd className="font-medium">{w.timeControl || '—'}</dd></div>
-            <div><dt className="text-muted-foreground">Rating</dt><dd className="font-medium">{w.isRated ? 'USCF Rated' : 'Unrated'}</dd></div>
+            <div><dt className="text-muted-foreground">Rating</dt><dd className="font-medium">{w.isRated ? 'US Chess Rated' : 'Unrated'}</dd></div>
           </dl>
           <div>
             <p className="mb-2 text-sm text-muted-foreground">Sections</p>

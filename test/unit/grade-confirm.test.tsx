@@ -216,9 +216,7 @@ describe('where the grade confirmation is reached from', () => {
     const messages = results.flatMap((r) => r.messages.map((m) => ({ file: r.filePath.slice(ROOT.length + 1), rule: m.ruleId, severity: m.severity })))
     expect(messages.filter((m) => m.severity === 2)).toEqual([])
     expect(messages.filter((m) => m.rule === 'react-refresh/only-export-components')).toEqual([])
-    // The one warning is the listed cross-area import of the component itself (a follow-up for WS06).
-    expect(messages).toEqual([
-      { file: 'src/areas/households/components/FamilyRegistrationPanel.tsx', rule: '@typescript-eslint/no-restricted-imports', severity: 1 },
-    ])
+    // The cross-area import of the component itself, once a warning, now goes through the events area's index.
+    expect(messages).toEqual([])
   }, 60_000)
 })

@@ -1,7 +1,8 @@
 // src/areas/admin/components/AuditLogPanel.tsx
 import { useEffect, useMemo, useState } from 'react'
-import { ShieldAlert, UserCog, CreditCard, Building2, Eye, EyeOff, Trophy, Globe, Trash2, Mail, UserPlus, UserMinus, DollarSign, Pencil, Download, FileText, RotateCcw, Clock } from 'lucide-react'
+import { ShieldAlert, UserCog, CreditCard, Building2, Eye, EyeOff, Trophy, Globe, Trash2, Mail, UserPlus, UserMinus, DollarSign, Pencil, Download, FileText, RotateCcw, Clock, Newspaper, Megaphone } from 'lucide-react'
 import { sendAtWords } from '@domain/mail/sendLater'
+import { groupSendWords } from '@domain/mail/groupSendWords'
 
 import { Button } from '@/components/ui/button'
 import { adminGetAuditLog, type ApiAuditEntry } from '@/lib/api'
@@ -23,9 +24,11 @@ const FILTERS: { value: string; label: string }[] = [
   { value: 'seat_assign,seat_end,seat_regions,seat_reactivate', label: 'Board seats' },
   { value: 'members_export', label: 'Member exports' },
   { value: 'document_add,document_edit,document_remove', label: 'Bylaws & minutes' },
-  { value: 'group_email_sent,group_email_stopped', label: 'Group email' },
+  { value: 'group_email_sent,group_email_stopped,newsletter_removed', label: 'Group email' },
   // Sending the newsletter later (mailLater): a time given, changed or taken away, and a letter not sent at its time.
   ...(FEATURES.mailLater ? [{ value: 'newsletter_scheduled,newsletter_time_changed,newsletter_unscheduled,newsletter_held', label: 'Scheduled newsletters' }] : []),
+  // News posts and site banners (mailTools): each created, published or turned on, and deleted.
+  ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }, { value: 'mail_address_cleared', label: 'Not delivered' }] : []),
   { value: 'ticket_delete', label: 'Deleted tickets' },
 ]
 
@@ -76,6 +79,7 @@ const ACTION_META: Record<
   pairing_edit: { label: 'Changed a pairing', icon: Pencil, className: 'bg-lca-gold/20 text-gold-ink-badge' },
   tournament_complete: { label: 'Finished event', icon: Trophy, className: 'bg-ok-100 text-ok' },
   announcement_sent: { label: 'Emailed entrants', icon: Mail, className: 'bg-info-100 text-info-800' },
+  registration_open_emailed: { label: 'Emailed registration open', icon: Mail, className: 'bg-info-100 text-info-800' },
   director_assign: { label: 'Added director', icon: UserPlus, className: 'bg-info-100 text-info-800' },
   director_remove: { label: 'Removed director', icon: UserMinus, className: 'bg-muted text-muted-foreground' },
   registration_withdraw: { label: 'Withdrew player', icon: UserMinus, className: 'bg-lca-gold/20 text-gold-ink-badge' },
@@ -104,6 +108,14 @@ const ACTION_META: Record<
   newsletter_time_changed: { label: "Changed the newsletter's time", icon: Clock, className: 'bg-info-100 text-info-800' },
   newsletter_unscheduled: { label: 'Chose not to send the newsletter', icon: Clock, className: 'bg-muted text-muted-foreground' },
   newsletter_held: { label: 'Newsletter not sent', icon: Clock, className: 'bg-bad-100 text-bad-800' },
+  newsletter_removed: { label: 'Removed a past newsletter', icon: Trash2, className: 'bg-muted text-muted-foreground' },
+  post_create: { label: 'Created a news post', icon: Newspaper, className: 'bg-info-100 text-info-800' },
+  post_publish: { label: 'Published a news post', icon: Globe, className: 'bg-ok-100 text-ok' },
+  post_delete: { label: 'Deleted a news post', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
+  banner_create: { label: 'Created a site banner', icon: Megaphone, className: 'bg-info-100 text-info-800' },
+  banner_publish: { label: 'Turned on a site banner', icon: Globe, className: 'bg-ok-100 text-ok' },
+  banner_delete: { label: 'Deleted a site banner', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
+  mail_address_cleared: { label: 'Cleared a not delivered address', icon: RotateCcw, className: 'bg-info-100 text-info-800' },
 }
 
 function roleLabel(role: unknown): string {
@@ -144,7 +156,9 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'round_delete':
       return `Round ${parsed.round}${parsed.section ? `, ${parsed.section}` : ''} (${parsed.games ?? 0} games)`
     case 'announcement_sent':
-      return `"${parsed.subject ?? ''}" to ${parsed.sent ?? 0} players`
+      return `"${parsed.subject ?? ''}": ${groupSendWords(sendCounts(parsed), 'minutes', 'past')}`
+    case 'registration_open_emailed':
+      return groupSendWords(sendCounts(parsed), 'morning', 'past')
     case 'club_edit':
       return Array.isArray(parsed.fields) ? `Changed ${parsed.fields.join(', ').replace(/_/g, ' ')}` : null
     case 'seat_assign':
@@ -184,6 +198,10 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     }
     case 'newsletter_held':
       return typeof parsed.reason === 'string' ? parsed.reason : null
+    case 'newsletter_removed':
+      return parsed.removed === 'deleted' ? 'A letter never sent, deleted' : 'Taken off the list of last newsletters; the send is kept'
+    case 'mail_address_cleared':
+      return parsed.reason === 'bounce' ? 'Had bounced' : parsed.reason === 'admin' ? 'Had been stopped by an LCA admin' : null
     default:
       return entry.action === 'members_import' ? importWords(parsed) : null
   }
@@ -421,4 +439,10 @@ export function AuditActionLabel({ action }: { action: string }) {
   if (label) return <>{label}</>
   const words = action.replace(/_/g, ' ').trim()
   return <>{words ? words[0].toUpperCase() + words.slice(1) : action}</>
+}
+
+/** A group send's counts from its activity row; an older row has no left, which reads as none. */
+function sendCounts(parsed: Record<string, unknown>): { sent: number; failed: number; left: number } {
+  const n = (v: unknown) => (typeof v === 'number' && v > 0 ? v : 0)
+  return { sent: n(parsed.sent), failed: n(parsed.failed), left: n(parsed.left) }
 }

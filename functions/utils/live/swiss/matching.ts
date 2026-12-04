@@ -172,12 +172,9 @@ export function maxWeightMatching(edges: WeightedEdge[], maxCardinality = false)
       }
       for (const nblist of nblists) {
         for (const kk of nblist) {
-          let [i, j] = edges[kk]
-          if (inblossom[j] === b) {
-            const tmp = i
-            i = j
-            j = tmp
-          }
+          // The edge's end outside this blossom: only that end is read.
+          const [i, k] = edges[kk]
+          const j = inblossom[k] === b ? i : k
           const bj = inblossom[j]
           if (bj !== b && label[bj] === 1 && (bestedgeto[bj] === -1 || slack(kk) < slack(bestedgeto[bj]))) {
             bestedgeto[bj] = kk
@@ -426,12 +423,9 @@ export function maxWeightMatching(edges: WeightedEdge[], maxCardinality = false)
         break
       } else if (deltatype === 2) {
         allowedge[deltaedge] = true
-        let [i, j] = edges[deltaedge]
-        if (label[inblossom[i]] === 0) {
-          const tmp = i
-          i = j
-          j = tmp
-        }
+        // The edge's labelled end goes on the queue.
+        const [k, j] = edges[deltaedge]
+        const i = label[inblossom[k]] === 0 ? j : k
         queue.push(i)
       } else if (deltatype === 3) {
         allowedge[deltaedge] = true

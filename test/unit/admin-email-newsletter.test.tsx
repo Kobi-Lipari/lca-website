@@ -613,7 +613,19 @@ describe('the audit log\'s label for a stopped newsletter', () => {
     render(<AuditLogPanel />)
     expect(await screen.findByText('Stopped a newsletter')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Group email' }))
-    await waitFor(() => expect(api.adminGetAuditLog).toHaveBeenLastCalledWith({ action: 'group_email_sent,group_email_stopped', limit: 200 }))
+    await waitFor(() => expect(api.adminGetAuditLog).toHaveBeenLastCalledWith({ action: 'group_email_sent,group_email_stopped,newsletter_removed', limit: 200 }))
+  })
+
+  it('reads a past newsletter taken off the Newsletter page\'s list, deleted or only hidden, in words', async () => {
+    const row = (removed: 'deleted' | 'hidden', id: string): ApiAuditEntry => ({
+      id, actor_id: 'member-1', actor_email: 'player.one@example.org', action: 'newsletter_removed', target_member_id: null,
+      target_label: `Sample letter ${removed}`, detail: JSON.stringify({ list: 'lca-newsletter', removed }), created_at: '2026-11-03 15:10:00',
+    })
+    api.adminGetAuditLog.mockResolvedValue([row('deleted', 'audit-sample-1'), row('hidden', 'audit-sample-2')])
+    render(<AuditLogPanel />)
+    expect(await screen.findAllByText('Removed a past newsletter')).toHaveLength(2)
+    expect(screen.getByText(/· A letter never sent, deleted$/)).toBeTruthy()
+    expect(screen.getByText(/· Taken off the list of last newsletters; the send is kept$/)).toBeTruthy()
   })
 })
 

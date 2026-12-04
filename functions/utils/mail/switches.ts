@@ -84,6 +84,17 @@ export const MAIL_TOURNAMENTS_ON = false
 export const MAIL_ASK_ON = false
 
 /**
+ * Set: the mail tools of checkpoint N (decision 107) on the server: the five News post and site banner handler files
+ * (functions/api/admin/posts.ts, posts/[id].ts, posts/[id]/image.ts, announcement.ts and announcement/[id].ts) let in
+ * the holder of the Media manager seat beside an LCA admin, through requirePostWriter and requirePostReader in
+ * functions/utils/auth.ts, and write an Admin activity row for each creation, publishing and deletion of a post or
+ * banner, whoever made it. While it is unset those files answer exactly as before and write no such row. Off until it
+ * is turned on in a change of its own. Turned on with mailTools in src/lib/features.ts, in the same change;
+ * test/unit/mail-switches.test.ts holds the two equal.
+ */
+export const MAIL_TOOLS_ON = false
+
+/**
  * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes
  * only in a pull request of its own (the way back is the same line back to 'resend'), never by a setting, so one
  * deploy and one service send each message. 'ses' only with WORKERS_PLAN 'paid', which

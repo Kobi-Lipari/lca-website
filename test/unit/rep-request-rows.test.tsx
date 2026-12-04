@@ -101,6 +101,9 @@ const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
 })
 
 beforeEach(() => {
+  // The base markup was taken on a fixed day: its club's check and event read against today, so today is held there.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-03T18:00:00Z'))
   answer = baseAnswer
   club = clubAnswer
   decideAnswers = []
@@ -109,6 +112,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 

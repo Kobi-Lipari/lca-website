@@ -237,7 +237,7 @@ describe('the family checkout on an event\'s page', () => {
     api.getMyChildren.mockResolvedValue([CHILD])
     showEvent(who, tournament(), opts)
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Player Kid' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Register 1' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Register Player Kid' }))
   }
 
   it('sends a parent with no name yet to Finish your profile, back to this event, and sends nothing', async () => {

@@ -72,6 +72,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   ).bind(user.id, member?.email ?? '').all()
 
   // Ticket numbers are for staff and board members only.
-  const visible = (tickets.results ?? []).map(({ number: _number, ...t }) => t)
+  const visible = (tickets.results ?? []).map((row) => {
+    const t = { ...row }
+    delete t.number
+    return t
+  })
   return jsonResponse({ tickets: visible })
 }

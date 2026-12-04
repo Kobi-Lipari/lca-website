@@ -530,7 +530,7 @@ describe('what a representative does while running an event', () => {
     expect(emailOutbox).toEqual([])
     const res = await invoke(announce, { method: 'POST', as: representative, params: { id }, body: { subject: 'Example subject', body: 'Example body' } })
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ sent: 2, failed: 0, total: 2 })
+    expect(await res.json()).toEqual({ sent: 2, failed: 0, left: 0, total: 2, words: 'Sent to 2.' }) // moved by the paced group sends: the answer carries what is left and the words
     expect(emailOutbox.map((e) => e.to).sort()).toEqual(['player.nine@example.org', 'player.two@example.org'])
     expect(await count("SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = 'announcement_sent'")).toBe(1)
   })

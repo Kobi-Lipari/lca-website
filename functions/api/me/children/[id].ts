@@ -115,12 +115,12 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   let uscfId = child.uscf_id
   if (body.uscfId !== undefined) {
     uscfId = body.uscfId?.trim() || null
-    if (uscfId && !isValidUscfId(uscfId)) return errorResponse('A USCF ID is 8 digits', 400)
+    if (uscfId && !isValidUscfId(uscfId)) return errorResponse('A US Chess ID is 8 digits', 400)
     if (uscfId && uscfId !== child.uscf_id) {
       const taken = await context.env.DB.prepare(
         `SELECT 1 FROM members WHERE uscf_id = ? AND id != ? AND role != 'guest'`,
       ).bind(uscfId, childId).first()
-      if (taken) return errorResponse('That USCF ID already belongs to another LCA account', 409)
+      if (taken) return errorResponse('That US Chess ID already belongs to another LCA account', 409)
     }
   }
 

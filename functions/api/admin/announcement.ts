@@ -1,5 +1,12 @@
+// functions/api/admin/announcement.ts: site banners, list all (admin) and create.
+// With MAIL_TOOLS_ON set the holder of the Media manager seat is let in beside an LCA admin (requirePostReader and
+// requirePostWriter in functions/utils/auth.ts), and a creation writes an Admin activity row, and a second one when the
+// banner is created turned on (functions/utils/admin/postAudit.ts); unset, both answer as before.
 import type { Env } from '../../types'
-import { isResponse, requireAdmin, requireAdminView } from '../../utils/auth'
+import { isResponse, requirePostReader, requirePostWriter } from '../../utils/auth'
+import { bannerLabel, recordPostAction } from '../../utils/admin/postAudit'
+import { MAIL_TOOLS_ON } from '../../utils/mail/switches'
+import { isSafeLink } from '../../utils/posts'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -18,6 +25,9 @@ export interface AnnouncementBody {
   startsAt?: string | null
   endsAt?: string | null
 }
+
+/** The refusal of a banner link that is not a page on this site or an http, https or mailto address, in a post's words. */
+export const BANNER_LINK_REFUSAL = 'The link must be a page on this site, starting with a single /, or start with http://, https:// or mailto:'
 
 /**
  * Shared validation for create and update.
@@ -42,11 +52,16 @@ export function validateAnnouncement(body: AnnouncementBody): string | null {
   if (body.startsAt && body.endsAt && body.startsAt > body.endsAt) {
     return 'The start must come before the end'
   }
+  // While the mail tools are on, a banner's link is held to what a post's button may hold (isSafeLink, decision 61),
+  // since the Media manager seat, asked for no second factor, writes banners then. Read at each call.
+  if (MAIL_TOOLS_ON && typeof body.linkUrl === 'string' && body.linkUrl.trim() && !isSafeLink(body.linkUrl.trim())) {
+    return BANNER_LINK_REFUSAL
+  }
   return null
 }
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdminView(context.request, context.env)
+  const authed = await requirePostReader(context.request, context.env)
   if (isResponse(authed)) return authed
 
   // Every banner, including disabled and expired ones — this is the
@@ -62,7 +77,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdmin(context.request, context.env)
+  const authed = await requirePostWriter(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const body = await parseJsonBody<AnnouncementBody>(context.request)
@@ -97,7 +112,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const announcement = await context.env.DB.prepare(
     'SELECT * FROM site_announcements WHERE id = ?',
-  ).bind(id).first()
+  ).bind(id).first<{ message: string; link_label: string | null; enabled: number }>()
 
+  if (announcement) {
+    await recordPostAction(context.env.DB, authed.member, 'banner_create', bannerLabel(announcement), { bannerId: id })
+    if (announcement.enabled === 1) {
+      await recordPostAction(context.env.DB, authed.member, 'banner_publish', bannerLabel(announcement), { bannerId: id })
+    }
+  }
   return jsonResponse({ announcement }, 201)
 }

@@ -214,6 +214,7 @@ beforeEach(() => {
   answers = {}
   window.localStorage.clear()
   window.localStorage.setItem('lca-newsletter-page-help', 'shown') // The newsletter's Help has been seen, so it does not open by itself here.
+  window.localStorage.setItem('lca.newsletter.formatting', 'open') // The tools open, as this device last left them, so each case reaches them.
   windowAt(1440)
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
@@ -236,6 +237,10 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
+
+/** The element that holds a whole sentence, though its number is drawn in a part of its own (the count card's bold number). */
+const sentence = (words: string) => (_: string, element: Element | null) =>
+  element?.textContent === words && ![...element.children].some((child) => child.textContent === words)
 
 describe('with mailTournaments off', () => {
   it('draws the page as it was: no kind links, the newsletter\'s two reads alone, and ?kind=tournament is the newsletter', async () => {
@@ -559,7 +564,7 @@ describe('an open announcement', () => {
     expect(document.querySelector('[data-slot="event-band"]')?.textContent?.trim()).toBe('Tournament announcement')
     const block = document.querySelector('[data-slot="announcement-warning"]') as HTMLElement
     expect(block.textContent).toContain("This announcement's event and club could not be read, so it cannot be sent yet.")
-    await screen.findByText('8 people will get it')
+    await screen.findByText(sentence('8 people will get it'))
     fireEvent.click(within(screen.getByRole('region', { name: 'Pick, check and send' })).getByRole('button', { name: '3 Review and send' }))
     await settle()
     expect(screen.queryByRole('alertdialog')).toBeNull()
@@ -635,7 +640,7 @@ describe('an open announcement', () => {
     on('GET', T_ISSUE, ok(openLetter()))
     await site('/admin/newsletter?kind=tournament')
     await screen.findByRole('toolbar', { name: 'Writing tools' })
-    expect(await screen.findByText('8 people will get it')).toBeTruthy()
+    expect(await screen.findByText(sentence('8 people will get it'))).toBeTruthy()
     const bar = screen.getByRole('region', { name: 'Pick, check and send' })
     fireEvent.click(within(bar).getByRole('button', { name: /Pick a template/ }))
     const chooser = await screen.findByRole('dialog', { name: 'Start an announcement' })
@@ -781,7 +786,7 @@ describe('changed details, and "Take the new details"', () => {
       on('GET', T_ISSUE, ok(openLetter({}, about)))
       await site('/admin/newsletter?kind=tournament')
       await screen.findByRole('toolbar', { name: 'Writing tools' })
-      await screen.findByText('8 people will get it')
+      await screen.findByText(sentence('8 people will get it'))
       const bar = screen.getByRole('region', { name: 'Pick, check and send' })
       fireEvent.click(within(bar).getByRole('button', { name: '3 Review and send' }))
       await settle()
@@ -799,7 +804,7 @@ describe('the Send question for an announcement', () => {
     on('GET', T_ISSUE, ok(openLetter()))
     await site('/admin/newsletter?kind=tournament')
     await screen.findByRole('toolbar', { name: 'Writing tools' })
-    await screen.findByText('8 people will get it')
+    await screen.findByText(sentence('8 people will get it'))
     const bar = screen.getByRole('region', { name: 'Pick, check and send' })
     fireEvent.click(within(bar).getByRole('button', { name: '3 Review and send' }))
     const question = await screen.findByRole('alertdialog', { name: 'Send this tournament announcement to 8 people?' })
@@ -816,7 +821,7 @@ describe('the Send question for an announcement', () => {
     on('GET', T_ISSUE, ok(openLetter()), ok(openLetter()), ok(openLetter({}, { factsChanged: true, factsChangedWords: "The event's details have changed since this letter was started." })))
     await site('/admin/newsletter?kind=tournament')
     await screen.findByRole('toolbar', { name: 'Writing tools' })
-    await screen.findByText('8 people will get it')
+    await screen.findByText(sentence('8 people will get it'))
     fireEvent.click(within(screen.getByRole('region', { name: 'Pick, check and send' })).getByRole('button', { name: '3 Review and send' }))
     await waitFor(() => expect(document.querySelector('[data-slot="announcement-warning"]')).not.toBeNull())
     await settle()
@@ -830,7 +835,7 @@ describe('the Send question for an announcement', () => {
     on('POST', `/api/admin/mail/newsletter/issue/send${T}`, ok({ willGet: 11 }))
     await site('/admin/newsletter?kind=tournament')
     await screen.findByRole('toolbar', { name: 'Writing tools' })
-    await screen.findByText('8 people will get it')
+    await screen.findByText(sentence('8 people will get it'))
     fireEvent.click(screen.getAllByRole('button', { name: 'Add people' })[0])
     const who = await screen.findByRole('dialog', { name: /Who gets it/ })
     fireEvent.click(within(who).getByRole('checkbox', { name: /Also send to past members/ }))

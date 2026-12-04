@@ -192,19 +192,10 @@ describe('the warnings the rules raise today are the listed follow-ups', () => {
   // These are the follow-ups in REDESIGN_STATUS.md. When one is fixed, remove
   // it here and from the list there; a new one fails this test, so it gets
   // listed (or fixed) rather than added to the warning count unnoticed.
-  const CROSS_AREA_TODAY = [
-    'src/areas/admin/components/ChampionsPanel.tsx -> @/areas/events/champions',
-    'src/areas/admin/components/PostsPanel.tsx -> @/areas/governance/components/RichTextEditor',
-    'src/areas/admin/components/TournamentWizard.tsx -> @/areas/events/components/SectionRulesEditor',
-    'src/areas/households/components/FamilyCard.tsx -> @/areas/membership/components/UsChessMembership',
-    'src/areas/households/components/FamilyRegistrationPanel.tsx -> @/areas/events/components/GradeConfirm',
-  ]
-  const PAGE_FETCH_TODAY = [
-    'src/pages/HomePage.tsx',
-    'src/pages/ScholasticPage.tsx',
-    'src/pages/TournamentsPage.tsx',
-    'src/pages/TournamentsPage.tsx',
-  ]
+  // The lint baseline change mended all nine (the five imports go through the areas' index files, and the four
+  // fetch calls are getClearinghouse in src/areas/events/api.ts), so both lists are empty.
+  const CROSS_AREA_TODAY: string[] = []
+  const PAGE_FETCH_TODAY: string[] = []
 
   it('has exactly the known cross-area deep imports', async () => {
     expect((await flagged([AREA_RULE], ['src/areas/**/*.{ts,tsx}'])).sort()).toEqual(CROSS_AREA_TODAY)

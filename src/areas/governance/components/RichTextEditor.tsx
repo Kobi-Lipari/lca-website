@@ -45,9 +45,11 @@ export function RichTextEditor({
     },
   })
 
-  // Allow parent to push in newly-parsed content (e.g. after a file upload)
+  // Allow parent to push in newly-parsed content (e.g. after a file upload). On the first mount the editor library can
+  // replace the instance this render holds with a new one built from the current content, destroying the old; reading
+  // the old one then throws, so a destroyed editor is left alone.
   useEffect(() => {
-    if (editor && content !== editor.getHTML()) {
+    if (editor && !editor.isDestroyed && content !== editor.getHTML()) {
       editor.commands.setContent(content || '')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
