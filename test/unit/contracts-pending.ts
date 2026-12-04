@@ -14,7 +14,7 @@
 // only, or move to the coverage test's excluded list with that reason, is
 // decided when each is next changed.
 
-export const PENDING_COUNT = 104
+export const PENDING_COUNT = 103
 
 export const PENDING_CONTRACTS: readonly string[] = [
   'GET admin/announcement',
@@ -27,7 +27,6 @@ export const PENDING_CONTRACTS: readonly string[] = [
   'GET admin/campaigns',
   'POST admin/campaigns',
   'GET admin/campaigns/[id]',
-  'POST admin/campaigns/preview',
   'POST admin/campaigns/test',
   'POST admin/champions',
   'PATCH admin/champions/[id]',

@@ -7,7 +7,8 @@
 // across all of them must be the same set as before the client was split
 // by area (fixtures/api-fetch-paths.json, taken from the unsplit api.ts),
 // with the paths the area modules have called since
-// (fixtures/api-added-since-split.json), so a file left out of the scan
+// (fixtures/api-added-since-split.json), less the paths no call fetches
+// since (that fixture's "removed"), so a file left out of the scan
 // cannot drop coverage unnoticed. The split's fixture stays as the split
 // left it; a new call adds its path to the second.
 import { describe, expect, it } from 'vitest'
@@ -20,7 +21,7 @@ const FUNCTIONS_DIR = join(ROOT, 'functions')
 const AREAS_DIR = join(ROOT, 'src/areas')
 const PATHS_BEFORE_SPLIT = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-fetch-paths.json'), 'utf8')) as string[]
 /** What the area modules gained after the split: the paths they call, and the names they export with the module that declares each. */
-const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string> }
+const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string>; removed: { paths: string[]; exports: string[] } }
 
 /** Every file of the site's API client, relative to the repository root. */
 const API_FILES = [
@@ -69,7 +70,9 @@ describe('route audit: every API client fetch path has a serving file', () => {
   })
 
   it('found the same paths as the unsplit api.ts, with the paths added since the split', () => {
-    expect(fetchPaths).toEqual([...PATHS_BEFORE_SPLIT, ...ADDED.paths].sort())
+    expect(fetchPaths).toEqual([...PATHS_BEFORE_SPLIT, ...ADDED.paths].filter((path) => !ADDED.removed.paths.includes(path)).sort())
+    // A path removed since the split is one the unsplit file fetched.
+    expect(ADDED.removed.paths.filter((path) => !PATHS_BEFORE_SPLIT.includes(path))).toEqual([])
   })
 
   it('adds no path the split already had, and none twice', () => {

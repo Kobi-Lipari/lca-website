@@ -74,15 +74,10 @@ export interface CampaignFilter {
 export const PICKED_PEOPLE_ONLY = 'Group email sends only to people you add by name or by email address. To reach every member, send the LCA newsletter.'
 
 /**
- * Group email's refusal of a request that still chooses people by club while the club pages are on. Refused rather
- * than read without the club: a filter that drops its club would reach more people than the sender chose.
+ * Why resolveRecipients refuses a filter that names a club while the club pages are on (decision 19): it throws rather
+ * than read the filter without the club, which would reach more people than were chosen.
  */
 export const BY_CLUB_REFUSED = 'Group email does not choose people by club. Choose by role or membership status, or add people by name.'
-
-/** Whether a request's filter names a club while the club pages are on, so it is refused with BY_CLUB_REFUSED. */
-export function clubFilterRefused(filter: CampaignFilter | null | undefined): boolean {
-  return CLUB_PAGES_ON && Array.isArray(filter?.clubIds) && filter.clubIds.length > 0
-}
 
 export interface ResolvedRecipient {
   id: string
