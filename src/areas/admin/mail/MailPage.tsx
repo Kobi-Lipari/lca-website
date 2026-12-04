@@ -20,7 +20,7 @@ import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
-import { MAIL_TABS, TAB_WORDS, WRITE_NEWSLETTER_PATH, tabAsked, tabPath, writeCards, type MailSender, type MailTab, type WriteCard } from './mailTabs'
+import { MAIL_TABS, TAB_WORDS, WRITE_NEWSLETTER_PATH, tabAsked, tabPath, waitingCount, writeCards, type MailSender, type MailTab, type WriteCard } from './mailTabs'
 import { SentTab } from './SentTab'
 import { RequestsList } from './RequestsList'
 import { getOpenAnnounceRequests } from '@/lib/api'
@@ -104,13 +104,19 @@ function subtitleFor(cards: WriteCard[]): string {
   return `Write ${list}, and see what was sent.`
 }
 
-function RequestsTab({ onCount }: { onCount: (count: number) => void }) {
+function RequestsTab({ onCount, mayCall }: { onCount: (count: number) => void; mayCall: boolean }) {
   if (requestsOn()) {
     return (
       <section aria-labelledby="mail-requests-heading">
-        <h2 id="mail-requests-heading" className="text-xl font-bold text-ink">Requests</h2>
+        <h2 id="mail-requests-heading" tabIndex={-1} className="text-xl font-bold text-ink outline-none">Requests</h2>
         <p className="mt-1 text-sm text-muted-foreground">Club requests to announce an event, oldest first. Nothing goes out until it is sent from the advertisement.</p>
-        <RequestsList onCount={onCount} />
+        {mayCall ? (
+          <RequestsList onCount={onCount} />
+        ) : (
+          <p className="mt-4 text-sm text-ink">
+            <Link to="/account/security" className="inline-flex min-h-11 items-center font-medium underline outline-none focus-visible:ring-3 focus-visible:ring-focus">Set up two-factor sign-in</Link> to see the requests.
+          </p>
+        )}
       </section>
     )
   }
@@ -146,12 +152,15 @@ export function MailPage() {
   const [waiting, setWaiting] = useState(0)
   const onCount = useCallback((count: number) => setWaiting(count), [])
   const letIn = asThemselves || answer.mediaManager
+  const mayCall = role === 'lca_admin' || (president ? presidentMayCall(assuranceLevel) : mediaManagerMayCall(answer.secondFactor))
+  const onRequestsTab = tab === 'requests'
   useEffect(() => {
-    if (!requestsOn() || !letIn) return
+    // On the Requests tab the list reads the requests itself and gives the count, so they are not read twice.
+    if (!requestsOn() || !letIn || !mayCall || onRequestsTab) return
     let cancelled = false
-    getOpenAnnounceRequests().then((read) => { if (!cancelled) setWaiting(read.requests.length) }).catch(() => {})
+    getOpenAnnounceRequests().then((read) => { if (!cancelled) setWaiting(waitingCount(read.requests)) }).catch(() => {})
     return () => { cancelled = true }
-  }, [letIn])
+  }, [letIn, mayCall, onRequestsTab])
 
   if (!asThemselves && answer.asking) {
     return (
@@ -173,7 +182,6 @@ export function MailPage() {
   }
 
   const sender: MailSender = asThemselves ? 'everything' : 'newsletterOnly'
-  const mayCall = role === 'lca_admin' || (president ? presidentMayCall(assuranceLevel) : mediaManagerMayCall(answer.secondFactor))
 
   return (
     <div>
@@ -186,7 +194,7 @@ export function MailPage() {
         <TabRow open={tab} waiting={waiting} />
         <div className="pt-6">
           {tab === 'write' && <WriteTab sender={sender} />}
-          {tab === 'requests' && <RequestsTab onCount={onCount} />}
+          {tab === 'requests' && <RequestsTab onCount={onCount} mayCall={mayCall} />}
           {tab === 'sent' && <SentTab sender={sender} mayCall={mayCall} />}
         </div>
       </div>

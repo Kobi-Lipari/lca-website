@@ -33,6 +33,7 @@ const api = vi.hoisted(() => ({
   getOpenAnnounceRequests: vi.fn(),
   declineAnnounceRequest: vi.fn(),
   startNewsletterIssue: vi.fn(),
+  getNewsletterIssue: vi.fn(),
 }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
@@ -58,12 +59,12 @@ function Where() {
   return <output data-testid="where">{pathname + search}</output>
 }
 
-function draw(path = '/admin/mail?tab=requests') {
-  const auth = { role: 'lca_admin', seats: [], assuranceLevel: 'aal2', member: { id: 'member-sample' }, user: { id: 'member-sample' } } as unknown as AuthContextValue
+function draw(path = '/admin/mail?tab=requests', as: 'admin' | 'mediaManager' = 'admin') {
+  const auth = { role: as === 'admin' ? 'lca_admin' : 'member', seats: [], assuranceLevel: 'aal2', member: { id: 'member-sample' }, user: { id: 'member-sample' } } as unknown as AuthContextValue
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthContext.Provider value={auth}>
-        <MediaManagerAnswerContext.Provider value={{ asking: false, mediaManager: false, secondFactor: true }}>
+        <MediaManagerAnswerContext.Provider value={{ asking: false, mediaManager: as === 'mediaManager', secondFactor: true }}>
           <Routes>
             <Route path="/admin/mail" element={<MailPage />} />
             <Route path="/admin/mail/newsletter" element={<p>The advertisement</p>} />
@@ -81,6 +82,7 @@ beforeEach(() => {
   api.getOpenAnnounceRequests.mockReset().mockResolvedValue({ mode: 'open', requests: [ASKED, WRITTEN] })
   api.declineAnnounceRequest.mockReset().mockResolvedValue({ id: 'request-one', status: 'declined', closedReason: DECLINE_REASONS[1] })
   api.startNewsletterIssue.mockReset().mockResolvedValue({ started: {} })
+  api.getNewsletterIssue.mockReset().mockResolvedValue({ issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null })
 })
 afterEach(() => cleanup())
 
@@ -99,11 +101,74 @@ describe('the Requests tab', () => {
     expect(within(card('Sample Spring Swiss')).getByText('Being written by Player Three.')).toBeTruthy()
   })
 
-  it('counts what waits on the tab, in words for a screen reader too', async () => {
+  it('counts on the tab only what waits for a sender, not what is being written, in words for a screen reader too', async () => {
     draw('/admin/mail')
     await settle()
     const tab = screen.getAllByRole('link').find((l) => l.getAttribute('href') === '/admin/mail?tab=requests')!
-    expect(tab.textContent?.replace(/\s+/g, ' ').trim()).toBe('Requests 2 waiting')
+    expect(tab.textContent?.replace(/\s+/g, ' ').trim()).toBe('Requests 1 waiting')
+  })
+
+  it('reads the requests once when the page opens on the Requests tab', async () => {
+    draw()
+    await settle()
+    expect(api.getOpenAnnounceRequests).toHaveBeenCalledTimes(1)
+    const tab = screen.getAllByRole('link').find((l) => l.getAttribute('href') === '/admin/mail?tab=requests')!
+    expect(tab.textContent?.replace(/\s+/g, ' ').trim()).toBe('Requests 1 waiting')
+  })
+
+  it('lists the requests for the Media manager seat too', async () => {
+    draw('/admin/mail?tab=requests', 'mediaManager')
+    await settle()
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Sample Winter Open', 'Sample Spring Swiss'])
+  })
+
+  it('asks before setting aside an open advertisement with words, and starts only when told to', async () => {
+    api.getNewsletterIssue.mockResolvedValue({
+      issue: { id: 'letter-one', version: 3, monthLabel: 'December 2026', subject: 'A sample subject', preheader: '', bodyHtml: '<p>Sample words.</p>', createdAt: '', updatedAt: '' },
+      state: 'draft', lastSavedBy: 'Player Four', lastSavedAt: '2026-12-04 18:00:00',
+    })
+    draw()
+    await settle()
+    const one = card('Sample Winter Open')
+    fireEvent.click(within(one).getByRole('button', { name: 'Start the advertisement: Sample Winter Open' }))
+    await settle()
+    expect(api.startNewsletterIssue).not.toHaveBeenCalled()
+    const asked = within(one).getByText('Another advertisement is open, last saved by Player Four. Starting this one sets it aside. Start this one anyway?')
+    expect(document.activeElement).toBe(asked)
+    fireEvent.click(within(one).getByRole('button', { name: 'Keep the open one' }))
+    expect(api.startNewsletterIssue).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(within(one).getByRole('button', { name: 'Start the advertisement: Sample Winter Open' }))
+    fireEvent.click(within(one).getByRole('button', { name: 'Start the advertisement: Sample Winter Open' }))
+    await settle()
+    fireEvent.click(within(one).getByRole('button', { name: 'Start this one' }))
+    await settle()
+    expect(api.startNewsletterIssue).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('where').textContent).toBe('/admin/mail/newsletter?kind=tournament')
+  })
+
+  it('reads the list again when the request moved on since it was read', async () => {
+    const { ApiError } = await import('@/lib/http')
+    api.declineAnnounceRequest.mockRejectedValue(new ApiError('This request is closed.', 409))
+    draw()
+    await settle()
+    const one = card('Sample Winter Open')
+    fireEvent.click(within(one).getByRole('button', { name: 'Decline: Sample Winter Open' }))
+    fireEvent.click(within(one).getByRole('radio', { name: DECLINE_REASONS[0] }))
+    fireEvent.click(within(one).getByRole('button', { name: 'Decline the request' }))
+    await settle()
+    expect(within(one).getByText('This request is closed.')).toBeTruthy()
+    expect(api.getOpenAnnounceRequests).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows its own words, not the server\'s, for a refusal a person cannot act on', async () => {
+    const { ApiError } = await import('@/lib/http')
+    api.startNewsletterIssue.mockRejectedValue(new ApiError('Forbidden', 403))
+    draw()
+    await settle()
+    fireEvent.click(within(card('Sample Winter Open')).getByRole('button', { name: 'Start the advertisement: Sample Winter Open' }))
+    await settle()
+    expect(screen.getByText('It could not be started. Try again.')).toBeTruthy()
+    expect(screen.queryByText('Forbidden')).toBeNull()
   })
 
   it('starts the advertisement from the request it read, and opens it to be checked and sent', async () => {
@@ -147,6 +212,7 @@ describe('the Requests tab', () => {
     await settle()
     const one = card('Sample Winter Open')
     fireEvent.click(within(one).getByRole('button', { name: 'Decline: Sample Winter Open' }))
+    expect(document.activeElement).toBe(within(one).getByRole('radio', { name: DECLINE_REASONS[0] }))
     const go = within(one).getByRole('button', { name: 'Decline the request' }) as HTMLButtonElement
     expect(go.disabled).toBe(true)
     expect(within(one).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual([...DECLINE_REASONS])
@@ -155,7 +221,9 @@ describe('the Requests tab', () => {
     fireEvent.click(go)
     await settle()
     expect(api.declineAnnounceRequest).toHaveBeenCalledWith('request-one', DECLINE_REASONS[1])
-    expect(screen.getByText('Declined the request for Sample Winter Open. The asker is told why.')).toBeTruthy()
+    const said = screen.getByText('Declined the request for Sample Winter Open. No email is sent. The club sees the reason where it asked.')
+    expect(document.activeElement).toBe(said)
+    expect(api.declineAnnounceRequest).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('heading', { level: 3, name: 'Sample Winter Open' })).toBeNull()
   })
 
@@ -166,7 +234,7 @@ describe('the Requests tab', () => {
     fireEvent.click(within(one).getByRole('button', { name: 'Decline: Sample Winter Open' }))
     fireEvent.click(within(one).getByRole('button', { name: 'Keep it' }))
     expect(api.declineAnnounceRequest).not.toHaveBeenCalled()
-    expect(within(one).getByRole('button', { name: 'Decline: Sample Winter Open' })).toBeTruthy()
+    expect(document.activeElement).toBe(within(one).getByRole('button', { name: 'Decline: Sample Winter Open' }))
   })
 
   it('says so when nothing waits', async () => {
@@ -182,5 +250,7 @@ describe('the Requests tab', () => {
     await settle()
     expect(api.getOpenAnnounceRequests).not.toHaveBeenCalled()
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
+    if (off === 'mailAsk') expect(screen.getByText('No club has asked LCA to announce an event.')).toBeTruthy()
+    else expect(screen.getByRole('link', { name: 'See the requests' }).getAttribute('href')).toBe('/admin/mail/newsletter?kind=tournament')
   })
 })
