@@ -4,15 +4,19 @@
 // still have no photo or no short bio, each with a link to that seat's card
 // on the Board page, where an LCA admin adds both. Read from the Board page's
 // own seat list, so it names exactly the people the page shows; an open seat
-// needs nothing. When every entry is complete it says so in one line.
+// needs nothing. When every entry is complete it says so in one line. A
+// view-only seat sees the same list, with a link to the public page instead.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, ImageOff } from 'lucide-react'
 
+import { useViewOnly } from '@/hooks/useViewOnly'
 import { getBoardSeats } from '@/lib/api'
 import { boardEntryGaps, missingWords, seatCardId, type BoardEntryGap } from '../boardEntries'
 
 export function BoardPageChecklist() {
+  // Only an LCA admin adds photos and bios; a view-only seat sees the list and a link to the public page.
+  const viewOnly = useViewOnly()
   const [gaps, setGaps] = useState<BoardEntryGap[] | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -55,9 +59,9 @@ export function BoardPageChecklist() {
                     {g.name}: <span className="inline-flex items-center gap-1"><ImageOff aria-hidden className="size-3.5" /> needs {missingWords(g)}</span>
                   </p>
                 </div>
-                <Link to={`/governance/board#${seatCardId(g.seatId)}`}
+                <Link to={viewOnly ? '/governance/board' : `/governance/board#${seatCardId(g.seatId)}`}
                   className="inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-4">
-                  Add on the Board page<span className="sr-only">, for the {g.role}</span>
+                  {viewOnly ? 'See the Board page' : 'Add on the Board page'}<span className="sr-only">, for {g.name}, {g.role}</span>
                 </Link>
               </li>
             ))}

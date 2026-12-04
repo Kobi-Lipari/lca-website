@@ -1,5 +1,5 @@
 // src/pages/BoardPage.tsx
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Archive, Castle, Mail, Plus, ShieldCheck, MapPin } from 'lucide-react'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
@@ -84,6 +84,7 @@ function MemberCard({
   const card = (
     <div
       id={editing && FEATURES.boardBios ? seatCardId(seat.id) : undefined}
+      tabIndex={editing && FEATURES.boardBios ? -1 : undefined}
       data-heritage={editing ? undefined : hook('card')}
       className="rounded-xl border bg-card p-4 shadow-sm"
       style={{ borderLeftColor: LCA.gold, borderLeftWidth: 3 }}
@@ -356,16 +357,22 @@ export function BoardPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  // A link from Admin's Board page list opens on a seat's card (#seat-card-…),
-  // which exists only once the seats have come; the browser's own jump to it
-  // has passed by then, so it is made here once the page is drawn.
+  // A link from Admin's Board page list opens on a seat's card (#seat-card-…).
+  // The card has that id only in the editable view, once the seats and the
+  // signed-in role have both come, which can be in either order; the
+  // browser's own jump to it has passed by then, so it is made here, once
+  // for each link followed. The card itself takes the focus, so no field is
+  // entered (and left, which would save it) on arrival.
   const { hash } = useLocation()
+  const reached = useRef<string | null>(null)
   useEffect(() => {
-    if (loading || !FEATURES.boardBios || !hash.startsWith('#seat-card-')) return
+    if (loading || !isAdmin || !FEATURES.boardBios || !hash.startsWith('#seat-card-') || reached.current === hash) return
     const target = document.getElementById(hash.slice(1))
-    target?.scrollIntoView({ block: 'start' })
-    target?.querySelector<HTMLElement>('input, textarea, button')?.focus({ preventScroll: true })
-  }, [loading, hash])
+    if (!target) return
+    reached.current = hash
+    target.scrollIntoView({ block: 'center' })
+    target.focus({ preventScroll: true })
+  }, [loading, isAdmin, members, hash])
 
   function handleLocalChange(id: string, field: EditableField, value: string) {
     setMembers((prev) => prev.map((x) => (x.id === id ? { ...x, [field]: value } : x)))

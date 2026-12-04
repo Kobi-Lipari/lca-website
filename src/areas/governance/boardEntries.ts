@@ -17,6 +17,9 @@ export interface BoardEntryGap {
   needsBio: boolean
 }
 
+/** The key My Profile's "Not now" is kept under, in this browser only, one for each member. */
+export const boardPromptKey = (memberId: string) => `lca-board-entry-prompt-hidden:${memberId}`
+
 /** The id of a seat's card in the Board page's editable view, so a link can open on it. */
 export const seatCardId = (seatId: string) => `seat-card-${seatId}`
 

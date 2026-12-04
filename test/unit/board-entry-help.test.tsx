@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiBoardSeat } from '@/lib/api'
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
+const viewOnly = vi.hoisted(() => ({ on: false }))
+vi.mock('@/hooks/useViewOnly', () => ({ useViewOnly: () => viewOnly.on }))
 const flags = vi.hoisted(() => ({ boardPhotosSelf: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
@@ -36,8 +38,8 @@ vi.mock('@/lib/api', async (importOriginal) => {
   return { ...real, getBoardSeats: async () => { if (fail) throw new Error('down'); return SEATS } }
 })
 
-const { boardEntryGaps, missingWords, seatCardId } = await import('@/areas/governance/boardEntries')
-const { BoardEntryPrompt, BOARD_PROMPT_KEY } = await import('@/areas/governance/components/BoardEntryPrompt')
+const { boardEntryGaps, boardPromptKey, missingWords, seatCardId } = await import('@/areas/governance/boardEntries')
+const { BoardEntryPrompt } = await import('@/areas/governance/components/BoardEntryPrompt')
 const { BoardPageChecklist } = await import('@/areas/governance/components/BoardPageChecklist')
 
 const FULL = seat('president', 'President', [['m1', 'Player One', '/p1.jpg', 'Plays on Saturdays.']])
@@ -50,6 +52,7 @@ beforeEach(() => {
   SEATS = [FULL, NO_PHOTO, SHARED, OPEN, UNLINKED]
   fail = false
   flags.boardPhotosSelf = false
+  viewOnly.on = false
   window.localStorage.clear()
 })
 afterEach(() => {
@@ -108,9 +111,22 @@ describe('the reminder on My Profile', () => {
     await draw(<BoardEntryPrompt memberId="m4" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
     expect(screen.queryByRole('region', { name: 'Your entry on the Board page' })).toBeNull()
-    expect(window.localStorage.getItem(BOARD_PROMPT_KEY)).toBe('1')
+    expect(window.localStorage.getItem(boardPromptKey('m4'))).toBe('1')
     cleanup()
     await draw(<BoardEntryPrompt memberId="m4" />)
+    expect(screen.queryByRole('region', { name: 'Your entry on the Board page' })).toBeNull()
+    // Kept for that member alone: another member on the same browser still sees theirs.
+    cleanup()
+    await draw(<BoardEntryPrompt memberId="m2" />)
+    expect(await screen.findByRole('region', { name: 'Your entry on the Board page' })).toBeTruthy()
+  })
+
+  it('reads the list again when the photo or bio changes below, and goes once nothing is missing', async () => {
+    let view: ReturnType<typeof render> | undefined
+    await act(async () => { view = render(<MemoryRouter><BoardEntryPrompt memberId="m2" version={0} /></MemoryRouter>) })
+    expect(await screen.findByRole('region', { name: 'Your entry on the Board page' })).toBeTruthy()
+    SEATS = [FULL, seat('treasurer', 'Treasurer', [['m2', 'Player Two', '/p2.jpg', 'Keeps the books.']])]
+    await act(async () => { view!.rerender(<MemoryRouter><BoardEntryPrompt memberId="m2" version={1} /></MemoryRouter>) })
     expect(screen.queryByRole('region', { name: 'Your entry on the Board page' })).toBeNull()
   })
 
@@ -129,13 +145,21 @@ describe('the Board page list in Admin', () => {
     const list = await screen.findByRole('list')
     const rows = within(list).getAllByRole('listitem')
     expect(rows.map((r) => r.textContent)).toEqual([
-      'TreasurerPlayer Two:  needs a photoAdd on the Board page, for the Treasurer',
-      'US Chess DelegatePlayer Three:  needs a short bioAdd on the Board page, for the US Chess Delegate',
-      'US Chess DelegatePlayer Four:  needs a photo and a short bioAdd on the Board page, for the US Chess Delegate',
-      'South Region RepresentativePlayer Five:  needs a photoAdd on the Board page, for the South Region Representative',
+      'TreasurerPlayer Two:  needs a photoAdd on the Board page, for Player Two, Treasurer',
+      'US Chess DelegatePlayer Three:  needs a short bioAdd on the Board page, for Player Three, US Chess Delegate',
+      'US Chess DelegatePlayer Four:  needs a photo and a short bioAdd on the Board page, for Player Four, US Chess Delegate',
+      'South Region RepresentativePlayer Five:  needs a photoAdd on the Board page, for Player Five, South Region Representative',
     ])
     expect(within(rows[0]).getByRole('link').getAttribute('href')).toBe('/governance/board#seat-card-treasurer')
     expect(screen.getByText('4 entries need something before the Board page looks complete.')).toBeTruthy()
+  })
+
+  it('gives a view-only seat a link to the public page, not to a card it cannot edit', async () => {
+    viewOnly.on = true
+    await draw(<BoardPageChecklist />)
+    const links = await screen.findAllByRole('link', { name: /^See the Board page/ })
+    expect(links).toHaveLength(4)
+    for (const link of links) expect(link.getAttribute('href')).toBe('/governance/board')
   })
 
   it('says so in one line when every entry is complete', async () => {

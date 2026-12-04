@@ -14,10 +14,8 @@ import { Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getBoardSeats } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
-import { boardEntryGaps, type BoardEntryGap } from '../boardEntries'
+import { boardEntryGaps, boardPromptKey, type BoardEntryGap } from '../boardEntries'
 
-/** The key the "Not now" choice is kept under, in this browser only. */
-export const BOARD_PROMPT_KEY = 'lca-board-entry-prompt-hidden'
 
 /** "photo", "short bio" or "photo and no short bio", after "has no". */
 function lacking(gap: BoardEntryGap): string {
@@ -25,17 +23,22 @@ function lacking(gap: BoardEntryGap): string {
   return gap.needsPhoto ? 'photo' : 'short bio'
 }
 
-function hiddenBefore(): boolean {
+function hiddenBefore(memberId: string): boolean {
   try {
-    return window.localStorage.getItem(BOARD_PROMPT_KEY) === '1'
+    return window.localStorage.getItem(boardPromptKey(memberId)) === '1'
   } catch {
     return false
   }
 }
 
-export function BoardEntryPrompt({ memberId }: { memberId: string }) {
+/**
+ * `version` goes up each time the person changes their photo or bio below
+ * (BoardPhotoCard's onChanged), so the reminder reads the list again and
+ * never says something is missing once it is there.
+ */
+export function BoardEntryPrompt({ memberId, version = 0 }: { memberId: string; version?: number }) {
   const [gap, setGap] = useState<BoardEntryGap | null>(null)
-  const [hidden, setHidden] = useState(hiddenBefore)
+  const [hidden, setHidden] = useState(() => hiddenBefore(memberId))
 
   useEffect(() => {
     if (hidden) return
@@ -51,13 +54,13 @@ export function BoardEntryPrompt({ memberId }: { memberId: string }) {
     return () => {
       cancelled = true
     }
-  }, [memberId, hidden])
+  }, [memberId, hidden, version])
 
   if (hidden || !gap) return null
 
   function notNow() {
     try {
-      window.localStorage.setItem(BOARD_PROMPT_KEY, '1')
+      window.localStorage.setItem(boardPromptKey(memberId), '1')
     } catch {
       // Storage is blocked: hide it for now; it comes back on the next visit.
     }
