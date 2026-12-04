@@ -20,6 +20,7 @@
 //   it is;
 // - drizzle/meta: the journal's sixteenth entry and 0015_snapshot.json.
 // Every club, person and event here is made up.
+import { ENTRANT_SENDS_UNREAD_LOG } from '../../functions/utils/mail/entrantSends'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
@@ -217,7 +218,8 @@ describe('the member delete on either side of 0070', () => {
     expect(await res.text()).toBe(ANSWER)
     // Built before 0070, the database lacks 0077's club_photos as well, which WS09 step 36's clear meets with its own line
     // (moved by club photos (WS09 step 36)).
-    expect(deleteLines(warn)).toEqual([APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG])
+    // and 0079's entrant sends, which the member delete meets with its own line after the delete (moved by the entrant sends (migration 0079)).
+    expect(deleteLines(warn)).toEqual([APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])
     expect(APPROVALS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(PHOTOS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(one(db, `SELECT COUNT(*) AS n FROM members WHERE id = 'player-four'`)).toEqual({ n: 0 })

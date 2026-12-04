@@ -40,6 +40,11 @@
 // mailAsk the same four ways, and on only while MAIL_TOURNAMENTS_ON is:
 // a request is for an announcement that cannot be sent otherwise.
 //
+// mailTools, the mail tools of checkpoint N (decision 107: the Media manager
+// seat's News posts and site banners, their Admin activity rows and the Not
+// delivered list), has its server half there too, MAIL_TOOLS_ON, held to
+// mailTools the same four ways. It rests on no other mail switch.
+//
 // MAIL_SENDER, the service that sends every email, follows no switch: it
 // changes only in a pull request of its own. It is held here as written
 // once, in its one line, and assigned in no other file of the server or
@@ -67,6 +72,7 @@ import {
   MAIL_PAGE_ON,
   MAIL_PAGE_SEND_ON,
   MAIL_SENDER,
+  MAIL_TOOLS_ON,
   MAIL_TOURNAMENTS_ON,
   WORKERS_PLAN,
 } from '../../functions/utils/mail/switches'
@@ -107,6 +113,7 @@ const PAIRS = [
   { feature: 'mailPageSend', constant: 'MAIL_PAGE_SEND_ON', file: FILE, value: MAIL_PAGE_SEND_ON },
   { feature: 'mailLater', constant: 'MAIL_LATER_ON', file: FILE, value: MAIL_LATER_ON },
   { feature: 'mailAsk', constant: 'MAIL_ASK_ON', file: FILE, value: MAIL_ASK_ON },
+  { feature: 'mailTools', constant: 'MAIL_TOOLS_ON', file: FILE, value: MAIL_TOOLS_ON },
 ] as const
 
 describe.each(PAIRS)('$constant follows $feature', (pair) => {

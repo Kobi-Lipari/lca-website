@@ -5,6 +5,7 @@ import { auditId } from '../../../utils/admin/auditId'
 import { recordAdminAction } from '../../../utils/admin/audit'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
 import { TOURNAMENTS_LIST_ID } from '../../../../domain/mail/lists'
+import { ENTRANT_SENDS_UNREAD_LOG, forgetEntrantSends } from '../../../utils/mail/entrantSends'
 import { forgetEmptyContact, leaveSendingList, leaveSendingNewsletter } from '../../../utils/mail/lists'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { deleteSupabaseUser } from '../../../utils/supabase'
@@ -777,6 +778,15 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     ])
   } catch {
     console.warn(NEWSLETTER_ROWS_UNREAD_LOG)
+  }
+
+  // "Email all entrants" sends (functions/utils/mail/entrantSends.ts) hold an address, not a member: the member's rows,
+  // unless another account still holds the address, as a family's does, lose the address, and one still to go is
+  // counted as not sent; a send the member started no longer names them. With the tables not there yet, one log line.
+  try {
+    await context.env.DB.batch(forgetEntrantSends(context.env.DB, memberId, email))
+  } catch {
+    console.warn(ENTRANT_SENDS_UNREAD_LOG)
   }
 
   // A paid entry in an event still to come went with the member: the organizers decide on a refund, as for a player's

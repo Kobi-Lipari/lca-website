@@ -7,10 +7,8 @@ import {
   jsonResponse,
   parseJsonBody,
 } from '../../../../utils/response'
-import { sendEmail, tournamentAnnouncementEmail } from '../../../../utils/email'
-import { openLoopGate } from '../../../../utils/mail/gate'
-import { engineRulesOn } from '../../../../utils/mail/rules'
-import { resolveSiteUrl } from '../../../../utils/site'
+import { countsOf, runStartedSend, startEntrantSend } from '../../../../utils/mail/entrantSends'
+import { ENTRANT_SEND_REFUSED_WORDS } from '../../../../../domain/mail/groupSendWords'
 import { recordAdminAction } from '../../../../utils/admin/audit'
 
 interface AnnounceBody {
@@ -60,37 +58,44 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return errorResponse('No entrants with email addresses to notify', 400)
   }
 
-  const siteUrl = resolveSiteUrl(context.env, context.request)
-  const email = tournamentAnnouncementEmail({
-    siteUrl,
-    tournamentName: tournament.name,
-    tournamentUrl: `${siteUrl}/tournaments/${tournamentId}`,
+  // One row for each entrant, sent one at a time, never one blind-copied email: one address's failure stays its own,
+  // and no address is shown to another. A second press while a send is going out, the same message again within a
+  // few minutes, or a sixth send by the same person for the event in 24 hours is refused (../../../../utils/mail/entrantSends).
+  const started = await startEntrantSend(context.env.DB, {
+    tournamentId,
+    startedBy: authResult.member.id,
     subject,
-    message,
+    body: message,
+    emails: list.map((r) => r.email),
   })
-
-  // Individual sends, not one BCC blast: per-recipient failure isolation,
-  // no address leakage. At LCA field sizes the loop cost is nothing.
-  // Under the mail engine's rules the do-not-send gate is read once for
-  // every entrant first, and an entrant it refuses is counted as failed,
-  // with no call to the mail service.
-  const gate = engineRulesOn() ? await openLoopGate(context.env.DB, list.map((r) => r.email)) : undefined
-  let sent = 0
-  const failures: string[] = []
-  for (const r of list) {
-    try {
-      await sendEmail(context.env, { ...email, to: r.email }, gate)
-      sent++
-    } catch {
-      failures.push(r.email)
-    }
+  if ('refused' in started) {
+    return errorResponse(ENTRANT_SEND_REFUSED_WORDS[started.refused], started.refused === 'cap' ? 429 : 409)
   }
+
+  // Paced within the mail service's rate; whatever the request cannot send in its time, the five-minute run finishes.
+  const { counts } = await runStartedSend(context.env, started.id, context.request)
 
   await recordAdminAction(context.env.DB, authResult.member, {
     action: 'announcement_sent',
     targetLabel: tournament.name,
-    detail: { tournament_id: tournamentId, subject, sent, failed: failures.length },
+    detail: { tournament_id: tournamentId, subject, sent: counts.sent, failed: counts.failed, left: counts.left },
   })
 
-  return jsonResponse({ sent, failed: failures.length, total: list.length })
+  return jsonResponse(counts)
+}
+
+/** The event's last send to its entrants, with its counts and words, or null when there has been none. */
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const tournamentId = context.params.id as string
+  const authResult = await requireTournamentView(context.request, context.env, tournamentId)
+  if (isResponse(authResult)) return authResult
+  if (isObserver(authResult.member) && !canUseMailing(authResult.member)) {
+    return errorResponse('Emailing entrants is limited to admins, the LCA Observer and the event\'s organizers', 403)
+  }
+  const last = await context.env.DB.prepare(
+    `SELECT subject, status, started_at, total, sent_count, failed_count, left_count
+       FROM entrant_sends WHERE tournament_id = ? ORDER BY started_at DESC, rowid DESC LIMIT 1`,
+  ).bind(tournamentId).first<{ subject: string; status: string; started_at: string; total: number; sent_count: number; failed_count: number; left_count: number }>()
+  if (!last) return jsonResponse({ last: null })
+  return jsonResponse({ last: { subject: last.subject, sending: last.status === 'sending', startedAt: last.started_at, ...countsOf(last) } })
 }
