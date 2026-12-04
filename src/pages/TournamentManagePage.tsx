@@ -1538,7 +1538,7 @@ export function TournamentManagePage() {
                       <label className="mt-3 flex items-start gap-2">
                         <input type="checkbox" className="mt-0.5" checked={accelerated} onChange={(e) => setAccelerated(e.target.checked)} />
                         <span>
-                          Accelerated pairings for rounds 1–2
+                          Accelerated pairings for rounds 1 and 2
                           <span className="block text-muted-foreground">
                             The top half by rating is paired as if it had an extra point, so the strongest players meet each
                             other sooner. Useful when there are more players than the rounds can sort out.
@@ -1863,8 +1863,8 @@ export function TournamentManagePage() {
                     value={registrationStatus}
                     onChange={(e) => setRegistrationStatus(e.target.value)}
                   >
-                    <option value="draft">Draft — not open</option>
-                    <option value="open">Open — accepting registrations</option>
+                    <option value="draft">Draft: not open</option>
+                    <option value="open">Open: accepting registrations</option>
                     <option value="closed">Closed</option>
                   </select>
                 </div>
@@ -1955,7 +1955,7 @@ export function TournamentManagePage() {
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 Withdrawing removes a player from future pairings. Played games stand. Refunds are
-                handled manually in the Stripe dashboard — nothing is refunded automatically.
+                handled manually in the Stripe dashboard. Nothing is refunded automatically.
               </p>
               {roster.length === 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">No players registered yet.</p>
@@ -2018,10 +2018,10 @@ export function TournamentManagePage() {
                               )}
                             </td>
                             <td className="px-3 py-2 text-muted-foreground font-mono text-xs">
-                              {player.uscf_id ?? '—'}
+                              {player.uscf_id ?? 'None'}
                             </td>
                             <td className="px-3 py-2 text-muted-foreground">
-                              {player.uscf_rating ?? '—'}
+                              {player.uscf_rating ?? 'Unrated'}
                             </td>
                             <td className="px-3 py-2">
                               <select
@@ -2186,7 +2186,7 @@ export function TournamentManagePage() {
                     <option value="">Select…</option>
                     {sections.map((s) => (
                       <option key={s.name} value={s.name}>
-                        {s.name}{(s.entryFee ?? 0) > 0 ? ` — $${s.entryFee}` : ''}
+                        {s.name}{(s.entryFee ?? 0) > 0 ? `, $${s.entryFee}` : ''}
                       </option>
                     ))}
                   </select>
@@ -2264,7 +2264,7 @@ export function TournamentManagePage() {
                   onClick={autoFillSchedule}
                   disabled={!roundSchedule[0]?.date || !roundSchedule[0]?.time}
                 >
-                  Auto-fill rounds 2–{rounds}
+                  Auto-fill rounds 2 to {rounds}
                 </Button>
                 <p className="text-xs text-muted-foreground">Set round 1 first, then click auto-fill.</p>
               </div>
@@ -2311,7 +2311,7 @@ export function TournamentManagePage() {
                 {tournament?.pairing_system === 'fide'
                   ? 'FIDE-style pairings (set on the Details tab).'
                   : 'US Chess rules: score groups, top half against bottom half, colors evened out, no rematches.'}{' '}
-                {tournament?.accelerated && (generateForm.section === ALL_SECTIONS ? sections.some((s) => nextRoundFor(s.name) <= 2) : nextRoundFor(generateForm.section) <= 2) ? ' Accelerated for rounds 1–2.' : ''}{' '}
+                {tournament?.accelerated && (generateForm.section === ALL_SECTIONS ? sections.some((s) => nextRoundFor(s.name) <= 2) : nextRoundFor(generateForm.section) <= 2) ? ' Accelerated for rounds 1 and 2.' : ''}{' '}
                 Requested byes become half-point byes. You can swap or edit any pairing afterwards.
               </p>
               {(() => {
@@ -2444,7 +2444,7 @@ export function TournamentManagePage() {
                     <select className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                       value={pairingForm.blackMemberId}
                       onChange={(e) => setPairingForm((p) => ({ ...p, blackMemberId: e.target.value }))}>
-                      <option value="">— Bye —</option>
+                      <option value="">Bye</option>
                       {roster
                         .filter((p) => !p.withdrawn_at && p.section === pairingForm.section)
                         .map((p) => (

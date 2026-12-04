@@ -36,6 +36,7 @@
     "/api/workspace/region"
   ],
   "exports": {
+    "ApiAdminMembersPage": "membership",
     "ApiAnnounceRequest": "admin",
     "ApiAnnouncementEvent": "admin",
     "ApiChildPage": "households",
@@ -68,6 +69,7 @@
     "addClubPhoto": "clubs",
     "adminClearNotDelivered": "admin",
     "adminDeleteMemberStep": "membership",
+    "adminFindMembers": "membership",
     "adminGetNotDelivered": "admin",
     "adminLastAnnouncement": "events",
     "adminReactivateBoardSeat": "governance",
