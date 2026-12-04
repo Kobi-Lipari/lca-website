@@ -1,21 +1,21 @@
 // @vitest-environment jsdom
 //
-// Admin's member delete (decision 95): the window drawn from the server's
+// Admin's member delete (decisions 95 and 111): the window drawn from the server's
 // 409 (MemberDeleteDialog.tsx), alone, and the Members section of Admin's
 // page that opens it, with every call answered by a stand-in for fetch.
 //
 // - Each kind of record shows under its heading with its words, and only the
 //   kinds the member has.
-// - Delete member waits until each child account has a new guardian and each
-//   event has a choice, and stays off while there are games or a payment in
-//   progress; games offer "Turn off their account instead". With a
-//   payment in progress alone, nothing in the window can help, so Delete
-//   member is left out.
+// - Delete member waits until each child account has a new guardian. Games,
+//   an event they made or a line in the activity log each say in words why
+//   the account can't be deleted, leave out Delete member and the choices, and
+//   offer "Turn off their account instead" (decision 111). With a payment in
+//   progress alone, nothing in the window can help, so Delete member is left
+//   out.
 // - Paid entries in events still to come: Delete member waits until the
 //   admin says a refund may be owed, and refundsNoted is sent.
-// - "Delete the event" is offered for an empty event alone.
-// - What is sent: the fingerprint and the choices, the admin deleting as each
-//   event's owner unless another is chosen; or the fingerprint and turnOff.
+// - What is sent: the fingerprint and the choices; or the fingerprint and
+//   turnOff.
 // - The focus goes in as it opens, stays inside it on Tab and Shift+Tab, and
 //   goes back to the row's button as it closes, by Cancel and by Escape; the
 //   server's words sit in an alert, said again when they come back the same.
@@ -57,7 +57,7 @@ const GONE = 'member-gone'
 
 const NO_COUNTS: MemberDeleteCounts = {
   ownTickets: 0, ratingHistory: 0, scanUsage: 0, reminders: 0, directing: 0, clubOfficer: 0, boardSeats: 0,
-  campaignRecipients: 0, repRequests: 0, checkMarks: 0, repliesKept: 0, namesCleared: 0, logLinesAbout: 0,
+  campaignRecipients: 0, repRequests: 0, checkMarks: 0, repliesKept: 0, namesCleared: 0,
 }
 
 function blockers(over: Partial<MemberDeleteBlockers> = {}): MemberDeleteBlockers {
@@ -66,7 +66,6 @@ function blockers(over: Partial<MemberDeleteBlockers> = {}): MemberDeleteBlocker
     games: { count: 0, items: [] },
     pendingPayments: 0,
     events: { count: 0, items: [] },
-    owners: [{ id: ACTING, fullName: 'Admin Sample' }, { id: 'admin-other', fullName: 'Admin Other' }],
     children: { count: 0, items: [] },
     logLines: { count: 0, items: [] },
     payments: { completed: 0, failed: 0, unfinished: 0 },
@@ -86,8 +85,7 @@ const MEMBERS: ApiAdminMember[] = [
   { id: ACTING, email: 'admin.sample@example.org', full_name: 'Admin Sample', uscf_id: null, membership_status: 'active', membership_expiry: null, role: 'lca_admin' },
 ]
 
-const EVENT_EMPTY = { id: 'event-empty', name: 'Sample Winter Open', date: '2026-12-12', empty: true, directors: [] }
-const EVENT_USED = { id: 'event-used', name: 'Sample Fall Swiss', date: '2026-10-24', empty: false, directors: [{ id: 'director-sample', fullName: 'Director Sample' }] }
+const EVENT_MADE = { id: 'event-made', name: 'Sample Fall Swiss', date: '2026-10-24' }
 const CHILD = { id: 'child-sample', fullName: 'Child Sample' }
 
 let opener: HTMLButtonElement
@@ -112,7 +110,7 @@ function Harness({ start, onSubmit, busy = false }: { start: MemberDeleteRefusal
         name="Player One"
         refusal={refusal}
         members={MEMBERS}
-        actingId={ACTING}
+       
         busy={busy}
         onSubmit={onSubmit ?? (() => {})}
         onCancel={() => setRefusal(null)}
@@ -135,7 +133,6 @@ describe('the words', () => {
     expect(dollars(0.25)).toBe('$0.25')
   })
 
-
   it('start every refusal with "Nothing was changed.", the list\'s own and an unreadable request\'s too', () => {
     const { signInKept, turnOffSignInKept, ...refusals } = MEMBER_DELETE_WORDS
     for (const [key, words] of Object.entries(refusals)) expect(words.startsWith('Nothing was changed. '), key).toBe(true)
@@ -148,26 +145,16 @@ describe('the words', () => {
 describe('the window, kind by kind', () => {
   it('shows each kind the member has under its heading, with its words, and the server\'s words in an alert', () => {
     render(<Harness start={refused(blockers({
-      events: { count: 1, items: [EVENT_USED] },
       children: { count: 1, items: [CHILD] },
-      logLines: { count: 3, items: [{ id: 'log-1', action: 'tournament_create', date: '2026-11-02 15:00:00', words: 'Sample Fall Swiss' }] },
       payments: { completed: 2, failed: 1, unfinished: 1 },
       registrations: { count: 1, items: [{ id: 'entry-1', name: 'Sample Winter Open', date: '2026-12-12' }] },
-      counts: { ...NO_COUNTS, ratingHistory: 3, ownTickets: 1, repliesKept: 2, namesCleared: 1, logLinesAbout: 2 },
+      counts: { ...NO_COUNTS, ratingHistory: 3, ownTickets: 1, repliesKept: 2, namesCleared: 1 },
     }))} />)
     const dialog = screen.getByRole('dialog', { name: "Delete Player One's account" })
     expect(within(dialog).getByRole('alert').textContent).toBe(MEMBER_DELETE_WORDS.needsChoice)
 
-    expect(heading('Events they made')).toBeTruthy()
-    expect(screen.getByText('Sample Fall Swiss, Sat, Oct 24, 2026')).toBeTruthy()
-
     expect(heading('Child accounts')).toBeTruthy()
     expect(screen.getByLabelText('New guardian for Child Sample')).toBeTruthy()
-
-    expect(heading('Activity log lines they wrote')).toBeTruthy()
-    expect(screen.getByText('Kept, with their name.')).toBeTruthy()
-    expect(screen.getByText('Mon, Nov 2, 2026, 9:00 AM: Created event, Sample Fall Swiss')).toBeTruthy()
-    expect(screen.getByText('And 2 more.')).toBeTruthy()
 
     expect(heading('Payments')).toBeTruthy()
     // Completed, failed and a checkout started and left: all kept.
@@ -183,13 +170,12 @@ describe('the window, kind by kind', () => {
       'Removed: 3 rating history entries',
       "Kept, with their name taken off: 2 replies on other people's support tickets",
       'Kept, with their name taken off: 1 other record that names them',
-      // A line about them keeps the name it was written with.
-      'Kept: 2 activity log lines about them',
     ]) expect(screen.getByText(line), line).toBeTruthy()
 
     // Kinds with none are left out.
-    expect(screen.queryByRole('heading', { name: 'Games played' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Payment in progress' })).toBeNull()
+    for (const name of ['Games played', 'Events they made', 'Activity log', 'Payment in progress', 'Turn off their account instead']) {
+      expect(screen.queryByRole('heading', { name }), name).toBeNull()
+    }
     expect(screen.queryByRole('button', { name: 'Turn off their account instead' })).toBeNull()
   })
 
@@ -212,28 +198,13 @@ describe('the window, kind by kind', () => {
     expect(deleteButton().disabled).toBe(false)
     expect(screen.queryByText('Choose a new guardian for each child account.')).toBeNull()
     fireEvent.click(deleteButton())
-    expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', choices: { events: [], children: [{ id: 'child-sample', guardian: 'member-two' }] } })
-  })
-
-  it('offers "Delete the event" for an empty event alone, and says the other can\'t be deleted', () => {
-    render(<Harness start={refused(blockers({ events: { count: 2, items: [EVENT_EMPTY, EVENT_USED] } }))} />)
-    const empty = screen.getByRole('group', { name: 'Sample Winter Open, Sat, Dec 12, 2026' })
-    const used = screen.getByRole('group', { name: 'Sample Fall Swiss, Sat, Oct 24, 2026' })
-    expect(within(empty).getByRole('radio', { name: 'Give it to' })).toBeTruthy()
-    expect(within(empty).getByRole('radio', { name: 'Delete the event' })).toBeTruthy()
-    expect(within(used).queryByRole('radio')).toBeNull()
-    expect(within(used).getByText("Can't be deleted: it has entries or games.")).toBeTruthy()
-    // The used event's owners: the LCA admins and its own director.
-    const to = within(used).getByRole('combobox', { name: 'Give Sample Fall Swiss to' }) as HTMLSelectElement
-    expect([...to.options].map((o) => o.textContent)).toEqual(['Admin Sample', 'Admin Other', 'Director Sample'])
-    expect(to.value).toBe(ACTING)
+    expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', choices: { children: [{ id: 'child-sample', guardian: 'member-two' }] } })
   })
 
   it('with games, says the account can\'t be deleted, leaves out Delete member and the choices, and offers to turn it off instead', () => {
     const onSubmit = vi.fn()
     render(<Harness onSubmit={onSubmit} start={refused(blockers({
       games: { count: 3, items: [{ id: 'event-played', name: 'Sample Fall Swiss', date: '2026-10-24', games: 4 }] },
-      events: { count: 1, items: [EVENT_USED] },
       children: { count: 1, items: [CHILD] },
     }), MEMBER_DELETE_WORDS.games)} />)
     expect(heading('Games played')).toBeTruthy()
@@ -241,13 +212,60 @@ describe('the window, kind by kind', () => {
     expect(screen.getByText('Sample Fall Swiss, Sat, Oct 24, 2026: 4 games')).toBeTruthy()
     expect(screen.getByText('And 2 more events.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Delete member' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Events they made' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Child accounts' })).toBeNull()
+    expect(heading('Turn off their account instead')).toBeTruthy()
     const turnOff = screen.getByRole('button', { name: 'Turn off their account instead' })
     const words = document.getElementById(turnOff.getAttribute('aria-describedby') ?? '')
-    expect(words?.textContent).toBe('They can no longer sign in. Their name stays on results.')
+    expect(words?.textContent).toBe('They can no longer sign in. Their name stays on results, events and the activity log.')
     fireEvent.click(turnOff)
     expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', turnOff: true })
+  })
+
+  it('with an event they made, names it, says the account can\'t be deleted, and offers only to turn it off (decision 111)', () => {
+    const onSubmit = vi.fn()
+    render(<Harness onSubmit={onSubmit} start={refused(blockers({
+      events: { count: 22, items: [EVENT_MADE] },
+      children: { count: 1, items: [CHILD] },
+    }), MEMBER_DELETE_WORDS.events)} />)
+    expect(screen.getByRole('alert').textContent).toBe("Nothing was changed. They made events on the site, so their account can't be deleted. Turn off their account instead.")
+    expect(heading('Events they made')).toBeTruthy()
+    expect(screen.getByText("They made events on the site, so their account can't be deleted.")).toBeTruthy()
+    expect(screen.getByText('Sample Fall Swiss, Sat, Oct 24, 2026')).toBeTruthy()
+    expect(screen.getByText('And 21 more events.')).toBeTruthy()
+    // No choice for an event: nothing to give, nothing to delete.
+    expect(screen.queryByRole('radio')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Child accounts' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete member' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off their account instead' }))
+    expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', turnOff: true })
+  })
+
+  it('with lines in the activity log, lists them, says the account can\'t be deleted, and offers only to turn it off (decision 111)', () => {
+    const onSubmit = vi.fn()
+    render(<Harness onSubmit={onSubmit} start={refused(blockers({
+      logLines: { count: 3, items: [{ id: 'log-1', action: 'tournament_create', date: '2026-11-02 15:00:00', words: 'Sample Fall Swiss' }] },
+      paidUpcoming: { count: 1, items: [{ id: 'reg-1', name: 'Sample Spring Open', date: '2027-03-13', amount: 30 }] },
+    }), MEMBER_DELETE_WORDS.history)} />)
+    expect(screen.getByRole('alert').textContent).toBe("Nothing was changed. They appear in the activity log, so their account can't be deleted. Turn off their account instead.")
+    expect(heading('Activity log')).toBeTruthy()
+    expect(screen.getByText("They appear in the activity log, so their account can't be deleted.")).toBeTruthy()
+    expect(screen.getByText('Mon, Nov 2, 2026, 9:00 AM: Created event, Sample Fall Swiss')).toBeTruthy()
+    expect(screen.getByText('And 2 more.')).toBeTruthy()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete member' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off their account instead' }))
+    expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', turnOff: true })
+  })
+
+  it('shows each reason the account is kept, once, with one button to turn it off', () => {
+    render(<Harness start={refused(blockers({
+      games: { count: 1, items: [{ id: 'event-played', name: 'Sample Fall Swiss', date: '2026-10-24', games: 4 }] },
+      events: { count: 1, items: [EVENT_MADE] },
+      logLines: { count: 1, items: [{ id: 'log-1', action: 'tournament_create', date: '2026-11-02 15:00:00', words: 'Sample Fall Swiss' }] },
+    }), MEMBER_DELETE_WORDS.games)} />)
+    for (const name of ['Games played', 'Events they made', 'Activity log']) expect(heading(name), name).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Turn off their account instead' })).toHaveLength(1)
   })
 
   it('with a payment in progress, says so and leaves out Delete member, with no choice', () => {
@@ -284,44 +302,7 @@ describe('the window, kind by kind', () => {
     fireEvent.click(box)
     expect(deleteButton().disabled).toBe(false)
     fireEvent.click(deleteButton())
-    expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', choices: { events: [], children: [], refundsNoted: true } })
-  })
-
-  it('sends the choices with the admin deleting as each event\'s owner, a delete where chosen, and the owner for the events not named', () => {
-    const onSubmit = vi.fn()
-    render(<Harness onSubmit={onSubmit} start={refused(blockers({
-      events: { count: 25, items: [EVENT_EMPTY, EVENT_USED] },
-      children: { count: 1, items: [CHILD] },
-    }))} />)
-    expect(screen.getByText('23 more events')).toBeTruthy()
-    const rest = screen.getByLabelText('The other events go to') as HTMLSelectElement
-    expect(rest.value).toBe(ACTING)
-    expect([...rest.options].map((o) => o.textContent)).toEqual(['Admin Sample', 'Admin Other'])
-    fireEvent.change(screen.getByLabelText('New guardian for Child Sample'), { target: { value: ACTING } })
-
-    fireEvent.click(deleteButton())
-    expect(onSubmit).toHaveBeenLastCalledWith({
-      fingerprint: 'fingerprint-1',
-      choices: {
-        events: [{ id: 'event-empty', action: 'give', to: ACTING }, { id: 'event-used', action: 'give', to: ACTING }],
-        rest: ACTING,
-        children: [{ id: 'child-sample', guardian: ACTING }],
-      },
-    })
-
-    const empty = screen.getByRole('group', { name: 'Sample Winter Open, Sat, Dec 12, 2026' })
-    fireEvent.click(within(empty).getByRole('radio', { name: 'Delete the event' }))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Give Sample Fall Swiss to' }), { target: { value: 'director-sample' } })
-    fireEvent.change(rest, { target: { value: 'admin-other' } })
-    fireEvent.click(deleteButton())
-    expect(onSubmit).toHaveBeenLastCalledWith({
-      fingerprint: 'fingerprint-1',
-      choices: {
-        events: [{ id: 'event-empty', action: 'delete' }, { id: 'event-used', action: 'give', to: 'director-sample' }],
-        rest: 'admin-other',
-        children: [{ id: 'child-sample', guardian: ACTING }],
-      },
-    })
+    expect(onSubmit).toHaveBeenCalledWith({ fingerprint: 'fingerprint-1', choices: { children: [], refundsNoted: true } })
   })
 
   it('reads "Deleting..." and stays off while the delete is on its way', () => {
@@ -329,7 +310,7 @@ describe('the window, kind by kind', () => {
       const [busy, setBusy] = useState(false)
       return (
         <MemberDeleteDialog
-          name="Player One" refusal={refused(blockers())} members={MEMBERS} actingId={ACTING} busy={busy}
+          name="Player One" refusal={refused(blockers())} members={MEMBERS} busy={busy}
           onSubmit={() => setBusy(true)} onCancel={() => {}} returnTo={() => opener}
         />
       )
@@ -346,7 +327,7 @@ describe('the window, kind by kind', () => {
     render(
       <MemberDeleteDialog
         name="Player One" refusal={refused(blockers({ children: { count: 2, items: [CHILD, { id: 'child-other', fullName: 'Child Other' }] } }))}
-        members={members} actingId={ACTING} busy={false} onSubmit={() => {}} onCancel={() => {}} returnTo={() => opener}
+        members={members} busy={false} onSubmit={() => {}} onCancel={() => {}} returnTo={() => opener}
       />,
     )
     for (const name of ['Child Sample', 'Child Other']) {
@@ -380,17 +361,13 @@ describe('the window, kind by kind', () => {
     expect((screen.getByLabelText('New guardian for Child Sample') as HTMLSelectElement).value).toBe('member-two')
   })
 
-  it('groups each event\'s choice in a fieldset with a legend, and gives every select a name', () => {
+  it('gives every select a name', () => {
     render(<Harness start={refused(blockers({
-      events: { count: 25, items: [EVENT_EMPTY, EVENT_USED] },
-      children: { count: 1, items: [CHILD] },
+      children: { count: 2, items: [CHILD, { id: 'child-other', fullName: 'Child Other' }] },
     }))} />)
     const dialog = screen.getByRole('dialog')
-    const fieldsets = [...dialog.querySelectorAll('fieldset')]
-    expect(fieldsets).toHaveLength(2)
-    for (const f of fieldsets) expect(f.querySelector(':scope > legend')?.textContent).toBeTruthy()
     const selects = within(dialog).getAllByRole('combobox')
-    expect(selects).toHaveLength(4)
+    expect(selects).toHaveLength(2)
     for (const s of selects) {
       const named = (s as HTMLSelectElement).labels.length > 0 || Boolean(s.getAttribute('aria-label'))
       expect(named, s.id).toBe(true)
@@ -529,7 +506,7 @@ describe('Admin\'s Members section', () => {
     })
     await settle()
 
-    expect(JSON.parse(deletes()[1].body!)).toEqual({ fingerprint: 'fingerprint-1', choices: { events: [], children: [{ id: 'child-sample', guardian: GONE }] } })
+    expect(JSON.parse(deletes()[1].body!)).toEqual({ fingerprint: 'fingerprint-1', choices: { children: [{ id: 'child-sample', guardian: GONE }] } })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByRole('status').textContent).toBe(MEMBER_DELETE_WORDS.signInKept)
     expect(screen.queryByLabelText('Name for Player Two')).toBeNull()

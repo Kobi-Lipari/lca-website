@@ -310,7 +310,7 @@ function ErrorNote({ error }: { error: string | null }) {
 // ── Members ──────────────────────────────────────────────────────────────────
 
 function MembersSection() {
-  const { startImpersonation, member: me, role } = useAuth()
+  const { startImpersonation, role } = useAuth()
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
@@ -513,7 +513,6 @@ function MembersSection() {
         name={deleting?.member.full_name ?? ''}
         refusal={deleting?.refusal ?? null}
         members={members}
-        actingId={me?.id ?? null}
         busy={deleteBusy}
         onSubmit={(body) => { if (deleting) void deleteStep(deleting.member, body) }}
         onCancel={() => setDeleting(null)}
