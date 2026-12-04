@@ -20,6 +20,8 @@ import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/compo
 import { profileStep, returnPath } from '@/components/auth/profileStep'
 import { updateMe } from '@/lib/api'
 import { PAST_MEMBER_NAME } from '@domain/members/pastMember'
+import { joinName } from '@domain/members/nameParts'
+import { FEATURES } from '@/lib/features'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { cn } from '@/lib/utils'
 
@@ -35,6 +37,9 @@ export function FinishProfilePage() {
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
   const [name, setName] = useState('')
+  // With nameParts on, the name is asked for in two parts.
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [uscfIdTyped, setUscfIdTyped] = useState(false)
   const [uscfPlayer, setUscfPlayer] = useState<UscfPlayerResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +71,15 @@ export function FinishProfilePage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
-    const fullName = name.trim()
+    const fullName = FEATURES.nameParts ? joinName(firstName, lastName) : name.trim()
+    if (FEATURES.nameParts && !firstName.trim()) {
+      setError('Enter your first name.')
+      return
+    }
+    if (FEATURES.nameParts && !lastName.trim()) {
+      setError('Enter your last name.')
+      return
+    }
     if (!fullName) {
       setError('Enter your name.')
       return
@@ -85,7 +98,8 @@ export function FinishProfilePage() {
     }
     setSaving(true)
     try {
-      await updateMe({ fullName, ...(uscfPlayer ? { uscfId: uscfPlayer.uscfId } : {}) })
+      const named = FEATURES.nameParts ? { firstName: firstName.trim(), lastName: lastName.trim() } : { fullName }
+      await updateMe({ ...named, ...(uscfPlayer ? { uscfId: uscfPlayer.uscfId } : {}) })
       await refreshMember()
       setSaved(true)
       navigate(back, { replace: true })
@@ -124,6 +138,51 @@ export function FinishProfilePage() {
                   )}
                 </div>
 
+                {FEATURES.nameParts ? (
+                  <fieldset className="grid gap-4 sm:grid-cols-2">
+                    <legend className="mb-2 text-sm font-medium sm:col-span-2">Your name</legend>
+                    <div className="space-y-2">
+                      <Label htmlFor="finish-first-name">First name</Label>
+                      <Input
+                        id="finish-first-name"
+                        name="firstName"
+                        type="text"
+                        autoComplete="given-name"
+                        required
+                        aria-required="true"
+                        aria-invalid={nameError ? true : undefined}
+                        aria-describedby={nameError ? 'finish-error' : undefined}
+                        maxLength={MAX_NAME}
+                        value={firstName}
+                        onChange={(e) => {
+                          setFirstName(e.target.value)
+                          if (nameError) setError(null)
+                        }}
+                        disabled={saving}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="finish-last-name">Last name</Label>
+                      <Input
+                        id="finish-last-name"
+                        name="lastName"
+                        type="text"
+                        autoComplete="family-name"
+                        required
+                        aria-required="true"
+                        aria-invalid={nameError ? true : undefined}
+                        aria-describedby={nameError ? 'finish-error' : undefined}
+                        maxLength={MAX_NAME}
+                        value={lastName}
+                        onChange={(e) => {
+                          setLastName(e.target.value)
+                          if (nameError) setError(null)
+                        }}
+                        disabled={saving}
+                      />
+                    </div>
+                  </fieldset>
+                ) : (
                 <div className="space-y-2">
                   <Label htmlFor="finish-name">Full Name</Label>
                   <Input
@@ -144,6 +203,7 @@ export function FinishProfilePage() {
                     disabled={saving}
                   />
                 </div>
+                )}
 
                 <UscfSearchInput
                   onSelect={(player) => setUscfPlayer(player)}

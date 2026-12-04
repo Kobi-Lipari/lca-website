@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { FEATURES } from '@/lib/features'
+import { joinName } from '@domain/members/nameParts'
 import { cn } from '@/lib/utils'
 
 const goldButtonClass =
@@ -44,7 +45,10 @@ export function RegisterPage() {
     setSubmitting(true)
 
     const formData = new FormData(event.currentTarget)
-    const name = formData.get('name') as string
+    // With nameParts on, the name is asked for in two parts, and the one line is made from them.
+    const firstName = FEATURES.nameParts ? String(formData.get('firstName') ?? '').trim() : ''
+    const lastName = FEATURES.nameParts ? String(formData.get('lastName') ?? '').trim() : ''
+    const name = FEATURES.nameParts ? joinName(firstName, lastName) : (formData.get('name') as string)
     const email = formData.get('email') as string
     const password = formData.get('password') as string
     const confirmPassword = formData.get('confirmPassword') as string
@@ -64,6 +68,7 @@ export function RegisterPage() {
     const { error: signUpError, needsEmailConfirmation, alreadyRegistered } =
       await signUp(email, password, {
         fullName: name,
+        ...(FEATURES.nameParts ? { firstName, lastName } : {}),
         uscfId: uscfPlayer?.uscfId,
       })
 
@@ -188,18 +193,32 @@ export function RegisterPage() {
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <Label htmlFor="name">Full Name</Label>
-                  <Input
-                    id="name"
-                    name="name"
-                    type="text"
-                    placeholder="Jane Doe"
-                    autoComplete="name"
-                    required
-                    disabled={submitting}
-                  />
-                </div>
+                {FEATURES.nameParts ? (
+                  <fieldset className="grid gap-4 sm:grid-cols-2">
+                    <legend className="mb-2 text-sm font-medium sm:col-span-2">Your name</legend>
+                    <div className="space-y-2">
+                      <Label htmlFor="firstName">First name</Label>
+                      <Input id="firstName" name="firstName" type="text" autoComplete="given-name" maxLength={100} required disabled={submitting} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lastName">Last name</Label>
+                      <Input id="lastName" name="lastName" type="text" autoComplete="family-name" maxLength={100} required disabled={submitting} />
+                    </div>
+                  </fieldset>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Full Name</Label>
+                    <Input
+                      id="name"
+                      name="name"
+                      type="text"
+                      placeholder="Jane Doe"
+                      autoComplete="name"
+                      required
+                      disabled={submitting}
+                    />
+                  </div>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>

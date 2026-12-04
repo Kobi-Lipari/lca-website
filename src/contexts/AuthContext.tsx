@@ -345,7 +345,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (
       email: string,
       password: string,
-      metadata?: { fullName?: string; uscfId?: string },
+      metadata?: { fullName?: string; firstName?: string; lastName?: string; uscfId?: string },
     ) => {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -353,6 +353,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         options: {
           data: {
             full_name: metadata?.fullName,
+            // The two parts, when the form asked for them (nameParts): the first sign-in keeps them as typed.
+            first_name: metadata?.firstName,
+            last_name: metadata?.lastName,
             uscf_id: metadata?.uscfId || undefined,
             role: 'member',
           },
