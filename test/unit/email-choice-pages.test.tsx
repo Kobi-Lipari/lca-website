@@ -129,7 +129,7 @@ describe('the unsubscribe page', () => {
     await settle()
     expect(calls).toEqual([{ url: UNSUBSCRIBE_URL, method: 'GET', headers: { Accept: 'application/json' }, body: undefined }])
     expect(screen.getByTestId('main').textContent).not.toContain('@')
-    expect(document.title).toBe('Unsubscribe | Louisiana Chess Association')
+    await waitFor(() => expect(document.title).toBe('Unsubscribe | Louisiana Chess Association'))
   })
 
   it('sends one POST on the press, says so in its status region, which was in the page before its words, and links on with the returned token', async () => {
@@ -303,7 +303,7 @@ describe('the email preferences page', () => {
     expect(screen.queryByText('The LCA newsletter goes to current members.')).toBeNull()
     await settle()
     expect(calls).toEqual([{ url: PREFERENCES_URL, method: 'GET', headers: { Accept: 'application/json' }, body: undefined }])
-    expect(document.title).toBe('Email choices | Louisiana Chess Association')
+    await waitFor(() => expect(document.title).toBe('Email choices | Louisiana Chess Association'))
   })
 
   it('saves a change with one PATCH and says "Saved." in its status region, which takes the focus', async () => {
