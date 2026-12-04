@@ -366,7 +366,8 @@ export function buildUploadFiles(report: ApiRatingReport, s: UploadSettings, tod
       D_PAIR_NUM: String(p.pairingNum),
       D_MEM_ID: p.uscfId ?? '',
       D_NAME: uschessName(p.name),
-      D_STATE: '',
+      // The player's own state, blank when US Chess has none on file.
+      D_STATE: p.state ?? '',
       D_RATING: String(p.preRating ?? 0),
     }
     for (let r = 1; r <= rounds; r++) {

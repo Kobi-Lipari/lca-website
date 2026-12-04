@@ -57,8 +57,8 @@ To change the schema:
    later `0074`, the member delete `0075`, an announcement's club and event
    `0076`, the club photos `0077`, a sent newsletter hidden from the page's
    list `0078`, the entrant sends `0079`, the kept mail `0081`, the
-   newsletter's logo `0086`; `0087` is next), adds a header and writes it
-   here as `0087_club_notes.sql`. Commit it
+   newsletter's logo `0086`, the player's US Chess state `0088`; `0089` is
+   next), adds a header and writes it here as `0089_club_notes.sql`. Commit it
    together with the new snapshot in `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -67,7 +67,7 @@ To give the file a number of its own, add `--number` and four digits
 The script refuses a number that is not four digits, or that a file here
 already has, says why, and writes nothing; without `--number` it numbers
 the file as in step 2, the highest prefix here plus one, so with
-`0086_newsletter_logo.sql` in this folder it gives `0087` next. Two streams of
+`0088_uscf_state.sql` in this folder it gives `0089` next. Two streams of
 work share this folder: `0061` to `0064` are kept for the mail work and
 `0065` to `0071` for the clubs work, and each stream makes its files with
 `--number`, so that once a clubs file is on `main` nobody is handed a number
@@ -88,14 +88,16 @@ work's lead gave it on Wednesday, December 2, 2026. The mail work took
 `0079`, the entrant sends, with `--number`, the number its lead gave on
 Thursday, December 3, 2026, and `0081`, the kept mail, the same way; `0080`
 is held for the clubs work. The clubs work's next
-file, `0087`, is made with `--number` as well, like each of its files after
+file, `0089`, is made with `--number` as well, like each of its files after
 it, once the two streams have agreed it; the mail work's next files are
-numbered from `0087` too, so the two streams agree a number before either
+numbered from `0089` too, so the two streams agree a number before either
 takes one. A number below it that one stream's open work already holds stays
 that work's. Whichever of the two merges second renumbers its own
 drizzle snapshot in `drizzle/meta`. The mail work took `0086`, the
 newsletter's logo, with `--number`, the number its lead gave on Friday,
-December 4, 2026.
+December 4, 2026. The US Chess upload work took `0088`, the player's US
+Chess state, with `--number`, the number it was given on Friday, December 4,
+2026; `0082` to `0087` are taken or held.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

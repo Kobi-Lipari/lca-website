@@ -622,6 +622,9 @@ export const members = sqliteTable('members', {
   guardianId: text('guardian_id').default(sql`(NULL)`),
   uscfExpiration: text('uscf_expiration'),
   photoUrl: text('photo_url'),
+  // The state US Chess holds for the player (two capital letters), written by
+  // the rating lookups for the rating report's D_STATE; null when unknown (0088).
+  uscfState: text('uscf_state'),
 },
 (table) => [
   index('idx_members_guardian_id').on(table.guardianId),
