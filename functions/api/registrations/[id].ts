@@ -14,6 +14,9 @@ import {
   requireTournamentManager,
 } from '../../utils/auth'
 import { canActFor } from '../../utils/family'
+import { eligibilityProblem, parseGradeRange } from '../../utils/sectionRules'
+import { sectionWithRules } from '../../utils/events/sectionsRepo'
+import { formatDate, formatTime } from '../../../domain/format'
 import {
   errorResponse,
   handleOptions,
@@ -61,6 +64,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     member_id: string
     section: string
     section_id: string | null
+    /** The grade range confirmed at entry, "min-max" (K = 0), or null. */
+    grade: string | null
     payment_status: string
     bye_rounds: string | null
     withdrawn_at: string | null
@@ -205,6 +210,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // ── Section change ─────────────────────────────────────────────────────────
   const sectionChanging =
     body.section !== undefined && body.section !== registration.section
+  // What a move's repricing may change, kept so a held fee can put it back.
+  const paymentStatusBeforeMove = changes.paymentStatus
 
   if (body.section !== undefined && sectionChanging) {
     if (registration.withdrawn_at) {
@@ -220,6 +227,25 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     }
     const current = sections.find((s) => s.id === registration.section_id)
       ?? sections.find((s) => s.name === registration.section)
+
+    // A player (or their parent) moving their own entry meets the section's
+    // rules, as a new entry does (functions/api/registrations.ts): the
+    // rating on file now, and the grade range confirmed at entry. Directors
+    // and LCA admins can still place a player in any section by hand
+    // (domain/events/sectionRules.ts). The event's player limit is not
+    // checked: the entry already holds its place, so a move adds no one.
+    if (!isManager) {
+      const rated = await context.env.DB.prepare('SELECT uscf_rating FROM members WHERE id = ?')
+        .bind(registration.member_id).first<{ uscf_rating: number | null }>()
+      const problem = eligibilityProblem(sectionWithRules(target), {
+        rating: rated?.uscf_rating ?? null,
+        gradeRange: parseGradeRange(registration.grade),
+      })
+      // A move has no box to tick, so a grade section sends the player to the director instead.
+      if (problem) {
+        return errorResponse(problem.replace(/ Tick the box to confirm the player is\.$/, ' Ask the tournament director to move the player.'), 400)
+      }
+    }
 
     // Can't move a player who has already been paired — it would corrupt
     // standings and prior-game history in the old section.
@@ -305,6 +331,51 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     changes.byeRounds = newByes.length > 0 ? JSON.stringify(newByes) : null
   }
 
+  // A family checkout settles every payment row that carries its session id,
+  // at whatever each row now says (functions/api/stripe/webhook.ts), while
+  // Stripe charges the price the checkout was made with. A repriced row left
+  // on it would be marked paid at an amount nobody paid; a row taken off it
+  // would leave its share of the checkout charged with no entry to show for
+  // it. So the fee stays as it is while such a checkout can still be paid: a
+  // checkout lasts at most a day and Stripe retries a late webhook for up to
+  // three, the window the member delete uses (functions/api/admin/members/[id].ts).
+  // The rows of one family checkout are all written when it starts
+  // (functions/api/registrations/batch.ts), so created_at is its start.
+  //
+  // A row is on one when another row shares its session id, or when the
+  // entry was written by a family checkout (madeByFamilyCheckout), which is
+  // how a family checkout of one paid entry is known. The latter holds even
+  // after Pay now: a row may keep the family checkout's session id then, and
+  // that checkout can still settle it.
+  //
+  // A player is refused. A director or an LCA admin moves the entry and the
+  // fee is left as it was, for them to settle by hand.
+  if (paymentQueries.length > 0) {
+    const familyEntry = madeByFamilyCheckout(registrationId, registration.tournament_id) ? 1 : 0
+    const holdFrom = new Date(Date.now() - FAMILY_CHECKOUT_HOLD_MS).toISOString().slice(0, 19).replace('T', ' ')
+    const onFamilyCheckout = await context.env.DB.prepare(
+      `SELECT p.amount, p.created_at FROM payments p
+        WHERE p.reference_id = ?1 AND p.type = 'tournament' AND p.status = 'pending'
+          AND p.stripe_session_id IS NOT NULL AND p.created_at > ?3
+          AND (EXISTS (SELECT 1 FROM payments o WHERE o.stripe_session_id = p.stripe_session_id AND o.id <> p.id)
+            OR ?2 = 1)
+        LIMIT 1`,
+    ).bind(registrationId, familyEntry, holdFrom).first<{ amount: number; created_at: string }>()
+    if (onFamilyCheckout && !isManager) {
+      const holdEnds = Date.parse(`${onFamilyCheckout.created_at.replace(' ', 'T')}Z`) + FAMILY_CHECKOUT_HOLD_MS
+      return errorResponse(
+        `This entry's $${onFamilyCheckout.amount} fee is part of a family checkout that can still be paid, so the fee cannot change yet. Pay that checkout first, or the section can change after ${formatDate(holdEnds)}, ${formatTime(holdEnds)}.`,
+        409,
+      )
+    }
+    if (onFamilyCheckout) {
+      paymentQueries.length = 0
+      if (paymentStatusBeforeMove === undefined) delete changes.paymentStatus
+      else changes.paymentStatus = paymentStatusBeforeMove
+      feeNote = `Fee left at $${onFamilyCheckout.amount} because a family checkout for this entry can still be paid. Settle any difference by hand.`
+    }
+  }
+
   if (Object.keys(changes).length > 0) {
     await runBatch(db, [
       ...paymentQueries,
@@ -339,4 +410,23 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     : null
 
   return jsonResponse({ registration: responseRegistration, feeNote: feeNote ?? null })
+}
+
+/** How long a family checkout holds its entries' fees: a checkout lasts a day, and a late webhook comes within three. */
+const FAMILY_CHECKOUT_HOLD_MS = 3 * 24 * 60 * 60 * 1000
+
+/**
+ * Whether an entry was written by a family checkout
+ * (functions/api/registrations/batch.ts), told by its id alone: that writer
+ * names an entry reg-<event>-<stamp>-<n><4 hex>, with n from 0 to 8, so the
+ * whole part after the stamp is exactly 5 characters. A single entry
+ * (functions/api/registrations.ts) and a walk-in
+ * (functions/api/admin/tournaments/[id]/walk-ins.ts) never end that way. A
+ * family checkout of one paid entry shares its session id with no other
+ * row, so this is how it is known.
+ */
+export function madeByFamilyCheckout(registrationId: string, tournamentId: string): boolean {
+  const prefix = `reg-${tournamentId}-`
+  return registrationId.startsWith(prefix)
+    && /^[0-9a-z]+-[0-8][0-9a-f]{4}$/.test(registrationId.slice(prefix.length))
 }
