@@ -19,6 +19,7 @@ import type { MemberRole } from '@/areas/admin/roles'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { AuthContext } from '@/contexts/auth-context'
 import type { ApiAdminMember, ApiClubListItem } from '@/lib/api'
+import { findMembersIn } from './helpers/membersPage'
 
 const flags = vi.hoisted(() => ({ pagesOn: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -45,6 +46,7 @@ vi.mock('@/lib/supabase', () => ({
 const api = vi.hoisted(() => ({
   getClubs: vi.fn(),
   adminGetMembers: vi.fn(),
+  adminFindMembers: vi.fn(),
   adminGetBoardSeats: vi.fn(),
   getCampaigns: vi.fn(),
 }))
@@ -111,6 +113,8 @@ beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
   api.getClubs.mockResolvedValue(CLUBS)
   api.adminGetMembers.mockResolvedValue(MEMBERS)
+  // The Members tab reads a page of the list (the paging plan's third part).
+  api.adminFindMembers.mockImplementation(findMembersIn(MEMBERS))
   api.adminGetBoardSeats.mockResolvedValue({ seats: [], holders: [] })
   api.getCampaigns.mockResolvedValue([])
   window.localStorage.clear()

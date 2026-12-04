@@ -183,10 +183,12 @@ export interface ApiAdminMembersPage {
 
 /**
  * Members found by the server (GET /api/admin/members with a search or a lookup): those whose name or email holds `q`
- * (and their US Chess ID, unless `match` is 'name-email'), or whose email is one of `emails`, a page at a time.
- * Matched with the same rules the pages used on the whole list.
+ * (and their US Chess ID, unless `match` is 'name-email'), or whose email is one of `emails`, a page at a time. With
+ * neither, the members `filter` names: 'active', 'unclaimed' (no name yet) or 'all', the default. Matched with the same
+ * rules the pages used on the whole list.
  */
 export async function adminFindMembers(find: {
+  filter?: 'active' | 'all' | 'unclaimed'
   q?: string
   emails?: readonly string[]
   match?: 'all' | 'name-email'
@@ -194,6 +196,7 @@ export async function adminFindMembers(find: {
   offset?: number
 }): Promise<ApiAdminMembersPage> {
   const params = new URLSearchParams()
+  if (find.filter) params.set('filter', find.filter)
   if (find.q !== undefined) params.set('q', find.q)
   if (find.emails) params.set('emails', find.emails.join(','))
   if (find.match) params.set('match', find.match)

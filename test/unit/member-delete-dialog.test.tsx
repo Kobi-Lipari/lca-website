@@ -30,6 +30,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiAdminMember } from '@/lib/api'
+import { asMembersPage, type MemberRow } from './helpers/membersPage'
 import {
   MEMBER_DELETE_WORDS,
   dollars,
@@ -501,9 +502,10 @@ describe('Admin\'s Members section', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET'
       calls.push({ url, method, body: typeof init?.body === 'string' ? init.body : null })
-      const list = answers[`${method} ${url}`]
+      const paged = method === 'GET' && url.startsWith('/api/admin/members?')
+      const list = answers[`${method} ${paged ? '/api/admin/members' : url}`]
       const answer = list && list.length > 1 ? list.shift()! : list?.[0] ?? { status: 404, body: { error: 'Not found' } }
-      return new Response(JSON.stringify(answer.body), { status: answer.status })
+      return new Response(JSON.stringify(paged && answer.status === 200 ? asMembersPage((answer.body as { members: MemberRow[] }).members, url) : answer.body), { status: answer.status })
     }))
   })
 
@@ -535,6 +537,32 @@ describe('Admin\'s Members section', () => {
     expect(screen.queryByLabelText('Name for Player Two')).toBeNull()
     expect(button.isConnected).toBe(false)
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('status')))
+  })
+
+  it('offers as a guardian a member the page has not read, and says so when the members cannot be read', async () => {
+    // A member whose membership has run out is not on the Active page, but can be a guardian.
+    const EXPIRED = { id: 'member-three', email: 'player.three@example.org', full_name: 'Player Three', uscf_id: null, membership_status: 'expired', membership_expiry: null, role: 'member', club_id: null, created_at: '2026-11-02 15:00:00' }
+    on('GET', '/api/admin/members', { status: 200, body: { members: [...MEMBERS.filter((m) => m.id !== ACTING).map((m) => ({ ...m, club_id: null, created_at: '2026-11-02 15:00:00' })), EXPIRED] } })
+    const b = blockers({ member: { id: 'member-two', fullName: 'Player Two', role: 'member' }, children: { count: 1, items: [CHILD] } })
+    on('DELETE', '/api/admin/members/member-two', { status: 409, body: refused(b) })
+    await membersPage()
+    expect(screen.queryByText('player.three@example.org')).toBeNull()
+    await deleteRow('Player Two')
+    let dialog = screen.getByRole('dialog', { name: "Delete Player Two's account" })
+    const guardian = within(dialog).getByLabelText('New guardian for Child Sample') as HTMLSelectElement
+    await waitFor(() => expect([...guardian.options].map((o) => o.value)).toEqual(['', GONE, 'member-three']))
+    // The whole list was read once for this delete, with no query.
+    expect(calls.filter((c) => c.url === '/api/admin/members')).toHaveLength(1)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await settle()
+
+    // The next delete reads the list again; when it cannot be read, the window says so and offers nobody.
+    on('GET', '/api/admin/members', { status: 500, body: { error: 'Something went wrong' } })
+    await deleteRow('Player Two')
+    dialog = screen.getByRole('dialog', { name: "Delete Player Two's account" })
+    await waitFor(() => expect(within(dialog).getByRole('alert').textContent).toBe(`${MEMBER_DELETE_WORDS.needsChoice} The members to choose a guardian from could not be loaded. Close this window and try again.`))
+    expect([...(within(dialog).getByLabelText('New guardian for Child Sample') as HTMLSelectElement).options].map((o) => o.value)).toEqual([''])
+    expect(calls.filter((c) => c.url === '/api/admin/members')).toHaveLength(2)
   })
 
   it('says the account was deleted on a 200, and turned off with the row\'s role changed on a turn off', async () => {

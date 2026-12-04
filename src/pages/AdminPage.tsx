@@ -31,6 +31,7 @@ import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
+import { useMembersPage } from '@/areas/admin/useMembersPage'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
@@ -309,12 +310,17 @@ function ErrorNote({ error }: { error: string | null }) {
 
 // ── Members ──────────────────────────────────────────────────────────────────
 
+/** Said in the delete window when the members to choose a new guardian from could not be read. */
+const GUARDIANS_UNREAD = 'The members to choose a guardian from could not be loaded. Close this window and try again.'
+
 function MembersSection() {
   const { startImpersonation, member: me, role } = useAuth()
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
-  const [members, setMembers] = useState<ApiAdminMember[]>([])
+  // The rows a page at a time, with the counts for the heading (the paging plan's third part).
+  const list = useMembersPage()
+  const setMembers = list.update
   const [clubs, setClubs] = useState<ApiClubListItem[]>([])
   const [boardSeats, setBoardSeats] = useState<ApiAdminBoardSeat[]>([])
   const [seatHolders, setSeatHolders] = useState<ApiSeatHolder[]>([])
@@ -325,6 +331,23 @@ function MembersSection() {
   // A member delete that needs choices: the member, and the server's list with its fingerprint (decision 95).
   const [deleting, setDeleting] = useState<{ member: ApiAdminMember; refusal: MemberDeleteRefusal } | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  // A delete that needs a new guardian for a child account offers every member, so the whole list is read then alone,
+  // once for each delete. When it cannot be read, the window says so and offers nobody.
+  const [guardianPool, setGuardianPool] = useState<ApiAdminMember[] | null>(null)
+  const [guardiansFailed, setGuardiansFailed] = useState(false)
+  const needsGuardian = (deleting?.refusal.blockers?.children.items.length ?? 0) > 0
+  useEffect(() => {
+    if (!needsGuardian || guardianPool || guardiansFailed) return
+    let cancelled = false
+    adminGetMembers()
+      .then((all) => { if (!cancelled) setGuardianPool(all) })
+      .catch(() => {
+        if (cancelled) return
+        setGuardiansFailed(true)
+        setDeleting((open) => (open ? { ...open, refusal: { ...open.refusal, error: `${open.refusal.error} ${GUARDIANS_UNREAD}` } } : null))
+      })
+    return () => { cancelled = true }
+  }, [needsGuardian, guardianPool, guardiansFailed])
   // What the last delete did, or why it did nothing, in words; drawn only once there is something to say.
   const [deleteNote, setDeleteNote] = useState<{ words: string; failed: boolean } | null>(null)
   // The row's Delete button the delete started from, where the focus goes back to.
@@ -344,10 +367,9 @@ function MembersSection() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([adminGetMembers(), getClubs(), adminGetBoardSeats()])
-      .then(([memberList, clubList, seatData]) => {
+    Promise.all([getClubs(), adminGetBoardSeats()])
+      .then(([clubList, seatData]) => {
         if (cancelled) return
-        setMembers(memberList)
         setClubs(clubList)
         setBoardSeats(seatData.seats)
         setSeatHolders(seatData.holders)
@@ -485,6 +507,8 @@ function MembersSection() {
   }
 
   function handleDeleteMember(m: ApiAdminMember) {
+    setGuardianPool(null)
+    setGuardiansFailed(false)
     const from = document.activeElement
     deleteFrom.current = from instanceof HTMLElement && from !== document.body ? from : null
     // A check before the first step: the account goes now only when nothing needs a choice; otherwise the window
@@ -512,7 +536,7 @@ function MembersSection() {
       <MemberDeleteDialog
         name={deleting?.member.full_name ?? ''}
         refusal={deleting?.refusal ?? null}
-        members={members}
+        members={guardianPool ?? []}
         actingId={me?.id ?? null}
         busy={deleteBusy}
         onSubmit={(body) => { if (deleting) void deleteStep(deleting.member, body) }}
@@ -536,11 +560,11 @@ function MembersSection() {
       {canImport && importOpen && (
         <PastMembersImport
           onClose={() => { setImportOpen(false); importButton.current?.focus() }}
-          onAdded={() => { adminGetMembers().then(setMembers).catch(() => {}) }}
+          onAdded={() => list.reload()}
           onRunningChange={setImportRunning}
         />
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error ?? list.error} />
       {deleteNote && (
         <p
           ref={deleteNoteRef}
@@ -553,9 +577,10 @@ function MembersSection() {
           {deleteNote.words}
         </p>
       )}
-      {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
+      {loading || (!list.asked && !list.error) ? <p className="text-muted-foreground" role="status">Loading…</p> : list.asked && (
         <MembersTable
-          members={members}
+          members={list.rows}
+          page={list}
           admin={{
             viewOnly,
             clubs, savingId, boardSeats, seatHolders,

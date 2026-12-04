@@ -18,14 +18,13 @@ import { Building2, ExternalLink, Search, Trophy, Users } from 'lucide-react'
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
+import { useMembersPage } from '@/areas/admin/useMembersPage'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { useAuth } from '@/contexts/auth-context'
 import {
   adminGetClub,
-  adminGetMembers,
   getTournamentCreation,
   getTournaments,
-  type ApiAdminMember,
   type ApiClubDetail,
   type ApiTournamentCreation,
   type ApiTournamentListItem,
@@ -296,19 +295,20 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
 
 // ── Member lookup ────────────────────────────────────────────────────────────
 
+/** The member lookup, read a page at a time, with "Show more" (the paging plan's third part). */
 function LookupPanel() {
-  const [members, setMembers] = useState<ApiAdminMember[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    adminGetMembers()
-      .then((list) => { if (!cancelled) setMembers(list) })
-      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load members') })
-    return () => { cancelled = true }
-  }, [])
-
-  if (error) return <p className="text-sm text-destructive">{error}</p>
-  if (!members) return <p className="text-muted-foreground" role="status">Loading…</p>
-  return <MembersTable members={members} />
+  const list = useMembersPage()
+  // A first page that could not be read says so in place of the table; a search that could not be read says so above
+  // it, and the search box stays.
+  if (!list.asked) {
+    return list.error
+      ? <p className="text-sm text-destructive">{list.error}</p>
+      : <p className="text-muted-foreground" role="status">Loading…</p>
+  }
+  return (
+    <>
+      {list.error && <p role="alert" className="mb-3 text-sm text-destructive">{list.error}</p>}
+      <MembersTable members={list.rows} page={list} />
+    </>
+  )
 }
