@@ -156,12 +156,11 @@ export async function getNews(): Promise<ApiNewsItem[]> {
 }
 
 /**
- * The tournament list. Signed out by default, as every page has read it:
- * the listed events alone. With signedIn the request carries the sign-in,
- * so the answer also holds the hidden drafts the person may manage and, on
- * the rows of the events they manage, the fields only managers get,
- * created_by among them (functions/api/tournaments.ts). Only the two
- * creation pages ask for it, and only behind standingDirectors.
+ * The whole tournament list, as every page read it before the paging plan's fourth part. Signed out by default: the
+ * listed events alone. With signedIn the request carries the sign-in, so the answer also holds the hidden drafts the
+ * person may manage and, on the rows of the events they manage, the fields only managers get, created_by among them
+ * (functions/api/tournaments.ts). No page reads it now: Admin and the Workspace read getCurrentTournaments, and the
+ * completed events by getTournamentsByIds.
  */
 export async function getTournaments(options: { signedIn?: boolean } = {}): Promise<ApiTournamentListItem[]> {
   const response = options.signedIn

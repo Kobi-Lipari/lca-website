@@ -238,10 +238,14 @@ function StepTemplate({ w, set, tournaments, more, onNext }: {
         try {
           src = (await more.load([w.existingTournamentId]))[0]
         } catch {
-          setReadFailed(true)
-          return
+          src = undefined
         } finally {
           setReading(false)
+        }
+        // Not read, or no longer to be seen: nothing is copied, and the step stays.
+        if (!src) {
+          setReadFailed(true)
+          return
         }
       }
       if (src) {

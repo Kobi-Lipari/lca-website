@@ -145,6 +145,73 @@ describe('the completed events, read on demand', () => {
   })
 })
 
+/** The list with lines the case can narrow, and a club change put in place as Admin puts it. */
+function Narrowed({ lines }: { lines: ApiCompletedTournamentLine[] }) {
+  const completed = useCompletedPages(lines, load)
+  return (
+    <>
+      <button type="button" onClick={() => completed.update((rows) => rows.map((t) => (t.id === 'done-001' ? { ...t, club_name: 'Sample Moved Club' } : t)))}>
+        Sample club change
+      </button>
+      <TournamentList tournaments={CURRENT} completed={completed} canCreate={false} canAssignDirectors={() => false} />
+    </>
+  )
+}
+
+describe('the completed events when the list or a row changes', () => {
+  const wrap = (lines: ApiCompletedTournamentLine[]) => <AuthContext.Provider value={ADMIN}><MemoryRouter><Narrowed lines={lines} /></MemoryRouter></AuthContext.Provider>
+
+  it('skips no event when a line already read leaves the list, and reads each line once', async () => {
+    const view = render(wrap(LINES))
+    fireEvent.click(screen.getByRole('button', { name: 'Show 120 completed' }))
+    await screen.findByRole('button', { name: 'Show 50 more (70 left)' })
+    // One event of the first page is no longer the person's: the lines narrow, and the next page still starts at line 51.
+    view.rerender(wrap(LINES.filter((l) => l.id !== 'done-010')))
+    fireEvent.click(await screen.findByRole('button', { name: 'Show 50 more (70 left)' }))
+    await screen.findByRole('button', { name: 'Show 20 more (20 left)' })
+    expect(load.mock.calls[1][0]).toEqual(LINES.slice(50, 100).map((l) => l.id))
+    expect(screen.queryByText('Sample Past Open 010')).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Open' })).toHaveLength(99)
+  })
+
+  it('keeps a change made to a row while the next page is on its way', async () => {
+    render(wrap(LINES))
+    fireEvent.click(screen.getByRole('button', { name: 'Show 120 completed' }))
+    const more = await screen.findByRole('button', { name: 'Show 50 more (70 left)' })
+    let answer!: () => void
+    load.mockImplementationOnce((ids) => new Promise((resolve) => { answer = () => resolve(DONE.filter((t) => ids.includes(t.id))) }))
+    fireEvent.click(more)
+    await screen.findByRole('button', { name: 'Loading…' })
+    fireEvent.click(screen.getByRole('button', { name: 'Sample club change' }))
+    await act(async () => answer())
+    expect(screen.getAllByRole('link', { name: 'Open' })).toHaveLength(100)
+    expect(screen.getByText(/Sample Moved Club/)).toBeTruthy()
+  })
+
+  it('moves the focus to the Show or Hide button when the last page brings no row', async () => {
+    render(wrap(LINES.slice(0, 60)))
+    fireEvent.click(screen.getByRole('button', { name: 'Show 60 completed' }))
+    const more = await screen.findByRole('button', { name: 'Show 10 more (10 left)' })
+    // The last ten are no longer to be seen by the time they are read.
+    load.mockResolvedValueOnce([])
+    more.focus()
+    fireEvent.click(more)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Show \d+ more/ })).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hide 60 completed' })))
+  })
+
+  it('stays on New tournament\'s first step when the starting point chosen is no longer to be seen', async () => {
+    load.mockResolvedValueOnce([])
+    draw()
+    fireEvent.click(screen.getByRole('button', { name: /New tournament/ }))
+    fireEvent.click(screen.getByText('From an existing tournament'))
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'done-090' } })
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
+    expect((await screen.findByRole('alert')).textContent).toBe('That tournament could not be loaded. Try again.')
+    expect(screen.getByText('Start from')).toBeTruthy()
+  })
+})
+
 describe('the Workspace counts only the completed events the person manages', () => {
   it('for a club rep, the completed events of their club and those they direct, read signed out as the list is', async () => {
     const seen: string[] = []

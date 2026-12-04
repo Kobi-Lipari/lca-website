@@ -36,33 +36,39 @@ export function useCompletedPages(
   lines: readonly ApiCompletedTournamentLine[],
   load: (ids: string[]) => Promise<ApiTournamentListItem[]>,
 ): CompletedPages {
-  const [read, setRead] = useState<{ rows: ApiTournamentListItem[]; count: number }>({ rows: [], count: 0 })
+  // The rows read so far, and every id asked for: a line already asked for is never asked again, and one not asked for
+  // yet is never skipped, however the caller's lines change.
+  const [read, setRead] = useState<{ rows: ApiTournamentListItem[]; asked: ReadonlySet<string> }>({ rows: [], asked: new Set() })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // The caller may narrow its lines once an answer comes in: only rows still among them are drawn.
   const ids = new Set(lines.map((l) => l.id))
   const rows = read.rows.filter((t) => ids.has(t.id))
-  const count = Math.min(read.count, lines.length)
-  const left = lines.length - count
+  const unread = lines.filter((l) => !read.asked.has(l.id))
+  const left = unread.length
 
   const showMore = useCallback(async () => {
-    const asked = lines.slice(count, count + COMPLETED_PAGE).map((l) => l.id)
+    const asked = unread.slice(0, COMPLETED_PAGE).map((l) => l.id)
     if (asked.length === 0 || loading) return { first: null, left, failed: false }
     setLoading(true)
     setError(null)
     try {
       const found = new Map((await load(asked)).map((t) => [t.id, t]))
-      // In the lines' order; an event no longer seen is left out, and none is drawn twice.
-      const fresh = asked.flatMap((id) => found.get(id) ?? []).filter((t) => !read.rows.some((r) => r.id === t.id))
-      setRead({ rows: [...read.rows, ...fresh], count: count + asked.length })
-      return { first: fresh[0]?.id ?? null, left: left - asked.length, failed: false }
+      // In the lines' order; an event no longer seen is left out, and none is drawn twice. Put onto the rows as they
+      // are now, so a change made while the page was on its way is kept.
+      const page = asked.flatMap((id) => found.get(id) ?? [])
+      setRead((now) => ({
+        rows: [...now.rows, ...page.filter((t) => !now.rows.some((r) => r.id === t.id))],
+        asked: new Set([...now.asked, ...asked]),
+      }))
+      return { first: page.find((t) => !read.rows.some((r) => r.id === t.id))?.id ?? null, left: left - asked.length, failed: false }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The completed tournaments could not be loaded. Try again.')
       return { first: null, left, failed: true }
     } finally {
       setLoading(false)
     }
-  }, [lines, count, left, loading, load, read.rows])
+  }, [unread, left, loading, load, read.rows])
 
   const update = useCallback((change: (rows: ApiTournamentListItem[]) => ApiTournamentListItem[]) => {
     setRead((now) => ({ ...now, rows: change(now.rows) }))

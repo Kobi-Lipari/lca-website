@@ -68,8 +68,12 @@ export function TournamentList({
   }
   async function showMore() {
     if (!pages || pages.loading) return
-    const { first, left } = await pages.showMore()
-    if (first && left === 0) setTimeout(() => document.getElementById(`completed-row-${first}`)?.focus())
+    const { first, left, failed } = await pages.showMore()
+    // With none left the button goes: the focus moves to the first row it brought, or, when it brought none, to the
+    // Show or Hide button above.
+    if (!failed && left === 0) {
+      setTimeout(() => (document.getElementById(`completed-row-${first}`) ?? document.getElementById('completed-toggle'))?.focus())
+    }
   }
 
   if (showCreate) {
@@ -86,8 +90,8 @@ export function TournamentList({
   function row(t: ApiTournamentListItem) {
     const sc = STATUS[t.status] ?? STATUS.upcoming
     const isDraft = t.is_visible === 0
-    // A completed row read on demand can take the focus; every other row is drawn as before.
-    const focusable = !!pages && t.status === 'completed'
+    // A row read on demand can take the focus; every other row is drawn as before.
+    const focusable = !!pages && pages.rows.some((r) => r.id === t.id)
     return (
       <div
         key={t.id}
@@ -179,7 +183,7 @@ export function TournamentList({
 
           {completedCount > 0 && (
             <div className="pt-3">
-              <button type="button" onClick={() => void toggleCompleted()}
+              <button type="button" id={pages ? 'completed-toggle' : undefined} onClick={() => void toggleCompleted()}
                 aria-disabled={(pages?.loading && !showCompleted) || undefined}
                 className={cn('text-sm font-medium text-ink hover:underline', pages && 'min-h-11')}>
                 {pages?.loading && !showCompleted ? 'Loading…' : `${showCompleted ? 'Hide' : 'Show'} ${completedCount} completed`}
