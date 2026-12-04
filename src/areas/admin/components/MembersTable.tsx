@@ -37,6 +37,14 @@ function filterChoices(): { value: MembershipFilter; label: string }[] {
 }
 
 /**
+ * Who a row's controls are for: the member's name, or for an account made ahead that has no name yet, whose name is
+ * the same placeholder on every such row, its email.
+ */
+function rowName(m: ApiAdminMember): string {
+  return needsProfile(m) && m.email ? m.email : m.full_name
+}
+
+/**
  * Inline name editor for the members table.
  *
  * Commits on blur or Enter rather than on every keystroke: the other cells
@@ -46,10 +54,13 @@ function filterChoices(): { value: MembershipFilter; label: string }[] {
  */
 function NameCell({
   value,
+  label,
   disabled,
   onSave,
 }: {
   value: string
+  /** Who the box is for, as the row's other controls name them. */
+  label: string
   disabled: boolean
   onSave: (next: string) => Promise<boolean>
 }) {
@@ -79,7 +90,7 @@ function NameCell({
       className="h-8 w-[200px] text-sm"
       value={draft}
       disabled={disabled}
-      aria-label={`Name for ${value}`}
+      aria-label={`Name for ${label}`}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
@@ -263,6 +274,7 @@ export function MembersTable({ members, admin, page }: {
                     {canEdit ? (
                       <NameCell
                         value={m.full_name}
+                        label={rowName(m)}
                         disabled={admin!.savingId === m.id}
                         onSave={(next) => admin!.onNameChange(m.id, next)}
                       />
@@ -276,6 +288,7 @@ export function MembersTable({ members, admin, page }: {
                       <select
                         className="rounded-md border bg-background px-2 py-1 text-xs"
                         value={m.membership_status}
+                        aria-label={`Membership for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onMembershipChange(m.id, 'status', e.target.value)}
                       >
@@ -295,6 +308,7 @@ export function MembersTable({ members, admin, page }: {
                         type="date"
                         className="h-8 w-[140px] text-xs"
                         value={m.membership_expiry ?? ''}
+                        aria-label={`Expires for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onMembershipChange(m.id, 'expiry', e.target.value)}
                       />
@@ -324,6 +338,7 @@ export function MembersTable({ members, admin, page }: {
                       <select
                         className="rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.role}
+                        aria-label={`Role for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
                         aria-describedby={standingLine(m) ? `standing-director-line-${m.id}` : undefined}
                         onChange={(e) => admin!.onRoleChange(m.id, e.target.value as MemberRole)}
@@ -342,6 +357,7 @@ export function MembersTable({ members, admin, page }: {
                       <select
                         className="max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.club_id ?? ''}
+                        aria-label={`Club for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onClubChange(m.id, e.target.value)}
                       >
@@ -354,6 +370,7 @@ export function MembersTable({ members, admin, page }: {
                     <td className="px-3 py-2.5">
                       <MemberSeatsCell
                         member={m}
+                        name={rowName(m)}
                         seats={admin!.boardSeats}
                         holders={admin!.seatHolders}
                         busy={admin!.savingId === m.id}
@@ -370,6 +387,7 @@ export function MembersTable({ members, admin, page }: {
                         disabled={m.role === 'lca_admin'}
                         className="text-muted-foreground transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                         title={m.role === 'lca_admin' ? "Can't log in as another admin" : 'Log in as this member'}
+                        aria-label={m.role === 'lca_admin' ? `Log in as ${rowName(m)}. Not for another admin.` : `Log in as ${rowName(m)}`}
                       >
                         <LogIn className="size-4" />
                       </button>
@@ -377,7 +395,7 @@ export function MembersTable({ members, admin, page }: {
                   )}
                   {canEdit && (
                     <td className="px-3 py-2.5">
-                      <button type="button" onClick={() => admin!.onDelete(m)} className="text-muted-foreground transition-colors hover:text-destructive" title="Delete member">
+                      <button type="button" onClick={() => admin!.onDelete(m)} className="text-muted-foreground transition-colors hover:text-destructive" title="Delete member" aria-label={`Delete ${rowName(m)}`}>
                         <Trash2 className="size-4" />
                       </button>
                     </td>

@@ -480,7 +480,8 @@ async function membersPage() {
  */
 async function deleteRow(name: string) {
   const row = screen.getByLabelText(`Name for ${name}`).closest('tr')!
-  const button = within(row).getByRole('button', { name: 'Delete member' })
+  // The row's Delete button names the member (it read "Delete member" on every row before).
+  const button = within(row).getByRole('button', { name: `Delete ${name}` })
   button.focus()
   fireEvent.click(button)
   expect(screen.getByText(`Delete ${name}'s account? If nothing needs a choice, it is deleted now, and that can't be undone. If something does, a list shows it first.`)).toBeTruthy()

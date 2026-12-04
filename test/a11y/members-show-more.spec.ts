@@ -7,9 +7,8 @@
 // - the first page of 100 rows, the heading's count of every match, and a
 //   "Show more" button under the rows that says how many are left;
 // - the button is at least 44 by 44 pixels, and axe with the WCAG 2.0, 2.1 and
-//   2.2 A and AA rules finds nothing in it or in the heading and search above
-//   the rows. The rows' own selects and date boxes have no names today, which
-//   axe reports; they are drawn as before and are left to their own change;
+//   2.2 A and AA rules finds nothing in the tab, the rows' own selects and date
+//   boxes among them, each named for its member;
 // - while the next page loads, the button reads "Loading…", is held, and keeps
 //   the focus; once the last page is in, the button is gone and the focus is
 //   on the first row it brought;
@@ -40,17 +39,15 @@ async function standIn(page: Page): Promise<{ release: () => void }> {
     if (Number(new URL(url).searchParams.get('offset') ?? 0) > 0) await held
     return route.fulfill({ status: 200, json: asMembersPage(MEMBERS, url) })
   })
-  await page.route((url) => url.pathname === '/api/admin/board-seats', (route) => route.fulfill({ status: 200, json: { seats: [], holders: [], history: [] } }))
+  // One seat, held by the first player, so that row draws its seat chip and the plus beside it.
+  const seat = { id: 'seat-example', slug: 'seat-example', role: 'Sample seat', category: 'officer', is_active: 1, is_shared: 0, is_listed: 1, sort_order: 10, fallback_name: '', ticket_count: 0, regions: [] }
+  const holder = { assignment_id: 'assignment-example', seat_id: seat.id, member_id: MEMBERS[0].id, member_name: MEMBERS[0].full_name, member_email: MEMBERS[0].email, started_at: '2026-01-01' }
+  await page.route((url) => url.pathname === '/api/admin/board-seats', (route) => route.fulfill({ status: 200, json: { seats: [seat], holders: [holder], history: [], regionClubs: [] } }))
   return { release: () => release() }
 }
 
 async function axeFindings(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page })
-    .include('[data-slot="members-more"]')
-    .include('main h2')
-    .include('main input[type="search"]')
-    .withTags(AXE_TAGS)
-    .analyze()
+  const results = await new AxeBuilder({ page }).include('main').withTags(AXE_TAGS).analyze()
   return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} (${v.impact ?? 'no impact given'}) at ${n.target.map(String).join(' ')}`))
 }
 
@@ -74,6 +71,7 @@ for (const size of SIZES) {
       await expect(main.getByLabel(/^Name for Player /)).toHaveCount(100)
       const more = main.getByRole('button', { name: 'Show 100 more (150 left)' })
       await expect(more).toBeVisible()
+      await expect(main.getByRole('button', { name: 'Add a seat for Player 001' })).toBeVisible()
       const box = await more.boundingBox()
       expect(box && box.width >= 44 && box.height >= 44, `the button is ${box?.width} by ${box?.height}`).toBe(true)
       expect(await axeFindings(page)).toEqual([])
@@ -95,9 +93,8 @@ for (const size of SIZES) {
       await expect(main.getByLabel(/^Name for Player /)).toHaveCount(250)
       await expect(main.getByRole('button', { name: /^Show \d+ more/ })).toHaveCount(0)
       await expect(page.locator('#member-row-member-201-example')).toBeFocused()
-      // The row that took the focus: axe finds nothing in it but the rows' own unnamed controls, drawn as before.
-      const row = await new AxeBuilder({ page }).include('#member-row-member-201-example').withTags(AXE_TAGS).disableRules(['label', 'select-name']).analyze()
-      expect(row.violations.map((v) => v.id)).toEqual([])
+      // The row that took the focus, with the rows it came with: axe finds nothing.
+      expect(await axeFindings(page)).toEqual([])
       const ring = await page.locator('#member-row-member-201-example').evaluate((el) => getComputedStyle(el).boxShadow)
       expect(ring, 'the focused row shows a ring').not.toBe('none')
 

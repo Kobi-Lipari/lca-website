@@ -14,9 +14,11 @@ import type {
 } from '@/lib/api'
 
 export function MemberSeatsCell({
-  member, seats, holders, busy, onAdd, onRemove,
+  member, name = member.full_name, seats, holders, busy, onAdd, onRemove,
 }: {
   member: ApiAdminMember
+  /** Who the cell's buttons are for, as the row's other controls name them. */
+  name?: string
   seats: ApiAdminBoardSeat[]
   holders: ApiSeatHolder[]
   busy: boolean
@@ -62,7 +64,7 @@ export function MemberSeatsCell({
                 disabled={busy}
                 onClick={() => onRemove(h.seat_id, member.id)}
                 className="hover:text-destructive disabled:opacity-40"
-                aria-label={`Remove ${member.full_name} from ${seat?.role ?? 'seat'}`}
+                aria-label={`Remove ${name} from ${seat?.role ?? 'seat'}`}
               >
                 <X className="size-2.5" />
               </button>
@@ -74,6 +76,8 @@ export function MemberSeatsCell({
           type="button"
           disabled={busy}
           onClick={() => { setOpen((o) => !o); setConfirming(null) }}
+          // With a seat held, the button shows the plus alone, so its name says what it does and for whom.
+          aria-label={`Add a seat for ${name}`}
           className={cn(
             'inline-flex items-center gap-0.5 rounded-full border border-dashed px-2 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-lca-gold hover:text-gold-ink-badge',
             held.length === 0 && 'border-solid',
