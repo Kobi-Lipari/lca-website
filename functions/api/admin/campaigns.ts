@@ -1,7 +1,7 @@
 // functions/api/admin/campaigns.ts
 import type { Env } from '../../types'
 import { isResponse, requireMailer } from '../../utils/auth'
-import { resolveRecipients, drainCampaign, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
+import { BY_CLUB_REFUSED, clubFilterRefused, resolveRecipients, drainCampaign, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
 import {
   errorResponse,
   handleOptions,
@@ -55,6 +55,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return errorResponse('subject and bodyHtml are required', 400)
   }
 
+  if (clubFilterRefused(body.filter)) return errorResponse(BY_CLUB_REFUSED, 400)
   const filter = body.filter ?? {}
   let recipients: CampaignRecipient[] = body.onlySelected
     ? []
