@@ -140,6 +140,7 @@ import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { HelpWalkthrough } from '@/areas/admin/newsletter/HelpWalkthrough'
 import { sentWords, useNewsletterSend, type NewsletterSend } from '@/areas/admin/newsletter/useSend'
 import { SendQuestion, type SendAsking, type SendChoice, type SendQuestionWords } from '@/areas/admin/newsletter/SendQuestion'
+import { LetterStateLine } from '@/areas/admin/newsletter/LetterState'
 import { ApiError, sendNewsletterIssue, stopNewsletter } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
@@ -1072,6 +1073,16 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     setChooserOpen(true)
   }
 
+  // Open on a saved template from My LCA (?templates=open): the chooser opens once, as the letter is first drawn.
+  const [asked] = useSearchParams()
+  const templatesAsked = useRef(asked.get('templates') === 'open' && !tournament)
+  useEffect(() => {
+    if (!templatesAsked.current) return
+    templatesAsked.current = false
+    openChooser()
+    // Once, on the first draw; openChooser only sets state.
+  }, [])
+
   /** Escape, Close or a press outside it: never while a letter is being started, which then puts its own letter here. */
   function closeChooser() {
     if (busy !== null) return
@@ -1573,6 +1584,12 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         scheduled={timed !== null}
         later={later ? <LaterLine later={later} nowMs={now} onScheduleAgain={() => void sendPress(carry.find('send'), 'schedule')} /> : undefined}
       />
+      {/* Where the newsletter stands, in one line, whatever the switches: read from the letter's own read. */}
+      {!bigger && !tournament && (
+        <div className="mx-auto w-full max-w-[1198px] px-4 pt-2.5 sm:px-6">
+          <LetterStateLine read={{ state: issue.state, later: issue.later ?? null }} />
+        </div>
+      )}
       <div
         className={cn(
           // The letter made bigger has the bar at its foot, as the board draws it, with 10 pixels of its tint above the
@@ -1644,6 +1661,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
             {/* On a phone More options is a part of the page at its end, under the letter and its size row. */}
             {phone && moreOptions('end')}
           </div>
+          {/* The saved templates, by name, under the letter; Open opens the chooser where one is used. */}
         </section>
         {/* The email at the side, from 1024 pixels up; under it, the email is the sheet's, and while the letter fills the window, put away. */}
         <div ref={side} hidden={bigger} className="mt-8 flex min-h-0 flex-col max-lg:hidden lg:mt-0">
