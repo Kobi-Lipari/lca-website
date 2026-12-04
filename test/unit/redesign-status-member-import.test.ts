@@ -156,7 +156,7 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     }
   })
 
-  it('has no migration, and the handler files are 123 since main was taken in, 124 with the Not delivered list's two and without the Group email preview (decision 107)', () => {
+  it('has no migration, and the handler files are 123 since main was taken in, 124 with the two Not delivered routes and without the Group email preview (decision 107)', () => {
     expect(readdirSync(join(ROOT, 'migrations')).some((f) => /member.?import/i.test(f))).toBe(false)
     expect(bullet('Migration.')).toContain('None.')
     expect(bullet('The server.')).toContain('the 123rd handler file since `main` was taken in')
