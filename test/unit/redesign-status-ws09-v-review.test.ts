@@ -366,10 +366,10 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     expect(club.split('\n')[427]).toContain('color: clubTextColor(color),')
     expect(club.split('\n')[709]).toContain('? <KeptBackEmptyWords club={club} />')
     expect(club.indexOf('function KeptBackEmptyWords(')).toBeGreaterThan(club.indexOf('const ClubWaitingEvents = lazy('))
-    // The wizard keeps the base's line once, unchanged, inside the conditional's fragment.
+    // The wizard keeps the base's line once inside the conditional's fragment, with a comma where its long dash was.
     const wizard = read('src/areas/admin/components/TournamentWizard.tsx')
     expect(wizard.split('hidden from the public until you make it visible in the management page.')).toHaveLength(2)
-    expect(wizard).toContain(`\n          Tournament will be created as a <strong>draft</strong> ${String.fromCharCode(0x2014)} hidden from the public until you make it visible in the management page.\n`)
+    expect(wizard).toContain('\n          Tournament will be created as a <strong>draft</strong>, hidden from the public until you make it visible in the management page.\n')
     const manage = codeOf('src/pages/TournamentManagePage.tsx')
     expect(manage).toContain('const backToRegion = regionEventsOn() && !canAccessAdmin(authRole) && !WORKSPACE_ROLES.includes(authRole) && directedTournamentIds.length === 0')
     expect(manage).toContain('{backToRegion ? \'My region\' : \'All Tournaments\'}')
@@ -448,7 +448,7 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V: the review of the whole and its
     expect(read('test/unit/redesign-status-ws09-v-asked.test.ts')).toContain('expect(statusLine).not.toMatch(/checkpoint U[^;]*waits for the word for its merge/)')
     // 33 at this review; 34 with the newsletter's own page, whose "In this issue" label is one more (WS16 part two, page step 4).
     expect(read('test/unit/goldText.test.ts')).toContain('expect(result.badgeUses).toHaveLength(34)')
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 92') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 91') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part)
   })
 
   it('names the judgement calls: the limit of five, the emails kept back, the rows in review alone, Submit for an LCA admin and the delete\'s clear in the batch', () => {

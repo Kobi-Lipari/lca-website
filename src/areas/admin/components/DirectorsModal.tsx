@@ -11,16 +11,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   adminAssignTournamentDirector,
-  adminGetMembers,
   adminGetTournamentDirectors,
   adminRemoveTournamentDirector,
-  type ApiAdminMember,
   type ApiTournamentDirector,
   type ApiTournamentListItem,
 } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
 
 /**
  * The note under the search with standingDirectors on. Naming a director
@@ -35,7 +34,6 @@ export function DirectorsModal({ tournament, onClose }: {
   onClose: () => void
 }) {
   const [directors, setDirectors] = useState<ApiTournamentDirector[]>([])
-  const [pool, setPool] = useState<ApiAdminMember[]>([])
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -45,16 +43,8 @@ export function DirectorsModal({ tournament, onClose }: {
     let cancelled = false
     async function load() {
       try {
-        const [dirs, members] = await Promise.all([
-          adminGetTournamentDirectors(tournament.id),
-          // Directors are often not members of the organizing club, so reps
-          // search the whole (read-only) directory, same as admins.
-          adminGetMembers(),
-        ])
-        if (!cancelled) {
-          setDirectors(dirs)
-          setPool(members)
-        }
+        const dirs = await adminGetTournamentDirectors(tournament.id)
+        if (!cancelled) setDirectors(dirs)
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Failed to load directors')
@@ -67,17 +57,10 @@ export function DirectorsModal({ tournament, onClose }: {
     return () => { cancelled = true }
   }, [tournament.id])
 
-  const query = search.trim().toLowerCase()
-  const directorIds = new Set(directors.map((d) => d.member_id))
-  const matches = query.length >= 2
-    ? pool
-        .filter((m) => !directorIds.has(m.id))
-        .filter((m) =>
-          m.full_name.toLowerCase().includes(query) ||
-          m.email.toLowerCase().includes(query),
-        )
-        .slice(0, 6)
-    : []
+  // Directors are often not members of the organizing club, so reps search the whole (read-only) directory, same as
+  // admins. The server finds them by name or email, leaving out the event's directors.
+  const found = useMemberSearch(search, { minLength: 2, exclude: directors.map((d) => d.member_id) })
+  const matches = found.matches
 
   async function assign(memberId: string) {
     setBusyId(memberId)
@@ -117,7 +100,7 @@ export function DirectorsModal({ tournament, onClose }: {
           <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
         </div>
         <p className="mb-5 text-sm text-muted-foreground">
-          {tournament.name} — directors can manage the roster, pairings, and results.
+          {tournament.name}: directors can manage the roster, pairings, and results.
         </p>
 
         {error && (
@@ -164,7 +147,9 @@ export function DirectorsModal({ tournament, onClose }: {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            {query.length >= 2 && (
+            {memberSearchWords(found) ? (
+              <p className="mt-2 text-xs text-muted-foreground">{memberSearchWords(found)}</p>
+            ) : found.searched && (
               matches.length > 0 ? (
                 <div className="mt-2 overflow-hidden rounded-lg border">
                   {matches.map((m) => (
