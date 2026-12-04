@@ -98,8 +98,9 @@ export default defineConfig([
       'no-restricted-imports': ['error', { patterns: areaPageBans }],
     },
   },
-  // The TypeScript twin of no-restricted-imports carries the cross-area rule,
-  // so it stands apart from the page rule above; both are errors.
+  // The TypeScript twin of no-restricted-imports carries the cross-area rule:
+  // a later block that set no-restricted-imports again would replace the page
+  // rule's patterns above rather than add to them. Both are errors.
   ...AREAS.map((area) => ({
     files: [`src/areas/${area}/**/*.{ts,tsx}`],
     rules: {

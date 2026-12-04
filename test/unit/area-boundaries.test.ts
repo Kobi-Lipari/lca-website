@@ -130,13 +130,14 @@ describe('rule 2: one area reaches another through its index.ts or api.ts', () =
 })
 
 describe('rule 3: pages do not call fetch', () => {
-  it('reports fetch, window.fetch and globalThis.fetch in a page as errors', async () => {
+  it('reports fetch, window.fetch, globalThis.fetch and self.fetch in a page as errors', async () => {
     const messages = (await lintAs('page-calls-fetch.tsx', 'src/pages/PageCallsFetchPage.tsx'))
       .filter((m) => FETCH_RULES.includes(m.ruleId ?? ''))
     expect(messages.map((m) => m.source.trim())).toEqual([
       "void fetch('/api/clearinghouse?upcoming=true')",
       "void window.fetch('/api/clearinghouse?upcoming=false')",
       "void globalThis.fetch('/api/tournaments')",
+      "void self.fetch('/api/tournaments')",
     ])
     for (const m of messages) {
       expect(m.severity).toBe(2) // an error since the boundary rules became errors; a warning before
@@ -192,7 +193,7 @@ async function flagged(ruleIds: string[], globs: string[]): Promise<string[]> {
 describe('what the rules raise today is the listed follow-ups, now none', () => {
   // These are the follow-ups in REDESIGN_STATUS.md. When one is fixed, remove
   // it here and from the list there; a new one fails this test, so it gets
-  // listed (or fixed) rather than added to the warning count unnoticed.
+  // listed (or fixed) rather than slipping into the lint run unnoticed.
   // The lint baseline change mended all nine (the five imports go through the areas' index files, and the four
   // fetch calls are getClearinghouse in src/areas/events/api.ts), so both lists are empty, and the two rules are errors
   // since the change that made them so; a new break now fails the lint run as well as this block.
