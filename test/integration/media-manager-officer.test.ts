@@ -78,6 +78,10 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     get COMPLAINT_STOPS_OTHER_SENDERS() {
       return flags.complaintStops
     },
+    // Held unset here since the switch-on of the mail tools (decision 107): this sweep is the seat's reach without them,
+    // where the News post and site banner files answer the holder 403. With them set, the holder's reach to those files
+    // and to the Not delivered list is in test/integration/posts-mail-tools.test.ts and not-delivered.test.ts.
+    MAIL_TOOLS_ON: false,
   }
 })
 /** The two second-factor constants: null reads the real one (both ship unset); a case that holds the old refusal sets one. */

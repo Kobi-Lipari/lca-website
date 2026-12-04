@@ -55,6 +55,10 @@ vi.mock('@/lib/features', async (importOriginal) => {
       get mailLists() {
         return flags.mailLists
       },
+      // Held off here since the switch-on of the mail tools: test/unit/fixtures/admin-email-today.tsx is Group email from
+      // before the Not delivered list, which the switch draws under the page; the list itself is in
+      // test/unit/not-delivered-panel.test.tsx.
+      mailTools: false,
     },
   }
 })
