@@ -202,7 +202,7 @@ const ALL_SECTIONS = '__all__'
 
 function buildReportCsv(report: ApiRatingReport): string {
   const rounds = report.tournament.rounds
-  const header = ['Section', 'Pairing#', 'Name', 'USCF ID', 'Pre-Rating', 'Total']
+  const header = ['Section', 'Pairing#', 'Name', 'US Chess ID', 'Pre-Rating', 'Total']
   for (let r = 1; r <= rounds; r++) {
     header.push(`Rd${r}`, `Rd${r} Opp`, `Rd${r} Color`)
   }
