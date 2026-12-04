@@ -263,7 +263,7 @@ export function AuditLogPanel() {
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
         Admin actions plus what club reps and directors change (events, payments,
         club pages), newest first. Role changes matter most here: that is how an
-        account gains admin access, so an entry you don't recognise is worth
+        account gains admin access, so an entry you don't recognize is worth
         asking about.
       </p>
 

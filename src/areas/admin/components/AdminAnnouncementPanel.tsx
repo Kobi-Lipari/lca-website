@@ -138,7 +138,7 @@ function BannerFields({
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label>Colour</Label>
+        <Label>Color</Label>
         <div className="flex flex-wrap gap-2">
           {TONES.map((t) => (
             <button
