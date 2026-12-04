@@ -93,7 +93,7 @@ const ASK = ['mailAsk'] as const
 const MAIL_TOOLS = ['mailTools'] as const
 
 /** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; held off until the one mail page is turned on. */
-const MAIL_ONE_PAGE = ['mailOnePage'] as const
+const MAIL_ONE_PAGE = ['mailOnePage', 'mailRequestsTab'] as const
 
 /**
  * Admin's "Add past members", the sign-in words for such an account and the "Finish your profile" step (decision 103):
