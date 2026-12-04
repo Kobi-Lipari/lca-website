@@ -94,11 +94,11 @@ Behind one site switch, `mailOnePage`, shipped off and turned on in its own nigh
 - **D. Requests and the asker (about 30 files).** The Requests tab; the asker's view of the letter page in place of today's panel; the decline email if choice 7 says so.
 - **E. On, and retire (about 20 files).** The switch on; Group email's page, the old Ask panel and the old routes retired; the switch itself in a later change.
 
-Order: section 6 first, on today's pages; then A and B in either order, then C, then D, then E.
+Order: A and B in either order, then C, then D, then E. `mailTournaments`, the Requests tab and `mailAsk` turn on together with D, so the asker and the LCA sender start on the same night.
 
-## 6. Before the one page: requests on today's pages
+## 6. If asking is wanted sooner: requests on today's pages
 
-Decision 109 turns `mailAsk` on in its own change. On `main` that change alone would show the asker a panel whose server answers 404, and leave no LCA sender able to see a request. So the asking path is finished on today's pages first, in two pull requests, and the switches go on together.
+Decision 109 turns `mailAsk` on in its own change. On `main` that change alone would show the asker a panel whose server answers 404, and leave no LCA sender able to see a request. The plan turns asking on with D (section 5). If it is wanted before the one page, choice 9's second answer finishes it on today's pages in two pull requests:
 
 - **R1. The Requests list on the Newsletter page (about 15 files).** On the announcement kind (`?kind=tournament`), a "Requests" section above the chooser: each open request with its event, club, who asked and when (a weekday on the date), its subject, and three buttons.
   - "Open": shows the asker's subject and words, read only.
@@ -108,9 +108,7 @@ Decision 109 turns `mailAsk` on in its own change. On `main` that change alone w
   - Guard `requireListMailer`, as the endpoint has. Tests for each state and each refusal.
 - **R2. The switches on, together, in the night window (about 6 files).** `mailTournaments` and `MAIL_TOURNAMENTS_ON`, then `mailAsk` and `MAIL_ASK_ON`, in one change, after R1 has merged. `MAIL_PAGE_ON` is on already. The browser builds test and the switch counts move with it. Reviewed on the live site after, as decision 109 says.
 
-Order: R1, then R2. If the announcements are wanted before the requests, R2 can turn on `mailTournaments` alone first, and `mailAsk` a night later; the asker's panel never shows while its server is off.
-
-When the one page comes, D moves this Requests list into the Requests tab, unchanged in what it does.
+Order: R1, then R2. When the one page comes, D moves this Requests list into the Requests tab, unchanged in what it does.
 
 ## 7. Choices waiting for an answer
 
@@ -139,6 +137,6 @@ When the one page comes, D moves this Requests list into the Requests tab, uncha
 8. Where the asker starts.
    1. Both My LCA and the event's Manage page (recommended: each place a leader already looks).
    2. My LCA only.
-9. The switches for asking.
-   1. `mailTournaments` and `mailAsk` on together, after the Requests list (recommended: the asker and the sender start on the same night).
-   2. `mailTournaments` first, `mailAsk` a night later.
+9. When asking turns on.
+   1. With D: `mailTournaments`, the Requests tab and `mailAsk` together (recommended: no work on pages that the one page replaces).
+   2. Sooner, on today's pages, with R1 and R2 of section 6.
