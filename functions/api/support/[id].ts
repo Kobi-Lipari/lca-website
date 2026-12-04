@@ -7,7 +7,8 @@ import {
   jsonResponse,
   parseJsonBody,
 } from '../../utils/response'
-import { trySendEmail, memberFollowUpStaffEmail } from '../../utils/email'
+import { memberFollowUpStaffEmail } from '../../utils/email'
+import { sendKept } from '../../utils/mail/kept'
 import { resolveSiteUrl } from '../../utils/site'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -36,7 +37,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   ).bind(ticketId).all()
 
   // Ticket numbers are for staff and board members only.
-  const { number: _number, ...visible } = ticket as Record<string, unknown>
+  const visible = { ...(ticket as Record<string, unknown>) }
+  delete visible.number
   return jsonResponse({ ticket: visible, messages: messages.results })
 }
 
@@ -75,7 +77,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   ).bind(user.id, ticketId).run()
 
   // Best-effort: the reply is already saved; a mail failure must not 500 it.
-  await trySendEmail(context.env, {
+  await sendKept(context.env, 'support_note', {
     ...memberFollowUpStaffEmail({
       siteUrl: resolveSiteUrl(context.env, context.request),
       ticketId,

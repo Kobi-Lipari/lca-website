@@ -174,7 +174,7 @@ export function DonateButton() {
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button type="button" variant="outline" size="sm">
+        <Button type="button" variant="outline" size="sm" className="min-h-11">
           <Heart className="mr-1.5 size-3.5" />
           Donate
         </Button>

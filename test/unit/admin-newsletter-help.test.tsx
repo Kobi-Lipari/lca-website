@@ -213,7 +213,8 @@ describe('the six cards', () => {
     { title: 'From', words: ['Who members see as the sender.'] },
     // Step 3 as the board draws it, word for word.
     { title: 'Subject', words: ['The line people see in their inbox. Click it to change it.'] },
-    { title: 'The letter', words: ['Click anywhere on the letter and type. It saves by itself.', 'The "In this issue" list is made from your headings. It updates by itself.'] },
+    // Since the page tidy, a third line on where the tools are, since they are closed at first.
+    { title: 'The letter', words: ['Click anywhere on the letter and type. It saves by itself.', 'The "In this issue" list is made from your headings. It updates by itself.', 'Bold, headings, lists and links are under Formatting. Bigger box makes the letter fill the window.'] },
   ]
 
   it('on a computer: six in order, the side for step 5 and the bar\'s steps 2 and 3 for step 6, Send quiet', () => {
@@ -945,10 +946,10 @@ describe('the Help button', () => {
     window.localStorage.setItem('lca-newsletter-page-help', 'shown')
     await site('/admin/newsletter', person({ role: 'lca_admin' }))
     await theLetter()
-    fireEvent.click(screen.getByRole('button', { name: 'Make bigger' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     await settle()
     expect(helpButton()).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Make smaller' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
     await settle()
     expect(helpButton()).toBeTruthy()
   })

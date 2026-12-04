@@ -123,8 +123,9 @@ describe('0077_club_photos.sql on a database that holds rows', () => {
 describe('drizzle/meta', () => {
   it('records the change as the journal\'s twenty-third entry, with its snapshot, and the file names the staged file', () => {
     const journal = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/_journal.json'), 'utf8')) as { entries: Array<{ idx: number; tag: string; when: number }> }
-    // Moved by the payments indexes' 0082, staged after the club photos as entry 23.
-    expect(journal.entries).toHaveLength(24)
+    // Since the newsletter hidden column (0078), staged after it as 23, the journal holds 24.
+    // And since the entrant sends (0079), staged after that as 24, it holds 25.
+    expect(journal.entries).toHaveLength(27) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the payments indexes (migration 0082)
     expect(journal.entries[22]).toMatchObject({ idx: 22, tag: '0022_club_photos' })
     expect(journal.entries[22].when).toBeGreaterThan(journal.entries[21].when)
     expect(existsSync(join(ROOT, 'drizzle/meta/0022_snapshot.json'))).toBe(true)

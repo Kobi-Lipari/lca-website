@@ -81,11 +81,14 @@ function deliverEmail(env: EmailEnv, message: EmailMessage, gate?: MailGate): Pr
  * seam's own plain words, which name no address; a refusal by Amazon SES, Amazon's own words, which name the service,
  * its status and its code; and a refusal by Resend, its status and its words, as before.
  */
-function failureWords(result: Exclude<SendResult, { ok: true }>): string {
+export function failureWords(result: Exclude<SendResult, { ok: true }>): string {
   if (result.noAnswer || result.refused || result.gateUnread || result.limitRefused || result.keyMissing) return result.error
   if (result.fromSes) return `Email send failed: ${result.error}`
   return `Email send failed (${result.status}): ${result.error}`
 }
+
+/** deliverEmail by a name that is not a template's, for ./mail/kept, which reads the seam's whole answer. */
+export { deliverEmail as deliverOne }
 
 /**
  * Send one email through the mail seam, deliver() in ./mail/send, which
@@ -124,6 +127,16 @@ export async function sendEmailOutcome(env: EmailEnv, message: EmailMessage, gat
   const result = await deliverEmail(env, message, gate)
   if (!result.ok) console.warn(failureWords(result))
   return classify(result)
+}
+
+/**
+ * Sends one email and hands back the seam's whole answer, for a loop that paces itself and reads the answer by
+ * ./mail/paced. Never throws. A failure is logged as sendEmailOutcome logs it.
+ */
+export async function sendEmailResult(env: EmailEnv, message: EmailMessage, gate?: MailGate): Promise<SendResult> {
+  const result = await deliverEmail(env, message, gate)
+  if (!result.ok) console.warn(failureWords(result))
+  return result
 }
 
 // ── Email templates ──────────────────────────────────────────────

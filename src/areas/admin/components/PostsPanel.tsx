@@ -3,13 +3,16 @@
 // Admin panel → Communications → News posts. Write, edit, pin, publish and
 // unpublish LCA announcements. Published posts appear on the News page and
 // get their own page (/news/<slug>) with a proper Facebook link preview.
+// Admin passes viewOnly false for the holder of the Media manager seat while
+// mailTools is on, who writes posts whatever their role; left out, the
+// member's role decides, as before.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { ExternalLink, ImagePlus, Pin, Plus, Share2, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { RichTextEditor } from '@/areas/governance/components/RichTextEditor'
+import { RichTextEditor } from '@/areas/governance'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import {
   adminCreatePost,
@@ -22,7 +25,7 @@ import {
   type ApiPost,
 } from '@/lib/api'
 import { downscaleImage } from '@/lib/resizeImage'
-import { formatPostDate } from '@/lib/posts'
+import { formatPostDayDate } from '@/lib/posts'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
@@ -54,8 +57,9 @@ function toDraft(p: ApiPost): Draft {
 
 const loadError = (err: unknown) => (err instanceof Error ? err.message : 'Failed to load posts')
 
-export function PostsPanel() {
-  const viewOnly = useViewOnly()
+export function PostsPanel({ viewOnly: given }: { viewOnly?: boolean } = {}) {
+  const byRole = useViewOnly()
+  const viewOnly = given ?? byRole
   const [posts, setPosts] = useState<ApiPost[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<ApiPost | null>(null)
@@ -131,7 +135,7 @@ export function PostsPanel() {
           </p>
         </div>
         {!viewOnly && (
-          <Button type="button" size="sm" className={GOLD} onClick={newPost}>
+          <Button type="button" size="sm" className={cn(GOLD, 'min-h-11')} onClick={newPost}>
             <Plus className="mr-1.5 size-3.5" /> New post
           </Button>
         )}
@@ -156,7 +160,7 @@ export function PostsPanel() {
                     <span className="truncate">{p.title}</span>
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {p.status === 'published' ? formatPostDate(p.published_at) : 'Draft'}
+                    {p.status === 'published' ? formatPostDayDate(p.published_at) : 'Draft'}
                     {p.summary ? ` · ${p.summary}` : ''}
                   </span>
                 </span>

@@ -62,7 +62,7 @@ function TournamentRow({ t, color }: { t: ApiClubTournament; color: string }) {
         </div>
         <p className="text-sm text-muted-foreground">{t.date}</p>
       </div>
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="outline" size="sm" className="min-h-11">
         <Link to={`/tournaments/${t.id}`}>
           {t.status === 'completed' ? 'View results' : 'View tournament'}
         </Link>

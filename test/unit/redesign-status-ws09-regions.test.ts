@@ -214,8 +214,8 @@ describe('REDESIGN_STATUS.md, WS09 aside: the regions by the five seats', () => 
     for (const file of moved) expect(pins, file).toMatch(new RegExp(`\`${file.replace(/[.]/g, '\\.')}\` \\(${casesIn(file) - (file === 'test/unit/nav.test.ts' ? 1 : 0)}\\), (WS\\d\\d|the officer roles work)`))
     expect(pins).toContain('`test/unit/fixtures/navPersonas.ts`, WS02\'s people list')
     expect(pins).toContain(`\`test/unit/nav-personas-edges.test.ts\` (${casesIn('test/unit/nav-personas-edges.test.ts')})`)
-    // Since WS16 part 3's change B, its 0076 was the last file; club photos' 0077 is the last now.
-    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0082_payments_lookups.sql')") // moved by club photos (WS09 step 36), then by the payments indexes (0082)
+    // Since WS16 part 3's change B, its 0076 was the last file; club photos' 0077 was the last until the newsletter hidden column's 0078.
+    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0082_payments_lookups.sql')") // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the payments indexes (migration 0082)
   })
 
   it('gives each figure of the checks once, the integration figure with the one todo beside it', () => {

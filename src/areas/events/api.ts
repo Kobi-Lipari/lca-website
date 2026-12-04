@@ -12,7 +12,7 @@
 
 // Types only: a runtime import of the contracts would bring zod into the site
 // bundle, which npm run check:bundle refuses.
-import type { SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
+import type { ClearinghouseResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiMyRegistration } from '@/areas/registration/api'
 import type { ApiTournamentPairing, ApiStanding, ApiTournamentGame } from '@/areas/live/api'
@@ -134,6 +134,16 @@ export interface ApiNewsItem {
   title: string
   news_date: string
   excerpt: string
+}
+
+/**
+ * The tournament feed, LCA events and partner events together, to come (upcoming true) or all of them. The body as
+ * the server sends it, read without a check of the status, as the pages that ask for it always have. With view 'home'
+ * the server sends only the rows the homepage can show.
+ */
+export async function getClearinghouse(upcoming: boolean, view?: 'home'): Promise<ClearinghouseResponse> {
+  const response = await fetch(`/api/clearinghouse?upcoming=${upcoming}${view ? `&view=${view}` : ''}`)
+  return response.json()
 }
 
 /** Aggregate club-news feed for the News page, newest first. */
@@ -417,10 +427,30 @@ export async function adminGetRatingReport(
   return handleResponse(response)
 }
 
+/** What a send to an event's entrants came to: its counts, and the plain words the page shows. */
+export interface ApiEntrantSendCounts {
+  sent: number
+  failed: number
+  /** Still to go: the five-minute run sends them. */
+  left: number
+  total: number
+  words: string
+}
+
+/** The event's last send to its entrants, or null when there has been none. */
+export async function adminLastAnnouncement(
+  tournamentId: string,
+): Promise<{ last: (ApiEntrantSendCounts & { subject: string; sending: boolean; startedAt: string }) | null }> {
+  const response = await fetch(`/api/admin/tournaments/${tournamentId}/announce`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse(response)
+}
+
 export async function adminAnnounce(
   tournamentId: string,
   body: { subject: string; body: string },
-): Promise<{ sent: number; failed: number; total: number }> {
+): Promise<ApiEntrantSendCounts> {
   const response = await fetch(`/api/admin/tournaments/${tournamentId}/announce`, {
     method: 'POST',
     headers: await authHeaders(),

@@ -6,11 +6,11 @@
 
 import type { Env } from '../../types'
 import {
-  trySendEmail,
   staffTicketNotificationEmail,
   supportTicketConfirmationEmail,
   boardSeatNotificationEmail,
 } from '../email'
+import { sendKept } from '../mail/kept'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 
 export interface SeatRow {
@@ -195,7 +195,7 @@ export async function createTicket(
   // Everything below is best-effort: the ticket is already durable, so a mail
   // outage must not turn a successful submission into a 500.
 
-  await trySendEmail(env, {
+  await sendKept(env, 'support_ticket', {
     ...staffTicketNotificationEmail({
       ticketId,
       ticketNumber,
@@ -213,7 +213,7 @@ export async function createTicket(
   // Sent individually rather than as one multi-recipient message so no holder
   // sees another's personal address in a To: line.
   for (const holder of holders) {
-    await trySendEmail(env, {
+    await sendKept(env, 'support_ticket', {
       ...boardSeatNotificationEmail({
         holderName: holder.full_name,
         seatLabel: seat?.role ?? '',
@@ -229,7 +229,7 @@ export async function createTicket(
     })
   }
 
-  await trySendEmail(env, {
+  await sendKept(env, 'support_ticket', {
     ...supportTicketConfirmationEmail({
       name: input.name,
       ticketId,

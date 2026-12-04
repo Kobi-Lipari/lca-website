@@ -31,6 +31,7 @@ import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
+import { clubPagesOn } from '@/areas/clubs/switches'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { AdminEmailPage } from '@/pages/AdminEmailPage'
@@ -113,9 +114,21 @@ const LEGACY: Record<string, AdminSection> = { boardseats: 'board-seats', audit:
  */
 const VIEW_ONLY_BUT_NEWSLETTER = 'View only, except the newsletter'
 
+/** The same badge with mailTools on, when the seat's holder also writes News posts and site banners (decision 107). */
+const VIEW_ONLY_BUT_MEDIA = 'View only, except the newsletter, News posts and site banners'
+
 /** The media manager's Admin, with mailLists on: Communications, with Group email alone. */
 const MEDIA_MANAGER_GROUPS: typeof GROUPS = [
   { label: 'Communications', items: [{ id: 'email', label: 'Group email', icon: Mail }] },
+]
+
+/** The media manager's Admin with mailTools on as well (decision 107): Communications, with News posts, Group email and Site banners. */
+const MEDIA_MANAGER_TOOLS_GROUPS: typeof GROUPS = [
+  { label: 'Communications', items: [
+    { id: 'news', label: 'News posts', icon: Newspaper },
+    { id: 'email', label: 'Group email', icon: Mail },
+    { id: 'announcements', label: 'Site banners', icon: Megaphone },
+  ] },
 ]
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -146,8 +159,11 @@ export function AdminPage() {
   // An LCA Observer who sends no Group email and opens its address reads why, in Admin's frame, where an officer is
   // sent to Admin as before.
   const observerRefused = role === 'lca_observer' && !mailing && !viewOnlyMediaManager && !viewOnlyWaitsOnEmail && rawSection === 'email'
+  // With mailTools on, the Media manager seat's holder, whatever their role, also writes News posts and site banners,
+  // the President seat's holder who also holds it among them, as the server's own rule (sendsAsMediaManager) has it.
+  const writesPosts = FEATURES.mailTools && role !== 'lca_admin' && mediaManager.mediaManager
   const groups = asMediaManager || presidentOutside
-    ? MEDIA_MANAGER_GROUPS
+    ? writesPosts ? MEDIA_MANAGER_TOOLS_GROUPS : MEDIA_MANAGER_GROUPS
     : mailing || viewOnlyMediaManager
       ? GROUPS
       : GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'email') }))
@@ -156,7 +172,7 @@ export function AdminPage() {
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')
 
   // Any other Admin address, typed by hand or followed from an old link, goes to Group email before anything is drawn.
-  if ((asMediaManager || presidentOutside) && rawSection !== 'email') return <Navigate to="/admin/email" replace />
+  if ((asMediaManager || presidentOutside) && rawSection !== 'email' && !(writesPosts && current)) return <Navigate to="/admin/email" replace />
   if (!current && !viewOnlyWaitsOnEmail && !observerRefused) return <Navigate to="/admin" replace />
   if (rawSection && LEGACY[rawSection]) return <Navigate to={`/admin/${section}`} replace />
 
@@ -172,12 +188,14 @@ export function AdminPage() {
                 ? 'See everything across the LCA. You can send group email, email entrants, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
                 : 'See everything across the LCA. You can send group email, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
               : viewOnlyMediaManager
-                ? 'See everything across the LCA. You can send the LCA newsletter, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
+                ? writesPosts
+                  ? 'See everything across the LCA. You can send the LCA newsletter, write News posts and site banners, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
+                  : 'See everything across the LCA. You can send the LCA newsletter, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
                 : role === 'lca_observer'
                   ? 'See everything across the LCA. You can email entrants, answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
                   : 'See everything across the LCA. You can answer support tickets and manage the bylaws and minutes; other changes are made by admins.'
             : 'Manage members, clubs, tournaments and communications across the LCA.'}
-        badges={viewOnly ? <span className="rounded-full border border-white/25 px-2.5 py-0.5 text-xs text-white/85">{viewOnlyMediaManager ? VIEW_ONLY_BUT_NEWSLETTER : 'View only'}</span> : undefined}
+        badges={viewOnly ? <span className="rounded-full border border-white/25 px-2.5 py-0.5 text-xs text-white/85">{writesPosts ? VIEW_ONLY_BUT_MEDIA : viewOnlyMediaManager ? VIEW_ONLY_BUT_NEWSLETTER : 'View only'}</span> : undefined}
         size="compact"
       />
 
@@ -239,6 +257,7 @@ export function AdminPage() {
               section={section}
               mediaManager={asMediaManager || viewOnlyMediaManager ? { secondFactor: mediaManager.secondFactor } : undefined}
               noSecondFactor={president && (role === 'lca_admin' ? assuranceLevel !== 'aal2' : !presidentMayCall(assuranceLevel))}
+              writesPosts={writesPosts}
             />
           )}
         </main>
@@ -263,16 +282,19 @@ function SectionHeading({ title, description, action }: { title: string; descrip
 // alone, which then draws their own form of Group email; the President seat's holder without a second factor, only
 // while PRESIDENT_NEEDS_SECOND_FACTOR is set (it ships unset), reads the line to set it up there in place of the send
 // buttons. An LCA admin who holds the seat reads it whenever the session has no second factor, as before.
-function AdminSectionView({ section, mediaManager, noSecondFactor }: { section: AdminSection; mediaManager?: { secondFactor: boolean }; noSecondFactor?: boolean }) {
+// With mailTools on, the Media manager seat's holder (writesPosts) writes News posts and site banners, so those two
+// sections are not view only for them whatever their role.
+function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }: { section: AdminSection; mediaManager?: { secondFactor: boolean }; noSecondFactor?: boolean; writesPosts?: boolean }) {
+  const postsViewOnly = writesPosts ? false : undefined
   switch (section) {
     case 'members': return <MembersSection key="members" />
     case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." /><ViewOnlyNote /><ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
     case 'tournaments': return <TournamentsSection key="tournaments" />
     case 'clubs': return <ClubsSection key="clubs" />
     case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." /><ViewOnlyNote /><ChampionsPanel /></>
-    case 'news': return <PostsPanel />
+    case 'news': return <PostsPanel viewOnly={postsViewOnly} />
     case 'email': return <AdminEmailPage embedded mediaManager={mediaManager} noSecondFactor={noSecondFactor} />
-    case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." /><ViewOnlyNote /><ViewOnlyFieldset><AdminAnnouncementPanel /></ViewOnlyFieldset></>
+    case 'announcements': return <><SectionHeading title="Site banners" description="Short notices shown across the top of every page. For full announcements, use News posts." /><ViewOnlyNote viewOnly={postsViewOnly} /><ViewOnlyFieldset viewOnly={postsViewOnly}><AdminAnnouncementPanel /></ViewOnlyFieldset></>
     case 'support': return <AdminSupportPage embedded />
     case 'activity': return <><SectionHeading title="Admin activity" description="Who changed what: roles, memberships, events, payments and club pages." /><AuditLogPanel /></>
   }
@@ -499,7 +521,9 @@ function MembersSection() {
       />
       <SectionHeading
         title="Members"
-        description="Edit roles, clubs, and membership; log in as a member to see what they see."
+        description={clubPagesOn()
+          ? 'Edit roles and membership; log in as a member to see what they see.'
+          : 'Edit roles, clubs, and membership; log in as a member to see what they see.'}
         action={canImport ? (
           <div className="flex flex-wrap items-start gap-2">
             <Button ref={importButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
@@ -729,7 +753,11 @@ function ClubsSection() {
               </select>
             </div>
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">You'll add the description, meeting details, logo and officers on the next screen.</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {clubPagesOn()
+              ? "You'll add the description, meeting details, logo and the people who run the club on the next screen."
+              : "You'll add the description, meeting details, logo and officers on the next screen."}
+          </p>
           <div className="mt-4 flex gap-2">
             <Button type="submit" className={GOLD} disabled={creating}>{creating ? 'Creating…' : 'Create club'}</Button>
             <Button type="button" variant="outline" onClick={() => setShowNew(false)}>Cancel</Button>

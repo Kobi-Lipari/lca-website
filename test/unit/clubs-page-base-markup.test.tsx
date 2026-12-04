@@ -11,6 +11,10 @@
 //   page's map of every club, today's club page's map of one club, and the
 //   new club page's map of its places.
 // Any change to what these draw fails here. Every club and name is made up.
+// The page's markup was drawn again for the member pages' target change: the
+// region chips, the club's name, Visit club, Directions, Clubs near me,
+// Contact LCA and Join LCA gained a 44 pixel box, and the chosen region chip
+// a check. Nothing else in it moved.
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'

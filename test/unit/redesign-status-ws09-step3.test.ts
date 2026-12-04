@@ -247,8 +247,8 @@ describe('REDESIGN_STATUS.md, WS09 step 3: the parts', () => {
     ]) expect(run, piece).toContain(piece)
     expect(read('migrations/0065_club_regions.sql')).toContain('-- drizzle/0010_club_regions.sql.')
     const readme = read('migrations/README.md').replace(/\s+/g, ' ')
-    // The README names the number the generator gives next (`0066` while this step is the latest) and, since the payments indexes (0082), the clubs work's next file apart, one it holds below that number.
-    for (const words of [`\`${nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))}\` is next`, "The clubs work's next file, `0078`, is made with `--number`"]) expect(readme).toContain(words)
+    // The README names the clubs work's next file, the number the generator gives next: `0066` while this step is the latest.
+    expect(readme).toContain(`The clubs work's next file, \`${nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))}\`, is made with \`--number\``)
     if (latestStep !== 3) return
     const journal = JSON.parse(read('drizzle/meta/_journal.json')) as { entries: Array<{ idx: number; tag: string; version: string; breakpoints: boolean }> }
     expect(journal.entries).toHaveLength(11)
