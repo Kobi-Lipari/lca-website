@@ -10,7 +10,8 @@
 //   the eight areas, and each real module declares exactly what the map gives
 //   it, with the names the area modules have gained since the split
 //   (fixtures/api-added-since-split.json), which the map and the snapshot,
-//   the split's own record, leave out
+//   the split's own record, leave out, and less the names removed since
+//   (that fixture's "removed"), which the two still hold
 // - the placement rules in REDESIGN_STATUS.md hold: the request helpers and
 //   ApiError in http, the contract-derived types in events, and the two
 //   answer types membership has gained since, the scan call in live, the
@@ -40,9 +41,9 @@ const ROOT = join(__dirname, '../..')
 const SNAPSHOT = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-exports.json'), 'utf8')) as string[]
 const MAP = JSON.parse(readFileSync(join(ROOT, 'scripts/moves/api-split.json'), 'utf8')) as Record<string, string>
 /** What the area modules gained after the split: the paths they call, and the names they export with the module that declares each. */
-const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string> }
-/** The split's map with the names added since, each to its module. */
-const JOINED: Record<string, string> = { ...MAP, ...ADDED.exports }
+const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string>; removed: { paths: string[]; exports: string[] } }
+/** The split's map with the names added since, each to its module, less the split's names removed since. */
+const JOINED: Record<string, string> = Object.fromEntries(Object.entries({ ...MAP, ...ADDED.exports }).filter(([name]) => !ADDED.removed.exports.includes(name)))
 const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance']
 const PRIVATE_HELPERS = ['authHeaders', 'handleResponse', 'exportQuery']
 const BARREL = 'src/lib/api.ts'
@@ -94,7 +95,7 @@ function resolveSrc(from: string, spec: string): string | null {
 describe('the committed map', () => {
   it('names every export in the snapshot and the three private helpers, and nothing else, and with the names added since the split names those too', () => {
     expect(Object.keys(MAP).sort()).toEqual([...SNAPSHOT, ...PRIVATE_HELPERS].sort())
-    expect(Object.keys(JOINED).sort()).toEqual([...SNAPSHOT, ...Object.keys(ADDED.exports), ...PRIVATE_HELPERS].sort())
+    expect(Object.keys(JOINED).sort()).toEqual([...SNAPSHOT, ...Object.keys(ADDED.exports), ...PRIVATE_HELPERS].filter((name) => !ADDED.removed.exports.includes(name)).sort())
   })
 
   it('takes no name the split already placed into the names added since, and gives each added name to one of the eight areas', () => {

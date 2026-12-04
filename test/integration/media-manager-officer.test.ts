@@ -28,7 +28,7 @@
 //   MAIL_PAGE_SEND_ON is, as each ships) answer, and every other method answers exactly
 //   what it answers an officer without the seat, writing the same and
 //   sending nothing.
-// - (e) requireMailer and today's five campaign methods do not change: an
+// - (e) requireMailer and today's four campaign methods do not change: an
 //   officer who holds the seat still gets the officer's words from each.
 // - The sweep (d) is also made with no second factor, where as the rule
 //   ships it answers as with one, and while MEDIA_MANAGER_NEEDS_SECOND_FACTOR
@@ -46,7 +46,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as campaignsGet, onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import { onRequestGet as campaignGet } from '../../functions/api/admin/campaigns/[id]'
-import { onRequestPost as previewPost } from '../../functions/api/admin/campaigns/preview'
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestPost as stopPost } from '../../functions/api/admin/mail/newsletter/stop'
@@ -424,7 +423,7 @@ describe('(f) the edges of the seat', () => {
   })
 })
 
-describe('(e) requireMailer and today\'s five campaign methods', () => {
+describe('(e) requireMailer and today\'s four campaign methods', () => {
   it('still give an officer who holds the seat the officer\'s words, so Specific people is not theirs, writing and sending nothing', async () => {
     const seated = await officer({ seat: true })
     const before = await traces()
@@ -432,7 +431,6 @@ describe('(e) requireMailer and today\'s five campaign methods', () => {
       [campaignsGet, {}],
       [campaignsPost, { method: 'POST', body: { subject: SAMPLE.subject, bodyHtml: SAMPLE.bodyHtml, filter: {}, extraEmails: [address('typed')] } }],
       [campaignGet, { params: { id: 'sample-id' } }],
-      [previewPost, { method: 'POST', body: { filter: {} } }],
       [campaignTestPost, { method: 'POST', body: { email: seated.email, ...SAMPLE } }],
     ]
     for (const [handler, options] of today) {

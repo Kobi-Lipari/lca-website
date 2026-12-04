@@ -66,7 +66,6 @@ const api = vi.hoisted(() => ({
   getClubs: vi.fn(),
   adminGetMembers: vi.fn(),
   getCampaigns: vi.fn(),
-  previewCampaignCount: vi.fn(),
   createCampaign: vi.fn(),
   sendTestCampaignEmail: vi.fn(),
   getNewsletter: vi.fn(),
@@ -192,7 +191,6 @@ beforeEach(() => {
   api.getClubs.mockResolvedValue(CLUBS)
   api.adminGetMembers.mockResolvedValue(MEMBERS)
   api.getCampaigns.mockResolvedValue(CAMPAIGNS)
-  api.previewCampaignCount.mockResolvedValue({ count: 2, recipients: MEMBERS.map((m) => ({ id: m.id, email: m.email, full_name: m.full_name })) })
   api.getNewsletter.mockResolvedValue(newsletter())
   api.adminGetAuditLog.mockResolvedValue([])
   window.localStorage.clear()

@@ -144,7 +144,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change F: the claims, read from the c
   })
 
   it('gives the handler count the tree holds, and the handler answers 404 first while switched off', { timeout: 30_000 }, () => {
-    expect(handlerFiles()).toHaveLength(125) // moved by club photos (WS09 step 36), whose two routes came in after this one, then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107)
+    expect(handlerFiles()).toHaveLength(124) // moved by club photos (WS09 step 36), whose two routes came in after this one, then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
     expect(handlerFiles()).toContain('api/admin/mail/announce-requests')
     expect(bullet('The handler.')).toContain('the 120th handler file')
     expect(bullet('Files.')).toContain('The handler files are 120.')

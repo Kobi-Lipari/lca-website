@@ -8,7 +8,8 @@
 //   resolves them through the barrel, equal the snapshot taken from the
 //   unsplit file (fixtures/api-exports.json) with the names the area modules
 //   have gained since (fixtures/api-added-since-split.json), each from the
-//   module that fixture names; the snapshot stays as the split left it
+//   module that fixture names, less the split's names removed since (the
+//   same fixture's "removed"); the snapshot stays as the split left it
 // - each of those names is exported by exactly one of src/lib/http.ts and the
 //   eight src/areas/<area>/api.ts modules, and each module exports only names
 //   from the snapshot and the names added since, apart from the request
@@ -26,9 +27,9 @@ vi.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: async () => (
 const ROOT = join(__dirname, '../..')
 const SNAPSHOT = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-exports.json'), 'utf8')) as string[]
 /** What the area modules gained after the split: the paths they call, and the names they export with the module that declares each. */
-const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string> }
-/** Every name '@/lib/api' exports today: the split's and the ones added since. */
-const NAMES = [...SNAPSHOT, ...Object.keys(ADDED.exports)]
+const ADDED = JSON.parse(readFileSync(join(__dirname, 'fixtures/api-added-since-split.json'), 'utf8')) as { paths: string[]; exports: Record<string, string>; removed: { paths: string[]; exports: string[] } }
+/** Every name '@/lib/api' exports today: the split's and the ones added since, less the split's names removed since. */
+const NAMES = [...SNAPSHOT, ...Object.keys(ADDED.exports)].filter((name) => !ADDED.removed.exports.includes(name))
 const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance']
 const HTTP = 'src/lib/http.ts'
 const BARREL = 'src/lib/api.ts'
@@ -76,6 +77,9 @@ describe("'@/lib/api' exports what it did before the split", () => {
   it('the barrel exports exactly the snapshot and the names added since the split, types included', () => {
     expect(exportsOf(BARREL)).toEqual([...NAMES].sort())
     expect(Object.keys(ADDED.exports).filter((name) => SNAPSHOT.includes(name))).toEqual([])
+    // A name removed since the split is one the split wrote, and the barrel no longer exports it.
+    expect(ADDED.removed.exports.filter((name) => !SNAPSHOT.includes(name))).toEqual([])
+    for (const name of ADDED.removed.exports) expect(exportsOf(BARREL), name).not.toContain(name)
   })
 
   it('each name is exported by exactly one module, a name added since the split by the module its fixture names', () => {

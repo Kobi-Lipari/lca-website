@@ -6,7 +6,9 @@
 // (test/unit/fixtures/api-exports.json) and where the split sent each name
 // (scripts/moves/api-split.json). What the area modules have gained since
 // goes in test/unit/fixtures/api-added-since-split.json alone (WS08 step 8),
-// which the route audit and the split's module tests join to the three.
+// which the route audit and the split's module tests join to the three, and
+// what the client has dropped since goes in that file's "removed" (decision
+// 107, the Group email preview), which they take from the three.
 // Held here: each of the three is, value for value, what the split wrote,
 // read as JSON so that its spacing may change and nothing else; and the
 // added fixture keeps its form, so that a later call joins it the same way:
@@ -27,7 +29,7 @@ const valueHash = (file: string) => createHash('sha256').update(JSON.stringify(j
 
 const AREAS = ['events', 'registration', 'households', 'live', 'membership', 'clubs', 'admin', 'governance']
 const ADDED_FILE = 'test/unit/fixtures/api-added-since-split.json'
-const ADDED = json(ADDED_FILE) as { paths: string[]; exports: Record<string, string> }
+const ADDED = json(ADDED_FILE) as { paths: string[]; exports: Record<string, string>; removed: { paths: string[]; exports: string[] } }
 
 /**
  * The paths a file fetches, as the route audit reads them: the first argument of each fetch, a string or a template up
@@ -67,8 +69,8 @@ describe('the split\'s three records, as WS01 wrote them', () => {
 })
 
 describe('the fixture of what the area modules have gained since the split', () => {
-  it('has the two keys and no other, its paths sorted and each once, its names sorted', () => {
-    expect(Object.keys(json(ADDED_FILE) as object)).toEqual(['paths', 'exports'])
+  it('has the three keys and no other, its paths sorted and each once, its names sorted', () => {
+    expect(Object.keys(json(ADDED_FILE) as object)).toEqual(['paths', 'exports', 'removed'])
     expect(ADDED.paths).toEqual([...new Set(ADDED.paths)].sort())
     expect(Object.keys(ADDED.exports)).toEqual(Object.keys(ADDED.exports).sort())
     for (const path of ADDED.paths) expect(path, path).toMatch(/^\/api\/[a-z0-9/*-]+$/)
@@ -91,6 +93,26 @@ describe('the fixture of what the area modules have gained since the split', () 
       expect(modules, path).toContain(fetching[0])
       expect(fetchedPaths('src/lib/http.ts'), path).not.toContain(path)
       expect(fetchedPaths('src/lib/api.ts'), path).not.toContain(path)
+    }
+  })
+
+  it('holds in "removed" what the split wrote and the client has dropped since: two keys, each sorted and once, each in the closed records and in no module now', () => {
+    expect(Object.keys(ADDED.removed)).toEqual(['paths', 'exports'])
+    expect(ADDED.removed.paths).toEqual([...new Set(ADDED.removed.paths)].sort())
+    expect(ADDED.removed.exports).toEqual([...new Set(ADDED.removed.exports)].sort())
+    const paths = json('test/unit/fixtures/api-fetch-paths.json') as string[]
+    const names = json('test/unit/fixtures/api-exports.json') as string[]
+    const map = json('scripts/moves/api-split.json') as Record<string, string>
+    const modules = ['src/lib/http.ts', 'src/lib/api.ts', ...AREAS.map((a) => `src/areas/${a}/api.ts`)]
+    for (const path of ADDED.removed.paths) {
+      expect(paths, path).toContain(path)
+      for (const file of modules) expect(fetchedPaths(file), `${path} in ${file}`).not.toContain(path)
+    }
+    for (const name of ADDED.removed.exports) {
+      expect(names, name).toContain(name)
+      expect(Object.hasOwn(map, name), name).toBe(true)
+      expect(Object.keys(ADDED.exports), name).not.toContain(name)
+      for (const file of modules) expect(declared(file), `${name} in ${file}`).not.toContain(name)
     }
   })
 

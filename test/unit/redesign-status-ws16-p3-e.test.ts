@@ -188,7 +188,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
     expect(bullet('No migration.')).toContain('the handler files stay 119')
-    expect(handlerFiles()).toHaveLength(125) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107)
+    expect(handlerFiles()).toHaveLength(124) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
   })
 
   it("gives the worker's size exactly as measured, unchanged, and the page chunk's two sizes", () => {

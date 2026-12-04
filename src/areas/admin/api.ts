@@ -161,13 +161,6 @@ export async function adminGetTicket(id: string): Promise<{
 // ── Append to src/lib/api.ts ──────────────────────────────────────────────────
 // Uses the same handleResponse<T>() helper already defined earlier in this file.
 
-export interface CampaignFilter {
-  all?: boolean
-  roles?: string[]
-  clubIds?: string[]
-  membershipStatuses?: string[]
-}
-
 export interface ApiCampaign {
   id: string
   subject: string
@@ -185,17 +178,6 @@ export async function getCampaigns(): Promise<ApiCampaign[]> {
   })
   const data = await handleResponse<{ campaigns: ApiCampaign[] }>(response)
   return data.campaigns
-}
-
-export async function previewCampaignCount(
-  filter: CampaignFilter,
-): Promise<{ count: number; recipients: ApiCampaignRecipient[] }> {
-  const response = await fetch('/api/admin/campaigns/preview', {
-    method: 'POST',
-    headers: await authHeaders(),
-    body: JSON.stringify({ filter }),
-  })
-  return handleResponse(response)
 }
 
 export async function createCampaign(payload: {

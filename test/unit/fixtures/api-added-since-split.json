@@ -133,5 +133,14 @@
     "unsubscribeLinkStatus": "membership",
     "uploadMyBoardPhoto": "governance",
     "withdrawAnnounceRequest": "admin"
+  },
+  "removed": {
+    "paths": [
+      "/api/admin/campaigns/preview"
+    ],
+    "exports": [
+      "CampaignFilter",
+      "previewCampaignCount"
+    ]
   }
 }

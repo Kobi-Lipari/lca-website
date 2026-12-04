@@ -47,7 +47,6 @@ const api = vi.hoisted(() => ({
   adminGetMembers: vi.fn(),
   adminGetBoardSeats: vi.fn(),
   getCampaigns: vi.fn(),
-  previewCampaignCount: vi.fn(),
 }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 vi.mock('@/areas/governance/components/RichTextEditor', async () => {
@@ -114,7 +113,6 @@ beforeEach(() => {
   api.adminGetMembers.mockResolvedValue(MEMBERS)
   api.adminGetBoardSeats.mockResolvedValue({ seats: [], holders: [] })
   api.getCampaigns.mockResolvedValue([])
-  api.previewCampaignCount.mockResolvedValue({ count: 2, recipients: MEMBERS.map((m) => ({ id: m.id, email: m.email, full_name: m.full_name })) })
   window.localStorage.clear()
 })
 afterEach(() => {
@@ -136,7 +134,6 @@ describe('Group email', () => {
       }
       expect(screen.getByText(PEOPLE_SUBTITLE)).toBeTruthy()
       expect(api.getClubs).not.toHaveBeenCalled()
-      expect(api.previewCampaignCount).not.toHaveBeenCalled()
     })
   }
 

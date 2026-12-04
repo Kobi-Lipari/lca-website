@@ -281,7 +281,7 @@ describe('REDESIGN_STATUS.md, WS09 step 27: the parts against the files', () => 
     for (const piece of ['107 handler files', '44 of the 148 methods', '`PENDING_COUNT` still 104', '`deploy-worker.yml`']) expect(merge, piece).toContain(piece)
     // The figure read from the routes' own test, so a later route moves nothing here: 107 at this step, a later figure since checkpoint X took checkpoint W in.
     expect(Number(/expect\(real\.filter\(\(r\) => r\.startsWith\('api\/'\)\)\.length\)\.toBe\((\d+)\)/.exec(read('test/unit/routes.test.ts'))?.[1])).toBeGreaterThanOrEqual(107)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 93') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 92') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107)
     expect(Object.keys(contracts['clubs/reply/[token]'])).toEqual(['GET', 'POST'])
     expect(PENDING_CONTRACTS.some((p) => String(p).includes('clubs/reply'))).toBe(false)
     if (latest) expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(44)
