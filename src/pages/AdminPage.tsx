@@ -87,6 +87,9 @@ type AdminSection =
   | 'news' | 'email' | 'announcements' | 'support'
   | 'activity'
 
+/** The mail section's name in the list: the one Email page's with mailOnePage on (decision 109), Group email's with it off. */
+const EMAIL_LABEL = FEATURES.mailOnePage ? 'Email' : 'Group email'
+
 const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
   { label: 'People', items: [
     { id: 'members', label: 'Members', icon: Users },
@@ -99,7 +102,7 @@ const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: L
   ] },
   { label: 'Communications', items: [
     { id: 'news', label: 'News posts', icon: Newspaper },
-    { id: 'email', label: 'Group email', icon: Mail },
+    { id: 'email', label: EMAIL_LABEL, icon: Mail },
     { id: 'announcements', label: 'Site banners', icon: Megaphone },
     { id: 'support', label: 'Support tickets', icon: MessageSquare },
   ] },
@@ -123,14 +126,14 @@ const VIEW_ONLY_BUT_MEDIA = 'View only, except the newsletter, News posts and si
 
 /** The media manager's Admin, with mailLists on: Communications, with Group email alone. */
 const MEDIA_MANAGER_GROUPS: typeof GROUPS = [
-  { label: 'Communications', items: [{ id: 'email', label: 'Group email', icon: Mail }] },
+  { label: 'Communications', items: [{ id: 'email', label: EMAIL_LABEL, icon: Mail }] },
 ]
 
 /** The media manager's Admin with mailTools on as well (decision 107): Communications, with News posts, Group email and Site banners. */
 const MEDIA_MANAGER_TOOLS_GROUPS: typeof GROUPS = [
   { label: 'Communications', items: [
     { id: 'news', label: 'News posts', icon: Newspaper },
-    { id: 'email', label: 'Group email', icon: Mail },
+    { id: 'email', label: EMAIL_LABEL, icon: Mail },
     { id: 'announcements', label: 'Site banners', icon: Megaphone },
   ] },
 ]
@@ -175,6 +178,8 @@ export function AdminPage() {
   const current = groups.flatMap((g) => g.items).find((s) => s.id === section)
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')
 
+  // With mailOnePage on, the mail section is the one Email page, which has its own address.
+  if (FEATURES.mailOnePage && rawSection === 'email') return <Navigate to="/admin/mail" replace />
   // Any other Admin address, typed by hand or followed from an old link, goes to Group email before anything is drawn.
   if ((asMediaManager || presidentOutside) && rawSection !== 'email' && !(writesPosts && current)) return <Navigate to="/admin/email" replace />
   if (!current && !viewOnlyWaitsOnEmail && !observerRefused) return <Navigate to="/admin" replace />
