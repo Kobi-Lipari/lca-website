@@ -43,6 +43,13 @@ export const DECLINE_REASONS = [
 ] as const
 export type DeclineReason = (typeof DECLINE_REASONS)[number]
 
+/** The decline email's subject and heading, naming the event (S3 of the letter page plan). */
+export const declinedSubject = (eventName: string): string => `LCA will not announce ${eventName}`
+/** Its first line; the reason follows it, word for word as the event page shows it. */
+export const declinedLine = (eventName: string): string => `Your request for LCA to announce ${eventName} was declined.`
+/** Its footer: why the person gets it. */
+export const DECLINED_FOOTER = 'You get this because you asked LCA to announce this event.'
+
 /** Whether a text is one of DECLINE_REASONS exactly. */
 export const isDeclineReason = (text: unknown): text is DeclineReason => typeof text === 'string' && (DECLINE_REASONS as readonly string[]).includes(text)
 
