@@ -6,7 +6,7 @@
 // place, once, after the 1,000 typed addresses and before the WS16 decisions;
 // the bold names of its bullets, in order; that every file it names is in the
 // tree; the claims that keep the record and the code from drifting, each read
-// from the source: both halves of the switch off, the read refusing before
+// from the source: both halves of the switch on, the read refusing before
 // sign-in, no migration, the withdrawal's one field, the stored view's key and
 // the worker's import graph reaching none of the changed server files; and
 // the plain-language rules over what the block wrote. Its date is the day
@@ -131,11 +131,11 @@ describe("REDESIGN_STATUS.md, a parent switches to a child's page: its place and
 })
 
 describe("REDESIGN_STATUS.md, a parent switches to a child's page: the claims, read from the code", () => {
-  it('both halves of the switch ship off, as the block says', () => {
-    expect(FEATURES.familyView).toBe(false)
-    expect(FAMILY_VIEW_ON).toBe(false)
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}familyView: false,$/m)
-    expect(bullet('The switch.')).toContain('`familyView` in `src/lib/features.ts` and `FAMILY_VIEW_ON` in `functions/utils/familyView.ts`, both off.')
+  it('both halves of the switch ship on, as the block says since the switch-on change', () => {
+    expect(FEATURES.familyView).toBe(true)
+    expect(FAMILY_VIEW_ON).toBe(true)
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}familyView: true,$/m)
+    expect(bullet('The switch.')).toContain('`familyView` in `src/lib/features.ts` and `FAMILY_VIEW_ON` in `functions/utils/familyView.ts`, both on since Thursday, December 3, 2026, about 10:08 AM CST')
   })
 
   it('the read refuses before sign-in is checked, and gives no-store', () => {
