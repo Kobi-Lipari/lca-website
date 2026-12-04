@@ -7,7 +7,8 @@
 // that only counts ever reach the screen. The server call is stood in for;
 // every address here is made up.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { holdFrames } from './helpers/holdFrames'
 import type { PastMemberCounts } from '@domain/members/pastMember'
 
 const api = vi.hoisted(() => ({ importPastMembers: vi.fn() }))
@@ -39,22 +40,6 @@ const status = () => screen.getByRole('status')
 
 function paste(text: string) {
   fireEvent.change(box(), { target: { value: text } })
-}
-
-/**
- * Holds the frames the panel asks for, so a case runs them when it chooses. The panel moves the focus in a frame, and a
- * focus change is no change to the page, so waitFor only saw it on its own clock, and a slow machine ran out of time.
- */
-function holdFrames() {
-  const frames: FrameRequestCallback[] = []
-  const spy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame))
-  onTestFinished(() => spy.mockRestore())
-  return {
-    /** How many frames are waiting. */
-    waiting: () => frames.length,
-    /** Runs every frame asked for so far, as the browser would on its next paint. */
-    run: () => act(() => { for (const frame of frames.splice(0)) frame(0) }),
-  }
 }
 
 function draw(props: { onClose?: () => void; onAdded?: () => void } = {}) {
@@ -345,7 +330,7 @@ describe('a run', () => {
     fireEvent.click(addButton())
     await waitFor(() => expect(status().textContent).toMatch(/Stopped/))
     expect(frames.waiting()).toBeGreaterThan(0)
-    frames.run()
+    await frames.run()
     expect(document.activeElement).toBe(status())
   })
 
@@ -359,7 +344,7 @@ describe('a run', () => {
     await waitFor(() => expect(status().textContent).toMatch(/^Done\./))
     expect(addButton().disabled).toBe(true)
     expect(frames.waiting()).toBeGreaterThan(0)
-    frames.run()
+    await frames.run()
     expect(document.activeElement).toBe(status())
   })
 })
@@ -534,7 +519,7 @@ describe('the focus and Stop while a request is out', () => {
     expect(stopButton.disabled).toBe(true)
     expect(status().textContent).toBe('Stopping after this request.')
     // The focus leaves the turned-off button for the line that says so.
-    frames.run()
+    await frames.run()
     expect(document.activeElement).toBe(status())
     await act(async () => first.resolve(answer({ added: 25 })))
     await waitFor(() => expect(status().textContent).toMatch(/^Stopped after 25 of 60\./))

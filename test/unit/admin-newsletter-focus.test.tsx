@@ -37,6 +37,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { holdFrames } from './helpers/holdFrames'
 import type { Editor } from '@tiptap/react'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { defaultSubject } from '@domain/mail/letter'
@@ -184,6 +185,7 @@ describe('the Add menu', () => {
   })
 
   it('puts the line in the letter, where the focus then goes, and closes at a press elsewhere without moving the focus', async () => {
+    const frames = holdFrames()
     await thePage()
     const add = screen.getByRole('button', { name: /Add an event or line/ })
     fireEvent.click(add)
@@ -195,7 +197,8 @@ describe('the Add menu', () => {
     })
     expect(screen.queryByRole('menu')).toBeNull()
     expect(editorOf().getHTML()).toContain('<hr>')
-    await waitFor(() => expect(editorOf().isFocused).toBe(true))
+    await frames.run()
+    expect(editorOf().isFocused).toBe(true)
   })
 })
 
@@ -308,6 +311,7 @@ describe('the Subject, the month and the side', () => {
 
 describe('Bigger box', () => {
   it('fills the window with the letter, takes the focus into it, keeps the keyboard inside, says it is pressed and gives the focus back on Escape', async () => {
+    const frames = holdFrames()
     await thePage()
     const bigger = screen.getByRole('button', { name: 'Bigger box' })
     fireEvent.click(bigger)
@@ -315,7 +319,8 @@ describe('Bigger box', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(within(dialog).getByRole('button', { name: 'Bigger box' })).toBe(bigger)
     expect(bigger.getAttribute('aria-pressed')).toBe('true')
-    await waitFor(() => expect(editorOf().isFocused).toBe(true))
+    await frames.run()
+    expect(editorOf().isFocused).toBe(true)
     // The keyboard stays inside: Tab from the last control, the last of the bar at the letter's foot since page step 5,
     // goes to the first, "Show the email" in the letter's own top, and Shift and Tab from the first to the last.
     const last = [...dialog.querySelectorAll<HTMLElement>('[data-slot="foot-bar"] button')].at(-1)!
@@ -332,9 +337,11 @@ describe('Bigger box', () => {
   })
 
   it('gives the page back on Escape with the caret in the letter, though the editor marks that key as its own', async () => {
+    const frames = holdFrames()
     await thePage()
     fireEvent.click(screen.getByRole('button', { name: 'Bigger box' }))
-    await waitFor(() => expect(editorOf().isFocused).toBe(true))
+    await frames.run()
+    expect(editorOf().isFocused).toBe(true)
     const letter = document.querySelector('.ProseMirror') as HTMLElement
     // The key as a browser sends it: the editor reads its code, 27, and marks it handled.
     const sent = key(letter, 'Escape', { keyCode: 27 })
@@ -345,6 +352,7 @@ describe('Bigger box', () => {
   })
 
   it('brings Bigger box into view, with no second focus, when a second press of it leaves the focus on it, and gives it the focus on Escape from the letter, asking for no scroll', async () => {
+    const frames = holdFrames()
     await thePage()
     const size = screen.getByRole('button', { name: 'Bigger box' })
     const asked: unknown[] = []
@@ -352,7 +360,8 @@ describe('Bigger box', () => {
     const had = { into: Element.prototype.scrollIntoView, focus: HTMLElement.prototype.focus }
     const bigger = async () => {
       fireEvent.click(size)
-      await waitFor(() => expect(editorOf().isFocused).toBe(true))
+      await frames.run()
+      expect(editorOf().isFocused).toBe(true)
     }
     try {
       Element.prototype.scrollIntoView = function into(this: Element, how?: unknown) {
@@ -590,6 +599,7 @@ describe('the question before their letter takes the place of the person\'s word
   })
 
   it('gives the focus to the letter once Try again after "The letter could not be read" has read it, never to the page\'s body', async () => {
+    const frames = holdFrames()
     on('GET', ISSUE_URL, { status: 500, body: { error: 'Something went wrong' } }, { status: 200, body: letter() })
     await act(async () => {
       render(
@@ -608,6 +618,7 @@ describe('the question before their letter takes the place of the person\'s word
     expect(focused()).not.toBe(document.body)
     await screen.findByRole('toolbar', { name: 'Writing tools' })
     await settle(100)
+    await frames.run()
     expect(focused()).not.toBe(document.body)
     expect(screen.getByRole('textbox', { name: 'The letter' }).contains(focused())).toBe(true)
   })
