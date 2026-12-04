@@ -178,14 +178,15 @@ describe('campaigns: one campaign read back', () => {
 describe('campaigns: sending', () => {
   beforeEach(clearCampaigns)
 
-  it('mails everyone the filter resolved and completes', async () => {
+  it('mails everyone picked by hand and completes', async () => {
     const adminId = await seedAdmin()
-    const { clubId } = await seedClubOfRecipients(3, 'send')
+    const { memberIds } = await seedClubOfRecipients(3, 'send')
 
+    // Since decision 107 group email goes to people picked by hand alone.
     const { status } = await invoke(campaignsPost, {
       as: adminId,
       method: 'POST',
-      body: { subject: 'Hello', bodyHtml: '<p>Hi</p>', filter: { clubIds: [clubId] } },
+      body: { subject: 'Hello', bodyHtml: '<p>Hi</p>', onlySelected: true, includeMemberIds: memberIds },
     })
     expect(status).toBe(201)
 
@@ -204,12 +205,12 @@ describe('campaigns: sending', () => {
     expect(mailedTo('send')).toHaveLength(3)
   })
 
-  it('does not mail members the admin excluded', async () => {
+  it('mails no member the admin did not pick, and refuses the filter send that once trimmed a group (decision 107)', async () => {
     const adminId = await seedAdmin()
     const { clubId, memberIds } = await seedClubOfRecipients(2, 'exclude')
     const [keep, drop] = memberIds
 
-    await invoke(campaignsPost, {
+    const refused = await invoke(campaignsPost, {
       as: adminId,
       method: 'POST',
       body: {
@@ -218,6 +219,13 @@ describe('campaigns: sending', () => {
         filter: { clubIds: [clubId] },
         excludeMemberIds: [drop],
       },
+    })
+    expect(refused.status).toBe(400)
+
+    await invoke(campaignsPost, {
+      as: adminId,
+      method: 'POST',
+      body: { subject: 'Hello', bodyHtml: '<p>Hi</p>', onlySelected: true, includeMemberIds: [keep] },
     })
 
     await flushWaitUntil()

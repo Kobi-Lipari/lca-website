@@ -2,12 +2,13 @@
 // areas. Three ESLint rules in eslint.config.js keep it that way:
 // 1. a file in src/areas may not import a page (an error);
 // 2. one area reaches another only through that area's index.ts or api.ts
-//    (a warning for now, so the deep imports that already existed do not
-//    fail the lint run; they are follow-ups in REDESIGN_STATUS.md);
-// 3. a page does not call fetch itself (a warning, for the same reason).
+//    (an error; a warning until the deep imports that existed when it came in
+//    were all mended, they being follow-ups in REDESIGN_STATUS.md);
+// 3. a page does not call fetch itself (an error, for the same reason, since
+//    the pages that called it were mended).
 // Each fixture in test/unit/fixtures/lint is linted with the real config as
 // if it sat where the rule applies, so the rules are tested, not a copy. The
-// last block pins the warnings the rules raise on the code as it stands, and
+// last block pins what the rules raise on the code as it stands, none now, and
 // checks each one is listed under Follow-ups in REDESIGN_STATUS.md.
 import { readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -75,7 +76,7 @@ describe('rule 1: src/areas does not import src/pages', () => {
 })
 
 describe('rule 2: one area reaches another through its index.ts or api.ts', () => {
-  it('warns on a deep import of another area, by alias or relative path', async () => {
+  it('reports a deep import of another area, by alias or relative path, as an error', async () => {
     const messages = (await lintAs('area-deep-import.tsx', 'src/areas/households/components/AreaDeepImport.tsx'))
       .filter((m) => m.ruleId === AREA_RULE)
     expect(messages.map((m) => m.source)).toEqual([
@@ -83,7 +84,7 @@ describe('rule 2: one area reaches another through its index.ts or api.ts', () =
       "import { UsChessMembership } from '../../membership/components/UsChessMembership'",
     ])
     for (const m of messages) {
-      expect(m.severity).toBe(1)
+      expect(m.severity).toBe(2) // an error since the boundary rules became errors; a warning before
       expect(m.message).toContain('through its index.ts or api.ts')
     }
   })
@@ -110,7 +111,7 @@ describe('rule 2: one area reaches another through its index.ts or api.ts', () =
     expect(await lintText(text, 'src/areas/events/components/Edge.tsx')).toEqual([])
   })
 
-  it('warns on names that only start like api or index, and on re-exports and type imports', async () => {
+  it('reports names that only start like api or index, and re-exports and type imports, as errors', async () => {
     const text = [
       "import a from '@/areas/clubs/apiClient'",
       "import b from '@/areas/clubs/indexes'",
@@ -119,7 +120,7 @@ describe('rule 2: one area reaches another through its index.ts or api.ts', () =
       "import type { E } from '../../../areas/clubs/mapLocation'",
       '',
     ].join('\n')
-    expect(await lintText(text, 'src/areas/events/components/Edge.tsx')).toEqual([1, 2, 3, 4, 5].map((n) => `area 1 ${n}`))
+    expect(await lintText(text, 'src/areas/events/components/Edge.tsx')).toEqual([1, 2, 3, 4, 5].map((n) => `area 2 ${n}`)) // severity 2 since the boundary rules became errors
   })
 
   it('leaves pages free to import area files by path', async () => {
@@ -129,16 +130,17 @@ describe('rule 2: one area reaches another through its index.ts or api.ts', () =
 })
 
 describe('rule 3: pages do not call fetch', () => {
-  it('warns on fetch, window.fetch and globalThis.fetch in a page', async () => {
+  it('reports fetch, window.fetch, globalThis.fetch and self.fetch in a page as errors', async () => {
     const messages = (await lintAs('page-calls-fetch.tsx', 'src/pages/PageCallsFetchPage.tsx'))
       .filter((m) => FETCH_RULES.includes(m.ruleId ?? ''))
     expect(messages.map((m) => m.source.trim())).toEqual([
       "void fetch('/api/clearinghouse?upcoming=true')",
       "void window.fetch('/api/clearinghouse?upcoming=false')",
       "void globalThis.fetch('/api/tournaments')",
+      "void self.fetch('/api/tournaments')",
     ])
     for (const m of messages) {
-      expect(m.severity).toBe(1)
+      expect(m.severity).toBe(2) // an error since the boundary rules became errors; a warning before
       expect(m.message).toContain('Pages call the area api modules')
     }
   })
@@ -188,12 +190,13 @@ async function flagged(ruleIds: string[], globs: string[]): Promise<string[]> {
   })
 }
 
-describe('the warnings the rules raise today are the listed follow-ups', () => {
+describe('what the rules raise today is the listed follow-ups, now none', () => {
   // These are the follow-ups in REDESIGN_STATUS.md. When one is fixed, remove
   // it here and from the list there; a new one fails this test, so it gets
-  // listed (or fixed) rather than added to the warning count unnoticed.
+  // listed (or fixed) rather than slipping into the lint run unnoticed.
   // The lint baseline change mended all nine (the five imports go through the areas' index files, and the four
-  // fetch calls are getClearinghouse in src/areas/events/api.ts), so both lists are empty.
+  // fetch calls are getClearinghouse in src/areas/events/api.ts), so both lists are empty, and the two rules are errors
+  // since the change that made them so; a new break now fails the lint run as well as this block.
   const CROSS_AREA_TODAY: string[] = []
   const PAGE_FETCH_TODAY: string[] = []
 

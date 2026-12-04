@@ -560,8 +560,8 @@ describe('REDESIGN_STATUS.md, WS16 step 6: the date and the new files', () => {
       ['auth.ts, the second factor', between(read(older[0]), 'Whether the session carries a second factor', '// ')],
       ['admin/api.ts, the media manager\'s call', between(read(older[1]), '// The media manager (WS16 step 6)', 'export type AnnouncementTone')],
       ['AdminEmailPage.tsx, the words', between(page, 'The media manager\'s one tab (WS16 step 6)', '/** the guardrails')],
-      ['AdminEmailPage.tsx, the page\'s props', between(page, '`mediaManager`, which', 'const [clubs, setClubs]')],
-      ['AdminEmailPage.tsx, the calls', between(page, 'The media manager\'s page asks for none of Group email\'s own lists', '// Final send list')],
+      ['AdminEmailPage.tsx, the page\'s props', between(page, '`mediaManager`, which', 'const [campaigns, setCampaigns]')],
+      ['AdminEmailPage.tsx, the calls', between(page, 'The media manager\'s page asks for none of Group email\'s own lists', '// The send list: the members picked by name')],
       ['AdminEmailPage.tsx, the recent sends', between(page, 'The newsletter\'s own recent sends, with the status region and the stop', '  return (')],
       // The line's comment was reworded by the block for two-factor sign-in for LCA admins only (decision 82), so the
       // part is read from the branch that draws the line.

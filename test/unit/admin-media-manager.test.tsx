@@ -916,7 +916,7 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     expect(mailCalls(email)).toEqual([])
   }, 60_000)
 
-  it.each([false, true])('a member who holds the President seat: Admin is Group email alone, the whole form with both its tabs, and any other address goes to Group email, with mailLists %s', async (switchOn) => {
+  it.each([false, true])('a member who holds the President seat: Admin is Group email alone, the whole form with its tabs (no member groups since decision 107), and any other address goes to Group email, with mailLists %s', async (switchOn) => {
     flags.mailLists = switchOn
     const who = person({ role: 'member', seats: [PRESIDENT] })
     for (const path of ['/admin', '/admin/members', '/admin/activity']) {
@@ -929,12 +929,13 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     expect(email.markup).not.toContain('Manage members, clubs, tournaments and communications across the LCA.')
     expect(email.markup).not.toContain('View only')
     expect(email.markup).toContain('Specific people')
-    expect(email.markup).toContain(switchOn ? 'The LCA newsletter list' : 'Groups of members')
+    if (switchOn) expect(email.markup).toContain('The LCA newsletter list')
+    expect(email.markup).not.toContain('Groups of members')
     expect(email.markup).not.toContain('Send the LCA newsletter.')
     expect(email.markup).toContain(switchOn ? 'Sample newsletter one' : 'Sample group message')
   }, 60_000)
 
-  it.each([false, true])('an LCA Officer who holds the President seat: Group email among the sections, the subtitle that says so, View only, and the whole form with both its tabs, with mailLists %s', async (switchOn) => {
+  it.each([false, true])('an LCA Officer who holds the President seat: Group email among the sections, the subtitle that says so, View only, and the whole form with its tabs (no member groups since decision 107), with mailLists %s', async (switchOn) => {
     flags.mailLists = switchOn
     const who = person({ role: 'lca_officer', seats: [PRESIDENT] })
     const email = await drawnAdmin(AdminPage, '/admin/email', who)
@@ -944,7 +945,8 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     expect(sectionLinks(email.markup)).toContain('/admin/members')
     expect(email.markup).toContain('View only')
     expect(email.markup).toContain('Specific people')
-    expect(email.markup).toContain(switchOn ? 'The LCA newsletter list' : 'Groups of members')
+    if (switchOn) expect(email.markup).toContain('The LCA newsletter list')
+    expect(email.markup).not.toContain('Groups of members')
     expect(email.markup).not.toContain(LIST_MAILERS_ONLY)
   }, 60_000)
 

@@ -1,7 +1,7 @@
 // functions/api/admin/campaigns.ts
 import type { Env } from '../../types'
 import { isResponse, requireMailer } from '../../utils/auth'
-import { BY_CLUB_REFUSED, clubFilterRefused, resolveRecipients, drainCampaign, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
+import { drainCampaign, PICKED_PEOPLE_ONLY, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
 import {
   errorResponse,
   handleOptions,
@@ -13,20 +13,20 @@ import { recordAdminAction } from '../../utils/admin/audit'
 interface CreateCampaignBody {
   subject?: string
   bodyHtml?: string
+  /** Never read: no member groups are offered (decision 107). Kept so an older page's request still parses. */
   filter?: CampaignFilter
-  /** Member IDs to drop from the filter-resolved list (the X's from the review step). */
+  /** Never read, as the filter it trimmed. */
   excludeMemberIds?: string[]
-  /** Member IDs to add on top of the filter-resolved list (picked individually, may not match the filter at all). */
+  /** The members picked by hand, by id; any number of them. */
   includeMemberIds?: string[]
-  /**
-   * Send only to the people picked by hand (includeMemberIds + extraEmails),
-   * ignoring the filter. Without this an empty filter means "everyone", so
-   * emailing three people would otherwise mean starting from the whole list.
-   */
+  /** Must be true: the send goes to the people picked by hand (includeMemberIds and extraEmails) alone. */
   onlySelected?: boolean
   /** Addresses with no account behind them (not members yet). */
   extraEmails?: string[]
 }
+
+/** How many picked members one statement reads, under D1's 100 bound values. */
+const PICKED_CHUNK = 90
 
 type CampaignRecipient = ResolvedRecipient | { id: null; email: string; full_name: string }
 
@@ -55,30 +55,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return errorResponse('subject and bodyHtml are required', 400)
   }
 
-  if (clubFilterRefused(body.filter)) return errorResponse(BY_CLUB_REFUSED, 400)
-  const filter = body.filter ?? {}
-  let recipients: CampaignRecipient[] = body.onlySelected
-    ? []
-    : await resolveRecipients(context.env.DB, filter)
+  // Decision 107: Group email sends only to the people picked by hand (includeMemberIds and extraEmails). A request
+  // without onlySelected once sent account mail, with no unsubscribe, to every member a filter matched; it is refused,
+  // whatever its filter, and the filter is never read.
+  if (body.onlySelected !== true) return errorResponse(PICKED_PEOPLE_ONLY, 400)
+  let recipients: CampaignRecipient[] = []
 
-  // Drop anyone the admin X'd off in the review step.
-  if (body.excludeMemberIds?.length) {
-    const excludeSet = new Set(body.excludeMemberIds)
-    recipients = recipients.filter((r) => r.id === null || !excludeSet.has(r.id))
-  }
-
-  // Add anyone hand-picked via the individual-member search, even if they
-  // don't match the filter at all.
-  if (body.includeMemberIds?.length) {
-    const existingIds = new Set(recipients.map((r) => r.id))
-    const toAdd = body.includeMemberIds.filter((id) => !existingIds.has(id))
-    if (toAdd.length > 0) {
-      const placeholders = toAdd.map(() => '?').join(', ')
-      const { results } = await context.env.DB.prepare(
-        `SELECT id, email, full_name FROM members WHERE id IN (${placeholders})`,
-      ).bind(...toAdd).all<ResolvedRecipient>()
-      recipients = [...recipients, ...(results ?? [])]
-    }
+  // The members picked by hand, read in chunks: D1 binds at most 100 values to one statement.
+  const picked = [...new Set(body.includeMemberIds ?? [])]
+  for (let i = 0; i < picked.length; i += PICKED_CHUNK) {
+    const chunk = picked.slice(i, i + PICKED_CHUNK)
+    const { results } = await context.env.DB.prepare(
+      `SELECT id, email, full_name FROM members WHERE id IN (${chunk.map(() => '?').join(', ')})`,
+    ).bind(...chunk).all<ResolvedRecipient>()
+    recipients = [...recipients, ...(results ?? [])]
   }
 
   // Addresses typed in by hand. An address that already belongs to someone
@@ -93,23 +83,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     recipients.push({ id: null, email, full_name: email })
   }
 
-  if (recipients.length === 0) {
-    return errorResponse(
-      body.onlySelected ? 'Add at least one person to send to' : 'No members match that filter — nothing would be sent',
-      400,
-    )
-  }
+  if (recipients.length === 0) return errorResponse('Add at least one person to send to', 400)
 
   const campaignId = `campaign-${Date.now().toString(36)}`
 
-  // filter_json keeps a record of the original filter plus how many people
-  // were manually excluded/added, so campaign history is an honest record
-  // of what was actually sent, not just what the dropdowns said.
+  // filter_json keeps a record of how the people were chosen, in the shape the history has always stored: picked
+  // by hand, none taken off a filter.
   const auditFilter = {
-    ...filter,
-    excludedCount: body.excludeMemberIds?.length ?? 0,
-    manuallyAddedCount: body.includeMemberIds?.length ?? 0,
-    onlySelected: !!body.onlySelected,
+    excludedCount: 0,
+    manuallyAddedCount: picked.length,
+    onlySelected: true,
     typedInCount: extras.length,
   }
 

@@ -825,9 +825,8 @@ describe('the gold guard on the tree', () => {
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
       'src/pages/AboutPage.tsx:47 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/AdminEmailPage.tsx:767 <MultiSelectDropdown> on=light (its default) -> light', // moved by the Not delivered panel's import
-      'src/pages/AdminEmailPage.tsx:769 <MultiSelectDropdown> on=light (its default) -> light',
-      'src/pages/AdminEmailPage.tsx:776 <MultiSelectDropdown> on=light (its default) -> light',
+      // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
+      // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/AnnualMeetingPage.tsx:135 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BoardPage.tsx:334 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BoardPage.tsx:390 <ThickThinRule> on=light (its default) -> light',

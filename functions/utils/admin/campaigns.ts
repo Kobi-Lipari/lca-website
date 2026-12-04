@@ -68,6 +68,12 @@ export interface CampaignFilter {
 }
 
 /**
+ * Group email's refusal of a send that is not to people picked by hand (decision 107): no member groups are offered,
+ * since a send to every member a filter matched was account mail with no unsubscribe. The newsletter goes to its list.
+ */
+export const PICKED_PEOPLE_ONLY = 'Group email sends only to people you add by name or by email address. To reach every member, send the LCA newsletter.'
+
+/**
  * Group email's refusal of a request that still chooses people by club while the club pages are on. Refused rather
  * than read without the club: a filter that drops its club would reach more people than the sender chose.
  */
