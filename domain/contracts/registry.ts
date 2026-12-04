@@ -20,7 +20,7 @@ import {
   announceRequestReadSchema,
   announceRequestSaveSchema,
 } from './announceRequests'
-import { boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
+import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import { notDeliveredClearRequestSchema, notDeliveredClearResponseSchema, notDeliveredResponseSchema } from './notDelivered'
 import {
   adminBannerRequestSchema,
@@ -150,6 +150,10 @@ export type RouteContracts = Partial<Record<ContractMethod, MethodContract>>
 export const contracts = {
   tournaments: {
     GET: { query: tournamentsListQuerySchema, response: tournamentsListResponseSchema },
+  },
+  // A short bio on the Board page, set by an LCA admin for a seat holder or an unlinked seat; POST and DELETE wait in test/unit/contracts-pending.ts.
+  'admin/officer-photo': {
+    PUT: { request: boardBioRequestSchema, response: boardBioSavedResponseSchema },
   },
   // News posts and site banners: the eleven methods of the five files the Media manager seat writes with while the
   // mail tools' switch is set (decision 107).
@@ -294,9 +298,10 @@ export const contracts = {
   'admin/tournaments/[id]/walk-ins': {
     POST: { request: walkInRequestSchema, response: walkInResponseSchema },
   },
-  // GET waits in test/unit/contracts-pending.ts; the two methods of decision 19 came with their contracts.
+  // GET waits in test/unit/contracts-pending.ts; the two methods of decision 19, and PUT for the holder's own bio, came with their contracts.
   'board/my-seats': {
     POST: { response: boardPhotoSavedResponseSchema },
+    PUT: { request: boardBioRequestSchema, response: boardBioSavedResponseSchema },
     DELETE: { response: boardPhotoRemovedResponseSchema },
   },
   clearinghouse: {

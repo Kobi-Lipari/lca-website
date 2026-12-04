@@ -401,11 +401,16 @@ function memberDetail(entry: ApiAuditEntry): string | null {
 /**
  * A seat holder putting up or removing their own photo for the Board page
  * (decision 19, boardPhotosSelf), read by actionMeta after ACTION_META. No
- * such row is written while the switch is off.
+ * such row is written while the switch is off. The four bio rows sit here
+ * too: an LCA admin's, and a holder's own, which waits on the same switch.
  */
 const OWN_PHOTO_META: typeof ACTION_META = {
   board_photo_self_added: { label: 'Put up own Board page photo', icon: UserCog, className: 'bg-info-100 text-info-800' },
   board_photo_self_removed: { label: 'Removed own Board page photo', icon: UserCog, className: 'bg-muted text-muted-foreground' },
+  board_bio_set: { label: 'Wrote a Board page bio', icon: UserCog, className: 'bg-info-100 text-info-800' },
+  board_bio_removed: { label: 'Took down a Board page bio', icon: UserCog, className: 'bg-muted text-muted-foreground' },
+  board_bio_self_set: { label: 'Wrote own Board page bio', icon: UserCog, className: 'bg-info-100 text-info-800' },
+  board_bio_self_removed: { label: 'Took down own Board page bio', icon: UserCog, className: 'bg-muted text-muted-foreground' },
 }
 
 /**

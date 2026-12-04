@@ -351,7 +351,7 @@ describe('REDESIGN_STATUS.md, WS09 step 16: the parts against the files', () => 
     expect(read('test/unit/automation-runs-lagging-run.test.ts')).toContain('.toEqual([RUN_MARKS_UNCLEARED_LOG, APPROVALS_UNCLEARED_LOG, PHOTOS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])') // moved by club photos (WS09 step 36), then by the entrant sends (migration 0079)
     // Changed at WS09 step 25, whose 0071 was the last file then, as sending later's 0074 is now; this step's 0070 stands in the migrations folder.
     // Since WS16 part 3's change B, its 0076 was the last file; club photos' 0077 was the last until the newsletter hidden column's 0078.
-    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0082_payments_lookups.sql')") // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the payments indexes (migration 0082)
+    expect(read('test/unit/drizzle-baseline.test.ts')).toContain("expect(sql.at(-1)).toBe('0085_board_bios.sql')") // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the payments indexes (migration 0082), then by the Board page bios (migration 0085)
   })
 
   it('gives the lint as unchanged and the build\'s figures', () => {
