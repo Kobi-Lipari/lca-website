@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { GOLD_BUTTON } from '@/lib/brand'
+import { hasPassed } from '@/lib/lcaTime'
 import { cn } from '@/lib/utils'
 import { formatDate, formatTime } from '@/lib/format'
 import {
@@ -53,8 +54,8 @@ const blank: Draft = {
   endsAt: '',
 }
 
-/** datetime-local gives "2026-09-06T16:30"; D1 compares these as plain
- *  strings against datetime('now'), which is "2026-09-06 16:30:00". */
+/** datetime-local gives "2026-09-06T16:30"; stored as "2026-09-06 16:30:00",
+ *  Louisiana wall-clock time, and read back as Louisiana time (lib/lcaTime). */
 const toSql = (v: string) => (v ? v.replace('T', ' ') + ':00' : null)
 
 /** And back again, so an existing banner opens with its dates filled in. */
@@ -89,6 +90,7 @@ function BannerFields({
   onChange: (next: Draft) => void
 }) {
   const set = <K extends keyof Draft>(key: K, v: Draft[K]) => onChange({ ...value, [key]: v })
+  const timesHintId = `${idPrefix}-times-hint`
 
   return (
     <>
@@ -127,6 +129,7 @@ function BannerFields({
           <Input
             id={`${idPrefix}-starts`}
             type="datetime-local"
+            aria-describedby={timesHintId}
             value={value.startsAt}
             onChange={(e) => set('startsAt', e.target.value)}
           />
@@ -136,10 +139,14 @@ function BannerFields({
           <Input
             id={`${idPrefix}-ends`}
             type="datetime-local"
+            aria-describedby={timesHintId}
             value={value.endsAt}
             onChange={(e) => set('endsAt', e.target.value)}
           />
         </div>
+        <p id={timesHintId} className="text-xs text-muted-foreground sm:col-span-2">
+          Times are Louisiana time.
+        </p>
       </div>
       <div className="space-y-1.5">
         <Label>Colour</Label>
@@ -283,12 +290,12 @@ export function AdminAnnouncementPanel() {
     }
   }
 
-  /** Why a banner is or is not on screen right now — enabled is only half of it. */
+  /** Why a banner is or is not on screen right now; enabled is only half of it. */
   function status(a: ApiAdminAnnouncement): { label: string; className: string } {
     if (!a.enabled) return { label: 'Off', className: 'bg-muted text-muted-foreground' }
-    const now = new Date().toISOString().replace('T', ' ').slice(0, 19)
-    if (a.starts_at && a.starts_at > now) return { label: 'Scheduled', className: 'bg-info-banner/15 text-info-banner' }
-    if (a.ends_at && a.ends_at < now) return { label: 'Expired', className: 'bg-muted text-muted-foreground' }
+    // Read the same way as the public endpoint: Louisiana time, as instants.
+    if (a.starts_at && !hasPassed(a.starts_at)) return { label: 'Scheduled', className: 'bg-info-banner/15 text-info-banner' }
+    if (hasPassed(a.ends_at)) return { label: 'Expired', className: 'bg-muted text-muted-foreground' }
     return { label: 'Live', className: 'bg-ok-100 text-ok' }
   }
 
