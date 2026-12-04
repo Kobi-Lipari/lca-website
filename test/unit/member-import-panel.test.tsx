@@ -7,7 +7,7 @@
 // that only counts ever reach the screen. The server call is stood in for;
 // every address here is made up.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { PastMemberCounts } from '@domain/members/pastMember'
 
 const api = vi.hoisted(() => ({ importPastMembers: vi.fn() }))
@@ -39,6 +39,22 @@ const status = () => screen.getByRole('status')
 
 function paste(text: string) {
   fireEvent.change(box(), { target: { value: text } })
+}
+
+/**
+ * Holds the frames the panel asks for, so a case runs them when it chooses. The panel moves the focus in a frame, and a
+ * focus change is no change to the page, so waitFor only saw it on its own clock, and a slow machine ran out of time.
+ */
+function holdFrames() {
+  const frames: FrameRequestCallback[] = []
+  const spy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame))
+  onTestFinished(() => spy.mockRestore())
+  return {
+    /** How many frames are waiting. */
+    waiting: () => frames.length,
+    /** Runs every frame asked for so far, as the browser would on its next paint. */
+    run: () => act(() => { for (const frame of frames.splice(0)) frame(0) }),
+  }
 }
 
 function draw(props: { onClose?: () => void; onAdded?: () => void } = {}) {
@@ -321,16 +337,20 @@ describe('a run', () => {
   })
 
   it('puts the focus on the line that says how the run ended when nothing holds it, the box kept', async () => {
+    const frames = holdFrames()
     api.importPastMembers.mockRejectedValueOnce(new Error('Server error'))
     draw()
     paste('player-1@example.org')
     ;(document.activeElement as HTMLElement | null)?.blur()
     fireEvent.click(addButton())
     await waitFor(() => expect(status().textContent).toMatch(/Stopped/))
-    await waitFor(() => expect(document.activeElement).toBe(status()))
+    expect(frames.waiting()).toBeGreaterThan(0)
+    frames.run()
+    expect(document.activeElement).toBe(status())
   })
 
   it('puts the focus on the line that says how the run ended when a good run clears the box', async () => {
+    const frames = holdFrames()
     api.importPastMembers.mockResolvedValueOnce(answer({ added: 1 }))
     draw()
     paste('player-1@example.org')
@@ -338,7 +358,9 @@ describe('a run', () => {
     fireEvent.click(addButton())
     await waitFor(() => expect(status().textContent).toMatch(/^Done\./))
     expect(addButton().disabled).toBe(true)
-    await waitFor(() => expect(document.activeElement).toBe(status()))
+    expect(frames.waiting()).toBeGreaterThan(0)
+    frames.run()
+    expect(document.activeElement).toBe(status())
   })
 })
 
@@ -501,6 +523,7 @@ describe('the focus and Stop while a request is out', () => {
   })
 
   it('turns Stop off and says "Stopping after this request." until the request in flight is answered', async () => {
+    const frames = holdFrames()
     const first = deferred<PastMemberCounts>()
     api.importPastMembers.mockReturnValueOnce(first.promise)
     draw()
@@ -511,7 +534,8 @@ describe('the focus and Stop while a request is out', () => {
     expect(stopButton.disabled).toBe(true)
     expect(status().textContent).toBe('Stopping after this request.')
     // The focus leaves the turned-off button for the line that says so.
-    await waitFor(() => expect(document.activeElement).toBe(status()))
+    frames.run()
+    expect(document.activeElement).toBe(status())
     await act(async () => first.resolve(answer({ added: 25 })))
     await waitFor(() => expect(status().textContent).toMatch(/^Stopped after 25 of 60\./))
     expect(api.importPastMembers).toHaveBeenCalledTimes(1)
