@@ -119,7 +119,7 @@ export function escapeAttribute(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/\u00a0/g, '&nbsp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-const NAMED: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+const NAMED: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' }
 
 /** The character references of HTML text or an attribute read in one pass: the named ones above and every numeric one. */
 export function readReferences(text: string): string {
@@ -127,7 +127,7 @@ export function readReferences(text: string): string {
     if (named) return NAMED[named]
     const point = decimal !== undefined ? Number(decimal) : parseInt(hex, 16)
     const usable = point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff)
-    return usable ? String.fromCodePoint(point) : '�'
+    return usable ? String.fromCodePoint(point) : '\ufffd'
   })
 }
 
@@ -171,8 +171,8 @@ export function drawnWidth(width: number): number {
   return Math.min(width, LETTER_COLUMN_WIDTH)
 }
 
-/** One picture of a cleaned letter, as the cleaner writes it. */
-const PICTURE_TAG = /<img src="([^"]*)" width="([0-9]+)" alt="([^"]*)">/g
+/** One picture of a cleaned letter, as the cleaner writes it, with the line break after it when it has one. */
+const PICTURE_TAG = /<img src="([^"]*)" width="([0-9]+)" alt="([^"]*)">(?:<br>)?/g
 
 /** Whether a cleaned letter holds a picture. */
 export function holdsPicture(html: string): boolean {
@@ -201,11 +201,12 @@ export function letterPlainText(html: string): string {
     .replace(/<br\s*\/?>/g, '\n')
     .replace(/<hr[^>]*>/g, '\n----------\n')
     .replace(/<li[^>]*>/g, '\n- ')
-    .replace(/<\/(?:p|h2|h3|ul|ol|li|div|td|tr|table)>/g, '\n')
+    .replace(/<\/li>/g, '')
+    .replace(/<\/(?:p|h2|h3|ul|ol|div|td|tr|table)>/g, '\n')
     .replace(/<(?:p|h2|h3|ul|ol|div|table|tr|td)(?: [^>]*)?>/g, '\n\n')
     .replace(/<[^>]*>/g, '')
   return readReferences(text)
-    .replace(/ /g, ' ')
+    .replace(/\u00a0/g, ' ')
     .split('\n')
     .map((line) => line.replace(/[ \t]+/g, ' ').trim())
     .join('\n')

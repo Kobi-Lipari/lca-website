@@ -17,7 +17,7 @@
 // place. The letter then saves itself as for any typing.
 //
 // It takes the focus into its first field when it opens, and again each time
-// it is opened while it is open. Escape and Cancel close it and give the
+// it is opened while it is open, since each opening draws it afresh. Escape and Cancel close it and give the
 // focus back to the Add button, or to the letter after a change. A field it
 // refuses says why in words beside it, tied to the field for a screen reader,
 // and the focus goes to the first refused field, whose words are also said
@@ -27,10 +27,10 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { Editor } from '@tiptap/react'
-import { LETTER_PICTURE_FILE_MAX_BYTES, LETTER_PICTURE_TYPES, altProblem, captionProblem } from '@domain/mail/letterPictures'
+import { LETTER_PICTURE_TYPES, altProblem, captionProblem } from '@domain/mail/letterPictures'
 import { uploadLetterPicture } from '@/lib/api'
 import { blockPlace } from './blockPlace'
-import { shrinkPicture, type PictureChange } from './letterPicture'
+import { fileProblem, shrinkPicture, type PictureChange } from './letterPicture'
 
 const FIELD = 'h-11 rounded-lg border border-muted-foreground bg-background px-3 text-base font-normal text-ink outline-none focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-focus aria-invalid:border-destructive'
 const LABEL = 'flex min-w-[min(100%,14rem)] flex-1 flex-col gap-1 text-sm font-semibold text-ink'
@@ -39,21 +39,12 @@ const WRONG = 'text-[0.9375rem] font-semibold text-destructive'
 
 type Field = 'file' | 'alt' | 'caption'
 
-/** Words for a file the page cannot take, or null. */
-export function fileProblem(file: File | null, changing: boolean): string | null {
-  if (file === null) return changing ? null : 'Choose a picture to add.'
-  if (!LETTER_PICTURE_TYPES.includes(file.type)) return 'Choose a JPEG, PNG or WebP picture.'
-  if (file.size > LETTER_PICTURE_FILE_MAX_BYTES) return 'This picture is larger than 15 MB. Choose a smaller one.'
-  return null
-}
-
-export function AddPictureForm({ editor, id, change, opened, onClose }: {
+/** Drawn afresh at each opening (the editor keys it by the count of openings), so it starts from the picture's words. */
+export function AddPictureForm({ editor, id, change, onClose }: {
   editor: Editor
   id: string
   /** The picture being changed, or null to add one. */
   change: PictureChange | null
-  /** Counts each opening, so a second while the form is open still brings the focus in. */
-  opened: number
   onClose: (to: 'add' | 'letter') => void
 }) {
   const [file, setFile] = useState<File | null>(null)
@@ -77,16 +68,8 @@ export function AddPictureForm({ editor, id, change, opened, onClose }: {
   }, [])
 
   useEffect(() => {
-    setAlt(change?.attrs.alt ?? '')
-    setCaption(change?.attrs.caption ?? '')
-    setFile(null)
-    setRefused({})
-    setFailed('')
-    if (fileInput.current) fileInput.current.value = ''
     fileInput.current?.focus()
-  }, [opened, change])
-
-  const inputs: Record<Field, HTMLInputElement | null> = { file: fileInput.current, alt: altInput.current, caption: captionInput.current }
+  }, [])
 
   async function add() {
     if (sending) return
@@ -100,6 +83,7 @@ export function AddPictureForm({ editor, id, change, opened, onClose }: {
     if (refusals.length > 0) {
       setRefused(Object.fromEntries(refusals))
       setSayFirst(refusals[0][0])
+      const inputs: Record<Field, HTMLInputElement | null> = { file: fileInput.current, alt: altInput.current, caption: captionInput.current }
       inputs[refusals[0][0]]?.focus()
       return
     }

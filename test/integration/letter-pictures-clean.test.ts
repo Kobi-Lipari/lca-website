@@ -73,7 +73,7 @@ describe('switched on: the site\'s own pictures', () => {
     for (const src of elsewhere) expect(await on(`<p><img src="${src}" width="600" alt="Two sample players"></p>`), src).toBe('<p></p>')
     for (const width of ['', '0', '601', '0600', '60.5', '100%', ' 600', '-1']) expect(await on(`<p><img src="${SRC}" width="${width}" alt="A"></p>`), width).toBe('<p></p>')
     expect(await on(`<p><img src="${SRC}" alt="A"></p>`)).toBe('<p></p>')
-    for (const alt of ['', '   ', '!!!', '<b>x</b>', 'x\ty', `${'a'.repeat(251)}`, '‮A']) expect(await on(`<p><img src="${SRC}" width="600" alt="${alt}"></p>`), alt).toBe('<p></p>')
+    for (const alt of ['', '   ', '!!!', '<b>x</b>', 'x\ty', `${'a'.repeat(251)}`, '\u202eA']) expect(await on(`<p><img src="${SRC}" width="600" alt="${alt}"></p>`), alt).toBe('<p></p>')
     expect(await on(`<p><img src="${SRC}" width="600"></p>`)).toBe('<p></p>')
   })
 

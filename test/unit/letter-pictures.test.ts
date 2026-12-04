@@ -76,7 +76,7 @@ describe('a picture\'s width and words', () => {
     for (const alt of ['', '   ', '!!!', '...']) expect(altProblem(alt), alt).toBe('Describe the picture in a few words, for people who cannot see it.')
     expect(altProblem('a'.repeat(ALT_MAX + 1))).toBe('Keep the description to 250 characters.')
     expect(altProblem('A <b>bold</b> board')).toBe('Write the description without < or >.')
-    for (const alt of ['two\nlines', 'a\ttab', 'a‮mark', 'a​space']) expect(altProblem(alt), alt).toBe('Write the description on one line, with no hidden character.')
+    for (const alt of ['two\nlines', 'a\ttab', 'a\u202emark', 'a\u200bspace']) expect(altProblem(alt), alt).toBe('Write the description on one line, with no hidden character.')
   })
 
   it('takes a caption or none', () => {
@@ -87,7 +87,7 @@ describe('a picture\'s width and words', () => {
   })
 
   it('escapes the alt text as a browser writes an attribute', () => {
-    expect(escapeAttribute('Tom & "Ann" <x> \'s')).toBe('Tom &amp; &quot;Ann&quot;&nbsp;&lt;x&gt; \'s')
+    expect(escapeAttribute('Tom & "Ann"\u00a0<x> \'s')).toBe('Tom &amp; &quot;Ann&quot;&nbsp;&lt;x&gt; \'s')
   })
 })
 

@@ -587,7 +587,15 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   const [pictureOpen, setPictureOpen] = useState(false)
   const [pictureOpened, setPictureOpened] = useState(0)
   const [pictureChange, setPictureChange] = useState<PictureChange | null>(null)
-  const openPictureChange = useRef<(change: PictureChange) => void>(() => undefined)
+  /** Opens the picture's form, to add one or, from a picture's Change, to change it; the other forms close. Setters alone. */
+  function openPicture(change: PictureChange | null) {
+    setAddOpen(false)
+    setLinkOpen(false)
+    setEventOpen(false)
+    setPictureChange(change)
+    setPictureOpen(true)
+    setPictureOpened((n) => n + 1)
+  }
   const [said, setSaid] = useState('')
   const [height, setHeight] = useState(() => firstSheetHeight(formatOpen))
   // Once, as the letter is first drawn on the page: the first height from where the box really stands (BELOW_THE_SHEET).
@@ -660,7 +668,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
       // will go on.
       KeptSelection.configure({ className: 'kept-selection' }),
       // A picture's own block, only while pictures are switched on; its Change opens the picture's form.
-      ...(FEATURES.letterPictures ? [LetterPicture.configure({ onChange: (change) => openPictureChange.current(change) })] : []),
+      ...(FEATURES.letterPictures ? [LetterPicture.configure({ onChange: (change: PictureChange) => openPicture(change) })] : []),
     ],
     content: initialHtml,
     autofocus: autoFocus ? 'start' : false,
@@ -781,17 +789,6 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
     if (to === 'add') addTool.current?.focus()
   }
 
-  function openPicture(change: PictureChange | null) {
-    setAddOpen(false)
-    setLinkOpen(false)
-    setEventOpen(false)
-    setPictureChange(change)
-    setPictureOpen(true)
-    setPictureOpened((n) => n + 1)
-  }
-  useEffect(() => {
-    openPictureChange.current = (change) => openPicture(change)
-  })
 
   function closePicture(to: 'add' | 'letter') {
     setPictureOpen(false)
@@ -945,7 +942,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
         {eventOpen && (
           <AddEventForm editor={editor} id={eventId} values={eventValues} onValues={setEventValues} opened={eventOpened} onClose={closeEvent} />
         )}
-        {pictureOpen && <AddPictureForm editor={editor} id={pictureId} change={pictureChange} opened={pictureOpened} onClose={closePicture} />}
+        {pictureOpen && <AddPictureForm key={pictureOpened} editor={editor} id={pictureId} change={pictureChange} onClose={closePicture} />}
       </div>
 
       <div

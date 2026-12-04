@@ -1,4 +1,4 @@
-// src/areas/admin/newsletter/letterPicture.tsx
+// src/areas/admin/newsletter/letterPicture.ts
 //
 // A picture in the letter's editor (domain/mail/letterPictures.ts holds the
 // rules), while letterPictures is on:
@@ -8,23 +8,23 @@
 //   <p><img src="..." width="N" alt="..."><br><em>Caption</em></p>. Only a
 //   picture served from the site's own picture path is read as one; any
 //   other picture a person pastes is left out, as the cleaner would.
-// - PictureView, how the block shows in the letter: the picture at its own
-//   width, no wider than the letter, with its alt text, its caption under
-//   it, and two buttons, "Change" (the picture, its description or its
-//   caption, in the form the Add menu opens) and "Remove". Both say which
-//   picture they are for.
+// - PictureView (./PictureView.tsx), how the block shows in the letter.
+// - fileProblem, what the form says of a file it cannot take.
 // - shrinkPicture, which makes a chosen JPEG, PNG or WebP file a JPEG at
 //   most 600 pixels wide on white, turned the way the camera held it, and
 //   small enough for the server to take.
 
-import { Node, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
+import { Node, ReactNodeViewRenderer } from '@tiptap/react'
 import {
+  LETTER_PICTURE_FILE_MAX_BYTES,
   LETTER_PICTURE_MAX_BYTES,
   LETTER_PICTURE_MAX_HEIGHT,
   LETTER_PICTURE_MAX_WIDTH,
   LETTER_PICTURE_PATH,
+  LETTER_PICTURE_TYPES,
   isPictureName,
 } from '@domain/mail/letterPictures'
+import { PictureView } from './PictureView'
 
 /** One picture as the letter holds it. */
 export interface PictureAttrs {
@@ -114,38 +114,6 @@ export const LetterPicture = Node.create<LetterPictureOptions>({
   },
 })
 
-const BUTTON =
-  'inline-flex min-h-11 items-center rounded-lg border-[1.5px] border-muted-foreground bg-background px-3 font-sans text-[0.90625rem] font-semibold text-ink outline-none focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-focus'
-
-/** The picture in the letter, with its caption, and Change and Remove. */
-export function PictureView({ node, getPos, deleteNode, extension }: NodeViewProps) {
-  const { src, width, alt, caption } = node.attrs as PictureAttrs
-  const options = extension.options as LetterPictureOptions
-  const named = alt.trim() !== '' ? `: ${alt.trim()}` : ''
-  return (
-    <NodeViewWrapper as="figure" data-letter-picture="" contentEditable={false} className="my-5">
-      <img src={src} alt={alt} width={width} className="block h-auto max-w-full" />
-      {caption.trim() !== '' && <figcaption className="mt-2 text-[0.9375rem] italic">{caption}</figcaption>}
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={BUTTON}
-          aria-label={`Change the picture${named}`}
-          onClick={() => {
-            const pos = typeof getPos === 'function' ? getPos() : undefined
-            if (typeof pos === 'number') options.onChange({ pos, attrs: { src, width, alt, caption } })
-          }}
-        >
-          Change
-        </button>
-        <button type="button" className={BUTTON} aria-label={`Remove the picture${named}`} onClick={() => deleteNode()}>
-          Remove
-        </button>
-      </div>
-    </NodeViewWrapper>
-  )
-}
-
 /** The JPEG qualities tried in turn, until the picture is small enough for the server. */
 const QUALITIES = [0.85, 0.75, 0.6]
 
@@ -174,4 +142,12 @@ export async function shrinkPicture(file: Blob): Promise<Blob> {
     if (blob.size <= LETTER_PICTURE_MAX_BYTES || quality === QUALITIES[QUALITIES.length - 1]) return blob
   }
   throw new Error('Failed to encode image')
+}
+
+/** Words for a file the page cannot take, or null: none chosen when adding, another kind of file, or over 15 MB. */
+export function fileProblem(file: File | null, changing: boolean): string | null {
+  if (file === null) return changing ? null : 'Choose a picture to add.'
+  if (!LETTER_PICTURE_TYPES.includes(file.type)) return 'Choose a JPEG, PNG or WebP picture.'
+  if (file.size > LETTER_PICTURE_FILE_MAX_BYTES) return 'This picture is larger than 15 MB. Choose a smaller one.'
+  return null
 }

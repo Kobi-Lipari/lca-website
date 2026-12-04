@@ -29,7 +29,8 @@ import { onRequestGet as pictureGet } from '../../functions/api/letter-images/[n
 import { PICTURE_PROBLEMS } from '../../functions/utils/mail/pictures'
 import { resolveSiteUrl } from '../../functions/utils/site'
 import type { Env } from '../../functions/types'
-import { seedMember } from './factories'
+import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
+import { seedMember, seedSeat } from './factories'
 import { emailOutbox, invoke, resetHarness } from './harness'
 
 const flags = vi.hoisted(() => ({ picturesOn: true, pageOn: true, listsOn: true, sender: 'ses', plan: 'paid', complaintStops: true }))
@@ -103,11 +104,15 @@ describe('the upload', () => {
     expect(await stored()).toEqual([])
   })
 
-  it('lets in the newsletter\'s writers alone: no sign-in 401, a member 403, and nothing stored', async () => {
+  it('lets in the newsletter\'s writers alone: no sign-in 401, a member 403, and nothing stored; the Media manager seat\'s holder passes', async () => {
     const { member } = await people()
     expect((await upload(undefined, jpeg(600, 400))).status).toBe(401)
     expect((await upload(member, jpeg(600, 400))).status).toBe(403)
     expect(await stored()).toEqual([])
+    const holder = await seedMember({ fullName: 'Player Three', role: 'lca_observer', email: address('three') })
+    await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [holder])
+    expect((await upload(holder, jpeg(600, 400))).status).toBe(200)
+    expect(await stored()).toHaveLength(1)
   })
 
   it('refuses in words, storing nothing: a type that is not a JPEG, an empty body, over 1 MB, bytes that are not a JPEG, too wide, too tall', async () => {
