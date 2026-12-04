@@ -89,6 +89,8 @@ import {
   newsletterIssueResponseSchema,
   newsletterIssueSavedResponseSchema,
   newsletterIssueSaveRequestSchema,
+  newsletterIssueRemoveRequestSchema,
+  newsletterIssueRemovedResponseSchema,
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
   newsletterEventsResponseSchema,
@@ -193,6 +195,7 @@ export const contracts = {
   },
   'admin/mail/newsletter/issues': {
     GET: { response: newsletterIssuesResponseSchema },
+    DELETE: { request: newsletterIssueRemoveRequestSchema, response: newsletterIssueRemovedResponseSchema },
   },
   'admin/mail/newsletter/stop': {
     POST: { response: newsletterStopResponseSchema },

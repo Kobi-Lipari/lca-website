@@ -27,7 +27,7 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useKindWords, type LetterKind } from './kindWords'
-import { tournamentSteps } from './tournamentHelp'
+import { FORMATTING_HELP, tournamentSteps } from './tournamentHelp'
 
 /** The page's form by the window's width: the computer's from 1024 pixels up, the tablet's from 768, the phone's under. */
 export type HelpWidth = 'desk' | 'tablet' | 'phone'
@@ -116,7 +116,8 @@ function helpSteps(width: HelpWidth, sendReady: boolean, phoneSends: boolean, se
     {
       target: 'letter',
       title: 'The letter',
-      words: ['Click anywhere on the letter and type. It saves by itself.', 'The "In this issue" list is made from your headings. It updates by itself.'],
+      // The formatting tools are closed at first, so the card says where they are.
+      words: ['Click anywhere on the letter and type. It saves by itself.', 'The "In this issue" list is made from your headings. It updates by itself.', FORMATTING_HELP],
     },
     {
       target: width === 'desk' ? 'side' : 'see',

@@ -282,8 +282,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the review of the whole and its
     // WS09 step 18 adds three labels above the badge, so the line both read moves from 275 to 278.
     // The seat that is not shown publicly adds a label and a detail case above it, so it moves on to 280;
     // sending the newsletter later adds its filter, its four labels and their details above it, so it moves on to 312.
-    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:316 \',') // moved by the registration-open email's activity row
-    expect(read('src/areas/admin/components/AuditLogPanel.tsx').split('\n')[315]).toContain('<span')
+    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:319 \',') // moved by the registration-open email's activity row
+    expect(read('src/areas/admin/components/AuditLogPanel.tsx').split('\n')[318]).toContain('<span')
     expect(read('test/unit/redesign-status-ws09-step12.test.ts')).toContain('expect(prLine.startsWith(\'**PR:** checkpoint S (steps 1 to 5) merged into `main` as pull request 130')
     for (const file of ['test/unit/redesign-status-ws09-u-notice.test.ts', 'test/unit/redesign-status-ws09-u-reload.test.ts']) {
       expect(read(file), file).toContain('expect(tagged(followUps).map(head).filter((h) => h !== \'The run record\\\'s prune and the read of `seen_by` (WS09 checkpoint U).\')).toEqual([])')

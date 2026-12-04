@@ -21,8 +21,7 @@ import { Label } from '@/components/ui/label'
 import { addChild, getMyChildren, removeChild, updateChild, type ApiChild } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
-import { USCHESS_RENEW_URL } from '@/areas/membership/components/UsChessMembership'
-import { usChessState } from '@/areas/membership'
+import { USCHESS_RENEW_URL, usChessState } from '@/areas/membership'
 import { FAMILY_MEMBERSHIP_CHILDREN as LIMIT } from '@/lib/family'
 
 const STATUS: Record<string, { label: string; className: string }> = {
@@ -123,7 +122,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
           onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="child-uscf">USCF ID <span className="font-normal text-muted-foreground">(optional)</span></Label>
+        <Label htmlFor="child-uscf">US Chess ID <span className="font-normal text-muted-foreground">(optional)</span></Label>
         <Input id="child-uscf" inputMode="numeric" maxLength={8} placeholder="8 digits" value={form.uscfId}
           onChange={(e) => setForm((p) => ({ ...p, uscfId: e.target.value.replace(/\D/g, '') }))} />
       </div>
@@ -155,7 +154,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
           )}
         </div>
         {!adding && children && !(planActive && room > 0) && (
-          <Button type="button" size="sm" variant="outline" onClick={startAdd} className={cn(openToAll && 'min-h-11')}>
+          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add a child
           </Button>
         )}
@@ -183,7 +182,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
               ? <><span className="font-semibold">Finish setting up your family membership:</span> add the children it covers.</>
               : <>You can add {room} more {room === 1 ? 'child' : 'children'} to your membership.</>}
           </p>
-          <Button type="button" size="sm" className={cn(GOLD, openToAll && 'min-h-11')} onClick={startAdd}>
+          <Button type="button" size="sm" className={cn('min-h-11', GOLD)} onClick={startAdd}>
             <Plus className="mr-1.5 size-3.5" /> Add a child
           </Button>
         </div>
@@ -203,7 +202,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
                     <div className="min-w-0">
                       <p className="truncate font-medium text-ink">{c.full_name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {c.uscf_id ? `USCF ${c.uscf_id}` : 'No USCF ID yet — needed for rated events'}
+                        {c.uscf_id ? `US Chess ${c.uscf_id}` : 'No US Chess ID yet, needed for rated events'}
                         {c.uscf_rating ? ` · rating ${c.uscf_rating}` : ''}
                         {c.membership_status === 'active' && c.membership_expiry ? ` · LCA member through ${c.membership_expiry}` : ''}
                       </p>
@@ -225,11 +224,11 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
                       <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', (STATUS[c.membership_status] ?? STATUS.none).className)}>
                         {(STATUS[c.membership_status] ?? STATUS.none).label}
                       </span>
-                      <button type="button" onClick={() => startEdit(c)} className="p-1 text-muted-foreground hover:text-ink" aria-label={`Edit ${c.full_name}`}>
+                      <button type="button" onClick={() => startEdit(c)} className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-ink" aria-label={`Edit ${c.full_name}`}>
                         <Pencil className="size-4" />
                       </button>
                       <button type="button" onClick={() => handleRemove(c)} disabled={busy}
-                        className="p-1 text-muted-foreground hover:text-destructive disabled:opacity-50" aria-label={`Remove ${c.full_name}`}>
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-destructive disabled:opacity-50" aria-label={`Remove ${c.full_name}`}>
                         <X className="size-4" />
                       </button>
                     </div>

@@ -110,6 +110,11 @@ export type AdminAction =
   | 'newsletter_time_changed'
   | 'newsletter_unscheduled'
   | 'newsletter_held'
+  // A past newsletter taken off the newsletter page's "Your last newsletters"
+  // for everyone (removeLastIssue in functions/utils/mail/issues.ts): its
+  // list, ids and month, and removed 'deleted' for a letter never sent or
+  // 'hidden' for a sent one, written in the remove's own batch.
+  | 'newsletter_removed'
   // The admin's member delete (decision 95): the member's name, role, the
   // counts of each kind of row and each choice made (an event's new owner
   // or "deleted", a child's new guardian), never an email address. A

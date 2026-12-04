@@ -35,6 +35,7 @@ import { SEND_INTERVAL_MS, sizes } from '../mail/plan'
 import { engineRulesOn } from '../mail/rules'
 import { deliver, GATE_UNREAD_WORDS, type MailHeader, type OutgoingMail, type SendResult } from '../mail/send'
 import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
+import { CLUB_PAGES_ON } from '../clubs/pages'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 
 /**
@@ -61,8 +62,20 @@ export interface CampaignEnv extends SiteEnv {
 export interface CampaignFilter {
   all?: boolean
   roles?: string[]
+  /** Read only while CLUB_PAGES_ON is unset: players are not tied to clubs once the club pages are on (decision 19). */
   clubIds?: string[]
   membershipStatuses?: string[]
+}
+
+/**
+ * Group email's refusal of a request that still chooses people by club while the club pages are on. Refused rather
+ * than read without the club: a filter that drops its club would reach more people than the sender chose.
+ */
+export const BY_CLUB_REFUSED = 'Group email does not choose people by club. Choose by role or membership status, or add people by name.'
+
+/** Whether a request's filter names a club while the club pages are on, so it is refused with BY_CLUB_REFUSED. */
+export function clubFilterRefused(filter: CampaignFilter | null | undefined): boolean {
+  return CLUB_PAGES_ON && Array.isArray(filter?.clubIds) && filter.clubIds.length > 0
 }
 
 export interface ResolvedRecipient {
@@ -128,6 +141,8 @@ async function resolveRecipientRows(
     binds.push(...filter.roles)
   }
   if (filter.clubIds?.length) {
+    // The endpoints refuse a club with the club pages on; were one to reach here, nobody is chosen rather than more.
+    if (CLUB_PAGES_ON) throw new Error(BY_CLUB_REFUSED)
     clauses.push(`club_id IN (${filter.clubIds.map(() => '?').join(', ')})`)
     binds.push(...filter.clubIds)
   }

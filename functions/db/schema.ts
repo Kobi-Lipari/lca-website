@@ -461,6 +461,11 @@ export const emailCampaigns = sqliteTable('email_campaigns', {
   listId: text('list_id'),
   /** Recipients left out at send time because they turned the list off or their address stopped receiving mail after the send was made. */
   skippedCount: integer('skipped_count').default(0).notNull(),
+  /**
+   * When a send was taken out of the newsletter page's "Your last newsletters" for everyone (migration 0078): the send,
+   * its counts, its recipients and its activity rows are all kept; only that list stops showing it. Empty while shown.
+   */
+  hiddenAt: text('hidden_at'),
 },
 (table) => [
   index('idx_campaigns_status').on(table.status),

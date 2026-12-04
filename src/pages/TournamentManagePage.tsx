@@ -60,6 +60,7 @@ import { FEES_NEED_PAYOUT_ACCOUNT, feesRaised } from '@domain/events/creation'
 import { tierFees } from '@domain/events/sections'
 import { approvalState, WAITING_FOR_APPROVAL } from '@domain/events/approval'
 import { ApprovalWait, type WaitingEvent } from '@/areas/clubs/components/ApprovalWait'
+import { AnnounceAskPanel } from '@/areas/clubs/components/AnnounceAskPanel'
 import { clubPagesOn, regionEventsOn } from '@/areas/clubs/switches'
 
 const goldButtonClass = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
@@ -1458,7 +1459,8 @@ export function TournamentManagePage() {
         {/* ══════════ DETAILS ══════════ */}
         {activeTab === 'details' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          {/* A box of its own, so the gaps between the sections hold inside the view-only fieldset as well. */}
+          <div className="space-y-8">
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-8">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="text-lg font-bold text-ink">Tournament details</h2>
@@ -1506,7 +1508,7 @@ export function TournamentManagePage() {
                       onClick={() => setIsRated(true)}
                       className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
                         isRated ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}
-                    >USCF Rated</button>
+                    >US Chess Rated</button>
                     <button type="button"
                       onClick={() => setIsRated(false)}
                       className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
@@ -1779,6 +1781,9 @@ export function TournamentManagePage() {
               </div>
             </div>
 
+            {/* With mailAsk on, "Ask LCA to announce this" (change G of the mail work), under the event's details, where the approval panel above has already said whether LCA approved it. The server decides who sees it; an observer sees its state line only. It is read again when the approval moves, since that decides whether LCA may be asked. */}
+            {id && <AnnounceAskPanel key={waitState} eventId={id} eventName={tournament.name} viewOnly={viewOnly} />}
+
             {/* Danger zone: an LCA admin sees it, and with standingDirectors on so does the creator of an unpublished draft with no entries. The server's DELETE decides who may delete. */}
             {(myRole === 'lca_admin' || creatorMayDelete) && (
               <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 space-y-4">
@@ -1813,14 +1818,14 @@ export function TournamentManagePage() {
                 </Button>
               </div>
             )}
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
         {/* ══════════ REGISTRATION ══════════ */}
         {activeTab === 'registration' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          <div className="space-y-8">
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="text-lg font-bold text-ink">Visibility &amp; registration</h2>
@@ -1961,7 +1966,7 @@ export function TournamentManagePage() {
                       <tr className="border-b bg-muted/50">
                         <th className="px-3 py-2 font-semibold">Check-in</th>
                         <th className="px-3 py-2 font-semibold">Name</th>
-                        <th className="px-3 py-2 font-semibold">USCF ID</th>
+                        <th className="px-3 py-2 font-semibold">US Chess ID</th>
                         <th className="px-3 py-2 font-semibold">Rating</th>
                         <th className="px-3 py-2 font-semibold">Section</th>
                         <th className="px-3 py-2 font-semibold">Payment</th>
@@ -2008,7 +2013,7 @@ export function TournamentManagePage() {
                                   className="ml-2 rounded-full bg-warn-100 px-2 py-0.5 text-[10px] font-medium text-warn-800"
                                   title={`US Chess membership expires ${player.uscf_expiration.slice(0, 10)}`}
                                 >
-                                  USCF expired
+                                  US Chess expired
                                 </span>
                               )}
                             </td>
@@ -2149,7 +2154,7 @@ export function TournamentManagePage() {
               </p>
               <form onSubmit={handleAddWalkIn} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="space-y-2 lg:col-span-1">
-                  <Label htmlFor="wi-uscf">USCF ID {isRated ? '' : '(optional)'}</Label>
+                  <Label htmlFor="wi-uscf">US Chess ID {isRated ? '' : '(optional)'}</Label>
                   <div className="flex gap-1.5">
                     <Input id="wi-uscf" value={walkIn.uscfId}
                       onChange={(e) => setWalkIn((p) => ({ ...p, uscfId: e.target.value }))}
@@ -2208,14 +2213,14 @@ export function TournamentManagePage() {
                 </div>
               </form>
             </div>
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
         {/* ══════════ ROUNDS ══════════ */}
         {activeTab === 'rounds' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          <div className="space-y-8">
             {/* Rounds count + schedule */}
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -2495,7 +2500,7 @@ export function TournamentManagePage() {
                 savedGameId={savedGameId}
               />
             </div>
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
@@ -2579,7 +2584,7 @@ export function TournamentManagePage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <FileText className="size-5 text-gold-ink" />
-                    <h2 className="text-lg font-bold text-ink">USCF rating report</h2>
+                    <h2 className="text-lg font-bold text-ink">US Chess rating report</h2>
                   </div>
                   <div className="flex gap-2">
                     <Button type="button" variant="outline" size="sm" disabled={reportLoading} onClick={handleLoadReport}>
@@ -2618,7 +2623,7 @@ export function TournamentManagePage() {
                               <tr className="border-b bg-muted/50">
                                 <th className="px-3 py-2">#</th>
                                 <th className="px-3 py-2">Name</th>
-                                <th className="px-3 py-2">USCF ID</th>
+                                <th className="px-3 py-2">US Chess ID</th>
                                 <th className="px-3 py-2">Rating</th>
                                 <th className="px-3 py-2">Total</th>
                                 {Array.from({ length: report.tournament.rounds }, (_, i) => i + 1).map((r) => (
@@ -2711,9 +2716,12 @@ export function TournamentManagePage() {
           </div>
         )}
 
-        <Button asChild variant="outline">
-          <Link to={`/tournaments/${id}`}>View public tournament page</Link>
-        </Button>
+        {/* In a box of its own: the link the button draws is inline, so the section's gap would not reach it. */}
+        <div>
+          <Button asChild variant="outline">
+            <Link to={`/tournaments/${id}`}>View public tournament page</Link>
+          </Button>
+        </div>
       </section>
     </div>
   )

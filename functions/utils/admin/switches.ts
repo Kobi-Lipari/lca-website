@@ -15,4 +15,4 @@
  * it is unset, before reading the body or calling anything (decision 103). The refusal of the placeholder name in PATCH /api/me follows no switch. Turned
  * on with memberImport in src/lib/features.ts, in the same change; test/unit/admin-switches.test.ts holds the two equal.
  */
-export const MEMBER_IMPORT_ON = false
+export const MEMBER_IMPORT_ON = true

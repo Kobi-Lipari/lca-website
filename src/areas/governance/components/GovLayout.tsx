@@ -25,8 +25,9 @@ export function GovSidebar() {
             <Link
               key={link.href}
               to={link.href}
+              aria-current={pathname === link.href ? 'page' : undefined}
               className={cn(
-                'block border-l-2 px-4 py-2.5 text-sm transition-colors',
+                'flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors',
                 pathname === link.href
                   ? 'border-lca-gold bg-lca-gold/5 font-medium text-ink'
                   : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
@@ -57,9 +58,9 @@ function GovTabs() {
             to={link.href}
             aria-current={pathname === link.href ? 'page' : undefined}
             className={cn(
-              'whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors',
+              'inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors',
               pathname === link.href
-                ? 'border-brand-navy bg-brand-navy font-medium text-white'
+                ? 'border-brand-navy bg-brand-navy font-medium text-white underline decoration-2 underline-offset-4'
                 : 'border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground',
             )}
           >

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { PageHero } from '@/components/PageHero'
 import { StatusBadge } from '@/components/StatusBadge'
 import { TOURNAMENT_STATUS } from '@/areas/events/tournamentStatus'
+import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { isScholasticTournament } from '@/areas/events/scholastic'
 import { cn } from '@/lib/utils'
@@ -69,13 +70,13 @@ function ScholasticCard({ t }: { t: UnifiedTournament }) {
             <StatusBadge tone={status.tone} on="light">{status.label}</StatusBadge>
           )}
           {isLca ? (
-            <Button asChild size="sm" className={cn('h-7 text-xs', GOLD)}>
+            <Button asChild size="sm" className={cn('min-h-11 text-xs', GOLD)}>
               <Link to={`/tournaments/${t.id}`}>
                 {t.registration_status === 'open' ? 'Register' : 'View'}
               </Link>
             </Button>
           ) : t.link ? (
-            <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+            <Button asChild size="sm" variant="outline" className="min-h-11 text-xs">
               <a href={t.link} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-1 size-3" /> Details
               </a>
@@ -93,9 +94,8 @@ export function ScholasticPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch('/api/clearinghouse?upcoming=true')
-      .then((r) => r.json())
-      .then((d: { tournaments: UnifiedTournament[] }) => {
+    getClearinghouse(true)
+      .then((d) => {
         const scholastic = (d.tournaments ?? [])
           .filter((t) => isScholasticTournament(t.name, t.sections))
           // LCA events first, then soonest first within each group
@@ -149,7 +149,7 @@ export function ScholasticPage() {
             )}
 
             <div className="mt-5">
-              <Button asChild variant="outline" className="w-full sm:w-auto">
+              <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
                 <Link to="/tournaments">View all tournaments</Link>
               </Button>
             </div>
@@ -170,7 +170,7 @@ export function ScholasticPage() {
               >
                 <h3 className="font-semibold text-ink">K-12 rated play</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-                  LCA-sanctioned scholastic tournaments are USCF-rated and open to players
+                  LCA-sanctioned scholastic tournaments are US Chess rated and open to players
                   in grades K–12. Sections are organized by grade level to ensure fair,
                   age-appropriate competition.
                 </p>
@@ -194,7 +194,7 @@ export function ScholasticPage() {
                 Interested in bringing chess to your school, starting a scholastic club,
                 or sponsoring youth chess in Louisiana? We'd love to hear from you.
               </p>
-              <Button asChild className={cn('mt-4', GOLD)}>
+              <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
                 <Link to="/contact">Contact LCA about scholastic chess</Link>
               </Button>
             </div>

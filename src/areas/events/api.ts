@@ -12,7 +12,7 @@
 
 // Types only: a runtime import of the contracts would bring zod into the site
 // bundle, which npm run check:bundle refuses.
-import type { SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
+import type { ClearinghouseResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiMyRegistration } from '@/areas/registration/api'
 import type { ApiTournamentPairing, ApiStanding, ApiTournamentGame } from '@/areas/live/api'
@@ -134,6 +134,15 @@ export interface ApiNewsItem {
   title: string
   news_date: string
   excerpt: string
+}
+
+/**
+ * The tournament feed, LCA events and partner events together, to come (upcoming true) or all of them. The body as
+ * the server sends it, read without a check of the status, as the pages that ask for it always have.
+ */
+export async function getClearinghouse(upcoming: boolean): Promise<ClearinghouseResponse> {
+  const response = await fetch(`/api/clearinghouse?upcoming=${upcoming}`)
+  return response.json()
 }
 
 /** Aggregate club-news feed for the News page, newest first. */

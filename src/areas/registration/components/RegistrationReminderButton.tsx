@@ -92,7 +92,7 @@ export function RegistrationReminderButton({ tournamentId, finishProfile }: Regi
         variant="outline"
         disabled={optedIn === null || busy}
         onClick={toggle}
-        className="h-7 gap-1.5 text-xs"
+        className="min-h-11 gap-1.5 text-xs"
       >
         {optedIn ? <BellOff className="size-3.5" /> : <Bell className="size-3.5 text-gold-ink" />}
         {optedIn ? 'Remove notification' : 'Notify me when it opens'}

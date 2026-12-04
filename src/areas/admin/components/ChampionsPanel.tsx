@@ -16,7 +16,7 @@ import {
 } from '@/lib/api'
 import { GOLD_BUTTON as GOLD, ADMIN_SCROLL } from '@/lib/brand'
 import { useViewOnly } from '@/hooks/useViewOnly'
-import { parsePasted, type ChampionKind } from '@/areas/events/champions'
+import { parsePasted, type ChampionKind } from '@/areas/events'
 
 const EMPTY = { year: String(new Date().getFullYear()), title: '', champion: '', notes: '', kind: 'state' as ChampionKind, photoUrl: '' }
 

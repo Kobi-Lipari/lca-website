@@ -166,8 +166,15 @@
     {
       "idx": 23,
       "version": "6",
-      "when": 1796328744959,
-      "tag": "0023_entrant_sends",
+      "when": 1796313525372,
+      "tag": "0023_newsletter_hidden",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1796350532183,
+      "tag": "0024_entrant_sends",
       "breakpoints": true
     }
   ]
