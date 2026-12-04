@@ -1,7 +1,7 @@
 // src/pages/ClubsPage.tsx
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { Calendar, LocateFixed, MapPin, Search, X } from 'lucide-react'
+import { Calendar, Check, LocateFixed, MapPin, Search, X } from 'lucide-react'
 
 import { getClubs, type ApiClubListItem } from '@/lib/api'
 import { PageHero } from '@/components/PageHero'
@@ -142,7 +142,7 @@ function ClubCard({
           {cardIsButton ? (
             <p className="text-sm font-semibold leading-snug text-ink">{club.name}</p>
           ) : (
-            <button type="button" aria-pressed={selected} aria-label={`Show ${club.name} on the map`} className="cursor-pointer text-left text-sm font-semibold leading-snug text-ink">
+            <button type="button" aria-pressed={selected} aria-label={`Show ${club.name} on the map`} className="-my-3 min-h-11 cursor-pointer py-3 text-left text-sm font-semibold leading-snug text-ink">
               {club.name}
             </button>
           )}
@@ -170,7 +170,7 @@ function ClubCard({
           <Link
             to={`/clubs/${club.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="rounded-md bg-lca-gold px-3 py-1.5 text-xs font-semibold text-brand-navy transition-colors hover:bg-lca-gold/90"
+            className="inline-flex min-h-11 items-center rounded-md bg-lca-gold px-3 py-1.5 text-xs font-semibold text-brand-navy transition-colors hover:bg-lca-gold/90"
           >
             Visit club
           </Link>
@@ -180,7 +180,7 @@ function ClubCard({
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink/40"
+              className="inline-flex min-h-11 items-center rounded-md border border-border px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-ink/40"
             >
               Directions ↗
             </a>
@@ -348,12 +348,13 @@ export function ClubsPage() {
                 onClick={() => setActiveRegion(null)}
                 aria-pressed={activeRegion === null}
                 className={cn(
-                  'flex-shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                  'inline-flex min-h-11 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                   activeRegion === null
                     ? 'border-brand-navy bg-brand-navy text-white'
                     : 'border-border bg-card text-muted-foreground hover:border-lca-gold/60 hover:text-foreground',
                 )}
               >
+                {activeRegion === null && <Check className="size-3.5" aria-hidden="true" />}
                 All regions
               </button>
               {REGIONS.map((r) => (
@@ -363,12 +364,13 @@ export function ClubsPage() {
                   aria-pressed={activeRegion === r}
                   onClick={() => setActiveRegion(activeRegion === r ? null : r)}
                   className={cn(
-                    'flex-shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                    'inline-flex min-h-11 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                     activeRegion === r
                       ? 'border-brand-navy bg-brand-navy text-white'
                       : 'border-border bg-card text-muted-foreground hover:border-lca-gold/60 hover:text-foreground',
                   )}
                 >
+                  {activeRegion === r && <Check className="size-3.5" aria-hidden="true" />}
                   {abbreviateRegion(r)}
                 </button>
               ))}
@@ -459,7 +461,7 @@ export function ClubsPage() {
                   disabled={locating}
                   aria-pressed={!!userLocation}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60',
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60',
                     userLocation
                       ? 'border-brand-navy bg-brand-navy text-white'
                       : 'border-border bg-card text-ink hover:border-ink/40',
@@ -521,13 +523,13 @@ export function ClubsPage() {
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-shrink-0">
               <Link
                 to="/contact"
-                className="rounded-lg bg-lca-gold px-5 py-2.5 text-center text-sm font-semibold text-brand-navy transition-colors hover:bg-lca-gold/90"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-lca-gold px-5 py-2.5 text-center text-sm font-semibold text-brand-navy transition-colors hover:bg-lca-gold/90"
               >
                 Contact LCA
               </Link>
               <Link
                 to="/membership"
-                className="rounded-lg border border-white/25 bg-transparent px-5 py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-white/10"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/25 bg-transparent px-5 py-2.5 text-center text-sm font-medium text-white transition-colors hover:bg-white/10"
               >
                 Join LCA
               </Link>

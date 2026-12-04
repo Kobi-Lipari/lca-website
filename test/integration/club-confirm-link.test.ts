@@ -70,6 +70,10 @@ const rowCounts = async () => {
 beforeEach(() => {
   resetHarness()
   flags.keepersOn = true
+  // Held on a day before the fixed days of the cases below, so their hours of calls are counted as on the day this was
+  // written: a case set on a later day clears the earlier hours' counts, whatever the day of the run.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-03T18:30:00Z'))
 })
 afterEach(() => {
   vi.useRealTimers()
