@@ -11,7 +11,7 @@ import type { ApiChildPage, ApiChildPageEntry } from '@/areas/households/api'
 /** The child's page's Help, behind the mark beside the h1: its term and its words. */
 export const FAMILY_PAGE_HELP = [
   'Switching to a child',
-  'Switching to a child shows their tournaments and details. Entries and payments made here are for that child and are paid from your account. To go back, choose Back to my page.',
+  'To open a child\'s page, choose their name under Switch to on your dashboard. To add a child, choose Add a child on your dashboard. Switching to a child shows their tournaments and details. Entries and payments made here are for that child and are paid from your account. To go back, choose Back to my page.',
 ] as const
 
 /** The words of a page that is not the parent's to see. */

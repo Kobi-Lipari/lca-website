@@ -27,6 +27,9 @@ export type AdminAction =
   | 'pairing_edit'
   | 'tournament_complete'
   | 'announcement_sent'
+  // The email to everyone waiting for an event's registration to open, sent
+  // when someone opens it: the event and the counts alone, never an address.
+  | 'registration_open_emailed'
   | 'director_assign'
   | 'director_remove'
   | 'payment_change'
@@ -107,6 +110,11 @@ export type AdminAction =
   | 'newsletter_time_changed'
   | 'newsletter_unscheduled'
   | 'newsletter_held'
+  // A past newsletter taken off the newsletter page's "Your last newsletters"
+  // for everyone (removeLastIssue in functions/utils/mail/issues.ts): its
+  // list, ids and month, and removed 'deleted' for a letter never sent or
+  // 'hidden' for a sent one, written in the remove's own batch.
+  | 'newsletter_removed'
   // The admin's member delete (decision 95): the member's name, role, the
   // counts of each kind of row and each choice made (an event's new owner
   // or "deleted", a child's new guardian), never an email address. A
@@ -118,10 +126,23 @@ export type AdminAction =
   // name and id (the sign-in's own id), and which step it followed, so the
   // sign-in can be found and removed by hand. Never an email address.
   | 'member_signin_left'
+  // News posts and site banners (decision 107), written only while MAIL_TOOLS_ON is set, by
+  // recordPostAction in ./postAudit.ts: a post or banner created, published (a post's status turned to
+  // published, a banner turned on) or deleted, by an LCA admin or the holder of the Media manager seat. Each
+  // names the title or the banner's words and the row's id.
+  | 'post_create'
+  | 'post_publish'
+  | 'post_delete'
+  | 'banner_create'
+  | 'banner_publish'
+  | 'banner_delete'
+  // An address taken off the Not delivered list (decision 107), so mail goes to it again, written only while
+  // MAIL_TOOLS_ON is set by functions/utils/mail/notDelivered.ts: the address masked and why it had been stopped.
+  | 'mail_address_cleared'
   // An email set off by a person's action that finally did not go
   // (functions/utils/mail/kept.ts), in the name "the site", with no actor:
-  // its kind, subject, reason and tries, and the address with most of it
-  // hidden. Never a full address.
+  // its kind, reason and tries, and the address with most of it hidden.
+  // Never a full address or the subject.
   | 'email_not_sent'
 
 export interface AuditEntry {

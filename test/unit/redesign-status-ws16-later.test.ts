@@ -131,7 +131,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
     expect(read(FEATURES)).toContain('mailLater')
     const the = bullet('The switch.')
     for (const piece of ['`mailLater` in `src/lib/features.ts`', '`MAIL_LATER_ON` in `functions/utils/mail/switches.ts`', 'both true', 'the count of 49 switches']) expect(the, piece).toContain(piece)
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 56 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104)
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 57 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107)
     expect(read('test/a11y/builds.spec.ts')).toContain("'mailLater'")
   })
 
@@ -197,7 +197,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
 
   it('gives the handler count the tree holds', () => {
     expect(bullet('Files.')).toContain('The handler files are 119')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 123 handler files') // moved by change F, which adds announce-requests.ts, and by club photos (WS09 step 36), and by Add past members (decision 103), which adds import.ts
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 125 handler files') // moved by change F, which adds announce-requests.ts, and by club photos (WS09 step 36), and by Add past members (decision 103), which adds import.ts, then by the Not delivered list's two handler files (decision 107)
   })
 
   it('holds the page words it quotes, each in its file', () => {
@@ -279,7 +279,7 @@ describe('REDESIGN_STATUS.md, WS16: the lines that fell behind, mended with this
     const st = line('**Status:** in progress: part one, the mail engine')
     // Since sending later merged (WS16 part 3's change A mended both lines), 165 is given as merged.
     for (const piece of ['pull request 137', '138', '150', '153', '156', '157', '152', '155', '163', '164', '`f5fb7a5`', 'checkpoint Q, sending later, 165', '`f937aca`']) expect(pr, piece).toContain(piece)
-    for (const piece of ['pull request 165', 'checkpoints N and O are not built']) expect(st, piece).toContain(piece)
+    for (const piece of ['pull request 165', 'checkpoint O is not built']) expect(st, piece).toContain(piece) // checkpoint N is built again since the cutover's record (decision 107)
     expect(st).toContain('steps 1 to 8 are built and merged, switched on by the switch-on change.')
   })
 

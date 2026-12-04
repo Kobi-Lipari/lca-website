@@ -15,7 +15,9 @@ import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
+import { NotDeliveredPanel } from '@/areas/admin/components/NotDeliveredPanel'
 import { mediaManagerMayCall } from '@/areas/admin/roles'
+import { clubPagesOn } from '@/areas/clubs/switches'
 import { formatDate, formatTime } from '@/lib/format'
 import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
@@ -70,6 +72,10 @@ const MEDIA_MANAGER_TABS: ReadonlyArray<readonly [Mode, string]> = [['newsletter
 
 const NEWSLETTER_SUBTITLE = 'Send the LCA newsletter, or a note to specific people.'
 const MEDIA_MANAGER_SUBTITLE = 'Send the LCA newsletter.'
+/** Today's subtitle with the club pages off, its dash written as an escape. */
+const TODAY_SUBTITLE = 'Send an email to members \u2014 everyone, or a targeted group by role, club, or membership status.'
+/** Today's subtitle with the club pages on, when players are not tied to clubs (decision 19). */
+const BY_ROLE_OR_STATUS = 'Send an email to members: everyone, or a targeted group by role or membership status.'
 /** The heading over the newsletter's recent sends under the media manager's form, and the words while there are none. */
 const RECENT_NEWSLETTERS = 'Recent newsletters'
 const NO_NEWSLETTER_YET = 'No newsletter sent yet.'
@@ -376,8 +382,9 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const helpId = useId()
   const whoId = useId()
 
+  // With the club pages on, players are not tied to clubs (decision 19): no club is chosen or sent.
   function currentFilter() {
-    return { roles, clubIds, membershipStatuses: statuses }
+    return clubPagesOn() ? { roles, membershipStatuses: statuses } : { roles, clubIds, membershipStatuses: statuses }
   }
 
   async function loadHistory() {
@@ -397,7 +404,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     // The media manager's page asks for none of Group email's own lists: no clubs, no members and no history.
     if (forMediaManager) return
     let cancelled = false
-    getClubs().then((c) => { if (!cancelled) setClubs(c) }).catch(() => {})
+    if (!clubPagesOn()) getClubs().then((c) => { if (!cancelled) setClubs(c) }).catch(() => {})
     // A refusal (the President seat's holder whose role may not read the member list) is said where the search answers.
     adminGetMembers().then((m) => { if (!cancelled) setMemberPool(m) }).catch(() => { if (!cancelled) setMemberPoolFailed(true) })
     // The president marked noSecondFactor is refused the history, so it is not asked for (and never shown loading).
@@ -668,13 +675,13 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
         <div className="mb-5">
           <h2 className="text-xl font-bold text-ink">Group email</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Send an email to members — everyone, or a targeted group by role, club, or membership status.
+            {clubPagesOn() ? BY_ROLE_OR_STATUS : TODAY_SUBTITLE}
           </p>
         </div>
       ) : (
         <PageHero
           title="Group email"
-          subtitle="Send an email to members — everyone, or a targeted group by role, club, or membership status."
+          subtitle={clubPagesOn() ? BY_ROLE_OR_STATUS : TODAY_SUBTITLE}
         />
       )}
 
@@ -754,16 +761,18 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                 ) : (
                 <>
                 <p className="mb-2 mt-0.5 text-[11px] text-muted-foreground">
-                  Leave all three at their defaults to reach everyone.
+                  {clubPagesOn() ? 'Leave both at their defaults to reach everyone.' : 'Leave all three at their defaults to reach everyone.'}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <MultiSelectDropdown defaultLabel="All roles" options={ROLE_OPTIONS} selected={roles} onChange={setRoles} />
-                  <MultiSelectDropdown
-                    defaultLabel="All clubs"
-                    options={clubs.map((c) => ({ value: c.id, label: c.name }))}
-                    selected={clubIds}
-                    onChange={setClubIds}
-                  />
+                  {!clubPagesOn() && (
+                    <MultiSelectDropdown
+                      defaultLabel="All clubs"
+                      options={clubs.map((c) => ({ value: c.id, label: c.name }))}
+                      selected={clubIds}
+                      onChange={setClubIds}
+                    />
+                  )}
                   <MultiSelectDropdown defaultLabel="Any status" options={STATUS_OPTIONS} selected={statuses} onChange={setStatuses} />
                 </div>
                 </>
@@ -1050,6 +1059,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           </div>
           )}
         </div>
+        {/* The Not delivered list (decision 107), while mailTools is on, for everyone this page lets send. */}
+        {FEATURES.mailTools && canSend && <NotDeliveredPanel />}
       </section>
     </div>
   )

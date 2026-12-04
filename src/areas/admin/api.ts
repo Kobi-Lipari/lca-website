@@ -551,6 +551,20 @@ export async function getLastNewsletters(kind: NewsletterKind = 'newsletter'): P
 }
 
 /**
+ * Takes one of the last newsletters out of the list for everyone who may send it: a letter never sent is deleted, a sent
+ * one only leaves the list. Every refusal throws ApiError with the server's words: 409 while it is sending or holds a
+ * time, 404 once it is no longer on the list.
+ */
+export async function removeLastNewsletter(row: { issueId: string } | { campaignId: string }, kind: NewsletterKind = 'newsletter'): Promise<{ removed: 'deleted' | 'hidden' }> {
+  const response = await fetch('/api/admin/mail/newsletter/issues' + kindQuery(kind), {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify(row),
+  })
+  return handleResponse(response)
+}
+
+/**
  * The events an announcement may be started for (GET .../issue/start?kind=tournament, change D), soonest first, at most
  * 100. Only the tournament kind has them, so the call names that kind itself.
  */
@@ -937,6 +951,8 @@ import type {
   AnnounceRequestEvent,
   AnnounceRequestOne,
   AnnounceRequestOpen,
+  NotDeliveredClearResponse,
+  NotDeliveredResponse,
 } from '@domain/contracts'
 
 /** One tournament's request as its managers read it: its state, the request or the version sent, and whether one may be opened. */
@@ -1022,4 +1038,22 @@ export async function importPastMembers(body: MemberImportRequest): Promise<Memb
     body: JSON.stringify(body),
   })
   return handleResponse<MemberImportResponse>(response)
+}
+
+// ── The Not delivered list (decision 107), behind mailTools ──
+
+/** GET /api/admin/mail/not-delivered: the addresses mail no longer goes to since the cutover, and the bounce rate. */
+export async function adminGetNotDelivered(): Promise<NotDeliveredResponse> {
+  const response = await fetch('/api/admin/mail/not-delivered', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** POST /api/admin/mail/not-delivered/clear: takes one address off the list, so mail goes to it again. */
+export async function adminClearNotDelivered(address: string): Promise<NotDeliveredClearResponse> {
+  const response = await fetch('/api/admin/mail/not-delivered/clear', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ address }),
+  })
+  return handleResponse(response)
 }

@@ -9,10 +9,7 @@ import { Link } from 'react-router-dom'
 import { ExternalLink } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { usChessState, type UsChessState } from '@/areas/membership/usChess'
-
-/** US Chess sign-in, which lands on their membership renewal form. */
-export const USCHESS_RENEW_URL = 'https://new.uschess.org/user/login?destination=/form/membership'
+import { USCHESS_RENEW_URL, usChessState, type UsChessState } from '@/areas/membership/usChess'
 
 const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 

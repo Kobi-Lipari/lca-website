@@ -178,6 +178,10 @@ export function PastMembersImport({ onClose, onAdded, onRunningChange }: PastMem
       {helpOpen && (
         <div id={`${ids}-help`} className="mt-3 space-y-2 rounded-lg border bg-muted/40 p-3 text-sm text-ink">
           <p>
+            To add past members, paste their email addresses in the box below, or choose a .csv or .txt file of them.
+            Then choose Add as accounts. The line under the button counts the addresses as they are checked.
+          </p>
+          <p>
             Each address that has no account gets one, marked as a past member. It is not sent an email. The person sets
             a password with Forgot password when they first sign in, and is then asked for their name.
           </p>

@@ -776,7 +776,7 @@ describe('the director\'s announce and Group email\'s batch under the rules', ()
     try {
       const res = await invoke(announcePost, { method: 'POST', as: await seedAdmin(), params: { id: tournamentId }, body: { subject: 'Parking', body: 'Use the north lot.' } })
       expect(res.status).toBe(200)
-      expect(await res.json()).toEqual({ sent: 0, failed: 2, total: 2 })
+      expect(await res.json()).toEqual({ sent: 0, failed: 2, left: 0, total: 2, words: 'Nothing was sent. 2 could not be sent.' }) // moved by the paced group sends: the answer carries what is left and the words
     } finally {
       hosts.stop()
     }
@@ -791,7 +791,7 @@ describe('the director\'s announce and Group email\'s batch under the rules', ()
     for (const address of ['one@example.org', 'two@example.org']) await seedRegistration({ tournamentId, memberId: await seedMember({ email: address }) })
     const { db } = countingDb({ refuse: 'mail_do_not_send' })
     const res = await invoke(announcePost, { method: 'POST', as: await seedAdmin(), params: { id: tournamentId }, body: { subject: 'Parking', body: 'Use the north lot.' }, env: { DB: db } })
-    expect(await res.json()).toEqual({ sent: 2, failed: 0, total: 2 })
+    expect(await res.json()).toEqual({ sent: 2, failed: 0, left: 0, total: 2, words: 'Sent to 2.' }) // moved by the paced group sends: the answer carries what is left and the words
     expect(warn.mock.calls.filter(([words]) => words === GATE_UNREAD_LOG)).toHaveLength(1)
     expect(JSON.stringify(warn.mock.calls)).not.toContain('@')
   })

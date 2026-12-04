@@ -151,3 +151,19 @@ export type NewsletterTestRequest = z.infer<typeof newsletterTestRequestSchema>
 export type NewsletterTestResponse = z.infer<typeof newsletterTestResponseSchema>
 export type NewsletterStopResponse = z.infer<typeof newsletterStopResponseSchema>
 export type SesEventsResponse = z.infer<typeof sesEventsResponseSchema>
+
+/** One send to an event's entrants as the Email tab reads it: its counts, and the words the page shows. */
+export const entrantSendSchema = z.strictObject({
+  subject: z.string(),
+  /** True while some of it is still to go. */
+  sending: z.boolean(),
+  startedAt: storedTimestampSchema,
+  sent: z.number().int().min(0),
+  failed: z.number().int().min(0),
+  left: z.number().int().min(0),
+  total: z.number().int().min(0),
+  words: z.string().min(1),
+})
+
+/** GET /api/admin/tournaments/:id/announce: the event's last send to its entrants, or null when there has been none. */
+export const entrantSendLastResponseSchema = z.strictObject({ last: entrantSendSchema.nullable() })

@@ -129,6 +129,16 @@ export async function sendEmailOutcome(env: EmailEnv, message: EmailMessage, gat
   return classify(result)
 }
 
+/**
+ * Sends one email and hands back the seam's whole answer, for a loop that paces itself and reads the answer by
+ * ./mail/paced. Never throws. A failure is logged as sendEmailOutcome logs it.
+ */
+export async function sendEmailResult(env: EmailEnv, message: EmailMessage, gate?: MailGate): Promise<SendResult> {
+  const result = await deliverEmail(env, message, gate)
+  if (!result.ok) console.warn(failureWords(result))
+  return result
+}
+
 // ── Email templates ──────────────────────────────────────────────
 //
 // Every template renders through renderEmail() in ./emailLayout, so they all

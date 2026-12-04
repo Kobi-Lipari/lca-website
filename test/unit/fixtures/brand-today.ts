@@ -12,6 +12,11 @@
 // one tag a line for reading; markup() joins the lines back into the exact
 // markup. The copyright sign and the About page's dashes are written as
 // escapes, so this file holds no dash character.
+// The About page's governance links were changed after: the member pages'
+// target change gave each a 44 pixel box (min-h-11), the side link of the
+// page shown aria-current, and the tab of the page shown an underline.
+// The About page's words were changed here on Thursday, December 3, 2026,
+// when the page came to say US Chess, never USCF.
 
 /** Today's markup, one tag a line, joined back into one string. */
 export const markup = (literal: string) => literal.replace(/\n\s*/g, '')
@@ -188,26 +193,26 @@ export const ABOUT_TODAY = `
             <p class="text-[10px] font-semibold uppercase tracking-widest text-white/60">Governance</p>
           </div>
           <nav class="py-1">
-            <a class="block border-l-2 px-4 py-2.5 text-sm transition-colors border-lca-gold bg-lca-gold/5 font-medium text-ink" href="/about" data-discover="true">About LCA</a>
-            <a class="block border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
-            <a class="block border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
-            <a class="block border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
+            <a aria-current="page" class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-lca-gold bg-lca-gold/5 font-medium text-ink" href="/about" data-discover="true">About LCA</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
           </nav>
         </div>
       </aside>
       <main class="min-w-0 flex-1">
         <nav aria-label="Governance" class="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
           <div class="flex w-max gap-2">
-            <a aria-current="page" class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-brand-navy bg-brand-navy font-medium text-white" href="/about" data-discover="true">About LCA</a>
-            <a class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
-            <a class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
-            <a class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
+            <a aria-current="page" class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-brand-navy bg-brand-navy font-medium text-white underline decoration-2 underline-offset-4" href="/about" data-discover="true">About LCA</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
           </div>
         </nav>
         <div class="space-y-8 text-sm leading-relaxed text-muted-foreground">
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">Who we are</h2>
-            <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with the United States Chess Federation (USCF). We serve chess players of all ages and skill levels across the state.</p>
+            <p>The Louisiana Chess Association (LCA) is the official state chess organization for Louisiana, affiliated with US Chess, the national chess federation. It serves chess players of all ages and skill levels across the state.</p>
           </div>
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">Our mission</h2>
@@ -216,16 +221,16 @@ export const ABOUT_TODAY = `
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">What we do</h2>
             <ul class="ml-4 list-disc space-y-2">
-              <li>Sanction and organize USCF-rated chess tournaments across Louisiana</li>
+              <li>Sanction and organize US Chess rated tournaments across Louisiana</li>
               <li>Support affiliated chess clubs in 5 regions statewide</li>
               <li>Promote scholastic chess in K\u201312 schools</li>
               <li>Maintain official ratings and membership records</li>
-              <li>Represent Louisiana in national USCF governance</li>
+              <li>Represent Louisiana in national US Chess governance</li>
             </ul>
           </div>
           <div>
-            <h2 class="mb-3 text-xl font-bold text-ink">USCF affiliation</h2>
-            <p>The LCA is a USCF-affiliated state organization. All LCA-sanctioned tournaments count toward USCF national ratings. LCA members in good standing are eligible to participate in national USCF events.</p>
+            <h2 class="mb-3 text-xl font-bold text-ink">US Chess affiliation</h2>
+            <p>The LCA is a US Chess affiliated state organization. All LCA-sanctioned tournaments count toward US Chess national ratings. LCA members in good standing are eligible to participate in national US Chess events.</p>
           </div>
           <div class="rounded-xl border-[3px] border-lca-gold bg-brand-navy p-6 text-white">
             <h3 class="mb-2 font-semibold">Get involved</h3>

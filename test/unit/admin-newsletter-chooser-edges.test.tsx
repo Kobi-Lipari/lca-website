@@ -324,7 +324,7 @@ describe('your last newsletters, at their edges', () => {
     on('GET', ISSUES_URL, issues(...stamps.map(([at], n) => row({ issueId: `sample-letter-${n}`, monthLabel: `Example month ${n + 1}`, at }))))
     await thePage()
     const dialog = await openFrom(pickWide())
-    const lines = within(dialog).getAllByRole('listitem').slice(4).map((item) => item.textContent?.replace(/Use thisSave as a template$/, ''))
+    const lines = within(dialog).getAllByRole('listitem').slice(4).map((item) => item.textContent?.replace(/Use thisSave as a template(Delete|Remove|Still being sent, so it cannot be removed yet\.)?$/, ''))
     expect(lines).toEqual(stamps.map(([, day], n) => `Example month ${n + 1}Replaced by a newer letter on ${day}`))
   })
 
@@ -340,7 +340,7 @@ describe('your last newsletters, at their edges', () => {
     ))
     await thePage()
     const dialog = await openFrom(pickWide())
-    const lines = within(dialog).getAllByRole('listitem').slice(4).map((item) => item.textContent?.replace(/Use thisSave as a template$/, ''))
+    const lines = within(dialog).getAllByRole('listitem').slice(4).map((item) => item.textContent?.replace(/Use thisSave as a template(Delete|Remove|Still being sent, so it cannot be removed yet\.)?$/, ''))
     expect(lines).toEqual([
       'Sample send oneSent Mon, Nov 16, 2026',
       'Example: tie oneReplaced by a newer letter on Mon, Nov 16, 2026 at 2:15 PM',

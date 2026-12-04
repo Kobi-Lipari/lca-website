@@ -38,10 +38,10 @@ const PAIR = { feature: 'memberImport', constant: 'MEMBER_IMPORT_ON', file: 'fun
 const HANDLER = 'functions/api/admin/members/import.ts'
 
 describe('MEMBER_IMPORT_ON follows memberImport', () => {
-  it('MEMBER_IMPORT_ON equals FEATURES.memberImport, and both ship off', () => {
+  it('MEMBER_IMPORT_ON equals FEATURES.memberImport, and both ship on', () => {
     expect(typeof PAIR.value).toBe('boolean')
     expect(PAIR.value).toBe(FEATURES[PAIR.feature])
-    expect(PAIR.value).toBe(false)
+    expect(PAIR.value).toBe(true)
   })
 
   it('functions/utils/admin/switches.ts writes MEMBER_IMPORT_ON as src/lib/features.ts writes memberImport', () => {

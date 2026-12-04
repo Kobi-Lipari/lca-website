@@ -37,7 +37,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   ).bind(ticketId).all()
 
   // Ticket numbers are for staff and board members only.
-  const { number: _number, ...visible } = ticket as Record<string, unknown>
+  const visible = { ...(ticket as Record<string, unknown>) }
+  delete visible.number
   return jsonResponse({ ticket: visible, messages: messages.results })
 }
 

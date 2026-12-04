@@ -461,6 +461,11 @@ export const emailCampaigns = sqliteTable('email_campaigns', {
   listId: text('list_id'),
   /** Recipients left out at send time because they turned the list off or their address stopped receiving mail after the send was made. */
   skippedCount: integer('skipped_count').default(0).notNull(),
+  /**
+   * When a send was taken out of the newsletter page's "Your last newsletters" for everyone (migration 0078): the send,
+   * its counts, its recipients and its activity rows are all kept; only that list stops showing it. Empty while shown.
+   */
+  hiddenAt: text('hidden_at'),
 },
 (table) => [
   index('idx_campaigns_status').on(table.status),
@@ -983,6 +988,49 @@ export const rateLimits = sqliteTable('rate_limits', {
   hits: integer().notNull(),
   windowStart: text('window_start').notNull(),
 })
+
+/**
+ * One press of "Email all entrants" on an event's page (functions/api/admin/tournaments/[id]/announce.ts and
+ * functions/utils/mail/entrantSends.ts): who started it (a member's id, with no foreign key; the member delete empties it), a fingerprint of its subject and words, which refuses the same message twice within a few minutes, the
+ * subject and words themselves, so the five-minute run of workers/daily-emails can finish what the request could not,
+ * and its counts. status is 'sending' until no row of it is left, then 'done'. The event's delete takes its sends.
+ */
+export const entrantSends = sqliteTable('entrant_sends', {
+  id: text().primaryKey(),
+  tournamentId: text('tournament_id').notNull().references(() => tournaments.id, { onDelete: 'cascade' }),
+  /** Null once that member is deleted. */
+  startedBy: text('started_by'),
+  messageKey: text('message_key').notNull(),
+  subject: text().notNull(),
+  body: text().notNull(),
+  status: text().default('sending').notNull(),
+  total: integer().default(0).notNull(),
+  sentCount: integer('sent_count').default(0).notNull(),
+  failedCount: integer('failed_count').default(0).notNull(),
+  leftCount: integer('left_count').default(0).notNull(),
+  startedAt: text('started_at').default(sql`(datetime('now'))`).notNull(),
+  finishedAt: text('finished_at'),
+},
+(table) => [
+  index('idx_entrant_sends_tournament').on(table.tournamentId, table.startedAt),
+  index('idx_entrant_sends_status').on(table.status),
+])
+
+/**
+ * One entrant of an entrant send: 'pending' until a run claims it, 'sending' while its message is with the mail
+ * service, then 'sent' or 'failed'. A row whose claim is older than ten minutes may have gone, so it is never sent
+ * again and is counted as not sent.
+ */
+export const entrantSendRows = sqliteTable('entrant_send_rows', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  sendId: text('send_id').notNull().references(() => entrantSends.id, { onDelete: 'cascade' }),
+  email: text().notNull(),
+  status: text().default('pending').notNull(),
+  claimedAt: text('claimed_at'),
+},
+(table) => [
+  index('idx_entrant_send_rows_send').on(table.sendId, table.status),
+])
 
 /**
  * Mail set off by a person's action that the service turned away for a passing reason, kept to be tried again by the

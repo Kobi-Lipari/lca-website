@@ -190,7 +190,7 @@ describe('(b) with the rules on, an address on the do-not-send list', () => {
     const hosts = recordHosts()
     try {
       const res = await invoke(announcePost, { method: 'POST', as: admin, params: { id: tournamentId }, body: { subject: 'Parking', body: 'Use the north lot.' } })
-      expect(await res.json()).toEqual({ sent: 1, failed: 1, total: 2 })
+      expect(await res.json()).toEqual({ sent: 1, failed: 1, left: 0, total: 2, words: 'Sent to 1. 1 could not be sent.' }) // moved by the paced group sends: the answer carries what is left and the words
     } finally {
       hosts.stop()
     }
@@ -379,7 +379,7 @@ describe('(e) one query for each 90 addresses', () => {
     for (let i = 0; i < 3; i++) await seedRegistration({ tournamentId, memberId: await seedMember({ email: `entrant${i}@example.org` }) })
     const { db, ran } = countingDb()
     const res = await invoke(announcePost, { method: 'POST', as: await seedAdmin(), params: { id: tournamentId }, body: { subject: 'Parking', body: 'Use the north lot.' }, env: { DB: db } })
-    expect(await res.json()).toEqual({ sent: 3, failed: 0, total: 3 })
+    expect(await res.json()).toEqual({ sent: 3, failed: 0, left: 0, total: 3, words: 'Sent to 3.' }) // moved by the paced group sends: the answer carries what is left and the words
     expect(ran.filter((r) => r.sql.includes('mail_do_not_send')).map((r) => r.binds)).toEqual([3])
   })
 })

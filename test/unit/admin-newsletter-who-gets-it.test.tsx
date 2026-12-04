@@ -48,7 +48,7 @@ describe('the count card with people to add', () => {
   it('reads the chosen total and, under it, what was added', () => {
     render(<CountCard count={212} add={{ onAdd: vi.fn(), line: '149 on the list, plus past members and 2 extra addresses' }} />)
     const card = document.querySelector('[data-slot="count-card"]')!
-    // Since decision 87 the total is drawn as the number alone, its whole sentence kept for a screen reader.
+    // Since decision 87 the total is drawn in its whole sentence, its number in bold.
     expect(card.querySelector('[data-slot="count-number"]')?.textContent).toBe('212')
     expect(heard(screen.getByRole('status'))).toBe('212 people will get it')
     expect(card.textContent).toContain('149 on the list, plus past members and 2 extra addresses')
@@ -86,38 +86,37 @@ function heard(element: Element): string {
 
 const NO_CARRY: FocusCarry = { hold: () => () => {}, find: () => null }
 
-// Decision 87: with "Add people" drawn and a number to show, the card's first row is the people sign and the number on
-// the left and "Add people" on the right, on one line; the whole sentence stays what a screen reader hears.
-describe('the count card on one row', () => {
-  it('shows the number alone, in bold, beside "Add people" on a row that does not wrap', () => {
+// Decision 87, as the page tidy reads it: with "Add people" drawn and a number to show, the card is a short block, the
+// people sign and the whole sentence, its number in bold, on the first line, and "Add people" under it, both on the
+// card's left edge; the sentence is what is seen and what a screen reader hears alike.
+describe('the count card with its sentence', () => {
+  it('shows the whole sentence, its number in bold, with "Add people" under it, never a bare number beside the button', () => {
     const { container } = render(<CountCard count={149} add={{ onAdd: vi.fn(), line: null }} />)
     expect(within(container).getAllByRole('button', { name: 'Add people' })).toHaveLength(1)
     const row = container.querySelector<HTMLElement>('[data-slot="count-row"]')!
-    expect(seen(row)).toBe('149Add people')
-    expect(row.className.split(' ')).toEqual(expect.arrayContaining(['flex', 'items-center', 'justify-between']))
-    expect(row.className).not.toContain('flex-wrap')
+    expect(seen(row)).toBe('149 people will get itAdd people')
+    expect(row.className.split(' ')).toEqual(expect.arrayContaining(['flex', 'flex-col', 'items-start']))
     expect(row.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
     const number = row.querySelector<HTMLElement>('[data-slot="count-number"]')!
     expect(number.textContent).toBe('149')
-    expect(number.className.split(' ')).toEqual(expect.arrayContaining(['font-bold', 'min-w-0', 'truncate']))
-    // The number gives way before the button does.
-    expect(within(row).getByRole('button', { name: 'Add people' }).className.split(' ')).toEqual(expect.arrayContaining(['flex-none', 'whitespace-nowrap']))
+    expect(number.className.split(' ')).toContain('font-bold')
+    // The sentence comes first and the button after it, in the order they are seen.
+    const button = within(row).getByRole('button', { name: 'Add people' })
+    expect(row.lastElementChild).toBe(button)
   })
 
-  it('keeps the whole sentence for a screen reader and on hover, the number hidden from it', () => {
+  it('gives a screen reader the same sentence that is seen, with nothing hidden from it', () => {
     render(<CountCard count={149} add={{ onAdd: vi.fn(), line: null }} />)
     const status = screen.getByRole('status')
     expect(heard(status)).toBe('149 people will get it')
-    expect(seen(status)).toBe('149')
-    expect(status.querySelector('.sr-only')?.textContent).toBe('149 people will get it')
-    const number = status.querySelector<HTMLElement>('[data-slot="count-number"]')!
-    expect(number.getAttribute('aria-hidden')).toBe('true')
-    expect(number.getAttribute('title')).toBe('149 people will get it')
+    expect(seen(status)).toBe('149 people will get it')
+    expect(status.querySelector('[aria-hidden="true"]')).toBeNull()
   })
 
   it('says one person and a large number in the same way', () => {
     render(<CountCard count={1} add={{ onAdd: vi.fn(), line: null }} />)
-    expect(screen.getByRole('status').querySelector('[data-slot="count-number"]')?.getAttribute('title')).toBe('1 person will get it')
+    expect(screen.getByRole('status').querySelector('[data-slot="count-number"]')?.textContent).toBe('1')
+    expect(seen(screen.getByRole('status'))).toBe('1 person will get it')
     expect(heard(screen.getByRole('status'))).toBe('1 person will get it')
     cleanup()
     render(<CountCard count={1250} add={{ onAdd: vi.fn(), line: null }} />)
@@ -128,7 +127,7 @@ describe('the count card on one row', () => {
   it('shows the short line of what was added under the row only once something was', () => {
     render(<CountCard count={212} add={{ onAdd: vi.fn(), line: '149 on the list, plus past members and 2 extra addresses' }} />)
     const card = document.querySelector<HTMLElement>('[data-slot="count-card"]')!
-    expect(seen(card.querySelector('[data-slot="count-row"]')!)).toBe('212Add people')
+    expect(seen(card.querySelector('[data-slot="count-row"]')!)).toBe('212 people will get itAdd people')
     expect(card.querySelector('[data-slot="count-added"]')?.textContent).toBe('149 on the list, plus past members and 2 extra addresses')
   })
 
@@ -152,7 +151,7 @@ describe('the count card on one row', () => {
     rerender(<CountCard count={149} add={add} />)
     expect(screen.getByRole('status')).toBe(status)
     expect(heard(status)).toBe('149 people will get it')
-    expect(seen(status)).toBe('149')
+    expect(seen(status)).toBe('149 people will get it')
     rerender(<CountCard count={212} add={{ onAdd: add.onAdd, line: '149 on the list, plus past members' }} />)
     expect(screen.getByRole('status')).toBe(status)
     expect(heard(status)).toBe('212 people will get it')
@@ -177,10 +176,9 @@ describe('the count card on one row', () => {
     sheet(212)
     let part = document.querySelector<HTMLElement>('[data-slot="sheet-add"]')!
     const row = part.querySelector<HTMLElement>('[data-slot="count-row"]')!
-    expect(seen(row)).toBe('212Add people')
-    expect(row.className).not.toContain('flex-wrap')
+    expect(seen(row)).toBe('212 people will get itAdd people')
     expect(heard(row)).toBe('212 people will get itAdd people')
-    expect(row.querySelector('[data-slot="count-number"]')?.getAttribute('title')).toBe('212 people will get it')
+    expect(row.querySelector('[data-slot="count-number"]')?.textContent).toBe('212')
     expect(part.querySelector('[data-slot="count-added"]')).toBeNull()
     cleanup()
     sheet(212, '149 on the list, plus past members')
