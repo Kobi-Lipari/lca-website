@@ -19,7 +19,7 @@ import {
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
-import { useMemberSearch } from '@/areas/admin/useMemberSearch'
+import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
 
 /**
  * The note under the search with standingDirectors on. Naming a director
@@ -147,8 +147,8 @@ export function DirectorsModal({ tournament, onClose }: {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            {found.failed ? (
-              <p className="mt-2 text-xs text-muted-foreground">The search could not be answered. Try again.</p>
+            {memberSearchWords(found) ? (
+              <p className="mt-2 text-xs text-muted-foreground">{memberSearchWords(found)}</p>
             ) : found.searched && (
               matches.length > 0 ? (
                 <div className="mt-2 overflow-hidden rounded-lg border">

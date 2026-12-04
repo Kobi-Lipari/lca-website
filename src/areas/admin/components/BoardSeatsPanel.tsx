@@ -21,7 +21,7 @@ import {
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
-import { useMemberSearch } from '@/areas/admin/useMemberSearch'
+import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
 
 function formatDate(value: string | null): string {
   if (!value) return 'present'
@@ -209,10 +209,8 @@ function SeatRow({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {search.failed ? (
-            <p className="mt-2 text-xs text-muted-foreground">
-              The search could not be answered. Try again.
-            </p>
+          {memberSearchWords(search) ? (
+            <p className="mt-2 text-xs text-muted-foreground">{memberSearchWords(search)}</p>
           ) : search.searched && matches.length === 0 && (
             <p className="mt-2 text-xs text-muted-foreground">
               No match. They need a member account before they can hold a seat.

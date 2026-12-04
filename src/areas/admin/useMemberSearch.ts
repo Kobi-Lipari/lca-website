@@ -11,24 +11,38 @@
 // its way.
 import { useEffect, useState } from 'react'
 import { adminFindMembers, type ApiAdminMember } from '@/lib/api'
+import { ApiError } from '@/lib/http'
 
 /** How long after the last key the server is asked. */
 export const MEMBER_SEARCH_WAIT_MS = 250
 
-/** How many matches each page reads, and the most pages one search reads. */
-const PAGE = 50
-const PAGES_MAX = 20
+/** How many matches each page reads (the most the server gives), and the most pages one search reads. */
+const PAGE = 200
+const PAGES_MAX = 10
 
-/** Up to `limit` of the server's matches for `q`, by name, leaving out the ids in `leaveOut`. */
-async function findLeavingOut(q: string, leaveOut: ReadonlySet<string>, limit: number): Promise<ApiAdminMember[]> {
+/** What one search found: up to `limit` members, or that more than PAGES_MAX pages would be needed. */
+interface Found { matches: ApiAdminMember[]; tooMany: boolean }
+
+/**
+ * Up to `limit` of the server's matches for `q`, by name, leaving out the ids in `leaveOut`, each member once. Stops
+ * as soon as `isCurrent` says newer words were typed.
+ */
+async function findLeavingOut(q: string, leaveOut: ReadonlySet<string>, limit: number, isCurrent: () => boolean): Promise<Found> {
   const kept: ApiAdminMember[] = []
+  const seen = new Set<string>()
   let offset: number | null = 0
-  for (let page = 0; page < PAGES_MAX && offset !== null && kept.length < limit; page++) {
+  let page = 0
+  for (; page < PAGES_MAX && offset !== null && kept.length < limit && isCurrent(); page++) {
     const answer = await adminFindMembers({ q, match: 'name-email', limit: PAGE, offset })
-    kept.push(...answer.members.filter((m) => !leaveOut.has(m.id)))
+    for (const m of answer.members) {
+      if (leaveOut.has(m.id) || seen.has(m.id)) continue
+      seen.add(m.id)
+      kept.push(m)
+    }
     offset = answer.nextOffset
   }
-  return kept.slice(0, limit)
+  // Every page read and none left once the chosen ones are left out, with more still to read: too many to say "none".
+  return { matches: kept.slice(0, limit), tooMany: kept.length === 0 && offset !== null && page >= PAGES_MAX }
 }
 
 export interface MemberSearch {
@@ -38,9 +52,21 @@ export interface MemberSearch {
   searched: string
   /** The last search could not be answered. */
   failed: boolean
+  /** The server refused the search: the reader's role may not read the member list. */
+  refused: boolean
+  /** So many members match, all of them already chosen, that more letters are needed. */
+  tooMany: boolean
 }
 
-const NONE: MemberSearch = { matches: [], searched: '', failed: false }
+const NONE: MemberSearch = { matches: [], searched: '', failed: false, refused: false, tooMany: false }
+
+/** The words a picker says when its search found nobody to offer, or could not search; null when it has matches. */
+export function memberSearchWords(search: MemberSearch): string | null {
+  if (search.refused) return 'Your role cannot search the members.'
+  if (search.failed) return 'The search could not be answered. Try again.'
+  if (search.tooMany) return 'Type more of the name or email.'
+  return null
+}
 
 export function useMemberSearch(typed: string, options: { minLength?: number; exclude?: readonly string[]; limit?: number } = {}): MemberSearch {
   const { minLength = 1, limit = 6 } = options
@@ -54,9 +80,11 @@ export function useMemberSearch(typed: string, options: { minLength?: number; ex
     if (!asks) return
     let current = true
     const timer = setTimeout(() => {
-      findLeavingOut(query, new Set(exclude ? exclude.split(',') : []), limit)
-        .then((matches) => { if (current) setFound({ matches, searched: query, failed: false, key }) })
-        .catch(() => { if (current) setFound({ matches: [], searched: query, failed: true, key }) })
+      findLeavingOut(query, new Set(exclude ? exclude.split(',') : []), limit, () => current)
+        .then(({ matches, tooMany }) => { if (current) setFound({ ...NONE, matches, tooMany, searched: query, key }) })
+        .catch((err: unknown) => {
+          if (current) setFound({ ...NONE, searched: query, failed: true, refused: err instanceof ApiError && err.status === 403, key })
+        })
     }, MEMBER_SEARCH_WAIT_MS)
     return () => {
       current = false
@@ -66,5 +94,5 @@ export function useMemberSearch(typed: string, options: { minLength?: number; ex
 
   // Nothing typed, too little typed, or an answer to other words: nothing to offer yet.
   if (!asks || found.key !== key) return NONE
-  return { matches: found.matches, searched: found.searched, failed: found.failed }
+  return { matches: found.matches, searched: found.searched, failed: found.failed, refused: found.refused, tooMany: found.tooMany }
 }

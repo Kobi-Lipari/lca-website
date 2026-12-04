@@ -22,6 +22,7 @@ import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
 import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { ALREADY_SENDING, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
+import { MEMBERS_EMAILS_MAX } from '@domain/contracts/members'
 import {
   getCampaigns,
   createCampaign,
@@ -300,6 +301,19 @@ function SesTestChoice({ checked, onChange }: { checked: boolean; onChange: (on:
   )
 }
 
+/** The members whose address is one of these, as the server finds them, MEMBERS_EMAILS_MAX addresses at a time; none it could not read. */
+async function membersByEmail(emails: readonly string[]): Promise<ApiAdminMember[]> {
+  const found: ApiAdminMember[] = []
+  for (let at = 0; at < emails.length; at += MEMBERS_EMAILS_MAX) {
+    try {
+      found.push(...(await adminFindMembers({ emails: emails.slice(at, at + MEMBERS_EMAILS_MAX), limit: 200 })).members)
+    } catch {
+      return found
+    }
+  }
+  return found
+}
+
 /**
  * `embedded` renders it as a section of the admin panel: no page hero or
  * outer page padding, and the panel sets the tab title. `mediaManager`, which
@@ -310,19 +324,6 @@ function SesTestChoice({ checked, onChange }: { checked: boolean; onChange: (on:
  * while mediaManagerMayCall says no (its constant set, no second factor), one
  * line linked to where it is set up in place of the send buttons.
  */
-/** The members whose address is one of these, as the server finds them, 90 addresses at a time; none it could not read. */
-async function membersByEmail(emails: readonly string[]): Promise<ApiAdminMember[]> {
-  const found: ApiAdminMember[] = []
-  for (let at = 0; at < emails.length; at += 90) {
-    try {
-      found.push(...(await adminFindMembers({ emails: emails.slice(at, at + 90), limit: 200 })).members)
-    } catch {
-      return found
-    }
-  }
-  return found
-}
-
 export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor = false }: { embedded?: boolean; mediaManager?: { secondFactor: boolean }; noSecondFactor?: boolean } = {}) {
   usePageTitle(embedded ? 'Admin · Group email' : 'Group Email')
   const forMediaManager = FEATURES.mailLists && mediaManager !== undefined
@@ -335,6 +336,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
 
   const [campaigns, setCampaigns] = useState<ApiCampaign[]>([])
   const [loadingHistory, setLoadingHistory] = useState(!noSecondFactor)
+  // A typed or pasted address being looked up before it joins the list.
+  const [adding, setAdding] = useState(false)
   // The typed addresses that belong to a member, as the server last answered for the addresses typed now.
   const [typedKnown, setTypedKnown] = useState<{ typed: string; known: ReadonlySet<string> } | null>(null)
 
@@ -452,11 +455,18 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   async function addExtra(raw: string) {
     // Accepts one address or several pasted at once (commas, spaces, lines).
     const found = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e))
-    if (found.length === 0) return
-    setAddSearch('')
+    if (found.length === 0 || adding) return
     // Someone typed a member's address: add the member instead. The server is asked who they are; a lookup that
-    // fails adds every address as typed, as when the member list could not be read.
-    const byEmail = new Map((await membersByEmail(found)).map((m) => [m.email.toLowerCase(), m]))
+    // fails adds every address as typed, as when the member list could not be read. Until it answers, Confirm & send
+    // stays off, so nothing is sent without them, and the words typed stay in the box.
+    setAdding(true)
+    let byEmail: Map<string, ApiAdminMember>
+    try {
+      byEmail = new Map((await membersByEmail(found)).map((m) => [m.email.toLowerCase(), m]))
+    } finally {
+      setAdding(false)
+    }
+    setAddSearch((now) => (now === raw ? '' : now))
     const members = found.map((e) => byEmail.get(e)).filter((m): m is ApiAdminMember => !!m)
     if (members.length) {
       setManuallyAdded((prev) => [
@@ -927,7 +937,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                           ))}
                         </div>
                       ) : (
-                        <p className="mt-1.5 text-[11px] text-muted-foreground">{addFound.failed ? 'Failed to load members' : <>No members match "{addSearch.trim()}".</>}</p>
+                        <p className="mt-1.5 text-[11px] text-muted-foreground">{addFound.failed ? 'Failed to load members' : addFound.tooMany ? 'Type more of the name or email.' : <>No members match "{addSearch.trim()}".</>}</p>
                       )
                     )}
                   </div>
@@ -937,7 +947,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                       type="button"
                       className={GOLD}
                       onClick={handleSend}
-                      disabled={sending || finalList.length === 0 || !canPreview}
+                      disabled={sending || adding || finalList.length === 0 || !canPreview}
                     >
                       <Send className="mr-1.5 size-3.5" /> {sending ? 'Sending…' : 'Confirm & send'}
                     </Button>

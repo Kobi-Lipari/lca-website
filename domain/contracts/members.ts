@@ -37,8 +37,9 @@ export type MemberImportRequest = z.infer<typeof memberImportRequestSchema>
 export type MemberImportResponse = z.infer<typeof memberImportResponseSchema>
 
 /**
- * GET /api/admin/members, read a page at a time (the paging plan's first part): asked with any of `filter`, `q`,
- * `limit` or `offset`. Without them the answer is today's, every member who is not a guest in one list.
+ * GET /api/admin/members, read a page at a time (the paging plan's first and second parts): asked with any of
+ * `filter`, `q`, `limit`, `offset`, `match` or `emails`. Without them the answer is today's, every member who is not a
+ * guest in one list.
  * With a search, the filter is not used: a search looks across every member, as the Members tab does.
  */
 export const MEMBERS_PAGE_DEFAULT = 100

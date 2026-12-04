@@ -1208,7 +1208,7 @@ describe('Specific people asks the server for members (the paging plan\'s second
     expect(screen.queryByText('No members match "player t".')).toBeNull()
     expect(await screen.findByText('Player Two', {}, { timeout: 3000 })).toBeTruthy()
     expect(screen.queryByText('Player One')).toBeNull()
-    expect(api.adminFindMembers).toHaveBeenCalledWith({ q: 'player t', match: 'name-email', limit: 50, offset: 0 })
+    expect(api.adminFindMembers).toHaveBeenCalledWith({ q: 'player t', match: 'name-email', limit: 200, offset: 0 })
     fireEvent.change(box(), { target: { value: 'nobody here' } })
     expect(await screen.findByText('No members match "nobody here".', {}, { timeout: 3000 })).toBeTruthy()
     expect(api.adminGetMembers).not.toHaveBeenCalled()

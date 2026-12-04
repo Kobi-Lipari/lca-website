@@ -11,7 +11,8 @@ import type { ApiAdminMember, ApiAdminMembersPage } from '@/lib/api'
 
 const api = vi.hoisted(() => ({ adminFindMembers: vi.fn() }))
 vi.mock('@/lib/api', () => ({ adminFindMembers: api.adminFindMembers }))
-const { useMemberSearch, MEMBER_SEARCH_WAIT_MS } = await import('@/areas/admin/useMemberSearch')
+const { useMemberSearch, memberSearchWords, MEMBER_SEARCH_WAIT_MS } = await import('@/areas/admin/useMemberSearch')
+const { ApiError } = await import('@/lib/http')
 
 /** n made-up members, Player 01 and on, by name. */
 const players = (n: number): ApiAdminMember[] => Array.from({ length: n }, (_, i) => {
@@ -43,25 +44,25 @@ describe('useMemberSearch', () => {
   it('asks the server a quarter of a second after the last key, by name and email alone, and offers six', async () => {
     serve(players(20))
     const { result, rerender } = renderHook(({ typed }) => useMemberSearch(typed), { initialProps: { typed: '' } })
-    expect(result.current).toEqual({ matches: [], searched: '', failed: false })
+    expect(result.current).toEqual({ matches: [], searched: '', failed: false, refused: false, tooMany: false })
     rerender({ typed: ' Player ' })
     await act(async () => { await vi.advanceTimersByTimeAsync(MEMBER_SEARCH_WAIT_MS - 1) })
     expect(api.adminFindMembers).not.toHaveBeenCalled()
     expect(result.current.searched).toBe('')
     await wait()
     expect(api.adminFindMembers).toHaveBeenCalledTimes(1)
-    expect(api.adminFindMembers).toHaveBeenCalledWith({ q: 'player', match: 'name-email', limit: 50, offset: 0 })
+    expect(api.adminFindMembers).toHaveBeenCalledWith({ q: 'player', match: 'name-email', limit: 200, offset: 0 })
     expect(result.current.matches.map((m) => m.id)).toEqual(['m-01', 'm-02', 'm-03', 'm-04', 'm-05', 'm-06'])
     expect(result.current.searched).toBe('player')
   })
 
   it('leaves out the members already chosen, reading the next page when the first leaves fewer than six', async () => {
-    serve(players(60))
-    const chosen = players(48).map((m) => m.id)
+    serve(players(260))
+    const chosen = players(198).map((m) => m.id)
     const { result } = renderHook(() => useMemberSearch('player', { exclude: chosen }))
     await wait()
-    expect(api.adminFindMembers.mock.calls.map(([asked]) => asked.offset)).toEqual([0, 50])
-    expect(result.current.matches.map((m) => m.id)).toEqual(['m-49', 'm-50', 'm-51', 'm-52', 'm-53', 'm-54'])
+    expect(api.adminFindMembers.mock.calls.map(([asked]) => asked.offset)).toEqual([0, 200])
+    expect(result.current.matches.map((m) => m.id)).toEqual(['m-199', 'm-200', 'm-201', 'm-202', 'm-203', 'm-204'])
   })
 
   it('asks nothing under the least letters, and says only words that were answered', async () => {
@@ -73,7 +74,7 @@ describe('useMemberSearch', () => {
     rerender({ typed: 'zz' })
     expect(result.current.searched).toBe('')
     await wait()
-    expect(result.current).toEqual({ matches: [], searched: 'zz', failed: false })
+    expect(result.current).toEqual({ matches: [], searched: 'zz', failed: false, refused: false, tooMany: false })
   })
 
   it('drops an answer to older words, and says when the search could not be answered', async () => {
@@ -85,6 +86,41 @@ describe('useMemberSearch', () => {
     rerender({ typed: 'player 01' })
     await wait()
     await act(async () => answerFirst({ members: players(6), total: 6, all: 6, unclaimed: 0, nextOffset: null }))
-    expect(result.current).toEqual({ matches: [], searched: 'player 01', failed: true })
+    expect(result.current).toEqual({ matches: [], searched: 'player 01', failed: true, refused: false, tooMany: false })
+  })
+
+  it('says a refusal apart from a failure, and stops reading pages once newer words are typed', async () => {
+    api.adminFindMembers.mockRejectedValueOnce(new ApiError('Forbidden', 403))
+    const { result, rerender } = renderHook(({ typed }) => useMemberSearch(typed), { initialProps: { typed: 'player' } })
+    await wait()
+    expect(result.current).toMatchObject({ failed: true, refused: true })
+    expect(memberSearchWords(result.current)).toBe('Your role cannot search the members.')
+    // A search over many pages: the first page answers only after newer words are typed, and no second page is read.
+    serve(players(450))
+    let answerFirst!: () => void
+    const realServe = api.adminFindMembers.getMockImplementation()!
+    api.adminFindMembers.mockImplementationOnce((asked: { q: string }) => new Promise((resolve) => { answerFirst = () => resolve(realServe(asked)) }))
+    rerender({ typed: 'player 0' })
+    await wait()
+    rerender({ typed: 'player 01' })
+    const before = api.adminFindMembers.mock.calls.length
+    await act(async () => answerFirst())
+    expect(api.adminFindMembers.mock.calls.length).toBe(before)
+  })
+
+  it('offers each member once, and asks for more letters when every page read holds only members already chosen', async () => {
+    const list = players(5)
+    // The same member at the end of one page and the start of the next, as an add between two reads can do.
+    api.adminFindMembers.mockResolvedValueOnce({ members: list.slice(0, 3), total: 5, all: 5, unclaimed: 0, nextOffset: 3 })
+    api.adminFindMembers.mockResolvedValueOnce({ members: list.slice(2), total: 5, all: 5, unclaimed: 0, nextOffset: null })
+    const once = renderHook(() => useMemberSearch('player'))
+    await wait()
+    expect(once.result.current.matches.map((m) => m.id)).toEqual(['m-01', 'm-02', 'm-03', 'm-04', 'm-05'])
+    once.unmount()
+    serve(players(2500))
+    const { result } = renderHook(() => useMemberSearch('player', { exclude: players(2500).map((m) => m.id) }))
+    await wait()
+    expect(result.current).toMatchObject({ matches: [], tooMany: true, failed: false })
+    expect(memberSearchWords(result.current)).toBe('Type more of the name or email.')
   })
 })
