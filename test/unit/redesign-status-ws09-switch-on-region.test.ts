@@ -262,8 +262,10 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the parts against 
     expect(approval).toContain('import { trySendEmail } from \'../../../../utils/email\'')
     const announce = code(read(ANNOUNCE))
     for (const piece of ['r.withdrawn_at IS NULL', 'r.waitlisted_at IS NULL', '@walkin.lca.invalid']) expect(announce, piece).toContain(piece)
-    // Nothing in the announce path counts or caps what it sends.
-    expect(announce).not.toMatch(/\bLIMIT\b|SUBMITS_A_DAY|budget|\.slice\(0,/)
+    // Nothing in the announce path counted or capped what it sent; moved by the paced group sends, which cap a person's
+    // sends for an event a day and pace them (functions/utils/mail/entrantSends.ts).
+    expect(announce).toContain('startEntrantSend(')
+    expect(read('functions/utils/mail/entrantSends.ts')).toContain('ENTRANT_SENDS_PER_DAY')
   })
 
   it('names what stays off, what is owed as still open, and who answers a submitted event', () => {

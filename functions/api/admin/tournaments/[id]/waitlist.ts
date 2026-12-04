@@ -20,7 +20,8 @@ import { loadSections } from '../../../../utils/events/sectionsRepo'
 import { waitlistOfferRequestSchema } from '../../../../../domain/contracts/registration'
 import { sendRegistrationConfirmations } from '../../../../utils/registration/registrationEmails'
 import { resolveSiteUrl } from '../../../../utils/site'
-import { escapeHtml, trySendEmail } from '../../../../utils/email'
+import { escapeHtml } from '../../../../utils/email'
+import { sendKept } from '../../../../utils/mail/kept'
 import { renderEmail, p } from '../../../../utils/emailLayout'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 
@@ -79,7 +80,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     await sendRegistrationConfirmations(context.env, siteUrl, [reg.id])
   } else {
     const url = `${siteUrl}/tournaments/${tournamentId}`
-    await trySendEmail(context.env, {
+    await sendKept(context.env, 'waitlist_offer', {
       to: reg.guardian_email ?? reg.email,
       subject: `A spot opened: ${t.name}`,
       html: renderEmail({

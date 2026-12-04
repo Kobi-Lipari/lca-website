@@ -162,6 +162,27 @@
       "when": 1796276946540,
       "tag": "0022_club_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1796313525372,
+      "tag": "0023_newsletter_hidden",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1796350532183,
+      "tag": "0024_entrant_sends",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1796366780496,
+      "tag": "0025_person_mail_retry",
+      "breakpoints": true
     }
   ]
 }

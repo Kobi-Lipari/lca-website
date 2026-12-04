@@ -15,4 +15,4 @@
  * before it reads anything. Turned on with familyView in src/lib/features.ts,
  * in the same change; test/unit/family-view-switch.test.ts holds the two equal.
  */
-export const FAMILY_VIEW_ON = false
+export const FAMILY_VIEW_ON = true

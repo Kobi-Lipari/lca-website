@@ -21,7 +21,8 @@ import {
   parseBody,
 } from '../../utils/response'
 import { recordAdminAction, type AuditEntry } from '../../utils/admin/audit'
-import { escapeHtml, trySendEmail } from '../../utils/email'
+import { escapeHtml } from '../../utils/email'
+import { sendKept } from '../../utils/mail/kept'
 import { getDb } from '../../db/client'
 import { payments, registrations, tournaments } from '../../db/schema'
 import { loadSections, runBatch } from '../../utils/events/sectionsRepo'
@@ -319,7 +320,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       `SELECT amount FROM payments WHERE reference_id = ? AND type = 'tournament' AND stripe_payment_intent IS NOT NULL LIMIT 1`,
     ).bind(registrationId).first<{ amount: number }>()
     if (card && context.env.CONTACT_EMAIL) {
-      await trySendEmail(context.env, {
+      await sendKept(context.env, 'refund_note', {
         to: context.env.CONTACT_EMAIL,
         subject: `Withdrawal: ${playerLabel}, paid $${card.amount}`,
         html: `<p>${escapeHtml(playerLabel)} withdrew online and had paid $${card.amount} by card.</p><p>Decide on a refund in the Stripe dashboard. An admin can mark it refunded on the event's Registration tab.</p>`,

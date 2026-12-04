@@ -1,5 +1,11 @@
+// functions/api/admin/announcement/[id].ts: edit or delete one site banner.
+// With MAIL_TOOLS_ON set the holder of the Media manager seat is let in beside an LCA admin (requirePostWriter in
+// functions/utils/auth.ts), and an edit that turns a banner on and a delete each write an Admin activity row
+// (functions/utils/admin/postAudit.ts); unset, each answers as before.
 import type { Env } from '../../../types'
-import { isResponse, requireAdmin } from '../../../utils/auth'
+import { isResponse, requirePostWriter } from '../../../utils/auth'
+import { bannerLabel, recordPostAction } from '../../../utils/admin/postAudit'
+import { MAIL_TOOLS_ON } from '../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { validateAnnouncement, type AnnouncementBody } from '../announcement'
 
@@ -18,7 +24,7 @@ interface AnnouncementRow {
 }
 
 export const onRequestPatch: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdmin(context.request, context.env)
+  const authed = await requirePostWriter(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const id = context.params.id as string
@@ -74,18 +80,26 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     'SELECT * FROM site_announcements WHERE id = ?',
   ).bind(id).first()
 
+  if (existing.enabled !== 1 && next.enabled === 1) {
+    await recordPostAction(context.env.DB, authed.member, 'banner_publish', bannerLabel(next), { bannerId: id })
+  }
   return jsonResponse({ announcement })
 }
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
-  const authed = await requireAdmin(context.request, context.env)
+  const authed = await requirePostWriter(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const id = context.params.id as string
+  const gone = MAIL_TOOLS_ON
+    ? await context.env.DB.prepare('SELECT message, link_label FROM site_announcements WHERE id = ?')
+      .bind(id).first<{ message: string; link_label: string | null }>()
+    : null
   const result = await context.env.DB.prepare(
     'DELETE FROM site_announcements WHERE id = ?',
   ).bind(id).run()
 
   if (result.meta.changes === 0) return errorResponse('Announcement not found', 404)
+  if (gone) await recordPostAction(context.env.DB, authed.member, 'banner_delete', bannerLabel(gone), { bannerId: id })
   return jsonResponse({ success: true })
 }

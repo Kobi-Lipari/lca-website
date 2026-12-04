@@ -26,10 +26,12 @@
 // it is turned on with CLUB_PHOTOS_ON in functions/utils/clubs/photoSwitch.ts,
 // in the same change that takes its name out of WS09
 // (test/unit/club-photos-switch.test.ts holds the two equal).
-// familyView, a parent switching to a child's page (decision 104), is held
-// off in FAMILY_VIEW below and turned on with FAMILY_VIEW_ON in
-// functions/utils/familyView.ts, in the same change
-// (test/unit/family-view-switch.test.ts holds the two equal).
+// familyView, a parent switching to a child's page (decision 104), and
+// memberImport, Add past members (decision 103), are on: each is held on in
+// its own list below, FAMILY_VIEW and MEMBER_IMPORT, and equal to its server
+// constant, FAMILY_VIEW_ON in functions/utils/familyView.ts and
+// MEMBER_IMPORT_ON in functions/utils/admin/switches.ts
+// (test/unit/family-view-switch.test.ts and test/unit/admin-switches.test.ts).
 import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 
@@ -87,11 +89,13 @@ const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 /** Asking LCA to announce an event (WS16 part 3, change F): held off until change G and its pictures, and turned on with MAIL_ASK_ON. */
 const ASK = ['mailAsk'] as const
 
+/** The mail tools of checkpoint N (decision 107): held off until they are turned on in a change of their own, with MAIL_TOOLS_ON. */
+const MAIL_TOOLS = ['mailTools'] as const
+
 /**
  * Admin's "Add past members", the sign-in words for such an account and the "Finish your profile" step (decision 103):
- * held off until it is turned on by the word in chat. Turning it on takes its name out of this list and flips
- * MEMBER_IMPORT_ON in functions/utils/admin/switches.ts in the same change; test/unit/admin-switches.test.ts holds the two
- * equal.
+ * on, turned on with MEMBER_IMPORT_ON in functions/utils/admin/switches.ts in the same change;
+ * test/unit/admin-switches.test.ts holds the two equal.
  */
 const MEMBER_IMPORT = ['memberImport'] as const
 
@@ -99,8 +103,8 @@ const MEMBER_IMPORT = ['memberImport'] as const
 const TYPED_LIMIT = ['mailExtrasThousand'] as const
 
 /**
- * A parent switches to a child's page (decision 104): held off until it is turned on with FAMILY_VIEW_ON in
- * functions/utils/familyView.ts, in the same change that takes its name out of here.
+ * A parent switches to a child's page (decision 104): on, turned on with FAMILY_VIEW_ON in functions/utils/familyView.ts,
+ * in the same change; test/unit/family-view-switch.test.ts holds the two equal.
  */
 const FAMILY_VIEW = ['familyView'] as const
 
@@ -146,16 +150,22 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(MEMBER_IMPORT)('%s exists, is a boolean and is off', (key) => {
+  it.each(MAIL_TOOLS)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(FAMILY_VIEW)('%s exists, is a boolean and is off', (key) => {
+  it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(FAMILY_VIEW)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(TYPED_LIMIT)('%s exists, is a boolean and is on', (key) => {
@@ -177,8 +187,8 @@ describe('feature switches', () => {
   })
 
   // A subset check, not an exact one: later work adds its own switches here.
-  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo switch, Add past members\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MEMBER_IMPORT, ...FAMILY_VIEW]))
+  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo switch, Add past members\', the mail tools\' and the family view\'s', () => {
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MEMBER_IMPORT, ...FAMILY_VIEW]))
   })
 
   it('runs in node, the default test environment', () => {

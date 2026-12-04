@@ -18,6 +18,7 @@
 // the parent's sign-in and the sign-in service's account delete are stood in
 // for, since none is what is tested. Every club, person and address is made
 // up.
+import { ENTRANT_SENDS_UNREAD_LOG } from '../../functions/utils/mail/entrantSends'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { migrationFiles, openMigratedDb } from './helpers/sqlite'
@@ -214,7 +215,8 @@ describe('on a database built to 0076, before the club photos of 0077 (WS09 step
     const res = await call(memberDelete as PagesFunction<never>, db, { method: 'DELETE', id: 'player-one' })
     expect(res.status).toBe(200)
     expect(await res.text()).toBe('{"success":true,"authDeleted":false}')
-    expect(lines(warn).filter((l) => typeof l === 'string' && l.startsWith('member delete: '))).toEqual([PHOTOS_UNCLEARED_LOG])
+    // and 0079's entrant sends, which the member delete meets with its own line after the delete (moved by the entrant sends (migration 0079)).
+    expect(lines(warn).filter((l) => typeof l === 'string' && l.startsWith('member delete: '))).toEqual([PHOTOS_UNCLEARED_LOG, ENTRANT_SENDS_UNREAD_LOG])
     expect(PHOTOS_UNCLEARED_LOG).not.toMatch(/player|@/i)
     expect(db.prepare(`SELECT told_by FROM clubs WHERE id = 'example-chess-club'`).get()).toEqual({ told_by: null })
     expect(db.prepare(`SELECT COUNT(*) AS n FROM members WHERE id = 'player-one'`).get()).toEqual({ n: 0 })

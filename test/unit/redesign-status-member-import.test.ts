@@ -6,7 +6,7 @@
 // the typed addresses' block and before the WS16 decisions; the bold names of
 // its bullets, in order; that every file it names is in the tree; the claims
 // that keep the record and the code from drifting, each read from the source:
-// the switch and its server half both off, the placeholder name, the sizes of
+// the switch and its server half both on, the placeholder name, the sizes of
 // a request and a run, the words a person meets, the refusal of entries and
 // notices to an account with no name yet, no migration, the handler count
 // and the worker's measured size; and the plain-language rules over what the
@@ -109,10 +109,11 @@ describe('REDESIGN_STATUS.md, Add past members: its place and its parts', () => 
 })
 
 describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code', () => {
-  it('the switch and its server half both ship off', () => {
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}memberImport: false,$/m)
-    expect(MEMBER_IMPORT_ON).toBe(false)
+  it('the switch and its server half both ship on, as the block says since the switch-on change', () => {
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}memberImport: true,$/m)
+    expect(MEMBER_IMPORT_ON).toBe(true)
     expect(block).toContain('the switch `memberImport` off and the server constant `MEMBER_IMPORT_ON` off')
+    expect(bullet('The way back.')).toContain('The switch and its server half are both on since Thursday, December 3, 2026, about 10:08 AM CST')
   })
 
   it('gives the placeholder name, the sizes and the words as the code holds them', () => {
@@ -159,7 +160,7 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     expect(readdirSync(join(ROOT, 'migrations')).some((f) => /member.?import/i.test(f))).toBe(false)
     expect(bullet('Migration.')).toContain('None.')
     expect(bullet('The server.')).toContain('the 123rd handler file since `main` was taken in')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 123 handler files')
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 125 handler files')
     expect(block).toContain('`main` was taken in at `6d11808`')
   })
 

@@ -201,11 +201,9 @@ export async function previewCampaignCount(
 export async function createCampaign(payload: {
   subject: string
   bodyHtml: string
-  filter: CampaignFilter
-  excludeMemberIds?: string[]
   includeMemberIds?: string[]
-  /** Only the hand-picked people and typed-in addresses; ignore the filter. */
-  onlySelected?: boolean
+  /** The hand-picked people and typed-in addresses alone: the server refuses any other send (decision 107). */
+  onlySelected: true
   /** Addresses that don't have an account. */
   extraEmails?: string[]
 }): Promise<{ campaignId: string; totalRecipients: number; status: string }> {
@@ -546,6 +544,20 @@ export async function startNewsletterIssue(payload: {
 export async function getLastNewsletters(kind: NewsletterKind = 'newsletter'): Promise<{ issues: ApiLastNewsletter[] }> {
   const response = await fetch('/api/admin/mail/newsletter/issues' + kindQuery(kind), {
     headers: await authHeaders(),
+  })
+  return handleResponse(response)
+}
+
+/**
+ * Takes one of the last newsletters out of the list for everyone who may send it: a letter never sent is deleted, a sent
+ * one only leaves the list. Every refusal throws ApiError with the server's words: 409 while it is sending or holds a
+ * time, 404 once it is no longer on the list.
+ */
+export async function removeLastNewsletter(row: { issueId: string } | { campaignId: string }, kind: NewsletterKind = 'newsletter'): Promise<{ removed: 'deleted' | 'hidden' }> {
+  const response = await fetch('/api/admin/mail/newsletter/issues' + kindQuery(kind), {
+    method: 'DELETE',
+    headers: await authHeaders(),
+    body: JSON.stringify(row),
   })
   return handleResponse(response)
 }
@@ -937,6 +949,8 @@ import type {
   AnnounceRequestEvent,
   AnnounceRequestOne,
   AnnounceRequestOpen,
+  NotDeliveredClearResponse,
+  NotDeliveredResponse,
 } from '@domain/contracts'
 
 /** One tournament's request as its managers read it: its state, the request or the version sent, and whether one may be opened. */
@@ -1022,4 +1036,22 @@ export async function importPastMembers(body: MemberImportRequest): Promise<Memb
     body: JSON.stringify(body),
   })
   return handleResponse<MemberImportResponse>(response)
+}
+
+// ── The Not delivered list (decision 107), behind mailTools ──
+
+/** GET /api/admin/mail/not-delivered: the addresses mail no longer goes to since the cutover, and the bounce rate. */
+export async function adminGetNotDelivered(): Promise<NotDeliveredResponse> {
+  const response = await fetch('/api/admin/mail/not-delivered', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** POST /api/admin/mail/not-delivered/clear: takes one address off the list, so mail goes to it again. */
+export async function adminClearNotDelivered(address: string): Promise<NotDeliveredClearResponse> {
+  const response = await fetch('/api/admin/mail/not-delivered/clear', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ address }),
+  })
+  return handleResponse(response)
 }

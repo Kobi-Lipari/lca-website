@@ -1,6 +1,6 @@
 // Lint fixture: area-boundaries.test.ts lints this text as if it sat at
 // src/areas/households/components/AreaDeepImport.tsx. The first two imports
-// reach into another area's files and must be warnings; the rest go through
+// reach into another area's files and must be errors; the rest go through
 // another area's index.ts or api.ts, or stay inside households, and pass.
 // Nothing imports this file, and the default lint run skips it.
 import { GradeConfirm } from '@/areas/events/components/GradeConfirm'

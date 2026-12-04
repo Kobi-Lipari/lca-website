@@ -26,8 +26,11 @@ function filesUnder(dir: string): string[] {
   })
 }
 
-/** Each file that calls getClubs() or holds a row of the list by its type. */
-const CALLERS = ['src/pages/ClubsPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/AdminPage.tsx', 'src/pages/AdminEmailPage.tsx']
+/**
+ * Each file that calls getClubs() or holds a row of the list by its type. Group email (src/pages/AdminEmailPage.tsx)
+ * asks for the list no more since decision 107, which offers no member groups and so no club picker.
+ */
+const CALLERS = ['src/pages/ClubsPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/AdminPage.tsx']
 const TYPE_HOLDERS = ['src/areas/admin/components/TournamentWizard.tsx', 'src/areas/admin/components/TournamentList.tsx', 'src/areas/admin/components/MembersTable.tsx']
 
 /** A spread, a serialising or a listing of the keys of a row of the list. */

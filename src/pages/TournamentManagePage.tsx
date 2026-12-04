@@ -13,6 +13,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import {
   adminAddWalkIn,
   adminAnnounce,
+  adminLastAnnouncement,
   adminCreatePairings,
   ApiError,
   adminDeleteRoundPairings,
@@ -59,6 +60,7 @@ import { FEES_NEED_PAYOUT_ACCOUNT, feesRaised } from '@domain/events/creation'
 import { tierFees } from '@domain/events/sections'
 import { approvalState, WAITING_FOR_APPROVAL } from '@domain/events/approval'
 import { ApprovalWait, type WaitingEvent } from '@/areas/clubs/components/ApprovalWait'
+import { AnnounceAskPanel } from '@/areas/clubs/components/AnnounceAskPanel'
 import { clubPagesOn, regionEventsOn } from '@/areas/clubs/switches'
 
 const goldButtonClass = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
@@ -343,6 +345,8 @@ export function TournamentManagePage() {
   const [announce, setAnnounce] = useState({ subject: '', body: '' })
   const [announceSending, setAnnounceSending] = useState(false)
   const [announceResult, setAnnounceResult] = useState<string | null>(null)
+  // The event's last send to its entrants, read when the Email tab opens, so a send the five-minute run finished shows its counts.
+  const [lastAnnouncement, setLastAnnouncement] = useState<string | null>(null)
 
   // Rating report
   const [report, setReport] = useState<ApiRatingReport | null>(null)
@@ -635,6 +639,23 @@ export function TournamentManagePage() {
       return next
     }, { replace: true })
   }, [loading, tournament]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The Email tab reads the event's last send to its entrants, so its counts show even after the page was left.
+  useEffect(() => {
+    if (activeTab !== 'email' || !id) return
+    let live = true
+    void (async () => {
+      try {
+        const { last } = await adminLastAnnouncement(id)
+        if (live) setLastAnnouncement(last ? `Last email, "${last.subject}": ${last.words}` : null)
+      } catch {
+        // The counts are a convenience: the tab works without them.
+      }
+    })()
+    return () => {
+      live = false
+    }
+  }, [activeTab, id, announceResult])
 
   const snap = snapshot
   const detailsDirty = !!snap && (
@@ -1272,11 +1293,7 @@ export function TournamentManagePage() {
         subject: announce.subject.trim(),
         body: announce.body.trim(),
       })
-      setAnnounceResult(
-        result.failed > 0
-          ? `Sent ${result.sent} of ${result.total} — ${result.failed} failed`
-          : `Sent to all ${result.sent} entrants`,
-      )
+      setAnnounceResult(result.words)
       if (result.failed === 0) setAnnounce({ subject: '', body: '' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send announcement')
@@ -1442,7 +1459,8 @@ export function TournamentManagePage() {
         {/* ══════════ DETAILS ══════════ */}
         {activeTab === 'details' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          {/* A box of its own, so the gaps between the sections hold inside the view-only fieldset as well. */}
+          <div className="space-y-8">
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-8">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="text-lg font-bold text-ink">Tournament details</h2>
@@ -1763,6 +1781,9 @@ export function TournamentManagePage() {
               </div>
             </div>
 
+            {/* With mailAsk on, "Ask LCA to announce this" (change G of the mail work), under the event's details, where the approval panel above has already said whether LCA approved it. The server decides who sees it; an observer sees its state line only. It is read again when the approval moves, since that decides whether LCA may be asked. */}
+            {id && <AnnounceAskPanel key={waitState} eventId={id} eventName={tournament.name} viewOnly={viewOnly} />}
+
             {/* Danger zone: an LCA admin sees it, and with standingDirectors on so does the creator of an unpublished draft with no entries. The server's DELETE decides who may delete. */}
             {(myRole === 'lca_admin' || creatorMayDelete) && (
               <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 space-y-4">
@@ -1797,14 +1818,14 @@ export function TournamentManagePage() {
                 </Button>
               </div>
             )}
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
         {/* ══════════ REGISTRATION ══════════ */}
         {activeTab === 'registration' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          <div className="space-y-8">
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-6">
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="text-lg font-bold text-ink">Visibility &amp; registration</h2>
@@ -2192,14 +2213,14 @@ export function TournamentManagePage() {
                 </div>
               </form>
             </div>
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
         {/* ══════════ ROUNDS ══════════ */}
         {activeTab === 'rounds' && (
           <ViewOnlyFieldset viewOnly={viewOnly}>
-          <>
+          <div className="space-y-8">
             {/* Rounds count + schedule */}
             <div className="rounded-xl border bg-card p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -2479,7 +2500,7 @@ export function TournamentManagePage() {
                 savedGameId={savedGameId}
               />
             </div>
-          </>
+          </div>
           </ViewOnlyFieldset>
         )}
 
@@ -2676,9 +2697,13 @@ export function TournamentManagePage() {
                   onChange={(e) => setAnnounce((p) => ({ ...p, body: e.target.value }))}
                 />
               </div>
-              {announceResult && (
-                <p className="text-sm font-medium text-ok-700">{announceResult}</p>
-              )}
+              <div role="status" aria-live="polite">
+                {announceResult ? (
+                  <p className="text-sm font-medium text-ink">{announceResult}</p>
+                ) : lastAnnouncement ? (
+                  <p className="text-sm text-muted-foreground">{lastAnnouncement}</p>
+                ) : null}
+              </div>
               <Button
                 type="button"
                 className={goldButtonClass}
@@ -2691,9 +2716,12 @@ export function TournamentManagePage() {
           </div>
         )}
 
-        <Button asChild variant="outline">
-          <Link to={`/tournaments/${id}`}>View public tournament page</Link>
-        </Button>
+        {/* In a box of its own: the link the button draws is inline, so the section's gap would not reach it. */}
+        <div>
+          <Button asChild variant="outline">
+            <Link to={`/tournaments/${id}`}>View public tournament page</Link>
+          </Button>
+        </div>
       </section>
     </div>
   )
