@@ -318,7 +318,7 @@ export function AuditLogPanel() {
               className: 'bg-muted text-muted-foreground',
             }
             const Icon = meta.icon
-            const detail = describeDetail(entry) ?? memberDetail(entry) ?? emailDetail(entry)
+            const detail = describeDetail(entry) ?? memberDetail(entry) ?? emailDetail(entry) ?? requestDetail(entry)
 
             return (
               <div
@@ -364,7 +364,7 @@ export function AuditLogPanel() {
  * are today's.
  */
 function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
-  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action]
+  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action] ?? REQUEST_META[action]
   if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
   if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
   if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }
@@ -433,6 +433,24 @@ function emailDetail(entry: ApiAuditEntry): string | null {
   try {
     const words = (JSON.parse(entry.detail ?? '{}') as Record<string, unknown>).words
     return typeof words === 'string' ? words : null
+  } catch {
+    return null
+  }
+}
+
+/** A request to announce an event that one of LCA's senders declined (S3 of the letter page plan), kept apart so the rows above keep their lines. */
+const REQUEST_META: typeof ACTION_META = {
+  announce_request_declined: { label: 'Declined an announcement request', icon: Mail, className: 'bg-muted text-muted-foreground' },
+}
+
+/** A declined request's reason, and whether the person who asked was emailed. */
+function requestDetail(entry: ApiAuditEntry): string | null {
+  if (entry.action !== 'announce_request_declined') return null
+  try {
+    const parsed = JSON.parse(entry.detail ?? '{}') as Record<string, unknown>
+    const reason = typeof parsed.reason === 'string' ? parsed.reason : null
+    const told = parsed.emailed === true ? 'The person who asked was emailed.' : 'The person who asked was not emailed.'
+    return reason === null ? told : `${reason} ${told}`
   } catch {
     return null
   }
