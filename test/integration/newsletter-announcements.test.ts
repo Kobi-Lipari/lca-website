@@ -1277,7 +1277,8 @@ describe('(g) change C: the look, the sender and the switch on sending', () => {
       const email = emailOutbox.find((e) => e.to === row.email)!
       expect(email.from).toBe('Louisiana Chess Association <newsletter@news.louisianachess.org>')
       const { footerHtml } = await listMailParts(bindings, { contactId: String(row.contact_id), listId: NEWSLETTER_LIST_ID })
-      expect(email.html).toBe(renderNewsletter({ siteUrl: resolveSiteUrl(bindings), month: MONTH, subject: 'Sample newsletter', preheader: 'Sample preview', bodyHtml: ANNOUNCEMENT, footerHtml }))
+      // The newsletter shows the official logo unless a person turns it off (migration 0086).
+      expect(email.html).toBe(renderNewsletter({ siteUrl: resolveSiteUrl(bindings), month: MONTH, subject: 'Sample newsletter', preheader: 'Sample preview', bodyHtml: ANNOUNCEMENT, footerHtml, logo: true }))
     }
   })
 })

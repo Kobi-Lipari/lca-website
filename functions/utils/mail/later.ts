@@ -182,13 +182,15 @@ interface DueRow {
   event_kind: string | null
   event_id: string | null
   event_json: string | null
+  /** "Add the official LCA logo" (migration 0086): 0 when a person turned it off; empty or 1 shows it. */
+  show_logo: number | null
 }
 
 const dueStatement = (db: D1Database, listId: string) =>
   db
     .prepare(
       `SELECT i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.send_at, i.scheduled_by, i.link_check, i.send_choice,
-              i.started_words_hash, i.club_id, i.event_kind, i.event_id, i.event_json,
+              i.started_words_hash, i.club_id, i.event_kind, i.event_id, i.event_json, i.show_logo,
               (i.send_at < datetime('now', ?2)) AS too_late,
               k.id AS member_id, k.email AS member_email, k.role AS member_role, i.updated_by AS saved_by,
               (SELECT c.body_html FROM email_campaigns c WHERE c.list_id = ?1 AND c.sent_count > 0 ORDER BY c.created_at DESC, c.rowid DESC LIMIT 1) AS last_body,
@@ -224,7 +226,7 @@ export interface LaterReport extends RunReport {
  * announcement whose look cannot be drawn answers the lasting cause that says why.
  */
 async function emailBytes(env: CampaignEnv, listId: string, row: DueRow): Promise<number | null | 'noEvent' | 'eventUnusable' | 'noClub'> {
-  const drawn = await letterLook(env.DB, listId, { id: row.id, monthLabel: row.month_label, preheader: row.preheader })
+  const drawn = await letterLook(env.DB, listId, { id: row.id, monthLabel: row.month_label, preheader: row.preheader, logo: row.show_logo !== 0 })
   if ('fault' in drawn) return drawn.fault
   try {
     return await letterEmailBytes(env, listId, { subject: row.subject, bodyHtml: row.body_html }, drawn.look)
@@ -377,6 +379,7 @@ export async function sendDueLetter(env: CampaignEnv, listId: string = NEWSLETTE
     createdBy: row.member_id,
     linkCheck: row.link_check,
     choice,
+    logo: listId !== TOURNAMENTS_LIST_ID && row.show_logo !== 0,
     due: {
       sendAt: row.send_at,
       actor: { id: row.member_id, email: row.member_email },

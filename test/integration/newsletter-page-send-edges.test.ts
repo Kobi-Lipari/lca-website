@@ -109,7 +109,8 @@ async function pageSend(as: string, widen: { alsoEnded?: boolean; extraEmails?: 
 async function drawnFor(campaignId: string, email: string): Promise<string> {
   const row = (await rowsOf(campaignId)).find((r) => r.email === email)!
   const parts = await listMailParts(bindings, { contactId: row.contact_id!, listId: NEWSLETTER_LIST_ID })
-  return renderNewsletter({ siteUrl: resolveSiteUrl(bindings), month: MONTH, subject: SUBJECT, preheader: PREHEADER, bodyHtml: LETTER, footerHtml: parts.footerHtml })
+  // With the official logo, which the newsletter shows unless a person turns it off (migration 0086).
+  return renderNewsletter({ siteUrl: resolveSiteUrl(bindings), month: MONTH, subject: SUBJECT, preheader: PREHEADER, bodyHtml: LETTER, footerHtml: parts.footerHtml, logo: true })
 }
 
 async function expectInLook(campaignId: string, sent: SentEmail[]): Promise<void> {

@@ -90,10 +90,10 @@ describe('scripts/db/build-local-sqlite.ts', () => {
   // default five on a busy runner. They get room, as the repository's other long cases do.
   const BUILD_TIME = 30_000
 
-  it('writes one database holding the 49 tables and the eight triggers, built from all 78 migrations', () => {
+  it('writes one database holding the 49 tables and the eight triggers, built from all 79 migrations', () => {
     const out = join(scratch(), 'nested/introspect.sqlite')
-    expect(buildLocalSqlite(out)).toEqual({ files: 78, tables: 49 }) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
-    expect(migrationFiles()).toHaveLength(78) // moved by the kept mail (migration 0081)
+    expect(buildLocalSqlite(out)).toEqual({ files: 79, tables: 49 }) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086)
+    expect(migrationFiles()).toHaveLength(79) // moved by the kept mail (migration 0081), then by the newsletter's logo (migration 0086)
     const db = new DatabaseSync(out, { readOnly: true })
     const names = (type: string) => (db.prepare('SELECT name FROM sqlite_master WHERE type = ? ORDER BY name').all(type) as Array<{ name: string }>).map((r) => r.name)
     expect(names('trigger')).toEqual([
@@ -196,12 +196,12 @@ describe('the runners', () => {
     expect(existsSync(join(ROOT, 'migrations/meta'))).toBe(false)
   })
 
-  it('does not change what wrangler runs: 78 files, one duplicate 0022 prefix, the last 0081', () => {
+  it('does not change what wrangler runs: 79 files, one duplicate 0022 prefix, the last 0086', () => {
     const sql = readdirSync(join(ROOT, 'migrations')).filter((f) => f.endsWith('.sql')).sort()
-    expect(sql).toHaveLength(78) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
+    expect(sql).toHaveLength(79) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086)
     expect(sql[0].startsWith('0001_')).toBe(true)
     expect(sql.filter((f) => f.startsWith('0022_'))).toHaveLength(2)
-    expect(sql.at(-1)).toBe('0081_person_mail_retry.sql') // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
+    expect(sql.at(-1)).toBe('0086_newsletter_logo.sql') // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086)
   })
 })
 
