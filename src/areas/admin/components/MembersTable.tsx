@@ -276,6 +276,7 @@ export function MembersTable({ members, admin, page }: {
                       <select
                         className="rounded-md border bg-background px-2 py-1 text-xs"
                         value={m.membership_status}
+                        aria-label={`Membership for ${m.full_name}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onMembershipChange(m.id, 'status', e.target.value)}
                       >
@@ -295,6 +296,7 @@ export function MembersTable({ members, admin, page }: {
                         type="date"
                         className="h-8 w-[140px] text-xs"
                         value={m.membership_expiry ?? ''}
+                        aria-label={`Membership expiry for ${m.full_name}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onMembershipChange(m.id, 'expiry', e.target.value)}
                       />
@@ -324,6 +326,7 @@ export function MembersTable({ members, admin, page }: {
                       <select
                         className="rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.role}
+                        aria-label={`Role for ${m.full_name}`}
                         disabled={admin!.savingId === m.id}
                         aria-describedby={standingLine(m) ? `standing-director-line-${m.id}` : undefined}
                         onChange={(e) => admin!.onRoleChange(m.id, e.target.value as MemberRole)}
@@ -342,6 +345,7 @@ export function MembersTable({ members, admin, page }: {
                       <select
                         className="max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.club_id ?? ''}
+                        aria-label={`Club for ${m.full_name}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onClubChange(m.id, e.target.value)}
                       >
