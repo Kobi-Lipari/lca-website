@@ -28,6 +28,7 @@ import {
   getTournamentCreation,
   requestPayoutAccount,
   type ApiClubListItem,
+  type ApiCompletedTournamentLine,
   type ApiCustomDetail,
   type ApiSectionDraft,
   type ApiTournamentCreation,
@@ -198,13 +199,55 @@ function parseCustomDetails(raw: unknown): ApiCustomDetail[] {
   }
 }
 
-function StepTemplate({ w, set, tournaments, onNext }: {
+/** Completed events offered as starting points by name and date alone, and the way to read one in full. */
+export interface WizardMoreTemplates {
+  lines: readonly ApiCompletedTournamentLine[]
+  load: (ids: string[]) => Promise<ApiTournamentListItem[]>
+}
+
+/**
+ * The starting points New tournament offers: the events read in full and the completed ones lined, each once, in order
+ * by date, as the whole list gave them.
+ */
+function templateChoices(tournaments: readonly ApiTournamentListItem[], more?: WizardMoreTemplates): { id: string; name: string; date: string }[] {
+  const have = new Set(tournaments.map((t) => t.id))
+  const lined = (more?.lines ?? []).filter((l) => !have.has(l.id)).reverse()
+  return [...tournaments, ...lined].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+}
+
+function StepTemplate({ w, set, tournaments, more, onNext }: {
   w: WizardState; set: (p: Partial<WizardState>) => void
-  tournaments: ApiTournamentListItem[]; onNext: () => void
+  tournaments: ApiTournamentListItem[]
+  /** Completed events not read in full yet: offered by name and date, and read when one is chosen. */
+  more?: WizardMoreTemplates
+  onNext: () => void
 }) {
-  function handleContinue() {
+  const [reading, setReading] = useState(false)
+  const [readFailed, setReadFailed] = useState(false)
+  // Every event the list holds, in order by date as the whole list gave them: the ones read in full and the completed
+  // ones lined.
+  const choices = templateChoices(tournaments, more)
+
+  async function handleContinue() {
+    if (reading) return
     if (w.templateType === 'existing' && w.existingTournamentId) {
-      const src = tournaments.find((t) => t.id === w.existingTournamentId)
+      let src = tournaments.find((t) => t.id === w.existingTournamentId)
+      if (!src && more) {
+        setReading(true)
+        setReadFailed(false)
+        try {
+          src = (await more.load([w.existingTournamentId]))[0]
+        } catch {
+          src = undefined
+        } finally {
+          setReading(false)
+        }
+        // Not read, or no longer to be seen: nothing is copied, and the step stays.
+        if (!src) {
+          setReadFailed(true)
+          return
+        }
+      }
       if (src) {
         // The copies are new sections of a new event, so they leave the
         // source's section ids behind (the server ignores ids on create).
@@ -250,7 +293,7 @@ function StepTemplate({ w, set, tournaments, onNext }: {
                   value={w.existingTournamentId} onChange={(e) => set({ existingTournamentId: e.target.value })}
                   onClick={(e) => e.stopPropagation()}>
                   <option value="">Select a tournament…</option>
-                  {tournaments.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.date})</option>)}
+                  {choices.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.date})</option>)}
                 </select>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {['Sections','Time control','Rounds','Custom details'].map((p) => (
@@ -265,9 +308,18 @@ function StepTemplate({ w, set, tournaments, onNext }: {
           </button>
         ))}
       </div>
+      {readFailed && (
+        <p role="alert" className="mt-4 text-sm text-destructive">That tournament could not be loaded. Try again.</p>
+      )}
       <div className="mt-5 flex justify-end">
-        <Button type="button" className={GOLD} disabled={w.templateType === 'existing' && !w.existingTournamentId} onClick={handleContinue}>
-          Continue <ArrowRight className="ml-1.5 size-3.5" />
+        <Button
+          type="button"
+          className={GOLD}
+          disabled={w.templateType === 'existing' && !w.existingTournamentId}
+          aria-disabled={reading || undefined}
+          onClick={() => void handleContinue()}
+        >
+          {reading ? 'Loading…' : <>Continue <ArrowRight className="ml-1.5 size-3.5" /></>}
         </Button>
       </div>
     </div>
@@ -649,9 +701,11 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
  * row the create wrote: its guard admits a standing director only to an
  * event they direct, and it lifts view-only for the president only on one.
  */
-export function TournamentWizard({ templates, clubs, fixedClub, onCancel }: {
+export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, onCancel }: {
   /** Tournaments offered under "From an existing tournament". */
   templates: ApiTournamentListItem[]
+  /** The completed events the list holds but has not read in full: offered too, and read when one is chosen. */
+  moreTemplates?: WizardMoreTemplates
   /** Pass for admins only: shows the organizing-club picker. */
   clubs?: ApiClubListItem[]
   /** The club the event is for, shown in words and sent with the create; no other club can be picked or sent. */
@@ -705,7 +759,7 @@ export function TournamentWizard({ templates, clubs, fixedClub, onCancel }: {
   }
 
   const copiedFromName = wizard.templateType === 'existing' && wizard.existingTournamentId
-    ? templates.find((t) => t.id === wizard.existingTournamentId)?.name
+    ? templateChoices(templates, moreTemplates).find((t) => t.id === wizard.existingTournamentId)?.name
     : undefined
 
   async function handleCreate() {
@@ -752,7 +806,7 @@ export function TournamentWizard({ templates, clubs, fixedClub, onCancel }: {
         <button type="button" onClick={onCancel} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
       </div>
       {step !== 'template' && <StepBar current={step} />}
-      {step === 'template' && <StepTemplate w={wizard} set={patchWizard} tournaments={templates} onNext={() => setStep('basics')} />}
+      {step === 'template' && <StepTemplate w={wizard} set={patchWizard} tournaments={templates} more={moreTemplates} onNext={() => setStep('basics')} />}
       {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={handleCreate} />}
       {step === 'sections' && (
         <StepSections
