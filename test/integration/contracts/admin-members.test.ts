@@ -33,6 +33,8 @@ beforeAll(async () => {
     return insert.bind(`paged-${n}`, `player-${n}@example.org`, name, i % 9 === 0 ? `9${n}0000`.slice(0, 8) : null, i % 3 === 0 ? 'active' : 'expired')
   })
   rows.push(insert.bind('paged-last', 'zz-last-player@example.org', 'Zz Last Player', null, 'expired'))
+  // A made-up name with accented capitals, which the tab's search finds whatever case is typed.
+  rows.push(insert.bind('paged-accent', 'player-accent@example.org', 'Émile Thériot', null, 'active'))
   await env.DB.batch(rows)
   // A walk-in guest is never in the list.
   await seedMember({ role: 'guest', fullName: 'Player Guest', email: 'player-guest@example.org' })
@@ -111,7 +113,7 @@ describe('a page holds what the Members tab works out today', () => {
 
   it('searches the name, the email and the US Chess ID across every member, past row 500, whatever the filter', async () => {
     const list = await whole(admin)
-    for (const search of ['zz last', 'ZZ-LAST-PLAYER@EXAMPLE', '9010000', 'player 4', '%', '_']) {
+    for (const search of ['zz last', 'ZZ-LAST-PLAYER@EXAMPLE', '9010000', 'player 4', '%', '_', 'émile', 'THÉRIOT', '  zz last  ', '   ']) {
       const asked = `filter=active&q=${encodeURIComponent(search)}`
       const { rows, first } = await everyPage(admin, asked, 50)
       const expected = browserRows(list, 'active', search)
@@ -134,14 +136,14 @@ describe('a page holds what the Members tab works out today', () => {
     expect((await invoke(membersGet, { as: member, path: '/api/admin/members?filter=all' })).status).toBe(403)
   })
 
-  it('reads fewer rows for a picker\'s search of six than the whole list does', async () => {
-    const rowsRead = async (sql: string, ...binds: unknown[]) => (await env.DB.prepare(sql).bind(...binds).all()).meta.rows_read ?? 0
-    const before = await rowsRead(`SELECT m.*, c.name as club_name FROM members m LEFT JOIN clubs c ON c.id = m.club_id WHERE m.role != 'guest' ORDER BY m.full_name ASC`)
-    const after = await rowsRead(
-      `SELECT m.*, c.name as club_name FROM members m LEFT JOIN clubs c ON c.id = m.club_id WHERE m.role != 'guest' AND (m.full_name LIKE ? ESCAPE '\\' OR m.email LIKE ? ESCAPE '\\' OR COALESCE(m.uscf_id, '') LIKE ? ESCAPE '\\') ORDER BY m.full_name ASC, m.id ASC LIMIT 6 OFFSET 0`,
-      '%zz last%', '%zz last%', '%zz last%',
-    )
-    // The search still reads the members table once, but no club row for anyone it does not send.
-    expect(after).toBeLessThan(before)
+  it('answers a picker\'s search of six with six whole rows at most, and the count of every match', async () => {
+    const list = await whole(admin)
+    const six = await page(admin, 'q=player&limit=6')
+    expect(six.members).toHaveLength(6)
+    for (const m of six.members) expect(Object.keys(m)).toEqual(expect.arrayContaining(['role', 'club_id', 'club_name']))
+    expect(six.total).toBe(browserRows(list, 'all', 'player').length)
+    expect(six.nextOffset).toBe(6)
+    expect(six.members.map((m) => m.id)).toEqual(browserRows(list, 'all', 'player').sort((a, b) => a.full_name < b.full_name ? -1 : a.full_name > b.full_name ? 1 : a.id < b.id ? -1 : 1).slice(0, 6).map((m) => m.id))
   })
+
 })

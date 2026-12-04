@@ -49,7 +49,8 @@ export const membersFilterSchema = z.enum(['active', 'all', 'unclaimed'])
 
 export const adminMembersQuerySchema = z.looseObject({
   filter: membersFilterSchema.optional(),
-  q: z.string().max(MEMBERS_SEARCH_MAX).optional(),
+  // Trimmed first, as the Members tab trims what is typed, so spaces around the words never count against the cap.
+  q: z.string().trim().max(MEMBERS_SEARCH_MAX).optional(),
   limit: z.coerce.number().int().min(1).max(MEMBERS_PAGE_MAX).optional(),
   offset: z.coerce.number().int().min(0).optional(),
 })

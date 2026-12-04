@@ -44,9 +44,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const limit = query.limit ?? MEMBERS_PAGE_DEFAULT
   const offset = query.offset ?? 0
 
-  // The rows the page and its total count: a search across every member, else the filter, by the Members tab's rules.
-  const { where, binds } = matching(query.filter ?? 'all', (query.q ?? '').trim())
+  const search = (query.q ?? '').trim().toLowerCase()
   const db = context.env.DB
+  if (search) return jsonResponse(await searchPage(db, columns, search, limit, offset))
+
+  // The rows the page and its total count, by the filter, with the counts in the same batch as the page.
+  const { where, binds } = matching(query.filter ?? 'all')
   const [counts, page] = await db.batch([
     db.prepare(
       `SELECT COUNT(*) AS every_member,
@@ -77,18 +80,42 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 }
 
 /**
- * The condition a member must meet, as the Members tab decides it: a search matches the name, the email or the
- * US Chess ID, whatever the filter; with no search, Active is an active membership, No name yet the placeholder name
- * an account made ahead carries, and All every member. LIKE ignores the case of ASCII letters, as the tab's search does.
+ * A search, matched as the Members tab matches it: the name, the email or the US Chess ID holding the words typed,
+ * every letter's case set aside by the same toLowerCase, so "émile" finds "Émile" (SQLite's LIKE folds plain
+ * letters alone). Four short columns of every member are read for the match; the page's rows are then read by id.
  */
-function matching(filter: MembersFilter, search: string): { where: string; binds: unknown[] } {
-  if (search) {
-    const like = `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-    return {
-      where: "(m.full_name LIKE ? ESCAPE '\\' OR m.email LIKE ? ESCAPE '\\' OR COALESCE(m.uscf_id, '') LIKE ? ESCAPE '\\')",
-      binds: [like, like, like],
-    }
+async function searchPage(db: D1Database, columns: string, search: string, limit: number, offset: number) {
+  const { results } = await db.prepare(
+    `SELECT m.id, m.full_name, m.email, m.uscf_id
+     FROM members m
+     WHERE m.role != 'guest'
+     ORDER BY m.full_name ASC, m.id ASC`,
+  ).all<{ id: string; full_name: string; email: string; uscf_id: string | null }>()
+  const everyone = results ?? []
+  const found = everyone.filter((m) =>
+    m.full_name.toLowerCase().includes(search) || m.email.toLowerCase().includes(search) || (m.uscf_id ?? '').toLowerCase().includes(search))
+  const ids = found.slice(offset, offset + limit).map((m) => m.id)
+  const page = ids.length === 0 ? [] : (await db.prepare(
+    `SELECT ${columns}
+     FROM members m
+     LEFT JOIN clubs c ON c.id = m.club_id
+     WHERE m.id IN (SELECT value FROM json_each(?))
+     ORDER BY m.full_name ASC, m.id ASC`,
+  ).bind(JSON.stringify(ids)).all()).results ?? []
+  return {
+    members: page,
+    total: found.length,
+    all: everyone.length,
+    unclaimed: everyone.filter((m) => m.full_name === PAST_MEMBER_NAME).length,
+    nextOffset: offset + page.length < found.length ? offset + page.length : null,
   }
+}
+
+/**
+ * The condition a member must meet with no search, as the Members tab decides it: Active is an active membership,
+ * No name yet the placeholder name an account made ahead carries, and All every member.
+ */
+function matching(filter: MembersFilter): { where: string; binds: unknown[] } {
   if (filter === 'active') return { where: "m.membership_status = 'active'", binds: [] }
   if (filter === 'unclaimed') return { where: 'm.full_name = ?', binds: [PAST_MEMBER_NAME] }
   return { where: '1 = 1', binds: [] }
