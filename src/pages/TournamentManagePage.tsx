@@ -1490,7 +1490,7 @@ export function TournamentManagePage() {
                       onClick={() => setIsRated(true)}
                       className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
                         isRated ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}
-                    >USCF Rated</button>
+                    >US Chess Rated</button>
                     <button type="button"
                       onClick={() => setIsRated(false)}
                       className={cn('flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
@@ -1945,7 +1945,7 @@ export function TournamentManagePage() {
                       <tr className="border-b bg-muted/50">
                         <th className="px-3 py-2 font-semibold">Check-in</th>
                         <th className="px-3 py-2 font-semibold">Name</th>
-                        <th className="px-3 py-2 font-semibold">USCF ID</th>
+                        <th className="px-3 py-2 font-semibold">US Chess ID</th>
                         <th className="px-3 py-2 font-semibold">Rating</th>
                         <th className="px-3 py-2 font-semibold">Section</th>
                         <th className="px-3 py-2 font-semibold">Payment</th>
@@ -1992,7 +1992,7 @@ export function TournamentManagePage() {
                                   className="ml-2 rounded-full bg-warn-100 px-2 py-0.5 text-[10px] font-medium text-warn-800"
                                   title={`US Chess membership expires ${player.uscf_expiration.slice(0, 10)}`}
                                 >
-                                  USCF expired
+                                  US Chess expired
                                 </span>
                               )}
                             </td>
@@ -2133,7 +2133,7 @@ export function TournamentManagePage() {
               </p>
               <form onSubmit={handleAddWalkIn} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="space-y-2 lg:col-span-1">
-                  <Label htmlFor="wi-uscf">USCF ID {isRated ? '' : '(optional)'}</Label>
+                  <Label htmlFor="wi-uscf">US Chess ID {isRated ? '' : '(optional)'}</Label>
                   <div className="flex gap-1.5">
                     <Input id="wi-uscf" value={walkIn.uscfId}
                       onChange={(e) => setWalkIn((p) => ({ ...p, uscfId: e.target.value }))}
@@ -2563,7 +2563,7 @@ export function TournamentManagePage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <FileText className="size-5 text-gold-ink" />
-                    <h2 className="text-lg font-bold text-ink">USCF rating report</h2>
+                    <h2 className="text-lg font-bold text-ink">US Chess rating report</h2>
                   </div>
                   <div className="flex gap-2">
                     <Button type="button" variant="outline" size="sm" disabled={reportLoading} onClick={handleLoadReport}>
@@ -2602,7 +2602,7 @@ export function TournamentManagePage() {
                               <tr className="border-b bg-muted/50">
                                 <th className="px-3 py-2">#</th>
                                 <th className="px-3 py-2">Name</th>
-                                <th className="px-3 py-2">USCF ID</th>
+                                <th className="px-3 py-2">US Chess ID</th>
                                 <th className="px-3 py-2">Rating</th>
                                 <th className="px-3 py-2">Total</th>
                                 {Array.from({ length: report.tournament.rounds }, (_, i) => i + 1).map((r) => (

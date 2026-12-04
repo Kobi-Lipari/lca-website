@@ -259,7 +259,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
 
           {missingUscf.length > 0 && (
             <p className="text-xs text-destructive">
-              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a USCF ID.{' '}
+              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a US Chess ID.{' '}
               <Link to={addIdAt} className="underline">Add it on your profile</Link>
             </p>
           )}
