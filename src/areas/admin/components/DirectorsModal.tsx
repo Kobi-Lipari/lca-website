@@ -117,7 +117,7 @@ export function DirectorsModal({ tournament, onClose }: {
           <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
         </div>
         <p className="mb-5 text-sm text-muted-foreground">
-          {tournament.name} — directors can manage the roster, pairings, and results.
+          {tournament.name}: directors can manage the roster, pairings, and results.
         </p>
 
         {error && (
