@@ -47,12 +47,22 @@ export const MEMBERS_SEARCH_MAX = 100
 
 export const membersFilterSchema = z.enum(['active', 'all', 'unclaimed'])
 
+/** The most addresses `emails` asks for at once (the mail gate's size). */
+export const MEMBERS_EMAILS_MAX = 90
+
+/** A comma list as the query carries it: its pieces trimmed, empty ones left out, at most `max` of them. */
+const commaList = (max: number) => z.string().transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean)).pipe(z.array(z.string().max(320)).max(max))
+
 export const adminMembersQuerySchema = z.looseObject({
   filter: membersFilterSchema.optional(),
   // Trimmed first, as the Members tab trims what is typed, so spaces around the words never count against the cap.
   q: z.string().trim().max(MEMBERS_SEARCH_MAX).optional(),
   limit: z.coerce.number().int().min(1).max(MEMBERS_PAGE_MAX).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  // Where a search looks: the name, email and US Chess ID (the Members tab), or the name and email alone (the pickers).
+  match: z.enum(['all', 'name-email']).optional(),
+  // Members by their address, the case set aside: the Email page's typed addresses.
+  emails: commaList(MEMBERS_EMAILS_MAX).optional(),
 })
 
 /**

@@ -125,6 +125,24 @@ describe('a page holds what the Members tab works out today', () => {
     expect(last.nextOffset).toBeNull()
   })
 
+  it('searches the name and email alone for a picker, and finds members by their address with the case set aside', async () => {
+    const list = await whole(admin)
+    // A US Chess ID is matched by the Members tab's search, not by a picker's.
+    const byId = await page(admin, 'q=9010000')
+    expect(byId.total).toBeGreaterThan(0)
+    expect((await page(admin, 'q=9010000&match=name-email')).total).toBe(0)
+    const picked = await page(admin, 'q=%C3%A9mile&match=name-email')
+    expect(picked.members.map((m) => m.id)).toEqual(['paged-accent'])
+    // By address: exact, the case set aside, unknown ones left out, in order by name.
+    const found = await page(admin, `emails=${encodeURIComponent('ZZ-LAST-PLAYER@example.org, player-002@example.org,nobody@example.org')}`)
+    expect(found.members.map((m) => m.id)).toEqual(['paged-002', 'paged-last'])
+    expect(found.total).toBe(2)
+    expect(found.all).toBe(list.length)
+    // At most 90 addresses at a time, the mail gate's size.
+    const many = Array.from({ length: 91 }, (_, i) => `player-${i}@example.org`).join(',')
+    expect((await invoke(membersGet, { as: admin, path: `/api/admin/members?emails=${many}` })).status).toBe(400)
+  })
+
   it('sends a reader who is not an admin the same six columns as before, and an admin the whole row', async () => {
     const six = ['email', 'full_name', 'id', 'membership_expiry', 'membership_status', 'uscf_id']
     const forDirector = await page(director, 'filter=all&limit=5')

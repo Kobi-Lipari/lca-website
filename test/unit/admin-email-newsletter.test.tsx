@@ -65,6 +65,7 @@ vi.mock('@/lib/supabase', () => ({
 const api = vi.hoisted(() => ({
   getClubs: vi.fn(),
   adminGetMembers: vi.fn(),
+  adminFindMembers: vi.fn(),
   getCampaigns: vi.fn(),
   createCampaign: vi.fn(),
   sendTestCampaignEmail: vi.fn(),
@@ -190,6 +191,14 @@ beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
   api.getClubs.mockResolvedValue(CLUBS)
   api.adminGetMembers.mockResolvedValue(MEMBERS)
+  // The live page asks the server for members (the paging plan's second part); this answers as the server does.
+  api.adminFindMembers.mockImplementation(async ({ q, emails }: { q?: string; emails?: string[] }) => {
+    const wanted = new Set((emails ?? []).map((e) => e.toLowerCase()))
+    const found = MEMBERS.filter((m) => emails
+      ? wanted.has(m.email.toLowerCase())
+      : m.full_name.toLowerCase().includes(q ?? '') || m.email.toLowerCase().includes(q ?? ''))
+    return { members: found, total: found.length, all: MEMBERS.length, unclaimed: 0, nextOffset: null }
+  })
   api.getCampaigns.mockResolvedValue(CAMPAIGNS)
   api.getNewsletter.mockResolvedValue(newsletter())
   api.adminGetAuditLog.mockResolvedValue([])
@@ -1181,3 +1190,40 @@ describe('Group email before the switch-on: the newsletter tab\'s last rough spo
     })
   })
 })
+
+describe('Specific people asks the server for members (the paging plan\'s second part)', () => {
+  const box = () => screen.getByPlaceholderText(/Add a member by name/)
+  /** Today's page on its people step: a subject and a message written, then Choose people. */
+  async function peopleStep() {
+    draw(<AdminEmailPage />)
+    fireEvent.change(await screen.findByPlaceholderText('e.g. Fall tournament registration is open'), { target: { value: 'Sample group message' } })
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: '<p>Example words.</p>' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Choose people' }))
+    await screen.findByPlaceholderText(/Add a member by name/, {}, { timeout: 3000 })
+  }
+
+  it('offers members by name, never reads the whole list, and says "No members match" only once the server has answered', async () => {
+    await peopleStep()
+    fireEvent.change(box(), { target: { value: 'player t' } })
+    expect(screen.queryByText('No members match "player t".')).toBeNull()
+    expect(await screen.findByText('Player Two', {}, { timeout: 3000 })).toBeTruthy()
+    expect(screen.queryByText('Player One')).toBeNull()
+    expect(api.adminFindMembers).toHaveBeenCalledWith({ q: 'player t', match: 'name-email', limit: 50, offset: 0 })
+    fireEvent.change(box(), { target: { value: 'nobody here' } })
+    expect(await screen.findByText('No members match "nobody here".', {}, { timeout: 3000 })).toBeTruthy()
+    expect(api.adminGetMembers).not.toHaveBeenCalled()
+  })
+
+  it('says "(no account)" only for an address no member has, and adds a member typed by address as the member', async () => {
+    await peopleStep()
+    fireEvent.change(box(), { target: { value: 'someone@example.net' } })
+    expect(await screen.findByText('(no account)', { exact: false }, { timeout: 3000 })).toBeTruthy()
+    fireEvent.change(box(), { target: { value: 'PLAYER.TWO@example.org' } })
+    await waitFor(() => expect(api.adminFindMembers).toHaveBeenLastCalledWith({ emails: ['player.two@example.org'], limit: 200 }), { timeout: 3000 })
+    await waitFor(() => expect(screen.queryByText('(no account)', { exact: false })).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: /Add PLAYER.TWO@example.org/ }))
+    expect(await screen.findByText('Player Two', {}, { timeout: 3000 })).toBeTruthy()
+    expect(box()).toHaveProperty('value', '')
+  })
+})
+
