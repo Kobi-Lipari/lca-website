@@ -100,7 +100,7 @@ function MemberCard({
               onClick={() => onRetire(seat.id)}
               disabled={saving}
               title="Retire this seat — it disappears from the site but its message history is kept"
-              className="flex-shrink-0 text-muted-foreground hover:text-destructive"
+              className="inline-flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center text-muted-foreground hover:text-destructive"
             >
               <Archive className="size-3.5" />
             </button>
@@ -374,13 +374,13 @@ export function BoardPage() {
                       link a member account in Admin → Board seats.
                     </p>
                     <div className="flex gap-2">
-                      <Button type="button" className={GOLD} size="sm" onClick={handleAdd} disabled={saving === 'new'}>Add seat</Button>
-                      <Button type="button" variant="outline" size="sm" onClick={() => setAdding(false)}>Cancel</Button>
+                      <Button type="button" className={`${GOLD} min-h-11`} size="sm" onClick={handleAdd} disabled={saving === 'new'}>Add seat</Button>
+                      <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setAdding(false)}>Cancel</Button>
                     </div>
                   </div>
                 </BaseLook>
               ) : (
-                <Button type="button" variant="outline" size="sm" onClick={() => setAdding(true)}>
+                <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setAdding(true)}>
                   <Plus className="mr-1.5 size-3.5" /> Add a board seat
                 </Button>
               )}

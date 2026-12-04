@@ -252,7 +252,7 @@ export function BoardInboxPage() {
               <select
                 value={seatFilter}
                 onChange={(e) => setSeatFilter(e.target.value)}
-                className="h-8 rounded-md border bg-background px-2 text-sm"
+                className="min-h-11 rounded-md border bg-background px-2 text-sm"
               >
                 <option value="">All seats ({tickets.length})</option>
                 {seatOptions.map(([id, role]) => (
@@ -344,7 +344,7 @@ export function BoardInboxPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={handleResolve}>
+                        <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={handleResolve}>
                           <MailOpen className="mr-1.5 size-3.5" />
                           {selected.status === 'resolved' ? 'Reopen' : 'Mark resolved'}
                         </Button>
@@ -353,7 +353,7 @@ export function BoardInboxPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="text-bad hover:bg-bad-50"
+                          className="min-h-11 text-bad hover:bg-bad-50"
                           disabled={deleting}
                           onClick={handleDelete}
                           aria-label="Delete this ticket"
