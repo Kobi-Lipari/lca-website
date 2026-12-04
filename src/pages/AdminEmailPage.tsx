@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
+import { NotDeliveredPanel } from '@/areas/admin/components/NotDeliveredPanel'
 import { mediaManagerMayCall } from '@/areas/admin/roles'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { formatDate, formatTime } from '@/lib/format'
@@ -1058,6 +1059,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           </div>
           )}
         </div>
+        {/* The Not delivered list (decision 107), while mailTools is on, for everyone this page lets send. */}
+        {FEATURES.mailTools && canSend && <NotDeliveredPanel />}
       </section>
     </div>
   )

@@ -21,6 +21,7 @@ import {
   announceRequestSaveSchema,
 } from './announceRequests'
 import { boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
+import { notDeliveredClearRequestSchema, notDeliveredClearResponseSchema, notDeliveredResponseSchema } from './notDelivered'
 import {
   adminBannerRequestSchema,
   adminBannerResponseSchema,
@@ -206,6 +207,13 @@ export const contracts = {
     POST: { request: announceRequestAskSchema, response: announceRequestEventSchema },
     PUT: { request: announceRequestSaveSchema, response: announceRequestEventSchema },
     DELETE: { request: announceRequestCloseSchema, response: announceRequestClosedSchema },
+  },
+  // The Not delivered list (decision 107), behind the mail tools' switch.
+  'admin/mail/not-delivered': {
+    GET: { response: notDeliveredResponseSchema },
+  },
+  'admin/mail/not-delivered/clear': {
+    POST: { request: notDeliveredClearRequestSchema, response: notDeliveredClearResponseSchema },
   },
   'admin/mail/newsletter': {
     GET: { response: newsletterSummaryResponseSchema },

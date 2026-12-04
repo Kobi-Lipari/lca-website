@@ -825,9 +825,9 @@ describe('the gold guard on the tree', () => {
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
       'src/pages/AboutPage.tsx:47 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/AdminEmailPage.tsx:766 <MultiSelectDropdown> on=light (its default) -> light',
-      'src/pages/AdminEmailPage.tsx:768 <MultiSelectDropdown> on=light (its default) -> light',
-      'src/pages/AdminEmailPage.tsx:775 <MultiSelectDropdown> on=light (its default) -> light',
+      'src/pages/AdminEmailPage.tsx:767 <MultiSelectDropdown> on=light (its default) -> light', // moved by the Not delivered panel's import
+      'src/pages/AdminEmailPage.tsx:769 <MultiSelectDropdown> on=light (its default) -> light',
+      'src/pages/AdminEmailPage.tsx:776 <MultiSelectDropdown> on=light (its default) -> light',
       'src/pages/AnnualMeetingPage.tsx:135 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BoardPage.tsx:334 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BoardPage.tsx:390 <ThickThinRule> on=light (its default) -> light',
@@ -1253,7 +1253,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the audit log\'s rows, which read six listed badges, moved onto navy',
       { file: 'src/areas/admin/components/AuditLogPanel.tsx', from: 'rounded-xl border bg-card`}>', to: 'rounded-xl border bg-brand-navy`}>' },
-      'src/areas/admin/components/AuditLogPanel.tsx:327 ', // moved by the registration-open email's activity row, then by the mail tools (decision 107)
+      'src/areas/admin/components/AuditLogPanel.tsx:330 ', // moved by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list
       'reads text-gold-ink-badge through meta.className on a navy ground',
     ],
   ])('fails on %s', (_, change, where, message) => {

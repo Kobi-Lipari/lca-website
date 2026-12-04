@@ -951,6 +951,8 @@ import type {
   AnnounceRequestEvent,
   AnnounceRequestOne,
   AnnounceRequestOpen,
+  NotDeliveredClearResponse,
+  NotDeliveredResponse,
 } from '@domain/contracts'
 
 /** One tournament's request as its managers read it: its state, the request or the version sent, and whether one may be opened. */
@@ -1036,4 +1038,22 @@ export async function importPastMembers(body: MemberImportRequest): Promise<Memb
     body: JSON.stringify(body),
   })
   return handleResponse<MemberImportResponse>(response)
+}
+
+// ── The Not delivered list (decision 107), behind mailTools ──
+
+/** GET /api/admin/mail/not-delivered: the addresses mail no longer goes to since the cutover, and the bounce rate. */
+export async function adminGetNotDelivered(): Promise<NotDeliveredResponse> {
+  const response = await fetch('/api/admin/mail/not-delivered', { headers: await authHeaders() })
+  return handleResponse(response)
+}
+
+/** POST /api/admin/mail/not-delivered/clear: takes one address off the list, so mail goes to it again. */
+export async function adminClearNotDelivered(address: string): Promise<NotDeliveredClearResponse> {
+  const response = await fetch('/api/admin/mail/not-delivered/clear', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify({ address }),
+  })
+  return handleResponse(response)
 }

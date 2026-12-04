@@ -207,7 +207,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     const drift = read('test/unit/schema-drift.test.ts')
     expect(drift).toContain('expect(userTables(db)).toHaveLength(48)') // moved by the entrant sends (migration 0079)
     expect(drift).toContain('expect(counted).toBe(484)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by the newsletter hidden column's one column, then by the entrant sends (migration 0079)
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(123)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103)
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(125)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107)
     for (const route of ['functions/api/admin/clubs/[id]/photos.ts', 'functions/api/clubs/[id]/photos/[photoId].ts']) expect(existsSync(join(ROOT, route)), route).toBe(true)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 93') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
     expect(read('domain/contracts/registry.ts')).toContain("'admin/clubs/[id]/photos': {")
