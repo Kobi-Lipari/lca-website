@@ -431,6 +431,9 @@ export const payments = sqliteTable('payments', {
 },
 (table) => [
   index('idx_payments_member_id').on(table.memberId),
+  // Entries and webhooks find their payment by the entry it pays for and by the Stripe session (0082).
+  index('idx_payments_reference_id').on(table.referenceId),
+  index('idx_payments_stripe_session_id').on(table.stripeSessionId),
 ])
 
 export const tournamentGames = sqliteTable('tournament_games', {

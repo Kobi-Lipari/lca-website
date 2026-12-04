@@ -56,9 +56,9 @@ To change the schema:
    limits `0071`, the regions by seat `0072`, the seat listing `0073`, sending
    later `0074`, the member delete `0075`, an announcement's club and event
    `0076`, the club photos `0077`, a sent newsletter hidden from the page's
-   list `0078`, the entrant sends `0079`, the kept mail `0081`, the Board
-   page bios `0085`; `0086` is next), adds a header and writes it here as
-   `0086_club_notes.sql`. Commit it
+   list `0078`, the entrant sends `0079`, the kept mail `0081`, the payments
+   indexes `0082`, the Board page bios `0085`; `0086` is next), adds a header
+   and writes it here as `0086_club_notes.sql`. Commit it
    together with the new snapshot in `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -87,14 +87,16 @@ work took `0077`, the club photos, with `--number`, the number the mail
 work's lead gave it on Wednesday, December 2, 2026. The mail work took
 `0079`, the entrant sends, with `--number`, the number its lead gave on
 Thursday, December 3, 2026, and `0081`, the kept mail, the same way; `0080`
-is held for the clubs work. On Friday, December 4, 2026 the lead gave
-`0085` to the Board page bios, made with `--number`: `0082` is held by the
-open change for the site load, `0083` for the clubs work and `0084` for a
-mail change, so none of the three is handed out by the generator, which
-gives the highest prefix plus one. The clubs work's next file, `0086`, is
-made with `--number` as well, like each of its files after it, once the two
-streams have agreed it; the mail work's next files are numbered from `0086`
-too, so the two streams agree a number before either takes one. Whichever of the two merges second renumbers its own
+is held for the clubs work. `0082`, the indexes on payments, was made with
+`--number` after `0081`, its snapshot `drizzle/meta/0026_snapshot.json`. On
+Friday, December 4, 2026 the lead gave `0085` to the Board page bios, made
+with `--number` after `0082`, its snapshot `drizzle/meta/0027_snapshot.json`:
+`0083` is held for the clubs work and `0084` for the mail work's sending
+later, so neither is handed out by the generator, which gives the highest
+prefix plus one. The clubs work's next file, `0086`, is made with `--number`
+as well, like each of its files after it, once the two streams have agreed
+it; the mail work's next files are numbered from `0086` too, so the two
+streams agree a number before either takes one. Whichever of the two merges second renumbers its own
 drizzle snapshot in `drizzle/meta`.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file

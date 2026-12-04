@@ -138,10 +138,11 @@ export interface ApiNewsItem {
 
 /**
  * The tournament feed, LCA events and partner events together, to come (upcoming true) or all of them. The body as
- * the server sends it, read without a check of the status, as the pages that ask for it always have.
+ * the server sends it, read without a check of the status, as the pages that ask for it always have. With view 'home'
+ * the server sends only the rows the homepage can show.
  */
-export async function getClearinghouse(upcoming: boolean): Promise<ClearinghouseResponse> {
-  const response = await fetch(`/api/clearinghouse?upcoming=${upcoming}`)
+export async function getClearinghouse(upcoming: boolean, view?: 'home'): Promise<ClearinghouseResponse> {
+  const response = await fetch(`/api/clearinghouse?upcoming=${upcoming}${view ? `&view=${view}` : ''}`)
   return response.json()
 }
 

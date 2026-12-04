@@ -202,7 +202,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     const table = bullet(block, '- **The table.**')
     for (const piece of ['`migrations/0077_club_photos.sql`', '`drizzle/0022_club_photos.sql`', '`drizzle/meta/0022_snapshot.json`', 'twenty-third entry', '46 tables and 465 columns', 'in place of 45 and 457']) expect(table, piece).toContain(piece) // moved by the mail stream's pull requests 170 to 182, which came in first
     const journal = JSON.parse(read('drizzle/meta/_journal.json')) as { entries: Array<{ tag: string }> }
-    expect(journal.entries).toHaveLength(27) // moved by the mail stream's pull requests 170 to 182, which came in first, then by the newsletter hidden column (0078, entry 23), then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the Board page bios (migration 0085)
+    expect(journal.entries).toHaveLength(28) // moved by the mail stream's pull requests 170 to 182, which came in first, then by the newsletter hidden column (0078, entry 23), then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the payments indexes (migration 0082), then by the Board page bios (migration 0085)
     expect(journal.entries[22]?.tag).toBe('0022_club_photos') // moved by the mail stream's pull requests 170 to 182, which came in first, then by the newsletter hidden column, whose entry follows it
     const drift = read('test/unit/schema-drift.test.ts')
     expect(drift).toContain('expect(userTables(db)).toHaveLength(49)') // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)

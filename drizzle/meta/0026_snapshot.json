@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f69c0c6d-ed23-4581-8b49-b7115a0509bc",
+  "id": "03246d3a-3f48-455b-b2bb-6bfa52866400",
   "prevId": "45922ffc-a0c5-499b-9822-e190e54d3080",
   "tables": {
     "admin_audit_log": {
@@ -512,13 +512,6 @@
         },
         "photo_url": {
           "name": "photo_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "bio": {
-          "name": "bio",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -2967,13 +2960,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "board_bio": {
-          "name": "board_bio",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -3415,6 +3401,20 @@
           "name": "idx_payments_member_id",
           "columns": [
             "member_id"
+          ],
+          "isUnique": false
+        },
+        "idx_payments_reference_id": {
+          "name": "idx_payments_reference_id",
+          "columns": [
+            "reference_id"
+          ],
+          "isUnique": false
+        },
+        "idx_payments_stripe_session_id": {
+          "name": "idx_payments_stripe_session_id",
+          "columns": [
+            "stripe_session_id"
           ],
           "isUnique": false
         }
