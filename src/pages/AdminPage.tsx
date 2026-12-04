@@ -322,7 +322,7 @@ function ErrorNote({ error }: { error: string | null }) {
 const GUARDIANS_UNREAD = 'The members to choose a guardian from could not be loaded. Close this window and try again.'
 
 function MembersSection() {
-  const { startImpersonation, member: me, role } = useAuth()
+  const { startImpersonation, role } = useAuth()
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
@@ -545,7 +545,6 @@ function MembersSection() {
         name={deleting?.member.full_name ?? ''}
         refusal={deleting?.refusal ?? null}
         members={guardianPool ?? []}
-        actingId={me?.id ?? null}
         busy={deleteBusy}
         onSubmit={(body) => { if (deleting) void deleteStep(deleting.member, body) }}
         onCancel={() => setDeleting(null)}
