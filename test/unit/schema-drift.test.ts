@@ -174,9 +174,9 @@ describe('functions/db/schema.ts matches the migrations', () => {
     expect(foreignKeysOn(db)).toBe(1)
   })
 
-  it('has the 49 tables the migrations create', () => {
-    expect(userTables(db)).toHaveLength(49) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
-    expect(drizzleTables).toHaveLength(49) // moved by the kept mail (migration 0081)
+  it('has the 50 tables the migrations create', () => {
+    expect(userTables(db)).toHaveLength(50) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by a letter to chosen people sent later (migration 0084)
+    expect(drizzleTables).toHaveLength(50) // moved by the kept mail (migration 0081), then by a letter to chosen people sent later (migration 0084)
   })
 
   it('has no difference in tables, columns, indexes or foreign keys', () => {
@@ -186,8 +186,8 @@ describe('functions/db/schema.ts matches the migrations', () => {
   it('compares every column of every table', () => {
     const counted = userTables(db).reduce((n, t) => n + dbColumns(db, t).size, 0)
     const modelled = drizzleTables.reduce((n, t) => n + getTableConfig(t).columns.length, 0)
-    expect(counted).toBe(495) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
-    expect(modelled).toBe(495) // moved by the kept mail (migration 0081)
+    expect(counted).toBe(510) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by migration 0084's table of 15 columns
+    expect(modelled).toBe(510) // moved by the kept mail (migration 0081), then by migration 0084's table of 15 columns
   })
 })
 

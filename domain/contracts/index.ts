@@ -4,6 +4,7 @@
 // types (`import type`), so zod never reaches the site bundle.
 export * from './announceRequests'
 export * from './board'
+export * from './campaigns'
 export * from './clubs'
 export * from './clubContact'
 export * from './clubPage'

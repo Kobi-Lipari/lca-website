@@ -1,7 +1,44 @@
 // functions/api/admin/campaigns.ts
+//
+// Group email's sends, for the people requireMailer admits: GET, the last 50
+// sends, and POST, a letter to the people picked by hand (decision 107).
+// Their contracts are in domain/contracts/campaigns.ts.
+//
+// Since a letter to chosen people may be sent later (migration 0084), POST
+// takes an optional sendAt: send_at's own text, UTC "YYYY-MM-DD HH:MM:00",
+// read through the contract's own schema (a value that is not text gets the
+// fields body), checked by checkSendAt (domain/mail/sendLater.ts) and taken
+// only while MAIL_LATER_ON is set, each refusal in words with nothing
+// written. With it, the people are resolved as Send resolves them, to refuse
+// a letter to nobody and to count them, and then one batch writes the
+// letter's row in email_campaign_schedules, with the members picked and the
+// addresses typed, and its group_email_scheduled activity row
+// (scheduleStatements in functions/utils/admin/campaignLater.ts). No send and
+// no recipient row is written, and nothing is sent: the scheduled-jobs worker
+// resolves the people again and sends it at its time.
+//
+// GET lists the last 50 of both, newest first: each send, with its time and
+// who gave it when a letter given a time became it; and each letter still
+// waiting ('scheduled') or held ('held'), with its time, who gave it by name,
+// and why it was not sent. A waiting letter more than 6 hours past its time
+// reads as held, in the too late words, whether or not the worker has run.
+// A letter that went is listed once, as its send; a stopped one is not
+// listed.
 import type { Env } from '../../types'
+import { createCampaignRequestSchema } from '../../../domain/contracts/campaigns'
+import { CAMPAIGN_HELD_WORDS, checkSendAt } from '../../../domain/mail/sendLater'
 import { isResponse, requireMailer } from '../../utils/auth'
-import { drainCampaign, PICKED_PEOPLE_ONLY, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
+import {
+  drainCampaign,
+  PICKED_PEOPLE_ONLY,
+  pickedFilterJson,
+  pickedRecipients,
+  recipientRowId,
+  typedAddresses,
+  type CampaignFilter,
+} from '../../utils/admin/campaigns'
+import { newScheduleId, scheduleStatements, staleScheduleSql } from '../../utils/admin/campaignLater'
+import { MAIL_LATER_ON } from '../../utils/mail/switches'
 import {
   errorResponse,
   handleOptions,
@@ -23,12 +60,15 @@ interface CreateCampaignBody {
   onlySelected?: boolean
   /** Addresses with no account behind them (not members yet). */
   extraEmails?: string[]
+  /** When to send it, as send_at holds a time (UTC, "YYYY-MM-DD HH:MM:00"); left out, it is sent now. */
+  sendAt?: unknown
 }
 
-/** How many picked members one statement reads, under D1's 100 bound values. */
-const PICKED_CHUNK = 90
+/** The contract's reading of sendAt alone, so a value that is not text is answered with the fields body, as parseBody answers one. */
+const SEND_AT_SCHEMA = createCampaignRequestSchema.pick({ sendAt: true })
 
-type CampaignRecipient = ResolvedRecipient | { id: null; email: string; full_name: string }
+/** A time asked for while sending later is switched off: refused, nothing written. */
+export const LATER_SWITCHED_OFF = 'Sending later is turned off, so this email was not scheduled. Send it now instead.'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -36,12 +76,27 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const authResult = await requireMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
+  // Sends, with the time of the letter each came from; then letters waiting or held. Who gave a time is named, never by id.
+  const stale = staleScheduleSql('s.')
   const { results } = await context.env.DB.prepare(
-    `SELECT id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at
-     FROM email_campaigns
-     ORDER BY created_at DESC
-     LIMIT 50`,
-  ).all()
+    `SELECT kind, id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at, send_at, scheduled_by_name, held_reason
+       FROM (
+         SELECT 'campaign' AS kind, c.id, c.subject, c.total_recipients, c.sent_count, c.failed_count, c.status, c.created_at, c.completed_at,
+                s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, NULL AS held_reason
+           FROM email_campaigns c
+           LEFT JOIN email_campaign_schedules s ON s.campaign_id = c.id
+           LEFT JOIN members k ON k.id = s.scheduled_by
+         UNION ALL
+         SELECT 'schedule' AS kind, s.id, s.subject, s.total_recipients, 0, 0,
+                CASE WHEN s.status = 'waiting' AND NOT ${stale} THEN 'scheduled' ELSE 'held' END, s.created_at, s.ended_at,
+                s.send_at, NULLIF(TRIM(k.full_name), ''), CASE WHEN ${stale} THEN ?1 ELSE s.held_reason END
+           FROM email_campaign_schedules s
+           LEFT JOIN members k ON k.id = s.scheduled_by
+          WHERE s.status IN ('waiting', 'held')
+       )
+      ORDER BY created_at DESC, id DESC
+      LIMIT 50`,
+  ).bind(CAMPAIGN_HELD_WORDS.tooLate).all()
 
   return jsonResponse({ campaigns: results ?? [] })
 }
@@ -59,48 +114,52 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // without onlySelected once sent account mail, with no unsubscribe, to every member a filter matched; it is refused,
   // whatever its filter, and the filter is never read.
   if (body.onlySelected !== true) return errorResponse(PICKED_PEOPLE_ONLY, 400)
-  let recipients: CampaignRecipient[] = []
 
-  // The members picked by hand, read in chunks: D1 binds at most 100 values to one statement.
-  const picked = [...new Set(body.includeMemberIds ?? [])]
-  for (let i = 0; i < picked.length; i += PICKED_CHUNK) {
-    const chunk = picked.slice(i, i + PICKED_CHUNK)
-    const { results } = await context.env.DB.prepare(
-      `SELECT id, email, full_name FROM members WHERE id IN (${chunk.map(() => '?').join(', ')})`,
-    ).bind(...chunk).all<ResolvedRecipient>()
-    recipients = [...recipients, ...(results ?? [])]
+  // A time, checked before anything is read or written, by the newsletter's rules.
+  let sendAt: string | null = null
+  if (body.sendAt !== undefined) {
+    const asked = SEND_AT_SCHEMA.safeParse(body)
+    if (!asked.success) {
+      return jsonResponse({ error: 'Some fields are missing or not valid.', fields: { sendAt: asked.error.issues[0]?.message ?? 'Pick a day and a time.' } }, 400)
+    }
+    if (!MAIL_LATER_ON) return errorResponse(LATER_SWITCHED_OFF, 400)
+    const checked = checkSendAt(asked.data.sendAt, Date.now())
+    if (!checked.ok) return errorResponse(checked.words, 400)
+    sendAt = checked.sendAt
   }
 
-  // Addresses typed in by hand. An address that already belongs to someone
-  // on the list is skipped rather than emailed twice.
+  // Addresses typed in by hand, and the members picked by hand, resolved as Send has always resolved them: an address
+  // that already belongs to someone on the list is skipped rather than emailed twice.
   const typed = typedAddresses(body.extraEmails)
   if ('error' in typed) return errorResponse(typed.error, 400)
   const extras = typed.extras
-  const onList = new Set(recipients.map((r) => r.email.trim().toLowerCase()))
-  for (const email of extras) {
-    if (onList.has(email)) continue
-    onList.add(email)
-    recipients.push({ id: null, email, full_name: email })
-  }
+  const picked = [...new Set(body.includeMemberIds ?? [])]
+  const recipients = await pickedRecipients(context.env.DB, picked, extras)
 
   if (recipients.length === 0) return errorResponse('Add at least one person to send to', 400)
 
-  const campaignId = `campaign-${Date.now().toString(36)}`
-
-  // filter_json keeps a record of how the people were chosen, in the shape the history has always stored: picked
-  // by hand, none taken off a filter.
-  const auditFilter = {
-    excludedCount: 0,
-    manuallyAddedCount: picked.length,
-    onlySelected: true,
-    typedInCount: extras.length,
+  if (sendAt !== null) {
+    const scheduleId = newScheduleId()
+    await context.env.DB.batch(scheduleStatements(context.env.DB, {
+      id: scheduleId,
+      subject: body.subject.trim(),
+      bodyHtml: body.bodyHtml,
+      memberIds: picked,
+      extras,
+      totalRecipients: recipients.length,
+      sendAt,
+      actor: authResult.member,
+    }))
+    return jsonResponse({ scheduleId, totalRecipients: recipients.length, status: 'scheduled', sendAt }, 201)
   }
+
+  const campaignId = `campaign-${Date.now().toString(36)}`
 
   await context.env.DB.prepare(
     `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
      VALUES (?, ?, ?, ?, ?, ?)`,
   )
-    .bind(campaignId, body.subject.trim(), body.bodyHtml, JSON.stringify(auditFilter), recipients.length, authResult.member.id)
+    .bind(campaignId, body.subject.trim(), body.bodyHtml, pickedFilterJson(picked.length, extras.length), recipients.length, authResult.member.id)
     .run()
 
   // Batch-insert recipient rows. D1 batch() caps around ~100 statements per
@@ -112,7 +171,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       chunk.map((r, j) =>
         context.env.DB.prepare(
           `INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email) VALUES (?, ?, ?, ?)`,
-        ).bind(`rcpt-${campaignId}-${r.id ?? `ext-${i + j}`}`, campaignId, r.id, r.email),
+        ).bind(recipientRowId(campaignId, r, i + j), campaignId, r.id, r.email),
       ),
     )
   }

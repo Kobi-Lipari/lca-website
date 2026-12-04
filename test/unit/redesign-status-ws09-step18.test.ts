@@ -346,7 +346,7 @@ describe('REDESIGN_STATUS.md, WS09 step 18: the parts against the files', () => 
     expect(read(CONTRACT_TEST)).toContain("contracts['admin/tournaments/[id]/approval'].POST")
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(40)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 92') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 90') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then by Group email's two contracts (a letter to chosen people sent later)
     expect(PENDING_CONTRACTS).toHaveLength(93) // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(104)')
   })
@@ -383,9 +383,10 @@ describe('REDESIGN_STATUS.md, WS09 step 18: the parts against the files', () => 
     // The seat that is not shown publicly adds a label and a detail case above the badge, so the line moves from 278 to 280;
     // sending the newsletter later adds its filter, its four labels and their details above it, so it moves on to 312;
     // the registration-open email's activity row adds its import, its label and its detail, the mail tools (decision 107)
-    // add their filter and six labels, and the Not delivered list its label and detail case above it, so it moves on to 330.
-    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:330 \',')
-    expect(read(PANEL).split('\n')[329]).toContain('<span')
+    // add their filter and six labels, and the Not delivered list its label and detail case above it, so it moves on to 330;
+    // a letter to chosen people sent later adds its filter, its four labels and their details above it, so it moves on to 340.
+    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:340 \',')
+    expect(read(PANEL).split('\n')[339]).toContain('<span')
     expect(read('test/unit/redesign-status-ws08-step6-claims.test.ts')).toContain('[send, functionNamed(notice, \'lcaAdminAddresses\')]')
   })
 

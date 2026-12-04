@@ -371,7 +371,7 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the parts against the 
     for (const piece of ['115 handler files', '56 of the 160 methods', '`PENDING_COUNT` still 104', '`deploy-worker.yml`']) expect(merge, piece).toContain(piece)
     expect(Number(/expect\(real\.filter\(\(r\) => r\.startsWith\('api\/'\)\)\.length\)\.toBe\((\d+)\)/.exec(read('test/unit/routes.test.ts'))?.[1])).toBeGreaterThanOrEqual(115)
     if (latest) {
-      expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 92') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107)
+      expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 90') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then by Group email's two contracts (a letter to chosen people sent later)
       expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(56)
     }
     expect(Object.keys(contracts['clubs/reports'])).toEqual(['POST'])
@@ -406,9 +406,9 @@ describe('REDESIGN_STATUS.md, the thirtieth step of WS09: the parts against the 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(124)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(125)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by the schedule of a letter to chosen people (migration 0084)
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
-    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(124)\')') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(125)\')') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by the schedule of a letter to chosen people (migration 0084)
     expect(read('test/unit/nav.test.ts')).toContain('{FEATURES.newClubs && <Route path="/clubs/suggest" element={<SuggestClubPage />} />}')
     for (const file of ['test/unit/redesign-status-step30.test.ts', 'test/unit/club-routing-server-only.test.ts', 'test/unit/club-page-edges.test.tsx', 'test/unit/mail-worker-closure.test.ts']) {
       expect(pins, file).toContain(`\`${file}\``)

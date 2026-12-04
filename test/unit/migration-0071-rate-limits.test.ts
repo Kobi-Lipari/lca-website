@@ -113,7 +113,7 @@ describe('drizzle/meta', () => {
     const journal = JSON.parse(readFileSync(join(ROOT, 'drizzle/meta/_journal.json'), 'utf8')) as { entries: Array<{ idx: number; tag: string; when: number }> }
     // Since checkpoint X took checkpoint W in a third time: main's seat listing is entry 17, and the rate limits are staged after it as 18.
     // Since sending later joined, staged after it as 19; and since WS16 part 3's change B (0076), as 20; and the member delete's 0075, staged after that as 21; and the club photos' 0077, staged after the member delete as 22; and the newsletter hidden column's 0078, staged after that as 23.
-    expect(journal.entries).toHaveLength(26) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
+    expect(journal.entries).toHaveLength(27) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by a letter to chosen people sent later (migration 0084)
     expect(journal.entries[18]).toMatchObject({ idx: 18, tag: '0018_rate_limits' })
     expect(journal.entries[18].when).toBeGreaterThan(journal.entries[17].when)
     expect(existsSync(join(ROOT, 'drizzle/meta/0018_snapshot.json'))).toBe(true)

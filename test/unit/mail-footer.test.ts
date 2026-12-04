@@ -156,6 +156,8 @@ const TEMPLATES: Record<string, () => { html: string }> = {
   newsletterHeldEmail: () => email.newsletterHeldEmail({ siteUrl: SITE, month: 'January 2027', due: 'Monday, January 4, 2027 at 9:00 AM', reason: 'Not sent: it has no subject.' }),
   // WS16 part 3, change F: the one email to a representative whose announcement was sent.
   announcementSentEmail: () => email.announcementSentEmail({ siteUrl: SITE, eventName: 'Sample Winter Open', eventUrl: `${SITE}/tournaments/sample`, count: 412, when: 'Saturday, January 9, 2027 at 7:00 PM' }),
+  // A letter to chosen people sent later (migration 0084): the one email to the person who scheduled a letter held.
+  groupEmailHeldEmail: () => email.groupEmailHeldEmail({ siteUrl: SITE, subject: 'Sample chosen people letter', due: 'Tuesday, December 15, 2026 at 7:00 PM', reason: 'Not sent: sending later was turned off before its time.' }),
 }
 
 beforeEach(() => {
@@ -307,9 +309,9 @@ describe('renderEmail and the list footer', () => {
     expect(one.text).toContain('Sent to 1 person on ')
   })
 
-  it('covers each of the twelve templates functions/utils/email.ts exports, and nothing else', () => {
+  it('covers each of the thirteen templates functions/utils/email.ts exports, and nothing else', () => {
     const templates = Object.keys(email).filter((name) => /Email$/.test(name) && !/^(?:send|trySend)Email$/.test(name)).sort()
     expect(templates).toEqual(Object.keys(TEMPLATES).sort())
-    expect(templates).toHaveLength(12) // moved by change F's announcementSentEmail
+    expect(templates).toHaveLength(13) // moved by change F's announcementSentEmail, then by a letter to chosen people sent later's groupEmailHeldEmail
   })
 })
