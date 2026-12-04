@@ -60,6 +60,10 @@ const ALLOWED = [
   // The Not delivered list (decision 107): the media manager reads it and may clear an address while the mail tools'
   // switch is on; off, both answer 404 to everyone. test/integration/not-delivered.test.ts holds who passes.
   'mail/not-delivered.ts', 'mail/not-delivered/clear.ts',
+  // A letter to chosen people (decision 110): Group email's campaign files, under the newsletter's guard since then, held
+  // to members picked by name and the holder's own letters. test/integration/media-manager-chosen-people.test.ts holds
+  // what the holder may do there.
+  'campaigns.ts', 'campaigns/[id].ts', 'campaigns/test.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
