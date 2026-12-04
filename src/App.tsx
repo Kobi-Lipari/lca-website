@@ -1,7 +1,8 @@
 // src/App.tsx
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { KeepQuery } from '@/areas/admin/mail/KeepQuery'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { ADMIN_PANEL_ROLES, WORKSPACE_ROLES } from '@/areas/admin/roles'
@@ -107,12 +108,6 @@ const MAIN_ID = 'main-content'
  * text, and the next Tab would then start from the main's top rather than
  * from where the click was.
  */
-/** Sends an old address on to its new one, keeping the query (?kind=tournament and the like). */
-function KeepQuery({ to }: { to: string }) {
-  const { search } = useLocation()
-  return <Navigate to={`${to}${search}`} replace />
-}
-
 function SkipLink() {
   return (
     <a
@@ -301,7 +296,7 @@ function App() {
                 <Route path="/admin/mail" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminMailPage /></RoleProtectedRoute>} />
                 {FEATURES.mailPage && <Route path="/admin/mail/newsletter" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminNewsletterPage /></RoleProtectedRoute>} />}
                 <Route path="/admin/mail/people" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><MailPeoplePage /></RoleProtectedRoute>} />
-                <Route path="/admin/newsletter" element={<KeepQuery to="/admin/mail/newsletter" />} />
+                {FEATURES.mailPage && <Route path="/admin/newsletter" element={<KeepQuery to="/admin/mail/newsletter" />} />}
               </>
             )}
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />

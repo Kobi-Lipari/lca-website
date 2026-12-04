@@ -11,11 +11,14 @@ import { TOURNAMENTS_LIST_ID } from '@domain/mail/lists'
 import { ANNOUNCEMENT_SEND_WORDS, type AnnouncementCause } from '@domain/mail/sendLater'
 import { eventDates } from '@domain/mail/tournamentLayout'
 import type { ApiAnnouncementEvent, ApiNewsletterAnnouncement } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
 import type { LetterKind } from './kindWords'
 
 /** The kind's address: the page with no query for the newsletter, and ?kind=tournament for tournament announcements. */
 export function kindPath(kind: LetterKind): string {
-  return kind === 'tournament' ? '/admin/newsletter?kind=tournament' : '/admin/newsletter'
+  // Under the one Email page (mailOnePage) the newsletter page has its own address there.
+  const page = FEATURES.mailOnePage ? '/admin/mail/newsletter' : '/admin/newsletter'
+  return kind === 'tournament' ? `${page}?kind=tournament` : page
 }
 
 /** What the event step holds: the event chosen, and for a partner listing the club chosen ('' for none yet). */

@@ -6,6 +6,7 @@
 // advertisements' alone, from GET /api/admin/mail/newsletter, as the server lets them (decision 109). Each send's
 // state is said in words with its own mark, never by colour alone.
 import { useCallback, useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, XCircle } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -33,10 +34,14 @@ function countWords(row: SentRow): string {
   return row.failed > 0 ? `${reached}. ${row.failed.toLocaleString('en-US')} could not be sent.` : `${reached}.`
 }
 
-const STOP_QUESTION: Record<'newsletter' | 'tournament', string> = {
-  newsletter: 'Stop the newsletter? People not reached yet will not get it.',
-  tournament: 'Stop the tournament advertisement? People not reached yet will not get it.',
+/** The question Stop asks first, naming the send it stops. */
+function stopQuestion(row: SentRow): string {
+  const what = row.stops === 'tournament' ? 'the tournament advertisement' : 'the newsletter'
+  return `Stop ${what} "${row.subject}"? People not reached yet will not get it.`
 }
+
+/** How often the tab reads the sends again while one is sending, as Group email does. */
+const POLL_MS = 3000
 
 /** The sends the person may see: every send for one who sends everything, the newsletter's and advertisements' for the Media manager seat. */
 async function readRows(sender: MailSender): Promise<SentRow[]> {
@@ -75,11 +80,27 @@ export function SentTab({ sender, mayCall }: { sender: MailSender; mayCall: bool
     return () => { cancelled = true }
   }, [mayCall, sender])
 
+  // While a send is going out, its counts and its state are read again every few seconds.
+  const anySending = rows?.some((row) => row.status === 'sending') ?? false
+  useEffect(() => {
+    if (!mayCall || !anySending) return
+    const timer = setInterval(() => { void load() }, POLL_MS)
+    return () => clearInterval(timer)
+  }, [mayCall, anySending, load])
+
   async function stop(row: SentRow) {
-    if (!row.stops || !window.confirm(STOP_QUESTION[row.stops])) return
+    if (!row.stops || !window.confirm(stopQuestion(row))) return
     setStopping(row.id)
     setSaid('')
     try {
+      // Stop stops whatever is sending on the row's list, so the list is read first: if this row is no longer the one
+      // sending, nothing is stopped.
+      const now = await readRows(sender)
+      setRows(now)
+      if (!now.some((r) => r.id === row.id && r.status === 'sending' && r.stops === row.stops)) {
+        setSaid(`"${row.subject}" is no longer sending. Nothing was stopped.`)
+        return
+      }
       const { stopped } = await stopNewsletter(row.stops)
       setSaid(`Stopped. ${stopped.toLocaleString('en-US')} ${stopped === 1 ? 'person was' : 'people were'} not sent it.`)
       await load()
@@ -95,11 +116,13 @@ export function SentTab({ sender, mayCall }: { sender: MailSender; mayCall: bool
       <section aria-labelledby={headingId}>
         <h2 id={headingId} className="text-xl font-bold text-ink">Sent</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          {sender === 'everything' ? 'Every email sent from this page, newest first.' : 'Every newsletter and tournament advertisement sent, newest first.'}
+          {sender === 'everything' ? 'Recent emails, newest first.' : 'Recent newsletters and tournament advertisements, newest first.'}
         </p>
         <p role="status" className="mt-3 text-sm text-ink empty:hidden">{said}</p>
         {!mayCall ? (
-          <p className="mt-4 text-sm text-ink">Set up two-factor sign-in to see what was sent.</p>
+          <p className="mt-4 text-sm text-ink">
+            <Link to="/account/security" className="inline-flex min-h-11 items-center font-medium underline outline-none focus-visible:ring-3 focus-visible:ring-focus">Set up two-factor sign-in</Link> to see what was sent.
+          </p>
         ) : failed ? (
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <p className="text-sm text-ink">The list could not be loaded.</p>

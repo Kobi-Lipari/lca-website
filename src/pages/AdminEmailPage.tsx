@@ -1,6 +1,6 @@
 // src/pages/AdminEmailPage.tsx
 import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import {
   Mail, Send, Users, CheckCircle2, XCircle, Clock,
   Eye, EyeOff, FlaskConical, X, UserPlus, Search, CircleHelp, ChevronDown,
@@ -330,6 +330,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   // and the support page show a person their own address (checkpoint M's review).
   const { member, user } = useAuth()
   const ownEmail = member?.email || user?.email || ''
+  const navigate = useNavigate()
 
   const [campaigns, setCampaigns] = useState<ApiCampaign[]>([])
   const [loadingHistory, setLoadingHistory] = useState(!noSecondFactor)
@@ -387,21 +388,22 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     let cancelled = false
     // A refusal (the President seat's holder whose role may not read the member list) is said where the search answers.
     adminGetMembers().then((m) => { if (!cancelled) setMemberPool(m) }).catch(() => { if (!cancelled) setMemberPoolFailed(true) })
-    // The president marked noSecondFactor is refused the history, so it is not asked for (and never shown loading).
-    if (!noSecondFactor) {
+    // The president marked noSecondFactor is refused the history, so it is not asked for (and never shown loading); the
+    // people form under the Email page shows none, so it asks for none.
+    if (!noSecondFactor && !peopleOnly) {
       getCampaigns()
         .then((c) => { if (!cancelled) setCampaigns(c) })
         .catch(() => { /* keep prior list on transient failure */ })
         .finally(() => { if (!cancelled) setLoadingHistory(false) })
     }
     return () => { cancelled = true }
-  }, [forMediaManager, noSecondFactor])
+  }, [forMediaManager, noSecondFactor, peopleOnly])
 
   // With mailLists on the page opens on the newsletter tab: its answer is read, and Help, open by itself, is remembered
   // as shown. With the switch off nothing here runs, so no key is read or written. The media manager whom
   // mediaManagerMayCall refuses is refused the newsletter's calls, so the page asks nothing, as it opens or on a click.
   useEffect(() => {
-    if (!FEATURES.mailLists) return
+    if (!FEATURES.mailLists || peopleOnly) return
     let cancelled = false
     rememberHelpShown()
     if (!canSend) return
@@ -413,21 +415,22 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
         if (err instanceof Error) setError(err.message)
       })
     return () => { cancelled = true }
-  }, [canSend])
+  }, [canSend, peopleOnly])
 
   // Poll while any campaign is still sending, and with mailLists on while a newsletter is; the media manager's page
   // reads the newsletter alone.
   const newsletterSending = newsletter?.summary.recent.some((s) => s.status === 'sending') ?? false
   useEffect(() => {
     if (!campaigns.some((c) => c.status === 'sending') && !newsletterSending) return
-    // The president marked noSecondFactor reads neither, so nothing is polled for them.
-    if (noSecondFactor) return
+    // The president marked noSecondFactor reads neither, so nothing is polled for them, nor for the people form under
+    // the Email page, which shows neither.
+    if (noSecondFactor || peopleOnly) return
     const timer = setInterval(() => {
       if (!forMediaManager) void loadHistory()
       if (FEATURES.mailLists) void loadNewsletter()
     }, 3000)
     return () => clearInterval(timer)
-  }, [campaigns, newsletterSending, forMediaManager, noSecondFactor])
+  }, [campaigns, newsletterSending, forMediaManager, noSecondFactor, peopleOnly])
 
   // The send list: the members picked by name, then the typed addresses that are not theirs.
   const finalList = useMemo(() => {
@@ -491,6 +494,11 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
       setConfirming(false)
       setManuallyAdded([])
       setExtraEmails([])
+      // Under the Email page the send shows on the Sent tab, where it can be followed.
+      if (peopleOnly) {
+        navigate('/admin/mail?tab=sent')
+        return
+      }
       await loadHistory()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start campaign')

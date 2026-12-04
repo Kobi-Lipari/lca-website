@@ -19,7 +19,7 @@ import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
-import { MAIL_TABS, TAB_WORDS, tabAsked, tabPath, writeCards, type MailSender, type MailTab, type WriteCard } from './mailTabs'
+import { MAIL_TABS, TAB_WORDS, WRITE_NEWSLETTER_PATH, tabAsked, tabPath, writeCards, type MailSender, type MailTab, type WriteCard } from './mailTabs'
 import { SentTab } from './SentTab'
 
 /** Why an LCA Observer who sends no email is not shown the page. */
@@ -85,6 +85,13 @@ function WriteTab({ sender }: { sender: MailSender }) {
   )
 }
 
+/** The page's line under its title, naming exactly the kinds of email the Write tab offers. */
+function subtitleFor(cards: WriteCard[]): string {
+  const names = cards.map((card) => card.title.replace(/^The /, 'the ').replace(/^A /, 'a '))
+  const list = names.length < 3 ? names.join(' or ') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`
+  return `Write ${list}, and see what was sent.`
+}
+
 function RequestsTab() {
   return (
     <section aria-labelledby="mail-requests-heading">
@@ -92,7 +99,14 @@ function RequestsTab() {
       <p className="mt-1 text-sm text-muted-foreground">Club requests to announce an event, oldest first.</p>
       <div className="mt-4 flex items-start gap-3 rounded-xl border bg-card p-5">
         <Inbox className="mt-0.5 size-5 flex-none text-muted-foreground" aria-hidden="true" />
-        <p className="text-[15px] text-ink">No club has asked LCA to announce an event.</p>
+        {FEATURES.mailAsk ? (
+          <p className="text-[15px] text-ink">
+            Club requests are with the tournament advertisement.{' '}
+            <Link to={`${WRITE_NEWSLETTER_PATH}?kind=tournament`} className="inline-flex min-h-11 items-center font-medium underline outline-none focus-visible:ring-3 focus-visible:ring-focus">See the requests</Link>
+          </p>
+        ) : (
+          <p className="text-[15px] text-ink">No club has asked LCA to announce an event.</p>
+        )}
       </div>
     </section>
   )
@@ -133,9 +147,7 @@ export function MailPage() {
     <div>
       <PageHero
         title="Email"
-        subtitle={sender === 'everything'
-          ? 'Write the newsletter, a tournament advertisement or a letter to chosen people, and see what was sent.'
-          : 'Write the newsletter or a tournament advertisement, and see what was sent.'}
+        subtitle={subtitleFor(writeCards(sender, FEATURES.mailTournaments))}
         size="compact"
       />
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">

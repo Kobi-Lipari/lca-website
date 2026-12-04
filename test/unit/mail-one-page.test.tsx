@@ -145,6 +145,12 @@ describe('Write', () => {
     expect(screen.getByRole('link', { name: 'Start: A tournament advertisement' }).getAttribute('href')).toBe('/admin/mail/newsletter?kind=tournament')
   })
 
+  it('names under the title exactly the kinds of email offered', async () => {
+    draw('admin')
+    await settle()
+    expect(screen.getByText('Write the newsletter or a letter to chosen people, and see what was sent.')).toBeTruthy()
+  })
+
   it('never offers the Media manager seat a letter to chosen people', async () => {
     draw('mediaManager')
     await settle()
@@ -176,6 +182,31 @@ describe('Sent', () => {
     await settle()
     expect(api.stopNewsletter).toHaveBeenCalledWith('newsletter')
     expect(screen.getByText('Stopped. 800 people were not sent it.')).toBeTruthy()
+  })
+
+  it('stops nothing when the row is no longer the one sending, and says so', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => true))
+    draw('admin', '/admin/mail?tab=sent')
+    await settle()
+    // Before Stop, the newsletter finished.
+    api.getNewsletter.mockResolvedValue({
+      list: { id: NEWSLETTER_LIST_ID, name: 'LCA newsletter' }, from: '', sendsThrough: 'ses',
+      summary: { addresses: 12, turnedOff: 1, stoppedAll: 1, doNotSend: 1, willGet: 9, recent: [{ ...NEWSLETTER_SENDING, status: 'completed', sentCount: 1200 }], waits: null },
+    })
+    api.getCampaigns.mockResolvedValue([PEOPLE_SENT, { ...NEWSLETTER_AS_CAMPAIGN, status: 'completed', sent_count: 1200 }])
+    fireEvent.click(screen.getByRole('button', { name: 'Stop sending: Sample December newsletter' }))
+    await settle()
+    expect(api.stopNewsletter).not.toHaveBeenCalled()
+    expect(screen.getByText('"Sample December newsletter" is no longer sending. Nothing was stopped.')).toBeTruthy()
+  })
+
+  it('names the send in the question Stop asks', async () => {
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirm)
+    draw('admin', '/admin/mail?tab=sent')
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop sending: Sample December newsletter' }))
+    expect(confirm).toHaveBeenCalledWith('Stop the newsletter "Sample December newsletter"? People not reached yet will not get it.')
   })
 
   it('stops nothing when the question is answered no', async () => {
