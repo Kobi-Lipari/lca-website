@@ -38,15 +38,18 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
 
   // The member's own entries plus their children's (family accounts), with
-  // the player's name so the dashboard can say who each entry is for.
+  // the player's name so the dashboard can say who each entry is for. The
+  // entries are found by member id, through its index, so only these rows are
+  // read; an OR across the join read every entry on the site. Entries made in
+  // the same second keep the order they were written in, as before.
   const registrations = await context.env.DB.prepare(
     `SELECT r.*, t.name as tournament_name, t.date as tournament_date, t.location as tournament_location,
             p.full_name AS player_name, (r.member_id != ?1) AS is_child_entry
      FROM registrations r
      JOIN tournaments t ON t.id = r.tournament_id
      JOIN members p ON p.id = r.member_id
-     WHERE r.member_id = ?1 OR p.guardian_id = ?1
-     ORDER BY r.registered_at DESC`,
+     WHERE r.member_id IN (SELECT ?1 UNION ALL SELECT id FROM members WHERE guardian_id = ?1)
+     ORDER BY r.registered_at DESC, r.rowid ASC`,
   )
     .bind(authResult.id)
     .all()

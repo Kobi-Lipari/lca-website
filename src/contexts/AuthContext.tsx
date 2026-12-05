@@ -116,7 +116,7 @@ function authErrorMessage(error: AuthError | null): string | null {
   if (!error) return null
   const message = error.message?.trim()
   if (!message || message === '{}') {
-    return 'Something went wrong on our end. Please try again — if it keeps happening, contact support.'
+    return 'Something went wrong on the site. Please try again, and if it keeps happening, contact support.'
   }
   return message
 }

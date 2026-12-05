@@ -98,6 +98,6 @@ describe('migration 0087', () => {
   it('changes no row and rebuilds no table, so nothing cascades', () => {
     const sql = readFileSync(join(MIGRATIONS_DIR, FILE), 'utf8')
     expect(sql).not.toMatch(/DROP\s+TABLE|__new_|PRAGMA|INSERT\s+INTO|UPDATE\s+members\s+SET|DELETE\s+FROM/i)
-    expect(sql).toMatch(/^-- 0087_name_parts\.sql\n--\n-- Hand-written migration \(npm run db:generate -- <name> --custom\), staged as\n-- drizzle\/0027_name_parts\.sql\./)
+    expect(sql).toMatch(/^-- 0087_name_parts\.sql\n--\n-- Hand-written migration \(npm run db:generate -- <name> --custom\), staged as\n-- drizzle\/0029_name_parts\.sql\./)
   })
 })

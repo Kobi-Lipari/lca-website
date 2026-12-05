@@ -10,14 +10,20 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const state = url.searchParams.get('state') ?? null
   const upcoming = url.searchParams.get('upcoming') ?? 'true'
 
+  // The homepage asks with view=home. It shows five rows, Louisiana first, and
+  // a banner for the first event open for registration. So it is sent only
+  // the rows that can be among those: the first five LCA events, the first
+  // five Louisiana partner events, the first five elsewhere and the first open
+  // LCA event. The page draws the same rows as from the whole feed.
+  const home = url.searchParams.get('view') === 'home' && upcoming === 'true'
+
   // 1. Fetch LCA tournaments
   //
   // Public feed only: hidden drafts never appear here, even for admins and
   // club reps. This feed backs the homepage, Tournaments and Scholastic
   // pages, where a draft would look like a real published event — people
   // who manage drafts see them in the admin panel or workspace instead.
-  const lcaRows = await context.env.DB.prepare(`
-    SELECT
+  const lcaColumns = `
       t.id,
       t.name,
       t.date AS start_date,
@@ -42,7 +48,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         WHERE r.tournament_id = t.id AND r.withdrawn_at IS NULL AND r.waitlisted_at IS NULL) AS registered_count,
       t.club_id,
       c.color AS club_color,
-      c.name AS club_name
+      c.name AS club_name`
+  const lcaRows = home
+    ? await homeLcaRows(context.env.DB, lcaColumns)
+    : await context.env.DB.prepare(`
+    SELECT ${lcaColumns}
     FROM tournaments t
     LEFT JOIN clubs c ON t.club_id = c.id
     WHERE t.is_visible = 1
@@ -60,7 +70,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     chConditions.push("start_date >= date('now')")
   }
 
-  const chQuery = `
+  const chSelect = (where: string[], tail: string) => `
     SELECT
       id, name, start_date, end_date, organizer, city, state,
       venue, rating_system, eligibility, contact, link, is_lca, synced_at,
@@ -74,14 +84,20 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       NULL AS club_color,
       NULL AS club_name
     FROM clearinghouse
-    WHERE ${chConditions.join(' AND ')}
-    ORDER BY start_date ASC
+    WHERE ${where.join(' AND ')}
+    ${tail}
   `
 
-  const chStmt = context.env.DB.prepare(chQuery)
-  const chRows = chBindings.length > 0
-    ? await chStmt.bind(...chBindings).all<Record<string, unknown>>()
-    : await chStmt.all<Record<string, unknown>>()
+  const chStmt = (where: string[], tail: string) => {
+    const stmt = context.env.DB.prepare(chSelect(where, tail))
+    return chBindings.length > 0 ? stmt.bind(...chBindings) : stmt
+  }
+  const chRows = home
+    ? await homePartnerRows(context.env.DB, [
+      chStmt([...chConditions, "state = 'LA'"], `ORDER BY start_date ASC, rowid ASC LIMIT ${HOME_ROWS}`),
+      chStmt([...chConditions, "state IS NOT 'LA'"], `ORDER BY start_date ASC, rowid ASC LIMIT ${HOME_ROWS}`),
+    ])
+    : await chStmt(chConditions, 'ORDER BY start_date ASC').all<Record<string, unknown>>()
 
   // 3. Process LCA rows. The live sections of the events kept are read
   // together, in lists of ids short enough for D1, never one per event.
@@ -108,4 +124,48 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   })
 
   return jsonResponse({ tournaments: merged })
+}
+
+/** How many rows of each kind the homepage can show. */
+export const HOME_ROWS = 5
+
+type Rows = { results: Record<string, unknown>[] }
+
+/**
+ * The LCA rows the homepage can show: the first HOME_ROWS events not yet
+ * completed, by date and then by the order the full read gives (rowid), and
+ * the first such event open for registration, for the banner. The count of
+ * entries is worked out for these rows alone, not for every event.
+ */
+async function homeLcaRows(db: D1Database, columns: string): Promise<Rows> {
+  const pick = (extra: string, limit: number) => `
+    SELECT ${columns}, t.rid
+    FROM (
+      SELECT rowid AS rid, * FROM tournaments
+      WHERE is_visible = 1 AND status != 'completed'${extra}
+      ORDER BY date ASC, rowid ASC
+      LIMIT ${limit}
+    ) t
+    LEFT JOIN clubs c ON t.club_id = c.id`
+  const [first, open] = await db.batch<Record<string, unknown>>([
+    db.prepare(pick('', HOME_ROWS)),
+    db.prepare(pick(" AND registration_status = 'open'", 1)),
+  ])
+  const byId = new Map<unknown, Record<string, unknown>>()
+  for (const row of [...(first.results ?? []), ...(open.results ?? [])]) byId.set(row.id, row)
+  const results = [...byId.values()]
+    .sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)) || Number(a.rid) - Number(b.rid))
+    .map((row) => { const shown = { ...row }; delete shown.rid; return shown })
+  return { results }
+}
+
+/**
+ * The partner rows the homepage can show: the first HOME_ROWS upcoming
+ * Louisiana events and the first HOME_ROWS elsewhere, each by date.
+ */
+async function homePartnerRows(db: D1Database, reads: D1PreparedStatement[]): Promise<Rows> {
+  const answers = await db.batch<Record<string, unknown>>(reads)
+  const results = answers.flatMap((a) => a.results ?? [])
+    .sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)))
+  return { results }
 }

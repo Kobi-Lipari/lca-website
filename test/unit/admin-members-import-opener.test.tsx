@@ -38,6 +38,10 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   adminGetMembers: async () => [
     { id: 'player-one', email: 'player-one@example.org', full_name: 'Player One', uscf_id: null, membership_status: 'active', membership_expiry: null, role: 'member', club_id: null, club_name: null },
   ],
+  // The Members tab reads a page of the same list (the paging plan's third part).
+  adminFindMembers: async (find: { filter?: string; q?: string; limit?: number; offset?: number }) => (await import('./helpers/membersPage')).findMembersIn([
+    { id: 'player-one', email: 'player-one@example.org', full_name: 'Player One', uscf_id: null, membership_status: 'active', membership_expiry: null, role: 'member', club_id: null, club_name: null },
+  ])(find),
   getClubs: async () => [],
   adminGetBoardSeats: async () => ({ seats: [], holders: [] }),
   importPastMembers: api.importPastMembers,
