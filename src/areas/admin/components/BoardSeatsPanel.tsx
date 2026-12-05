@@ -68,7 +68,7 @@ function SeatRegions({ seat, clubsByRegion, busy, onChange }: {
                 on ? 'border-brand-navy bg-brand-navy text-white' : 'text-muted-foreground hover:border-ink/40',
               )}
             >
-              {r} <span className={on ? 'text-white/70' : 'text-muted-foreground/70'}>· {clubsByRegion.get(r) ?? 0}</span>
+              {r} <span className={on ? 'text-white/80' : 'text-muted-foreground'}>· {clubsByRegion.get(r) ?? 0}</span>
             </button>
           )
         })}
@@ -119,12 +119,12 @@ function SeatRow({
               </span>
             )}
             {!seat.is_active && (
-              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-ink">
                 retired
               </span>
             )}
             {seat.is_listed === 0 && (
-              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-ink">
                 not shown publicly
               </span>
             )}
@@ -173,6 +173,7 @@ function SeatRow({
               type="button"
               variant="outline"
               size="sm"
+              className="min-h-11"
               disabled={busy}
               onClick={() => onReactivate(seat.id)}
               aria-label={`Bring back ${seat.role}`}
@@ -188,7 +189,7 @@ function SeatRow({
             className="min-h-11"
             disabled={busy}
             aria-expanded={picking}
-            aria-label={`${addLabel} for ${seat.role}`}
+            aria-label={addLabel === 'Add holder' ? `Add holder for ${seat.role}` : addLabel === 'Replace' ? `Replace holder of ${seat.role}` : `Assign ${seat.role}`}
             onClick={() => setPicking((p) => !p)}
           >
             <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> {addLabel}
@@ -213,8 +214,9 @@ function SeatRow({
       {picking && (
         <div className="mt-3 rounded-lg border bg-muted/30 p-3">
           <Input
-            className="h-8 text-sm"
+            className="h-11 text-sm"
             autoFocus
+            aria-label={`Search members by name or email, to hold ${seat.role}`}
             placeholder="Search members by name or email"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

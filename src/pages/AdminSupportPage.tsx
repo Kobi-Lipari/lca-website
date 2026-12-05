@@ -174,7 +174,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
               className={`min-h-11 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 tab === 'new'
                   ? 'bg-brand-navy text-white underline underline-offset-4'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                  : 'bg-muted text-ink hover:bg-muted/80'
               }`}
             >
               New
@@ -191,7 +191,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
               className={`min-h-11 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 tab === 'answered'
                   ? 'bg-brand-navy text-white underline underline-offset-4'
-                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                  : 'bg-muted text-ink hover:bg-muted/80'
               }`}
             >
               Answered
@@ -221,7 +221,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                 aria-current={selectedTicket?.ticket.id === ticket.id ? 'true' : undefined}
                 className={`w-full text-left rounded-lg border p-4 transition-colors ${
                   selectedTicket?.ticket.id === ticket.id
-                    ? 'border-l-4 border-ink bg-ink/5'
+                    ? 'border-l-4 border-ink'
                     : 'hover:bg-muted/50'
                 }`}
               >
@@ -284,7 +284,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                   </span>
                   {!viewOnly && (
                     <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(true)}
-                      className="min-h-11 min-w-11 px-2 text-muted-foreground hover:text-destructive" aria-label="Delete ticket">
+                      className="min-h-11 min-w-11 px-2 text-muted-foreground hover:text-destructive" aria-label={`Delete ticket: ${selectedTicket.ticket.subject}`}>
                       <Trash2 className="size-4" />
                     </Button>
                   )}
@@ -309,7 +309,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                         : 'bg-muted'
                     }`}
                   >
-                    <p className="text-xs font-medium text-muted-foreground mb-1">
+                    <p className="text-xs font-medium text-ink mb-1">
                       {msg.sender_type === 'admin'
                         ? 'LCA Support'
                         : selectedTicket.ticket.name}{' '}

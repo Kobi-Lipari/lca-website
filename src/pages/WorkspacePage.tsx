@@ -101,7 +101,7 @@ export function WorkspacePage() {
                 onClick={() => selectTab(id)}
                 className={cn(
                   '-mb-px flex min-h-11 flex-shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
-                  tab === id ? 'border-lca-gold text-ink' : 'border-transparent text-muted-foreground hover:text-foreground',
+                  tab === id ? 'border-lca-gold font-semibold text-ink' : 'border-transparent text-muted-foreground hover:text-foreground',
                 )}
               >
                 <Icon className="size-4" /> {label}

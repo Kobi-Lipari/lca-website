@@ -793,15 +793,15 @@ function ClubsSection() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="nc-name">Name</Label>
-              <Input id="nc-name" required value={newClub.name} onChange={(e) => setNewClub((p) => ({ ...p, name: e.target.value }))} />
+              <Input id="nc-name" className="h-11" required value={newClub.name} onChange={(e) => setNewClub((p) => ({ ...p, name: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nc-city">City</Label>
-              <Input id="nc-city" required value={newClub.city} onChange={(e) => setNewClub((p) => ({ ...p, city: e.target.value }))} />
+              <Input id="nc-city" className="h-11" required value={newClub.city} onChange={(e) => setNewClub((p) => ({ ...p, city: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nc-region">Region</Label>
-              <select id="nc-region" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              <select id="nc-region" className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
                 value={newClub.region} onChange={(e) => setNewClub((p) => ({ ...p, region: e.target.value }))}>
                 <option value="">Select a region…</option>
                 {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -814,8 +814,8 @@ function ClubsSection() {
               : "You'll add the description, meeting details, logo and officers on the next screen."}
           </p>
           <div className="mt-4 flex gap-2">
-            <Button type="submit" className={GOLD} disabled={creating}>{creating ? 'Creating…' : 'Create club'}</Button>
-            <Button type="button" variant="outline" onClick={() => setShowNew(false)}>Cancel</Button>
+            <Button type="submit" className={cn('min-h-11', GOLD)} disabled={creating}>{creating ? 'Creating…' : 'Create club'}</Button>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowNew(false)}>Cancel</Button>
           </div>
         </form>
       )}
@@ -823,7 +823,7 @@ function ClubsSection() {
       {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
         <>
           <Input type="search" placeholder="Search clubs by name or city…" aria-label="Search clubs by name or city" value={search}
-            onChange={(e) => setSearch(e.target.value)} className="mb-4 h-9 max-w-sm text-sm" />
+            onChange={(e) => setSearch(e.target.value)} className="mb-4 h-11 max-w-sm text-sm" />
           <ul className={`${ADMIN_SCROLL} divide-y rounded-xl border bg-card shadow-sm`}>
             {visible.map((club) => (
               <li key={club.id} className="flex items-center gap-3 px-4 py-3">

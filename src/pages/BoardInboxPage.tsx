@@ -297,7 +297,7 @@ export function BoardInboxPage() {
                       aria-current={selected?.id === t.id ? 'true' : undefined}
                       className={cn(
                         'w-full rounded-lg border p-3 text-left transition-colors hover:bg-muted/40',
-                        selected?.id === t.id ? 'border-l-4 border-lca-gold bg-lca-gold/8' : 'bg-card',
+                        selected?.id === t.id ? 'border-l-4 border-lca-gold border-l-ink bg-lca-gold/8' : 'bg-card',
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -315,8 +315,8 @@ export function BoardInboxPage() {
                       {(waiting || t.seat_holder_count === 0) && (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {waiting && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive">
-                              <AlertTriangle className="size-2.5" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-ink">
+                              <AlertTriangle className="size-2.5 text-destructive" aria-hidden="true" />
                               No reply{age > 0 ? ` · ${age}d` : ''}
                             </span>
                           )}

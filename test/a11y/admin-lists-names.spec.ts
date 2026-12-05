@@ -29,6 +29,10 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const MIN = 44
 
 const SEAT = { id: 'seat-sample', slug: 'seat-sample', role: 'Sample seat', category: 'officer', is_active: 1, is_shared: 1, is_listed: 1, sort_order: 10, fallback_name: '', ticket_count: 1, regions: [] }
+/** A seat no longer in use, which offers "Bring back". */
+const RETIRED = { ...SEAT, id: 'seat-retired', slug: 'seat-retired', role: 'Sample retired seat', is_active: 0, ticket_count: 0, sort_order: 20 }
+/** A regional seat, which draws its region buttons, held by one member, so it offers "Replace holder of". */
+const REGIONAL = { ...SEAT, id: 'seat-region', slug: 'seat-region', role: 'Sample region seat', category: 'regional_rep', is_shared: 0, ticket_count: 0, sort_order: 30 }
 const HOLDERS = [
   { assignment_id: 'term-one', seat_id: SEAT.id, member_id: 'member-one', member_name: 'Player One', member_email: 'player-one@example.org', started_at: '2026-01-05 15:00:00' },
   { assignment_id: 'term-two', seat_id: SEAT.id, member_id: 'member-two', member_name: 'Player Two', member_email: 'player-two@example.org', started_at: '2026-02-02 15:00:00' },
@@ -49,7 +53,12 @@ async function standIn(page: Page) {
   // The seats panel also reads the members, for its search: none here.
   await page.route((url) => url.pathname === '/api/admin/members', (route) => route.fulfill({ status: 200, json: { members: [] } }))
   await page.route((url) => url.pathname === '/api/admin/board-seats', (route) =>
-    route.fulfill({ status: 200, json: { seats: [SEAT], holders: HOLDERS, history: HISTORY, regionClubs: [] } }))
+    route.fulfill({ status: 200, json: {
+      seats: [SEAT, RETIRED, REGIONAL],
+      holders: [...HOLDERS, { ...HOLDERS[0], assignment_id: 'term-region', seat_id: REGIONAL.id }],
+      history: HISTORY,
+      regionClubs: [{ region: 'Capital', clubs: 2 }],
+    } }))
   await page.route((url) => url.pathname.startsWith('/api/admin/support'), (route) => {
     const id = route.request().url().split('/api/admin/support/')[1]?.split('?')[0]
     if (!id) return route.fulfill({ status: 200, json: { tickets: SUPPORT } })
@@ -62,23 +71,17 @@ async function standIn(page: Page) {
   })
 }
 
-/**
- * axe's findings in main. On the a11y-off build, the look visitors have today, colour contrast is set aside: there the
- * tinted grounds of the ticket open and of Support's tabs carry small grey and red text under 4.5:1, a matter of the
- * old look's colours, not of names or targets, which a change of its own takes up (it moves the colour baseline). The
- * a11y-on build, the new look, is held to every rule.
- */
-async function axeFindings(page: Page, oldLook: boolean): Promise<string[]> {
-  const builder = new AxeBuilder({ page }).include('main').withTags(AXE_TAGS)
-  const results = await (oldLook ? builder.disableRules(['color-contrast']) : builder).analyze()
+/** axe's findings in main, every rule on both builds. */
+async function axeFindings(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page }).include('main').withTags(AXE_TAGS).analyze()
   return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} (${v.impact ?? 'no impact given'}) at ${n.target.map(String).join(' ')}`))
 }
 
-/** Every button, link and select drawn in main under 44 pixels either way, but a link inside running text. */
+/** Every control drawn in main under 44 pixels either way, but a link inside running text. */
 function smallTargets(page: Page) {
   return page.evaluate((min) => {
     const small: string[] = []
-    for (const el of Array.from(document.querySelectorAll('main a, main button, main select'))) {
+    for (const el of Array.from(document.querySelectorAll('main a, main button, main select, main input:not([type="hidden"]), main textarea, main [role="button"], main summary'))) {
       if (el.closest('nav[aria-label="Admin sections"]') || el.id === 'admin-section') continue
       const box = el.getBoundingClientRect()
       if (box.width === 0 && box.height === 0) continue
@@ -97,9 +100,17 @@ const AREAS: { name: string; route: string; persona?: 'admin' | 'club-rep'; read
     name: 'Admin › Tournaments',
     route: '/admin/tournaments',
     ready: async (page) => {
-      await expect(page.getByRole('link', { name: 'Manage Fixture Fall Open' })).toBeVisible({ timeout: 15_000 })
-      await expect(page.getByRole('combobox', { name: 'Club for Fixture Fall Open' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Directors for Fixture Fall Open' })).toBeVisible()
+      // Named for the event and its date, so a yearly event's rows are told apart.
+      await expect(page.getByRole('link', { name: /^Manage Fixture Fall Open, [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+, \d{4}$/ })).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('combobox', { name: /^Club for Fixture Fall Open, / })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Directors for Fixture Fall Open, / })).toBeVisible()
+      // The completed events, read when asked for, and their rows.
+      const completed = page.locator('#completed-toggle')
+      await expect(completed).toHaveText(/^Show \d+ completed$/)
+      await completed.click()
+      await expect(completed).toHaveText(/^Hide \d+ completed$/)
+      await expect(completed).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.getByRole('link', { name: /^Open Fixture / }).first()).toBeVisible()
     },
   },
   {
@@ -111,6 +122,9 @@ const AREAS: { name: string; route: string; persona?: 'admin' | 'club-rep'; read
       const club = (await edit.getAttribute('aria-label'))!.slice('Edit '.length)
       await expect(page.getByRole('button', { name: `Delete ${club}` })).toBeVisible()
       await expect(page.getByRole('searchbox', { name: 'Search clubs by name or city' })).toBeVisible()
+      // The new club's form, open above the list.
+      await page.getByRole('button', { name: 'New club' }).click()
+      await expect(page.getByRole('button', { name: 'Create club' })).toBeVisible()
     },
   },
   {
@@ -123,6 +137,13 @@ const AREAS: { name: string; route: string; persona?: 'admin' | 'club-rep'; read
       const history = page.getByRole('button', { name: '1 term on record for Sample seat' })
       await history.click()
       await expect(history).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.getByRole('button', { name: 'Bring back Sample retired seat' })).toBeVisible()
+      await expect(page.getByRole('group', { name: 'Regions covered by Sample region seat' })).toBeVisible()
+      // The seat's search, open: named for the seat it fills.
+      const replace = page.getByRole('button', { name: 'Replace holder of Sample region seat' })
+      await replace.click()
+      await expect(replace).toHaveAttribute('aria-expanded', 'true')
+      await expect(page.getByRole('textbox', { name: 'Search members by name or email, to hold Sample region seat' })).toBeVisible()
     },
   },
   {
@@ -130,11 +151,11 @@ const AREAS: { name: string; route: string; persona?: 'admin' | 'club-rep'; read
     route: '/admin/support',
     ready: async (page) => {
       await expect(page.getByRole('button', { name: /^New/ })).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 })
-      const ticket = page.getByRole('button', { name: /Sample question about an entry/ })
+      const ticket = page.getByRole('button', { name: /^Sample question about an entry/ })
       await ticket.click()
       await expect(ticket).toHaveAttribute('aria-current', 'true')
-      await expect(page.getByRole('button', { name: /Sample question about a rating/ })).not.toHaveAttribute('aria-current', 'true')
-      await expect(page.getByRole('button', { name: 'Delete ticket' })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Sample question about a rating/ })).not.toHaveAttribute('aria-current', 'true')
+      await expect(page.getByRole('button', { name: 'Delete ticket: Sample question about an entry' })).toBeVisible()
     },
   },
   {
@@ -184,7 +205,7 @@ for (const area of AREAS) {
         await page.goto(area.route)
         await waitForMemberAnswers(visit)
         await area.ready(page)
-        expect(await axeFindings(page, testInfo.project.name === 'a11y-off')).toEqual([])
+        expect(await axeFindings(page)).toEqual([])
         expect(await smallTargets(page)).toEqual([])
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
         expect(errors).toEqual([])
