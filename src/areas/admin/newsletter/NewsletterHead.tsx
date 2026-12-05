@@ -156,9 +156,11 @@ const SOFT = 'inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink/8 px-3.5
 /**
  * Help: the soft button from 1024 pixels up; under 1024 the board's small Help button, 44 square, white with a 1px
  * edge, the mark alone. The soft tint is a layer of its own, drawn from 1024 up only (HELP_TINT), so no rule of the
- * tint's for browsers that cannot mix colours ever sits beside the white on one element and beats it.
+ * tint's for browsers that cannot mix colors ever sits beside the white on one element and beats it. In forced
+ * colors, where the tint is not drawn, the soft button has an edge of the system's color for a button, so it is still
+ * framed as a button; nowhere else is that edge drawn.
  */
-const HELP_BUTTON = 'relative isolate inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus max-lg:w-11 max-lg:justify-center max-lg:border max-lg:border-border max-lg:bg-background max-lg:px-0'
+const HELP_BUTTON = 'relative isolate inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus max-lg:w-11 max-lg:justify-center max-lg:border max-lg:border-border max-lg:bg-background max-lg:px-0 forced-colors:border forced-colors:border-[ButtonText]'
 const HELP_TINT = 'pointer-events-none absolute inset-0 -z-10 rounded-lg bg-ink/8 max-lg:hidden'
 
 /** A small words button beside the saved line, 44px tall. */
@@ -412,7 +414,8 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
                 aria-haspopup="dialog"
                 aria-expanded={sheetOpen}
                 onClick={(event) => onSeeEmail(event.currentTarget)}
-                className="inline-flex min-h-[50px] items-center gap-2 rounded-lg bg-brand-navy px-5 text-base font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus lg:hidden"
+                // Its edge is drawn in forced colors alone, where the navy ground is not, so it keeps its frame there.
+                className="inline-flex min-h-[50px] items-center gap-2 rounded-lg bg-brand-navy px-5 text-base font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus lg:hidden forced-colors:border forced-colors:border-[ButtonText]"
               >
                 <Eye className="size-[18px]" aria-hidden="true" />
                 See the email

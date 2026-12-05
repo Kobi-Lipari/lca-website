@@ -1,5 +1,5 @@
 // src/pages/AdminEmailPage.tsx
-import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import {
   Mail, Send, Users, CheckCircle2, XCircle, Clock,
@@ -22,6 +22,7 @@ import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
 import { NEWSLETTER_LIST_ID } from '@domain/mail/lists'
 import { ALREADY_SENDING, WAITS_FOR_SES } from '@domain/mail/newsletterWords'
+import { groupStopWords } from '@domain/mail/groupSendWords'
 import {
   getCampaigns,
   createCampaign,
@@ -31,6 +32,7 @@ import {
   sendNewsletter,
   sendNewsletterTest,
   stopNewsletter,
+  stopCampaign,
   type ApiCampaign,
   type ApiCampaignRecipient,
   type ApiAdminMember,
@@ -380,6 +382,11 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const [sesTest, setSesTest] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [stopped, setStopped] = useState<string | null>(null)
+  // Group email's own Stop, with groupEmailStop on: the campaign being stopped, and the words the history's status line shows.
+  const [stoppingCampaign, setStoppingCampaign] = useState<string | null>(null)
+  const [campaignStopped, setCampaignStopped] = useState<string | null>(null)
+  // The history's status line, where focus goes after a stop, since the Stop button is gone once its row has closed.
+  const stopLineRef = useRef<HTMLDivElement>(null)
   const [helpOpen, setHelpOpen] = useState(() => FEATURES.mailLists && !helpShownBefore())
   const [whoOpen, setWhoOpen] = useState(false)
   const helpId = useId()
@@ -560,6 +567,26 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
       if (err instanceof Error) setError(err.message)
     } finally {
       setStopping(false)
+    }
+  }
+
+  /**
+   * Group email's Stop for one campaign that is sending, after a question that names it: the counts, or a refusal's words
+   * as the server gives them, go in the history's status line, the history is read again either way, and focus moves to
+   * the status line, so a keyboard or screen reader user is not left on a button that is gone.
+   */
+  async function handleStopCampaign(c: ApiCampaign) {
+    if (!window.confirm(`Stop sending \u201c${c.subject}\u201d? People it has not reached yet will not get it.`)) return
+    setStoppingCampaign(c.id)
+    setCampaignStopped(null)
+    try {
+      setCampaignStopped(groupStopWords(await stopCampaign(c.id)))
+    } catch (err) {
+      setCampaignStopped(err instanceof Error ? err.message : 'The email could not be stopped. Try again.')
+    } finally {
+      setStoppingCampaign(null)
+      await loadHistory()
+      stopLineRef.current?.focus()
     }
   }
 
@@ -997,6 +1024,11 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           {!forMediaManager && !noSecondFactor && !peopleOnly && (
           <div>
             <h2 className="mb-4 text-xl font-bold text-ink">Send history</h2>
+            {FEATURES.groupEmailStop && mode === 'people' && (
+              <div ref={stopLineRef} tabIndex={-1} role="status" className="mb-3 rounded-sm text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus">
+                {campaignStopped && <p>{campaignStopped}</p>}
+              </div>
+            )}
             {mode === 'newsletter' ? (
               // The newsletter's own recent sends while its tab is open, in the history's rows, for everyone who may send
               // it; the status region says how the sending one stands, why it waits and what the stop did.
@@ -1009,7 +1041,18 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
               </div>
             ) : (
               <div className={`${ADMIN_SCROLL} space-y-3 pr-1`}>
-                {campaigns.map((c) => <CampaignRow key={c.id} c={c} />)}
+                {campaigns.map((c) => (
+                  <CampaignRow
+                    key={c.id}
+                    c={c}
+                    extra={FEATURES.groupEmailStop && canSend && c.status === 'sending' && c.list_id === null ? (
+                      // A Group email that is still going out can be stopped; a newsletter's send is stopped on its own tab.
+                      <Button type="button" variant="outline" className="mt-2 min-h-11" disabled={stoppingCampaign !== null} onClick={() => void handleStopCampaign(c)}>
+                        Stop sending<span className="sr-only">: {c.subject}</span>
+                      </Button>
+                    ) : undefined}
+                  />
+                ))}
               </div>
             )}
           </div>
