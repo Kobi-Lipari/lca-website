@@ -32,6 +32,7 @@ import { loadSections, runBatch } from '../../utils/events/sectionsRepo'
 import { priceEntry } from '../../utils/pricing'
 import { sendRegistrationConfirmations } from '../../utils/registration/registrationEmails'
 import { resolveSiteUrl } from '../../utils/site'
+import { hasPassed } from '../../utils/time'
 import { updateRegistrationRequestSchema } from '../../../domain/contracts/registration'
 import { checkByeRequest } from '../../utils/registration/byes'
 
@@ -122,6 +123,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     earlyDiscount: tournaments.earlyDiscount,
     lateAfter: tournaments.lateAfter,
     lateFee: tournaments.lateFee,
+    registrationStatus: tournaments.registrationStatus,
+    registrationClosesAt: tournaments.registrationClosesAt,
   }).from(tournaments).where(eq(tournaments.id, registration.tournament_id))
 
   if (!tournament) return errorResponse('Tournament not found', 404)
@@ -250,6 +253,13 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     // (domain/events/sectionRules.ts). The event's player limit is not
     // checked: the entry already holds its place, so a move adds no one.
     if (!isManager) {
+      // Once registration has closed, a new entry is refused
+      // (functions/api/registrations.ts and batch.ts), and so is a move:
+      // the same two tests, the status the director set and the auto-close
+      // time. The director can still move the player.
+      if (tournament.registrationStatus !== 'open' || hasPassed(tournament.registrationClosesAt)) {
+        return errorResponse('Registration is closed for this tournament, so the section cannot be changed online now. Ask the tournament director to move the player.', 400)
+      }
       const rated = await context.env.DB.prepare('SELECT uscf_rating FROM members WHERE id = ?')
         .bind(registration.member_id).first<{ uscf_rating: number | null }>()
       const problem = eligibilityProblem(sectionWithRules(target), {
