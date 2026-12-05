@@ -17,10 +17,17 @@
 // migration 0077's club_photos (WS09 step 36) the same way, each with a log
 // line of its own, and so does the club page's answer
 // (functions/utils/clubs/photos.ts); test/unit/club-tables-lagging-run.test.ts
-// runs the two deletes on a database built to 0076.
+// runs the two deletes on a database built to 0076. Every path that writes a
+// member's name reads and writes migration 0087's first and last name columns
+// the same way, through withNameParts (functions/utils/admin/members.ts);
+// test/unit/name-parts-lagging-run.test.ts runs them on a database built to
+// 0081.
 
-/** True when a D1 error says a table or a column is not there: "no such table: x" or "no such column: x". */
+/**
+ * True when a D1 error says a table or a column is not there: "no such table: x" or "no such column: x", or, from an
+ * insert that names a column, "table x has no column named y".
+ */
 export function isMissingTableOrColumn(err: unknown): boolean {
   const said = (e: unknown): string => (e instanceof Error ? `${e.message} ${e.cause === undefined ? '' : said(e.cause)}` : String(e))
-  return /\bno such (?:table|column)\b/i.test(said(err))
+  return /\bno such (?:table|column)\b|\bhas no column named\b/i.test(said(err))
 }
