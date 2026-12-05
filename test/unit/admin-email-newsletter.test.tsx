@@ -629,7 +629,8 @@ describe('the audit log\'s label for a stopped newsletter', () => {
     render(<AuditLogPanel />)
     expect(await screen.findByText('Stopped a newsletter')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Group email' }))
-    await waitFor(() => expect(api.adminGetAuditLog).toHaveBeenLastCalledWith({ action: 'group_email_sent,group_email_stopped,newsletter_removed', limit: 200 }))
+    // Moved by Group email's own stop: the filter asks for 'group_email_send_stopped' too.
+    await waitFor(() => expect(api.adminGetAuditLog).toHaveBeenLastCalledWith({ action: 'group_email_sent,group_email_stopped,group_email_send_stopped,newsletter_removed', limit: 200 }))
   })
 
   it('reads a past newsletter taken off the Newsletter page\'s list, deleted or only hidden, in words', async () => {

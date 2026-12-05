@@ -5,8 +5,9 @@
 // newsletter's sending row and a finished row carry none, and a press asks first, naming the subject, then says in
 // the history's status line how many were sent it and how many were not, and reads the history again. A refusal's
 // words go in the same line. The page's calls are answered through the mocked '@/lib/api'. Every name, subject and
-// address here is made up.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+// address here is made up. The activity log reads the stop as "Stopped a group email", apart from a newsletter's stop,
+// and its Group email filter asks for it.
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from '@/contexts/AuthContext'
@@ -40,12 +41,14 @@ const ROWS = [
 const api = vi.hoisted(() => ({
   getCampaigns: vi.fn(),
   stopCampaign: vi.fn(),
+  adminGetAuditLog: vi.fn(),
 }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   adminGetMembers: vi.fn(async () => []),
   getCampaigns: api.getCampaigns,
   stopCampaign: api.stopCampaign,
+  adminGetAuditLog: api.adminGetAuditLog,
 }))
 vi.mock('@/areas/governance/components/RichTextEditor', async () => {
   const { createElement } = await import('react')
@@ -53,6 +56,7 @@ vi.mock('@/areas/governance/components/RichTextEditor', async () => {
 })
 
 const { AdminEmailPage } = await import('@/pages/AdminEmailPage')
+const { AuditLogPanel } = await import('@/areas/admin/components/AuditLogPanel')
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
 
@@ -122,6 +126,9 @@ describe('Group email\'s Stop in Send history', () => {
     await settle()
     expect(api.stopCampaign).toHaveBeenCalledWith('campaign-group')
     expect(screen.getByRole('status').textContent).toBe('Stopped. 12 people were sent it. 30 were not.')
+    // The Stop button is gone with its row, so focus is on the status line, which takes it without a tab stop.
+    expect(document.activeElement).toBe(screen.getByRole('status'))
+    expect(screen.getByRole('status').getAttribute('tabindex')).toBe('-1')
     expect(api.getCampaigns.mock.calls.length).toBeGreaterThan(readsBefore)
     // The row is no longer sending, so its Stop is gone, and its state is in words beside the colour.
     expect(stopButtons()).toEqual([])
@@ -137,6 +144,20 @@ describe('Group email\'s Stop in Send history', () => {
     fireEvent.click(stopButtons()[0])
     await settle()
     expect(screen.getByRole('status').textContent).toBe('This email is not sending now, so there is nothing to stop.')
+    expect(document.activeElement).toBe(screen.getByRole('status'))
+  })
+
+  it('reads in the activity log as "Stopped a group email" with its counts, and the Group email filter asks for it', async () => {
+    api.adminGetAuditLog.mockReset().mockResolvedValue([{
+      id: 'audit-sample', actor_id: 'member-1', actor_email: 'player-one@example.org', action: 'group_email_send_stopped', target_member_id: null,
+      target_label: 'Sample group message', detail: JSON.stringify({ campaign_id: 'campaign-group', stopped: 30, sent: 12 }), created_at: '2026-12-04 15:10:00',
+    }])
+    render(<AuditLogPanel />)
+    expect(await screen.findByText('Stopped a group email')).toBeTruthy()
+    expect(screen.queryByText('Stopped a newsletter')).toBeNull()
+    expect(screen.getByText('12 sent before the stop, 30 not sent', { exact: false })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Group email' }))
+    await waitFor(() => expect(api.adminGetAuditLog).toHaveBeenLastCalledWith({ action: 'group_email_sent,group_email_stopped,group_email_send_stopped,newsletter_removed', limit: 200 }))
   })
 
   it('says one person in the singular', () => {

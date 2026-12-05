@@ -4,6 +4,7 @@ import { isResponse, requireMailer } from '../../utils/auth'
 import {
   drainCampaign,
   PICKED_PEOPLE_ONLY,
+  SAME_GROUP_EMAIL_SENDING_WORDS,
   SAME_GROUP_EMAIL_WORDS,
   typedAddresses,
   type CampaignFilter,
@@ -112,8 +113,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // One batch, so the campaign and its rows are written together or not at all, and a sweep never finds the campaign
   // without its rows. The campaign's row is written only when the same person has no Group email with the same subject
-  // and words that is still sending or was made in the last SAME_EMAIL_MINUTES minutes, so a second press of Send is
-  // refused; the rows are written only when the campaign's row was.
+  // and words that is still sending, or that was made in the last SAME_EMAIL_MINUTES minutes and did not fail for
+  // everyone, so a second press of Send is refused while a send that reached nobody may go again at once; the rows are
+  // written only when the campaign's row was.
   const rows = recipients.map((r, i) => ({ id: `rcpt-${campaignId}-${r.id ?? `ext-${i}`}`, member: r.id, email: r.email }))
   const [made] = await context.env.DB.batch([
     context.env.DB.prepare(
@@ -121,7 +123,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
        SELECT ?1, ?2, ?3, ?4, ?5, ?6
         WHERE NOT EXISTS (SELECT 1 FROM email_campaigns
                            WHERE created_by = ?6 AND list_id IS NULL AND subject = ?2 AND body_html = ?3
-                             AND (status = 'sending' OR created_at > datetime('now', ?7)))`,
+                             AND (status = 'sending' OR (status = 'completed' AND created_at > datetime('now', ?7))))`,
     ).bind(campaignId, subject, body.bodyHtml, JSON.stringify(auditFilter), recipients.length, authResult.member.id, `-${SAME_EMAIL_MINUTES} minutes`),
     context.env.DB.prepare(
       `INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email)
@@ -130,7 +132,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         WHERE EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1)`,
     ).bind(campaignId, JSON.stringify(rows)),
   ])
-  if (made?.meta.changes !== 1) return errorResponse(SAME_GROUP_EMAIL_WORDS, 409)
+  if (made?.meta.changes !== 1) {
+    // Why: the earlier one is still going out, or it finished in the last few minutes.
+    const sending = await context.env.DB.prepare(
+      `SELECT 1 FROM email_campaigns
+        WHERE created_by = ?1 AND list_id IS NULL AND subject = ?2 AND body_html = ?3 AND status = 'sending' LIMIT 1`,
+    ).bind(authResult.member.id, subject, body.bodyHtml).first()
+    return errorResponse(sending ? SAME_GROUP_EMAIL_SENDING_WORDS : SAME_GROUP_EMAIL_WORDS, 409)
+  }
 
   // Respond immediately; sending happens in the background so this request
   // does not block on hundreds of sequential Resend calls. drainCampaign

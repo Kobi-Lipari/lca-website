@@ -1,18 +1,19 @@
 // test/integration/campaigns-guards.test.ts
 //
-// Group email's three guards under the mail engine's rules, the ones the
+// Group email's guards under the mail engine's rules, the ones the
 // newsletter and "Email all entrants" already had:
-// - (a) a cap on tries: a row the service asks to try later on its third
-//   try (MAX_ATTEMPTS) is failed in plain words and counted, the rows after
-//   it put back; a try the service never took does not count, and a list
-//   campaign's rows are put back as before;
+// - (a) no cap on tries: a later answer (a throttle) is about the whole
+//   account, so however often the rows are put back, no one is failed for
+//   it; the give-up below is the bound on a stuck send;
 // - (b) a give-up time: the sweep fails what a Group email campaign made
 //   more than a day ago still has to send, and closes it, once;
 // - (c) a stop, POST /api/admin/campaigns/{id}/stop, behind requireMailer,
 //   which fails the untried rows with the stop's words and closes the
-//   campaign, answering how many were not sent and how many were;
+//   campaign, answering how many were not sent and how many were, logged as
+//   'group_email_send_stopped'; refused in words while the rules are off;
 // - (d) a second press of Send with the same subject and words, refused
-//   while the first is sending or for 10 minutes after it was made.
+//   while the first is still going out, or for 10 minutes after it finished,
+//   each in its own words; a send that failed for everyone may go again.
 // MAIL_LISTS_ON, MAIL_SENDER, WORKERS_PLAN and COMPLAINT_STOPS_OTHER_SENDERS
 // are read through getters on the mocked functions/utils/mail/switches, set
 // before every case, as test/integration/campaigns-once.test.ts sets them.
@@ -25,19 +26,17 @@ import { onRequestPost as campaignsPost } from '../../functions/api/admin/campai
 import { onRequestPost as stopPost } from '../../functions/api/admin/campaigns/[id]/stop'
 import {
   GAVE_UP_WORDS,
-  MAIL_KEY_MISSING_WORDS,
   NOT_SENDING_WORDS,
   processCampaign,
+  SAME_GROUP_EMAIL_SENDING_WORDS,
   SAME_GROUP_EMAIL_WORDS,
+  STOP_NEEDS_RULES_WORDS,
   STOPPED_WORDS,
   stopGroupCampaign,
   sweepPendingCampaigns,
-  TRIES_USED_WORDS,
   WRITTEN_OFF_WORDS,
 } from '../../functions/utils/admin/campaigns'
-import { linkKeyCheck } from '../../functions/utils/mail/links'
-import type { Env } from '../../functions/types'
-import { seedAdmin, seedMailContact, seedMember } from './factories'
+import { seedAdmin, seedMember } from './factories'
 import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { bindings } from './mailRuns'
 import { campaignOf, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
@@ -67,7 +66,6 @@ const addressesFor = (prefix: string, count: number) => Array.from({ length: cou
 const mailedTo = (prefix: string) => emailOutbox.map((e) => e.to).filter((to) => to.startsWith(`${prefix}-`))
 const EXPIRED = "datetime('now', '-20 minutes')"
 const FRESH = "datetime('now')"
-const key = () => (env as unknown as Env).MAIL_LINK_SECRET as string
 
 /** Moves a staged campaign's creation back by an SQL modifier, such as '-2 days'. */
 const madeAgo = (id: string, modifier: string) =>
@@ -93,64 +91,19 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('(a) a row the service keeps asking to try later is tried three times', () => {
-  it('fails the row on its third later answer, in plain words and counted, and puts the rows after it back each time', async () => {
-    const rows = addressesFor('capped', 3)
+describe('(a) a throttle fails no one, however often it puts the rows back', () => {
+  it('keeps every row pending through six throttled sweeps, and sends each once when the service takes them again', async () => {
+    const rows = addressesFor('throttled', 4)
     const id = await stageCampaign({ recipients: rows.map((email) => ({ email })) })
     emailBehavior.succeed = false
     emailBehavior.status = 429
-    emailBehavior.failFor = [rows[0]]
-
-    expect(await processCampaign(bindings, id)).toEqual({ sent: 0, failed: 0, remaining: 3, done: false })
-    expect(await processCampaign(bindings, id)).toEqual({ sent: 0, failed: 0, remaining: 3, done: false })
-    expect((await rowsOf(id)).map((r) => [r.status, r.attempts])).toEqual([['pending', 2], ['pending', 0], ['pending', 0]])
-
-    expect(await processCampaign(bindings, id)).toEqual({ sent: 0, failed: 1, remaining: 2, done: false })
-    const after = await rowsOf(id)
-    expect(after[0]).toMatchObject({ status: 'failed', error: TRIES_USED_WORDS, attempts: 3 })
-    expect(after.slice(1).map((r) => [r.status, r.claimed_at, r.sending_at, r.attempts])).toEqual([['pending', null, null, 0], ['pending', null, null, 0]])
-    expect(await campaignOf(id)).toMatchObject({ status: 'sending', sent_count: 0, failed_count: 1 })
-    expect(TRIES_USED_WORDS).toBe('Not sent: the mail service said to try later 3 times, so it was not tried again.')
-
-    // The rows after it go on the next run, and the campaign closes with the capped row counted.
-    expect(await processCampaign(bindings, id)).toEqual({ sent: 2, failed: 0, remaining: 0, done: true })
-    expect(mailedTo('capped')).toEqual(rows.slice(1))
-    expect(await campaignOf(id)).toMatchObject({ status: 'completed', sent_count: 2, failed_count: 1 })
-  })
-
-  it('fails a row that reached the cap through the sweep too, and the sweep counts it', async () => {
-    const rows = addressesFor('capped-sweep', 2)
-    const id = await stageCampaign({ recipients: [{ email: rows[0], attempts: 2 }, { email: rows[1] }] })
-    emailBehavior.succeed = false
-    emailBehavior.status = 429
-    emailBehavior.failFor = [rows[0]]
-    expect(await sweepPendingCampaigns(bindings)).toEqual({ campaignsTouched: 1, sent: 0, failed: 1 })
-    expect((await rowsOf(id)).map((r) => [r.status, r.error, r.attempts])).toEqual([['failed', TRIES_USED_WORDS, 3], ['pending', null, 0]])
-  })
-
-  it('does not count a try the service never took: a key fault puts the row back with its attempts as they were', async () => {
-    const rows = addressesFor('untried', 2)
-    const id = await stageCampaign({ recipients: [{ email: rows[0], attempts: 5 }, { email: rows[1] }] })
-    emailBehavior.succeed = false
-    emailBehavior.status = 401
-    expect(await processCampaign(bindings, id)).toEqual({ sent: 0, failed: 0, remaining: 2, done: false })
-    const back = await rowsOf(id)
-    expect(back.map((r) => [r.status, r.attempts])).toEqual([['pending', 5], ['pending', 0]])
-    expect(back[0].error).toBe(MAIL_KEY_MISSING_WORDS)
+    for (let run = 0; run < 6; run++) expect(await sweepPendingCampaigns(bindings), String(run)).toEqual({ campaignsTouched: 0, sent: 0, failed: 0 })
+    expect((await rowsOf(id)).map((r) => r.status)).toEqual(['pending', 'pending', 'pending', 'pending'])
     expect(await campaignOf(id)).toMatchObject({ status: 'sending', failed_count: 0 })
-  })
-
-  it('leaves a list campaign as it was: a row past three tries that the service asks to try later goes back, not failed', async () => {
-    flags.sender = 'ses'
-    const [listed] = addressesFor('list-later', 1)
-    const contactId = await seedMailContact({ address: listed })
-    const filterJson = JSON.stringify({ list: NEWSLETTER_LIST_ID, linkCheck: await linkKeyCheck(key()) })
-    const id = await stageCampaign({ listId: NEWSLETTER_LIST_ID, filterJson, recipients: [{ email: listed, contactId, attempts: 5 }] })
-    emailBehavior.succeed = false
-    emailBehavior.status = 429
-    expect(await processCampaign(bindings, id)).toEqual({ sent: 0, failed: 0, remaining: 1, done: false })
-    expect(await rowsOf(id)).toMatchObject([{ status: 'pending', attempts: 6, claimed_at: null, sending_at: null }])
-    expect(await campaignOf(id)).toMatchObject({ status: 'sending', failed_count: 0 })
+    emailBehavior.succeed = true
+    expect(await sweepPendingCampaigns(bindings)).toEqual({ campaignsTouched: 1, sent: 4, failed: 0 })
+    expect(mailedTo('throttled')).toEqual(rows)
+    expect(await campaignOf(id)).toMatchObject({ status: 'completed', sent_count: 4, failed_count: 0 })
   })
 })
 
@@ -224,10 +177,12 @@ describe('(c) POST /api/admin/campaigns/{id}/stop', () => {
     expect(after.slice(2).every((r) => r.error === STOPPED_WORDS)).toBe(true)
     expect(await campaignOf(id)).toMatchObject({ status: 'completed', sent_count: 1, failed_count: 3 })
 
-    const logged = await env.DB.prepare(`SELECT actor_id, action, target_label, detail FROM admin_audit_log WHERE action = 'group_email_stopped'`).all<{ actor_id: string; action: string; target_label: string; detail: string }>()
+    const logged = await env.DB.prepare(`SELECT actor_id, action, target_label, detail FROM admin_audit_log WHERE action = 'group_email_send_stopped'`).all<{ actor_id: string; action: string; target_label: string; detail: string }>()
     expect(logged.results).toHaveLength(1)
     expect(logged.results[0]).toMatchObject({ actor_id: admin, target_label: 'Sample stopped message' })
     expect(JSON.parse(logged.results[0].detail)).toEqual({ campaign_id: id, stopped: 3, sent: 1 })
+    // The newsletter's own stop keeps its action; a Group email's is logged apart.
+    expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM admin_audit_log WHERE action = 'group_email_stopped'`).first<{ n: number }>()).toEqual({ n: 0 })
 
     // Stopped already: nothing is sending.
     const again = await stop(admin, id)
@@ -272,6 +227,20 @@ describe('(c) POST /api/admin/campaigns/{id}/stop', () => {
     const noSecondFactor = await stop(admin, id, 'aal1')
     expect(noSecondFactor.status).toBe(403)
     expect(await noSecondFactor.json()).toMatchObject({ mfaRequired: true })
+    expect(await campaignOf(id)).toMatchObject({ status: 'sending', failed_count: 0 })
+    expect((await rowsOf(id)).map((r) => r.status)).toEqual(['pending', 'pending'])
+    expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM admin_audit_log`).first<{ n: number }>())!.n).toBe(0)
+  })
+
+  it('answers 409 in words while the mail engine\'s rules are off, and changes nothing', async () => {
+    flags.listsOn = false
+    flags.sender = 'resend'
+    const admin = await seedAdmin()
+    const id = await stageCampaign({ recipients: addressesFor('rules-off', 2).map((email) => ({ email })) })
+    const res = await stop(admin, id)
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: STOP_NEEDS_RULES_WORDS })
+    expect(STOP_NEEDS_RULES_WORDS).toBe('Group email cannot be stopped on this site while the new mail rules are off.')
     expect(await campaignOf(id)).toMatchObject({ status: 'sending', failed_count: 0 })
     expect((await rowsOf(id)).map((r) => r.status)).toEqual(['pending', 'pending'])
     expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM admin_audit_log`).first<{ n: number }>())!.n).toBe(0)
@@ -371,14 +340,33 @@ describe('(d) a second press of Send', () => {
     expect(await campaignsBy(admin)).toHaveLength(2)
   })
 
-  it('is refused while the same message is still sending, however long ago it was made', async () => {
+  it('is refused while the same message is still going out, however long ago it was made, in words that say so', async () => {
     const admin = await seedAdmin()
     const id = await stageCampaign({ subject: SAMPLE.subject, recipients: addressesFor('still-sending', 1).map((email) => ({ email })) })
     await env.DB.prepare(`UPDATE email_campaigns SET created_by = ?, created_at = datetime('now', '-3 hours') WHERE id = ?`).bind(admin, id).run()
     const res = await send(admin, addressesFor('still-sending-again', 1))
     expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ error: SAME_GROUP_EMAIL_WORDS })
+    expect(await res.json()).toEqual({ error: SAME_GROUP_EMAIL_SENDING_WORDS })
+    expect(SAME_GROUP_EMAIL_SENDING_WORDS).toBe('This email is still going out. Wait for it to finish, or change it.')
     expect(await campaignsBy(admin)).toHaveLength(1)
+  })
+
+  it('lets the same message go again at once when the earlier send failed for everyone', async () => {
+    const admin = await seedAdmin()
+    const to = addressesFor('failed-before', 2)
+    emailBehavior.succeed = false
+    emailBehavior.status = 422
+    const first = await send(admin, to)
+    expect(first.status).toBe(201)
+    const { campaignId } = await first.json<{ campaignId: string }>()
+    await flushWaitUntil()
+    expect(await campaignOf(campaignId)).toMatchObject({ status: 'failed', sent_count: 0, failed_count: 2 })
+    emailBehavior.succeed = true
+    const again = await send(admin, to)
+    expect(again.status).toBe(201)
+    await flushWaitUntil()
+    expect(mailedTo('failed-before')).toEqual(to)
+    expect(await campaignsBy(admin)).toHaveLength(2)
   })
 
   it('lets a changed message go, and lets another person send the same one', async () => {

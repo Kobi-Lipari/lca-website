@@ -1,5 +1,5 @@
 // src/pages/AdminEmailPage.tsx
-import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Mail, Send, Users, CheckCircle2, XCircle, Clock,
@@ -356,6 +356,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   // Group email's own Stop, with groupEmailStop on: the campaign being stopped, and the words the history's status line shows.
   const [stoppingCampaign, setStoppingCampaign] = useState<string | null>(null)
   const [campaignStopped, setCampaignStopped] = useState<string | null>(null)
+  // The history's status line, where focus goes after a stop, since the Stop button is gone once its row has closed.
+  const stopLineRef = useRef<HTMLDivElement>(null)
   const [helpOpen, setHelpOpen] = useState(() => FEATURES.mailLists && !helpShownBefore())
   const [whoOpen, setWhoOpen] = useState(false)
   const helpId = useId()
@@ -528,7 +530,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
 
   /**
    * Group email's Stop for one campaign that is sending, after a question that names it: the counts, or a refusal's words
-   * as the server gives them, go in the history's status line, and the history is read again either way.
+   * as the server gives them, go in the history's status line, the history is read again either way, and focus moves to
+   * the status line, so a keyboard or screen reader user is not left on a button that is gone.
    */
   async function handleStopCampaign(c: ApiCampaign) {
     if (!window.confirm(`Stop sending \u201c${c.subject}\u201d? People it has not reached yet will not get it.`)) return
@@ -541,6 +544,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     } finally {
       setStoppingCampaign(null)
       await loadHistory()
+      stopLineRef.current?.focus()
     }
   }
 
@@ -962,7 +966,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
           <div>
             <h2 className="mb-4 text-xl font-bold text-ink">Send history</h2>
             {FEATURES.groupEmailStop && mode === 'people' && (
-              <div role="status" className="mb-3 text-sm text-ink">
+              <div ref={stopLineRef} tabIndex={-1} role="status" className="mb-3 rounded-sm text-sm text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus">
                 {campaignStopped && <p>{campaignStopped}</p>}
               </div>
             )}
