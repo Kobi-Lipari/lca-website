@@ -41,6 +41,23 @@ export async function pendingCheckoutSessions(db: D1Database, registrationIds: r
 }
 
 /**
+ * The one read of an event's open checkouts that its delete makes before it
+ * deletes the entries (functions/api/admin/tournaments/[id].ts): the sessions
+ * on the unpaid payment rows of the event's entries. Exported so the delete's
+ * pinned test (test/integration/tournament-delete-edges.test.ts) can tell
+ * this read from the delete's own statements.
+ */
+export const EVENT_CHECKOUTS_SQL = `SELECT DISTINCT p.stripe_session_id AS id FROM payments p JOIN registrations r ON r.id = p.reference_id
+  WHERE r.tournament_id = ? AND p.type = 'tournament' AND p.status = 'pending' AND p.stripe_session_id IS NOT NULL
+  ORDER BY id`
+
+/** The sessions on the unpaid payment rows of an event's entries; then pass them to unneededCheckoutSessions after the delete. */
+export async function eventCheckoutSessions(db: D1Database, tournamentId: string): Promise<string[]> {
+  const { results } = await db.prepare(EVENT_CHECKOUTS_SQL).bind(tournamentId).all<{ id: string }>()
+  return (results ?? []).map((r) => r.id)
+}
+
+/**
  * Of these sessions, the ones no entry other than the given ones still needs:
  * no other row on the session is unpaid with its entry still entered. Read
  * after the write, so that two requests withdrawing the last two children of
@@ -52,17 +69,19 @@ export async function unneededCheckoutSessions(
   registrationIds: readonly string[],
 ): Promise<string[]> {
   if (sessionIds.length === 0) return []
-  const { results } = await db.prepare(
-    `SELECT s.value AS id FROM json_each(?1) s
-      WHERE NOT EXISTS (
-        SELECT 1 FROM payments o JOIN registrations r ON r.id = o.reference_id
-         WHERE o.stripe_session_id = s.value
-           AND o.type = 'tournament' AND o.status = 'pending' AND r.withdrawn_at IS NULL
-           AND o.reference_id NOT IN (SELECT value FROM json_each(?2)))
-      ORDER BY id`,
-  ).bind(JSON.stringify(sessionIds), JSON.stringify(registrationIds)).all<{ id: string }>()
+  const { results } = await db.prepare(UNNEEDED_CHECKOUTS_SQL)
+    .bind(JSON.stringify(sessionIds), JSON.stringify(registrationIds)).all<{ id: string }>()
   return (results ?? []).map((r) => r.id)
 }
+
+/** unneededCheckoutSessions' read; exported, as EVENT_CHECKOUTS_SQL is, for the event delete's pinned test. */
+export const UNNEEDED_CHECKOUTS_SQL = `SELECT s.value AS id FROM json_each(?1) s
+  WHERE NOT EXISTS (
+    SELECT 1 FROM payments o JOIN registrations r ON r.id = o.reference_id
+     WHERE o.stripe_session_id = s.value
+       AND o.type = 'tournament' AND o.status = 'pending' AND r.withdrawn_at IS NULL
+       AND o.reference_id NOT IN (SELECT value FROM json_each(?2)))
+  ORDER BY id`
 
 /**
  * Whether an entry was written by a family checkout
@@ -86,8 +105,48 @@ interface BackgroundContext {
   waitUntil: (work: Promise<unknown>) => void
 }
 
+/** How many checkouts are closed at once: an event's delete can hold many, and Stripe limits how fast it is asked. */
+const EXPIRE_BATCH = 5
+
+/** The one log line for a close that could not even decide what to close; it names no session, entry or member. */
+export const CHECKOUT_CLOSE_SKIPPED_LOG = 'stale checkouts could not be read, so none were closed'
+
+/** Closes each session, a few at a time. Never throws (expireCheckoutSession does not). */
+async function expireAll(secretKey: string, sessionIds: readonly string[]): Promise<void> {
+  for (let i = 0; i < sessionIds.length; i += EXPIRE_BATCH) {
+    await Promise.all(sessionIds.slice(i, i + EXPIRE_BATCH).map((id) => expireCheckoutSession(secretKey, id)))
+  }
+}
+
 /** Closes each session after the response, without waiting for Stripe. Never throws. */
 export function expireCheckoutsLater(context: BackgroundContext, sessionIds: readonly string[]): void {
   if (sessionIds.length === 0) return
-  context.waitUntil(Promise.all(sessionIds.map((id) => expireCheckoutSession(context.env.STRIPE_SECRET_KEY, id))))
+  context.waitUntil(expireAll(context.env.STRIPE_SECRET_KEY, sessionIds))
+}
+
+/**
+ * After a write, closes the sessions read before it that no entry other than
+ * the given ones still needs (unneededCheckoutSessions). The read of which
+ * are needed runs in the work handed to waitUntil, so nothing after the
+ * write can fail the response or hold up what the caller does next; a read
+ * that fails is logged in one line and closes nothing. Never throws.
+ */
+export function expireUnneededCheckoutsLater(
+  context: BackgroundContext,
+  db: D1Database,
+  sessionIds: readonly string[],
+  registrationIds: readonly string[],
+): void {
+  if (sessionIds.length === 0) return
+  const work = async () => {
+    let unneeded: string[]
+    try {
+      unneeded = await unneededCheckoutSessions(db, sessionIds, registrationIds)
+    } catch {
+      console.warn(CHECKOUT_CLOSE_SKIPPED_LOG)
+      return
+    }
+    await expireAll(context.env.STRIPE_SECRET_KEY, unneeded)
+  }
+  context.waitUntil(work())
 }
