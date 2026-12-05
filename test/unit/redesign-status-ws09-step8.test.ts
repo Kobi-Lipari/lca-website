@@ -472,7 +472,7 @@ describe('REDESIGN_STATUS.md, WS09 step 8: plain language', () => {
       expect(text, file).not.toBe('')
       for (const rule of [TOOLS, BARE, OLD_INITIALS]) expect(text, file).not.toMatch(rule)
       // The page held three long dashes before WS09 step 7, which adds none, and this step adds none either.
-      expect(text.split('\n').filter((l) => DASHES.test(l)).length, file).toBe(file === PAGE ? 3 : 0)
+      expect(text.split('\n').filter((l) => DASHES.test(l)).length, file).toBe(file === PAGE ? 2 : 0)
     }
   })
 

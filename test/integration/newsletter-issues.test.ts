@@ -580,7 +580,7 @@ describe('(c) saving', () => {
     expect(row.body_html).toBe(a.status === 200 ? `${LETTER}<p>Sample words one.</p>` : `${LETTER}<p>Sample words two.</p>`)
   })
 
-  it('holds no mark of a test: the table\'s columns are the twenty-seven named, none of them a test\'s, and a save writes no other table', async () => {
+  it('holds no mark of a test: the table\'s columns are the twenty-eight named, none of them a test\'s, and a save writes no other table', async () => {
     const admin = await seedAdmin()
     const columns = (await env.DB.prepare(`SELECT name FROM pragma_table_info('newsletter_issues')`).all<{ name: string }>()).results.map((c) => c.name)
     expect(columns).toEqual([
@@ -590,6 +590,8 @@ describe('(c) saving', () => {
       'started_words_hash', 'send_choice',
       // Migration 0076, WS16 part 3 change B: an announcement's club and event, and the request it came from.
       'club_id', 'event_kind', 'event_id', 'event_json', 'request_id',
+      // Migration 0086: the newsletter's "Add the official LCA logo", 0 when a person turned it off.
+      'show_logo',
     ])
     expect(columns.filter((c) => /test/i.test(c))).toEqual([])
     const before = await traces()

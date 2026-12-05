@@ -643,6 +643,43 @@ describe('the question before their letter takes the place of the person\'s word
     expect(editorOf().state.selection.from).toBe(caret)
   })
 
+  it('keeps the caret where it was on Try again, even where the browser puts it at the letter\'s start as the letter takes the focus', async () => {
+    on('PUT', ISSUE_URL, { status: 500, body: { error: 'Something went wrong' } }, { status: 200, body: { id: 'sample-letter-1', version: 4, savedAt: '2026-11-13 21:00:00', bodyHtml: null } })
+    await thePage()
+    await act(async () => {
+      editorOf().chain().focus('end').insertContent('<p>Mine</p>').run()
+    })
+    await settle(2300)
+    const savedLine = () => document.querySelector('[data-slot="saved-line"]') as HTMLElement
+    const caret = editorOf().state.selection.from
+    expect(caret).toBeGreaterThan(1)
+    // A browser that, as a box that can be typed in takes the focus, puts the caret at its start and says so a moment
+    // later; on a loaded machine the editor reads that more than 200 milliseconds after the focus, past its own guard
+    // against just this, and takes the caret at the start for the person's own. The clock is moved on as the focus is
+    // taken, for the next 50 milliseconds alone. Before the page gave the focus back through the editor, a plain focus
+    // of the letter's element, this read the caret as 1 every time, as one loaded run in twenty did.
+    const box = screen.getByRole('textbox', { name: 'The letter' })
+    const plainFocus = HTMLElement.prototype.focus
+    const realNow = Date.now.bind(Date)
+    const atStart = vi.spyOn(box, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
+      plainFocus.call(this, options)
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 300)
+      setTimeout(() => clock.mockRestore(), 50)
+      document.getSelection()?.collapse(this, 0)
+      // As a browser does, the word that the caret moved comes as a task of its own, never inside the focus itself.
+      setTimeout(() => document.dispatchEvent(new Event('selectionchange')), 0)
+    })
+    const again = within(savedLine()).getByRole('button', { name: 'Try again' })
+    act(() => again.focus())
+    key(again, 'Enter')
+    fireEvent.click(again)
+    await settle(100)
+    expect(atStart).toHaveBeenCalled()
+    expect(box.contains(focused())).toBe(true)
+    expect(editorOf().state.selection.from).toBe(caret)
+    atStart.mockRestore()
+  })
+
   it('closes alone on Escape while the letter fills the window, which stays, and gives the focus back to its button there', async () => {
     on('PUT', ISSUE_URL, { status: 409, body: { error: 'x', reason: 'changed', changedBy: 'Player Two', changedAt: '2026-11-13 20:17:00' } })
     await thePage()

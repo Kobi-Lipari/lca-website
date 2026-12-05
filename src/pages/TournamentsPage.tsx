@@ -217,7 +217,7 @@ function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Calendar className="size-3.5 flex-shrink-0 text-gold-ink" />
           {formatDate(t.start_date)}
-          {t.end_date && t.end_date !== t.start_date ? ` – ${formatDate(t.end_date)}` : ''}
+          {t.end_date && t.end_date !== t.start_date ? ` to ${formatDate(t.end_date)}` : ''}
         </div>
         {(t.venue || t.city) && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -531,7 +531,7 @@ export function TournamentsPage() {
       <PageHero
         size="compact"
         title="Tournaments"
-        subtitle={<>LCA events and Gulf South regional tournaments — all in one place. <Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link></>}
+        subtitle={<>LCA events and Gulf South regional tournaments, all in one place. <Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link></>}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">

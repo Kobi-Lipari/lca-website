@@ -29,6 +29,7 @@ import { REP_REQUEST_NOT_SENT_LOG } from '../../functions/utils/clubs/repRequest
 import { REP_DECISION_NOT_SENT_LOG } from '../../functions/utils/clubs/nameRep'
 import { REP_REQUEST_KEEPER_SUBJECT, repDeclinedLine, repNamedSubject } from '../../functions/utils/clubs/emails'
 import { canManageClub } from '../../functions/utils/admin/permissions'
+import { MEMBER_DELETE_WORDS } from '../../domain/membership/memberDelete'
 import { getMemberById } from '../../functions/utils/admin/members'
 import { CANT_SEND_NOW } from '../../functions/utils/rateLimit'
 import type { RepRequestRow, WorkspaceRegionResponse } from '../../domain/contracts'
@@ -730,16 +731,19 @@ describe('the deletes of WS09 step 4 still clear the table', () => {
     expect(await requestsOf(c.id)).toHaveLength(0)
   }, SLOW)
 
-  it('a member named through this door is named by an audit row, which keeps its words and loses the link when they are deleted', async () => {
-    // Changed when the member delete was made safe (decision 95): before, the audit row refused the delete.
+  it('a member named through this door is named by an audit row, which refuses their delete in words and keeps its link', async () => {
+    // Changed when the member delete was made safe (decision 95), and again by decision 111: a member the activity log
+    // names is never deleted, and the page says why.
     const { admin, club: c, member } = await scene(null)
     const row = await asked(c.id, member.id)
     expect((await press(c.id, row.id, { decision: 'approve', role: 'member' }, admin.id)).status).toBe(200)
     const named = await env.DB.prepare(`SELECT id, target_label FROM admin_audit_log WHERE action = 'club_rep_named' AND target_member_id = ?`).bind(member.id).first<{ id: string; target_label: string | null }>()
     expect(named).not.toBeNull()
-    expect((await invoke(memberDelete, { method: 'DELETE', as: admin.id, params: { id: member.id } })).status).toBe(200)
+    const res = await invoke(memberDelete, { method: 'DELETE', as: admin.id, params: { id: member.id } })
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: string }).error).toBe(MEMBER_DELETE_WORDS.history)
     expect(await env.DB.prepare('SELECT target_member_id, target_label FROM admin_audit_log WHERE id = ?').bind(named!.id).first())
-      .toEqual({ target_member_id: null, target_label: named!.target_label })
+      .toEqual({ target_member_id: member.id, target_label: named!.target_label })
   }, SLOW)
 
   it('a member whose request was declined is not named by the audit row, so their delete still clears the table', async () => {

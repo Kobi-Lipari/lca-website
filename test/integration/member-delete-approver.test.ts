@@ -3,15 +3,15 @@
 // DELETE /api/admin/members/[id] for a member who approved a representative's
 // club event through POST /api/admin/tournaments/[id]/approval (WS09
 // checkpoint V's review), with REGION_EVENTS_ON set through a getter on its
-// own module. Changed when the member delete was made safe (decision 95):
+// own module. Changed when the member delete was made safe (decision 95),
+// and again by decision 111:
 // - the approve writes a row in the activity log naming the LCA admin as the
-//   one who acted; the delete keeps that row with the admin's name in
-//   actor_label and no id or address, clears approved_by and keeps
-//   approved_at;
+//   one who acted, so the delete is refused with words that say so, and the
+//   row, approved_by and approved_at stay as they were;
 // - a member the activity log does not name, approver or not, is deleted,
 //   approved_by is cleared and approved_at kept;
-// - a member with a row in the activity log and no approval is deleted the
-//   same way, and the row stays with their name;
+// - a member with a row in the activity log and no approval is refused the
+//   same way, and the row keeps its link to them;
 // - a member with an entry who has also played is refused with 409 and
 //   keeps their account, the entry and the log line (on main before this
 //   change, the entry was removed one statement at a time before the batch
@@ -25,6 +25,7 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { onRequestPost as approval } from '../../functions/api/admin/tournaments/[id]/approval'
+import { MEMBER_DELETE_WORDS } from '../../domain/membership/memberDelete'
 import { seedAdmin, seedClub, seedMember, seedRegistration, seedTournament } from './factories'
 import { invoke, resetHarness } from './harness'
 import { noWaits } from './mailRuns'
@@ -88,7 +89,7 @@ async function draft(): Promise<string> {
 }
 
 describe('the member delete of an LCA admin who approved through the endpoint', () => {
-  it('deletes an approver the activity log names: the line stays with their name, approved_by is cleared and approved_at kept', async () => {
+  it('refuses an approver the activity log names, and leaves the line, approved_by and approved_at as they were (decision 111)', async () => {
     const deleter = await seedAdmin()
     const approver = await seedMember({ role: 'lca_admin', fullName: 'Player Two', email: 'player.two@example.org' })
     const event = await draft()
@@ -98,11 +99,12 @@ describe('the member delete of an LCA admin who approved through the endpoint', 
     expect(await approverOf(event)).toEqual({ approved_by: approver, approved: 1 })
 
     const res = await remove(deleter, approver)
-    expect(res.status).toBe(200)
-    expect(await exists(approver)).toBe(false)
-    expect(await approverOf(event)).toEqual({ approved_by: null, approved: 1 })
-    expect(await env.DB.prepare("SELECT actor_id, actor_email, actor_label FROM admin_audit_log WHERE action = 'tournament_approved' AND target_label LIKE 'Example Winter Open%' AND actor_label = 'Player Two'").first())
-      .toEqual({ actor_id: null, actor_email: null, actor_label: 'Player Two' })
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: string }).error).toBe(MEMBER_DELETE_WORDS.history)
+    expect(await exists(approver)).toBe(true)
+    expect(await approverOf(event)).toEqual({ approved_by: approver, approved: 1 })
+    expect(await env.DB.prepare("SELECT actor_id, actor_label FROM admin_audit_log WHERE action = 'tournament_approved' AND target_label LIKE 'Example Winter Open%'").first())
+      .toEqual({ actor_id: approver, actor_label: null })
   })
 
   it('deletes an approver the activity log does not name: approved_by is cleared and approved_at kept', async () => {
@@ -117,17 +119,19 @@ describe('the member delete of an LCA admin who approved through the endpoint', 
   })
 })
 
-describe('a member the activity log names, since the delete was made safe', () => {
-  it('deletes them in one step and keeps the activity line with their name and no address', async () => {
+describe('a member the activity log names, since decision 111', () => {
+  it('refuses them, saying why, and keeps the activity line linked to them', async () => {
     const deleter = await seedAdmin()
     const actor = await seedMember({ role: 'club_rep', fullName: 'Player Four', email: 'player.four@example.org' })
     await env.DB.prepare(
       "INSERT INTO admin_audit_log (id, actor_id, actor_email, action, target_label) VALUES ('aud-example-1', ?, 'player.four@example.org', 'club_edit', 'Example Chess Club')",
     ).bind(actor).run()
-    expect((await remove(deleter, actor)).status).toBe(200)
-    expect(await exists(actor)).toBe(false)
+    const res = await remove(deleter, actor)
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: string }).error).toBe(MEMBER_DELETE_WORDS.history)
+    expect(await exists(actor)).toBe(true)
     expect(await env.DB.prepare("SELECT actor_id, actor_email, actor_label, target_label FROM admin_audit_log WHERE id = 'aud-example-1'").first())
-      .toEqual({ actor_id: null, actor_email: null, actor_label: 'Player Four', target_label: 'Example Chess Club' })
+      .toEqual({ actor_id: actor, actor_email: 'player.four@example.org', actor_label: null, target_label: 'Example Chess Club' })
   })
 
   // On main before this change, the rows the delete removed one statement at a time went before the batch that failed,

@@ -292,8 +292,9 @@ describe('(j) the mark and the copy', () => {
     expect(campaign.body_html).toBe(stored.body_html)
     expect(campaign.total_recipients).toBe(body.totalRecipients)
     expect(body.totalRecipients).toBeGreaterThanOrEqual(1)
-    expect(Object.keys(JSON.parse(String(campaign.filter_json))).sort()).toEqual(['linkCheck', 'list', 'look', 'month', 'preheader'])
-    expect(JSON.parse(String(campaign.filter_json))).toMatchObject({ list: 'lca-newsletter', look: 'navy', month: MONTH, preheader: 'Sample preview line' })
+    // 'logo' since migration 0086: the newsletter shows the official logo unless a person turns it off.
+    expect(Object.keys(JSON.parse(String(campaign.filter_json))).sort()).toEqual(['linkCheck', 'list', 'logo', 'look', 'month', 'preheader'])
+    expect(JSON.parse(String(campaign.filter_json))).toMatchObject({ list: 'lca-newsletter', look: 'navy', month: MONTH, preheader: 'Sample preview line', logo: true })
   })
 
   it('counts the audience as the tab\'s send does, and leaves the sent letter to the list of last newsletters alone', async () => {
