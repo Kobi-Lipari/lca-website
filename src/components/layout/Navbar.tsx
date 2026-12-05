@@ -18,6 +18,7 @@ import { MobileAppBar } from '@/components/layout/MobileAppBar'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { Button } from '@/components/ui/button'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
+import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { useAuth } from '@/contexts/auth-context'
 import { WORKSPACE_ROLES, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
@@ -346,6 +347,16 @@ function TodaysHeader() {
           >
             <FacebookIcon className="size-4" />
           </a>
+          {FEATURES.instagram && (
+            <a href="https://www.instagram.com/chesslouisiana/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Follow LCA on Instagram"
+              className="hidden h-8 w-8 items-center justify-center rounded-md text-white/70 transition-colors hover:text-white lg:flex"
+            >
+              <InstagramIcon className="size-4" />
+            </a>
+          )}
           {!loading && user ? (
             <>
               <Button asChild variant="outline" className="h-10 gap-2 border-white/40 bg-white/5 px-4 text-[15px] font-semibold text-white hover:bg-white/15 hover:text-white">
@@ -385,6 +396,12 @@ function TodaysHeader() {
                 <FacebookIcon className="size-4" />
                 Facebook
               </a>
+              {FEATURES.instagram && (
+                <a href="https://www.instagram.com/chesslouisiana/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-white/90 underline-offset-4 hover:text-white hover:underline" onClick={closeMobile}>
+                  <InstagramIcon className="size-4" />
+                  Instagram
+                </a>
+              )}
               {!loading && user ? (
                 <>
                   <Link to="/dashboard" className="flex items-center gap-2.5 rounded-md border border-white/20 bg-white/5 px-3 py-2.5 text-base font-semibold text-white hover:bg-white/10 hover:text-lca-gold" onClick={closeMobile}>

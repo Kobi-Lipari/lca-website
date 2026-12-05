@@ -324,6 +324,18 @@ const SWITCHES = {
    * the two equal. The parts are stored whatever it says.
    */
   nameParts: false,
+
+  /**
+   * LCA's Instagram account beside its Facebook page: an
+   * Instagram link and icon wherever the header, the menus and the footer link
+   * Facebook, and on the home page an Instagram section of the latest photos
+   * under the Facebook feed. The section reads the posts through the Facebook
+   * page's key, and hides itself when there are none to show; the links show
+   * either way. Off until checked on a preview; turned on with INSTAGRAM_ON in
+   * functions/utils/instagram.ts, in the same change;
+   * test/unit/instagram-switch.test.ts holds the two equal.
+   */
+  instagram: false,
 } as const
 
 /** The name of one switch. */

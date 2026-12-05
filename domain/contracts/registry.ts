@@ -141,6 +141,7 @@ import {
   walkInRequestSchema,
   walkInResponseSchema,
 } from './registration'
+import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { searchQuerySchema, searchResponseSchema } from './search'
 
 export const CONTRACT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
@@ -388,6 +389,9 @@ export const contracts = {
   },
   'registrations/[id]': {
     PATCH: { request: updateRegistrationRequestSchema, response: updateRegistrationResponseSchema },
+  },
+  'instagram-posts': {
+    GET: { query: instagramPostsQuerySchema, response: instagramPostsResponseSchema },
   },
   search: {
     GET: { query: searchQuerySchema, response: searchResponseSchema },
