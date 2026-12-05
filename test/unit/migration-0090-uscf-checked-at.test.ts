@@ -48,7 +48,8 @@ describe('migration 0090, the rating\'s checked time', () => {
   it('changes no other column of members', () => {
     const { db, before } = migrated()
     const after = db.prepare('SELECT * FROM members ORDER BY id').all().map((row) => {
-      const { uscf_checked_at: _added, ...rest } = row as Record<string, unknown>
+      const rest = { ...(row as Record<string, unknown>) }
+      delete rest.uscf_checked_at
       return rest
     })
     expect(after).toEqual(before)
