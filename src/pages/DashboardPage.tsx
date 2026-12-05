@@ -41,6 +41,7 @@ import { usChessState } from '@/areas/membership/usChess'
 import { YourTools } from '@/components/dashboard/YourTools'
 import { REGION_CARD_ID } from '@/components/dashboard/yourTools'
 import { formatDate } from '@/lib/format'
+import { partsOf } from '@domain/members/nameParts'
 
 type MembershipStatus = 'active' | 'expired' | 'none'
 
@@ -80,6 +81,9 @@ export function DashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [fullName, setFullName] = useState('')
+  // With nameParts on, the name is asked for in two parts.
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [emailInput, setEmailInput] = useState('')
   const [emailChangePassword, setEmailChangePassword] = useState('')
   const [uscfPlayer, setUscfPlayer] = useState<UscfPlayerResult | null>(null)
@@ -109,6 +113,8 @@ export function DashboardPage() {
         setRegistrations(data.registrations)
         setChildren(data.children ?? [])
         setFullName(data.member.full_name)
+        setFirstName(partsOf(data.member).first)
+        setLastName(partsOf(data.member).last)
         setEmailInput(data.member.email)
         setUscfIdDraft(data.member.uscf_id ?? '')
         setLoadError(null)
@@ -172,10 +178,13 @@ export function DashboardPage() {
       }
 
       const updated = await updateMe({
-        fullName,
+        ...(FEATURES.nameParts ? { firstName, lastName } : { fullName }),
         uscfId: uscfPlayer?.uscfId ?? (uscfIdDraft.trim() || null),
       })
       setMember(updated)
+      setFullName(updated.full_name)
+      setFirstName(partsOf(updated).first)
+      setLastName(partsOf(updated).last)
       setUscfPlayer(null)
       setUscfIdDraft(updated.uscf_id ?? '')
 
@@ -421,16 +430,43 @@ export function DashboardPage() {
                     {saveError && (
                       <p className="text-sm text-destructive">{saveError}</p>
                     )}
-                    <div className="space-y-2">
-                      <Label htmlFor="fullName">Full Name</Label>
-                      <Input
-                        id="fullName"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        required
-                        disabled={saving}
-                      />
-                    </div>
+                    {FEATURES.nameParts ? (
+                      <fieldset className="grid gap-4 sm:grid-cols-2">
+                        <legend className="mb-2 text-sm font-medium text-ink sm:col-span-2">Your name</legend>
+                        <div className="space-y-2">
+                          <Label htmlFor="firstName">First name</Label>
+                          <Input
+                            id="firstName"
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            autoComplete="given-name"
+                            required
+                            disabled={saving}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="lastName">Last name</Label>
+                          <Input
+                            id="lastName"
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            autoComplete="family-name"
+                            disabled={saving}
+                          />
+                        </div>
+                      </fieldset>
+                    ) : (
+                      <div className="space-y-2">
+                        <Label htmlFor="fullName">Full Name</Label>
+                        <Input
+                          id="fullName"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          required
+                          disabled={saving}
+                        />
+                      </div>
+                    )}
 
                     <div className="space-y-2">
                       <Label htmlFor="email">Email</Label>
@@ -501,6 +537,8 @@ export function DashboardPage() {
                         onClick={() => {
                           setEditing(false)
                           setFullName(member?.full_name ?? '')
+                          setFirstName(member ? partsOf(member).first : '')
+                          setLastName(member ? partsOf(member).last : '')
                           setEmailInput(member?.email ?? '')
                           setEmailChangePassword('')
                           setUscfPlayer(null)

@@ -921,7 +921,15 @@ export async function adminGetAuditLog(params?: {
 
 // Kept with the call it serves rather than at the head of the file, so the
 // lines of this block stay together. An import is hoisted wherever it sits.
-import type { MemberImportRequest, MemberImportResponse, TournamentApprovalRequest, TournamentApprovalResponse } from '@domain/contracts'
+import type {
+  MemberImportRequest,
+  MemberImportResponse,
+  NameChecksResponse,
+  NamesSplitRequest,
+  NamesSplitResponse,
+  TournamentApprovalRequest,
+  TournamentApprovalResponse,
+} from '@domain/contracts'
 
 /**
  * POST /api/admin/tournaments/:id/approval: one of the wait's three moves,
@@ -1050,6 +1058,29 @@ export async function importPastMembers(body: MemberImportRequest): Promise<Memb
     body: JSON.stringify(body),
   })
   return handleResponse<MemberImportResponse>(response)
+}
+
+/**
+ * GET /api/admin/members/names: Admin's "Names to check" (nameParts). The
+ * counts, and the first names whose first and last name are a guess to check.
+ */
+export async function adminGetNameChecks(): Promise<NameChecksResponse> {
+  const response = await fetch('/api/admin/members/names', { headers: await authHeaders() })
+  return handleResponse<NameChecksResponse>(response)
+}
+
+/**
+ * POST /api/admin/members/names: one request of the step that splits the
+ * names stored before the parts existed, from where the last one stopped.
+ * Answers its counts and where the next starts, or null at the end.
+ */
+export async function adminSplitNames(body: NamesSplitRequest): Promise<NamesSplitResponse> {
+  const response = await fetch('/api/admin/members/names', {
+    method: 'POST',
+    headers: await authHeaders(),
+    body: JSON.stringify(body),
+  })
+  return handleResponse<NamesSplitResponse>(response)
 }
 
 // ── The Not delivered list (decision 107), behind mailTools ──

@@ -96,7 +96,15 @@ import {
   unsubscribeLinkResponseSchema,
   unsubscribeResponseSchema,
 } from './mail'
-import { adminMembersQuerySchema, adminMembersResponseSchema, memberImportRequestSchema, memberImportResponseSchema } from './members'
+import {
+  adminMembersQuerySchema,
+  adminMembersResponseSchema,
+  memberImportRequestSchema,
+  memberImportResponseSchema,
+  nameChecksResponseSchema,
+  namesSplitRequestSchema,
+  namesSplitResponseSchema,
+} from './members'
 import { childPageResponseSchema, mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
@@ -273,6 +281,10 @@ export const contracts = {
   },
   'admin/members/import': {
     POST: { request: memberImportRequestSchema, response: memberImportResponseSchema },
+  },
+  'admin/members/names': {
+    GET: { response: nameChecksResponseSchema },
+    POST: { request: namesSplitRequestSchema, response: namesSplitResponseSchema },
   },
   'admin/tournaments': {
     POST: { request: createTournamentRequestSchema, response: adminTournamentResponseSchema },
