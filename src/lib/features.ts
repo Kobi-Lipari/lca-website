@@ -283,8 +283,8 @@ const SWITCHES = {
   /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. Off until it is turned on in a change of its own; turned on with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, in the same change. */
   mailTools: false,
 
-  /** Pictures in a newsletter letter: "A picture" in the letter's Add menu, to upload a JPEG, PNG or WebP file, shrunk to 600 pixels wide at most, with required words for people who cannot see it and an optional caption, and to replace or remove it. Off until it is checked; turned on with MAIL_PICTURES_ON in functions/utils/mail/switches.ts, in the same change. */
-  letterPictures: false,
+  /** Pictures in a newsletter letter: "A picture" in the letter's Add menu, to upload a JPEG, PNG or WebP file, shrunk to 600 pixels wide at most, with required words for people who cannot see it and an optional caption, and to replace or remove it. On since its own switch-on change, with MAIL_PICTURES_ON in functions/utils/mail/switches.ts; the two are turned off together as well. */
+  letterPictures: true,
 
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the

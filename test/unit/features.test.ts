@@ -92,7 +92,7 @@ const ASK = ['mailAsk'] as const
 /** The mail tools of checkpoint N (decision 107): held off until they are turned on in a change of their own, with MAIL_TOOLS_ON. */
 const MAIL_TOOLS = ['mailTools'] as const
 
-/** Pictures in a newsletter letter: held off until they are checked, and turned on with MAIL_PICTURES_ON. */
+/** Pictures in a newsletter letter: on since their own switch-on change, with MAIL_PICTURES_ON. */
 const LETTER_PICTURES = ['letterPictures'] as const
 
 /**
@@ -159,10 +159,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(LETTER_PICTURES)('%s exists, is a boolean and is off', (key) => {
+  it.each(LETTER_PICTURES)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {
