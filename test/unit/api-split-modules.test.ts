@@ -358,13 +358,15 @@ describe('calls through the barrel send what they sent before', () => {
     expect(ADDED.paths).toContain('/api/admin/clubs/*/photos')
     // Moved with Add past members (decision 103): its one path is held on its own the same way.
     expect(ADDED.paths).toContain('/api/admin/members/import')
+    // Moved with Names to check (nameParts): its one path is held on its own the same way.
+    expect(ADDED.paths).toContain('/api/admin/members/names')
     // Moved with the Not delivered list (decision 107): its two paths are held on their own the same way.
     expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/admin/mail/not-delivered', '/api/admin/mail/not-delivered/clear']))
     // Moved with the lint baseline change: the tournament feed's path, which the pages called with fetch, is held on its own too.
     expect(ADDED.paths).toContain('/api/clearinghouse')
     // Moved with Group email's own stop: its one path is held on its own the same way, with its own case below.
     expect(ADDED.paths).toContain('/api/admin/campaigns/*/stop')
-    expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/clearinghouse' && !p.startsWith('/api/admin/mail/not-delivered') && p !== '/api/admin/campaigns/*/stop').sort()).toEqual([
+    expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/admin/members/names' && p !== '/api/clearinghouse' && !p.startsWith('/api/admin/mail/not-delivered') && p !== '/api/admin/campaigns/*/stop').sort()).toEqual([
       '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/announce-requests', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
       '/api/admin/mail/newsletter/issue/schedule', '/api/admin/mail/newsletter/issue/send', '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/picture', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
       '/api/admin/tournaments/*/approval', '/api/clubs/*/page', '/api/clubs/confirm/*', '/api/mail/preferences/*', '/api/mail/unsubscribe/*', '/api/me/media-manager', '/api/me/payout-request', '/api/me/tournament-creation', '/api/workspace/region',

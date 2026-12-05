@@ -14,6 +14,7 @@ export type AdminAction =
   | 'membership_override'
   | 'club_change'
   | 'name_change'
+  | 'names_split'
   | 'impersonation_start'
   | 'impersonation_end'
   | 'ticket_delete'
