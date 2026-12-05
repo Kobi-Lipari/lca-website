@@ -1,5 +1,6 @@
 {
   "paths": [
+    "/api/admin/campaigns/*/stop",
     "/api/admin/club-reports/*",
     "/api/admin/clubs/*/confirm",
     "/api/admin/clubs/*/photos",
@@ -39,6 +40,7 @@
     "ApiAdminMembersPage": "membership",
     "ApiAnnounceRequest": "admin",
     "ApiAnnouncementEvent": "admin",
+    "ApiCampaignStopped": "admin",
     "ApiChildPage": "households",
     "ApiChildPageEntry": "households",
     "ApiClubDirectoryItem": "clubs",
@@ -135,6 +137,7 @@
     "sendRepRequest": "clubs",
     "setMyBoardBio": "governance",
     "startNewsletterIssue": "admin",
+    "stopCampaign": "admin",
     "stopNewsletter": "admin",
     "unsubscribeByLink": "membership",
     "unsubscribeLinkStatus": "membership",

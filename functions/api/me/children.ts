@@ -6,12 +6,15 @@
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { listChildren, syncFamilyCoverage } from '../../utils/family'
-import { validateFullName } from '../../utils/admin/members'
+import { readName, withNameParts } from '../../utils/admin/members'
 import { isValidUscfId, refreshUscfSoon } from '../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
 
 interface AddChildBody {
+  /** The child's name as one line, which the server splits; or firstName and lastName, which win when sent. */
   fullName?: string
+  firstName?: string
+  lastName?: string
   uscfId?: string | null
 }
 
@@ -57,9 +60,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   const body = await parseJsonBody<AddChildBody>(context.request)
-  const fullName = body?.fullName?.trim() ?? ''
-  const nameProblem = validateFullName(fullName)
-  if (nameProblem) return errorResponse(nameProblem, 400)
+  const read = readName(body)
+  if (!read) return errorResponse('A name is required', 400)
+  if ('error' in read) return errorResponse(read.error, 400)
+  const name = read.name
+  const fullName = name.fullName
 
   const uscfId = body?.uscfId?.trim() || null
   if (uscfId && !isValidUscfId(uscfId)) return errorResponse('A USCF ID is 8 digits', 400)
@@ -82,12 +87,21 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const id = `child-${crypto.randomUUID()}`
   // The child's email is the parent's: confirmations and reminders for the
   // child's entries go to the person who manages them.
-  await context.env.DB.prepare(
-    `INSERT INTO members (id, email, full_name, uscf_id, membership_status, role, club_id, guardian_id)
-     VALUES (?, ?, ?, ?, 'none', 'member', ?, ?)`,
+  const db = context.env.DB
+  await withNameParts(
+    () => db.prepare(
+      `INSERT INTO members (id, email, full_name, first_name, last_name, name_check, uscf_id, membership_status, role, club_id, guardian_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'member', ?, ?)`,
+    )
+      .bind(id, parent.email, fullName, name.firstName, name.lastName, name.nameCheck, uscfId, parent.club_id ?? null, parent.id)
+      .run(),
+    () => db.prepare(
+      `INSERT INTO members (id, email, full_name, uscf_id, membership_status, role, club_id, guardian_id)
+       VALUES (?, ?, ?, ?, 'none', 'member', ?, ?)`,
+    )
+      .bind(id, parent.email, fullName, uscfId, parent.club_id ?? null, parent.id)
+      .run(),
   )
-    .bind(id, parent.email, fullName, uscfId, parent.club_id ?? null, parent.id)
-    .run()
 
   // An active family membership covers the new child straight away.
   await syncFamilyCoverage(context.env.DB, parent.id)

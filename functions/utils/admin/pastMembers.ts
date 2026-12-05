@@ -18,7 +18,7 @@ import { PAST_MEMBER_NAME, type PastMemberCounts } from '../../../domain/members
 import { MEMBER_ADDRESS } from '../mail/lists'
 import { getSupabaseAdmin } from '../supabase'
 import { isValidUscfId } from '../uscf'
-import { validateFullName } from './members'
+import { storedNameFromLine, storedNameFromParts, validateFullName, withNameParts, type StoredName } from './members'
 
 /** Counts with nothing in them yet. */
 export function noCounts(): PastMemberCounts {
@@ -148,7 +148,7 @@ async function makeSignIn(env: Env, address: string): Promise<Made> {
 
 /** What a found sign-in user's own record gives its new row: the name and US Chess ID the person signed up with. */
 interface Given {
-  fullName: string
+  name: StoredName
   uscfId: string | null
 }
 
@@ -160,10 +160,13 @@ type Found = { kind: 'found'; id: string; given: Given } | { kind: 'none' } | { 
  */
 function givenOf(metadata: unknown): Given {
   const meta = metadata && typeof metadata === 'object' ? (metadata as Record<string, unknown>) : {}
-  const name = typeof meta.full_name === 'string' ? meta.full_name.trim() : ''
-  const fullName = name && !validateFullName(name) && name !== PAST_MEMBER_NAME ? name : PAST_MEMBER_NAME
+  const line = typeof meta.full_name === 'string' ? meta.full_name.trim() : ''
+  const typed = storedNameFromParts(meta.first_name, meta.last_name)
+  const name = typed && !validateFullName(typed.fullName) && typed.fullName !== PAST_MEMBER_NAME
+    ? typed
+    : storedNameFromLine(line && !validateFullName(line) && line !== PAST_MEMBER_NAME ? line : PAST_MEMBER_NAME)
   const uscfId = typeof meta.uscf_id === 'string' && isValidUscfId(meta.uscf_id) ? meta.uscf_id.trim() : null
-  return { fullName, uscfId }
+  return { name, uscfId }
 }
 
 /**
@@ -203,18 +206,27 @@ async function removeSignIn(env: Env, id: string): Promise<void> {
 }
 
 /** What a row made here starts with when nothing else is known: the placeholder name and no US Chess ID. */
-const PLACEHOLDER: Given = { fullName: PAST_MEMBER_NAME, uscfId: null }
+const PLACEHOLDER: Given = { name: storedNameFromLine(PAST_MEMBER_NAME), uscfId: null }
 
 /** Writes the member row with the sign-in user's id; true when a row was written. */
 async function writeRow(db: D1Database, id: string, address: string, given: Given = PLACEHOLDER): Promise<boolean> {
   try {
-    const result = await db
-      .prepare(
-        `INSERT OR IGNORE INTO members (id, email, full_name, uscf_id, membership_status, membership_expiry, role)
-         VALUES (?, ?, ?, ?, 'expired', NULL, 'member')`,
-      )
-      .bind(id, address, given.fullName, given.uscfId)
-      .run()
+    const result = await withNameParts(
+      () => db
+        .prepare(
+          `INSERT OR IGNORE INTO members (id, email, full_name, first_name, last_name, name_check, uscf_id, membership_status, membership_expiry, role)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'expired', NULL, 'member')`,
+        )
+        .bind(id, address, given.name.fullName, given.name.firstName, given.name.lastName, given.name.nameCheck, given.uscfId)
+        .run(),
+      () => db
+        .prepare(
+          `INSERT OR IGNORE INTO members (id, email, full_name, uscf_id, membership_status, membership_expiry, role)
+           VALUES (?, ?, ?, ?, 'expired', NULL, 'member')`,
+        )
+        .bind(id, address, given.name.fullName, given.uscfId)
+        .run(),
+    )
     return (result.meta?.changes ?? 0) === 1
   } catch (err) {
     console.warn(`Add past members: a member row could not be written (${codeOf(err)})`)

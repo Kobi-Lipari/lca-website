@@ -28,6 +28,7 @@ import { getDb } from '../../db/client'
 import { loadSections, sectionWithRules } from '../../utils/events/sectionsRepo'
 import { batchRegistrationRequestSchema } from '../../../domain/contracts/registration'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
+import { expireCheckoutsLater } from '../../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../../utils/registration/byes'
 import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 
@@ -230,8 +231,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   })))
 
   // Nothing was written, and the checkout made above is never handed out, so
-  // nobody can pay for entries that do not exist.
+  // nobody can pay for entries that do not exist. It is closed too.
   if (firstRow.meta.changes === 0) {
+    if (session) expireCheckoutsLater(context, [session.id])
     const taken = await db.prepare(
       `SELECT m.full_name, r.withdrawn_at FROM registrations r JOIN members m ON m.id = r.member_id
         WHERE r.tournament_id = ?1 AND r.member_id IN (SELECT value FROM json_each(?2))

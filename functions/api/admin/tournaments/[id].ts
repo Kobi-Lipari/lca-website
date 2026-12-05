@@ -4,6 +4,7 @@ import type { Env, MemberRow, TournamentRow } from '../../../types'
 import { isResponse, requireTournamentManager, requireAdmin, requireAuthedMember } from '../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
 import { recordAdminAction } from '../../../utils/admin/audit'
+import { eventCheckoutSessions, expireUnneededCheckoutsLater } from '../../../utils/payments/staleCheckouts'
 import { getDb } from '../../../db/client'
 import { tournaments } from '../../../db/schema'
 import { updateTournamentRequestSchema } from '../../../../domain/contracts/events'
@@ -433,9 +434,27 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
     // Counted only for the activity log's row.
     const entries = rolesOn ? await entryCount(context.env.DB, tournamentId) : 0
 
+    // The entries' open checkouts can pay for nothing once the entries are
+    // gone, so they are closed after the deletes, away from the response. They
+    // are read first, since the deletes take the entries. A family checkout is
+    // made for the entries of one event (functions/api/registrations/batch.ts),
+    // so it goes too; one that an entry still on the site needs is kept
+    // (unneededCheckoutSessions), a read that runs in the background work, so
+    // it can neither fail this answer nor keep the delete from being logged.
+    // A payment that lands all the same is recorded, and the organizers are
+    // told of it ("Paid for a removed entry",
+    // functions/utils/payments/settleTournament.ts).
+    //
+    // A known limit: a Pay now checkout pressed on a family entry is not
+    // recorded on any payment row (the row keeps its family checkout,
+    // functions/api/registrations/[id]/pay.ts), so it is not closed here. A
+    // payment on it is still recorded, with the same note to the organizers.
+    const checkouts = await eventCheckoutSessions(context.env.DB, tournamentId)
+
     // One statement at a time, in today's order, as before.
     let removed: D1Result | undefined
     for (const statement of EVENT_DELETES) removed = await context.env.DB.prepare(statement).bind(tournamentId).run()
+    expireUnneededCheckoutsLater(context, context.env.DB, checkouts, [])
 
     // An admin's delete sent twice at once is logged by the one that took the event's row.
     if (rolesOn && tookEvent(removed)) await recordDelete(context.env.DB, member, existing, entries, 'admin')
