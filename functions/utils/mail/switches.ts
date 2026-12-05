@@ -88,11 +88,11 @@ export const MAIL_ASK_ON = false
  * (functions/api/admin/posts.ts, posts/[id].ts, posts/[id]/image.ts, announcement.ts and announcement/[id].ts) let in
  * the holder of the Media manager seat beside an LCA admin, through requirePostWriter and requirePostReader in
  * functions/utils/auth.ts, and write an Admin activity row for each creation, publishing and deletion of a post or
- * banner, whoever made it. While it is unset those files answer exactly as before and write no such row. Off until it
- * is turned on in a change of its own. Turned on with mailTools in src/lib/features.ts, in the same change;
+ * banner, whoever made it. While it is unset those files answer exactly as before and write no such row. Set, turned
+ * on in a change of its own with mailTools in src/lib/features.ts, and turned off the same way, the two together;
  * test/unit/mail-switches.test.ts holds the two equal.
  */
-export const MAIL_TOOLS_ON = false
+export const MAIL_TOOLS_ON = true
 
 /**
  * Set: pictures in a newsletter letter on the server. POST /api/admin/mail/newsletter/picture takes a picture to store

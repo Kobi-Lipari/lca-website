@@ -170,7 +170,8 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: against the files'
     // The plain rows ship with every switch off, so the merge's list of product changes says so too.
     expect(bullet(block, '- **What the merge carries.**')).toContain('the guest\'s plain rows of clubs on the same card, which are behind no switch and ship with every switch off, so they need the yes')
     const dashboard = read(DASHBOARD)
-    expect(dashboard).toContain('{FEATURES.clubKeepers && authMember?.role !== \'guest\' && (\n                  <Button asChild variant="outline" className="mt-3 min-h-11 px-4">\n                    <Link to="/workspace/region">Open My region</Link>')
+    // With mailOnePage on, the way in is a row of Your tools instead (part A of the one mail page).
+    expect(dashboard).toContain('{FEATURES.clubKeepers && !FEATURES.mailOnePage && authMember?.role !== \'guest\' && (\n                  <Button asChild variant="outline" className="mt-3 min-h-11 px-4">\n                    <Link to="/workspace/region">Open My region</Link>')
     expect(dashboard).toContain('{role !== \'lca_admin\' && managedClubs.length > 0 && (')
     // A guest's club is a plain row, behind no switch: the link's classes less its hover and transition.
     expect(dashboard).toContain('{managedClubs.map((c) =>\n                    authMember?.role === \'guest\' ? (\n                      <li\n                        key={c.id}\n                        className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm"\n                      >')
