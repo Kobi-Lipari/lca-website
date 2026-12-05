@@ -80,7 +80,8 @@ async function patched(as: string, id: string, body: Record<string, unknown>) {
 }
 
 /** Stripe telling the site a checkout was paid. */
-async function paid(session: { id: string; metadata: Record<string, string> }, paymentIntent = 'pi_example') {
+/** One checkout is paid by one payment intent of its own, as Stripe's are: a charge already recorded is not settled again. */
+async function paid(session: { id: string; metadata: Record<string, string> }, paymentIntent = `pi_example_${session.id}`) {
   const rawBody = JSON.stringify({
     type: 'checkout.session.completed',
     data: { object: { id: session.id, payment_intent: paymentIntent, metadata: session.metadata } },
@@ -303,7 +304,7 @@ describe('Pay now leaves an entry one open checkout of its own', () => {
     expect(await paymentOf(entry)).toMatchObject({ status: 'pending', stripe_session_id: fresh.id })
     expect(stripeExpireCalls).toEqual([session.id])
     // Paying the new checkout still settles the entry.
-    await paid(fresh, 'pi_single')
+    await paid(fresh, 'pi_single_fresh')
     expect(await paymentOf(entry)).toMatchObject({ status: 'completed', stripe_session_id: fresh.id })
   })
 

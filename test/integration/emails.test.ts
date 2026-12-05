@@ -19,7 +19,7 @@ beforeEach(resetHarness)
 async function deliver(sessionId: string, metadata: Record<string, string>) {
   const rawBody = JSON.stringify({
     type: 'checkout.session.completed',
-    data: { object: { id: sessionId, payment_intent: 'pi_test', metadata } },
+    data: { object: { id: sessionId, payment_intent: `pi_test_${sessionId}`, metadata } },
   })
   const res = await invoke(webhookPost, {
     method: 'POST', rawBody,

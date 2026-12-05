@@ -487,6 +487,33 @@ describe('paid entries in events still to come', () => {
     return entry
   }
 
+  it('counts a card charge recorded on its own for an entry marked paid by hand, tells the organizers, and records its event', async () => {
+    const admin = await seedAdmin()
+    const leaving = await person('Player Ninety Seven')
+    const event = await seedTournament({ name: 'Sample Door Open', date: '2027-05-15' })
+    // Cash recorded at the door: the entry is paid, its own row still pending.
+    const entry = await seedRegistration({ tournamentId: event, memberId: leaving, paymentStatus: 'paid' })
+    await env.DB.prepare("INSERT INTO payments (id, member_id, amount, type, reference_id, status, created_at) VALUES (?, ?, 30, 'tournament', ?, 'pending', datetime('now', '-10 days'))")
+      .bind(`pay-${entry}`, leaving, entry).run()
+    // An old checkout paid after that, recorded as a charge of its own (functions/utils/payments/settleTournament.ts).
+    const extra = `pay-extra-pi_example_door-pay-${entry}`
+    await env.DB.prepare("INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_payment_intent) VALUES (?, ?, 30, 'tournament', ?, 'completed', 'pi_example_door')")
+      .bind(extra, leaving, `extra:${entry}`).run()
+
+    const first = await remove(admin, leaving)
+    expect(first.status).toBe(409)
+    const body = await first.json<Refusal>()
+    expect(body.blockers!.paidUpcoming).toEqual({ count: 1, items: [{ id: entry, name: 'Sample Door Open', date: '2027-05-15', amount: 30 }] })
+    const res = await remove(admin, leaving, { fingerprint: body.fingerprint, choices: { refundsNoted: true } })
+    expect(res.status).toBe(200)
+
+    expect(emailOutbox.filter((m) => m.subject.startsWith('Member deleted: ')).map((m) => m.subject))
+      .toEqual(['Member deleted: Player Ninety Seven (Sample Door Open), paid $30'])
+    const detail = JSON.parse(((await linesFor('Player Ninety Seven')).results[0] as { detail: string }).detail) as { event_payments: unknown[]; paid_upcoming: string[] }
+    expect(detail.paid_upcoming).toEqual([entry])
+    expect(detail.event_payments).toEqual([{ payment_id: extra, event_id: event }, { payment_id: `pay-${entry}`, event_id: event }])
+  })
+
   it('asks the admin to say a refund may be owed, refuses a delete that does not, and changes nothing', async () => {
     const admin = await seedAdmin()
     const leaving = await person('Player Sixty One')

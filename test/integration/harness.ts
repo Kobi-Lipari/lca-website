@@ -53,6 +53,9 @@ export const stripeSessions: CreatedStripeSession[] = []
 /** The id of every Checkout Session the site asked Stripe to expire, in order, whatever the answer. */
 export const stripeExpireCalls: string[] = []
 
+/** The id of every Checkout Session whose lines the site read, in order, whatever the answer. */
+export const stripeLineItemReads: string[] = []
+
 /**
  * Resend behaviour knobs.
  *
@@ -141,7 +144,9 @@ export const stripeBehavior: {
    * failure does).
    */
   expireAnswer: 'expired' | 'not_open' | 'error' | 'throw'
-} = { succeed: true, sessionPaymentStatus: 'paid', sessionStatus: 'complete', expireAnswer: 'expired' }
+  /** false answers a read of a session's lines with a 404, as for a session Stripe does not know. */
+  lineItemsReadable: boolean
+} = { succeed: true, sessionPaymentStatus: 'paid', sessionStatus: 'complete', expireAnswer: 'expired', lineItemsReadable: true }
 
 /**
  * Extra user_metadata for the stubbed Supabase user. Real accounts carry a
@@ -235,6 +240,7 @@ export function resetHarness(): void {
   sesSignatures.length = 0
   stripeSessions.length = 0
   stripeExpireCalls.length = 0
+  stripeLineItemReads.length = 0
   emailBehavior.succeed = true
   emailBehavior.status = 500
   emailBehavior.failFor = null
@@ -252,6 +258,7 @@ export function resetHarness(): void {
   stripeBehavior.sessionPaymentStatus = 'paid'
   stripeBehavior.sessionStatus = 'complete'
   stripeBehavior.expireAnswer = 'expired'
+  stripeBehavior.lineItemsReadable = true
   authBehavior.extraMetadata = {}
   uscfBehavior.reachable = true
   uscfBehavior.members = {}
@@ -470,6 +477,20 @@ export function installFetchInterceptor(): void {
           { error: { message: 'harness: simulated Stripe outage' } },
           { status: 500 },
         )
+      }
+      // The lines of one session: GET /v1/checkout/sessions/{id}/line_items, as it was created here.
+      const lines = request.method === 'GET' ? /^\/v1\/checkout\/sessions\/([^/]+)\/line_items$/.exec(url.pathname) : null
+      if (lines) {
+        stripeLineItemReads.push(decodeURIComponent(lines[1]))
+        const made = stripeSessions.find((s) => s.id === decodeURIComponent(lines[1]))
+        if (!made || stripeBehavior.lineItemsReadable === false) {
+          return Response.json({ error: { message: 'harness: no such checkout session' } }, { status: 404 })
+        }
+        return Response.json({
+          object: 'list',
+          data: made.lineItems.map((line) => ({ object: 'item', description: line.name, amount_total: line.amountCents, quantity: 1 })),
+          has_more: false,
+        })
       }
       // Retrieving one session: GET /v1/checkout/sessions/{id}
       const PREFIX = '/v1/checkout/sessions/'
