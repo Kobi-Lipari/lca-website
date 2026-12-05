@@ -23,6 +23,7 @@ import { WORKSPACE_ROLES, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } 
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { FEATURES } from '@/lib/features'
+import { mayLeavePage } from '@/lib/leaveGuard'
 import { chromeOn } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import lcaLogo from '@/assets/lca-logo.webp'
@@ -283,6 +284,8 @@ function TodaysHeader() {
   }
 
   async function handleSignOut() {
+    // A page with words not yet saved asks first; a person who stays keeps the page.
+    if (!mayLeavePage()) return
     await signOut()
     closeMobile()
     navigate('/')
