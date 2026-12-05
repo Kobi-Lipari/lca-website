@@ -296,14 +296,14 @@ function PostEditor({ post, onClose, onSaved }: {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="post-summary">Summary <span className="font-normal text-muted-foreground">— shown on the News page and in Facebook previews</span></Label>
+          <Label htmlFor="post-summary">Summary <span className="font-normal text-muted-foreground">(shown on the News page and in Facebook previews)</span></Label>
           <textarea id="post-summary" maxLength={400} rows={2}
             className="w-full rounded-md border bg-background px-3 py-2 text-sm"
             value={draft.summary} onChange={(e) => set({ summary: e.target.value })} />
         </div>
 
         <div className="space-y-1.5">
-          <Label>Picture <span className="font-normal text-muted-foreground">(optional — a wide photo works best)</span></Label>
+          <Label>Picture <span className="font-normal text-muted-foreground">(optional; a wide photo works best)</span></Label>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImage} />
           {imageUrl ? (
             <div className="flex flex-wrap items-end gap-3">

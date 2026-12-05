@@ -248,7 +248,7 @@ describe("REDESIGN_STATUS.md, WS16 part two: saved templates and the tutorial's 
     // The files after the one the block names are the later changes' own: the seat listing's 0073, sending later's 0074,
     // the member delete's 0075, WS16 part 3 change B's 0076 and club photos' 0077, the newsletter hidden column's 0078 and the entrant sends' 0079.
     const later = numbered.filter((file) => file.slice(0, 4) > (named?.[1] ?? '9999'))
-    expect(later).toEqual(['0073_seat_listing.sql', '0074_send_later.sql', '0075_member_delete.sql', '0076_ws16_club_event.sql', '0077_club_photos.sql', '0078_newsletter_hidden.sql', '0079_entrant_sends.sql', '0081_person_mail_retry.sql', '0086_newsletter_logo.sql', '0088_uscf_state.sql']) // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the player's US Chess state (migration 0088)
+    expect(later).toEqual(['0073_seat_listing.sql', '0074_send_later.sql', '0075_member_delete.sql', '0076_ws16_club_event.sql', '0077_club_photos.sql', '0078_newsletter_hidden.sql', '0079_entrant_sends.sql', '0081_person_mail_retry.sql', '0082_payments_lookups.sql', '0085_board_bios.sql', '0086_newsletter_logo.sql', '0088_uscf_state.sql']) // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by the player's US Chess state (migration 0088)
     expect(numbered.some((file) => file.slice(0, 4) === named?.[1])).toBe(true)
   })
 

@@ -296,11 +296,12 @@ describe('(d) on the free plan\'s sizes', () => {
     expect(res.status).toBe(201)
     await flushWaitUntil()
     expect(mailedTo('counted')).toHaveLength(10)
-    // Two outside calls to the sign-in service (requireMailer verifies an LCA admin's session twice) and the ten sends.
-    expect(fetchCount).toBe(12)
-    // Six of the request's own (two member reads, the picked members, the insert, one recipient batch, the audit row)
+    // One outside call to the sign-in service (requireListMailer verifies an LCA admin's session once since decision 110,
+    // where requireMailer verified it twice) and the ten sends.
+    expect(fetchCount).toBe(11)
+    // Five of the request's own (the member read, the picked members, the insert, one recipient batch, the audit row)
     // and the batch's 16: the read, the write-off, the claim, the gate, the first mark, ten outcomes and the count.
-    expect(ran).toHaveLength(22)
+    expect(ran).toHaveLength(21)
     expect(ran.length).toBeLessThanOrEqual(25)
   })
 

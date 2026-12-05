@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "55491ad1-d5d7-4826-81e0-84e2174dac2c",
+  "id": "5fe2be3d-434d-4bbc-9db7-046d061a205b",
   "prevId": "0b235a15-5041-47fe-9761-ef1d7abfea34",
   "tables": {
     "admin_audit_log": {
@@ -2960,13 +2960,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "uscf_state": {
-          "name": "uscf_state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -3415,6 +3408,20 @@
           "name": "idx_payments_member_id",
           "columns": [
             "member_id"
+          ],
+          "isUnique": false
+        },
+        "idx_payments_reference_id": {
+          "name": "idx_payments_reference_id",
+          "columns": [
+            "reference_id"
+          ],
+          "isUnique": false
+        },
+        "idx_payments_stripe_session_id": {
+          "name": "idx_payments_stripe_session_id",
+          "columns": [
+            "stripe_session_id"
           ],
           "isUnique": false
         }
