@@ -2,6 +2,8 @@
 // Moving an entry to another section (PATCH /api/registrations/[id]).
 // A player, or a parent for their child, meets the new section's rules as a
 // new entry does; a director or an LCA admin can still place anyone by hand.
+// Once registration has closed, a player or parent can no longer move the
+// entry, as a new entry is refused then; a director or an LCA admin still can.
 // And an entry whose fee sits on a family checkout that can still be paid
 // keeps that fee until the checkout is paid or can no longer be.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -169,6 +171,78 @@ describe('directors and LCA admins still place a player by hand', () => {
   })
 })
 
+describe('once registration has closed, only a director or an LCA admin moves an entry', () => {
+  const CLOSED_MOVE = 'Registration is closed for this tournament, so the section cannot be changed online now. Ask the tournament director to move the player.'
+
+  it('refuses a player moving their own entry when the director has closed registration, and changes nothing', async () => {
+    const tournamentId = await seedTournament({ sections: RATED_SECTIONS, registrationStatus: 'closed' })
+    const player = await seedMember({ uscfRating: 1000 })
+    const reg = await pendingEntry(tournamentId, player)
+    const before = await entryState(reg)
+
+    const res = await move(player, reg, 'U1200')
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: CLOSED_MOVE })
+    expect(await entryState(reg)).toEqual(before)
+    expect(before).toMatchObject({ section: 'Open', amount: 30 })
+  })
+
+  it('refuses it too once the closing time has passed, before any job has closed it', async () => {
+    const tournamentId = await seedTournament({ sections: RATED_SECTIONS, registrationClosesAt: '2020-01-01T00:00' })
+    const player = await seedMember({ uscfRating: 1000 })
+    const reg = await pendingEntry(tournamentId, player)
+    const before = await entryState(reg)
+
+    const res = await move(player, reg, 'U1200')
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: CLOSED_MOVE })
+    expect(await entryState(reg)).toEqual(before)
+  })
+
+  it('refuses a parent moving their child’s entry, and changes nothing', async () => {
+    const tournamentId = await seedTournament({ sections: RATED_SECTIONS, registrationStatus: 'closed' })
+    const parent = await seedMember()
+    const kid = await addChild(parent, 900)
+    const reg = await pendingEntry(tournamentId, kid)
+    const before = await entryState(reg)
+
+    const res = await move(parent, reg, 'U1200')
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: CLOSED_MOVE })
+    expect(await entryState(reg)).toEqual(before)
+  })
+
+  it('lets the player and the parent move while registration is still open', async () => {
+    const tournamentId = await seedTournament({ sections: RATED_SECTIONS, registrationClosesAt: '2099-01-01T00:00' })
+    const player = await seedMember({ uscfRating: 1000 })
+    const own = await pendingEntry(tournamentId, player)
+    const parent = await seedMember()
+    const kid = await addChild(parent, 900)
+    const child = await pendingEntry(tournamentId, kid)
+
+    expect((await move(player, own, 'U1200')).status).toBe(200)
+    expect(await entryState(own)).toMatchObject({ section: 'U1200', amount: 15 })
+    expect((await move(parent, child, 'U1200')).status).toBe(200)
+    expect(await entryState(child)).toMatchObject({ section: 'U1200', amount: 15 })
+  })
+
+  it('a director of this event and an LCA admin can still move entries after it closes', async () => {
+    const tournamentId = await seedTournament({ sections: RATED_SECTIONS, registrationStatus: 'closed', registrationClosesAt: '2020-01-01T00:00' })
+    const td = await seedMember()
+    await seedTournamentDirector(tournamentId, td)
+    const first = await pendingEntry(tournamentId, await seedMember({ uscfRating: 1000 }))
+    const second = await pendingEntry(tournamentId, await seedMember())
+
+    const byDirector = await move(td, first, 'U1200')
+    expect(byDirector.status).toBe(200)
+    expect(await entryState(first)).toMatchObject({ section: 'U1200', amount: 15 })
+
+    const byAdmin = await move(await seedAdmin(), second, 'K-5')
+    expect(byAdmin.status).toBe(200)
+    expect(await entryState(second)).toMatchObject({ section: 'K-5', amount: 10 })
+  })
+})
+
 describe('an entry on a family checkout keeps its fee while that checkout can be paid', () => {
   const FAMILY_SECTIONS = [{ name: 'Open', entryFee: 30 }, { name: 'Reserve', entryFee: 15 }, { name: 'Side', entryFee: 30 }, { name: 'Free', entryFee: 0 }]
 
@@ -194,7 +268,7 @@ describe('an entry on a family checkout keeps its fee while that checkout can be
   async function payCheckout(session: { id: string; metadata: Record<string, string> }) {
     const rawBody = JSON.stringify({
       type: 'checkout.session.completed',
-      data: { object: { id: session.id, payment_intent: 'pi_family_example', metadata: session.metadata } },
+      data: { object: { id: session.id, payment_intent: `pi_family_example_${session.id}`, metadata: session.metadata } },
     })
     const res = await invoke(webhookPost, { method: 'POST', rawBody, headers: { 'stripe-signature': await signStripePayload(rawBody) } })
     expect(res.status).toBe(200)

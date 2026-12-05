@@ -23,7 +23,7 @@
 //   pool, the untried rows' attempts given back.
 // - (d) The free plan's sizes: one batch of 10 for the request, 20 from one
 //   campaign for a sweep run; counted, Group email's request for an LCA
-//   admin at 12 outside calls and 22 queries, and a sweep run at 20 and 27.
+//   admin at 11 outside calls and 20 queries, and a sweep run at 20 and 27.
 // - (e) Workers Paid's: a sweep run sends 300 across campaigns, and the
 //   request path checks its deadline before each send, claiming no more
 //   than fits, a claimed row it does not reach going back.
@@ -37,7 +37,7 @@ import { TOO_MANY_OUTSIDE_CALLS } from '../../functions/utils/mail/send'
 import { seedAdmin, seedMember } from './factories'
 import { emailBehavior, emailOutbox, fetchCount, flushWaitUntil, invoke, resetHarness } from './harness'
 import { bindings, countingDb, holdClock } from './mailRuns'
-import { campaignOf, nextCampaignSeq, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
+import { campaignOf, nextCampaignSeq, quickPauses, rowsOf, sqlTime, stageCampaign } from './campaignRuns'
 
 const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -236,8 +236,9 @@ describe('(c) an answer that proves the service refused for now ends the run and
 
   it('a refusal of the key is a key fault: the batch goes back untried, its first row saying the key is missing, and the sweep ends there', async () => {
     flags.plan = 'paid'
-    const first = await stageCampaign({ createdAt: '2026-11-01 10:00:00', recipients: addressesFor('key-first', 3).map((email) => ({ email })) })
-    const second = await stageCampaign({ createdAt: '2026-11-01 11:00:00', recipients: addressesFor('key-second', 3).map((email) => ({ email })) })
+    // Made within the last day, so the sweep's give-up of a Group email campaign a day old leaves them to this rule.
+    const first = await stageCampaign({ createdAt: await sqlTime('-2 hours'), recipients: addressesFor('key-first', 3).map((email) => ({ email })) })
+    const second = await stageCampaign({ createdAt: await sqlTime('-1 hours'), recipients: addressesFor('key-second', 3).map((email) => ({ email })) })
     emailBehavior.succeed = false
     emailBehavior.status = 401
     expect(await sweepPendingCampaigns(bindings)).toEqual({ campaignsTouched: 0, sent: 0, failed: 0 })
@@ -299,9 +300,10 @@ describe('(d) on the free plan\'s sizes', () => {
     // One outside call to the sign-in service (requireListMailer verifies an LCA admin's session once since decision 110,
     // where requireMailer verified it twice) and the ten sends.
     expect(fetchCount).toBe(11)
-    // Five of the request's own (the member read, the picked members, the insert, one recipient batch, the audit row)
-    // and the batch's 16: the read, the write-off, the claim, the gate, the first mark, ten outcomes and the count.
-    expect(ran).toHaveLength(21)
+    // Four of the request's own (the member read, the picked members, the campaign's insert with its rows in one batch,
+    // the audit row) and the batch's 16: the read, the write-off, the claim, the gate, the first mark, ten outcomes and
+    // the count.
+    expect(ran).toHaveLength(20)
     expect(ran.length).toBeLessThanOrEqual(25)
   })
 
@@ -323,8 +325,9 @@ describe('(e) on Workers Paid\'s sizes', () => {
   it('a sweep run sends up to 300 across campaigns, oldest first', { timeout: 60_000 }, async () => {
     flags.plan = 'paid'
     const campaigns: string[] = []
-    for (const [index, hour] of ['10', '11', '12'].entries()) {
-      campaigns.push(await stageCampaign({ id: `campaign-paid-${nextCampaignSeq()}`, createdAt: `2026-11-01 ${hour}:00:00`, recipients: addressesFor(`paid${index}`, 120).map((email) => ({ email })) }))
+    // Made within the last day, oldest first, so the sweep's give-up of a Group email campaign a day old leaves them.
+    for (const [index, hours] of ['-3 hours', '-2 hours', '-1 hours'].entries()) {
+      campaigns.push(await stageCampaign({ id: `campaign-paid-${nextCampaignSeq()}`, createdAt: await sqlTime(hours), recipients: addressesFor(`paid${index}`, 120).map((email) => ({ email })) }))
     }
     expect(await sweepPendingCampaigns(bindings)).toEqual({ campaignsTouched: 3, sent: 300, failed: 0 })
     expect(mailedTo('paid0')).toHaveLength(120)

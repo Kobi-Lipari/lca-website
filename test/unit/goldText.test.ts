@@ -828,8 +828,8 @@ describe('the gold guard on the tree', () => {
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/AnnualMeetingPage.tsx:135 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/BoardPage.tsx:480 <ThickThinRule> on=light (its default) -> light', // moved by the Board page bios, then by its representatives' equal tiles
-      'src/pages/BoardPage.tsx:541 <ThickThinRule> on=light (its default) -> light', // moved by the Board page bios, then by its representatives' equal tiles
+      'src/pages/BoardPage.tsx:500 <ThickThinRule> on=light (its default) -> light', // moved by the Board page bios, then by its representatives' equal tiles, then by the Board page help
+      'src/pages/BoardPage.tsx:561 <ThickThinRule> on=light (its default) -> light', // moved by the Board page bios, then by its representatives' equal tiles, then by the Board page help
       'src/pages/BylawsPage.tsx:25 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BylawsPage.tsx:27 <ThickThinRule> on=light (its default) -> light',
       'src/pages/BylawsPage.tsx:31 <ThickThinRule> on=light (its default) -> light',
@@ -1252,7 +1252,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the audit log\'s rows, which read six listed badges, moved onto navy',
       { file: 'src/areas/admin/components/AuditLogPanel.tsx', from: 'rounded-xl border bg-card`}>', to: 'rounded-xl border bg-brand-navy`}>' },
-      'src/areas/admin/components/AuditLogPanel.tsx:330 ', // moved by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list
+      'src/areas/admin/components/AuditLogPanel.tsx:334 ', // moved by the registration-open email's activity row, then by the mail tools (decision 107), then by the Not delivered list, then by Group email's own stop, then by the name parts' split runs
       'reads text-gold-ink-badge through meta.className on a navy ground',
     ],
   ])('fails on %s', (_, change, where, message) => {

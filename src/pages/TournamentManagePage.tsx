@@ -1966,7 +1966,7 @@ export function TournamentManagePage() {
                       <tr className="border-b bg-muted/50">
                         <th className="px-3 py-2 font-semibold">Check-in</th>
                         <th className="px-3 py-2 font-semibold">Name</th>
-                        <th className="px-3 py-2 font-semibold">US Chess ID</th>
+                        <th className="px-3 py-2 font-semibold">USCF ID</th>
                         <th className="px-3 py-2 font-semibold">Rating</th>
                         <th className="px-3 py-2 font-semibold">Section</th>
                         <th className="px-3 py-2 font-semibold">Payment</th>
@@ -2154,7 +2154,7 @@ export function TournamentManagePage() {
               </p>
               <form onSubmit={handleAddWalkIn} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="space-y-2 lg:col-span-1">
-                  <Label htmlFor="wi-uscf">US Chess ID {isRated ? '' : '(optional)'}</Label>
+                  <Label htmlFor="wi-uscf">USCF ID {isRated ? '' : '(optional)'}</Label>
                   <div className="flex gap-1.5">
                     <Input id="wi-uscf" value={walkIn.uscfId}
                       onChange={(e) => setWalkIn((p) => ({ ...p, uscfId: e.target.value }))}
@@ -2623,7 +2623,7 @@ export function TournamentManagePage() {
                               <tr className="border-b bg-muted/50">
                                 <th className="px-3 py-2">#</th>
                                 <th className="px-3 py-2">Name</th>
-                                <th className="px-3 py-2">US Chess ID</th>
+                                <th className="px-3 py-2">USCF ID</th>
                                 <th className="px-3 py-2">Rating</th>
                                 <th className="px-3 py-2">Total</th>
                                 {Array.from({ length: report.tournament.rounds }, (_, i) => i + 1).map((r) => (

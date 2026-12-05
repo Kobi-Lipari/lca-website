@@ -5,7 +5,7 @@
 // answered by a stand-in for fetch. Each thing this half opens takes the
 // focus when it opens, closes on Escape and gives the focus back to the
 // control that opened it:
-// - the Add menu ("Add an event or line"), whose line, chosen, goes into
+// - the Add menu ("Add an event, line or picture" since pictures went on), whose line, chosen, goes into
 //   the letter, where the focus then is;
 // - the link's field, which refuses in words an address the email cannot
 //   keep, and puts a kept one in the letter;
@@ -169,12 +169,12 @@ const key = (target: Element, name: string, more: Record<string, unknown> = {}) 
 describe('the Add menu', () => {
   it('takes the focus to its first row when it opens, closes on Escape and gives the focus back', async () => {
     await thePage()
-    const add = screen.getByRole('button', { name: /Add an event or line/ })
+    const add = screen.getByRole('button', { name: /Add an event, line or picture/ })
     expect(add.getAttribute('aria-haspopup')).toBe('menu')
     fireEvent.click(add)
     const menu = screen.getByRole('menu', { name: 'Add' })
     expect(add.getAttribute('aria-expanded')).toBe('true')
-    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['An event', 'A line'])
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['An event', 'A line', 'A picture'])
     expect(focused().textContent).toBe('An event')
     key(focused(), 'ArrowDown')
     expect(focused().textContent).toBe('A line')
@@ -187,7 +187,7 @@ describe('the Add menu', () => {
   it('puts the line in the letter, where the focus then goes, and closes at a press elsewhere without moving the focus', async () => {
     const frames = holdFrames()
     await thePage()
-    const add = screen.getByRole('button', { name: /Add an event or line/ })
+    const add = screen.getByRole('button', { name: /Add an event, line or picture/ })
     fireEvent.click(add)
     fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('menu')).toBeNull()
@@ -714,7 +714,7 @@ describe('the controls a keyboard moves', () => {
     await thePage()
     const toolbar = screen.getByRole('toolbar', { name: 'Writing tools' })
     const tools = within(toolbar).getAllByRole('button')
-    expect(tools.map((t) => t.textContent)).toEqual(['Formatting', 'Add an event or line', 'Bigger box', 'Bold', 'Italic', 'Heading', 'List', 'Link', 'Undo'])
+    expect(tools.map((t) => t.textContent)).toEqual(['Formatting', 'Add an event, line or picture', 'Bigger box', 'Bold', 'Italic', 'Heading', 'List', 'Link', 'Undo'])
     expect(tools.filter((t) => t.tabIndex === 0)).toHaveLength(1)
     act(() => tools[0].focus())
     key(tools[0], 'ArrowRight')
@@ -939,7 +939,7 @@ describe('Formatting and Bigger box', () => {
     await thePage()
     const toolbar = screen.getByRole('toolbar', { name: 'Writing tools' })
     const names = within(toolbar).getAllByRole('button').map((b) => b.textContent)
-    expect(names.indexOf('Bigger box')).toBe(names.indexOf('Add an event or line') + 1)
+    expect(names.indexOf('Bigger box')).toBe(names.indexOf('Add an event, line or picture') + 1)
     const size = screen.getByRole('button', { name: 'Bigger box' })
     expect(size.className).toContain('h-11')
     expect(size.getAttribute('aria-pressed')).toBe('false')

@@ -264,11 +264,17 @@ export function starterLetter(id: StarterId): string {
  * cleaning; one the cleaner answers null for; a cleaned letter over LETTER_MAX_BYTES; and one whose first heading is a
  * smaller one. `words` gives the refusals for the letter being saved, or for the newsletter a letter is started from.
  */
-export async function cleanedLetter(html: string, words: 'save' | 'start' = 'save'): Promise<{ cleaned: string } | { refused: LetterRefusal }> {
+export async function cleanedLetter(
+  html: string,
+  words: 'save' | 'start' = 'save',
+  pictureOrigin?: string,
+): Promise<{ cleaned: string } | { refused: LetterRefusal }> {
   const save = words === 'save'
   const bytes = (text: string) => new TextEncoder().encode(text).byteLength
   if (bytes(html) > LETTER_INPUT_MAX_BYTES) return { refused: { status: 413, error: save ? LETTER_TOO_LONG : SOURCE_TOO_LONG } }
-  const cleaned = await cleanLetterHtml(html)
+  // pictureOrigin, the site's own address while pictures are switched on (pictureOriginFor in ./pictures), lets in a
+  // picture served from it; left out, the cleaner removes every picture, as before.
+  const cleaned = await cleanLetterHtml(html, pictureOrigin ? { pictureOrigin } : {})
   if (cleaned === null) return { refused: { status: 400, error: save ? LETTER_NOT_CLEAN : SOURCE_NOT_CLEAN } }
   if (bytes(cleaned) > LETTER_MAX_BYTES) return { refused: { status: 413, error: save ? LETTER_TOO_LONG : SOURCE_TOO_LONG } }
   if (startsWithSmallHeading(cleaned)) return { refused: { status: 400, error: save ? LETTER_STARTS_SMALL : SOURCE_STARTS_SMALL } }
@@ -510,6 +516,8 @@ export interface StartArgs {
    * left out for the newsletter, whose letters carry none. Never taken from the letter or send the words come from.
    */
   announcement?: { clubId: string | null; eventKind: string; eventId: string; eventJson: string } | null
+  /** The site's own address while pictures are switched on (pictureOriginFor in ./pictures): the words keep their pictures. */
+  pictureOrigin?: string
   /**
    * The month the new letter is for, as the band writes it. Its subject is startSubject's: that month's for the
    * newsletter, and the event's for an announcement (change D).
@@ -591,7 +599,7 @@ export async function startIssue(db: D1Database, args: StartArgs): Promise<Start
   if (fromRequest && !request) return { requestNotWaiting: true }
   const words = request ? request.body_html : await sourceWords(db, args.listId, args.from)
   if (words === null) return { notFound: true }
-  const letter = await cleanedLetter(words, 'start')
+  const letter = await cleanedLetter(words, 'start', args.pictureOrigin)
   if ('refused' in letter) return { letterRefused: letter.refused }
 
   const kind = kindOfList(args.listId) ?? 'newsletter'
@@ -967,6 +975,8 @@ export interface SaveTemplateArgs {
   from: TemplateFrom
   /** The member saving it. */
   by: string
+  /** The site's own address while pictures are switched on (pictureOriginFor in ./pictures): the words keep their pictures. */
+  pictureOrigin?: string
 }
 
 export type SaveTemplateResult = { saved: SavedTemplate } | { refused: TemplateRefusal } | { notFound: true }
@@ -988,13 +998,13 @@ export async function saveTemplate(db: D1Database, args: SaveTemplateArgs): Prom
   const from = args.from
   let cleaned: string
   if ('bodyHtml' in from) {
-    const letter = await cleanedLetter(from.bodyHtml, 'save')
+    const letter = await cleanedLetter(from.bodyHtml, 'save', args.pictureOrigin)
     if ('refused' in letter) return { refused: letter.refused }
     cleaned = letter.cleaned
   } else {
     const words = await sourceWords(db, args.listId, from)
     if (words === null) return { notFound: true }
-    const letter = await cleanedLetter(words, 'start')
+    const letter = await cleanedLetter(words, 'start', args.pictureOrigin)
     if ('refused' in letter) return { refused: letter.refused }
     cleaned = letter.cleaned
   }

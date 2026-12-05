@@ -21,8 +21,8 @@
 // The queries themselves are ported unchanged.
 //
 // Under the mail engine's rules (engineRulesOn() in
-// functions/utils/mail/rules.ts, off until the newsletter is switched on)
-// the daily run changes in three ways. Its reminder phases run before the
+// functions/utils/mail/rules.ts, on since the newsletter was switched on and
+// whenever Amazon SES sends) the daily run changes in three ways. Its reminder phases run before the
 // rating lookups, so on the free plan the invocation's 50 outside calls go
 // to mail first. Each phase reads one do-not-send gate over all its rows
 // before its loop, and claims each row before its send with today's mark

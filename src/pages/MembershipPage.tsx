@@ -86,7 +86,7 @@ const benefits: MembershipBenefit[] = [
     icon: Users,
     title: 'Member Profile',
     description:
-      'Your official LCA profile connected with US Chess ID, rating tracking, and tournament history.',
+      'Your official LCA profile connected with USCF ID, rating tracking, and tournament history.',
   },
   {
     icon: Shield,

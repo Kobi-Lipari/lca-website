@@ -59,7 +59,7 @@ describe('collectRoutes', () => {
 describe('collectRoutes on the real functions folder', () => {
   const real = collectRoutes(join(__dirname, '../../functions')).map((s) => s.join('/'))
 
-  it('finds the 125 handler files under api plus the page routes', () => {
+  it('finds the 129 handler files under api plus the page routes', () => {
     // 88 at the end of checkpoint F; functions/api/search.ts, a new route rather than a moved one, is the 89th since WS02 step 9;
     // functions/api/me/tournament-creation.ts and functions/api/me/payout-request.ts, two new routes, are the 90th and 91st since WS08 step 7;
     // functions/api/mail/unsubscribe/[token].ts and functions/api/mail/preferences/[token].ts, two new routes, are the 92nd and 93rd since WS16 step 3;
@@ -84,8 +84,11 @@ describe('collectRoutes on the real functions folder', () => {
     // functions/api/admin/clubs/[id]/photos.ts, a club's photos for its keepers, and functions/api/clubs/[id]/photos/[photoId].ts, a photo served, two new routes, are the 121st and 122nd since WS09 step 36, after the mail stream's 120th came in first.
     // functions/api/admin/members/import.ts, Add past members (decision 103), a new route, is the 123rd.
     // functions/api/admin/campaigns/preview.ts, Group email's review of a filter, went with the Group email preview's removal (decision 107): 124.
-    // functions/api/instagram-posts.ts, the home page's Instagram section (instagram switch), a new route: 125.
-    expect(real.filter((r) => r.startsWith('api/')).length).toBe(125)
+    // functions/api/admin/campaigns/[id]/stop.ts, Group email's own stop, a new route, is the 125th.
+    // functions/api/admin/members/names.ts, Admin's "Names to check" (nameParts), a new route, is the 126th.
+    // The newsletter letter's pictures add two, functions/api/admin/mail/newsletter/picture.ts and functions/api/letter-images/[name].ts: 128.
+    // functions/api/instagram-posts.ts, the home page's Instagram section (instagram switch), a new route: 129.
+    expect(real.filter((r) => r.startsWith('api/')).length).toBe(129)
     // functions/sitemap.xml.ts, the sitemap, is a page route outside api (WS09 step 24), so the count of api files stands.
     expect(real).toEqual(expect.arrayContaining(['tournaments/[id]', 'clubs/[id]', 'news/[slug]', 'sitemap.xml']))
     // functions/robots.txt.ts, the robots file that names the sitemap, is a page route outside api too (checkpoint W, decision 11).
