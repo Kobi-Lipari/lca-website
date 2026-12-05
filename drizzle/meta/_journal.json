@@ -204,6 +204,13 @@
       "when": 1796424840806,
       "tag": "0028_board_bios",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1796435574021,
+      "tag": "0029_name_parts",
+      "breakpoints": true
     }
   ]
 }

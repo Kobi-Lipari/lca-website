@@ -92,10 +92,11 @@ describe('depth tracking edges', () => {
 describe('the real migrations', () => {
   const files = migrationFiles()
 
-  it('keeps each members role trigger and each 0053 sections trigger as one statement that SQLite accepts', () => {
+  it('keeps each members role trigger, each 0053 sections trigger and each 0087 name check trigger as one statement that SQLite accepts', () => {
     const triggers = files.flatMap((f) => splitSql(read(f)).filter((s) => /^CREATE\s+TRIGGER\b/i.test(s)).map((s) => ({ f, s })))
     expect(triggers.map((t) => t.s.match(/TRIGGER\s+(?:IF NOT EXISTS\s+)?(\w+)/i)?.[1]).sort())
       .toEqual([
+        'members_name_check_insert', 'members_name_check_update',
         'members_role_insert', 'members_role_insert', 'members_role_insert', 'members_role_update', 'members_role_update', 'members_role_update',
         'members_status_none_insert', 'members_status_none_update',
         'registrations_fill_section_insert', 'registrations_fill_section_update',
@@ -121,7 +122,7 @@ describe('the real migrations', () => {
     const db = new DatabaseSync(':memory:')
     db.exec('PRAGMA foreign_keys = ON')
     for (const f of files) for (const s of splitSql(read(f))) db.exec(s)
-    expect((db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger'").get() as { n: number }).n).toBe(8)
+    expect((db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger'").get() as { n: number }).n).toBe(10) // moved by a member's first and last name (migration 0087)
     db.close()
   })
 })
