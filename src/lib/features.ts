@@ -291,6 +291,8 @@ const SWITCHES = {
   /** One mail page, part A (decisions 109 and 110): a "Your tools" section at the top of My LCA lists each tool a leader holds, one row each with a plain line and a count when something waits; and it turns the navigation bar's account links (Admin panel, Workspace, Board inbox, Group email, Newsletter, My region's clubs), and the role rows of the new header's My LCA menu and Menu sheet, into the one My LCA way in. Off. Do not turn it on before /admin/mail exists (the Email page's own pull request): the Email row links there. */
   mailOnePage: false,
 
+  /** "Stop sending" on a Group email in Send history while it is still going out, with a count of who got it and who did not. Off until the page has been looked at on a preview; the server's stop answers either way. */
+  groupEmailStop: false,
   /** The Email page's Requests tab (PR D of the one Email page): the club requests to announce an event, oldest first, each started as a tournament advertisement or declined with one of the fixed reasons. Shown only while mailAsk is on as well; off until both are turned on together. */
   mailRequestsTab: false,
 

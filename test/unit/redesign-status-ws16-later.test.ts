@@ -131,7 +131,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
     expect(read(FEATURES)).toContain('mailLater')
     const the = bullet('The switch.')
     for (const piece of ['`mailLater` in `src/lib/features.ts`', '`MAIL_LATER_ON` in `functions/utils/mail/switches.ts`', 'both true', 'the count of 49 switches']) expect(the, piece).toContain(piece)
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 60 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by the Requests tab (mailRequestsTab)
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('holds 61 switches') // moved by the Board page photos (decision 19), then by the newsletter's 1,000 typed addresses, then by the tournament announcements' page switch, then by change F's mailAsk // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the Requests tab (mailRequestsTab)
     expect(read('test/a11y/builds.spec.ts')).toContain("'mailLater'")
   })
 
@@ -197,7 +197,7 @@ describe('REDESIGN_STATUS.md, WS16 part two: sending later against the code', ()
 
   it('gives the handler count the tree holds', () => {
     expect(bullet('Files.')).toContain('The handler files are 119')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 124 handler files') // moved by change F, which adds announce-requests.ts, and by club photos (WS09 step 36), and by Add past members (decision 103), which adds import.ts, then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 125 handler files') // moved by change F, which adds announce-requests.ts, and by club photos (WS09 step 36), and by Add past members (decision 103), which adds import.ts, then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop
   })
 
   it('holds the page words it quotes, each in its file', () => {
