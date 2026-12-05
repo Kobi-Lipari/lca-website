@@ -100,7 +100,7 @@ const MAIL_TOOLS = ['mailTools'] as const
 
 /** Group email's "Stop sending" in Send history: held off until the page has been looked at on a preview. */
 const GROUP_EMAIL_STOP = ['groupEmailStop'] as const
-/** Pictures in a newsletter letter: held off until they are checked, and turned on with MAIL_PICTURES_ON. */
+/** Pictures in a newsletter letter: on since their own switch-on change, with MAIL_PICTURES_ON. */
 const LETTER_PICTURES = ['letterPictures'] as const
 
 /** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; held off until the one mail page is turned on. */
@@ -195,10 +195,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(LETTER_PICTURES)('%s exists, is a boolean and is off', (key) => {
+  it.each(LETTER_PICTURES)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(NAME_PARTS)('%s exists, is a boolean and is off', (key) => {

@@ -131,7 +131,8 @@ async function thePage() {
 const editorOf = () => (document.querySelector('.ProseMirror') as HTMLElement & { editor: Editor }).editor
 const focused = () => document.activeElement as HTMLElement
 const key = (target: Element, name: string) => fireEvent.keyDown(target, { key: name })
-const addButton = () => screen.getByRole('button', { name: /Add an event or line/ })
+// Since pictures went on, the Add button names the picture too.
+const addButton = () => screen.getByRole('button', { name: /Add an event, line or picture/ })
 
 /** The Add menu opened and "An event" chosen: the form, open. */
 async function theForm() {
@@ -144,22 +145,24 @@ async function theForm() {
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 describe("the Add menu's two rows", () => {
-  it('holds "An event" and then "A line", and the arrow keys, Home and End move between them', async () => {
+  it('holds "An event", then "A line", then "A picture", and the arrow keys, Home and End move between them', async () => {
     await thePage()
     fireEvent.click(addButton())
     const menu = screen.getByRole('menu', { name: 'Add' })
-    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['An event', 'A line'])
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['An event', 'A line', 'A picture'])
     expect(focused().textContent).toBe('An event')
     key(focused(), 'ArrowDown')
     expect(focused().textContent).toBe('A line')
+    key(focused(), 'ArrowDown')
+    expect(focused().textContent).toBe('A picture')
     key(focused(), 'ArrowDown')
     expect(focused().textContent).toBe('An event')
     key(focused(), 'ArrowUp')
-    expect(focused().textContent).toBe('A line')
+    expect(focused().textContent).toBe('A picture')
     key(focused(), 'Home')
     expect(focused().textContent).toBe('An event')
     key(focused(), 'End')
-    expect(focused().textContent).toBe('A line')
+    expect(focused().textContent).toBe('A picture')
     key(focused(), 'Escape')
     expect(screen.queryByRole('menu')).toBeNull()
     expect(focused()).toBe(addButton())

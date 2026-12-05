@@ -100,10 +100,11 @@ export const MAIL_TOOLS_ON = true
  * the site's own address, when a letter is saved, started from a past letter or a template, or saved as a template.
  * While it is unset the upload answers 404 before anything is read, and the cleaner removes every picture, as before.
  * The pictures already stored are served whatever it says (functions/api/letter-images/[name].ts), so an email already
- * sent keeps its pictures. Off until it is turned on in a change of its own. Turned on with letterPictures in
- * src/lib/features.ts, in the same change; test/unit/mail-switches.test.ts holds the two equal.
+ * sent keeps its pictures. On since its own switch-on change. Turned on with letterPictures in src/lib/features.ts, in
+ * the same change, and off the same way; test/unit/mail-switches.test.ts holds the two equal. Turned off, the cleaner
+ * removes the pictures of a letter saved after, and the pictures already sent are still served.
  */
-export const MAIL_PICTURES_ON = false
+export const MAIL_PICTURES_ON = true
 
 /**
  * Which service sends every email: 'ses' (Amazon SES) since the cutover, or 'resend' after a move back. It changes
