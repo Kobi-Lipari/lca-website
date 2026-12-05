@@ -1,12 +1,12 @@
 // src/areas/admin/components/MemberDeleteDialog.tsx
 //
 // The window Admin's member delete opens when the server answers what stands
-// in the way (decision 95): each kind of record the member has, under its own
-// heading, with the choices a delete needs. An event they made is given to an
-// LCA admin or one of its directors, or deleted when it is empty; a child
-// account gets a new guardian. A member who has played games is never
-// deleted: the window offers to turn their account off instead. Nothing is
-// sent until Delete member or Turn off their account instead is pressed.
+// in the way (decisions 95 and 111): each kind of record the member has,
+// under its own heading, with the choices a delete needs. A child account gets
+// a new guardian. A member who has played games, made an event or is in the
+// activity log is never deleted: the window says which of these holds and
+// offers to turn their account off instead. Nothing is sent until Delete
+// member or Turn off their account instead is pressed.
 //
 // The server's words sit at the top in an alert, so a refusal that comes back
 // while the window is open is heard. The focus goes in as it opens and back
@@ -23,7 +23,6 @@ import {
   MEMBER_DELETE_WORDS,
   NOTHING_CHANGED,
   dollars,
-  type BlockerEvent,
   type MemberDeleteBlockers,
   type MemberDeleteChoices,
   type MemberDeleteRefusal,
@@ -37,8 +36,6 @@ export interface MemberDeleteDialogProps {
   refusal: MemberDeleteRefusal | null
   /** The page's members, to choose a new guardian from. */
   members: ApiAdminMember[]
-  /** The admin deleting: the owner each event goes to unless another is chosen. */
-  actingId: string | null
   /** A delete or a turn off is on its way. */
   busy: boolean
   onSubmit: (body: MemberDeleteRequest) => void
@@ -47,8 +44,6 @@ export interface MemberDeleteDialogProps {
   /** Where the focus goes as it closes: the row's Delete button. */
   returnTo: () => HTMLElement | null
 }
-
-type Person = { id: string; fullName: string }
 
 /** "1 game", "3 games". */
 function counted(n: number, one: string, many: string): string {
@@ -63,18 +58,6 @@ function whenOf(stamp: string): string {
   const day = formatDate(stamp, { year: true, stored: 'utc' })
   const time = formatTime(stamp, { stored: 'utc' })
   return time && time !== stamp ? `${day}, ${time}` : day
-}
-
-/** The people an event may go to: the LCA admins, then its own directors, each once. */
-function ownersFor(blockers: MemberDeleteBlockers, event: BlockerEvent): Person[] {
-  const seen = new Set<string>()
-  const out: Person[] = []
-  for (const p of [...blockers.owners, ...event.directors]) {
-    if (seen.has(p.id)) continue
-    seen.add(p.id)
-    out.push(p)
-  }
-  return out
 }
 
 /** The kept and removed counts, each as one line, the kinds with none left out. */
@@ -97,11 +80,7 @@ function countLines(c: MemberDeleteBlockers['counts']): { removed: string[]; kep
   ]
   return {
     removed: removed.filter(([n]) => n > 0).map(([n, one, many]) => `Removed: ${counted(n, one, many)}`),
-    kept: [
-      ...kept.filter(([n]) => n > 0).map(([n, one, many]) => `Kept, with their name taken off: ${counted(n, one, many)}`),
-      // A line about them keeps the name it was written with.
-      ...(c.logLinesAbout > 0 ? [`Kept: ${counted(c.logLinesAbout, 'activity log line about them', 'activity log lines about them')}`] : []),
-    ],
+    kept: kept.filter(([n]) => n > 0).map(([n, one, many]) => `Kept, with their name taken off: ${counted(n, one, many)}`),
   }
 }
 
@@ -124,7 +103,7 @@ function More({ count, shown, words }: { count: number; shown: number; words: (n
   return <p className="text-muted-foreground">{words(count - shown)}</p>
 }
 
-export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onSubmit, onCancel, returnTo }: MemberDeleteDialogProps) {
+export function MemberDeleteDialog({ name, refusal, members, busy, onSubmit, onCancel, returnTo }: MemberDeleteDialogProps) {
   const blockers = refusal?.blockers ?? null
   const fingerprint = refusal?.fingerprint ?? ''
   const open = blockers !== null && Boolean(refusal?.fingerprint)
@@ -133,9 +112,6 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
 
   // The choices made, held while the window is open for this member. A list that comes back changed keeps each choice
   // that still holds; one that no longer does falls back to its default.
-  const [giveTo, setGiveTo] = useState<Record<string, string>>({})
-  const [toDelete, setToDelete] = useState<Record<string, boolean>>({})
-  const [rest, setRest] = useState<string | null>(null)
   const [guardians, setGuardians] = useState<Record<string, string>>({})
   const [refundsNoted, setRefundsNoted] = useState(false)
   const [sent, setSent] = useState<'delete' | 'turnOff' | null>(null)
@@ -151,9 +127,6 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
   const [heldFor, setHeldFor] = useState<string | null>(forMember)
   if (heldFor !== forMember) {
     setHeldFor(forMember)
-    setGiveTo({})
-    setToDelete({})
-    setRest(null)
     setGuardians({})
     setRefundsNoted(false)
     setSent(null)
@@ -164,21 +137,6 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
   }
 
   const deletedId = blockers.member.id
-  const isOwner = (list: Person[], id: string | null | undefined) => Boolean(id) && list.some((p) => p.id === id)
-
-  function eventChoice(event: BlockerEvent): { action: 'delete' } | { action: 'give'; to: string } | null {
-    if (toDelete[event.id] && event.empty) return { action: 'delete' }
-    const list = ownersFor(blockers!, event)
-    const to = isOwner(list, giveTo[event.id]) ? giveTo[event.id] : isOwner(list, actingId) ? actingId! : null
-    return to ? { action: 'give', to } : null
-  }
-  const giveValue = (event: BlockerEvent) => {
-    const list = ownersFor(blockers!, event)
-    return isOwner(list, giveTo[event.id]) ? giveTo[event.id] : isOwner(list, actingId) ? actingId! : ''
-  }
-
-  const moreEvents = Math.max(0, blockers.events.count - blockers.events.items.length)
-  const restTo = isOwner(blockers.owners, rest) ? rest! : isOwner(blockers.owners, actingId) ? actingId! : null
 
   const people = [...members].sort((a, b) => a.full_name.localeCompare(b.full_name, 'en-US') || a.id.localeCompare(b.id))
   // A guardian signs in: never the member deleted, and never a child's profile, theirs or anyone's.
@@ -189,37 +147,31 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
   }
 
   const played = blockers.games.count > 0
+  const madeEvents = blockers.events.count > 0
+  const inLog = blockers.logLines.count > 0
+  // Decision 111: any of these keeps the account, which can only be turned off.
+  const keep = played || madeEvents || inLog
   const paying = blockers.pendingPayments > 0
-  const eventsChosen = blockers.events.items.every((e) => eventChoice(e) !== null) && (moreEvents === 0 || restTo !== null)
   const childrenChosen = blockers.children.items.every((c) => guardianFor(c.id) !== '')
   // More child accounts than the list names can't all be chosen for here.
   const tooMany = blockers.children.count > blockers.children.items.length
   const owed = blockers.paidUpcoming.count > 0
   const refundsSaid = !owed || refundsNoted
-  const ready = !played && !paying && !tooMany && eventsChosen && childrenChosen && refundsSaid
-  // Why Delete member waits, in words, when a choice is still to be made; games and a payment say so in their own part.
-  const waitsFor = played || paying
+  const ready = !keep && !paying && !tooMany && childrenChosen && refundsSaid
+  // Why Delete member waits, in words, when a choice is still to be made; a kept account and a payment say so in their own part.
+  const waitsFor = keep || paying
     ? null
     : tooMany
       ? MEMBER_DELETE_WORDS.tooMany.replace(`${NOTHING_CHANGED} `, '')
-    : !childrenChosen && !eventsChosen
-      ? 'Choose who gets each event and a new guardian for each child account.'
       : !childrenChosen
         ? 'Choose a new guardian for each child account.'
-        : !eventsChosen
-          ? 'Choose who gets each event.'
-          : !refundsSaid
-            ? 'Say that a refund may be owed for the paid entries.'
-            : null
+        : !refundsSaid
+          ? 'Say that a refund may be owed for the paid entries.'
+          : null
 
   function submitDelete() {
     if (!ready || busy || !blockers) return
     const choices: MemberDeleteChoices = {
-      events: blockers.events.items.map((e) => {
-        const c = eventChoice(e)!
-        return c.action === 'delete' ? { id: e.id, action: 'delete' as const } : { id: e.id, action: 'give' as const, to: c.to }
-      }),
-      ...(moreEvents > 0 && restTo ? { rest: restTo } : {}),
       children: blockers.children.items.map((c) => ({ id: c.id, guardian: guardianFor(c.id) })),
       ...(owed ? { refundsNoted: true as const } : {}),
     }
@@ -290,11 +242,38 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
                   ))}
                 </ul>
                 <More count={blockers.games.count} shown={blockers.games.items.length} words={(n) => `And ${counted(n, 'more event', 'more events')}.`} />
-                <div className="pt-1">
+              </Kind>
+            )}
+
+            {madeEvents && (
+              <Kind title="Events they made">
+                <p>They made events on the site, so their account can&apos;t be deleted.</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {blockers.events.items.map((e) => <li key={e.id}>{e.name}, {dayOf(e.date)}</li>)}
+                </ul>
+                <More count={blockers.events.count} shown={blockers.events.items.length} words={(n) => `And ${counted(n, 'more event', 'more events')}.`} />
+              </Kind>
+            )}
+
+            {inLog && (
+              <Kind title="Activity log">
+                <p>They appear in the activity log, so their account can&apos;t be deleted.</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {blockers.logLines.items.map((l) => (
+                    <li key={l.id}>{whenOf(l.date)}: <AuditActionLabel action={l.action} />{l.words ? `, ${l.words}` : ''}</li>
+                  ))}
+                </ul>
+                <More count={blockers.logLines.count} shown={blockers.logLines.items.length} words={(n) => `And ${n.toLocaleString('en-US')} more.`} />
+              </Kind>
+            )}
+
+            {keep && (
+              <Kind title="Turn off their account instead">
+                <div>
                   <Button type="button" variant="outline" className="min-h-11 px-4 text-[15px]" aria-describedby={turnOffWords} disabled={busy} onClick={submitTurnOff}>
                     {busy && sent === 'turnOff' ? 'Turning off...' : 'Turn off their account instead'}
                   </Button>
-                  <p id={turnOffWords} className="mt-1 text-muted-foreground">They can no longer sign in. Their name stays on results.</p>
+                  <p id={turnOffWords} className="mt-1 text-muted-foreground">They can no longer sign in. Their name stays on results, events and the activity log.</p>
                 </div>
               </Kind>
             )}
@@ -305,89 +284,8 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
               </Kind>
             )}
 
-            {/* A member who has played is never deleted, so the choices a delete needs are left out. */}
-            {!played && blockers.events.count > 0 && (
-              <Kind title="Events they made">
-                {blockers.events.items.map((e) => {
-                  const list = ownersFor(blockers, e)
-                  const choice = eventChoice(e)
-                  const radio = `${ids}-event-${e.id}`
-                  const give = (
-                    <select
-                      id={`${radio}-to`}
-                      aria-label={`Give ${e.name} to`}
-                      className={SELECT}
-                      value={giveValue(e)}
-                      disabled={busy}
-                      onChange={(ev) => {
-                        const to = ev.target.value
-                        setGiveTo((prev) => ({ ...prev, [e.id]: to }))
-                        setToDelete((prev) => ({ ...prev, [e.id]: false }))
-                      }}
-                    >
-                      {!giveValue(e) && <option value="">Choose a person</option>}
-                      {list.map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}
-                    </select>
-                  )
-                  return (
-                    <fieldset key={e.id} className="rounded-lg border border-border p-3">
-                      <legend className="px-1 font-semibold">{e.name}, {dayOf(e.date)}</legend>
-                      {e.empty ? (
-                        <div className="space-y-2">
-                          <label className="flex min-h-11 items-center gap-2">
-                            <input
-                              type="radio"
-                              name={radio}
-                              className={RADIO}
-                              checked={choice?.action !== 'delete'}
-                              disabled={busy}
-                              onChange={() => setToDelete((prev) => ({ ...prev, [e.id]: false }))}
-                            />
-                            Give it to
-                          </label>
-                          <div className="pl-7">{give}</div>
-                          <label className="flex min-h-11 items-center gap-2">
-                            <input
-                              type="radio"
-                              name={radio}
-                              className={RADIO}
-                              checked={choice?.action === 'delete'}
-                              disabled={busy}
-                              onChange={() => setToDelete((prev) => ({ ...prev, [e.id]: true }))}
-                            />
-                            Delete the event
-                          </label>
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          <label htmlFor={`${radio}-to`} className="block">Give it to</label>
-                          {give}
-                          <p className="text-muted-foreground">Can&apos;t be deleted: it has entries or games.</p>
-                        </div>
-                      )}
-                    </fieldset>
-                  )
-                })}
-                {moreEvents > 0 && (
-                  <div className="space-y-2">
-                    <p>{counted(moreEvents, 'more event', 'more events')}</p>
-                    <label htmlFor={`${ids}-rest`} className="block">The other events go to</label>
-                    <select
-                      id={`${ids}-rest`}
-                      className={SELECT}
-                      value={restTo ?? ''}
-                      disabled={busy}
-                      onChange={(ev) => setRest(ev.target.value)}
-                    >
-                      {!restTo && <option value="">Choose a person</option>}
-                      {blockers.owners.map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}
-                    </select>
-                  </div>
-                )}
-              </Kind>
-            )}
-
-            {!played && blockers.children.count > 0 && (
+            {/* An account that is kept is never deleted, so the choices a delete needs are left out. */}
+            {!keep && blockers.children.count > 0 && (
               <Kind title="Child accounts">
                 {blockers.children.items.map((c) => (
                   <div key={c.id} className="space-y-1">
@@ -414,18 +312,6 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
               </Kind>
             )}
 
-            {blockers.logLines.count > 0 && (
-              <Kind title="Activity log lines they wrote">
-                <p>Kept, with their name.</p>
-                <ul className="list-disc space-y-1 pl-5">
-                  {blockers.logLines.items.map((l) => (
-                    <li key={l.id}>{whenOf(l.date)}: <AuditActionLabel action={l.action} />{l.words ? `, ${l.words}` : ''}</li>
-                  ))}
-                </ul>
-                <More count={blockers.logLines.count} shown={blockers.logLines.items.length} words={(n) => `And ${n.toLocaleString('en-US')} more.`} />
-              </Kind>
-            )}
-
             {paymentsKept > 0 && (
               <Kind title="Payments">
                 <p>{counted(paymentsKept, 'payment', 'payments')}. Kept as records, with their name.</p>
@@ -442,7 +328,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
               </Kind>
             )}
 
-            {!played && owed && (
+            {!keep && owed && (
               <Kind title="Paid entries in events still to come">
                 <p id={owedId}>Paid entries in events still to come: {blockers.paidUpcoming.count.toLocaleString('en-US')}. A refund may be owed.</p>
                 <ul className="list-disc space-y-1 pl-5">
@@ -478,7 +364,8 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
               <summary className={`min-h-11 cursor-pointer py-2 font-semibold ${FOCUS}`}>Help</summary>
               <div className="space-y-2 pb-1">
                 <p>Deleting removes the account and its sign-in. The same email address can sign up again later, and that makes a new, empty account.</p>
-                <p>Turning off an account removes its sign-in and its roles and keeps the name on results. The same email address can sign up again too, as a new account.</p>
+                <p>An account that has played games, made events or appears in the activity log can&apos;t be deleted, so those records keep the person they name. Turn it off instead.</p>
+                <p>Turning off an account removes its sign-in and its roles and keeps the name on results, events and the activity log. The same email address can sign up again too, as a new account.</p>
                 <p>If a sign-in can&apos;t be removed, the activity log says so, with the account&apos;s id, so it can be removed by hand.</p>
               </div>
             </details>
@@ -486,7 +373,7 @@ export function MemberDeleteDialog({ name, refusal, members, actingId, busy, onS
             {waitsFor && <p id={waitsId} className="mt-5 text-[15px] text-ink">{waitsFor}</p>}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="outline" className="min-h-11 px-4 text-[15px]" disabled={busy} onClick={onCancel}>Cancel</Button>
-              {!played && !paying && <Button
+              {!keep && !paying && <Button
                 type="button"
                 variant="gold"
                 className="min-h-11 px-4 text-[15px]"

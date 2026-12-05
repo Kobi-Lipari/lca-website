@@ -370,6 +370,9 @@ export const boardMembers = sqliteTable('board_members', {
   isActive: integer('is_active').default(1).notNull(),
   isShared: integer('is_shared').default(0).notNull(),
   photoUrl: text('photo_url'),
+  // A short bio of the seat shown on the Board page while no member holds
+  // it; a holder's own bio is members.board_bio.
+  bio: text(),
   // 1 when the seat is shown publicly (the Board page, the contact form);
   // 0 keeps it off every public read while its holder keeps what it gives.
   isListed: integer('is_listed').default(1).notNull(),
@@ -428,6 +431,9 @@ export const payments = sqliteTable('payments', {
 },
 (table) => [
   index('idx_payments_member_id').on(table.memberId),
+  // Entries and webhooks find their payment by the entry it pays for and by the Stripe session (0082).
+  index('idx_payments_reference_id').on(table.referenceId),
+  index('idx_payments_stripe_session_id').on(table.stripeSessionId),
 ])
 
 export const tournamentGames = sqliteTable('tournament_games', {
@@ -622,6 +628,9 @@ export const members = sqliteTable('members', {
   guardianId: text('guardian_id').default(sql`(NULL)`),
   uscfExpiration: text('uscf_expiration'),
   photoUrl: text('photo_url'),
+  // A short bio for the Board page, shown beside the member's photo on each
+  // seat they hold (it follows the person, as photo_url does).
+  boardBio: text('board_bio'),
   // The name in two parts (domain/members/nameParts.ts). full_name stays and
   // is written from the parts whenever they are. Both are null until the
   // name is split; a part may be '' for a person with one name.

@@ -144,18 +144,23 @@ export function ApprovalWait({ event, maySubmit, mayDecide, onMoved, onStale, he
 
   // Where the focus goes once the press has been drawn: the status line after
   // a move, the note's field as the form opens, Ask for changes on Cancel.
-  const focusNext = useRef<'status' | 'note' | 'ask' | null>(null)
+  // Each request carries the drawing it waits for, so an effect left from an
+  // earlier drawing never takes it before the field it names is there.
+  const focusNext = useRef<{ to: 'status' | 'note' | 'ask'; at: number } | null>(null)
+  const asked = useRef(0)
   const [drawn, setDrawn] = useState(0)
   useEffect(() => {
-    const to = focusNext.current
+    const next = focusNext.current
+    if (!next || next.at !== drawn) return
     focusNext.current = null
-    if (to === 'status') statusLine.current?.focus()
-    else if (to === 'note') noteField.current?.focus()
-    else if (to === 'ask') askButton.current?.focus()
+    if (next.to === 'status') statusLine.current?.focus()
+    else if (next.to === 'note') noteField.current?.focus()
+    else if (next.to === 'ask') askButton.current?.focus()
   }, [drawn])
   const moveFocus = (to: 'status' | 'note' | 'ask') => {
-    focusNext.current = to
-    setDrawn((n) => n + 1)
+    asked.current += 1
+    focusNext.current = { to, at: asked.current }
+    setDrawn(asked.current)
   }
 
   // Help opens by itself once, on the first visit; the focus moves into it only when its button opens it.

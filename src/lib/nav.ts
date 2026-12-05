@@ -414,15 +414,19 @@ export function todaysRoleRows(person: MyLcaPerson): NavId[] {
  * The rows of the My LCA menu, in order: My LCA; Family for a parent or
  * guardian; Membership card once the card exists; today's role rows until
  * the volunteer rail is on; the Admin row the person holds; Log out. The
- * to-do group and the event line join later.
+ * to-do group and the event line join later. With mailOnePage on, the role
+ * rows and the Admin row leave the menu: each is a row of Your tools on My
+ * LCA itself.
  */
 export function myLcaRows(person: MyLcaPerson, features: Features = FEATURES): MyLcaRow[] {
   const ids: NavId[] = ['myLca']
   if (person.hasChildren) ids.push('family')
   ids.push('membershipCard')
-  ids.push(...todaysRoleRows(person))
-  const admin = adminRowFor(person.role)
-  if (admin) ids.push(admin)
+  if (!features.mailOnePage) {
+    ids.push(...todaysRoleRows(person))
+    const admin = adminRowFor(person.role)
+    if (admin) ids.push(admin)
+  }
   ids.push('logOut')
   const roleRows: readonly NavId[] = ['workspace', 'boardInbox', 'myRegionClubs']
   return ids
