@@ -199,7 +199,7 @@ const REQUEST_PATH_BATCH = 40
  * How many recipients one cron sweep sends.
  *
  * Much larger, because a scheduled invocation has real headroom and the
- * work is almost entirely waiting on Resend rather than burning CPU. At 150
+ * work is almost entirely waiting on the mail service rather than burning CPU. At 150
  * per five-minute run, a stalled send of any size the LCA actually has
  * finishes on the next sweep rather than trickling out over an hour.
  */
