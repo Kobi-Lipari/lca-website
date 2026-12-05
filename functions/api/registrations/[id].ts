@@ -36,7 +36,7 @@ import { hasPassed } from '../../utils/time'
 import { updateRegistrationRequestSchema } from '../../../domain/contracts/registration'
 import { checkByeRequest } from '../../utils/registration/byes'
 import {
-  expireCheckoutsLater, madeByFamilyCheckout, pendingCheckoutSessions, unneededCheckoutSessions,
+  expireUnneededCheckoutsLater, madeByFamilyCheckout, pendingCheckoutSessions,
 } from '../../utils/payments/staleCheckouts'
 
 /**
@@ -456,7 +456,7 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
       ...paymentQueries,
       db.update(registrations).set(changes).where(eq(registrations.id, registrationId)),
     ])
-    expireCheckoutsLater(context, await unneededCheckoutSessions(context.env.DB, checkoutsBefore, [registrationId]))
+    expireUnneededCheckoutsLater(context, context.env.DB, checkoutsBefore, [registrationId])
     for (const entry of auditEntries) await recordAdminAction(context.env.DB, actor, entry)
     if (settledFree) {
       await sendRegistrationConfirmations(
