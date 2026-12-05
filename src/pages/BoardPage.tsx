@@ -1,9 +1,9 @@
 // src/pages/BoardPage.tsx
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Archive, Mail, Plus, ShieldCheck, MapPin } from 'lucide-react'
+import { Archive, Castle, Mail, Plus, ShieldCheck, MapPin } from 'lucide-react'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
-import { OfficerPhoto, OfficerPhotoControl } from '@/areas/governance/components/OfficerPhoto'
+import { BoardBioControl, OfficerPhoto, OfficerPhotoControl, OfficerPortrait } from '@/areas/governance/components/OfficerPhoto'
 import { ThemeScope } from '@/components/ThemeScope'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { Button } from '@/components/ui/button'
@@ -57,9 +57,10 @@ function BaseLook({ children }: { children: ReactNode }) {
 // changes, old links keep working and the new holder inherits the history.
 
 function MemberCard({
-  seat, member, isAdmin, saving, onLocalChange, onSave, onRetire, onPhoto,
+  seat, member, isAdmin, saving, onLocalChange, onSave, onRetire, onPhoto, onBio,
 }: {
   onPhoto: (seatId: string, target: { member?: string; seat?: string }, url: string | null) => void
+  onBio: (target: { member?: string; seat?: string }, bio: string | null) => void
   seat: ApiBoardSeat
   member?: ApiBoardMember
   isAdmin: boolean
@@ -99,7 +100,7 @@ function MemberCard({
               type="button"
               onClick={() => onRetire(seat.id)}
               disabled={saving}
-              title="Retire this seat — it disappears from the site but its message history is kept"
+              title="Retire this seat. It disappears from the site but its message history is kept."
               className="inline-flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center text-muted-foreground hover:text-destructive"
             >
               <Archive className="size-3.5" />
@@ -112,13 +113,23 @@ function MemberCard({
           {isLinked ? (
             <div className="rounded-md border border-lca-gold/40 bg-lca-gold/8 px-2 py-1.5">
               <div className="mb-1.5 space-y-1.5">
-                {(seat.holders ?? []).map((h) => (
-                  <div key={h.member_id} className="flex items-center gap-2">
-                    <OfficerPhoto name={h.name} photoUrl={h.photo_url} size={36} />
-                    <OfficerPhotoControl target={{ member: h.member_id }} hasPhoto={!!h.photo_url}
-                      onChanged={(url) => onPhoto(seat.id, { member: h.member_id }, url)} />
-                  </div>
-                ))}
+                {(seat.holders ?? []).map((h) => {
+                  const photo = (
+                    <div key={h.member_id} className="flex items-center gap-2">
+                      <OfficerPhoto name={h.name} photoUrl={h.photo_url} size={36} />
+                      <OfficerPhotoControl target={{ member: h.member_id }} hasPhoto={!!h.photo_url}
+                        onChanged={(url) => onPhoto(seat.id, { member: h.member_id }, url)} />
+                    </div>
+                  )
+                  // With boardBios on, each holder's bio box sits under their photo.
+                  return FEATURES.boardBios ? (
+                    <div key={h.member_id} className="space-y-1">
+                      {photo}
+                      <BoardBioControl seatId={seat.id} target={{ member: h.member_id }} bio={h.bio}
+                        onSaved={(bio) => onBio({ member: h.member_id }, bio)} />
+                    </div>
+                  ) : photo
+                })}
               </div>
               <p className="text-sm font-semibold text-ink">{seat.holder_name}</p>
               <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">
@@ -141,8 +152,12 @@ function MemberCard({
                 <OfficerPhotoControl target={{ seat: seat.id }} hasPhoto={!!seat.photo_url}
                   onChanged={(url) => onPhoto(seat.id, { seat: seat.id }, url)} />
               </div>
+              {FEATURES.boardBios && (
+                <BoardBioControl seatId={seat.id} target={{ seat: seat.id }} bio={seat.bio}
+                  onSaved={(bio) => onBio({ seat: seat.id }, bio)} />
+              )}
               <p className="text-[11px] leading-snug text-muted-foreground">
-                No member account linked — messages go to the LCA inbox. Link one in
+                No member account linked. Messages go to the LCA inbox. Link one in
                 Admin → Board seats.
               </p>
             </>
@@ -189,6 +204,124 @@ function MemberCard({
     </div>
   )
   return editing ? <BaseLook>{card}</BaseLook> : card
+}
+
+// ── The visitor's Board page ──────────────────────────────────────────────────
+// One entry per person: each holder of a shared seat has their own, with the
+// seat's role. The first officer with someone in the seat is featured, with
+// a large photo and their short bio; the other officers and the regional
+// representatives follow in the same grid of square photos, each with the
+// same role label and the same room for a bio, so no seat looks lesser.
+// Every entry names its role first, in bold capitals above the name, so the
+// office reads before the person; it is set apart by its place, its weight
+// and its capitals, never by colour alone. An open seat keeps its role and a
+// way to offer to serve.
+
+interface BoardPerson {
+  key: string
+  seat: ApiBoardSeat
+  /** null for an open seat. */
+  name: string | null
+  photoUrl: string | null
+  bio: string | null
+}
+
+function peopleOf(seat: ApiBoardSeat): BoardPerson[] {
+  const holders = seat.holders ?? []
+  if (holders.length > 0) {
+    return holders.map((h) => ({ key: `${seat.id}:${h.member_id}`, seat, name: h.name, photoUrl: h.photo_url, bio: h.bio ?? null }))
+  }
+  const typed = seat.holder_name ?? ''
+  if (!typed || typed === 'TBD') return [{ key: seat.id, seat, name: null, photoUrl: null, bio: null }]
+  return [{ key: seat.id, seat, name: typed, photoUrl: seat.photo_url ?? null, bio: seat.bio ?? null }]
+}
+
+const contactHrefOf = (seat: ApiBoardSeat) => (seat.slug ? `/contact?to=${encodeURIComponent(seat.slug)}` : '/contact')
+
+/** The grid of people, the same for the officers after the featured one and for the representatives. */
+const PEOPLE_GRID = 'grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4'
+
+/** The role over each name: bold capitals in the ink colour. */
+const ROLE = 'text-[0.8125rem] font-bold uppercase leading-snug tracking-wide text-ink'
+
+const MESSAGE_LINK = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink underline underline-offset-4 hover:decoration-2'
+
+function PersonLinks({ person }: { person: BoardPerson }) {
+  const href = contactHrefOf(person.seat)
+  return person.name ? (
+    <Link to={href} aria-label={`Message the ${person.seat.role}`} className={MESSAGE_LINK}>
+      <Mail aria-hidden className="size-4" /> Message
+    </Link>
+  ) : (
+    <Link to={href} className={MESSAGE_LINK}>Interested in serving? Contact us</Link>
+  )
+}
+
+function FeaturedOfficer({ person }: { person: BoardPerson }) {
+  const hook = useHeritageHook()
+  return (
+    <article data-heritage={hook('card')}
+      className="grid gap-5 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-center sm:gap-7 sm:p-5">
+      <OfficerPortrait eager name={person.name ?? ''} photoUrl={person.photoUrl} className="aspect-[4/5] w-full max-w-[16rem] rounded-md sm:max-w-none" />
+      <div className="min-w-0">
+        <p className={ROLE}>{person.seat.role}</p>
+        <p className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-3xl">{person.name}</p>
+        {person.bio && <p className="mt-3 max-w-prose whitespace-pre-line text-base leading-relaxed text-muted-foreground">{person.bio}</p>}
+        <Button asChild className={cn('mt-4 min-h-11', GOLD)}>
+          <Link to={contactHrefOf(person.seat)}>
+            <Mail aria-hidden className="mr-1.5 size-4" /> Message the {person.seat.role}
+          </Link>
+        </Button>
+      </div>
+    </article>
+  )
+}
+
+function OfficerTile({ person }: { person: BoardPerson }) {
+  return (
+    <li className="min-w-0">
+      {person.name ? (
+        <OfficerPortrait name={person.name} photoUrl={person.photoUrl} className="aspect-square w-full rounded-md" />
+      ) : (
+        <div className="flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed border-border text-muted-foreground">
+          <Castle aria-hidden className="size-7" />
+          <span className="text-xs">Open seat</span>
+        </div>
+      )}
+      <p className={cn(ROLE, 'mt-3')}>{person.seat.role}</p>
+      <p className={cn('mt-0.5 text-base font-medium text-ink', !person.name && 'italic text-muted-foreground')}>
+        {person.name ?? 'This seat is currently open'}
+      </p>
+      {person.bio && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{person.bio}</p>}
+      <PersonLinks person={person} />
+    </li>
+  )
+}
+
+/** The officers as a visitor sees them: the first one in a seat featured, the rest in a grid. */
+function VisitorOfficers({ officers }: { officers: ApiBoardSeat[] }) {
+  const people = officers.flatMap(peopleOf)
+  const featured = people.find((p) => p.name !== null)
+  const rest = people.filter((p) => p !== featured)
+  return (
+    <div className="space-y-6">
+      {featured && <FeaturedOfficer person={featured} />}
+      {rest.length > 0 && (
+        <ul className={PEOPLE_GRID}>
+          {rest.map((p) => <OfficerTile key={p.key} person={p} />)}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** The representatives as a visitor sees them: the same tiles as the officers, with no step down in size or weight. */
+function VisitorReps({ reps }: { reps: ApiBoardSeat[] }) {
+  return (
+    <ul className={PEOPLE_GRID}>
+      {reps.flatMap(peopleOf).map((p) => <OfficerTile key={p.key} person={p} />)}
+    </ul>
+  )
 }
 
 export function BoardPage() {
@@ -287,13 +420,21 @@ export function BoardPage() {
     }))
   }
 
+  // Keep the cards in step after a bio is saved, as after a photo.
+  function handleBio(target: { member?: string; seat?: string }, bio: string | null) {
+    setSeats((prev) => prev.map((s) => {
+      if (target.seat) return s.id === target.seat ? { ...s, bio } : s
+      return { ...s, holders: (s.holders ?? []).map((h) => (h.member_id === target.member ? { ...h, bio } : h)) }
+    }))
+  }
+
   const officers = seats.filter((s) => !isRegional(s))
   const reps = seats.filter(isRegional)
 
   return (
     <GovLayout
       title="Board & regional leadership"
-      subtitle="The volunteer officers and regional representatives who lead chess in Louisiana — reach out any time, that's what they're here for."
+      subtitle="The volunteer officers and regional representatives who lead chess in Louisiana. Reach out any time; that's what they're here for."
     >
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
@@ -301,7 +442,7 @@ export function BoardPage() {
         <div className="space-y-10">
           {isAdmin && (
             <p className="rounded-lg border border-dashed bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
-              You're seeing the editable view — the public sees plain cards. Seat
+              You're seeing the editable view; the public sees plain cards. Seat
               titles are edited here; who holds them is set in Admin → Board seats.
             </p>
           )}
@@ -313,6 +454,7 @@ export function BoardPage() {
                 <h2 className="text-base font-bold text-ink">Officers</h2>
                 <span className="text-xs text-muted-foreground">· {officers.length}</span>
               </div>
+              {isAdmin || !FEATURES.boardBios ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {officers.map((s) => (
                   <MemberCard
@@ -325,9 +467,13 @@ export function BoardPage() {
                     onSave={handleSave}
                     onRetire={handleRetire}
                     onPhoto={handlePhoto}
+                    onBio={handleBio}
                   />
                 ))}
               </div>
+              ) : (
+                <VisitorOfficers officers={officers} />
+              )}
             </div>
           )}
 
@@ -340,6 +486,7 @@ export function BoardPage() {
                 <h2 className="text-base font-bold text-ink">Regional representatives</h2>
                 <span className="text-xs text-muted-foreground">· {reps.length}</span>
               </div>
+              {isAdmin || !FEATURES.boardBios ? (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {reps.map((s) => (
                   <MemberCard
@@ -352,9 +499,13 @@ export function BoardPage() {
                     onSave={handleSave}
                     onRetire={handleRetire}
                     onPhoto={handlePhoto}
+                    onBio={handleBio}
                   />
                 ))}
               </div>
+              ) : (
+                <VisitorReps reps={reps} />
+              )}
             </div>
           )}
 

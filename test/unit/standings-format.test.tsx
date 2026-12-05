@@ -10,7 +10,9 @@
 // - newLook off: each table draws exactly today's markup (the literal in the
 //   fixture, rendered from the files before the step) once the scope="col"
 //   on each header cell is set aside, and every header cell has it. So the
-//   tables show 1.5 and 3.5, the w and b line and the em dash, as before.
+//   tables show 1.5 and 3.5 and the w and b line, as before, and a missing
+//   tiebreak is a plain hyphen, as the new look writes it, since the em dash
+//   it was went with the site's dashes on Friday, December 4, 2026.
 // - newLook on: scores and tiebreaks are written with ½ (1½, 3½, 13½, ½),
 //   never with a point; the figures are in the monospace face and the table
 //   keeps its tabular figures; header cells are column headers and the
@@ -113,7 +115,7 @@ describe('newLook off: today\'s tables, the scope="col" on each header cell the 
     }
   })
 
-  it('so the scores still have a point, the colour is the w and b line, and a missing tiebreak is an em dash', () => {
+  it('so the scores still have a point, the colour is the w and b line, and a missing tiebreak is a plain hyphen', () => {
     const cross = drawCrosstable(false)
     expect(cross.textContent).toContain('1.5')
     expect(cross.querySelectorAll('span.text-\\[10px\\]').length).toBeGreaterThan(0)
@@ -121,7 +123,8 @@ describe('newLook off: today\'s tables, the scope="col" on each header cell the 
     cleanup()
     const stand = drawStandings(false)
     expect(stand.textContent).toContain('13.5')
-    expect(stand.textContent).toMatch(DASHES)
+    expect(stand.textContent).not.toMatch(DASHES)
+    expect(cellsOf(bodyRows(stand).at(-1)!).slice(5).map((c) => c.textContent)).toEqual(['-', '-', '-', '-'])
     // Nothing reaches formatScore with newLook off.
     expect(scores.calls).toEqual([])
   })

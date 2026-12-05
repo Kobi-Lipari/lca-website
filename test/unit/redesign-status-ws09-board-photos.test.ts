@@ -101,6 +101,10 @@ const NEW_TESTS: Record<string, number> = {
   'test/unit/board-photo-card.test.tsx': 11,
   'test/unit/board-photos-switch.test.ts': 4,
 }
+/** A new test's cases today, where later work has added to it: moved by the Board page bios (boardBios), four cases for the bio box beside the photo card. */
+const GROWN: Record<string, number> = {
+  'test/unit/board-photo-card.test.tsx': 15,
+}
 /** The tests this change changes in place, with their written cases, which it neither adds to nor takes from. */
 const CHANGED_TESTS: Record<string, number> = {
   'test/integration/officer-photos.test.ts': 2,
@@ -202,7 +206,9 @@ describe('REDESIGN_STATUS.md, the Board page photos: the parts against the files
     expect(handler).toContain("action: 'board_photo_self_added'")
     expect(handler).toContain("action: 'board_photo_self_removed'")
     expect(read('functions/utils/admin/audit.ts')).toContain("| 'board_photo_self_added'")
-    expect(read('functions/api/admin/officer-photo.ts')).not.toContain('recordAdminAction')
+    // The photo's POST and DELETE write no audit row; the bio's PUT after them, added by the Board page bios (boardBios), does.
+    const photoHandlers = read('functions/api/admin/officer-photo.ts')
+    expect(photoHandlers.slice(photoHandlers.indexOf('export const onRequestPost'), photoHandlers.indexOf('export const onRequestPut'))).not.toContain('recordAdminAction')
     const admin = read('functions/api/admin/officer-photo.ts')
     for (const words of ['Expected an image upload', 'Empty upload', 'Image too large']) expect(admin, words).toContain(words)
     const contracts = read('domain/contracts/registry.ts')
@@ -235,7 +241,7 @@ describe('REDESIGN_STATUS.md, the Board page photos: the files and the pins', ()
     }
     for (const [file, count] of Object.entries(NEW_TESTS)) {
       expect(writtenCount(files, file), file).toBe(count)
-      expect(casesIn(file), file).toBe(count)
+      expect(casesIn(file), file).toBe(GROWN[file] ?? count)
     }
     expect(files).toContain(`\`${SELF}\` (the record test of this block)`)
     for (const [file, count] of Object.entries(CHANGED_TESTS)) {
@@ -260,11 +266,11 @@ describe('REDESIGN_STATUS.md, the Board page photos: the files and the pins', ()
     expect(pins).toContain('`mailSendWiden` and `mailLater` notes')
     const count = read('test/unit/redesign-status-ws02-step2.test.ts')
     // Moved to 52 by the tournament announcements' page switch, then to 53 by change F's mailAsk, then to 54 by club photos, then to 55 by Add past members (decision 103), then to 56 by familyView, a parent switching to a child's page (decision 104).
-    expect(count).toContain("it('holds 57 switches, and the eighteen") // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107)
-    expect(count).toContain('expect(declared).toHaveLength(57)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107)
-    expect(count).toContain('expect(Object.keys(FEATURES)).toHaveLength(57)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107)
-    expect(read('test/unit/redesign-status-ws16-later.test.ts')).toContain("toContain('holds 57 switches')") // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107)
-    expect(Object.keys(FEATURES)).toHaveLength(57) // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107)
+    expect(count).toContain("it('holds 59 switches, and the eighteen") // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios)
+    expect(count).toContain('expect(declared).toHaveLength(59)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios)
+    expect(count).toContain('expect(Object.keys(FEATURES)).toHaveLength(59)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios)
+    expect(read('test/unit/redesign-status-ws16-later.test.ts')).toContain("toContain('holds 59 switches')") // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios)
+    expect(Object.keys(FEATURES)).toHaveLength(59) // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios)
   })
 })
 

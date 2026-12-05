@@ -1,15 +1,18 @@
 // test/integration/mail-senders.test.ts
 //
 // Who may send email to members (decision 79, "2 b."), through
-// the real handlers and the two real guards, requireMailer (Group email's
-// four campaign methods) and requireListMailer (the newsletter's methods), on
-// the D1 database every integration test builds from the migrations:
-// - an LCA admin with a second factor, by today's path: no seat read, two
-//   sign-in calls on a campaign method and one on the newsletter;
+// the real handlers and requireListMailer, which guards Group email's four
+// campaign methods and the newsletter's methods alike since decision 110
+// (requireMailer guarded the campaign methods before), on the D1 database
+// every integration test builds from the migrations:
+// - an LCA admin with a second factor, by today's path: no seat read, one
+//   sign-in call on a campaign method and one on the newsletter;
 // - the holder of the President seat, whatever their role, read at each
 //   request, with a second factor while PRESIDENT_NEEDS_SECOND_FACTOR is set;
-// - on the newsletter's methods alone, the holder of the Media manager seat,
-//   with a second factor while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set;
+// - the holder of the Media manager seat, on both, with a second factor while
+//   MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set (decision 110: a letter to chosen
+//   people too; test/integration/media-manager-chosen-people.test.ts holds the
+//   seat to members picked by name and its own sends);
 // - both constants turned through getters on the mocked domain/mail/senders:
 //   set for most cases, so the rule as it was is held to the byte, each set
 //   and unset apart, and, in the last block, read from the real module, where
@@ -96,7 +99,7 @@ const GUARD_WORDS = new Set(['Unauthorized', 'Forbidden', LIST_MAILERS_ONLY, MED
 let seq = 0
 const address = (name: string) => `${name}-${++seq}@senders.test.lca`
 
-/** Group email's four campaign methods, guarded by requireMailer. `to` is the caller's own address. */
+/** Group email's four campaign methods, guarded by requireListMailer since decision 110. `to` is the caller's own address. */
 const CAMPAIGNS: readonly Call[] = [
   ['GET /api/admin/campaigns', () => ({ handler: campaignsGet, options: {} })],
   ['POST /api/admin/campaigns', (to) => ({ handler: campaignsPost, options: { method: 'POST', body: { ...SAMPLE, filter: {}, extraEmails: [to], onlySelected: true } } })],
@@ -212,9 +215,9 @@ describe('who may send, on Group email\'s four campaign methods and every newsle
     await expectRefused(NEWSLETTER, null, 'aal2', 401, { error: 'Unauthorized' })
   })
 
-  it('refuses a plain member: Forbidden from requireMailer, LIST_MAILERS_ONLY from requireListMailer', async () => {
+  it('refuses a plain member with LIST_MAILERS_ONLY on both, since requireListMailer guards both (decision 110)', async () => {
     const plain = await person()
-    await expectRefused(CAMPAIGNS, plain, 'aal2', 403, { error: 'Forbidden' })
+    await expectRefused(CAMPAIGNS, plain, 'aal2', 403, { error: LIST_MAILERS_ONLY })
     await expectRefused(NEWSLETTER, plain, 'aal2', 403, { error: LIST_MAILERS_ONLY })
   })
 
@@ -260,11 +263,12 @@ describe('who may send, on Group email\'s four campaign methods and every newsle
     await expectRefused(NEWSLETTER, again, 'aal2', 403, { error: LIST_MAILERS_ONLY })
   })
 
-  it('admits an LCA Observer who holds only the Media manager seat to the newsletter alone', async () => {
+  it('admits an LCA Observer who holds only the Media manager seat to both (decision 110)', async () => {
     const holder = await person('lca_observer')
     await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [holder.id])
     await expectAdmitted(NEWSLETTER, holder)
-    await expectRefused(CAMPAIGNS, holder, 'aal2', 403, { error: LIST_MAILERS_ONLY })
+    await expectAdmitted(CAMPAIGNS, holder)
+    await expectRefused(CAMPAIGNS, holder, 'aal1', 403, MFA)
     await expectRefused(NEWSLETTER, holder, 'aal1', 403, MFA)
   })
 
@@ -274,12 +278,13 @@ describe('who may send, on Group email\'s four campaign methods and every newsle
     await expectRefused(NEWSLETTER, admin, 'aal1', 403, { error: ADMIN_SECOND_FACTOR, mfaRequired: true })
   })
 
-  it('admits an LCA admin by today\'s path: no seat read, two sign-in calls on a campaign method and one on the newsletter', async () => {
+  it('admits an LCA admin by today\'s path: no seat read, one sign-in call on a campaign method and one on the newsletter', async () => {
     const id = await seedAdmin()
     const email = (await env.DB.prepare('SELECT email FROM members WHERE id = ?').bind(id).first<{ email: string }>())!.email
     await expectAdmitted(CAMPAIGNS, { id, email })
     await expectAdmitted(NEWSLETTER, { id, email })
-    for (const [handler, expected] of [[campaignsGet, 2], [newsletterGet, 1]] as const) {
+    // A campaign method verified an admin's session twice under requireMailer; requireListMailer verifies it once.
+    for (const [handler, expected] of [[campaignsGet, 1], [newsletterGet, 1]] as const) {
       resetHarness()
       const counting = countingDb()
       const res = await invoke(handler, { as: id, env: { DB: counting.db } })
@@ -299,17 +304,18 @@ describe('who may send, on Group email\'s four campaign methods and every newsle
     expect(seatReads[0].sql).toContain(`s.slug = 'president'`)
   })
 
-  it.each(['club_rep', 'tournament_director', 'guest'])('refuses a %s without either seat: Forbidden from requireMailer, LIST_MAILERS_ONLY from requireListMailer', async (role) => {
+  it.each(['club_rep', 'tournament_director', 'guest'])('refuses a %s without either seat with LIST_MAILERS_ONLY on both', async (role) => {
     const who = await person(role)
-    await expectRefused(CAMPAIGNS, who, 'aal2', 403, { error: 'Forbidden' })
+    await expectRefused(CAMPAIGNS, who, 'aal2', 403, { error: LIST_MAILERS_ONLY })
     await expectRefused(NEWSLETTER, who, 'aal2', 403, { error: LIST_MAILERS_ONLY })
   })
 
-  it('admits an LCA Officer who holds only the Media manager seat to the newsletter alone', async () => {
+  it('admits an LCA Officer who holds only the Media manager seat to both (decision 110)', async () => {
     const holder = await person('lca_officer')
     await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [holder.id])
     await expectAdmitted(NEWSLETTER, holder)
-    await expectRefused(CAMPAIGNS, holder, 'aal2', 403, { error: LIST_MAILERS_ONLY })
+    await expectAdmitted(CAMPAIGNS, holder)
+    await expectRefused(CAMPAIGNS, holder, 'aal1', 403, MFA)
     await expectRefused(NEWSLETTER, holder, 'aal1', 403, MFA)
   })
 
@@ -363,13 +369,13 @@ describe('who may send, on Group email\'s four campaign methods and every newsle
     await expectRefused(NEWSLETTER, await person(), 'aal2', 403, { error: 'Forbidden' })
   })
 
-  it.each(['lca_observer', 'lca_officer', 'member'])('with MEDIA_MANAGER_NEEDS_SECOND_FACTOR unset, admits a %s who holds the Media manager seat to the newsletter alone without a second factor', async (role) => {
+  it.each(['lca_observer', 'lca_officer', 'member'])('with MEDIA_MANAGER_NEEDS_SECOND_FACTOR unset, admits a %s who holds the Media manager seat to both without a second factor', async (role) => {
     flags.mediaManagerNeedsSecondFactor = false
     const holder = await person(role)
     await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [holder.id])
     await expectAdmitted(NEWSLETTER, holder, 'aal1')
     await expectAdmitted(NEWSLETTER, holder, 'aal2')
-    await expectRefused(CAMPAIGNS, holder, 'aal1', 403, { error: role === 'member' ? 'Forbidden' : LIST_MAILERS_ONLY })
+    await expectAdmitted(CAMPAIGNS, holder, 'aal1')
   })
 
   it('reads each constant apart: one set asks its own holder alone', async () => {
@@ -423,11 +429,11 @@ describe('who may send as the rule ships: both constants read from domain/mail/s
     }
   })
 
-  it('admits the media manager without a second factor to the newsletter alone', async () => {
+  it('admits the media manager without a second factor to both (decision 110)', async () => {
     const holder = await person('lca_officer')
     await seedSeat({ slug: MEDIA_MANAGER_SEAT, role: 'Media manager' }, [holder.id])
     await expectAdmitted(NEWSLETTER, holder, 'aal1')
-    await expectRefused(CAMPAIGNS, holder, 'aal1', 403, { error: LIST_MAILERS_ONLY })
+    await expectAdmitted(CAMPAIGNS, holder, 'aal1')
   })
 
   it('still asks an LCA admin for a second factor on both, in the admin\'s words', async () => {
@@ -440,7 +446,7 @@ describe('who may send as the rule ships: both constants read from domain/mail/s
     for (const aal of ['aal1', 'aal2'] as const) {
       await expectRefused(CAMPAIGNS, await person('lca_observer'), aal, 403, { error: LIST_MAILERS_ONLY })
       await expectRefused(NEWSLETTER, await person('lca_officer'), aal, 403, { error: LIST_MAILERS_ONLY })
-      await expectRefused(CAMPAIGNS, await person(), aal, 403, { error: 'Forbidden' })
+      await expectRefused(CAMPAIGNS, await person(), aal, 403, { error: LIST_MAILERS_ONLY })
       await expectRefused(NEWSLETTER, await person(), aal, 403, { error: LIST_MAILERS_ONLY })
     }
     await expectRefused(CAMPAIGNS, null, 'aal1', 401, { error: 'Unauthorized' })

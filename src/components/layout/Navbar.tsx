@@ -77,9 +77,18 @@ function isLinkActive(pathname: string, link: NavLink): boolean {
 }
 
 /**
+ * The words of the header's link to /dashboard: "My LCA" while mailOnePage is
+ * on, where Your tools holds every account link below, and "Profile" as today.
+ */
+function accountButtonLabel(): string {
+  return FEATURES.mailOnePage ? 'My LCA' : 'Profile'
+}
+
+/**
  * Links only some signed-in accounts get. They go under "More" with the
  * association pages rather than inline, so the bar reads the same for
- * everyone and an admin's bar is no wider than a player's.
+ * everyone and an admin's bar is no wider than a player's. With mailOnePage
+ * on there are none: the header's own My LCA link leads to every one.
  */
 function useAccountLinks(): NavLink[] {
   const { user, loading, role, isBoardMember, seats, directedTournamentIds, managedClubs } = useAuth()
@@ -120,6 +129,9 @@ function useAccountLinks(): NavLink[] {
   if (role !== 'lca_admin' && managedClubs.length > 0) {
     links.push({ label: 'My region\u2019s clubs', href: '/dashboard' })
   }
+  // With mailOnePage on, every one of these is a row of Your tools on My LCA,
+  // which the header's own My LCA link opens.
+  if (FEATURES.mailOnePage) return []
   return links
 }
 
@@ -337,7 +349,7 @@ function TodaysHeader() {
           {!loading && user ? (
             <>
               <Button asChild variant="outline" className="h-10 gap-2 border-white/40 bg-white/5 px-4 text-[15px] font-semibold text-white hover:bg-white/15 hover:text-white">
-                <Link to="/dashboard"><UserCircle className="size-5 text-lca-gold" /> Profile</Link>
+                <Link to="/dashboard"><UserCircle className="size-5 text-lca-gold" /> {accountButtonLabel()}</Link>
               </Button>
               <Button type="button" size="sm" onClick={handleSignOut} className="bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90">Log out</Button>
             </>
@@ -376,7 +388,7 @@ function TodaysHeader() {
               {!loading && user ? (
                 <>
                   <Link to="/dashboard" className="flex items-center gap-2.5 rounded-md border border-white/20 bg-white/5 px-3 py-2.5 text-base font-semibold text-white hover:bg-white/10 hover:text-lca-gold" onClick={closeMobile}>
-                    <UserCircle className="size-6 text-lca-gold" /> Profile
+                    <UserCircle className="size-6 text-lca-gold" /> {accountButtonLabel()}
                   </Link>
                   <Button type="button" onClick={handleSignOut} className="w-full bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90">Log out</Button>
                 </>
