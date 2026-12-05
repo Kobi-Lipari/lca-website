@@ -37,7 +37,8 @@ describe('every lazy route in src/App.tsx resolves', () => {
     // 44 since WS09 step 33: src/pages/ClubsIndexPage.tsx, the page that chooses the Clubs directory or today's Clubs page, is the 44th.
     // 45 with Add past members (decision 103): src/pages/FinishProfilePage.tsx, "Finish your profile", is the 45th.
     // 46 since decision 104: src/pages/FamilyMemberPage.tsx, a child's page, is the 46th.
-    expect(pages.length).toBe(46)
+    // 48 with the one Email page (mailOnePage): src/pages/AdminMailPage.tsx is the 47th, and AdminEmailPage.tsx's people form the 48th.
+    expect(pages.length).toBe(48)
     for (const r of pages) expect(r.specifier, r.name).toMatch(/^@\/pages\/\w+$/)
     // The fixture page is loaded only in that build (see feature-overrides.test.ts).
     expect(routes.filter((r) => r.specifier === FIXTURE)).toEqual([{ specifier: FIXTURE, name: 'ScopeFixturePage' }])

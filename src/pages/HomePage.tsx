@@ -215,7 +215,7 @@ export function HomePage() {
     tournaments.find((t) => t.state === 'LA')
 
   useEffect(() => {
-    getClearinghouse(true)
+    getClearinghouse(true, 'home')
       .then((d) => setTournaments(louisianaFirst((d.tournaments ?? []).filter((t) => t.status !== 'completed'))))
       .catch(() => setTournaments([]))
       .finally(() => setLoadingTournaments(false))
