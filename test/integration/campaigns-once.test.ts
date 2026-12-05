@@ -23,7 +23,7 @@
 //   pool, the untried rows' attempts given back.
 // - (d) The free plan's sizes: one batch of 10 for the request, 20 from one
 //   campaign for a sweep run; counted, Group email's request for an LCA
-//   admin at 12 outside calls and 21 queries, and a sweep run at 20 and 27.
+//   admin at 11 outside calls and 20 queries, and a sweep run at 20 and 27.
 // - (e) Workers Paid's: a sweep run sends 300 across campaigns, and the
 //   request path checks its deadline before each send, claiming no more
 //   than fits, a claimed row it does not reach going back.
@@ -297,12 +297,13 @@ describe('(d) on the free plan\'s sizes', () => {
     expect(res.status).toBe(201)
     await flushWaitUntil()
     expect(mailedTo('counted')).toHaveLength(10)
-    // Two outside calls to the sign-in service (requireMailer verifies an LCA admin's session twice) and the ten sends.
-    expect(fetchCount).toBe(12)
-    // Five of the request's own (two member reads, the picked members, the campaign's insert with its rows in one
-    // batch, the audit row) and the batch's 16: the read, the write-off, the claim, the gate, the first mark, ten
-    // outcomes and the count.
-    expect(ran).toHaveLength(21)
+    // One outside call to the sign-in service (requireListMailer verifies an LCA admin's session once since decision 110,
+    // where requireMailer verified it twice) and the ten sends.
+    expect(fetchCount).toBe(11)
+    // Four of the request's own (the member read, the picked members, the campaign's insert with its rows in one batch,
+    // the audit row) and the batch's 16: the read, the write-off, the claim, the gate, the first mark, ten outcomes and
+    // the count.
+    expect(ran).toHaveLength(20)
     expect(ran.length).toBeLessThanOrEqual(25)
   })
 

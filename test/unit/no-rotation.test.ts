@@ -78,6 +78,11 @@ const ALLOWED: Allowed[] = [
     reason: 'The admin email screen reads its list of campaigns again every 3 seconds, only while one is still sending, to show its progress. Nothing on show moves on by itself.',
   },
   {
+    file: 'src/areas/admin/mail/SentTab.tsx',
+    count: 1,
+    reason: 'The Email page\'s Sent tab reads the list of sends again every 3 seconds, only while one is still sending, to show its progress, as the admin email screen does. Nothing on show moves on by itself.',
+  },
+  {
     file: 'src/pages/AnnualMeetingPage.tsx',
     count: 1,
     reason: 'The annual meeting page reads the clock once a minute for its countdown to the meeting. Nothing on show moves on by itself.',
@@ -452,9 +457,10 @@ describe('the timers in src', () => {
     expect(tree.loops).toEqual([])
   })
 
-  it('finds the eight repeating calls the tree holds: the slideshow\'s two, the email poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock and the price clock in a .ts hook', () => {
+  it('finds the nine repeating calls the tree holds: the slideshow\'s two, the email poll, the Email page\'s Sent poll, the newsletter Send\'s poll, sending later\'s clock and its read after the time, the minute clock and the price clock in a .ts hook', () => {
     const where = tree.intervals.map((f) => f.file)
-    expect(where).toEqual(['src/areas/admin/newsletter/useSend.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/HomePage.tsx'])
+    // Moved by the one Email page (mailOnePage): its Sent tab's poll.
+    expect(where).toEqual(['src/areas/admin/mail/SentTab.tsx', 'src/areas/admin/newsletter/useSend.ts', 'src/hooks/useNow.ts', 'src/pages/AdminEmailPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AdminNewsletterPage.tsx', 'src/pages/AnnualMeetingPage.tsx', 'src/pages/HomePage.tsx', 'src/pages/HomePage.tsx'])
   })
 
   it('reads the one-shot timers as one-shot: the debounce, the reload, the give-up, the scroll, the copied message and the rest', () => {

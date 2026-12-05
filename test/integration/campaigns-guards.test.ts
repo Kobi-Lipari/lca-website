@@ -7,7 +7,7 @@
 //   it; the give-up below is the bound on a stuck send;
 // - (b) a give-up time: the sweep fails what a Group email campaign made
 //   more than a day ago still has to send, and closes it, once;
-// - (c) a stop, POST /api/admin/campaigns/{id}/stop, behind requireMailer,
+// - (c) a stop, POST /api/admin/campaigns/{id}/stop, behind requireListMailer,
 //   which fails the untried rows with the stop's words and closes the
 //   campaign, answering how many were not sent and how many were, logged as
 //   'group_email_send_stopped'; refused in words while the rules are off;
@@ -36,6 +36,7 @@ import {
   sweepPendingCampaigns,
   WRITTEN_OFF_WORDS,
 } from '../../functions/utils/admin/campaigns'
+import { LIST_MAILERS_ONLY } from '../../functions/utils/auth'
 import { seedAdmin, seedMember } from './factories'
 import { emailBehavior, emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { bindings } from './mailRuns'
@@ -216,14 +217,14 @@ describe('(c) POST /api/admin/campaigns/{id}/stop', () => {
     expect((await rowsOf(list))[0].status).toBe('pending')
   })
 
-  it('is guarded as Group email\'s send is: signed out, a plain member and an admin without a second factor are refused, and nothing changes', async () => {
+  it('is guarded as Group email\'s send is, by requireListMailer since decision 110: signed out, a plain member and an admin without a second factor are refused, and nothing changes', async () => {
     const id = await stageCampaign({ recipients: addressesFor('guarded', 2).map((email) => ({ email })) })
     const plain = await seedMember({ email: 'player-one@guards.test.lca', fullName: 'Player One' })
     const admin = await seedAdmin()
     expect((await invoke(stopPost, { method: 'POST', params: { id } })).status).toBe(401)
     const member = await stop(plain, id)
     expect(member.status).toBe(403)
-    expect(await member.json()).toEqual({ error: 'Forbidden' })
+    expect(await member.json()).toEqual({ error: LIST_MAILERS_ONLY })
     const noSecondFactor = await stop(admin, id, 'aal1')
     expect(noSecondFactor.status).toBe(403)
     expect(await noSecondFactor.json()).toMatchObject({ mfaRequired: true })

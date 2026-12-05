@@ -300,7 +300,7 @@ describe('a club in My region with clubKeepers on: the page', () => {
     // The answer names the public contact and an officer, neither of them a keeper, so the header names nobody.
     expect(header().textContent).not.toMatch(/kept by|Player Five/)
     expect(document.body.textContent).not.toMatch(/@/)
-    expect(document.title).toBe('Example Knights Club · My region | Louisiana Chess Association')
+    await waitFor(() => expect(document.title).toBe('Example Knights Club · My region | Louisiana Chess Association'))
   })
 
   it('the header\'s words for a club not checked for 90 days and a club never checked', async () => {
