@@ -205,7 +205,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       })
     } catch (err) {
       console.error('Stripe session creation failed:', err)
-      return errorResponse('Could not start the payment process. Please try again in a moment.', 502)
+      // 424, not 502: on the live domain the host puts its own page in place of a 502, and these words would be lost (decision 84).
+      return errorResponse('Could not start the payment process. Please try again in a moment.', 424)
     }
   }
 
