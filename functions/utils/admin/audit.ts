@@ -85,6 +85,14 @@ export type AdminAction =
   // actor and the target; no seat, file name or picture is recorded.
   | 'board_photo_self_added'
   | 'board_photo_self_removed'
+  // A short bio for the Board page set or taken down: by an LCA admin for a
+  // seat holder (the member is the target) or a seat with no member linked
+  // (the seat's id in detail), or by a seat holder for themselves (the
+  // member is both). The bio's words are never recorded.
+  | 'board_bio_set'
+  | 'board_bio_removed'
+  | 'board_bio_self_set'
+  | 'board_bio_self_removed'
   // Member data leaving the site.
   | 'members_export'
   // Admin's "Add past members" (decision 103): one line per run, whose id

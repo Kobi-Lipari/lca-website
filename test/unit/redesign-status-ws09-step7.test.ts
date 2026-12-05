@@ -450,9 +450,10 @@ describe('REDESIGN_STATUS.md, WS09 step 7: plain language', () => {
       const text = read(file)
       expect(text, file).not.toBe('')
       for (const rule of [TOOLS, BARE, OLD_INITIALS]) expect(text, file).not.toMatch(rule)
-      // The page and the client each held long dashes before this step, which adds none: the page three lines, the client one.
+      // The page and the client each held long dashes before this step, which adds none: the client one line, the page three
+      // then and two since the admin pages' words lost their dashes.
       const dashed = text.split('\n').filter((l) => DASHES.test(l))
-      expect(dashed.length, file).toBe(file === PAGE ? 3 : file === API ? 1 : 0)
+      expect(dashed.length, file).toBe(file === PAGE ? 2 : file === API ? 1 : 0)
     }
   })
 

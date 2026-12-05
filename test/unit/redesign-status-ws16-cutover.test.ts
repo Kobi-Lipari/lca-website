@@ -68,8 +68,10 @@ describe('REDESIGN_STATUS.md, the cutover to Amazon SES', () => {
     expect(Object.keys(contracts)).toEqual(expect.arrayContaining(['admin/mail/not-delivered', 'admin/mail/not-delivered/clear']))
     expect(read('functions/utils/admin/audit.ts')).toContain("| 'mail_address_cleared'")
     expect(read('src/pages/AdminEmailPage.tsx')).toContain('{FEATURES.mailTools && canSend && <NotDeliveredPanel />}')
-    expect(MAIL_TOOLS_ON).toBe(false)
-    expect(FEATURES.mailTools).toBe(false)
+    // On since the change "Mail tools: on", both halves together; they were off when this block was written.
+    expect(MAIL_TOOLS_ON).toBe(true)
+    expect(FEATURES.mailTools).toBe(true)
+    expect(list).toContain('Both halves of the switch, `mailTools` and `MAIL_TOOLS_ON`, are on since Friday, December 4, 2026, in the change "Mail tools: on"')
   })
 
   it('follows the plain-language rules: no dash character, no "we", "US Chess" never the old short name', () => {

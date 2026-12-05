@@ -54,6 +54,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MemberRole } from '@/areas/admin/roles'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { ApiNewsletter } from '@/lib/api'
+import { asMembersPage, type MemberRow } from './helpers/membersPage'
 
 const flags = vi.hoisted(() => ({ mailLists: false }))
 /** The two second-factor constants: null reads the real one (both ship unset); a case that holds the line sets one. */
@@ -82,6 +83,10 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // Held off here: test/unit/fixtures/admin-page-today.tsx is Admin's page from before Add past members, whose button
       // beside Export the switch draws.
       memberImport: false,
+      // Held off here too, since the switch-on of the mail tools: these cases are the seat's reach without them, Group email
+      // alone and the shorter badge, and the copy of Admin as stored is from before them. With them on, the seat's reach is in
+      // test/unit/admin-mail-tools.test.tsx.
+      mailTools: false,
     },
   }
 })
@@ -234,8 +239,11 @@ beforeEach(() => {
       failures[`${method} ${url}`]--
       throw new TypeError('Failed to fetch')
     }
-    const answer = await (answers[`${method} ${url}`] ?? { status: 404, body: { error: 'Not found' } })
-    return new Response(JSON.stringify(answer.body), { status: answer.status })
+    // The Members tab reads a page of the list a case sets (the paging plan's third part); today's copy reads it whole.
+    const paged = method === 'GET' && url.startsWith('/api/admin/members?')
+    const answer = await (answers[`${method} ${paged ? '/api/admin/members' : url}`] ?? { status: 404, body: { error: 'Not found' } })
+    const body = paged && answer.status === 200 ? asMembersPage((answer.body as { members: MemberRow[] }).members, url) : answer.body
+    return new Response(JSON.stringify(body), { status: answer.status })
   }))
   on('GET', NEWSLETTER_URL, { status: 200, body: newsletter() })
 })
@@ -472,7 +480,12 @@ async function drawnAdmin(Page: ComponentType, path: string, who: AuthContextVal
     if (next === markup) break
     markup = next
   }
-  const drawn = { markup, where: where(), title: document.title, calls: calls.map((c) => `${c.method} ${c.url}`) }
+  // Since the paging plan's third part, the Members tab reads its first page (GET /api/admin/members?filter=...) where
+  // today's copy reads the whole list, and that read can come after the others: it counts here as today's members read,
+  // and the Members tab's reads alone are compared in order by name. Every other section's are compared as they came.
+  const read = (c: { method: string; url: string }) => `${c.method} ${c.url.startsWith('/api/admin/members?filter=') ? '/api/admin/members' : c.url}`
+  const reads = calls.map(read)
+  const drawn = { markup, where: where(), title: document.title, calls: reads.includes('GET /api/admin/members') ? reads.sort() : reads }
   cleanup()
   return drawn
 }

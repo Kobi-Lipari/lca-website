@@ -86,11 +86,20 @@ const WS09 = ['newClubs', 'clubPhotos'] as const
  */
 const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 
+/**
+ * The Board page's photos and short bios: on, turned on with BOARD_BIOS_ON in functions/utils/boardBios.ts in the
+ * same change, with the owner's yes on Friday, December 4, 2026; test/unit/board-bios-switch.test.ts holds the two equal.
+ */
+const BOARD_BIOS = ['boardBios'] as const
+
 /** Asking LCA to announce an event (WS16 part 3, change F): held off until change G and its pictures, and turned on with MAIL_ASK_ON. */
 const ASK = ['mailAsk'] as const
 
-/** The mail tools of checkpoint N (decision 107): held off until they are turned on in a change of their own, with MAIL_TOOLS_ON. */
+/** The mail tools of checkpoint N (decision 107): on, turned on in a change of their own with MAIL_TOOLS_ON, and off the same way. */
 const MAIL_TOOLS = ['mailTools'] as const
+
+/** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; held off until the one mail page is turned on. */
+const MAIL_ONE_PAGE = ['mailOnePage'] as const
 
 /**
  * Admin's "Add past members", the sign-in words for such an account and the "Finish your profile" step (decision 103):
@@ -145,6 +154,12 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(BOARD_BIOS)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
   it.each(BOARD_PHOTOS)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
@@ -157,7 +172,13 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(MAIL_TOOLS)('%s exists, is a boolean and is off', (key) => {
+  it.each(MAIL_TOOLS)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(MAIL_ONE_PAGE)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
@@ -200,8 +221,8 @@ describe('feature switches', () => {
   })
 
   // A subset check, not an exact one: later work adds its own switches here.
-  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo switch, Add past members\', the mail tools\', the family view\'s and the name parts\'', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS]))
+  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, the family view\'s and the name parts\'', () => {
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS]))
   })
 
   it('runs in node, the default test environment', () => {

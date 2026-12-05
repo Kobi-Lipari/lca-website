@@ -38,6 +38,9 @@ import { SwitchTo } from '@/areas/households/components/SwitchTo'
 import { BoardPhotoCard } from '@/areas/governance/components/BoardPhotoCard'
 import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/components/UsChessMembership'
 import { usChessState } from '@/areas/membership/usChess'
+import { YourTools } from '@/components/dashboard/YourTools'
+import { REGION_CARD_ID } from '@/components/dashboard/yourTools'
+import { formatDate } from '@/lib/format'
 import { partsOf } from '@domain/members/nameParts'
 
 type MembershipStatus = 'active' | 'expired' | 'none'
@@ -208,7 +211,7 @@ export function DashboardPage() {
       setEmailChangePassword('')
       setSaveNotice(
         emailChangeStarted
-          ? `Saved. Check ${trimmedEmail} for a link to confirm your new email address — it won't change until you do.`
+          ? `Saved. Check ${trimmedEmail} for a link to confirm your new email address. It won't change until you do.`
           : null,
       )
     } catch (err) {
@@ -304,7 +307,10 @@ export function DashboardPage() {
         {!loadingData && !loadError && (
           <>
             <SwitchTo children={children} current="me" className="mb-8" />
-            {(canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0) && (
+            {/* With mailOnePage on, Your tools takes the tools card's place and
+                holds every tool's link, the region card's way in among them. */}
+            {FEATURES.mailOnePage && <YourTools />}
+            {!FEATURES.mailOnePage && (canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0) && (
               <div className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
                 <h2 className="text-lg font-bold text-ink">
                   {role === 'member' ? 'Event director' : ROLE_LABELS[role]} tools
@@ -352,12 +358,12 @@ export function DashboardPage() {
                 guest drawn a club's Manage link, since the server refuses a
                 guest the club's admin page: each club is a plain row. */}
             {role !== 'lca_admin' && managedClubs.length > 0 && (
-              <div className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
+              <div id={REGION_CARD_ID} className="mb-8 scroll-mt-24 rounded-xl border bg-card p-6 shadow-sm">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
                   <Building2 className="size-5 text-gold-ink" /> Clubs in your region
                 </h2>
                 {/* With clubKeepers on, the way into My region (WS09 step 11). */}
-                {FEATURES.clubKeepers && authMember?.role !== 'guest' && (
+                {FEATURES.clubKeepers && !FEATURES.mailOnePage && authMember?.role !== 'guest' && (
                   <Button asChild variant="outline" className="mt-3 min-h-11 px-4">
                     <Link to="/workspace/region">Open My region</Link>
                   </Button>
@@ -473,7 +479,7 @@ export function DashboardPage() {
                         disabled={saving}
                       />
                       <p className="text-[11px] text-muted-foreground">
-                        Changing this sends a confirmation link to the new address — it
+                        Changing this sends a confirmation link to the new address. It
                         won't take effect until you click it.
                       </p>
                     </div>
@@ -568,7 +574,7 @@ export function DashboardPage() {
                           {member.uscf_rating_updated_at && (
                             <span className="block text-xs text-muted-foreground/80">
                               Updated{' '}
-                              {new Date(member.uscf_rating_updated_at).toLocaleDateString()}
+                              {formatDate(member.uscf_rating_updated_at, { stored: 'utc', year: true })}
                             </span>
                           )}
                         </dd>
@@ -750,7 +756,7 @@ export function DashboardPage() {
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {role === 'lca_admin'
-                    ? 'Required for admin accounts — the admin panel stays locked until it is set up.'
+                    ? 'Required for admin accounts: the admin panel stays locked until it is set up.'
                     : 'Add a code from your phone on top of your password.'}
                 </p>
                 <Button asChild variant="outline" size="sm" className="mt-3 min-h-11">
@@ -865,7 +871,7 @@ export function DashboardPage() {
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                       <span className="text-xs text-muted-foreground">
-                        {new Date(ticket.updated_at).toLocaleDateString()} ·{' '}
+                        {formatDate(ticket.updated_at, { stored: 'utc', year: true })} ·{' '}
                         {ticket.message_count} message{ticket.message_count !== 1 ? 's' : ''}
                       </span>
                       <span
