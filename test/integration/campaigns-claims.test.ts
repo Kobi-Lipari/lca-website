@@ -35,7 +35,7 @@ import { STOPPED_WORDS, contactFor, stopListCampaign } from '../../functions/uti
 import type { Env } from '../../functions/types'
 import { emailBehavior, emailOutbox, resetHarness } from './harness'
 import { bindings, countingDb, holdClock } from './mailRuns'
-import { campaignOf, nextCampaignSeq, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
+import { campaignOf, nextCampaignSeq, quickPauses, rowsOf, sqlTime, stageCampaign } from './campaignRuns'
 
 const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'paid', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -169,8 +169,9 @@ describe('(ii) a run ends itself before its claim can run out', () => {
   it('past ten minutes on one claim it puts back its rows unmarked, ends the sweep\'s run, and the next run sends them', async () => {
     holdClock()
     const rows = addressesFor('held', 3)
-    const id = await stageCampaign({ id: `campaign-held-${nextCampaignSeq()}`, createdAt: '2026-11-01 10:00:00', recipients: rows.map((email) => ({ email })) })
-    const later = await stageCampaign({ id: `campaign-held-${nextCampaignSeq()}`, createdAt: '2026-11-01 11:00:00', recipients: addressesFor('after', 1).map((email) => ({ email })) })
+    // Made within the last day, so the sweep's give-up of a Group email campaign a day old leaves them.
+    const id = await stageCampaign({ id: `campaign-held-${nextCampaignSeq()}`, createdAt: await sqlTime('-2 hours'), recipients: rows.map((email) => ({ email })) })
+    const later = await stageCampaign({ id: `campaign-held-${nextCampaignSeq()}`, createdAt: await sqlTime('-1 hours'), recipients: addressesFor('after', 1).map((email) => ({ email })) })
     let slowed = false
     duringSend(async (to) => {
       // The first send takes ten minutes to answer.
