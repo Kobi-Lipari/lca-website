@@ -207,7 +207,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     const drift = read('test/unit/schema-drift.test.ts')
     expect(drift).toContain('expect(userTables(db)).toHaveLength(49)') // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
     expect(drift).toContain('expect(counted).toBe(496)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by the newsletter hidden column's one column, then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the newsletter's logo (migration 0086)
-    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(124)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(125)') // moved by the mail stream's pull requests 170 to 182, which came in first, then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop
     for (const route of ['functions/api/admin/clubs/[id]/photos.ts', 'functions/api/clubs/[id]/photos/[photoId].ts']) expect(existsSync(join(ROOT, route)), route).toBe(true)
     expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 92') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107)
     expect(read('domain/contracts/registry.ts')).toContain("'admin/clubs/[id]/photos': {")
@@ -265,7 +265,7 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     for (const piece of ['one log line, naming no club and no member', '`added_by`', 'reads `club_photos` first with a read that changes nothing']) expect(deletes, piece).toContain(piece)
     expect(read('functions/utils/clubs/photoSwitch.ts')).toContain('export const CLUB_PHOTOS_ON = false')
     expect(FEATURES.clubPhotos).toBe(false)
-    expect(Object.keys(FEATURES)).toHaveLength(57) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182, then Add past members' memberImport, then by the family view (decision 104), then by the mail tools (decision 107)
+    expect(Object.keys(FEATURES)).toHaveLength(58) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182, then Add past members' memberImport, then by the family view (decision 104), then by the mail tools (decision 107), then by Group email's stop (groupEmailStop)
     expect(read('src/areas/clubs/switches.ts')).toContain('return features.clubPhotos && features.clubKeepers')
     const switches = bullet(block, '- **The switches.**')
     for (const piece of ['`clubPhotos` in `src/lib/features.ts`', '`CLUB_PHOTOS_ON` in `functions/utils/clubs/photoSwitch.ts`', '`CLUB_KEEPERS_ON`', '`CLUB_PAGES_ON`']) expect(switches, piece).toContain(piece)

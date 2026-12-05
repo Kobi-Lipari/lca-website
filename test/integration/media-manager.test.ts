@@ -21,8 +21,8 @@
 // - (b) with it set, the seat's holder signed in with a second factor reads,
 //   tests and stops the newsletter and passes the guard on the send, which
 //   waits for Amazon SES, the session verified once and the seat read in one
-//   statement; and still gets today's 403 from each of today's four campaign
-//   methods, writing nothing and sending nothing;
+//   statement; and still gets today's 403 from each of today's five campaign
+//   methods, Group email's stop among them, writing nothing and sending nothing;
 // - (c) the second factor: a holder signed in without one, and a token whose
 //   claim is missing or is not exactly 'aal2', each let in as the rule ships
 //   and refused while MEDIA_MANAGER_NEEDS_SECOND_FACTOR is set (read through
@@ -54,6 +54,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as campaignsGet, onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import { onRequestGet as campaignGet } from '../../functions/api/admin/campaigns/[id]'
+import { onRequestPost as campaignStopPost } from '../../functions/api/admin/campaigns/[id]/stop'
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { onRequestGet as clubGet } from '../../functions/api/admin/clubs/[id]'
 import { onRequestGet as announcementGet, onRequestPost as announcementPost } from '../../functions/api/admin/announcement'
@@ -253,7 +254,7 @@ describe('(a) with MAIL_LISTS_ON unset', () => {
     expect(await traces()).toEqual(before)
   })
 
-  it('tells the seat holder they are not the media manager, and leaves today\'s four campaign methods refusing them as today', async () => {
+  it('tells the seat holder they are not the media manager, and leaves today\'s five campaign methods refusing them as today', async () => {
     flags.listsOn = false
     const seated = await holder()
     const told = await invoke(mediaManagerGet, { as: seated.id, path: '/api/me/media-manager' })
@@ -262,6 +263,7 @@ describe('(a) with MAIL_LISTS_ON unset', () => {
       [campaignsGet, {}], [campaignsPost, { method: 'POST', body: { subject: SAMPLE.subject, bodyHtml: SAMPLE.bodyHtml, filter: {} } }],
       [campaignGet, { params: { id: 'campaign-sample' } }],
       [campaignTestPost, { method: 'POST', body: { email: address('tester'), ...SAMPLE } }],
+      [campaignStopPost, { method: 'POST', params: { id: 'campaign-sample' } }],
     ] as const) {
       expect(await written(await invoke(handler, { ...options, as: seated.id }))).toEqual(answerOf(403, { error: 'Forbidden' }))
     }
@@ -317,7 +319,7 @@ describe('(b) with MAIL_LISTS_ON set, the media manager signed in with a second 
     expect(await told.json()).toEqual({ mediaManager: true, secondFactor: true })
   })
 
-  it('still gets today\'s 403 from all four of today\'s campaign methods, so no typed-in address or hand-picked member reaches them, and nothing is written or sent', async () => {
+  it('still gets today\'s 403 from all five of today\'s campaign methods, so no typed-in address or hand-picked member reaches them, and nothing is written or sent', async () => {
     const seated = await holder()
     const other = await member({ email: address('picked') })
     await env.DB.prepare(
@@ -332,6 +334,7 @@ describe('(b) with MAIL_LISTS_ON set, the media manager signed in with a second 
       }],
       ['GET /api/admin/campaigns/[id]', campaignGet, { params: { id: 'campaign-sample' } }],
       ['POST /api/admin/campaigns/test', campaignTestPost, { method: 'POST', body: { email: 'typed.in@example.org', ...SAMPLE } }],
+      ['POST /api/admin/campaigns/[id]/stop', campaignStopPost, { method: 'POST', params: { id: 'campaign-sample' } }],
     ] as const) {
       expect(await written(await invoke(handler, { ...options, as: seated.id })), name).toEqual(answerOf(403, { error: 'Forbidden' }))
     }

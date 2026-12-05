@@ -1,5 +1,6 @@
 {
   "paths": [
+    "/api/admin/campaigns/*/stop",
     "/api/admin/club-reports/*",
     "/api/admin/clubs/*/confirm",
     "/api/admin/clubs/*/photos",
@@ -38,6 +39,7 @@
   "exports": {
     "ApiAnnounceRequest": "admin",
     "ApiAnnouncementEvent": "admin",
+    "ApiCampaignStopped": "admin",
     "ApiChildPage": "households",
     "ApiChildPageEntry": "households",
     "ApiClubDirectoryItem": "clubs",
@@ -128,6 +130,7 @@
     "sendOverdueSuggestions": "clubs",
     "sendRepRequest": "clubs",
     "startNewsletterIssue": "admin",
+    "stopCampaign": "admin",
     "stopNewsletter": "admin",
     "unsubscribeByLink": "membership",
     "unsubscribeLinkStatus": "membership",

@@ -283,6 +283,9 @@ const SWITCHES = {
   /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. Off until it is turned on in a change of its own; turned on with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, in the same change. */
   mailTools: false,
 
+  /** "Stop sending" on a Group email in Send history while it is still going out, with a count of who got it and who did not. Off until the page has been looked at on a preview; the server's stop answers either way. */
+  groupEmailStop: false,
+
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the
   // two are turned off together as well.

@@ -2,7 +2,7 @@
 //
 // Who may send email to members (decision 79, "2 b."), through
 // the real handlers and the two real guards, requireMailer (Group email's
-// four campaign methods) and requireListMailer (the newsletter's methods), on
+// five campaign methods, its stop among them) and requireListMailer (the newsletter's methods), on
 // the D1 database every integration test builds from the migrations:
 // - an LCA admin with a second factor, by today's path: no seat read, two
 //   sign-in calls on a campaign method and one on the newsletter;
@@ -25,6 +25,7 @@ import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestGet as campaignsGet, onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import { onRequestGet as campaignGet } from '../../functions/api/admin/campaigns/[id]'
+import { onRequestPost as campaignStopPost } from '../../functions/api/admin/campaigns/[id]/stop'
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestGet as issueGet, onRequestPut as issuePut } from '../../functions/api/admin/mail/newsletter/issue'
@@ -96,12 +97,13 @@ const GUARD_WORDS = new Set(['Unauthorized', 'Forbidden', LIST_MAILERS_ONLY, MED
 let seq = 0
 const address = (name: string) => `${name}-${++seq}@senders.test.lca`
 
-/** Group email's four campaign methods, guarded by requireMailer. `to` is the caller's own address. */
+/** Group email's five campaign methods, its stop among them, guarded by requireMailer. `to` is the caller's own address. */
 const CAMPAIGNS: readonly Call[] = [
   ['GET /api/admin/campaigns', () => ({ handler: campaignsGet, options: {} })],
   ['POST /api/admin/campaigns', (to) => ({ handler: campaignsPost, options: { method: 'POST', body: { ...SAMPLE, filter: {}, extraEmails: [to], onlySelected: true } } })],
   ['GET /api/admin/campaigns/[id]', () => ({ handler: campaignGet, options: { params: { id: 'campaign-sample' } } })],
   ['POST /api/admin/campaigns/test', (to) => ({ handler: campaignTestPost, options: { method: 'POST', body: { email: to, ...SAMPLE } } })],
+  ['POST /api/admin/campaigns/[id]/stop', () => ({ handler: campaignStopPost, options: { method: 'POST', params: { id: 'campaign-sample' } } })],
 ]
 
 /** The newsletter's methods, every one guarded by requireListMailer. */
@@ -201,9 +203,9 @@ beforeEach(async () => {
   }
 })
 
-describe('who may send, on Group email\'s four campaign methods and every newsletter method', () => {
-  it('lists the four campaign methods and fifteen newsletter methods, which are every caller of the two guards', () => {
-    expect(CAMPAIGNS).toHaveLength(4)
+describe('who may send, on Group email\'s five campaign methods and every newsletter method', () => {
+  it('lists the five campaign methods and fifteen newsletter methods, which are every caller of the two guards', () => {
+    expect(CAMPAIGNS).toHaveLength(5)
     expect(NEWSLETTER).toHaveLength(15)
   })
 
