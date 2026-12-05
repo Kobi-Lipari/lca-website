@@ -92,6 +92,7 @@ import { announcementToStart } from '../../../../../utils/mail/eventFacts'
 import { EVENTS_NEWSLETTER_WORDS, eventsToAnnounce } from '../../../../../utils/mail/eventsToAnnounce'
 import { startIssue, startRefusalWords, type StartFrom } from '../../../../../utils/mail/issues'
 import { letterListOf, pageNotFound } from '../../../../../utils/mail/newsletterAnswers'
+import { pictureOriginFor } from '../../../../../utils/mail/pictures'
 import { MAIL_ASK_ON, MAIL_PAGE_ON } from '../../../../../utils/mail/switches'
 import { REQUEST_NOT_WAITING_WORDS } from '../../../../../../domain/mail/announceRequests'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../../utils/response'
@@ -163,6 +164,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     monthLabel: start.monthLabel,
     by: authed.member.id,
     announcement: event.columns,
+    pictureOrigin: pictureOriginFor(context.env),
   })
   if ('notFound' in result) return pageNotFound()
   if ('requestNotWaiting' in result) return errorResponse(REQUEST_NOT_WAITING_WORDS, 409)

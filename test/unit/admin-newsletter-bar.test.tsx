@@ -621,7 +621,7 @@ describe('More options', () => {
     await thePage()
     fireEvent.click(moreButton())
     let rows = moreRows()!
-    expect(within(rows).getByText('Active LCA members: 155')).toBeTruthy()
+    expect(within(rows).getByText('155 people will get it')).toBeTruthy()
     expect(within(rows).getByText('Left out: 3 who turned the newsletter off and 2 that no longer receive mail.')).toBeTruthy()
     expect(within(rows).getByText('LouisianaChess@gmail.com')).toBeTruthy()
     expect(rows.querySelectorAll('a')).toHaveLength(0)
@@ -636,7 +636,7 @@ describe('More options', () => {
       await thePage()
       fireEvent.click(moreButton())
       rows = moreRows()!
-      expect(within(rows).getByText('Active LCA members: 155')).toBeTruthy()
+      expect(within(rows).getByText('155 people will get it')).toBeTruthy()
       if (words === null) expect(within(rows).queryByText(/Left out/)).toBeNull()
       else expect(within(rows).getByText(words)).toBeTruthy()
     }

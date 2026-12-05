@@ -51,8 +51,8 @@ export function membershipWords(child: Pick<Child, 'membership_status' | 'member
 
 /** The child's US Chess details in words: the ID, the rating, and the membership's end when it is known. */
 export function usChessWords(child: Pick<Child, 'uscf_id' | 'uscf_rating' | 'uscf_expiration'>, today: string): string[] {
-  if (!child.uscf_id) return ['No US Chess ID yet']
-  const lines = [`US Chess ID ${child.uscf_id}`]
+  if (!child.uscf_id) return ['No USCF ID yet']
+  const lines = [`USCF ID ${child.uscf_id}`]
   lines.push(child.uscf_rating !== null ? `Rating ${child.uscf_rating}` : 'No rating yet')
   if (child.uscf_expiration) {
     const day = child.uscf_expiration.slice(0, 10)
@@ -133,12 +133,12 @@ export function withdrawRefusedWords(childName: string, err: unknown): string {
 export function usChessIdProblem(value: string): string | null {
   const id = value.trim()
   if (id === '' || /^\d{8}$/.test(id)) return null
-  return 'A US Chess ID is 8 digits.'
+  return 'A USCF ID is 8 digits.'
 }
 
 /** The page's own words for an edit the server refused, by its status. */
 export function editRefusedWords(status: number | null): string {
-  if (status === 409) return 'That US Chess ID is already on another account.'
-  if (status === 400) return 'Check the name and the US Chess ID, then save again.'
+  if (status === 409) return 'That USCF ID is already on another account.'
+  if (status === 400) return 'Check the name and the USCF ID, then save again.'
   return 'The changes could not be saved. Try again.'
 }

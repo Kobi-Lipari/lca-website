@@ -36,13 +36,13 @@ export const CLUB_MAP_PINS: ClubMapPin[] = [
     name: "Casa de Ajedrez",
     lat: 30.2307522,
     lng: -93.3766652,
-    description: "Leisure/casual play, USCF rated tournaments, online chess, and lessons. Sulphur/Lake Charles area.",
+    description: "Leisure/casual play, US Chess rated tournaments, online chess, and lessons. Sulphur/Lake Charles area.",
   },
   {
     name: "Downriver Chess Club",
     lat: 29.9603311,
     lng: -90.0597334,
-    description: "Monday and Thursday evenings at 7 PM. Game 15, no delay. $1-2 entry with USCF membership.",
+    description: "Monday and Thursday evenings at 7 PM. Game 15, no delay. $1-2 entry with US Chess membership.",
   },
   {
     name: "Greater New Orleans Chess Club",
@@ -108,7 +108,7 @@ export const CLUB_MAP_PINS: ClubMapPin[] = [
     name: "New Orleans Westbank Chess Club",
     lat: 29.918542,
     lng: -89.992922,
-    description: "USCF Rated Tournaments - Thursdays 7:30-11:30 PM. Beginners welcome.",
+    description: "US Chess Rated Tournaments - Thursdays 7:30-11:30 PM. Beginners welcome.",
   },
   {
     name: "North Kenner Library",

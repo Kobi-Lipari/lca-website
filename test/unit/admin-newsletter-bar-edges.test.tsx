@@ -242,7 +242,7 @@ describe('the count', () => {
     await act(async () => {
       answer(count({ addresses: 1160, turnedOff: 5, willGet: 1155 }))
     })
-    expect(within(moreRows()!).getByText('Active LCA members: 1,155')).toBeTruthy()
+    expect(within(moreRows()!).getByText('1,155 people will get it')).toBeTruthy()
     expect(within(moreRows()!).getByText('Left out: 5 who turned the newsletter off.')).toBeTruthy()
     expect(focused()).toBe(previewLine())
     expect([previewLine().value, previewLine().selectionStart, previewLine().selectionEnd]).toEqual(['Sample winter news', 3, 9])
@@ -269,7 +269,7 @@ describe('the count', () => {
     await thePage()
     fireEvent.click(moreButton())
     expect(within(moreRows()!).queryByText(/Left out/)).toBeNull()
-    expect(within(moreRows()!).queryByText(/Active LCA members: \d/)).toBeNull()
+    expect(within(moreRows()!).queryByText(/people will get it/)).toBeNull()
   })
 })
 

@@ -44,7 +44,7 @@ import type { Env } from '../../functions/types'
 import { seedAdmin, seedMailContact, seedMember } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, noLongerReceives } from './mailRuns'
-import { campaignOf, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
+import { campaignOf, quickPauses, rowsOf, sqlTime, stageCampaign } from './campaignRuns'
 
 const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -383,7 +383,8 @@ describe('the row decides its path', () => {
 
 describe('ties, replays and a race', () => {
   it('on the free plan, takes the campaign written first when two share a creation time, one a run, and finishes it before the next', async () => {
-    const createdAt = '2026-11-01 10:00:00'
+    // Within the last day, so the sweep's give-up of a Group email campaign a day old leaves both to the tie.
+    const createdAt = await sqlTime('-1 hours')
     const recipients = (prefix: string) => Array.from({ length: 25 }, (_, i) => ({ email: `${prefix}-${String(i).padStart(2, '0')}@edges.test.lca` }))
     const first = await stageCampaign({ createdAt, recipients: recipients('tie-a') })
     const second = await stageCampaign({ createdAt, recipients: recipients('tie-b') })

@@ -239,7 +239,7 @@ function startFailedWords(outcome: Exclude<StartOutcome, { kind: 'started' } | {
 }
 
 /** The test's words when someone else has changed, replaced or sent the letter: the saved line at the page's top says who and when. */
-const TEST_CHANGED = 'No test was sent: someone else has changed, replaced or sent this letter. See who and when at the top of the page.'
+const TEST_CHANGED = 'No test was sent: someone else has changed, replaced or sent this letter.'
 
 /** The test's words for a test that could not be asked for, or got no answer the page can read. */
 const TEST_FAILED = 'The test could not be sent. Try again in a moment.'
@@ -363,7 +363,7 @@ const LATER_READ_MS = 60_000
 
 /** Why no time was given, changed or taken away, in words, for an answer the server did not word itself. */
 const SCHEDULE_FAILED = 'The time could not be changed. Try again in a moment.'
-const SCHEDULE_CHANGED = 'The time was not changed: someone else has changed, replaced or sent this letter. See who and when at the top of the page.'
+const SCHEDULE_CHANGED = 'The time was not changed: someone else has changed, replaced or sent this letter.'
 const SCHEDULE_MOVED = 'The time was not changed, since your words changed as it went. Try again.'
 const SCHEDULE_EMPTY = 'Write the letter first: there is nothing to schedule yet.'
 
