@@ -13,20 +13,25 @@ import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { InstagramIcon } from '@/components/ui/SocialIcons'
 import type { InstagramPost } from '@domain/contracts'
+import { StaleFeedDot } from '@/components/StaleFeedDot'
+import { FEATURES } from '@/lib/features'
 import { photoName } from '@/lib/instagram'
 import { INSTAGRAM_URL } from '@/lib/nav'
 
-function useInstagramPosts(limit: number): InstagramPost[] | null {
+/** The posts, null while they load, and, when they are the saved copy (stale: true), the time it was saved. */
+function useInstagramPosts(limit: number): { posts: InstagramPost[] | null; savedAt: string | null } {
   const [posts, setPosts] = useState<InstagramPost[] | null>(null)
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   useEffect(() => {
     let cancelled = false
     fetch(`/api/instagram-posts?limit=${limit}`)
       .then(async (res) => {
         if (!res.ok) throw new Error(`instagram-posts ${res.status}`)
-        const data = (await res.json()) as { posts?: unknown }
+        const data = (await res.json()) as { posts?: unknown; stale?: unknown; cachedAt?: unknown }
         if (cancelled) return
         const list = Array.isArray(data.posts) ? (data.posts as InstagramPost[]) : []
         setPosts(list.filter((p) => p && typeof p.imageUrl === 'string' && typeof p.permalinkUrl === 'string').slice(0, limit))
+        setSavedAt(data.stale === true && typeof data.cachedAt === 'string' ? data.cachedAt : null)
       })
       .catch(() => {
         if (!cancelled) setPosts([])
@@ -35,11 +40,11 @@ function useInstagramPosts(limit: number): InstagramPost[] | null {
       cancelled = true
     }
   }, [limit])
-  return posts
+  return { posts, savedAt }
 }
 
 export function InstagramFeed({ limit = 6 }: { limit?: number }) {
-  const loaded = useInstagramPosts(limit)
+  const { posts: loaded, savedAt } = useInstagramPosts(limit)
   // A picture that does not load (an old address Instagram no longer serves) takes its post out, and with none
   // left the section draws nothing, so the page never shows a row of broken pictures.
   const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
@@ -53,9 +58,13 @@ export function InstagramFeed({ limit = 6 }: { limit?: number }) {
           <InstagramIcon className="size-3.5 text-foreground" />
           <h2 id="home-instagram" className="text-[13px] font-semibold text-foreground">Instagram</h2>
         </div>
-        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-xs text-ink hover:underline">
-          Follow us<span className="sr-only"> on Instagram</span> <ArrowRight className="size-3" />
-        </a>
+        <div className="flex items-center gap-1">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-0.5 text-xs text-ink hover:underline">
+            Follow us<span className="sr-only"> on Instagram</span> <ArrowRight className="size-3" />
+          </a>
+          {/* The dot, while the section shows its saved posts (feedStaleNote). */}
+          {FEATURES.feedStaleNote && savedAt && <StaleFeedDot feed="instagram" cachedAt={savedAt} />}
+        </div>
       </div>
       <ul className="grid grid-cols-3 gap-1 p-1 sm:grid-cols-6">
         {posts.map((post) => (
