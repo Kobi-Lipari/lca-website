@@ -950,9 +950,13 @@ describe('who sends from Admin since decision 79: an LCA admin, the President se
     expect(email.markup).not.toContain(LIST_MAILERS_ONLY)
   }, 60_000)
 
-  it('tells a member who holds the President seat, whose role may not read the member list, that it failed to load when they search it, rather than that nobody matches', async () => {
+  // Moved by the letter pickers' names-only member search: the picker no longer reads the member list, which this
+  // member's role may not read, but asks GET /api/admin/mail/people-search, which lets the President seat's holder in.
+  // The refusal is now that search's, said in the same place in the same words.
+  it('tells a member who holds the President seat that the member search failed when it is refused, rather than that nobody matches', async () => {
     flags.mailLists = true
     on('GET', '/api/admin/members', { status: 403, body: { error: 'Forbidden' } })
+    on('GET', '/api/admin/mail/people-search?q=Player&limit=6', { status: 403, body: { error: 'Forbidden' } })
     await site('/admin/email', person({ role: 'member', seats: [PRESIDENT] }))
     await groupEmail()
     fireEvent.click(screen.getByRole('tab', { name: 'Specific people' }))

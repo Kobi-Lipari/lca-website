@@ -28,14 +28,12 @@ import {
   getCampaigns,
   createCampaign,
   sendTestCampaignEmail,
-  adminGetMembers,
   getNewsletter,
   sendNewsletter,
   sendNewsletterTest,
   stopNewsletter,
   type ApiCampaign,
   type ApiCampaignRecipient,
-  type ApiAdminMember,
   type ApiNewsletter,
 } from '@/lib/api'
 
@@ -335,8 +333,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
 
   const [campaigns, setCampaigns] = useState<ApiCampaign[]>([])
   const [loadingHistory, setLoadingHistory] = useState(!noSecondFactor)
-  const [memberPool, setMemberPool] = useState<ApiAdminMember[]>([])
-  const [memberPoolFailed, setMemberPoolFailed] = useState(false)
 
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
@@ -384,11 +380,10 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   }
 
   useEffect(() => {
-    // The media manager's page asks for none of Group email's own lists: no members and no history.
+    // The media manager's page asks for none of Group email's own lists: no history. Members are found by the people
+    // picker as a name is typed (PeoplePicker.tsx), never read whole here.
     if (forMediaManager) return
     let cancelled = false
-    // A refusal (the President seat's holder whose role may not read the member list) is said where the search answers.
-    adminGetMembers().then((m) => { if (!cancelled) setMemberPool(m) }).catch(() => { if (!cancelled) setMemberPoolFailed(true) })
     // The president marked noSecondFactor is refused the history, so it is not asked for (and never shown loading).
     if (!noSecondFactor) {
       getCampaigns()
@@ -777,8 +772,6 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
 
                   <PeoplePicker
                     look="today"
-                    memberPool={memberPool}
-                    memberPoolFailed={memberPoolFailed}
                     picked={manuallyAdded}
                     setPicked={setManuallyAdded}
                     typed={extraEmails}

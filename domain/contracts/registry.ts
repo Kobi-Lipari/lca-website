@@ -29,6 +29,7 @@ import {
   createCampaignRequestSchema,
   createCampaignResponseSchema,
 } from './campaigns'
+import { mailPeopleSearchResponseSchema } from './mailPeople'
 import { notDeliveredClearRequestSchema, notDeliveredClearResponseSchema, notDeliveredResponseSchema } from './notDelivered'
 import {
   adminBannerRequestSchema,
@@ -215,6 +216,10 @@ export const contracts = {
     POST: { request: announceRequestAskSchema, response: announceRequestEventSchema },
     PUT: { request: announceRequestSaveSchema, response: announceRequestEventSchema },
     DELETE: { request: announceRequestCloseSchema, response: announceRequestClosedSchema },
+  },
+  // The letter pickers' member search, by name, answering ids and names alone.
+  'admin/mail/people-search': {
+    GET: { response: mailPeopleSearchResponseSchema },
   },
   // The Not delivered list (decision 107), behind the mail tools' switch.
   'admin/mail/not-delivered': {

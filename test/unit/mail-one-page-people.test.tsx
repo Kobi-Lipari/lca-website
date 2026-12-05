@@ -29,7 +29,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'sample-session-token' } } }) } },
 }))
 const api = vi.hoisted(() => ({
-  adminGetMembers: vi.fn(),
+  searchMailPeople: vi.fn(),
   createCampaign: vi.fn(),
   sendTestCampaignEmail: vi.fn(),
   changeCampaignSchedule: vi.fn(),
@@ -54,11 +54,12 @@ vi.mock('@/areas/admin/newsletter/LetterEditor', async () => {
 
 const { MailPage } = await import('@/areas/admin/mail/MailPage')
 
-const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
+const settle = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)))
 
 /** Friday, December 4, 2026, 4:00 PM Central. */
 const NOW = Date.parse('2026-12-04T22:00:00Z')
 
+/** The members the server's names-only search finds, by name alone; it answers ids and names, never an address. */
 const MEMBERS = [
   { id: 'member-two', full_name: 'Player Two', email: 'player.two@example.org' },
   { id: 'member-three', full_name: 'Player Three', email: 'player.three@example.org' },
@@ -114,7 +115,7 @@ async function writeLetter(subject = 'Sample note to the team') {
 
 async function pickPlayerTwo() {
   fireEvent.change(screen.getByLabelText(/^Add a member by name/), { target: { value: 'Player T' } })
-  fireEvent.click(screen.getByRole('button', { name: /Player Two/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /Player Two/ }))
 }
 
 async function scheduleAt(day: string, time: string) {
@@ -129,7 +130,10 @@ beforeEach(() => {
   flags.mailLater = true
   windowAt(1280)
   vi.spyOn(Date, 'now').mockReturnValue(NOW)
-  api.adminGetMembers.mockReset().mockResolvedValue(MEMBERS)
+  api.searchMailPeople.mockReset().mockImplementation(async (words: string) => ({
+    people: words.includes('@') ? [] : MEMBERS.filter((m) => m.full_name.toLowerCase().includes(words.toLowerCase())).map((m) => ({ id: m.id, name: m.full_name })),
+    more: false,
+  }))
   api.createCampaign.mockReset()
   api.sendTestCampaignEmail.mockReset().mockResolvedValue({ sent: true })
   api.changeCampaignSchedule.mockReset()
@@ -220,9 +224,9 @@ describe('To: the people picker', () => {
     expect(within(to).getByText('Nobody yet')).toBeTruthy()
     await pickPlayerTwo()
     fireEvent.change(screen.getByLabelText('Add a member by name, or type email addresses'), { target: { value: 'guest@example.org' } })
-    fireEvent.click(screen.getByRole('button', { name: /Add guest@example.org \(no account\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add guest@example.org' }))
     expect(within(to).getByText('2 people')).toBeTruthy()
-    expect(within(to).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Player Two', 'guest@example.org (no account)'])
+    expect(within(to).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Player Two', 'guest@example.org (typed address)'])
     // Each control in the row is at least 44 pixels.
     for (const button of within(to).getAllByRole('button', { name: /^Remove/ })) expect(button.className).toContain('size-11')
     fireEvent.click(screen.getByRole('button', { name: 'Remove Player Two' }))
@@ -242,7 +246,9 @@ describe('To: the people picker', () => {
     expect(screen.getByText('Nobody yet')).toBeTruthy()
     // A member is still found by name, never by address.
     fireEvent.change(screen.getByLabelText('Add a member by name'), { target: { value: 'player.two@' } })
+    await settle(300)
     expect(screen.queryByRole('button', { name: /Player Two/ })).toBeNull()
+    expect(api.searchMailPeople).toHaveBeenLastCalledWith('player.two@', { limit: 6 })
     await pickPlayerTwo()
     await writeLetter()
     fireEvent.click(reviewAndSend())
@@ -254,12 +260,12 @@ describe('To: the people picker', () => {
     expect(api.createCampaign.mock.calls[0][0]).not.toHaveProperty('extraEmails')
   })
 
-  it('says so where the search answers when the member list cannot be read', async () => {
-    api.adminGetMembers.mockRejectedValue(new ApiError('Forbidden', 403))
+  it('says so where the search answers, in the server\'s words, when the search is refused', async () => {
+    api.searchMailPeople.mockRejectedValue(new ApiError('Forbidden', 403))
     draw('admin')
     await settle()
     fireEvent.change(screen.getByLabelText('Add a member by name, or type email addresses'), { target: { value: 'Player' } })
-    expect(screen.getByText('The member list could not be loaded.')).toBeTruthy()
+    expect((await screen.findByRole('alert')).textContent).toBe('The member list could not be searched. Forbidden')
   })
 })
 

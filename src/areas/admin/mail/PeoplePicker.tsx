@@ -2,28 +2,46 @@
 //
 // Who a letter to chosen people goes to: the people picked so far, each with Remove, then one box that finds members by
 // name and takes typed or pasted email addresses. Shared by Group email's "Specific people" step
-// (src/pages/AdminEmailPage.tsx), where it is drawn exactly as that page has always drawn it (look 'today'), and the
-// Email page's letter to chosen people (PeopleLetter.tsx), where it is the letter's "To" row with every control at least
-// 44 pixels tall (look 'letter').
+// (src/pages/AdminEmailPage.tsx), drawn as that page has always drawn it (look 'today'), and the Email page's letter to
+// chosen people (PeopleLetter.tsx), where it is the letter's "To" row with every control at least 44 pixels tall (look
+// 'letter').
+//
+// Members are found by the server, by name alone (GET /api/admin/mail/people-search, searchMailPeople): a quarter of a
+// second after the last key, from two characters, six at a time, with "Show more" while there are more. An answer that
+// comes back after a newer search is dropped. The server answers ids and names, never an address, so the picker shows
+// names alone, and a typed address is kept as a typed address, never matched to a member by it. Every sender the
+// picker serves uses it, the Media manager seat's holder among them; the member directory (GET /api/admin/members) is
+// left to the pages that list members.
 //
 // The parent keeps what is picked, what is typed and the box's words, so a step that closes and opens again keeps them.
 // Typed addresses are offered only when `typedAllowed` is true: LCA admins and the President seat's holder
 // (chosenPeopleRule in mailTabs.ts). Without it the box finds members by name alone and an address typed in adds nothing.
 
-import { useId, type ClipboardEvent, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { Search, UserPlus, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import type { ApiAdminMember, ApiCampaignRecipient } from '@/lib/api'
-import { isTyped, sendList } from './peopleLetter'
+import { searchMailPeople, type ApiCampaignRecipient, type ApiMailPerson } from '@/lib/api'
+import { isTyped, refusalWords, sendList } from './peopleLetter'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/** How long the box waits after the last key before it asks. */
+export const SEARCH_PAUSE_MS = 250
+/** How many members one answer holds, as the picker has always offered six. */
+export const SEARCH_PAGE = 6
+/** The fewest characters a search holds before it asks, as the server's own minimum. */
+const SEARCH_MIN = 2
+
+/** What the server answered for one search: its words, the members so far, and whether there are more. */
+interface Found {
+  words: string
+  people: ApiMailPerson[]
+  more: boolean
+}
+
 export interface PeoplePickerProps {
-  /** 'today': Group email's own markup, unchanged. 'letter': the Email page's "To" row, 44 pixels a control. */
+  /** 'today': Group email's own markup. 'letter': the Email page's "To" row, 44 pixels a control. */
   look: 'today' | 'letter'
-  memberPool: readonly ApiAdminMember[]
-  /** The member list could not be read: said where the search answers. */
-  memberPoolFailed: boolean
   picked: ApiCampaignRecipient[]
   setPicked: Dispatch<SetStateAction<ApiCampaignRecipient[]>>
   typed: string[]
@@ -37,18 +55,68 @@ export interface PeoplePickerProps {
   boxId?: string
 }
 
-export function PeoplePicker({ look, memberPool, memberPoolFailed, picked, setPicked, typed, setTyped, search, setSearch, typedAllowed, boxId }: PeoplePickerProps) {
+export function PeoplePicker({ look, picked, setPicked, typed, setTyped, search, setSearch, typedAllowed, boxId }: PeoplePickerProps) {
   const ids = useId()
   const finalList = sendList(picked, typed)
   const finalIds = new Set(finalList.map((r) => r.id))
-  const addQuery = search.trim().toLowerCase()
+  const words = search.trim()
   const typedAddresses = typedAllowed ? search.split(/[\s,;]+/).filter((e) => EMAIL_RE.test(e.trim())) : []
-  const addMatches = addQuery.length >= 2
-    ? memberPool
-        .filter((m) => !finalIds.has(m.id))
-        .filter((m) => m.full_name.toLowerCase().includes(addQuery) || (typedAllowed && m.email.toLowerCase().includes(addQuery)))
-        .slice(0, 6)
-    : []
+  const searching = [...words].length >= SEARCH_MIN && typedAddresses.length === 0
+
+  // The server's answers: the last one kept, with why the last ask failed, in its words, and "Show more" at work.
+  const [found, setFound] = useState<Found | null>(null)
+  const [failed, setFailed] = useState<{ words: string; why: string } | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const asked = useRef(0)
+  const firstNew = useRef<number | null>(null)
+
+  // A quarter of a second after the last key, the server is asked; an answer to an older search is dropped.
+  useEffect(() => {
+    if (!searching) return
+    const ask = ++asked.current
+    const wait = window.setTimeout(() => {
+      searchMailPeople(words, { limit: SEARCH_PAGE })
+        .then((answer) => {
+          if (ask !== asked.current) return
+          setFailed(null)
+          setFound({ words, people: answer.people, more: answer.more })
+        })
+        .catch((err: unknown) => {
+          if (ask !== asked.current) return
+          setFailed({ words, why: refusalWords(err, '') })
+        })
+    }, SEARCH_PAUSE_MS)
+    return () => window.clearTimeout(wait)
+  }, [searching, words])
+
+  // After "Show more" has brought the last members, the focus goes to the first of them, since the button is gone.
+  useEffect(() => {
+    if (firstNew.current === null) return
+    const at = firstNew.current
+    firstNew.current = null
+    document.getElementById(`${ids}-matches`)?.querySelectorAll<HTMLButtonElement>('button[data-match]')[at]?.focus()
+  })
+
+  const shown = searching && found?.words === words ? found : null
+  const failedNow = searching && failed?.words === words ? failed : null
+  const matches = shown ? shown.people.filter((m) => !finalIds.has(m.id)) : []
+
+  async function showMore() {
+    if (!shown || loadingMore) return
+    const ask = asked.current
+    setLoadingMore(true)
+    try {
+      const answer = await searchMailPeople(shown.words, { limit: SEARCH_PAGE, offset: shown.people.length })
+      if (ask !== asked.current) return
+      const before = matches.length
+      setFound({ words: shown.words, people: [...shown.people, ...answer.people], more: answer.more })
+      if (!answer.more) firstNew.current = before
+    } catch (err) {
+      if (ask === asked.current) setFailed({ words: shown.words, why: refusalWords(err, '') })
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   function removeFromList(r: ApiCampaignRecipient) {
     if (isTyped(r)) setTyped((prev) => prev.filter((e) => e !== r.email))
@@ -59,21 +127,12 @@ export function PeoplePicker({ look, memberPool, memberPoolFailed, picked, setPi
     // Accepts one address or several pasted at once (commas, spaces, lines).
     const found = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => EMAIL_RE.test(e))
     if (found.length === 0) return
-    // Someone typed a member's address: add the member instead.
-    const byEmail = new Map(memberPool.map((m) => [m.email.toLowerCase(), m]))
-    const members = found.map((e) => byEmail.get(e)).filter((m): m is ApiAdminMember => !!m)
-    if (members.length) {
-      setPicked((prev) => [
-        ...prev,
-        ...members.filter((m) => !prev.some((p) => p.id === m.id)).map((m) => ({ id: m.id, email: m.email, full_name: m.full_name })),
-      ])
-    }
-    const outsiders = found.filter((e) => !byEmail.has(e))
-    setTyped((prev) => [...new Set([...prev, ...outsiders])])
+    setTyped((prev) => [...new Set([...prev, ...found])])
     setSearch('')
   }
-  function addManual(m: ApiAdminMember) {
-    setPicked((prev) => [...prev, { id: m.id, email: m.email, full_name: m.full_name }])
+  function addManual(m: ApiMailPerson) {
+    // The server answers no address: a member is sent to by id, and the server reads the address when it sends.
+    setPicked((prev) => [...prev, { id: m.id, email: '', full_name: m.name }])
     setSearch('')
   }
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -87,7 +146,8 @@ export function PeoplePicker({ look, memberPool, memberPoolFailed, picked, setPi
       addExtra(text)
     }
   }
-  const noAccount = typedAddresses.every((e) => !memberPool.some((m) => m.email.toLowerCase() === e.trim().toLowerCase()))
+  const noMatch = shown !== null && matches.length === 0 && !shown.more
+  const moreWords = loadingMore ? 'Loading...' : 'Show more'
 
   if (look === 'today') {
     return (
@@ -109,11 +169,11 @@ export function PeoplePicker({ look, memberPool, memberPoolFailed, picked, setPi
                       {r.full_name}
                       {isManual && (
                         <span className="ml-1.5 rounded-full bg-lca-gold/15 px-1.5 py-0.5 text-[9px] font-medium text-gold-ink-badge">
-                          {typedRow ? 'No account' : 'Added'}
+                          {typedRow ? 'Typed address' : 'Added'}
                         </span>
                       )}
                     </p>
-                    {!typedRow && <p className="truncate text-[11px] text-muted-foreground">{r.email}</p>}
+                    {!typedRow && r.email && <p className="truncate text-[11px] text-muted-foreground">{r.email}</p>}
                   </div>
                   <button
                     type="button"
@@ -147,33 +207,44 @@ export function PeoplePicker({ look, memberPool, memberPoolFailed, picked, setPi
               className="mt-1.5 flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left hover:bg-muted/50">
               <span className="min-w-0 truncate text-xs">
                 Add <span className="font-medium">{typedAddresses.join(', ')}</span>
-                {noAccount && (
-                  <span className="text-muted-foreground"> (no account)</span>
-                )}
               </span>
               <UserPlus className="size-3.5 flex-shrink-0 text-gold-ink" />
             </button>
           )}
-          {addQuery.length >= 2 && typedAddresses.length === 0 && (
-            addMatches.length > 0 ? (
-              <div className="mt-1.5 overflow-hidden rounded-lg border">
-                {addMatches.map((m) => (
+          {searching && (
+            failedNow ? (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">Failed to load members</p>
+            ) : shown === null ? (
+              <p role="status" className="mt-1.5 text-[11px] text-muted-foreground">Searching...</p>
+            ) : noMatch ? (
+              <p className="mt-1.5 text-[11px] text-muted-foreground">No members match "{words}".</p>
+            ) : (
+              <div id={`${ids}-matches`} className="mt-1.5 overflow-hidden rounded-lg border">
+                {matches.map((m) => (
                   <button
                     key={m.id}
                     type="button"
+                    data-match=""
                     onClick={() => addManual(m)}
                     className="flex w-full items-center justify-between gap-2 border-b border-border px-3 py-2 text-left last:border-0 hover:bg-muted/50"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-medium">{m.full_name}</p>
-                      <p className="truncate text-[11px] text-muted-foreground">{m.email}</p>
+                      <p className="truncate text-xs font-medium">{m.name}</p>
                     </div>
                     <UserPlus className="size-3.5 flex-shrink-0 text-gold-ink" />
                   </button>
                 ))}
+                {shown.more && (
+                  <button
+                    type="button"
+                    aria-disabled={loadingMore || undefined}
+                    onClick={() => void showMore()}
+                    className="flex w-full items-center justify-center px-3 py-2 text-xs font-medium text-ink hover:bg-muted/50"
+                  >
+                    {moreWords}
+                  </button>
+                )}
               </div>
-            ) : (
-              <p className="mt-1.5 text-[11px] text-muted-foreground">{memberPoolFailed ? 'Failed to load members' : <>No members match "{search.trim()}".</>}</p>
             )
           )}
         </div>
@@ -204,7 +275,7 @@ export function PeoplePicker({ look, memberPool, memberPoolFailed, picked, setPi
               <li key={r.id} className="flex min-w-0 max-w-full items-center gap-1 rounded-lg border border-border bg-card pl-3">
                 <span className="min-w-0 py-1.5 text-[15px] leading-snug text-ink [overflow-wrap:anywhere]">
                   <span className="font-semibold">{r.full_name}</span>
-                  {typedRow && <span className="text-muted-foreground"> (no account)</span>}
+                  {typedRow && <span className="text-muted-foreground"> (typed address)</span>}
                 </span>
                 <button
                   type="button"
@@ -241,33 +312,48 @@ export function PeoplePicker({ look, memberPool, memberPoolFailed, picked, setPi
           >
             <span className="min-w-0 [overflow-wrap:anywhere]">
               Add <span className="font-semibold">{typedAddresses.join(', ')}</span>
-              {noAccount && ' (no account)'}
             </span>
             <UserPlus className="size-4 flex-none" aria-hidden="true" />
           </button>
         )}
-        {addQuery.length >= 2 && typedAddresses.length === 0 && (
-          addMatches.length > 0 ? (
-            <ul className="mt-2 overflow-hidden rounded-lg border border-border">
-              {addMatches.map((m) => (
-                <li key={m.id} className="border-b border-border last:border-0">
-                  <button
-                    type="button"
-                    onClick={() => addManual(m)}
-                    className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-ink outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">{m.full_name}</span>
-                      {typedAllowed && m.email && <span className="block text-sm text-muted-foreground [overflow-wrap:anywhere]">{m.email}</span>}
-                    </span>
-                    <UserPlus className="size-4 flex-none" aria-hidden="true" />
-                    <span className="sr-only">Add</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+        {searching && (
+          failedNow ? (
+            <p role="alert" className="mt-2 text-[15px] text-ink">
+              The member list could not be searched.{failedNow.why ? ` ${failedNow.why}` : ' Try again.'}
+            </p>
+          ) : shown === null ? (
+            <p role="status" className="mt-2 text-[15px] text-ink">Searching...</p>
+          ) : noMatch ? (
+            <p role="status" className="mt-2 text-[15px] text-ink">{`No members match "${words}".`}</p>
           ) : (
-            <p className="mt-2 text-[15px] text-ink">{memberPoolFailed ? 'The member list could not be loaded.' : `No members match "${search.trim()}".`}</p>
+            <div className="mt-2">
+              <ul id={`${ids}-matches`} className="overflow-hidden rounded-lg border border-border">
+                {matches.map((m) => (
+                  <li key={m.id} className="border-b border-border last:border-0">
+                    <button
+                      type="button"
+                      data-match=""
+                      onClick={() => addManual(m)}
+                      className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-ink outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus"
+                    >
+                      <span className="min-w-0 text-[15px] font-semibold [overflow-wrap:anywhere]">{m.name}</span>
+                      <UserPlus className="size-4 flex-none" aria-hidden="true" />
+                      <span className="sr-only">Add</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {shown.more && (
+                <button
+                  type="button"
+                  aria-disabled={loadingMore || undefined}
+                  onClick={() => void showMore()}
+                  className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-muted-foreground bg-background px-4 text-[15px] font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
+                >
+                  {moreWords}
+                </button>
+              )}
+            </div>
           )
         )}
       </div>

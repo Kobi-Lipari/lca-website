@@ -249,6 +249,26 @@ export async function sendTestCampaignEmail(payload: {
   return handleResponse(response)
 }
 
+/** One member a letter's picker may add, as GET /api/admin/mail/people-search answers (mailPersonSchema): never an address. */
+export interface ApiMailPerson {
+  id: string
+  name: string
+}
+
+/**
+ * GET /api/admin/mail/people-search: one page of the members whose names hold the words, by name, and whether there are
+ * more. Fewer than two characters, or words with an @, find no one. A refusal throws ApiError in the server's words.
+ */
+export async function searchMailPeople(words: string, page: { limit?: number; offset?: number } = {}): Promise<{ people: ApiMailPerson[]; more: boolean }> {
+  const query = new URLSearchParams({ q: words })
+  if (page.limit !== undefined) query.set('limit', String(page.limit))
+  if (page.offset !== undefined) query.set('offset', String(page.offset))
+  const response = await fetch(`/api/admin/mail/people-search?${query.toString()}`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse(response)
+}
+
 export interface ApiCampaignRecipient {
   id: string
   email: string

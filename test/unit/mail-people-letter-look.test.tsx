@@ -23,7 +23,7 @@ vi.mock('@/lib/supabase', () => ({
 }))
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
-  adminGetMembers: vi.fn(async () => [{ id: 'member-two', full_name: 'Player Two', email: 'player.two@example.org' }]),
+  searchMailPeople: vi.fn(async () => ({ people: [{ id: 'member-two', name: 'Player Two' }], more: false })),
   getCampaigns: vi.fn(async () => []),
   getClubs: vi.fn(async () => []),
   getNewsletter: vi.fn(async () => ({
@@ -123,7 +123,7 @@ describe('the letter, with the Newsletter page\'s own parts', () => {
 })
 
 describe('the people picker on Group email', () => {
-  it('is Group email\'s own, as it always was: names, typed addresses with "No account", and Remove', async () => {
+  it('is Group email\'s own: names found by the server, typed addresses marked as typed, and Remove', async () => {
     render(
       <MemoryRouter>
         <AuthContext.Provider value={AUTH}>
@@ -137,9 +137,10 @@ describe('the people picker on Group email', () => {
     fireEvent.change(box, { target: { value: 'guest@example.org' } })
     fireEvent.click(screen.getByRole('button', { name: /Add guest@example.org/ }))
     fireEvent.change(box, { target: { value: 'Player' } })
-    fireEvent.click(screen.getByRole('button', { name: /Player Two/ }))
-    expect(screen.getByText('No account')).toBeTruthy()
-    expect(screen.getByText('player.two@example.org')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: /Player Two/ }))
+    expect(screen.getByText('Typed address')).toBeTruthy()
+    // The server answers no address, so none is shown for the member.
+    expect(document.body.textContent).not.toContain('player.two@')
     expect(screen.getByRole('button', { name: 'Remove Player Two' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove guest@example.org' })).toBeTruthy()
   })

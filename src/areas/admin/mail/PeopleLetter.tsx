@@ -29,7 +29,7 @@ import { CircleHelp, Clock, Eye } from 'lucide-react'
 import { scheduledForWords } from '@domain/mail/sendLater'
 import { useAuth } from '@/contexts/auth-context'
 import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
-import { adminGetMembers, createCampaign, sendTestCampaignEmail, type ApiAdminMember, type ApiCampaignRecipient } from '@/lib/api'
+import { createCampaign, sendTestCampaignEmail, type ApiCampaignRecipient } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { CountCard } from '@/areas/admin/newsletter/CountCard'
@@ -118,8 +118,6 @@ function LetterDesk({ sender }: { sender: MailSender }) {
   const draft = draftKey(member?.id ?? user?.id)
   const [kept] = useState(() => readDraft(draft))
 
-  const [memberPool, setMemberPool] = useState<ApiAdminMember[]>([])
-  const [memberPoolFailed, setMemberPoolFailed] = useState(false)
   const [picked, setPicked] = useState<ApiCampaignRecipient[]>(() => kept?.picked ?? [])
   const [typed, setTyped] = useState<string[]>(() => (rule.typedAddresses ? (kept?.typed ?? []) : []))
   const [search, setSearch] = useState('')
@@ -151,15 +149,6 @@ function LetterDesk({ sender }: { sender: MailSender }) {
   const doneHeading = useRef<HTMLHeadingElement>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const helpButton = useRef<HTMLButtonElement>(null)
-
-  // The members to pick from. A refusal is said where the search answers, as Group email says it.
-  useEffect(() => {
-    let cancelled = false
-    adminGetMembers()
-      .then((members) => { if (!cancelled) setMemberPool(members) })
-      .catch(() => { if (!cancelled) setMemberPoolFailed(true) })
-    return () => { cancelled = true }
-  }, [])
 
   // The email is drawn again a moment after the last change, as on the Newsletter page.
   useEffect(() => {
@@ -407,8 +396,6 @@ function LetterDesk({ sender }: { sender: MailSender }) {
             <div hidden={bigger} className="bg-background">
               <PeoplePicker
                 look="letter"
-                memberPool={memberPool}
-                memberPoolFailed={memberPoolFailed}
                 picked={picked}
                 setPicked={setPicked}
                 typed={typed}

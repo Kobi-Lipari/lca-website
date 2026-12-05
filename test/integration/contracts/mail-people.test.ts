@@ -1,0 +1,40 @@
+// test/integration/contracts/mail-people.test.ts
+// GET /api/admin/mail/people-search keeps its contract (domain/contracts/mailPeople.ts) through the real handler,
+// with matches and with none, and its refusals keep the error body's. The contract is strict, so an answer that held an
+// email, or any key but id and name, would be refused. Every name here is made up.
+import { describe, expect, it, beforeEach } from 'vitest'
+import { contracts, errorBodySchema } from '../../../domain/contracts'
+import { onRequestGet as search } from '../../../functions/api/admin/mail/people-search'
+import { seedAdmin, seedMember } from '../factories'
+import { expectContract, invoke, resetHarness } from '../harness'
+
+beforeEach(() => {
+  resetHarness()
+})
+
+const path = (q: string) => `/api/admin/mail/people-search?q=${encodeURIComponent(q)}`
+
+describe('the letter pickers\' member search keeps its contract', () => {
+  it('answers matches, and no matches, in the contract', async () => {
+    const admin = await seedAdmin()
+    await seedMember({ fullName: 'Contract Sample Player' })
+    const found = await expectContract(await invoke(search, { as: admin, path: path('Contract Sample') }), contracts['admin/mail/people-search'].GET.response)
+    expect(found.people.length).toBeGreaterThan(0)
+    const none = await expectContract(await invoke(search, { as: admin, path: path('Nobody by this name') }), contracts['admin/mail/people-search'].GET.response)
+    expect(none).toEqual({ people: [], more: false })
+  })
+
+  it('answers a refusal with the error body', async () => {
+    await expectContract(await invoke(search, { as: await seedMember(), path: path('Contract Sample') }), errorBodySchema)
+    await expectContract(await invoke(search, { path: path('Contract Sample') }), errorBodySchema)
+  })
+
+  it('the contract is strict: an email, or any key but id and name, is refused', () => {
+    const answer = contracts['admin/mail/people-search'].GET.response
+    const person = { id: 'member-sample', name: 'Player Two' }
+    expect(answer.safeParse({ people: [person], more: false }).success).toBe(true)
+    expect(answer.safeParse({ people: [{ ...person, email: 'player.two@example.org' }], more: false }).success).toBe(false)
+    expect(answer.safeParse({ people: [{ ...person, full_name: 'Player Two' }], more: false }).success).toBe(false)
+    expect(answer.safeParse({ people: [person], more: false, total: 1 }).success).toBe(false)
+  })
+})
