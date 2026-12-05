@@ -16,6 +16,7 @@ import {
 } from '@/lib/api'
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { useViewOnly } from '@/hooks/useViewOnly'
+import { formatDate, formatTime } from '@/lib/format'
 
 const statusColors: Record<string, string> = {
   open: 'bg-info-100 text-info-800',
@@ -245,7 +246,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  {new Date(ticket.updated_at).toLocaleString()} ·{' '}
+                  {`${formatDate(ticket.updated_at, { stored: 'utc', year: true })}, ${formatTime(ticket.updated_at, { stored: 'utc' })}`} ·{' '}
                   {ticket.message_count} message
                   {ticket.message_count !== 1 ? 's' : ''}
                 </p>
@@ -312,7 +313,7 @@ export function AdminSupportPage({ embedded = false }: { embedded?: boolean } = 
                       {msg.sender_type === 'admin'
                         ? 'LCA Support'
                         : selectedTicket.ticket.name}{' '}
-                      · {new Date(msg.created_at).toLocaleString()}
+                      · {`${formatDate(msg.created_at, { stored: 'utc', year: true })}, ${formatTime(msg.created_at, { stored: 'utc' })}`}
                     </p>
                     <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
                   </div>

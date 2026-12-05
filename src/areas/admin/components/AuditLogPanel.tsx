@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { ShieldAlert, UserCog, CreditCard, Building2, Eye, EyeOff, Trophy, Globe, Trash2, Mail, UserPlus, UserMinus, DollarSign, Pencil, Download, FileText, RotateCcw, Clock, Newspaper, Megaphone } from 'lucide-react'
 import { sendAtWords } from '@domain/mail/sendLater'
 import { groupSendWords } from '@domain/mail/groupSendWords'
-
 import { Button } from '@/components/ui/button'
 import { adminGetAuditLog, type ApiAuditEntry } from '@/lib/api'
 import { ROLE_LABELS } from '@/areas/admin/roles'
@@ -11,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { clockWords, dayWords } from '@/areas/admin/newsletter/laterWords'
+import { formatDate, formatTime } from '@/lib/format'
 
 const FILTERS: { value: string; label: string }[] = [
   { value: '', label: 'All actions' },
@@ -142,12 +142,12 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'membership_override': {
       const from = parsed.from as { status?: string; expiry?: string } | undefined
       const to = parsed.to as { status?: string; expiry?: string } | undefined
-      return `${from?.status ?? '—'} (${from?.expiry ?? 'no expiry'}) → ${
-        to?.status ?? '—'
-      } (${to?.expiry ?? 'no expiry'})`
+      return `${from?.status ?? 'none'} (${from?.expiry ? formatDate(from.expiry, { year: true, long: true }) : 'no expiry'}) → ${
+        to?.status ?? 'none'
+      } (${to?.expiry ? formatDate(to.expiry, { year: true, long: true }) : 'no expiry'})`
     }
     case 'payment_change':
-      return `${parsed.from ?? '—'} → ${parsed.to ?? '—'}`
+      return `${parsed.from ?? 'none'} → ${parsed.to ?? 'none'}`
     case 'director_assign':
     case 'director_remove':
       return typeof parsed.tournament === 'string' ? parsed.tournament : null
@@ -263,7 +263,7 @@ export function AuditLogPanel() {
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
         Admin actions plus what club reps and directors change (events, payments,
         club pages), newest first. Role changes matter most here: that is how an
-        account gains admin access, so an entry you don't recognise is worth
+        account gains admin access, so an entry you don't recognize is worth
         asking about.
       </p>
 
@@ -286,7 +286,7 @@ export function AuditLogPanel() {
         <p className="mb-4 rounded-lg border border-lca-gold/40 bg-lca-gold/10 px-3 py-2 text-xs text-ink">
           {unclosedImpersonations} impersonation
           {unclosedImpersonations === 1 ? '' : 's'} with no recorded end. Usually
-          means the tab was closed rather than exited — the end time is unknown,
+          means the tab was closed rather than exited: the end time is unknown,
           not necessarily still running.
         </p>
       )}
@@ -336,7 +336,7 @@ export function AuditLogPanel() {
                       <Icon className="size-3" /> {meta.label}
                     </span>
                     <span className="truncate text-sm text-ink">
-                      {entry.target_label ?? '—'}
+                      {entry.target_label ?? 'No name recorded'}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -345,7 +345,7 @@ export function AuditLogPanel() {
                   </p>
                 </div>
                 <span className="flex-shrink-0 text-xs text-muted-foreground">
-                  {new Date(`${entry.created_at.replace(' ', 'T')}Z`).toLocaleString()}
+                  {`${formatDate(entry.created_at, { stored: 'utc', year: true, long: true })}, ${formatTime(entry.created_at, { stored: 'utc' })}`}
                 </span>
               </div>
             )
@@ -401,11 +401,16 @@ function memberDetail(entry: ApiAuditEntry): string | null {
 /**
  * A seat holder putting up or removing their own photo for the Board page
  * (decision 19, boardPhotosSelf), read by actionMeta after ACTION_META. No
- * such row is written while the switch is off.
+ * such row is written while the switch is off. The four bio rows sit here
+ * too: an LCA admin's, and a holder's own, which waits on the same switch.
  */
 const OWN_PHOTO_META: typeof ACTION_META = {
   board_photo_self_added: { label: 'Put up own Board page photo', icon: UserCog, className: 'bg-info-100 text-info-800' },
   board_photo_self_removed: { label: 'Removed own Board page photo', icon: UserCog, className: 'bg-muted text-muted-foreground' },
+  board_bio_set: { label: 'Wrote a Board page bio', icon: UserCog, className: 'bg-info-100 text-info-800' },
+  board_bio_removed: { label: 'Took down a Board page bio', icon: UserCog, className: 'bg-muted text-muted-foreground' },
+  board_bio_self_set: { label: 'Wrote own Board page bio', icon: UserCog, className: 'bg-info-100 text-info-800' },
+  board_bio_self_removed: { label: 'Took down own Board page bio', icon: UserCog, className: 'bg-muted text-muted-foreground' },
 }
 
 /**

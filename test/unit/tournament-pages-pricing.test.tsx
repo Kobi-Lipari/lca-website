@@ -121,7 +121,7 @@ describe('the tournament page prices from the section objects in the answer', ()
   it('a member before the early deadline: the amounts in the list and the price lines, with no member line', async () => {
     const select = await renderDetail(tournamentAnswer(), member())
     // Open: $50 less $10 early; the $5 member_discount in the row is not applied. Reserve has no price of its own: the $30 event fee. Free stays free.
-    expect(optionTexts(select)).toEqual(['Open — $40', 'Reserve — $20', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $40', 'Reserve, $20', 'Free'])
     expect(rowValue('Entry fee')).toBe('$50')
     expect(rowValue('Early entry discount')).toBe('−$10')
     expect(screen.queryByText('LCA member discount')).toBeNull()
@@ -142,7 +142,7 @@ describe('the tournament page prices from the section objects in the answer', ()
 
   it('a signed-in non-member sees the same amounts as a member, and no line about members saving', async () => {
     const select = await renderDetail(tournamentAnswer(), member({ membership_status: 'expired' }))
-    expect(optionTexts(select)).toEqual(['Open — $40', 'Reserve — $20', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $40', 'Reserve, $20', 'Free'])
     expect(screen.queryByText('LCA member discount')).toBeNull()
     expect(screen.queryByText(/members save/i)).toBeNull()
     expect(rowValue('You pay')).toBe('$40')
@@ -150,14 +150,14 @@ describe('the tournament page prices from the section objects in the answer', ()
 
   it('signed out, the amounts are the same and nothing advertises a member price', async () => {
     const select = await renderDetail(tournamentAnswer(), null)
-    expect(optionTexts(select)).toEqual(['Open — $40', 'Reserve — $20', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $40', 'Reserve, $20', 'Free'])
     expect(document.body.textContent).not.toMatch(/members save|member discount|member price/i)
   })
 
   it('after the late date the late line shows and the early line is gone', async () => {
     vi.setSystemTime(AFTER_LATE)
     const select = await renderDetail(tournamentAnswer(), member({ membership_status: 'none' }))
-    expect(optionTexts(select)).toEqual(['Open — $65', 'Reserve — $45', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $65', 'Reserve, $45', 'Free'])
     expect(rowValue('Late entry fee')).toBe('+$15')
     expect(screen.queryByText('Early entry discount')).toBeNull()
     expect(rowValue('You pay')).toBe('$65')
@@ -167,7 +167,7 @@ describe('the tournament page prices from the section objects in the answer', ()
     const plain = tournamentAnswer({ early_deadline: null, early_discount: 0, late_after: null, late_fee: 0, member_discount: 0 } as Partial<ApiTournamentDetail>)
     const select = await renderDetail(plain, member())
     // The fixture's sections were priced with the early and late settings; plain ones carry the regular price only.
-    expect(optionTexts(select)[0]).toBe('Open — $50')
+    expect(optionTexts(select)[0]).toBe('Open, $50')
     expect(screen.queryByText('You pay')).toBeNull()
   })
 
@@ -175,7 +175,7 @@ describe('the tournament page prices from the section objects in the answer', ()
     const own = tournamentAnswer({}, [{ name: 'Open', fee: 50, early: 32 }, { name: 'Reserve' }])
     const select = await renderDetail(own, member({ membership_status: 'none' }))
     // Open's own early price is $32 (not $50 less the $10 discount); Reserve keeps the event's discount.
-    expect(optionTexts(select)).toEqual(['Open — $32', 'Reserve — $20'])
+    expect(optionTexts(select)).toEqual(['Open, $32', 'Reserve, $20'])
     expect(rowValue('Early entry discount')).toBe('−$18')
     expect(rowValue('You pay')).toBe('$32')
   })
@@ -184,7 +184,7 @@ describe('the tournament page prices from the section objects in the answer', ()
     vi.setSystemTime(AFTER_LATE)
     const own = tournamentAnswer({}, [{ name: 'Open', fee: 50, late: 58 }, { name: 'Reserve' }])
     const select = await renderDetail(own, member({ membership_status: 'none' }))
-    expect(optionTexts(select)).toEqual(['Open — $58', 'Reserve — $45'])
+    expect(optionTexts(select)).toEqual(['Open, $58', 'Reserve, $45'])
     expect(rowValue('Late entry fee')).toBe('+$8')
   })
 
@@ -227,8 +227,8 @@ describe('the family panel prices each player from the section objects in the an
     expect((screen.getByRole('button', { name: 'Register 2 · pay $80' }) as HTMLButtonElement).disabled).toBe(false)
     tick('Kit Player')
     expect((screen.getByRole('button', { name: 'Register 3 · pay $120' }) as HTMLButtonElement).disabled).toBe(false)
-    expect(optionTexts(screen.getByLabelText('Section for Sam Player'))).toEqual(['Open — $40', 'Reserve — $20', 'Free'])
-    expect(optionTexts(screen.getByLabelText('Section for Kit Player'))).toEqual(['Open — $40', 'Reserve — $20', 'Free'])
+    expect(optionTexts(screen.getByLabelText('Section for Sam Player'))).toEqual(['Open, $40', 'Reserve, $20', 'Free'])
+    expect(optionTexts(screen.getByLabelText('Section for Kit Player'))).toEqual(['Open, $40', 'Reserve, $20', 'Free'])
   })
 
   it('changing one player to the event-fee section and to the free one changes the total', async () => {
@@ -306,17 +306,17 @@ describe('the tournament page price follows the clock while the page is open', (
 
   it('opened before the early deadline and used after it: a section change shows the regular price', async () => {
     const select = await renderDetail(tournamentAnswer(), member())
-    expect(optionTexts(select)).toEqual(['Open — $40', 'Reserve — $20', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $40', 'Reserve, $20', 'Free'])
     expect(rowValue('You pay')).toBe('$40')
 
     vi.setSystemTime(AFTER_EARLY)
     fireEvent.change(select, { target: { value: 'Reserve' } })
-    expect(optionTexts(select)).toEqual(['Open — $50', 'Reserve — $30', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $50', 'Reserve, $30', 'Free'])
     // No early line any more, so the price box (which only shows with a line) is gone.
     expect(screen.queryByText('Early entry discount')).toBeNull()
     expect(screen.queryByText('You pay')).toBeNull()
     fireEvent.change(select, { target: { value: 'Open' } })
-    expect(optionTexts(select)).toEqual(['Open — $50', 'Reserve — $30', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $50', 'Reserve, $30', 'Free'])
   })
 
   it('opening the confirmation after the early deadline shows the regular price in it', async () => {
@@ -334,19 +334,19 @@ describe('the tournament page price follows the clock while the page is open', (
     const select = await renderDetail(tournamentAnswer(), member())
     vi.setSystemTime(AFTER_EARLY)
     act(() => { vi.advanceTimersByTime(30_000) })
-    expect(optionTexts(select)).toEqual(['Open — $50', 'Reserve — $30', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $50', 'Reserve, $30', 'Free'])
     expect(screen.queryByText('You pay')).toBeNull()
   })
 
   it('opened before the late fee starts and used after: a section change and the confirmation show the late price', async () => {
     vi.setSystemTime(BEFORE_LATE)
     const select = await renderDetail(tournamentAnswer(), member())
-    expect(optionTexts(select)).toEqual(['Open — $50', 'Reserve — $30', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $50', 'Reserve, $30', 'Free'])
     expect(screen.queryByText('You pay')).toBeNull()
 
     vi.setSystemTime(AFTER_LATE)
     fireEvent.change(select, { target: { value: 'Reserve' } })
-    expect(optionTexts(select)).toEqual(['Open — $65', 'Reserve — $45', 'Free'])
+    expect(optionTexts(select)).toEqual(['Open, $65', 'Reserve, $45', 'Free'])
     expect(rowValue('Late entry fee')).toBe('+$15')
     expect(rowValue('You pay')).toBe('$45')
 
@@ -372,7 +372,7 @@ describe('the tournament page price follows the clock while the page is open', (
       </MemoryRouter>
     )))
     const first = (await screen.findByLabelText('Section')) as HTMLSelectElement
-    expect(optionTexts(first)).toEqual(['Open — $40', 'Reserve — $20', 'Free'])
+    expect(optionTexts(first)).toEqual(['Open, $40', 'Reserve, $20', 'Free'])
 
     // The route element is reused for the new id (the same select stays in
     // the document), so the time is read again when the new event loads.
@@ -380,7 +380,7 @@ describe('the tournament page price follows the clock while the page is open', (
     fireEvent.click(screen.getByRole('button', { name: 'Go to the Winter Open' }))
     await screen.findByRole('heading', { name: 'Winter Open' })
     expect(screen.getByLabelText('Section')).toBe(first)
-    expect(optionTexts(first)).toEqual(['Open — $50', 'Reserve — $30', 'Free'])
+    expect(optionTexts(first)).toEqual(['Open, $50', 'Reserve, $30', 'Free'])
 
     expect(vi.getTimerCount()).toBeGreaterThan(0)
     unmount()
@@ -418,8 +418,8 @@ describe('the family panel total follows the clock while the page is open', () =
     expect(registerButton()).toBe('Register 2 · pay $100')
     fireEvent.change(screen.getByLabelText('Section for Sam Player'), { target: { value: 'Reserve' } })
     expect(registerButton()).toBe('Register 2 · pay $80')
-    expect(optionTexts(screen.getByLabelText('Section for Sam Player'))).toEqual(['Open — $50', 'Reserve — $30', 'Free'])
-    expect(optionTexts(screen.getByLabelText('Section for Pat Player (me)'))).toEqual(['Open — $50', 'Reserve — $30', 'Free'])
+    expect(optionTexts(screen.getByLabelText('Section for Sam Player'))).toEqual(['Open, $50', 'Reserve, $30', 'Free'])
+    expect(optionTexts(screen.getByLabelText('Section for Pat Player (me)'))).toEqual(['Open, $50', 'Reserve, $30', 'Free'])
   })
 
   it('the timer alone updates the total within 30 seconds', async () => {

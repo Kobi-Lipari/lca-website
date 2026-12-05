@@ -4,30 +4,30 @@
 // holders change; the governance board editor still owns the seat's role name
 // and sort order.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Building2, ChevronDown, History, RotateCcw, UserMinus, UserPlus, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   adminAssignBoardSeat,
   adminGetBoardSeats,
-  adminGetMembers,
   adminReactivateBoardSeat,
   adminRemoveBoardSeatHolder,
   adminSetSeatRegions,
   type ApiAdminBoardSeat,
-  type ApiAdminMember,
   type ApiSeatAssignment,
   type ApiSeatHolder,
 } from '@/lib/api'
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { REGIONS } from '@/lib/regions'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/format'
+import { memberSearchWords, useMemberSearch } from '@/areas/admin/useMemberSearch'
 
-function formatDate(value: string | null): string {
+/** A term's start or end as the site writes a date, in Louisiana, read as the UTC that datetime('now') wrote. */
+function termDate(value: string | null): string {
   if (!value) return 'present'
-  const d = new Date(value.replace(' ', 'T') + 'Z')
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString()
+  return formatDate(value, { stored: 'utc', year: true })
 }
 
 /**
@@ -78,12 +78,11 @@ function SeatRegions({ seat, clubsByRegion, busy, onChange }: {
 }
 
 function SeatRow({
-  seat, holders, history, members, busy, clubsByRegion, onAssign, onRemove, onVacate, onSetRegions, onReactivate,
+  seat, holders, history, busy, clubsByRegion, onAssign, onRemove, onVacate, onSetRegions, onReactivate,
 }: {
   seat: ApiAdminBoardSeat
   holders: ApiSeatHolder[]
   history: ApiSeatAssignment[]
-  members: ApiAdminMember[]
   busy: boolean
   clubsByRegion: Map<string, number>
   onAssign: (seatId: string, memberId: string) => void
@@ -96,20 +95,9 @@ function SeatRow({
   const [showHistory, setShowHistory] = useState(false)
   const [query, setQuery] = useState('')
 
-  // The search offers no member who already holds the seat.
-
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return [] as ApiAdminMember[]
-    return members
-      .filter(
-        (m) =>
-          !holders.some((h) => h.member_id === m.id) &&
-          (m.full_name.toLowerCase().includes(q) ||
-            m.email.toLowerCase().includes(q)),
-      )
-      .slice(0, 6)
-  }, [query, members, holders])
+  // The search offers no member who already holds the seat. The server finds them, by name or email.
+  const search = useMemberSearch(query, { exclude: holders.map((h) => h.member_id) })
+  const matches = search.matches
 
   // On a shared seat, adding never evicts — so the button says what it does.
   const addLabel = seat.is_shared
@@ -148,7 +136,7 @@ function SeatRow({
                 <li key={h.assignment_id} className="flex items-center gap-2 text-sm">
                   <span className="font-semibold text-ink">{h.member_name}</span>
                   <span className="text-xs text-muted-foreground">
-                    since {formatDate(h.started_at)}
+                    since {termDate(h.started_at)}
                   </span>
                   <button
                     type="button"
@@ -164,7 +152,7 @@ function SeatRow({
             </ul>
           ) : (
             <p className="mt-1 text-sm italic text-muted-foreground">
-              No account linked — messages go to the LCA inbox
+              No account linked. Messages go to the LCA inbox.
             </p>
           )}
 
@@ -231,7 +219,9 @@ function SeatRow({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {query.trim() && matches.length === 0 && (
+          {memberSearchWords(search) ? (
+            <p className="mt-2 text-xs text-muted-foreground">{memberSearchWords(search)}</p>
+          ) : search.searched && matches.length === 0 && (
             <p className="mt-2 text-xs text-muted-foreground">
               No match. They need a member account before they can hold a seat.
             </p>
@@ -256,7 +246,7 @@ function SeatRow({
           </div>
           <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
             {seat.is_shared === 1
-              ? 'This seat can be held by several people at once — adding someone leaves the current holders in place.'
+              ? 'This seat can be held by several people at once. Adding someone leaves the current holders in place.'
               : 'Assigning replaces the current holder. They keep their account, ratings and registrations; they just stop seeing this inbox.'}
           </p>
         </div>
@@ -281,8 +271,8 @@ function SeatRow({
                 <li key={h.id}>
                   <span className="font-medium text-foreground">{h.member_name ?? 'Unknown'}</span>
                   {' · '}
-                  {formatDate(h.started_at)} – {formatDate(h.ended_at)}
-                  {h.note && <span className="italic"> — {h.note}</span>}
+                  {termDate(h.started_at)} to {termDate(h.ended_at)}
+                  {h.note && <span className="italic">: {h.note}</span>}
                 </li>
               ))}
             </ul>
@@ -297,7 +287,6 @@ export function BoardSeatsPanel() {
   const [seats, setSeats] = useState<ApiAdminBoardSeat[]>([])
   const [holders, setHolders] = useState<ApiSeatHolder[]>([])
   const [history, setHistory] = useState<ApiSeatAssignment[]>([])
-  const [members, setMembers] = useState<ApiAdminMember[]>([])
   const [regionClubs, setRegionClubs] = useState<{ region: string; clubs: number }[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -313,27 +302,22 @@ export function BoardSeatsPanel() {
   }, [seats])
 
   async function load() {
-    const [seatData, memberList] = await Promise.all([
-      adminGetBoardSeats(),
-      adminGetMembers(),
-    ])
+    const seatData = await adminGetBoardSeats()
     setSeats(seatData.seats)
     setHolders(seatData.holders)
     setHistory(seatData.history)
     setRegionClubs(seatData.regionClubs ?? [])
-    setMembers(memberList)
   }
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([adminGetBoardSeats(), adminGetMembers()])
-      .then(([seatData, memberList]) => {
+    adminGetBoardSeats()
+      .then((seatData) => {
         if (cancelled) return
         setSeats(seatData.seats)
         setHolders(seatData.holders)
         setHistory(seatData.history)
         setRegionClubs(seatData.regionClubs ?? [])
-        setMembers(memberList)
       })
       .catch(() => { if (!cancelled) setError('Could not load board seats. Reload to try again.') })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -396,7 +380,6 @@ export function BoardSeatsPanel() {
             seat={seat}
             holders={holders.filter((h) => h.seat_id === seat.id)}
             history={history.filter((h) => h.seat_id === seat.id)}
-            members={members}
             busy={busy}
             clubsByRegion={clubsByRegion}
             onSetRegions={(seatId, regions) =>

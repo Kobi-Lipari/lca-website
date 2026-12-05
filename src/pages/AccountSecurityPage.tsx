@@ -95,7 +95,7 @@ export function AccountSecurityPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'That code was not accepted. Codes expire quickly — try the current one.',
+          : 'That code was not accepted. Codes expire quickly, so try the current one.',
       )
     } finally {
       setBusy(false)
@@ -124,7 +124,7 @@ export function AccountSecurityPage() {
       setNotice('This session is verified. Admin pages are available again.')
       await refreshAssurance()
     } catch {
-      setError('That code was not accepted. Codes change every 30 seconds — try the current one.')
+      setError('That code was not accepted. Codes change every 30 seconds, so try the current one.')
     } finally {
       setBusy(false)
     }
@@ -176,7 +176,7 @@ export function AccountSecurityPage() {
             <p className="mt-2 text-sm text-foreground/80">
               Admin accounts can email every member, view the full member list,
               and sign in as other people. Because of that, two-factor
-              authentication is mandatory — the admin panel stays locked until
+              authentication is mandatory: the admin panel stays locked until
               you finish setting it up.
             </p>
             <p className="mt-2 text-xs text-muted-foreground">

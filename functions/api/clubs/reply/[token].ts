@@ -49,8 +49,7 @@
 // a club's keepers ask none (the club's save, Still accurate). An LCA admin
 // with no such seat answers as LCA only with a second factor, since this is
 // mail from LCA's own address to an outside person, and every guard that
-// lets an admin send mail asks one (requireAdmin, requireMailer and
-// requireListMailer). An admin who holds the seat answers as the region's
+// lets an admin send mail asks one (requireAdmin and requireListMailer). An admin who holds the seat answers as the region's
 // representative, and is asked what any holder is asked.
 //
 // Nothing is written but the limiter's count, and nothing here logs the
