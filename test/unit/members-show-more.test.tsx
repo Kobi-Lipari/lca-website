@@ -127,7 +127,7 @@ describe('the Members tab, a page at a time', () => {
   it('asks for a search a quarter of a second after the last key, over every member, and drops an older answer', async () => {
     render(<Lookup />)
     await screen.findByText(`Members · ${ACTIVE} active`)
-    const box = screen.getByPlaceholderText('Search name, email, US Chess ID…')
+    const box = screen.getByPlaceholderText('Search name, email, USCF ID…')
     // The answer to "Player 1" is held until after "Player 12" is answered.
     let answerOlder!: () => void
     const real = api.adminFindMembers.getMockImplementation()!
@@ -140,7 +140,7 @@ describe('the Members tab, a page at a time', () => {
     await waitFor(() => expect(heading()).toBe('Members · 10 matches of 250'))
     await act(async () => answerOlder())
     expect(heading()).toBe('Members · 10 matches of 250')
-    // A US Chess ID is found, past the first page, and words with no match are said as typed once answered.
+    // A USCF ID is found, past the first page, and words with no match are said as typed once answered.
     fireEvent.change(box, { target: { value: '30120120' } })
     await waitFor(() => expect(heading()).toBe('Members · 1 match of 250'))
     fireEvent.change(box, { target: { value: 'Nobody Here' } })
