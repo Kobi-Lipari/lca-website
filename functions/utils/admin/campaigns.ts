@@ -78,6 +78,24 @@ export interface ResolvedRecipient {
   full_name: string
 }
 
+/**
+ * One person for each address among the people picked by hand for Group email. A child's profile (family accounts)
+ * carries its parent's email, so picking a parent and two children would otherwise send the household three copies.
+ * Addresses are compared trimmed and in lower case, as the typed addresses are; for each address the row with no
+ * guardian (the parent's own) is kept, or else the first. The rows keep their order otherwise. The send in
+ * functions/api/admin/campaigns.ts calls this once, before the typed addresses are checked against the result.
+ */
+export function onePickedPerAddress(rows: Array<ResolvedRecipient & { guardian_id?: string | null }>): ResolvedRecipient[] {
+  const chosen = new Map<string, ResolvedRecipient & { guardian_id?: string | null }>()
+  for (const r of rows) {
+    const key = r.email.trim().toLowerCase()
+    const held = chosen.get(key)
+    if (!held || (held.guardian_id && !r.guardian_id)) chosen.set(key, r)
+  }
+  const kept = new Set([...chosen.values()].map((r) => r.id))
+  return rows.filter((r) => kept.has(r.id)).map(({ id, email, full_name }) => ({ id, email, full_name }))
+}
+
 // ── Branded template ─────────────────────────────────────────────────────────
 // Group email uses the same layout as every other email the site sends
 // (utils/emailLayout). There's no fixed button: the admin's own message,
