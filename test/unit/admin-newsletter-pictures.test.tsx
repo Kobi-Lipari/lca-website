@@ -20,7 +20,7 @@
 // Every word here is made up.
 import axe from 'axe-core'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LetterEditor } from '@/areas/admin/newsletter/LetterEditor'
 
 const flags = vi.hoisted(() => ({ letterPictures: true }))
@@ -46,6 +46,25 @@ vi.mock('@/areas/admin/newsletter/letterPicture', async (importOriginal) => {
 
 const SRC = 'https://www.example.org/api/letter-images/a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg'
 const NEW_SRC = 'https://www.example.org/api/letter-images/f0e1d2c3b4a5968778695a4b3c2d1e0f.jpg'
+
+// This page draws no boxes, so a range has no rectangles to give: the editor's focus, which brings its caret into
+// view a frame later, reads the stand-ins below, as in the letter's other editor tests, for the whole file, past
+// every test's cleanup, which removes the editor first.
+const saved = {
+  rangeRects: Range.prototype.getClientRects,
+  rangeBox: Range.prototype.getBoundingClientRect,
+  elementFromPoint: document.elementFromPoint,
+}
+beforeAll(() => {
+  Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList
+  Range.prototype.getBoundingClientRect = () => new DOMRect()
+  document.elementFromPoint = () => null
+})
+afterAll(() => {
+  Range.prototype.getClientRects = saved.rangeRects
+  Range.prototype.getBoundingClientRect = saved.rangeBox
+  document.elementFromPoint = saved.elementFromPoint
+})
 
 afterEach(cleanup)
 beforeEach(() => {
