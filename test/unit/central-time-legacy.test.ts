@@ -1,8 +1,12 @@
 // domain/format/centralTime.ts now reads Central time through the shared
 // zonedParts in domain/format/date.ts instead of its own Intl call. This test
 // holds a copy of the conversion as it was before that change and checks the
-// two agree, including inside the hour that does not exist in spring, the
-// hour that happens twice in autumn, and on unreadable text.
+// two agree, including the hour that happens twice in autumn and unreadable
+// text. Inside the hour that does not exist in spring (2:00 to 2:59 AM on the
+// second Sunday of March) the old copy read a time an hour early, in CST;
+// since the change that fixed that edge the conversion reads it the same
+// distance past 3:00 AM CDT, exactly an hour after the old copy, which this
+// test now holds instead (test/unit/central-time-edges.test.ts has the rest).
 import { describe, expect, it } from 'vitest'
 import { lcaTimeToMs } from '../../domain/format/centralTime'
 
@@ -36,6 +40,9 @@ function oldLcaTimeToMs(value: string): number {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+/** The second Sunday of March in the two years swept, when the clocks go forward. */
+const SPRING_DAYS = ['2026-03-08', '2027-03-14']
+
 describe('lcaTimeToMs matches the conversion it replaced', () => {
   it('on every quarter hour around both 2026 and 2027 clock changes', () => {
     const days = ['2026-03-07', '2026-03-08', '2026-03-09', '2026-10-31', '2026-11-01', '2026-11-02',
@@ -45,7 +52,9 @@ describe('lcaTimeToMs matches the conversion it replaced', () => {
       for (let h = 0; h < 24; h++) {
         for (const mi of [0, 15, 30, 45, 59]) {
           for (const form of [`${day}T${pad(h)}:${pad(mi)}`, `${day} ${pad(h)}:${pad(mi)}:30`]) {
-            expect(lcaTimeToMs(form), form).toBe(oldLcaTimeToMs(form))
+            // The spring hour the clocks skip: an hour after the old copy's reading, never before.
+            const skipped = SPRING_DAYS.includes(day) && h === 2
+            expect(lcaTimeToMs(form), form).toBe(oldLcaTimeToMs(form) + (skipped ? 3600_000 : 0))
             checked++
           }
         }

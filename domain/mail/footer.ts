@@ -52,6 +52,15 @@ export const NEWSLETTER_FOLLOW_LINE: Readonly<{ label: string; url: string }> = 
   url: 'https://www.facebook.com/LouisianaChessAssociation',
 }
 
+/** LCA's Instagram page, drawn on the follow line just after Facebook, in the same style. */
+export const INSTAGRAM_FOLLOW_LINE: Readonly<{ label: string; url: string }> = {
+  label: 'LCA on Instagram',
+  url: 'https://www.instagram.com/chesslouisiana/',
+}
+
+/** The follow line's links, in their order: Facebook first, then Instagram. */
+export const FOLLOW_LINKS: readonly Readonly<{ label: string; url: string }>[] = [NEWSLETTER_FOLLOW_LINE, INSTAGRAM_FOLLOW_LINE]
+
 /** The footer's words for a list, or undefined for a list that has none written yet, such as a club's (part two). */
 export function listFooterWords(listId: string): ListFooterWords | undefined {
   return listId === NEWSLETTER_LIST_ID || listId === TOURNAMENTS_LIST_ID ? LIST_FOOTER_WORDS[listId] : undefined

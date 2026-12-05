@@ -16,6 +16,7 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { REGIONS } from '../../domain/clubs/regions'
 import { CLUB_REQUEST_FIELD_WORDS as WORDS, CLUB_REQUEST_LIMITS } from '../../domain/clubs/newClub'
+import { MEMBER_DELETE_WORDS } from '../../domain/membership/memberDelete'
 import {
   CLUB_REQUESTS_BUSY, CLUB_REQUESTS_CLOSED, onRequestPost as requestPost, onRequestOptions as requestOptions,
 } from '../../functions/api/clubs/reports'
@@ -775,8 +776,9 @@ describe('step 4\'s deletes meet this step\'s rows', () => {
     expect(await rowById(row.id)).toMatchObject({ status: 'answered', club_id: null })
   })
 
-  it('a keeper who marked a row through the endpoint is named by the activity log, which keeps the line with their name when they are deleted', async () => {
-    // Changed when the member delete was made safe (decision 95): before, the activity line refused the delete.
+  it('a keeper who marked a row through the endpoint is named by the activity log, which refuses their delete in words and keeps the line linked to them', async () => {
+    // Changed when the member delete was made safe (decision 95), and again by decision 111: a member the activity log
+    // names is never deleted, and the page says why.
     flags.pagesOn = true
     flags.keepersOn = true
     const admin = await onlyAdmin()
@@ -785,9 +787,10 @@ describe('step 4\'s deletes meet this step\'s rows', () => {
     expect((await handle((await lastRow()).id, holder.id)).status).toBe(200)
     const line = await env.DB.prepare(`SELECT id FROM admin_audit_log WHERE action = 'club_request_handled' AND actor_id = ?`).bind(holder.id).first<{ id: string }>()
     expect(line).not.toBeNull()
-    expect((await invoke(memberDelete, { method: 'DELETE', as: admin.id, params: { id: holder.id } })).status).toBe(200)
-    const kept = await env.DB.prepare('SELECT actor_id, actor_email, actor_label FROM admin_audit_log WHERE id = ?').bind(line!.id).first<{ actor_id: string | null; actor_email: string | null; actor_label: string | null }>()
-    expect(kept).toMatchObject({ actor_id: null, actor_email: null })
-    expect(kept?.actor_label).toBeTruthy()
+    const res = await invoke(memberDelete, { method: 'DELETE', as: admin.id, params: { id: holder.id } })
+    expect(res.status).toBe(409)
+    expect(((await res.json()) as { error: string }).error).toBe(MEMBER_DELETE_WORDS.history)
+    const kept = await env.DB.prepare('SELECT actor_id, actor_label FROM admin_audit_log WHERE id = ?').bind(line!.id).first<{ actor_id: string | null; actor_label: string | null }>()
+    expect(kept).toEqual({ actor_id: holder.id, actor_label: null })
   })
 })

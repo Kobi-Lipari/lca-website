@@ -30,7 +30,11 @@
 //   since it was read, or, for the first save, when someone made the letter
 //   first. What is stored is the cleaner's own output, never what was sent.
 //   A save writes no activity row, by decision: the letter's row says who
-//   saved it last and when.
+//   saved it last and when. Since migration 0086 the PUT may also name
+//   `logo`, the newsletter's "Add the official LCA logo", stored with the
+//   words; left out, the choice stays as it is. The newsletter shows the
+//   logo unless a person turned it off, and the GET's letter holds
+//   `logo: false` only then.
 //
 // Sending later (ws16-sending-next.md, Part 1), while MAIL_LATER_ON is set:
 // GET adds `later` for an open letter: its time, who gave it and when, for
@@ -196,6 +200,8 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
     bodyHtml: letter.cleaned,
     by: authed.member.id,
     retaken,
+    // The official logo is the newsletter's alone: an announcement keeps its own look and never stores the choice.
+    ...(save.logo !== undefined && listId !== TOURNAMENTS_LIST_ID ? { logo: save.logo } : {}),
   })
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) {

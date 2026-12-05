@@ -30,7 +30,8 @@
 // - the letter, serif words on white, each part's heading in sans under a
 //   short rule;
 // - the footer on cream: the person's own footer from domain/mail/footer.ts,
-//   then the newsletter's follow line from the same file, and nothing after
+//   then the newsletter's follow line from the same file (LCA on Facebook,
+//   then LCA on Instagram), and nothing after
 //   it. No postal address
 //   and no slot for one (decision 23). The line today's layout writes
 //   under every email, the association's name with the site's, is not drawn:
@@ -55,8 +56,12 @@
 // (./tournamentLayout.ts) shares this one's colours, style blocks, Outlook
 // wrapper, escaping, strip and letter styling, exported from here for it;
 // not one byte of the newsletter's email changed, as its fixture shows.
+//
+// A letter may ask for the official logo ("Add the official LCA logo" in
+// More options): letterLogo draws it, centered, at the letter's end, above
+// the footer. A letter that does not ask is drawn byte for byte as before.
 
-import { NEWSLETTER_FOLLOW_LINE } from './footer'
+import { FOLLOW_LINKS } from './footer'
 import { letterParts, withAnchors, type LetterPart } from './letter'
 
 /**
@@ -80,6 +85,11 @@ export interface NewsletterEmail {
   bodyHtml: string
   /** The footer listMailParts builds for the person the email goes to. */
   footerHtml: string
+  /**
+   * The letter's "Add the official LCA logo": true draws the logo, centered, at the letter's end above the footer.
+   * Left out or false, the email is exactly as it was before the choice existed.
+   */
+  logo?: boolean
 }
 
 // The board's colours. In light the bright gold is text on the navy alone;
@@ -286,12 +296,38 @@ export function styledLetter(anchored: string): string {
   })
 }
 
+/**
+ * The follow line under the footer: LCA on Facebook, then LCA on Instagram, each an underlined navy link, joined by a
+ * middle dot as the footer's own two links are. The newsletter and the tournament announcement draw it the same way.
+ */
+export function followLine(): string {
+  const links = FOLLOW_LINKS.map((link) => `<a href="${escape(link.url)}" style="${LINK}">${escape(link.label)}</a>`)
+  return `<p style="margin:0;font-size:12px;">${links.join(' &nbsp;·&nbsp; ')}</p>`
+}
+
+/** The official logo's words for a person who cannot see it, and its width in the email (the file is 280 by 279). */
+export const LOGO_ALT = 'Louisiana Chess Association'
+export const LOGO_WIDTH = 140
+
+/**
+ * The official logo at the letter's end, centered on the letter's own white, at 140 pixels wide: a table of its own
+ * inside the letter's cell, so it takes the letter's ground in light and in dark and needs no rule in the style
+ * blocks, which stay as they are. The file is public/email-logo.jpg, the one today's layout draws in its header.
+ */
+export function letterLogo(site: string): string {
+  return (
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+    `<td align="center" style="padding:28px 0 18px;"><img src="${site}/email-logo.jpg" width="${LOGO_WIDTH}" alt="${LOGO_ALT}" ` +
+    `style="display:block;margin:0 auto;width:${LOGO_WIDTH}px;max-width:100%;height:auto;border:0;"></td>` +
+    '</tr></table>'
+  )
+}
+
 /** The whole email in the navy look, as its HTML. */
 export function renderNewsletter(email: NewsletterEmail): string {
   const site = escape(email.siteUrl.replace(/\/+$/, ''))
   const parts = letterParts(email.bodyHtml)
-  const letter = styledLetter(withAnchors(email.bodyHtml, parts))
-  const follow = NEWSLETTER_FOLLOW_LINE
+  const letter = styledLetter(withAnchors(email.bodyHtml, parts)) + (email.logo === true ? letterLogo(site) : '')
   const preheader = email.preheader ? `<div style="${PREHEADER}">${escape(email.preheader)}</div>\n` : ''
   return [
     '<!DOCTYPE html>',
@@ -313,7 +349,7 @@ export function renderNewsletter(email: NewsletterEmail): string {
     band(site, email.month),
     `${strip(parts)}<tr><td class="nl-letter" style="padding:18px 36px 14px;background-color:${PAPER};font-family:${SERIF};font-size:16px;line-height:1.7;color:${INK};">${letter}</td></tr>`,
     `<tr><td class="nl-foot" style="padding:24px 36px 26px;background-color:${CREAM};border-top:1px solid ${CREAM_EDGE};font-family:${SANS};line-height:1.55;color:${FOOTER_INK};">${email.footerHtml}`,
-    `<p style="margin:0;font-size:12px;"><a href="${escape(follow.url)}" style="${LINK}">${escape(follow.label)}</a></p></td></tr>`,
+    `${followLine()}</td></tr>`,
     '</table>',
     OUTLOOK_CLOSE,
     '</td></tr>',
