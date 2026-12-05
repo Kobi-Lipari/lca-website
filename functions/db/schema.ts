@@ -631,8 +631,17 @@ export const members = sqliteTable('members', {
   // A short bio for the Board page, shown beside the member's photo on each
   // seat they hold (it follows the person, as photo_url does).
   boardBio: text('board_bio'),
+  // The name in two parts (domain/members/nameParts.ts). full_name stays and
+  // is written from the parts whenever they are. Both are null until the
+  // name is split; a part may be '' for a person with one name.
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  // How the parts came to be: 'auto', 'check' or 'confirmed' (NAME_CHECKS),
+  // or null while the name is not split. Held to those by triggers.
+  nameCheck: text('name_check'),
 },
 (table) => [
+  index('idx_members_name_check').on(table.nameCheck),
   index('idx_members_guardian_id').on(table.guardianId),
   index('idx_members_club_id').on(table.clubId),
   index('idx_members_role').on(table.role),
