@@ -3,7 +3,8 @@
 // The plain-language rules over every sentence of Ask to be its named rep
 // (WS09's thirty-first step): the rules file's words, the keeper's rows, the
 // three emails and the sources that hold them. No long dash, "US Chess" and
-// never its old initials, a weekday on every full date, times as "7:00 PM",
+// never its old initials but in the member number's name
+// (decision 111), a weekday on every full date, times as "7:00 PM",
 // one half written as one half and never as a decimal; what the member's
 // side may not say (a person, a region or a seat); and what the two emails
 // to the member may not say (who decided, a region or a seat). Every name is
@@ -17,7 +18,8 @@ import { repDeclinedEmail, repNamedEmail, repRequestKeeperEmail } from '../../fu
 import { REGIONS } from '../../domain/clubs/regions'
 import { openRepRequests } from '../../functions/utils/clubs/repRequests'
 
-const OLD_NAME = new RegExp(`\\b${'US' + 'CF'}\\b`)
+/** The old initials, but for the member number's name, the initials and "ID", which keeps them (decision 111). */
+const OLD_NAME = new RegExp(`\\b${'US' + 'CF'}\\b(?! IDs?\\b)`)
 const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 
@@ -106,7 +108,7 @@ describe('the words of Ask to be its named rep', () => {
   })
 
   it('the question before Name as rep names the member directory straight after its first sentence, in each of its three forms', async () => {
-    const directory = 'They will also be able to look up members in the member directory: names, email addresses and US Chess IDs.'
+    const directory = `They will also be able to look up members in the member directory: names, email addresses and ${'US' + 'CF'} IDs.`
     const first = 'Player One will be able to edit Example Knights Club\'s page, create its events and set their fees.'
     expect(words.nameQuestion('Player One', 'Example Knights Club')).toBe(`${first} ${directory}`)
     // The three forms as the rows are built: a plain member, a plain member on another club's roster, and a member who

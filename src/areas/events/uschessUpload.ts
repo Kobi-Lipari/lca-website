@@ -169,8 +169,8 @@ export function defaultSettings(report: ApiRatingReport): UploadSettings {
 export function settingsProblems(s: UploadSettings): string[] {
   const out: string[] = []
   if (!/^[A-Z]\d{7}$/i.test(s.affiliateId.trim())) out.push('Affiliate ID: a letter and 7 digits, like A1234567.')
-  if (!/^\d{8}$/.test(s.chiefTdId.trim())) out.push("Chief TD's US Chess ID: 8 digits.")
-  if (s.assistantTdId.trim() && !/^\d{8}$/.test(s.assistantTdId.trim())) out.push("Assistant TD's US Chess ID: 8 digits, or leave it blank.")
+  if (!/^\d{8}$/.test(s.chiefTdId.trim())) out.push("Chief TD's USCF ID: 8 digits.")
+  if (s.assistantTdId.trim() && !/^\d{8}$/.test(s.assistantTdId.trim())) out.push("Assistant TD's USCF ID: 8 digits, or leave it blank.")
   if (!s.city.trim()) out.push('City.')
   if (!/^[A-Z]{2}$/i.test(s.state.trim())) out.push('State: two letters.')
   if (s.zip.trim() && !/^\d{5}(-\d{4})?$/.test(s.zip.trim())) out.push('ZIP: 5 digits.')

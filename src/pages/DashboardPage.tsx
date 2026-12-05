@@ -520,7 +520,7 @@ export function DashboardPage() {
                     {/* Show current USCF ID if they haven't changed it */}
                     {!uscfPlayer && member?.uscf_id && (
                       <p className="text-xs text-muted-foreground">
-                        Current US Chess ID: {member.uscf_id}
+                        Current USCF ID: {member.uscf_id}
                         {member.uscf_rating != null && ` · Rating: ${member.uscf_rating}`}
                       </p>
                     )}
@@ -565,7 +565,7 @@ export function DashboardPage() {
                     </div>
                     {member?.uscf_id && (
                       <div>
-                        <dt className="font-medium text-ink">US Chess ID</dt>
+                        <dt className="font-medium text-ink">USCF ID</dt>
                         <dd className="text-muted-foreground">{member.uscf_id}</dd>
                       </div>
                     )}

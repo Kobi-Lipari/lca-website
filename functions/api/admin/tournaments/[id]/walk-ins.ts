@@ -57,7 +57,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Same rule as online registration: rated games need a US Chess ID for the report
   if (tournament.is_rated && !uscfId) {
-    return errorResponse('A US Chess ID is required for walk-ins to rated tournaments.', 400)
+    return errorResponse('A USCF ID is required for walk-ins to rated tournaments.', 400)
   }
 
   // Live sections only, matched by exact name (case and all), as before.
@@ -76,7 +76,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
        WHERE r.tournament_id = ? AND m.uscf_id = ? AND r.withdrawn_at IS NULL
        LIMIT 1`,
     ).bind(tournamentId, uscfId).first()
-    if (dup) return errorResponse('A player with this US Chess ID is already registered.', 409)
+    if (dup) return errorResponse('A player with this USCF ID is already registered.', 409)
   }
 
   if (tournament.max_players != null) {
@@ -143,7 +143,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // written), or the last seat was taken after the count above.
   if (results[1].meta.changes === 0) {
     if (results[0].meta.changes === 0) {
-      return errorResponse('A player with this US Chess ID is already registered.', 409)
+      return errorResponse('A player with this USCF ID is already registered.', 409)
     }
     return errorResponse('This tournament is full', 400)
   }
