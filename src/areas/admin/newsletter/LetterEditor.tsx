@@ -66,6 +66,7 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit'
 import Link from '@tiptap/extension-link'
 import { Focus, Placeholder, Selection as KeptSelection } from '@tiptap/extensions'
+import { closeHistory } from '@tiptap/pm/history'
 import { Bold, ChevronDown, Expand, Heading, Italic, Link2, List, Pencil, Plus, Shrink, Type, Undo2 } from 'lucide-react'
 import { letterParts, PART_PROMPTS } from '@domain/mail/letter'
 import { LcaMark } from '@/components/LcaMark'
@@ -170,21 +171,30 @@ function rememberFormatting(open: boolean) {
 }
 
 /**
+ * One line's room kept above the bar at the foot, always: the bar's status line with words in it (a test sent, or why
+ * Send waits) makes the bar a line taller, 31 pixels, and the line about a sign-in that ended makes the head about a line
+ * taller and moves the letter down as much. Either takes this room, so the letter's foot at first view stays above the
+ * bar, the size of the bar and the head as they are drawn at first changing nothing of it.
+ */
+const LINE_ROOM = 31
+
+/**
  * The letter's box at first: what the window holds under the head, the row of fields with the Subject count's line, the
- * tools and the room kept for the bar at the foot.
+ * tools, the room kept for the bar at the foot and one line's room above it (LINE_ROOM).
  */
 function firstSheetHeight(formatting = false): number {
-  const room = typeof window === 'undefined' ? 760 : window.innerHeight - 376 - (formatting ? FORMATTING_ROW : 0)
+  const room = typeof window === 'undefined' ? 760 : window.innerHeight - 376 - LINE_ROOM - (formatting ? FORMATTING_ROW : 0)
   return Math.min(SHEET_MAX, Math.max(SHEET_MIN, Math.round(room)))
 }
 
 /**
  * What stands under the letter's box at first, as the 376 above holds it under the usual head: the bar at the foot and
- * the room kept above it, 84 pixels, since the grip's row of 52 that stood there is gone. Sending later (mailLater) makes the head taller by a line or
- * two for a letter given a time or held, so with that switch on the first height is read from where the box's top really
- * stands (firstHeightFrom), and the letter's foot shows above the bar at first view whatever the head holds.
+ * the room kept above it, 84 pixels, since the grip's row of 52 that stood there is gone, and one line's room more
+ * (LINE_ROOM). Sending later (mailLater) makes the head taller by a line or two for a letter given a time or held, so with
+ * that switch on the first height is read from where the box's top really stands (firstHeightFrom), and the letter's foot
+ * shows above the bar at first view whatever the head holds.
  */
-const BELOW_THE_SHEET = 84
+const BELOW_THE_SHEET = 84 + LINE_ROOM
 
 /**
  * The least that first height may be, under SHEET_MIN where the head and a narrow window leave less room, as at 1024
@@ -438,7 +448,8 @@ function LinkField({ editor, id, onClose }: { editor: Editor; id: string; onClos
         </label>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={keep} className="inline-flex h-11 items-center rounded-lg bg-brand-navy px-4 text-[14.5px] font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus">
+        {/* Its edge is drawn in forced colors alone, where the navy ground is not, so the button keeps its frame there. */}
+        <button type="button" onClick={keep} className="inline-flex h-11 items-center rounded-lg bg-brand-navy px-4 text-[14.5px] font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus forced-colors:border forced-colors:border-[ButtonText]">
           {existing ? 'Change the link' : 'Add the link'}
         </button>
         {existing && (
@@ -691,6 +702,17 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
       handleDOMEvents: {
         pointerdown: () => {
           pointerAt.current = Date.now()
+          return false
+        },
+        // A paste is an Undo step of its own: the step being typed is closed before the paste goes in, and closed again
+        // once it is in, by whichever handler took it, so letters typed just before or just after it are never undone
+        // with it, and one Undo takes away the paste alone.
+        paste: (view) => {
+          if (!view.editable) return false
+          view.dispatch(closeHistory(view.state.tr))
+          queueMicrotask(() => {
+            if (!view.isDestroyed) view.dispatch(closeHistory(view.state.tr))
+          })
           return false
         },
       },
