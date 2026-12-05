@@ -42,7 +42,12 @@ function problemWords(err: unknown, fallback: string): string {
   return fallback
 }
 
-export function BoardPhotoCard({ memberId, memberName }: { memberId: string; memberName: string }) {
+export function BoardPhotoCard({ memberId, memberName, onChanged }: {
+  memberId: string
+  memberName: string
+  /** Called after the photo or the bio is saved or taken down, so a reminder above can read the list again. */
+  onChanged?: () => void
+}) {
   const [seats, setSeats] = useState<string[] | null>(null)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [bio, setBio] = useState<string | null>(null)
@@ -119,6 +124,7 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
       setFile(null)
       if (input.current) input.current.value = ''
       setStatus('Your new photo is up. It shows on the Board page now.')
+      onChanged?.()
     } catch (err) {
       setStatus('')
       setError(problemWords(err, 'Your photo could not be saved. Try again.'))
@@ -136,6 +142,7 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
       setPhotoUrl(null)
       setConfirming(false)
       setStatus('Your photo is removed. Your initials show on the Board page now.')
+      onChanged?.()
       // The Remove button has gone with the photo, so the file field takes the focus once it is enabled again.
       focusNext.current = input.current
     } catch (err) {
@@ -152,7 +159,7 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
     <section aria-labelledby="board-photo-heading" className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex items-center gap-2">
         <Camera aria-hidden className="size-5 text-ink" />
-        <h2 id="board-photo-heading" className="text-lg font-bold text-ink">Your photo on the Board page</h2>
+        <h2 id="board-photo-heading" className="scroll-mt-24 text-lg font-bold text-ink">Your photo on the Board page</h2>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
         It shows beside your name on the Board page for {seatList(seats)}.
@@ -240,7 +247,7 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
       <p role="status" className={status ? 'mt-3 text-sm text-ink' : 'sr-only'}>{status}</p>
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     </section>
-    {FEATURES.boardBios && <BoardBioSection bio={bio} onSaved={setBio} />}
+    {FEATURES.boardBios && <BoardBioSection bio={bio} onSaved={(b) => { setBio(b); onChanged?.() }} />}
     </>
   )
 }
