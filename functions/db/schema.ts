@@ -618,6 +618,9 @@ export const members = sqliteTable('members', {
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
   uscfRating: integer('uscf_rating'),
   uscfRatingUpdatedAt: text('uscf_rating_updated_at'),
+  // When the US Chess lookup last answered for this member, found or not: the nightly pass's queue order. A not-found
+  // answer writes this alone, so uscf_rating_updated_at is the time a rating was last confirmed (migration 0090).
+  uscfCheckedAt: text('uscf_checked_at'),
   membershipType: text('membership_type').default(sql`(NULL)`),
   guardianId: text('guardian_id').default(sql`(NULL)`),
   uscfExpiration: text('uscf_expiration'),

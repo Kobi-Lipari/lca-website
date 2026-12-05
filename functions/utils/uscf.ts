@@ -279,13 +279,15 @@ export async function refreshMemberUscfRating(
   // briefly unreachable — leave the cached value and retry on the next pass.
   if (upstreamUnavailable) return null
 
+  // A found player's rating is confirmed now; a lookup that found no one is
+  // only checked, so the dashboard's "Updated" keeps the last confirmed time.
   const now = new Date().toISOString()
   await db
     .prepare(
-      `UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = ?,
-              uscf_expiration = COALESCE(?, uscf_expiration) WHERE id = ?`,
+      `UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = CASE WHEN ? THEN ? ELSE uscf_rating_updated_at END,
+              uscf_checked_at = ?, uscf_expiration = COALESCE(?, uscf_expiration) WHERE id = ?`,
     )
-    .bind(player?.rating ?? null, now, player?.expirationDate ?? null, memberId)
+    .bind(player?.rating ?? null, player ? 1 : 0, now, now, player?.expirationDate ?? null, memberId)
     .run()
   return player?.rating ?? null
 }
