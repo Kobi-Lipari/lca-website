@@ -140,7 +140,8 @@ test('a member who made an event and is in the activity log: the window says why
   const row = page.getByLabel('Name for Player One').locator('xpath=ancestor::tr')
   await expect(row).toHaveCount(1, { timeout: 15_000 })
 
-  await row.getByRole('button', { name: 'Delete member' }).click()
+  // The row's Delete button names the member (moved by the Members table's row names, #222).
+  await row.getByRole('button', { name: 'Delete Player One' }).click()
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(windowOf(page)).toBeVisible()
   await expect(windowOf(page).getByRole('alert')).toHaveText(EVENTS_KEPT)
