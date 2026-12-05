@@ -90,6 +90,18 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/**
+ * The panel reloads the page 1200 ms after a free entry. That timer is held back, so nothing runs after the test: left
+ * to run, it can fire once the file has ended and the page is gone, as on a slow run. Returns the spy, to read.
+ */
+function holdReload() {
+  const realSetTimeout = window.setTimeout
+  const timers = vi.spyOn(window, 'setTimeout').mockImplementation(((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
+    (ms === 1200 ? 0 : realSetTimeout(fn, ms, ...rest))) as typeof window.setTimeout)
+  onTestFinished(() => timers.mockRestore())
+  return timers
+}
+
 function viewChild(childId = 'c1', childName = 'Child One') {
   sessionStorage.setItem(FAMILY_VIEW_KEY, JSON.stringify({ parentId: 'm1', childId, childName }))
 }
@@ -124,12 +136,7 @@ describe('the event page while a parent has switched to a child', () => {
 
   it('enters the child through the family path and never calls the single entry path', async () => {
     viewChild()
-    // The mocked answer has no payment link, so the panel reloads the page 1200 ms later; that timer is held back, as
-    // in the free entry case below, so it never runs after the file has ended.
-    const realSetTimeout = window.setTimeout
-    const timers = vi.spyOn(window, 'setTimeout').mockImplementation(((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
-      (ms === 1200 ? 0 : realSetTimeout(fn, ms, ...rest))) as typeof window.setTimeout)
-    onTestFinished(() => timers.mockRestore())
+    const timers = holdReload()
     await draw()
     await waitFor(() => expect(box('Child One').checked).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: 'Register Child One, pay $30' }))
@@ -137,6 +144,7 @@ describe('the event page while a parent has switched to a child', () => {
     expect(api.createBatchRegistration.mock.calls[0][0]).toBe('t1')
     expect(api.createBatchRegistration.mock.calls[0][1]).toEqual([{ memberId: 'c1', section: 'Open', byeRounds: [], gradeRange: null }])
     expect(api.createRegistration).not.toHaveBeenCalled()
+    await waitFor(() => expect(timers).toHaveBeenCalledWith(expect.any(Function), 1200))
   })
 
   it('lets the parent untick the child and tick themselves, naming whoever is picked on the button', async () => {
@@ -220,11 +228,7 @@ describe('the event page while a parent has switched to a child', () => {
 
   it('does not pick the child again after a free entry went through', async () => {
     viewChild()
-    // The panel reloads the page 1200 ms after a free entry; that timer is held back, so nothing runs after the test.
-    const realSetTimeout = window.setTimeout
-    const timers = vi.spyOn(window, 'setTimeout').mockImplementation(((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
-      (ms === 1200 ? 0 : realSetTimeout(fn, ms, ...rest))) as typeof window.setTimeout)
-    onTestFinished(() => timers.mockRestore())
+    const timers = holdReload()
     api.getTournament.mockResolvedValue({ tournament: event(), roster: [], pairings: [], myRegistration: null })
     await draw({ event: { entry_fee: 0, sections: [{ id: 'sec-1', name: 'Open', entryFee: 0, ratingMax: null, ratingMin: null, gradeMin: null, gradeMax: null, rulesSet: true, cap: null, fees: { early: 0, regular: 0, late: 0 } }] } })
     await waitFor(() => expect(box('Child One').checked).toBe(true))

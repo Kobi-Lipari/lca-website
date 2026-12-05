@@ -1,9 +1,14 @@
 // src/areas/admin/components/MembersTable.tsx
 // The member directory table. Fully editable for admins; a read-only
 // lookup (name, email, membership) for everyone else who can open it.
+//
+// Given `page` (useMembersPage), it draws the page the server read, with the
+// server's counts in the heading and "Show more" under the rows (the paging
+// plan's third part). Given a whole list alone, it filters and counts it here.
 import { useState } from 'react'
 import { Check, LogIn, Search, Trash2 } from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MemberSeatsCell } from '@/areas/admin/components/MemberSeatsCell'
 import type {
@@ -15,13 +20,12 @@ import type {
 import { MEMBER_ROLES, ROLE_LABELS, STANDING_DIRECTOR_LINE, type MemberRole } from '@/areas/admin/roles'
 import { FEATURES } from '@/lib/features'
 import { needsProfile } from '@domain/members/pastMember'
+import { inMembersList, MEMBERS_PAGE, type MembersPage, type MembershipFilter } from '@/areas/admin/useMembersPage'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL } from '@/lib/brand'
+import { formatDate } from '@/lib/format'
 
 // ── Members tab content (membership-focused, searchable + filterable; edit controls admin-only) ────
-
-/** 'unclaimed' is "No name yet": accounts Admin's "Add past members" made that still carry the placeholder name (memberImport). */
-type MembershipFilter = 'active' | 'all' | 'unclaimed'
 
 /** The choices beside the search, in order, with their words. "No name yet" only with memberImport on. */
 function filterChoices(): { value: MembershipFilter; label: string }[] {
@@ -34,6 +38,14 @@ function filterChoices(): { value: MembershipFilter; label: string }[] {
 }
 
 /**
+ * Who a row's controls are for: the member's name, or for an account made ahead that has no name yet, whose name is
+ * the same placeholder on every such row, its email.
+ */
+function rowName(m: ApiAdminMember): string {
+  return needsProfile(m) && m.email ? m.email : m.full_name
+}
+
+/**
  * Inline name editor for the members table.
  *
  * Commits on blur or Enter rather than on every keystroke: the other cells
@@ -43,10 +55,13 @@ function filterChoices(): { value: MembershipFilter; label: string }[] {
  */
 function NameCell({
   value,
+  label,
   disabled,
   onSave,
 }: {
   value: string
+  /** Who the box is for, as the row's other controls name them. */
+  label: string
   disabled: boolean
   onSave: (next: string) => Promise<boolean>
 }) {
@@ -76,7 +91,7 @@ function NameCell({
       className="h-8 w-[200px] text-sm"
       value={draft}
       disabled={disabled}
-      aria-label={`Name for ${value}`}
+      aria-label={`Name for ${label}`}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
@@ -110,52 +125,60 @@ export interface MembersTableAdminProps {
   viewOnly?: boolean
 }
 
-export function MembersTable({ members, admin }: {
+export function MembersTable({ members, admin, page }: {
+  /** The rows: with `page`, its rows; without, the whole list. */
   members: ApiAdminMember[]
   /** Pass to get the editable admin table; omit for a read-only lookup. */
   admin?: MembersTableAdminProps
+  /** The page the server read, its counts and "Show more"; omit to filter and count a whole list here. */
+  page?: MembersPage
 }) {
   const isAdmin = !!admin
   const canEdit = isAdmin && !admin!.viewOnly
   // With the club pages on (newClubs and newLook together, as clubPagesOn in src/areas/clubs/switches.ts reads them,
   // which this area may not import), players are not tied to clubs (decision 19): no club column and no club select.
   const clubColumn = isAdmin && !(FEATURES.newClubs && FEATURES.newLook)
-  const [filter, setFilter] = useState<MembershipFilter>('active')
-  const [search, setSearch] = useState('')
+  const [ownFilter, setOwnFilter] = useState<MembershipFilter>('active')
+  const [ownSearch, setOwnSearch] = useState('')
+  const filter = page ? page.filter : ownFilter
+  const setFilter = page ? page.setFilter : setOwnFilter
+  const search = page ? page.search : ownSearch
+  const setSearch = page ? page.setSearch : setOwnSearch
+  const typed = search.trim()
 
   // Search matches name, email, or US Chess ID (case-insensitive substring).
   // When a search is typed, it looks across ALL members regardless of the
   // active/all toggle, so "is this person in the system?" always gets a
   // truthful answer, with the status badge/select showing whether they're
-  // active. With no search, the toggle behaves as before.
-  const query = search.trim().toLowerCase()
-  const matches = (m: ApiAdminMember) => {
-    if (!query) return true
-    const uscf = m.uscf_id ?? ''
-    return (
-      m.full_name.toLowerCase().includes(query) ||
-      m.email.toLowerCase().includes(query) ||
-      uscf.toLowerCase().includes(query)
-    )
-  }
-  const filtered = query
-    ? members.filter(matches)
-    : filter === 'active'
-      ? members.filter((m) => m.membership_status === 'active')
-      : filter === 'unclaimed'
-        ? members.filter((m) => needsProfile(m))
-        : members
+  // active. With no search, the toggle behaves as before. With `page`, the
+  // rows, the heading and the words under an empty list are those of the
+  // search or filter the server last answered.
+  const query = page ? (page.asked?.query ?? '') : typed.toLowerCase()
+  const words = page ? (page.asked?.words ?? '') : typed
+  const shownFilter = page ? (page.asked?.filter ?? filter) : filter
+  const filtered = members.filter((m) => inMembersList(m, shownFilter, query))
+  const shown = page ? page.total : filtered.length
+  const all = page ? page.all : members.length
   // Accounts made ahead that nobody has given a name yet, counted in the total's heading with memberImport on.
-  const unclaimed = FEATURES.memberImport ? members.filter((m) => needsProfile(m)).length : 0
+  const unclaimed = !FEATURES.memberImport ? 0 : page ? page.unclaimed : members.filter((m) => needsProfile(m)).length
   const heading = query
-    ? `· ${filtered.length} match${filtered.length !== 1 ? 'es' : ''} of ${members.length}`
-    : filter === 'active'
-      ? `· ${filtered.length} active`
-      : filter === 'unclaimed'
-        ? `· ${filtered.length} with no name yet`
+    ? `· ${shown} match${shown !== 1 ? 'es' : ''} of ${all}`
+    : shownFilter === 'active'
+      ? `· ${shown} active`
+      : shownFilter === 'unclaimed'
+        ? `· ${shown} with no name yet`
         : unclaimed > 0
-          ? `· ${filtered.length} total, of which ${unclaimed} with no name yet`
-          : `· ${filtered.length} total`
+          ? `· ${shown} total, of which ${unclaimed} with no name yet`
+          : `· ${shown} total`
+
+  // After "Show more" reads the last page, its button is gone, so the focus moves to the first row it brought, once
+  // that row is drawn. While more are left, the focus stays on the button.
+  const left = page?.left ?? 0
+  async function showMore() {
+    if (!page || page.loadingMore) return
+    const { first, left: still } = await page.showMore()
+    if (first && still === 0) setTimeout(() => document.getElementById(`member-row-${first}`)?.focus())
+  }
 
   // With standingDirectors on, the role select of a member who holds the
   // standing director role has the one line on what it allows beside it, as
@@ -190,13 +213,13 @@ export function MembersTable({ members, admin }: {
               className="h-8 w-56 pl-8 text-sm"
             />
           </div>
-          <div className={cn('flex gap-1.5 rounded-lg border p-1', query && 'opacity-50')}>
+          <div className={cn('flex gap-1.5 rounded-lg border p-1', typed && 'opacity-50')}>
             {filterChoices().map(({ value: f, label }) => (
               <button
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
-                disabled={!!query}
+                disabled={!!typed}
                 aria-pressed={filter === f}
                 className={cn(
                   // With memberImport on, the choices read in sentence case ("No name yet"), and the one chosen shows
@@ -235,17 +258,24 @@ export function MembersTable({ members, admin }: {
               <tr>
                 <td colSpan={isAdmin ? (clubColumn ? 9 : 8) : 4} className="px-3 py-8 text-center text-muted-foreground">
                   {query
-                    ? <>No members match "{search.trim()}".</>
-                    : filter === 'active' ? 'No active members found.' : 'No members found.'}
+                    ? <>No members match "{words}".</>
+                    : shownFilter === 'active' ? 'No active members found.' : 'No members found.'}
                 </td>
               </tr>
             ) : (
               filtered.map((m) => (
-                <tr key={m.id} className="border-b last:border-0">
+                <tr
+                  key={m.id}
+                  // A row "Show more" brought can take the focus; the first page's rows are drawn as before.
+                  id={page?.more.has(m.id) ? `member-row-${m.id}` : undefined}
+                  tabIndex={page?.more.has(m.id) ? -1 : undefined}
+                  className={cn('border-b last:border-0', page?.more.has(m.id) && 'outline-none focus:ring-3 focus:ring-inset focus:ring-focus')}
+                >
                   <td className="px-3 py-2.5 font-medium">
                     {canEdit ? (
                       <NameCell
                         value={m.full_name}
+                        label={rowName(m)}
                         disabled={admin!.savingId === m.id}
                         onSave={(next) => admin!.onNameChange(m.id, next)}
                       />
@@ -259,6 +289,7 @@ export function MembersTable({ members, admin }: {
                       <select
                         className="rounded-md border bg-background px-2 py-1 text-xs"
                         value={m.membership_status}
+                        aria-label={`Membership for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onMembershipChange(m.id, 'status', e.target.value)}
                       >
@@ -278,11 +309,12 @@ export function MembersTable({ members, admin }: {
                         type="date"
                         className="h-8 w-[140px] text-xs"
                         value={m.membership_expiry ?? ''}
+                        aria-label={`Expires for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onMembershipChange(m.id, 'expiry', e.target.value)}
                       />
                     ) : (
-                      <span className="text-muted-foreground">{m.membership_expiry ?? '—'}</span>
+                      <span className="text-muted-foreground">{m.membership_expiry ? formatDate(m.membership_expiry, { year: true }) : 'No expiry'}</span>
                     )}
                   </td>
                   {isAdmin && !canEdit && (
@@ -299,7 +331,7 @@ export function MembersTable({ members, admin }: {
                         .filter((h) => h.member_id === m.id)
                         .map((h) => admin!.boardSeats.find((b) => b.id === h.seat_id)?.role)
                         .filter(Boolean)
-                        .join(', ') || '—'}
+                        .join(', ') || 'None'}
                     </td>
                   )}
                   {canEdit && (
@@ -307,6 +339,7 @@ export function MembersTable({ members, admin }: {
                       <select
                         className="rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.role}
+                        aria-label={`Role for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
                         aria-describedby={standingLine(m) ? `standing-director-line-${m.id}` : undefined}
                         onChange={(e) => admin!.onRoleChange(m.id, e.target.value as MemberRole)}
@@ -325,6 +358,7 @@ export function MembersTable({ members, admin }: {
                       <select
                         className="max-w-[180px] rounded-md border bg-background px-2 py-1 text-sm"
                         value={m.club_id ?? ''}
+                        aria-label={`Club for ${rowName(m)}`}
                         disabled={admin!.savingId === m.id}
                         onChange={(e) => admin!.onClubChange(m.id, e.target.value)}
                       >
@@ -337,6 +371,7 @@ export function MembersTable({ members, admin }: {
                     <td className="px-3 py-2.5">
                       <MemberSeatsCell
                         member={m}
+                        name={rowName(m)}
                         seats={admin!.boardSeats}
                         holders={admin!.seatHolders}
                         busy={admin!.savingId === m.id}
@@ -353,6 +388,7 @@ export function MembersTable({ members, admin }: {
                         disabled={m.role === 'lca_admin'}
                         className="text-muted-foreground transition-colors hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                         title={m.role === 'lca_admin' ? "Can't log in as another admin" : 'Log in as this member'}
+                        aria-label={m.role === 'lca_admin' ? `Log in as ${rowName(m)}. Not for another admin.` : `Log in as ${rowName(m)}`}
                       >
                         <LogIn className="size-4" />
                       </button>
@@ -360,7 +396,7 @@ export function MembersTable({ members, admin }: {
                   )}
                   {canEdit && (
                     <td className="px-3 py-2.5">
-                      <button type="button" onClick={() => admin!.onDelete(m)} className="text-muted-foreground transition-colors hover:text-destructive" title="Delete member">
+                      <button type="button" onClick={() => admin!.onDelete(m)} className="text-muted-foreground transition-colors hover:text-destructive" title="Delete member" aria-label={`Delete ${rowName(m)}`}>
                         <Trash2 className="size-4" />
                       </button>
                     </td>
@@ -371,6 +407,23 @@ export function MembersTable({ members, admin }: {
           </tbody>
         </table>
       </div>
+      {page && (left > 0 || page.moreError) && (
+        <div data-slot="members-more" className="mt-3 flex flex-wrap items-center gap-3">
+          {left > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 min-w-11"
+              // Held rather than disabled while loading, so the focus stays on the button.
+              aria-disabled={page.loadingMore || undefined}
+              onClick={() => void showMore()}
+            >
+              {page.loadingMore ? 'Loading…' : `Show ${Math.min(MEMBERS_PAGE, left)} more (${left} left)`}
+            </Button>
+          )}
+          {page.moreError && <p role="alert" className="text-sm text-destructive">{page.moreError}</p>}
+        </div>
+      )}
     </div>
   )
 }

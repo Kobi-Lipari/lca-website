@@ -13,8 +13,6 @@
 // The sections are read once, from the tournament_sections table (live rows
 // only, so a removed section takes no new entries), and every entry written
 // here carries its section_id.
-import { sql } from 'drizzle-orm'
-import type { BatchItem } from 'drizzle-orm/batch'
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { finishProfileFirst, mustFinishProfile } from '../../utils/finishProfile'
@@ -27,10 +25,11 @@ import { hasPassed } from '../../utils/time'
 import { eligibilityProblem, formatGradeRange, parseGradeRange } from '../../utils/sectionRules'
 import { priceEntry } from '../../utils/pricing'
 import { getDb } from '../../db/client'
-import { payments, registrations } from '../../db/schema'
-import { loadSections, runBatch, sectionWithRules } from '../../utils/events/sectionsRepo'
+import { loadSections, sectionWithRules } from '../../utils/events/sectionsRepo'
 import { batchRegistrationRequestSchema } from '../../../domain/contracts/registration'
 import { markCheckoutStarted } from '../../utils/payments/checkoutStarted'
+import { checkByeRequest } from '../../utils/registration/byes'
+import { guardedEntryStatements } from '../../utils/registration/guardedEntries'
 
 const MAX_ENTRIES = 9
 
@@ -84,7 +83,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const orm = getDb(db)
   const sections = await loadSections(orm, tournament.id)
   const now = Date.now()
-  const maxByes = tournament.rounds - 1
 
   // ── Validate every entry before writing anything ──────────────────────────
   const seen = new Set<string>()
@@ -124,13 +122,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const problem = eligibilityProblem(sectionWithRules(section), { rating: player.uscf_rating, gradeRange })
     if (problem) return errorResponse(`${player.full_name}: ${problem}`, 400)
 
-    const byeRounds = entry.byeRounds ?? []
-    if (byeRounds.length > maxByes) {
-      return errorResponse(`${player.full_name}: at most ${maxByes} bye${maxByes !== 1 ? 's' : ''}`, 400)
-    }
-    if (byeRounds.some((r) => !Number.isInteger(r) || r < 1 || r > tournament.rounds)) {
+    // The same bye rules as a single entry (utils/registration/byes.ts):
+    // whole rounds, a round asked for twice counts once, at most one less
+    // than the number of rounds.
+    const byes = checkByeRequest(entry.byeRounds, tournament.rounds)
+    if (!byes.ok) {
+      if (byes.problem === 'malformed') {
+        return errorResponse(`${player.full_name}: each bye must be a whole round number.`, 400)
+      }
+      if (byes.problem === 'too-many') {
+        return errorResponse(`${player.full_name}: at most ${byes.maxByes} bye${byes.maxByes !== 1 ? 's' : ''}`, 400)
+      }
       return errorResponse(`${player.full_name}: a requested bye round is not part of this tournament`, 400)
     }
+    const byeRounds = byes.byeRounds
 
     const existing = await db.prepare(
       'SELECT withdrawn_at FROM registrations WHERE tournament_id = ? AND member_id = ?',
@@ -204,33 +209,60 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   // ── Write every registration + payment together ──────────────────────────
-  const statements: BatchItem<'sqlite'>[] = []
-  for (const r of rows) {
+  // All or nothing for the group, with the seat and "already entered" checks
+  // inside the insert (utils/registration/guardedEntries.ts): the checks
+  // above ran before the Stripe call, so another request may have taken the
+  // seats, or entered one of these players, since.
+  const [firstRow] = await db.batch(guardedEntryStatements(db, tournament.id, rows.map((r) => {
     const free = r.amount <= 0
-    statements.push(
-      orm.insert(registrations).values({
-        id: r.registrationId,
-        tournamentId: tournament.id,
-        memberId: r.memberId,
-        section: r.section,
-        sectionId: r.sectionId,
-        paymentStatus: free ? 'paid' : 'pending',
-        byeRounds: r.byeRounds.length > 0 ? JSON.stringify(r.byeRounds) : null,
-        ratingAtEntry: sql`(SELECT uscf_rating FROM members WHERE id = ${r.memberId})`,
-        grade: r.grade,
-      }),
-      orm.insert(payments).values({
-        id: r.paymentId,
-        memberId: r.memberId,
-        amount: free ? 0 : r.amount,
-        type: 'tournament',
-        referenceId: r.registrationId,
-        status: free ? 'completed' : 'pending',
-        stripeSessionId: free ? null : session?.id ?? null,
-      }),
-    )
+    return {
+      registrationId: r.registrationId,
+      memberId: r.memberId,
+      section: r.section,
+      sectionId: r.sectionId,
+      paymentStatus: free ? 'paid' : 'pending',
+      byeRounds: r.byeRounds,
+      grade: r.grade,
+      paymentId: r.paymentId,
+      amount: free ? 0 : r.amount,
+      stripeSessionId: free ? null : session?.id ?? null,
+    } as const
+  })))
+
+  // Nothing was written, and the checkout made above is never handed out, so
+  // nobody can pay for entries that do not exist.
+  if (firstRow.meta.changes === 0) {
+    const taken = await db.prepare(
+      `SELECT m.full_name, r.withdrawn_at FROM registrations r JOIN members m ON m.id = r.member_id
+        WHERE r.tournament_id = ?1 AND r.member_id IN (SELECT value FROM json_each(?2))
+        LIMIT 1`,
+    ).bind(tournament.id, JSON.stringify(rows.map((r) => r.memberId))).first<{ full_name: string; withdrawn_at: string | null }>()
+    if (taken) {
+      return errorResponse(
+        taken.withdrawn_at
+          ? `${taken.full_name} was withdrawn from this tournament. Ask the tournament director to reinstate them.`
+          : `${taken.full_name} is already registered for this tournament`,
+        409,
+      )
+    }
+    // The seats went to someone else after the count above: answered as that
+    // count would answer now, when it gives an answer.
+    if (tournament.max_players != null) {
+      const countRow = await db.prepare(
+        'SELECT COUNT(*) as count FROM registrations WHERE tournament_id = ? AND withdrawn_at IS NULL AND waitlisted_at IS NULL',
+      ).bind(tournament.id).first<{ count: number }>()
+      const left = tournament.max_players - (countRow?.count ?? 0)
+      if (left <= 0) return errorResponse('This tournament is full', 400)
+      if (left < rows.length) {
+        return errorResponse(
+          `Only ${left} spot${left === 1 ? '' : 's'} left, fewer than the ${rows.length} players you selected. Nothing was charged.`,
+          400,
+        )
+      }
+    }
+    // The event has no limit, or seats came free again since: nothing to name.
+    return errorResponse('Those spots were just taken. Nothing was charged. Please try again.', 400)
   }
-  await runBatch(orm, statements)
   await markCheckoutStarted(context.env.DB, rows.filter((r) => r.amount > 0).map((r) => r.paymentId))
 
   // Free entries are confirmed now; paid ones when Stripe reports payment.

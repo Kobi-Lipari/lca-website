@@ -7,13 +7,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/auth-context'
+import { formatDate, formatTime } from '@/lib/format'
 import {
   createSupportTicket,
   getMyTickets,
   getTicket,
   replyToTicket,
-  type ApiSupportTicket,
-  type ApiSupportMessage,
+  type ApiSupportTicket, type ApiSupportMessage,
 } from '@/lib/api'
 
 const statusColors: Record<string, string> = {
@@ -413,7 +413,7 @@ export function SupportPage() {
               >
                 <p className="text-xs font-medium text-muted-foreground mb-2">
                   {msg.sender_type === 'admin' ? 'LCA Support' : 'You'} ·{' '}
-                  {new Date(msg.created_at).toLocaleString()}
+                  {`${formatDate(msg.created_at, { stored: 'utc', year: true })}, ${formatTime(msg.created_at, { stored: 'utc' })}`}
                 </p>
                 <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
               </div>
@@ -479,7 +479,7 @@ function TicketRow({
         </span>
       </div>
       <p className="text-xs text-muted-foreground mt-2">
-        {new Date(ticket.updated_at).toLocaleDateString()} ·{' '}
+        {formatDate(ticket.updated_at, { stored: 'utc', year: true })} ·{' '}
         {ticket.message_count} message{ticket.message_count !== 1 ? 's' : ''}
       </p>
     </button>

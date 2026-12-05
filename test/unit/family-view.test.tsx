@@ -367,7 +367,7 @@ describe('the switched view', () => {
     api.getChildPage.mockRejectedValue(new ApiError('Not found', 404))
     frame('/family/c9')
     const h1 = await screen.findByRole('heading', { level: 1, name: 'This page is not available.' })
-    expect(document.activeElement).toBe(h1)
+    await waitFor(() => expect(document.activeElement).toBe(h1))
     expect(kept()).toBeNull()
     expect(screen.getByRole('link', { name: 'Back to my page' }).getAttribute('href')).toBe('/dashboard')
     expect(screen.queryByRole('region', { name: 'Whose page' })).toBeNull()

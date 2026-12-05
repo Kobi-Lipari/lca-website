@@ -1,6 +1,7 @@
 // functions/api/tournaments.ts
 import type { Env, TournamentRow } from '../types'
-import { handleOptions, jsonResponse } from '../utils/response'
+import { errorResponse, handleOptions, jsonResponse } from '../utils/response'
+import { tournamentsListQuerySchema } from '../../domain/contracts/events'
 import { isObserver, requireAuthedMember, isResponse } from '../utils/auth'
 import { getDb } from '../db/client'
 import { loadSectionsFor, toTournamentResponse } from '../utils/events/sectionsRepo'
@@ -42,30 +43,30 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     ? await regionClubIdsOf(context.env.DB, { id: viewer.id, role: viewer.role, club_id: viewer.clubId })
     : []
 
+  // Who may see which event, as before: an LCA admin and an observer every event; anyone else signed in the listed
+  // events, a club rep's own club's drafts, the drafts of events they direct and, with REGION_EVENTS_ON, the drafts of
+  // the clubs their regional seats keep; someone signed out the listed events alone.
+  const { where, binds } = visibleWhere(viewer, regionClubIds)
+  const db1 = context.env.DB
+
+  // The paging plan's fourth part: with status=current, the events not completed, in full, and a short line for each
+  // completed one, newest first, so a page can count and choose them; with ids, those events in full, newest first.
+  // Without either, the answer is today's.
+  const params = new URL(context.request.url).searchParams
+  const asked = tournamentsListQuerySchema.safeParse(Object.fromEntries(['status', 'ids'].filter((key) => params.has(key)).map((key) => [key, params.get(key)])))
+  if (!asked.success) return errorResponse('The list was asked for in a way it cannot answer.', 400)
+  const { status, ids: idsAsked } = asked.data
+
   let statement: D1PreparedStatement
-  if (viewer && (viewer.role === 'lca_admin' || isObserver(viewer))) {
-    statement = context.env.DB.prepare(`${base} ORDER BY t.date ASC`)
-  } else if (viewer && regionClubIds.length > 0) {
-    // As below, and the drafts of the clubs the representative's seats keep.
-    statement = context.env.DB.prepare(
-      `${base}
-       WHERE t.is_visible = 1
-          OR (?1 IS NOT NULL AND t.club_id = ?1 AND ?2 = 'club_rep')
-          OR t.id IN (SELECT tournament_id FROM tournament_directors WHERE member_id = ?3)
-          OR t.club_id IN (SELECT value FROM json_each(?4))
-       ORDER BY t.date ASC`,
-    ).bind(viewer.clubId, viewer.role, viewer.id, JSON.stringify(regionClubIds))
-  } else if (viewer) {
-    // Drafts: a rep's own club's, plus any event this person directs.
-    statement = context.env.DB.prepare(
-      `${base}
-       WHERE t.is_visible = 1
-          OR (?1 IS NOT NULL AND t.club_id = ?1 AND ?2 = 'club_rep')
-          OR t.id IN (SELECT tournament_id FROM tournament_directors WHERE member_id = ?3)
-       ORDER BY t.date ASC`,
-    ).bind(viewer.clubId, viewer.role, viewer.id)
+  if (idsAsked) {
+    statement = db1.prepare(
+      `${base} WHERE (${where}) AND t.id IN (SELECT value FROM json_each(?${binds.length + 1}))
+       ORDER BY t.date DESC, t.rowid DESC`,
+    ).bind(...binds, JSON.stringify(idsAsked))
+  } else if (status === 'current') {
+    statement = db1.prepare(`${base} WHERE (${where}) AND t.status != 'completed' ORDER BY t.date ASC`).bind(...binds)
   } else {
-    statement = context.env.DB.prepare(`${base} WHERE t.is_visible = 1 ORDER BY t.date ASC`)
+    statement = db1.prepare(`${base} WHERE ${where} ORDER BY t.date ASC`).bind(...binds)
   }
 
   const { results } = await statement.all<TournamentRow & { club_color: string | null; club_name: string | null }>()
@@ -86,5 +87,42 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     manages(t),
   ))
 
-  return jsonResponse({ tournaments })
+  if (status !== 'current') return jsonResponse({ tournaments })
+
+  // The completed events, a short line each: what a page counts and chooses them by, and the starting points of New
+  // tournament. Who created one is given, as on a full row, only to someone who manages it.
+  const { results: done } = await db1.prepare(
+    `SELECT t.id, t.name, t.date, t.is_visible, t.club_id, t.created_by
+     FROM tournaments t
+     WHERE (${where}) AND t.status = 'completed'
+     ORDER BY t.date DESC, t.rowid DESC`,
+  ).bind(...binds).all<{ id: string; name: string; date: string; is_visible: number; club_id: string | null; created_by: string | null }>()
+  const completed = (done ?? []).map((t) => {
+    const { created_by: createdBy, ...line } = t
+    return manages(t) ? { ...line, created_by: createdBy } : line
+  })
+  return jsonResponse({ tournaments, completed })
+}
+
+/** The condition on t that the viewer may see an event, with its values, numbered from ?1. */
+function visibleWhere(viewer: { role: string; id: string; clubId: string | null } | null, regionClubIds: readonly string[]): { where: string; binds: unknown[] } {
+  if (!viewer) return { where: 't.is_visible = 1', binds: [] }
+  if (viewer.role === 'lca_admin' || isObserver(viewer)) return { where: '1 = 1', binds: [] }
+  if (regionClubIds.length > 0) {
+    // As below, and the drafts of the clubs the representative's seats keep.
+    return {
+      where: `t.is_visible = 1
+          OR (?1 IS NOT NULL AND t.club_id = ?1 AND ?2 = 'club_rep')
+          OR t.id IN (SELECT tournament_id FROM tournament_directors WHERE member_id = ?3)
+          OR t.club_id IN (SELECT value FROM json_each(?4))`,
+      binds: [viewer.clubId, viewer.role, viewer.id, JSON.stringify(regionClubIds)],
+    }
+  }
+  // Drafts: a rep's own club's, plus any event this person directs.
+  return {
+    where: `t.is_visible = 1
+          OR (?1 IS NOT NULL AND t.club_id = ?1 AND ?2 = 'club_rep')
+          OR t.id IN (SELECT tournament_id FROM tournament_directors WHERE member_id = ?3)`,
+    binds: [viewer.clubId, viewer.role, viewer.id],
+  }
 }
