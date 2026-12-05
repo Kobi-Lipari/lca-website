@@ -34,7 +34,7 @@
 // each description (EditorHelp.tsx). For an observer, the editor's shut
 // fieldset disables every control here, as it does the rest of the form.
 // The words say "your" only to the club's own rep.
-import { useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -98,6 +98,16 @@ export function EditorPhotos({
   const [said, setSaid] = useState<Said | null>(null)
   const fileBox = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLSpanElement>(null)
+  // What takes the focus once the answer's photos are drawn: the sixth photo's description as the Add a photo box
+  // leaves, the heading if that row is missing; after a move, the button pressed on the photo it moved.
+  const focusAfter = useRef<{ photo: number; target: string; orHeading: boolean } | null>(null)
+  useEffect(() => {
+    const next = focusAfter.current
+    if (!next || !(photos ?? []).some((p) => p.id === next.photo)) return
+    focusAfter.current = null
+    const target = document.querySelector<HTMLElement>(next.target)
+    ;(target ?? (next.orHeading ? heading.current : null))?.focus()
+  }, [photos])
 
   const list = photos ?? []
   const full = list.length >= CLUB_PHOTOS_MAX
@@ -151,7 +161,9 @@ export function EditorPhotos({
       // With the sixth photo the Add a photo box leaves the part, so the focus goes to the new photo's description.
       if (stored.length >= CLUB_PHOTOS_MAX) {
         const added = stored[stored.length - 1]
-        window.setTimeout(() => (document.getElementById(`editor-photo-${added?.id}`) ?? heading.current)?.focus(), 0)
+        // Moved once the row is drawn, by the effect above; with no photo to name, the part's heading takes it now.
+        if (added) focusAfter.current = { photo: added.id, target: `#editor-photo-${added.id}`, orHeading: true }
+        else heading.current?.focus()
       }
     })
   }
@@ -187,10 +199,11 @@ export function EditorPhotos({
     const [moved] = order.splice(index, 1)
     order.splice(to, 0, moved)
     void run('Saving the order.', () => saveClubPhotos(clubId, bodyOf(order)), 'Photo order saved.', (stored) => {
-      // The focus stays on the button pressed, on the photo it moved; at an end of the list, on the other button.
+      // The focus stays on the button pressed, on the photo it moved; at an end of the list, on the other button. It is
+      // moved once the new order is drawn, by the effect above, so a row put back in its new place keeps it.
       const at = stored.findIndex((p) => p.id === moved.id)
       const way = (by < 0 && at > 0) || (by > 0 && at < stored.length - 1) ? (by < 0 ? 'up' : 'down') : (by < 0 ? 'down' : 'up')
-      window.setTimeout(() => document.querySelector<HTMLElement>(`[data-photo-move="${moved.id}-${way}"]`)?.focus(), 0)
+      focusAfter.current = { photo: moved.id, target: `[data-photo-move="${moved.id}-${way}"]`, orHeading: false }
     })
   }
 

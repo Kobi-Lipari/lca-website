@@ -14,6 +14,9 @@ import {
   requireTournamentManager,
 } from '../../utils/auth'
 import { canActFor } from '../../utils/family'
+import { eligibilityProblem, parseGradeRange } from '../../utils/sectionRules'
+import { sectionWithRules } from '../../utils/events/sectionsRepo'
+import { formatDate, formatTime } from '../../../domain/format'
 import {
   errorResponse,
   handleOptions,
@@ -26,7 +29,22 @@ import { sendKept } from '../../utils/mail/kept'
 import { getDb } from '../../db/client'
 import { payments, registrations, tournaments } from '../../db/schema'
 import { loadSections, runBatch } from '../../utils/events/sectionsRepo'
+import { priceEntry } from '../../utils/pricing'
+import { sendRegistrationConfirmations } from '../../utils/registration/registrationEmails'
+import { resolveSiteUrl } from '../../utils/site'
 import { updateRegistrationRequestSchema } from '../../../domain/contracts/registration'
+import { checkByeRequest } from '../../utils/registration/byes'
+
+/**
+ * The instant a stored registered_at stands for. SQLite's datetime('now')
+ * writes UTC with no zone ("2026-10-24 19:00:00"); a value that carries its
+ * own zone is read as it says. Now, when the value cannot be read.
+ */
+function storedUtcToMs(stored: string | null | undefined): number {
+  const v = (stored ?? '').trim()
+  const ms = /[zZ]$|[+-]\d{2}:?\d{2}$/.test(v) ? Date.parse(v) : Date.parse(`${v.replace(' ', 'T')}Z`)
+  return Number.isFinite(ms) ? ms : Date.now()
+}
 
 function parseStoredByes(raw: string | null): number[] {
   if (!raw) return []
@@ -36,13 +54,6 @@ function parseStoredByes(raw: string | null): number[] {
   } catch {
     return []
   }
-}
-
-/** Returns a sorted, deduped array of integers, or null if input is malformed. */
-function normalizeByes(input: unknown): number[] | null {
-  if (!Array.isArray(input)) return null
-  if (input.some((n) => typeof n !== 'number' || !Number.isInteger(n))) return null
-  return [...new Set(input as number[])].sort((a, b) => a - b)
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -61,10 +72,13 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     member_id: string
     section: string
     section_id: string | null
+    /** The grade range confirmed at entry, "min-max" (K = 0), or null. */
+    grade: string | null
     payment_status: string
     bye_rounds: string | null
     withdrawn_at: string | null
     checked_in_at: string | null
+    registered_at: string
   }>()
 
   if (!registration) return errorResponse('Registration not found', 404)
@@ -104,6 +118,10 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     name: tournaments.name,
     rounds: tournaments.rounds,
     entryFee: tournaments.entryFee,
+    earlyDeadline: tournaments.earlyDeadline,
+    earlyDiscount: tournaments.earlyDiscount,
+    lateAfter: tournaments.lateAfter,
+    lateFee: tournaments.lateFee,
   }).from(tournaments).where(eq(tournaments.id, registration.tournament_id))
 
   if (!tournament) return errorResponse('Tournament not found', 404)
@@ -112,13 +130,15 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // A repriced payment, written in the same batch as the entry.
   const paymentQueries: BatchItem<'sqlite'>[] = []
   let feeNote: string | undefined
+  // A section move that left nothing due settled the entry, which sends its confirmation.
+  let settledFree = false
   let selfWithdrawal = false
   // Written to the activity log only after the update succeeds.
   const auditEntries: AuditEntry[] = []
   const actor = isResponse(managerResult) ? authed.member : managerResult.member
   const isAdmin = actor.role === 'lca_admin'
-  const player = await context.env.DB.prepare('SELECT full_name FROM members WHERE id = ?')
-    .bind(registration.member_id).first<{ full_name: string }>()
+  const player = await context.env.DB.prepare('SELECT full_name, role FROM members WHERE id = ?')
+    .bind(registration.member_id).first<{ full_name: string; role: string | null }>()
   const playerLabel = `${player?.full_name ?? 'Player'} (${tournament.name})`
 
   // ── Withdrawal / reinstatement (manager only) ─────────────────────────────
@@ -205,6 +225,8 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   // ── Section change ─────────────────────────────────────────────────────────
   const sectionChanging =
     body.section !== undefined && body.section !== registration.section
+  // What a move's repricing may change, kept so a held fee can put it back.
+  const paymentStatusBeforeMove = changes.paymentStatus
 
   if (body.section !== undefined && sectionChanging) {
     if (registration.withdrawn_at) {
@@ -220,6 +242,25 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     }
     const current = sections.find((s) => s.id === registration.section_id)
       ?? sections.find((s) => s.name === registration.section)
+
+    // A player (or their parent) moving their own entry meets the section's
+    // rules, as a new entry does (functions/api/registrations.ts): the
+    // rating on file now, and the grade range confirmed at entry. Directors
+    // and LCA admins can still place a player in any section by hand
+    // (domain/events/sectionRules.ts). The event's player limit is not
+    // checked: the entry already holds its place, so a move adds no one.
+    if (!isManager) {
+      const rated = await context.env.DB.prepare('SELECT uscf_rating FROM members WHERE id = ?')
+        .bind(registration.member_id).first<{ uscf_rating: number | null }>()
+      const problem = eligibilityProblem(sectionWithRules(target), {
+        rating: rated?.uscf_rating ?? null,
+        gradeRange: parseGradeRange(registration.grade),
+      })
+      // A move has no box to tick, so a grade section sends the player to the director instead.
+      if (problem) {
+        return errorResponse(problem.replace(/ Tick the box to confirm the player is\.$/, ' Ask the tournament director to move the player.'), 400)
+      }
+    }
 
     // Can't move a player who has already been paired — it would corrupt
     // standings and prior-game history in the old section.
@@ -241,39 +282,71 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     changes.section = target.name
     changes.sectionId = target.id
 
-    // Reconcile the payment: the payment row was created at the old section's fee.
+    // Reconcile the payment: the payment row was priced for the old section.
     const oldFee = current?.feeRegular ?? tournament.entryFee
     const newFee = target.feeRegular ?? tournament.entryFee
 
-    if (oldFee !== newFee) {
-      const payment = await context.env.DB.prepare(
-        `SELECT id, status FROM payments WHERE reference_id = ? AND type = 'tournament'`,
-      ).bind(registrationId).first<{ id: string; status: string }>()
+    const payment = await context.env.DB.prepare(
+      `SELECT id, status, created_at FROM payments WHERE reference_id = ? AND type = 'tournament'`,
+    ).bind(registrationId).first<{ id: string; status: string; created_at: string }>()
 
-      if (payment?.status === 'pending') {
-        paymentQueries.push(db.update(payments).set({ amount: newFee }).where(eq(payments.id, payment.id)))
-      } else if (payment) {
-        feeNote = `Entry fee changed from $${oldFee} to $${newFee} but payment is already ${payment.status}. Reconcile manually in the Stripe dashboard.`
+    // The entry owes what entering the new section would have cost at the
+    // moment its payment was priced: when the entry was made, or, for a spot
+    // offered from the waitlist, when the offer was made (waitlist.ts prices
+    // it then). An entry priced in the early window keeps the early price, a
+    // late one keeps the late fee, and a section's own early or late price
+    // counts. With no payment row, the entry's own time is used. priceEntry
+    // never goes below 0 and adds nothing to a free section.
+    //
+    // A walk-in is the exception. Its entrant is a guest member that the
+    // walk-in desk made (functions/api/admin/tournaments/[id]/walk-ins.ts),
+    // and it was charged the section's bare fee at the door, with no early
+    // or late line, so it owes the new section's bare fee.
+    const walkIn = player?.role === 'guest'
+    const pricing = {
+      entry_fee: tournament.entryFee,
+      early_deadline: tournament.earlyDeadline,
+      early_discount: tournament.earlyDiscount,
+      late_after: tournament.lateAfter,
+      late_fee: tournament.lateFee,
+    }
+    const pricedMs = storedUtcToMs(payment?.created_at ?? registration.registered_at)
+    const oldAmount = walkIn ? oldFee : priceEntry(current ?? {}, pricing, pricedMs).amount
+    const newAmount = walkIn ? newFee : priceEntry(target, pricing, pricedMs).amount
+
+    if (payment?.status === 'pending' && (oldFee !== newFee || oldAmount !== newAmount)) {
+      if (newAmount <= 0) {
+        // Nothing is due now, so the entry is settled as a free entry is at
+        // registration (functions/api/registrations.ts): the payment is
+        // completed, the entry paid, and the confirmation sent.
+        paymentQueries.push(db.update(payments).set({ amount: 0, status: 'completed' }).where(eq(payments.id, payment.id)))
+        changes.paymentStatus = 'paid'
+        settledFree = true
+      } else {
+        paymentQueries.push(db.update(payments).set({ amount: newAmount }).where(eq(payments.id, payment.id)))
       }
+    } else if (payment && payment.status !== 'pending' && oldAmount !== newAmount) {
+      feeNote = `Entry fee changed from $${oldAmount} to $${newAmount} but payment is already ${payment.status}. Reconcile manually in the Stripe dashboard.`
     }
   }
 
   // ── Bye rounds ─────────────────────────────────────────────────────────────
   if (body.byeRounds !== undefined) {
-    const newByes = normalizeByes(body.byeRounds)
-    if (newByes === null) {
+    // The rules every way of entering shares (utils/registration/byes.ts),
+    // answered in this route's own words.
+    const byes = checkByeRequest(body.byeRounds, tournament.rounds)
+    if (!byes.ok && byes.problem === 'malformed') {
       return errorResponse('byeRounds must be an array of whole numbers', 400)
     }
-
-    const maxByes = tournament.rounds - 1
-    if (newByes.length > maxByes) {
+    if (!byes.ok && byes.problem === 'too-many') {
       return errorResponse(
-        `You can request at most ${maxByes} bye${maxByes !== 1 ? 's' : ''} (one less than total rounds)`,
+        `You can request at most ${byes.maxByes} bye${byes.maxByes !== 1 ? 's' : ''} (one less than total rounds)`,
         400,
       )
     }
-
-    const invalidRound = newByes.find((r) => r < 1 || r > tournament.rounds)
+    // Every refusal returns here or just below, so this is read only for byes that passed.
+    const newByes = byes.ok ? byes.byeRounds : []
+    const invalidRound = !byes.ok && byes.problem === 'no-such-round' ? byes.round : undefined
     if (invalidRound !== undefined) {
       return errorResponse(`Round ${invalidRound} is not valid for this tournament`, 400)
     }
@@ -305,12 +378,64 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     changes.byeRounds = newByes.length > 0 ? JSON.stringify(newByes) : null
   }
 
+  // A family checkout settles every payment row that carries its session id,
+  // at whatever each row now says (functions/api/stripe/webhook.ts), while
+  // Stripe charges the price the checkout was made with. A repriced row left
+  // on it would be marked paid at an amount nobody paid; a row taken off it
+  // would leave its share of the checkout charged with no entry to show for
+  // it. So the fee stays as it is while such a checkout can still be paid: a
+  // checkout lasts at most a day and Stripe retries a late webhook for up to
+  // three, the window the member delete uses (functions/api/admin/members/[id].ts).
+  // The rows of one family checkout are all written when it starts
+  // (functions/api/registrations/batch.ts), so created_at is its start.
+  //
+  // A row is on one when another row shares its session id, or when the
+  // entry was written by a family checkout (madeByFamilyCheckout), which is
+  // how a family checkout of one paid entry is known. The latter holds even
+  // after Pay now: a row may keep the family checkout's session id then, and
+  // that checkout can still settle it.
+  //
+  // A player is refused. A director or an LCA admin moves the entry and the
+  // fee is left as it was, for them to settle by hand.
+  if (paymentQueries.length > 0) {
+    const familyEntry = madeByFamilyCheckout(registrationId, registration.tournament_id) ? 1 : 0
+    const holdFrom = new Date(Date.now() - FAMILY_CHECKOUT_HOLD_MS).toISOString().slice(0, 19).replace('T', ' ')
+    const onFamilyCheckout = await context.env.DB.prepare(
+      `SELECT p.amount, p.created_at FROM payments p
+        WHERE p.reference_id = ?1 AND p.type = 'tournament' AND p.status = 'pending'
+          AND p.stripe_session_id IS NOT NULL AND p.created_at > ?3
+          AND (EXISTS (SELECT 1 FROM payments o WHERE o.stripe_session_id = p.stripe_session_id AND o.id <> p.id)
+            OR ?2 = 1)
+        LIMIT 1`,
+    ).bind(registrationId, familyEntry, holdFrom).first<{ amount: number; created_at: string }>()
+    if (onFamilyCheckout && !isManager) {
+      const holdEnds = Date.parse(`${onFamilyCheckout.created_at.replace(' ', 'T')}Z`) + FAMILY_CHECKOUT_HOLD_MS
+      return errorResponse(
+        `This entry's $${onFamilyCheckout.amount} fee is part of a family checkout that can still be paid, so the fee cannot change yet. Pay that checkout first, or the section can change after ${formatDate(holdEnds)}, ${formatTime(holdEnds)}.`,
+        409,
+      )
+    }
+    if (onFamilyCheckout) {
+      paymentQueries.length = 0
+      // Nothing was settled, so no confirmation goes out for a move to a free section.
+      settledFree = false
+      if (paymentStatusBeforeMove === undefined) delete changes.paymentStatus
+      else changes.paymentStatus = paymentStatusBeforeMove
+      feeNote = `Fee left at $${onFamilyCheckout.amount} because a family checkout for this entry can still be paid. Settle any difference by hand.`
+    }
+  }
+
   if (Object.keys(changes).length > 0) {
     await runBatch(db, [
       ...paymentQueries,
       db.update(registrations).set(changes).where(eq(registrations.id, registrationId)),
     ])
     for (const entry of auditEntries) await recordAdminAction(context.env.DB, actor, entry)
+    if (settledFree) {
+      await sendRegistrationConfirmations(
+        context.env, resolveSiteUrl(context.env, context.request), [registrationId],
+      )
+    }
   }
 
   // A player who paid by card and withdrew needs a refund decision from
@@ -339,4 +464,23 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     : null
 
   return jsonResponse({ registration: responseRegistration, feeNote: feeNote ?? null })
+}
+
+/** How long a family checkout holds its entries' fees: a checkout lasts a day, and a late webhook comes within three. */
+const FAMILY_CHECKOUT_HOLD_MS = 3 * 24 * 60 * 60 * 1000
+
+/**
+ * Whether an entry was written by a family checkout
+ * (functions/api/registrations/batch.ts), told by its id alone: that writer
+ * names an entry reg-<event>-<stamp>-<n><4 hex>, with n from 0 to 8, so the
+ * whole part after the stamp is exactly 5 characters. A single entry
+ * (functions/api/registrations.ts) and a walk-in
+ * (functions/api/admin/tournaments/[id]/walk-ins.ts) never end that way. A
+ * family checkout of one paid entry shares its session id with no other
+ * row, so this is how it is known.
+ */
+export function madeByFamilyCheckout(registrationId: string, tournamentId: string): boolean {
+  const prefix = `reg-${tournamentId}-`
+  return registrationId.startsWith(prefix)
+    && /^[0-9a-z]+-[0-8][0-9a-f]{4}$/.test(registrationId.slice(prefix.length))
 }

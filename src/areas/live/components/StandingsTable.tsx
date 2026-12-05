@@ -71,7 +71,7 @@ function TodaysStandingsTable({ standings, sectionName, showHeading = true }: St
                 <td className="px-3 py-2 text-center text-muted-foreground">{p.wins}-{p.draws}-{p.losses}</td>
                 {TIEBREAKS.map((t) => (
                   <td key={t.key} className="px-2 py-2 text-center text-xs text-muted-foreground">
-                    {p.tiebreaks ? fmt(p.tiebreaks[t.key]) : '—'}
+                    {p.tiebreaks ? fmt(p.tiebreaks[t.key]) : '-'}
                   </td>
                 ))}
               </tr>

@@ -21,7 +21,7 @@
 //   a new arrival at #map after leaving it; the page's one id="map"; and,
 //   byte for byte, the page with the chrome on the same as with it off but
 //   for that id.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClubListItem } from '@/lib/api'
@@ -233,7 +233,7 @@ describe('the clubs page with the chrome on, at its edges', () => {
       arrive(CLUBS)
     })
     await clubsDrawn()
-    expect(scrolled).toEqual([{ el: mapWrap(container), options: { block: 'start' } }])
+    await waitFor(() => expect(scrolled).toEqual([{ el: mapWrap(container), options: { block: 'start' } }]))
   })
 
   it('scrolls to nothing, and draws no map and no id, when the clubs cannot be had', async () => {
@@ -256,14 +256,14 @@ describe('the clubs page with the chrome on, at its edges', () => {
   it('scrolls to the map once for #map beside a club asked for, and keeps the club picked', async () => {
     const { container } = drawClubs('/clubs?club=c1#map')
     await clubsDrawn()
-    expect(scrolled).toEqual([{ el: mapWrap(container), options: { block: 'start' } }])
+    await waitFor(() => expect(scrolled).toEqual([{ el: mapWrap(container), options: { block: 'start' } }]))
     expect(screen.getByRole('button', { name: 'Show Fixture Capital Chess Club on the map' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('on a phone, a club picked after the scroll drops #map from the address and brings only the page\'s own scroll, never the hash\'s again', async () => {
     const { container } = drawClubs('/clubs#map')
     await clubsDrawn()
-    expect(hashScrolls()).toHaveLength(1)
+    await waitFor(() => expect(hashScrolls()).toHaveLength(1))
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show Fixture North Chess Club on the map' }))
     })
@@ -278,7 +278,7 @@ describe('the clubs page with the chrome on, at its edges', () => {
     stubWidth(1280)
     drawClubs('/clubs#map')
     await clubsDrawn()
-    expect(scrolled).toHaveLength(1)
+    await waitFor(() => expect(scrolled).toHaveLength(1))
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show Fixture North Chess Club on the map' }))
     })
@@ -288,7 +288,7 @@ describe('the clubs page with the chrome on, at its edges', () => {
   it('scrolls to nothing on leaving #map for the page alone, and again on a new arrival at #map', async () => {
     const { container } = drawClubs('/clubs#map')
     await clubsDrawn()
-    expect(scrolled).toHaveLength(1)
+    await waitFor(() => expect(scrolled).toHaveLength(1))
     await act(async () => {
       fireEvent.click(screen.getByRole('link', { name: 'the clubs page alone' }))
     })
