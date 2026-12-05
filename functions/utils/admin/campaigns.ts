@@ -82,8 +82,10 @@ export interface ResolvedRecipient {
  * One person for each address among the people picked by hand for Group email. A child's profile (family accounts)
  * carries its parent's email, so picking a parent and two children would otherwise send the household three copies.
  * Addresses are compared trimmed and in lower case, as the typed addresses are; for each address the row with no
- * guardian (the parent's own) is kept, or else the first. The rows keep their order otherwise. The send in
- * functions/api/admin/campaigns.ts calls this once, before the typed addresses are checked against the result.
+ * guardian (the parent's own) is kept, or else the first row read (the database's order, not the order picked);
+ * the kept rows stay in the order they were read. The send in functions/api/admin/campaigns.ts calls this once,
+ * before the typed addresses are checked against the result. Group email's page counts one entry per address the
+ * same way, so the number it shows is the number sent.
  */
 export function onePickedPerAddress(rows: Array<ResolvedRecipient & { guardian_id?: string | null }>): ResolvedRecipient[] {
   const chosen = new Map<string, ResolvedRecipient & { guardian_id?: string | null }>()

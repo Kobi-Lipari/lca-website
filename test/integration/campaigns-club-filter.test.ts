@@ -6,30 +6,20 @@
 // refused with PICKED_PEOPLE_ONLY, with the club pages on or off, nothing is
 // stored and nobody is mailed. No endpoint reads a filter now (the review's
 // preview went with the groups), and resolveRecipients, the helper that read
-// one, went with the dead readers on Saturday, December 5, 2026, so these
-// cases hold the refusal through the endpoint itself.
-// The switch is set by each case through a getter on a mock of its module,
-// and the mail switches are held to today's path as in
-// test/integration/campaigns.test.ts. Every club, person and address is made
+// one, went with the dead readers on Saturday, December 5, 2026, so this
+// case holds the refusal through the endpoint itself. The send refuses
+// before it reads anything, so the club pages switch no longer changes the
+// answer and is not set here. The mail switches are held to today's path as
+// in test/integration/campaigns.test.ts. Every club, person and address is made
 // up, under campaign.test.lca, a name the do-not-send gate lets through.
 import { env } from 'cloudflare:test'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { seedAdmin, seedClub, seedMember } from './factories'
 
 import { onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import { PICKED_PEOPLE_ONLY } from '../../functions/utils/admin/campaigns'
 
-const flags = vi.hoisted(() => ({ pagesOn: false }))
-vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../functions/utils/clubs/pages')>()
-  return {
-    ...real,
-    get CLUB_PAGES_ON() {
-      return flags.pagesOn
-    },
-  }
-})
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../functions/utils/mail/switches')>()
   return {
@@ -48,9 +38,6 @@ beforeEach(async () => {
   await env.DB.prepare('DELETE FROM email_campaign_recipients').run()
   await env.DB.prepare('DELETE FROM email_campaigns').run()
 })
-afterEach(() => {
-  flags.pagesOn = false
-})
 
 let seq = 0
 /** A club of its own with `count` members, each under a prefix of its own, and one member of no club under the same prefix. */
@@ -65,26 +52,10 @@ async function seedClubOf(count: number) {
 const mailedTo = (prefix: string) => emailOutbox.map((e) => e.to).filter((to) => to.startsWith(prefix))
 const campaignCount = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM email_campaigns').first<{ n: number }>())!.n
 
-describe('with the club pages off', () => {
+describe('a send by filter', () => {
   it('refuses a send that chooses a filter\'s clubs, as any filter send since decision 107: nothing stored, nobody mailed', async () => {
     const adminId = await seedAdmin()
     const { clubId, prefix } = await seedClubOf(3)
-    const { status, json } = await invoke(campaignsPost, {
-      as: adminId, method: 'POST', body: { subject: 'Sample subject', bodyHtml: '<p>Sample words.</p>', filter: { clubIds: [clubId] } },
-    })
-    expect(status).toBe(400)
-    expect((await json<{ error: string }>()).error).toBe(PICKED_PEOPLE_ONLY)
-    await flushWaitUntil()
-    expect(await campaignCount()).toBe(0)
-    expect(mailedTo(prefix)).toEqual([])
-  })
-})
-
-describe('with the club pages on', () => {
-  it('refuses a send that names a club, as any filter send since decision 107: nothing stored, nobody mailed', async () => {
-    flags.pagesOn = true
-    const adminId = await seedAdmin()
-    const { clubId, prefix } = await seedClubOf(2)
     const { status, json } = await invoke(campaignsPost, {
       as: adminId, method: 'POST', body: { subject: 'Sample subject', bodyHtml: '<p>Sample words.</p>', filter: { clubIds: [clubId] } },
     })

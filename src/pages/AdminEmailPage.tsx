@@ -446,10 +446,19 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
     return () => clearInterval(timer)
   }, [campaigns, newsletterSending, forMediaManager, noSecondFactor, peopleOnly])
 
-  // The send list: the members picked by name, then the typed addresses that are not theirs.
+  // The send list: the members picked by name, one for each address, then the typed addresses that are not theirs.
+  // A child's profile carries its parent's address, and the server sends one copy for each address (keeping the
+  // parent's own row: onePickedPerAddress in functions/utils/admin/campaigns.ts), so the count here is one per
+  // address too, the first picked standing for the household.
   const finalList = useMemo(() => {
-    const members = [...manuallyAdded]
-    const onList = new Set(members.map((r) => r.email.toLowerCase()))
+    const seen = new Set<string>()
+    const members = manuallyAdded.filter((r) => {
+      const key = r.email.trim().toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    const onList = new Set(members.map((r) => r.email.trim().toLowerCase()))
     const typed = extraEmails
       .filter((e) => !onList.has(e))
       .map((e) => ({ id: `ext:${e}`, email: e, full_name: e }))
