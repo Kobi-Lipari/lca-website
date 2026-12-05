@@ -199,13 +199,13 @@ describe('(a) who may use the newsletter\'s four methods', () => {
     }
   })
 
-  it('verifies the session once, where Group email\'s guard verifies an LCA admin\'s twice', async () => {
+  it('verifies the session once, as Group email\'s guard does since decision 110 (it verified an LCA admin\'s twice before)', async () => {
     const admin = await seedAdmin()
     await invoke(newsletterGet, { as: admin })
     expect(fetchCount).toBe(1)
     resetHarness()
     await invoke(campaignsGet, { as: admin })
-    expect(fetchCount).toBe(2)
+    expect(fetchCount).toBe(1)
   })
 })
 

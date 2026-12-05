@@ -7,7 +7,7 @@
 //
 // - centralInstant makes a typed Central day and time ("2026-12-07",
 //   "09:00") an instant. lcaTimeToMs refuses nothing: for 2:30 AM on
-//   Sunday, March 14, 2027, when the clocks go forward, it gives 1:30 AM.
+//   Sunday, March 14, 2027, when the clocks go forward, it gives 3:30 AM.
 //   So the instant is read back in Central and refused when what comes back
 //   is not what was typed. A time that comes twice (1:00 AM to 1:59 AM on
 //   Sunday, November 7, 2027) means the first, as lcaTimeToMs already gives.

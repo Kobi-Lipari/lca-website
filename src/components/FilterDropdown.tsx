@@ -61,7 +61,7 @@ export function FilterDropdown<T extends string>({
           triggerClass,
         )}
       >
-        {current?.label ?? '—'}
+        {current?.label ?? 'Choose'}
         <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (

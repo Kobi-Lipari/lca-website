@@ -291,8 +291,8 @@ export interface NewsletterSend {
 
 /**
  * What the newsletter tab shows: the counts, the last 10 newsletter sends, newest first, and why the newsletter that is
- * sending waits, when it does. This is the newsletter's own history for everyone who may send it, since Group email's
- * history (GET /api/admin/campaigns) keeps requireMailer. Three queries.
+ * sending waits, when it does. This is the newsletter's own history for everyone who may send it; Group email's history
+ * (GET /api/admin/campaigns) shows the Media manager seat only the list sends and its own letters. Three queries.
  *
  * `waits` is the error words of the next untried row of the newsletter that is sending, the row a run would send next:
  * a list campaign that cannot go from a deployment, for its link key, its sender or a gate it cannot read, or that

@@ -89,13 +89,21 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       },
     })
 
-    // Keep the payment row pointing at the latest payable session — a future
-    // hook for expiring superseded sessions via the Stripe API. Only while the
-    // entry is still there and the row still has its member: a member delete
-    // that went through before the mark leaves nothing to pay for, and the
-    // payer is not sent to the checkout.
+    // A row with no checkout on record (a waitlist offer, an unpaid walk-in)
+    // gets this one. A row already tied to a checkout keeps it: a family
+    // checkout settles every row that carries its session id
+    // (functions/api/stripe/webhook.ts), so pointing the row at this session
+    // would leave the entry pending when the family checkout is paid. The
+    // session made here settles through its own metadata (payment_id,
+    // registration_id), so it needs no pointer on the row.
+    //
+    // The row is written only while the entry is still there and the row
+    // still has its member: a member delete that went through before the
+    // mark leaves nothing to pay for, and the payer is not sent to the
+    // checkout. The COALESCE keeps the statement matching a row that already
+    // has a session, so that guard is the only thing that refuses here.
     const written = await context.env.DB.prepare(
-      `UPDATE payments SET stripe_session_id = ?
+      `UPDATE payments SET stripe_session_id = COALESCE(stripe_session_id, ?)
         WHERE id = ? AND member_id IS NOT NULL AND EXISTS (SELECT 1 FROM registrations WHERE id = ?)`,
     ).bind(session.id, payment.id, registrationId).run()
     if (!written.meta.changes) return errorResponse(ENTRY_GONE, 409)
