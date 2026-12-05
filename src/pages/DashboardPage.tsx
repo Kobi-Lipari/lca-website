@@ -27,7 +27,9 @@ import {
   type ApiRegistration,
   type ApiSupportTicket,
 } from '@/lib/api'
-import { ROLE_LABELS, canAccessAdmin } from '@/areas/admin/roles'
+import { ROLE_LABELS, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
+import { useMediaManager } from '@/areas/admin/useMediaManager'
+import { NewsletterCard } from '@/areas/admin/newsletter/NewsletterCard'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -72,7 +74,12 @@ const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 export function DashboardPage() {
-  const { user, role, member: authMember, directedTournaments, managedClubs, seats } = useAuth()
+  const { user, role, member: authMember, directedTournaments, managedClubs, seats, isBoardMember } = useAuth()
+  // Who may send the newsletter, as the menu reads it for its Newsletter link: an LCA admin, the President seat's
+  // holder and the Media manager seat's holder, with the newsletter's page on.
+  const mayBeMediaManager = FEATURES.mailLists && isBoardMember && (!canAccessAdmin(role) || (isViewOnlyAdmin(role) && seats.length > 0))
+  const mediaManager = useMediaManager(mayBeMediaManager)
+  const sendsNewsletter = FEATURES.mailPage && (role === 'lca_admin' || holdsPresidentSeat(seats) || (mayBeMediaManager && mediaManager.mediaManager))
   const [member, setMember] = useState<ApiMember | null>(null)
   const [registrations, setRegistrations] = useState<ApiRegistration[]>([])
   // The children on the account, for "Switch to" (decision 104); kept in step with the family card.
@@ -354,6 +361,8 @@ export function DashboardPage() {
                 </div>
               </div>
             )}
+
+            {sendsNewsletter && <NewsletterCard />}
 
             {/* Regional representatives manage every club in their region. A
                 guest account is offered no Open My region: My region's guard
