@@ -35,7 +35,8 @@ async function addChild(parent: string, fullName: string): Promise<string> {
 }
 
 /** Stripe telling the site a checkout was paid. */
-async function completeCheckout(sessionId: string, metadata: Record<string, string>, paymentIntent = 'pi_example') {
+/** One checkout is paid by one payment intent of its own, as Stripe's are: a charge already recorded is not settled again. */
+async function completeCheckout(sessionId: string, metadata: Record<string, string>, paymentIntent = `pi_example_${sessionId}`) {
   const rawBody = JSON.stringify({
     type: 'checkout.session.completed',
     data: { object: { id: sessionId, payment_intent: paymentIntent, metadata } },
@@ -117,10 +118,10 @@ describe('"Pay now" on an entry from a family checkout', () => {
 
     // The family checkout, paid afterwards, settles the entry still unpaid
     // and leaves the one already paid as it was.
-    await completeCheckout(family.id, family.metadata, 'pi_family')
+    await completeCheckout(family.id, family.metadata, 'pi_family_later')
     expect(await statuses(tournamentId)).toEqual({ [one]: 'paid', [two]: 'paid' })
     expect(await paymentRow(entry)).toMatchObject({ status: 'completed', stripe_payment_intent: 'pi_single' })
-    expect(await paymentRow(await entryOf(two))).toMatchObject({ status: 'completed', stripe_payment_intent: 'pi_family' })
+    expect(await paymentRow(await entryOf(two))).toMatchObject({ status: 'completed', stripe_payment_intent: 'pi_family_later' })
   })
 
   it('refuses "Pay now" to someone who is neither the player, their parent nor a manager', async () => {

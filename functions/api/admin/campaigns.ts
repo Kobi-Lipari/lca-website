@@ -4,6 +4,7 @@ import { isResponse, requireListMailer } from '../../utils/auth'
 import { SEAT_SEES, SEAT_TYPED_REFUSED, sendsAsSeatOnly } from '../../utils/admin/chosenPeople'
 import {
   drainCampaign,
+  onePickedPerAddress,
   PICKED_PEOPLE_ONLY,
   SAME_GROUP_EMAIL_SENDING_WORDS,
   SAME_GROUP_EMAIL_WORDS,
@@ -77,17 +78,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // without onlySelected once sent account mail, with no unsubscribe, to every member a filter matched; it is refused,
   // whatever its filter, and the filter is never read.
   if (body.onlySelected !== true) return errorResponse(PICKED_PEOPLE_ONLY, 400)
-  let recipients: CampaignRecipient[] = []
 
   // The members picked by hand, read in chunks: D1 binds at most 100 values to one statement.
   const picked = [...new Set(body.includeMemberIds ?? [])]
+  let pickedRows: Array<ResolvedRecipient & { guardian_id: string | null }> = []
   for (let i = 0; i < picked.length; i += PICKED_CHUNK) {
     const chunk = picked.slice(i, i + PICKED_CHUNK)
     const { results } = await context.env.DB.prepare(
-      `SELECT id, email, full_name FROM members WHERE id IN (${chunk.map(() => '?').join(', ')})`,
-    ).bind(...chunk).all<ResolvedRecipient>()
-    recipients = [...recipients, ...(results ?? [])]
+      `SELECT id, email, full_name, guardian_id FROM members WHERE id IN (${chunk.map(() => '?').join(', ')})`,
+    ).bind(...chunk).all<ResolvedRecipient & { guardian_id: string | null }>()
+    pickedRows = [...pickedRows, ...(results ?? [])]
   }
+  // One copy for each household: a child's profile carries its parent's address.
+  const recipients: CampaignRecipient[] = onePickedPerAddress(pickedRows)
 
   // Addresses typed in by hand. An address that already belongs to someone
   // on the list is skipped rather than emailed twice.
