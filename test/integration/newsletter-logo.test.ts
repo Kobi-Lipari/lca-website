@@ -168,6 +168,7 @@ describe('turned off by a person', () => {
     expect(Object.keys((await openLetter(admin))!)).not.toContain('logo')
 
     letter = await save(admin, letter, false)
+    expect((await rowOf(letter.id)).show_logo).toBe(0)
     expect((await openLetter(admin))!.logo).toBe(false)
   })
 
