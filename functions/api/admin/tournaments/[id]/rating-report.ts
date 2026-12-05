@@ -5,9 +5,12 @@ import { errorResponse, handleOptions, jsonResponse } from '../../../../utils/re
 import { getDb } from '../../../../db/client'
 import { loadSections } from '../../../../utils/events/sectionsRepo'
 import { formatDate } from '../../../../../domain/format'
+import { hasPassed } from '../../../../../domain/format/centralTime'
+import { isValidUscfId } from '../../../../utils/uscf'
 
 interface GameRow {
   round: number
+  board: number | null
   section: string
   white_member_id: string | null
   black_member_id: string | null
@@ -30,6 +33,19 @@ interface RoundEntry {
   code: 'W' | 'L' | 'D' | 'X' | 'F' | 'B' | 'H' | 'U'
   opponentPairingNum: number | null
   color: 'W' | 'B' | null
+}
+
+/** A played game over the board: the results US Chess rates. */
+const PLAYED = new Set(['1-0', '0-1', '1/2-1/2'])
+const BYES = new Set(['bye', 'bye-half'])
+
+/** A real calendar date written YYYY-MM-DD (the first ten characters of the column). */
+function isRealDate(value: string | null | undefined): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? '').slice(0, 10))
+  if (!m) return false
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const at = new Date(Date.UTC(y, mo - 1, d))
+  return at.getUTCFullYear() === y && at.getUTCMonth() === mo - 1 && at.getUTCDate() === d
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -62,10 +78,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   ).bind(tournamentId).all<PlayerRow>()
 
   const gamesRes = await context.env.DB.prepare(
-    `SELECT round, section, white_member_id, black_member_id, result
+    `SELECT round, board, section, white_member_id, black_member_id, result
      FROM tournament_games
      WHERE tournament_id = ? AND result != 'pending'
-     ORDER BY round ASC`,
+     ORDER BY round ASC, board ASC`,
   ).bind(tournamentId).all<GameRow>()
 
   const roster = rosterRes.results ?? []
@@ -84,12 +100,40 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // nobody played in is left out below. Players are grouped by name, and a
   // live row may take a name an archived row still holds, so each name is
   // listed once (the live row's place wins, as live rows load first).
-  const sectionNames = [...new Set(
-    (await loadSections(getDb(context.env.DB), tournamentId, { includeArchived: true })).map((s) => s.name),
-  )]
+  const sectionRows = await loadSections(getDb(context.env.DB), tournamentId, { includeArchived: true })
+  const sectionNames = [...new Set(sectionRows.map((s) => s.name))]
+  // The first row of a name is the live one, as live rows load first.
+  const sectionRecord = (name: string) => sectionRows.find((s) => s.name === name)
 
   const validationErrors: string[] = []
+  const warnings: string[] = []
   const eventStart = String(tournament.date).slice(0, 10)
+  const eventEnd = String(tournament.end_date ?? tournament.date).slice(0, 10)
+
+  if (!isRealDate(eventStart)) {
+    validationErrors.push(`The event's start date (${tournament.date}) is not a real date. Fix it on the event's details.`)
+  } else if (tournament.end_date && !isRealDate(eventEnd)) {
+    validationErrors.push(`The event's end date (${tournament.end_date}) is not a real date. Fix it on the event's details.`)
+  } else if (eventEnd < eventStart) {
+    validationErrors.push(
+      `The event's end date, ${formatDate(eventEnd, { year: true })}, comes before its start date, ${formatDate(eventStart, { year: true })}. Fix it on the event's details.`,
+    )
+  } else if (!hasPassed(eventEnd)) {
+    warnings.push(`The event ends on ${formatDate(eventEnd, { year: true })}. US Chess rates it only after it ends, but a trial upload now is fine.`)
+  }
+
+  // A bye belongs on a board with one player, and a played result on a
+  // board with two. Either mistake would put a wrong round in the files.
+  for (const g of games) {
+    const players = (g.white_member_id ? 1 : 0) + (g.black_member_id ? 1 : 0)
+    const where = `Round ${g.round}${g.board != null ? `, board ${g.board}` : ''} (${g.section})`
+    if (BYES.has(g.result) && players === 2) {
+      validationErrors.push(`${where} has two players but is marked as a bye. Enter the game's result instead.`)
+    }
+    if (PLAYED.has(g.result) && players < 2) {
+      validationErrors.push(`${where} has one player but is marked as a played game. Enter a bye instead.`)
+    }
+  }
 
   // One US Chess ID on two players is almost always a typo.
   const byId = new Map<string, string[]>()
@@ -118,6 +162,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         validationErrors.push(
           `${p.full_name} (${sectionName}) has no USCF ID. The report cannot be submitted until one is added.`,
         )
+      } else if (!isValidUscfId(p.uscf_id)) {
+        validationErrors.push(`${p.full_name} (${sectionName}): the USCF ID ${p.uscf_id} is not 8 digits. Correct it before uploading.`)
       }
       const expires = p.uscf_expiration?.slice(0, 10)
       if (p.uscf_id && expires && expires < eventStart) {
@@ -180,19 +226,43 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       }
     })
 
-    return { name: sectionName, players: playerRows }
-  }).filter((s) => s.players.length > 0)
+    // A section has no time control column: a time control saved with the
+    // section's other keys is its own, and otherwise it plays the event's.
+    const record = sectionRecord(sectionName)
+    const own = record?.extra?.timeControl
+    return {
+      section: {
+        name: sectionName,
+        timeControl: (typeof own === 'string' && own.trim()) || tournament.time_control,
+        gradeMin: record?.gradeMin ?? null,
+        gradeMax: record?.gradeMax ?? null,
+        players: playerRows,
+      },
+      played: sectionGames.some((g) => PLAYED.has(g.result) && g.white_member_id && g.black_member_id),
+    }
+  }).filter((s) => s.section.players.length > 0)
+
+  // US Chess rates played games. A section that has none (only byes or
+  // forfeits so far) is left out of the report, and the director is told.
+  for (const s of sections) {
+    if (!s.played) warnings.push(`${s.section.name} has no played game, so it is left out of the report.`)
+  }
+  const reported = sections.filter((s) => s.played).map((s) => s.section)
+  if (reported.length === 0) {
+    validationErrors.push('No section has a played game yet, so there is nothing to report to US Chess.')
+  }
 
   // Unfinished-event guard: any pending game means the report is premature
   const pendingRow = await context.env.DB.prepare(
     `SELECT id FROM tournament_games WHERE tournament_id = ? AND result = 'pending' LIMIT 1`,
   ).bind(tournamentId).first()
   if (pendingRow) {
-    validationErrors.push('Some games still have pending results — enter all results before submitting')
+    validationErrors.push('Some games still have pending results. Enter every result before submitting.')
   }
 
   // Suggestions for the upload details: the first director with a US Chess
-  // ID as chief TD, and city/state/ZIP read from the location or venue.
+  // ID as chief TD, the second as assistant, the rest as other assistant
+  // TDs (8-digit IDs only), and city/state/ZIP read from the location or venue.
   const tds = await context.env.DB.prepare(
     `SELECT m.full_name, m.uscf_id FROM tournament_directors td
        JOIN members m ON m.id = td.member_id
@@ -221,12 +291,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         chiefTdId: tds.results?.[0]?.uscf_id ?? '',
         chiefTdName: tds.results?.[0]?.full_name ?? '',
         assistantTdId: tds.results?.[1]?.uscf_id ?? '',
+        otherTdIds: (tds.results ?? []).slice(2).map((t) => t.uscf_id.trim()).filter((id) => isValidUscfId(id)).join(','),
         city,
         state: stateMatch?.[1] ?? 'LA',
         zip,
       },
     },
-    sections,
+    sections: reported,
     validationErrors,
+    warnings,
   })
 }

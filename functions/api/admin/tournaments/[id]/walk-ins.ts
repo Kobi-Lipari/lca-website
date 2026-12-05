@@ -26,6 +26,7 @@ import { isResponse, requireTournamentManager } from '../../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 import { getDb } from '../../../../db/client'
 import { loadSections } from '../../../../utils/events/sectionsRepo'
+import { isValidUscfId } from '../../../../utils/uscf'
 import { guardedEntryStatements } from '../../../../utils/registration/guardedEntries'
 import { walkInRequestSchema } from '../../../../../domain/contracts/registration'
 
@@ -58,6 +59,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Same rule as online registration: rated games need a US Chess ID for the report
   if (tournament.is_rated && !uscfId) {
     return errorResponse('A USCF ID is required for walk-ins to rated tournaments.', 400)
+  }
+  // A USCF ID that is given must be one US Chess could have issued.
+  if (uscfId && !isValidUscfId(uscfId)) {
+    return errorResponse('A USCF ID is 8 digits.', 400)
   }
 
   // Live sections only, matched by exact name (case and all), as before.
