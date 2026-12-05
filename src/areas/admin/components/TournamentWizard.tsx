@@ -28,6 +28,7 @@ import {
   getTournamentCreation,
   requestPayoutAccount,
   type ApiClubListItem,
+  type ApiCompletedTournamentLine,
   type ApiCustomDetail,
   type ApiSectionDraft,
   type ApiTournamentCreation,
@@ -39,6 +40,7 @@ import { SectionRulesEditor } from '@/areas/events'
 import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { FeeNotice, FeeNoticeStatus } from './FeeNotice'
+import { formatDate } from '@/lib/format'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -139,7 +141,7 @@ function PreviewBanner({ w }: { w: WizardState }) {
       <p className="text-sm font-semibold text-ink">{w.name || 'New tournament'}</p>
       {(w.startDate || w.location) && (
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {w.startDate}{w.location ? ` · ${w.location}` : ''}
+          {w.startDate ? formatDate(w.startDate, { year: true }) : ''}{w.startDate && w.location ? ' · ' : ''}{w.location}
         </p>
       )}
       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -167,9 +169,9 @@ function PreviewSidebar({ w }: { w: WizardState }) {
           <p className="text-sm font-semibold text-white">{w.name || 'New tournament'}</p>
         </div>
         <div className="space-y-1.5 p-3 text-xs text-muted-foreground">
-          <p>{w.startDate || 'Date not set'}</p>
+          <p>{w.startDate ? formatDate(w.startDate, { year: true }) : 'Date not set'}</p>
           <p>{w.location || 'Location not set'}</p>
-          <p>{w.rounds} rounds · {w.timeControl || '—'}</p>
+          <p>{w.rounds} rounds · {w.timeControl || 'Time control not set'}</p>
           {w.sections.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">
               {w.sections.map((s) => (
@@ -198,13 +200,55 @@ function parseCustomDetails(raw: unknown): ApiCustomDetail[] {
   }
 }
 
-function StepTemplate({ w, set, tournaments, onNext }: {
+/** Completed events offered as starting points by name and date alone, and the way to read one in full. */
+export interface WizardMoreTemplates {
+  lines: readonly ApiCompletedTournamentLine[]
+  load: (ids: string[]) => Promise<ApiTournamentListItem[]>
+}
+
+/**
+ * The starting points New tournament offers: the events read in full and the completed ones lined, each once, in order
+ * by date, as the whole list gave them.
+ */
+function templateChoices(tournaments: readonly ApiTournamentListItem[], more?: WizardMoreTemplates): { id: string; name: string; date: string }[] {
+  const have = new Set(tournaments.map((t) => t.id))
+  const lined = (more?.lines ?? []).filter((l) => !have.has(l.id)).reverse()
+  return [...tournaments, ...lined].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+}
+
+function StepTemplate({ w, set, tournaments, more, onNext }: {
   w: WizardState; set: (p: Partial<WizardState>) => void
-  tournaments: ApiTournamentListItem[]; onNext: () => void
+  tournaments: ApiTournamentListItem[]
+  /** Completed events not read in full yet: offered by name and date, and read when one is chosen. */
+  more?: WizardMoreTemplates
+  onNext: () => void
 }) {
-  function handleContinue() {
+  const [reading, setReading] = useState(false)
+  const [readFailed, setReadFailed] = useState(false)
+  // Every event the list holds, in order by date as the whole list gave them: the ones read in full and the completed
+  // ones lined.
+  const choices = templateChoices(tournaments, more)
+
+  async function handleContinue() {
+    if (reading) return
     if (w.templateType === 'existing' && w.existingTournamentId) {
-      const src = tournaments.find((t) => t.id === w.existingTournamentId)
+      let src = tournaments.find((t) => t.id === w.existingTournamentId)
+      if (!src && more) {
+        setReading(true)
+        setReadFailed(false)
+        try {
+          src = (await more.load([w.existingTournamentId]))[0]
+        } catch {
+          src = undefined
+        } finally {
+          setReading(false)
+        }
+        // Not read, or no longer to be seen: nothing is copied, and the step stays.
+        if (!src) {
+          setReadFailed(true)
+          return
+        }
+      }
       if (src) {
         // The copies are new sections of a new event, so they leave the
         // source's section ids behind (the server ignores ids on create).
@@ -250,7 +294,7 @@ function StepTemplate({ w, set, tournaments, onNext }: {
                   value={w.existingTournamentId} onChange={(e) => set({ existingTournamentId: e.target.value })}
                   onClick={(e) => e.stopPropagation()}>
                   <option value="">Select a tournament…</option>
-                  {tournaments.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.date})</option>)}
+                  {choices.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.date})</option>)}
                 </select>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {['Sections','Time control','Rounds','Custom details'].map((p) => (
@@ -265,9 +309,18 @@ function StepTemplate({ w, set, tournaments, onNext }: {
           </button>
         ))}
       </div>
+      {readFailed && (
+        <p role="alert" className="mt-4 text-sm text-destructive">That tournament could not be loaded. Try again.</p>
+      )}
       <div className="mt-5 flex justify-end">
-        <Button type="button" className={GOLD} disabled={w.templateType === 'existing' && !w.existingTournamentId} onClick={handleContinue}>
-          Continue <ArrowRight className="ml-1.5 size-3.5" />
+        <Button
+          type="button"
+          className={GOLD}
+          disabled={w.templateType === 'existing' && !w.existingTournamentId}
+          aria-disabled={reading || undefined}
+          onClick={() => void handleContinue()}
+        >
+          {reading ? 'Loading…' : <>Continue <ArrowRight className="ml-1.5 size-3.5" /></>}
         </Button>
       </div>
     </div>
@@ -472,7 +525,7 @@ function StepSections({ w, set, onBack, onNext, onDraft, copiedFrom, creation, p
         {copiedFrom && (
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-lca-gold/30 bg-lca-gold/8 px-3 py-2 text-xs text-gold-ink-badge">
             <Copy className="size-3.5 flex-shrink-0 text-gold-ink" />
-            Pre-filled from {copiedFrom} · edit freely — the original is unchanged.
+            Pre-filled from {copiedFrom}. Edit freely: the original is unchanged.
           </div>
         )}
         <div className="mb-3">
@@ -599,11 +652,11 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
         <div className="space-y-4 rounded-xl border bg-card p-5">
           <h3 className="text-base font-semibold text-ink">{w.name}</h3>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <div><dt className="text-muted-foreground">Date</dt><dd className="font-medium">{w.startDate}{w.endDate ? ` – ${w.endDate}` : ''}</dd></div>
+            <div><dt className="text-muted-foreground">Date</dt><dd className="font-medium">{w.startDate ? formatDate(w.startDate, { year: true }) : 'Not set'}{w.endDate ? ` to ${formatDate(w.endDate, { year: true })}` : ''}</dd></div>
             <div><dt className="text-muted-foreground">Location</dt><dd className="font-medium">{w.location}</dd></div>
             {w.venue && <div><dt className="text-muted-foreground">Venue</dt><dd className="font-medium">{w.venue}</dd></div>}
             <div><dt className="text-muted-foreground">Rounds</dt><dd className="font-medium">{w.rounds}</dd></div>
-            <div><dt className="text-muted-foreground">Time control</dt><dd className="font-medium">{w.timeControl || '—'}</dd></div>
+            <div><dt className="text-muted-foreground">Time control</dt><dd className="font-medium">{w.timeControl || 'Not set'}</dd></div>
             <div><dt className="text-muted-foreground">Rating</dt><dd className="font-medium">{w.isRated ? 'US Chess Rated' : 'Unrated'}</dd></div>
           </dl>
           <div>
@@ -623,7 +676,7 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
             <>Tournament will be created as a <strong>draft</strong> for {fixedClub.name}. It waits for LCA approval: send it for LCA review from its management page, and an LCA admin publishes it.</>
           ) : (
             <>
-          Tournament will be created as a <strong>draft</strong> — hidden from the public until you make it visible in the management page.
+          Tournament will be created as a <strong>draft</strong>, hidden from the public until you make it visible in the management page.
             </>
           )}
         </div>
@@ -649,9 +702,11 @@ function StepReview({ w, onBack, onCreate, creating, error, fixedClub }: {
  * row the create wrote: its guard admits a standing director only to an
  * event they direct, and it lifts view-only for the president only on one.
  */
-export function TournamentWizard({ templates, clubs, fixedClub, onCancel }: {
+export function TournamentWizard({ templates, moreTemplates, clubs, fixedClub, onCancel }: {
   /** Tournaments offered under "From an existing tournament". */
   templates: ApiTournamentListItem[]
+  /** The completed events the list holds but has not read in full: offered too, and read when one is chosen. */
+  moreTemplates?: WizardMoreTemplates
   /** Pass for admins only: shows the organizing-club picker. */
   clubs?: ApiClubListItem[]
   /** The club the event is for, shown in words and sent with the create; no other club can be picked or sent. */
@@ -705,7 +760,7 @@ export function TournamentWizard({ templates, clubs, fixedClub, onCancel }: {
   }
 
   const copiedFromName = wizard.templateType === 'existing' && wizard.existingTournamentId
-    ? templates.find((t) => t.id === wizard.existingTournamentId)?.name
+    ? templateChoices(templates, moreTemplates).find((t) => t.id === wizard.existingTournamentId)?.name
     : undefined
 
   async function handleCreate() {
@@ -752,7 +807,7 @@ export function TournamentWizard({ templates, clubs, fixedClub, onCancel }: {
         <button type="button" onClick={onCancel} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
       </div>
       {step !== 'template' && <StepBar current={step} />}
-      {step === 'template' && <StepTemplate w={wizard} set={patchWizard} tournaments={templates} onNext={() => setStep('basics')} />}
+      {step === 'template' && <StepTemplate w={wizard} set={patchWizard} tournaments={templates} more={moreTemplates} onNext={() => setStep('basics')} />}
       {step === 'basics' && <StepBasics w={wizard} set={patchWizard} clubs={clubs} fixedClub={fixedClub} onBack={() => setStep('template')} onNext={openSections} onDraft={handleCreate} />}
       {step === 'sections' && (
         <StepSections

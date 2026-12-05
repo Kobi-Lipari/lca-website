@@ -220,9 +220,9 @@ describe('0061\'s table and its rules', () => {
 
 describe('0061 run last, after the clubs work\'s 0065 to 0070, as production takes it, and between 0069 and 0070', () => {
   it('adds the same table, index and keys on a database built from every other migration, and changes nothing else', () => {
-    // 0074, sending later, and 0076, an announcement's club and event, add columns to this table, so they can only run
-    // after 0061 and are left out here, as they are from the order compared below.
-    const LATER = ['0074_send_later.sql', '0076_ws16_club_event.sql']
+    // 0074, sending later, 0076, an announcement's club and event, and 0086, the newsletter's logo, add columns to this
+    // table, so they can only run after 0061 and are left out here, as they are from the order compared below.
+    const LATER = ['0074_send_later.sql', '0076_ws16_club_event.sql', '0086_newsletter_logo.sql']
     const others = migrationFiles().filter((f) => f !== FILE && !LATER.includes(f))
     expect(others.filter((f) => f > FILE)).toEqual(expect.arrayContaining(['0065_club_regions.sql', '0069_club_check_marks.sql', '0070_club_event_approval.sql']))
     const db = openMigratedDb({ files: others })

@@ -169,8 +169,10 @@ async function drawnFor(id: string, to: string): Promise<string> {
   const contactId = await contactOf(to)
   expect(contactId, to).not.toBeNull()
   const parts = await listMailParts(env as unknown as Env, { contactId: contactId!, listId: NEWSLETTER_LIST_ID })
+  // The official logo unless a person turned it off for the letter (migration 0086).
   return renderNewsletter({
     siteUrl: SITE, month: String(row.month_label), subject: String(row.subject), preheader: String(row.preheader), bodyHtml: String(row.body_html), footerHtml: parts.footerHtml,
+    ...(row.show_logo !== 0 ? { logo: true } : {}),
   })
 }
 const bytes = (text: string) => new TextEncoder().encode(text).byteLength

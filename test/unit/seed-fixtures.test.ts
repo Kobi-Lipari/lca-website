@@ -60,10 +60,10 @@ const isFixtureRow = (_table: string, row: Record<string, unknown>) =>
   ['id', 'tournament_id', 'seat_id', 'club_id'].some((k) => typeof row[k] === 'string' && (row[k] as string).startsWith('fx-'))
 
 describe('scripts/seed/fixtures.sql loads on the migrated schema', () => {
-  it('is written against migrations 0001 to 0081', () => {
+  it('is written against migrations 0001 to 0086', () => {
     const files = migrationFiles()
     expect(files[0]).toMatch(/^0001_/)
-    expect(files.at(-1)).toMatch(/^0081_/) // moved by the entrant sends (migration 0079), then by the kept mail (migration 0081)
+    expect(files.at(-1)).toMatch(/^0086_/) // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086)
   })
 
   it('loads, and loads again with the same result, leaving the migrations\' own rows alone', () => {
