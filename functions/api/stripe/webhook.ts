@@ -5,6 +5,8 @@ import { verifyStripeSignature } from '../../utils/stripe'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
 import { sendRegistrationConfirmations } from '../../utils/registration/registrationEmails'
 import { resolveSiteUrl } from '../../utils/site'
+import { escapeHtml } from '../../utils/email'
+import { sendKept } from '../../utils/mail/kept'
 
 /** Re-exported so the route keeps its published surface; the implementation
  *  now lives with the activation logic that uses it. */
@@ -86,6 +88,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           await sendRegistrationConfirmations(
             context.env, resolveSiteUrl(context.env, context.request), [registrationId],
           )
+          await noteLatePayments(context.env, [paymentId])
         }
       }
       return jsonResponse({ received: true })
@@ -99,9 +102,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         // Which entries this delivery settles — read first, so a retry
         // (where they're already settled) doesn't email anyone again.
         const pending = await context.env.DB.prepare(
-          `SELECT reference_id FROM payments
+          `SELECT id, reference_id FROM payments
             WHERE stripe_session_id = ? AND type = 'tournament' AND status != 'completed'`
-        ).bind(session.id).all<{ reference_id: string }>()
+        ).bind(session.id).all<{ id: string; reference_id: string }>()
         await context.env.DB.batch([
           context.env.DB.prepare(
             `UPDATE registrations SET payment_status = 'paid'
@@ -118,6 +121,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           resolveSiteUrl(context.env, context.request),
           (pending.results ?? []).map((r) => r.reference_id),
         )
+        await noteLatePayments(context.env, (pending.results ?? []).map((r) => r.id))
       }
       return jsonResponse({ received: true })
     }
@@ -141,4 +145,55 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   return jsonResponse({ received: true })
+}
+
+/**
+ * Tells the organizers of each payment just recorded whose entry was
+ * withdrawn, or is no longer on the site, by the time the money came in.
+ *
+ * The payment is still recorded, completed with its payment intent, so it can
+ * be refunded from the Stripe dashboard; the withdrawn entry gets no
+ * confirmation (sendRegistrationConfirmations leaves withdrawn entries out).
+ * This happens when a family checkout is paid after one child withdrew: that
+ * checkout is shared by the other children's entries, so it is left open on
+ * a withdrawal (functions/utils/payments/staleCheckouts.ts). It also covers a
+ * checkout Stripe did not close in time. The callers run this inside their
+ * idempotency guards, so a retried delivery sends nothing again.
+ */
+async function noteLatePayments(env: Env, paymentIds: readonly string[]): Promise<void> {
+  if (paymentIds.length === 0 || !env.CONTACT_EMAIL) return
+  const { results } = await env.DB.prepare(
+    `SELECT p.id, p.amount, r.id AS registration_id, m.full_name, t.name AS event
+       FROM payments p
+       LEFT JOIN registrations r ON r.id = p.reference_id
+       LEFT JOIN members m ON m.id = p.member_id
+       LEFT JOIN tournaments t ON t.id = r.tournament_id
+      WHERE p.id IN (SELECT value FROM json_each(?)) AND p.amount > 0
+        AND (r.id IS NULL OR r.withdrawn_at IS NOT NULL)
+      ORDER BY p.id`,
+  ).bind(JSON.stringify(paymentIds)).all<{
+    id: string
+    amount: number
+    registration_id: string | null
+    full_name: string | null
+    event: string | null
+  }>()
+  for (const row of results ?? []) {
+    if (row.registration_id) {
+      const label = `${row.full_name ?? 'Player'} (${row.event ?? 'event'})`
+      await sendKept(env, 'refund_note', {
+        to: env.CONTACT_EMAIL,
+        subject: `Paid after withdrawal: ${label}, $${row.amount}`,
+        html: `<p>${escapeHtml(label)} was withdrawn before a card payment of $${row.amount} for the entry came in.</p><p>Decide on a refund in the Stripe dashboard. An admin can mark it refunded on the event's Registration tab.</p>`,
+        text: `${label} was withdrawn before a card payment of $${row.amount} for the entry came in. Decide on a refund in Stripe; an admin can mark it refunded on the event's Registration tab.`,
+      })
+    } else {
+      await sendKept(env, 'refund_note', {
+        to: env.CONTACT_EMAIL,
+        subject: `Paid for a removed entry: $${row.amount}`,
+        html: `<p>A card payment of $${row.amount} came in for an entry that is no longer on the site (payment ${escapeHtml(row.id)}).</p><p>Decide on a refund in the Stripe dashboard. The payment stays on the site as a record.</p>`,
+        text: `A card payment of $${row.amount} came in for an entry that is no longer on the site (payment ${row.id}). Decide on a refund in Stripe; the payment stays on the site as a record.`,
+      })
+    }
+  }
 }

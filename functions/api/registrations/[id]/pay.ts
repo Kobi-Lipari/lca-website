@@ -9,6 +9,7 @@ import { canActFor } from '../../../utils/family'
 import { createCheckoutSession } from '../../../utils/stripe'
 import { errorResponse, handleOptions, jsonResponse } from '../../../utils/response'
 import { markCheckoutStarted } from '../../../utils/payments/checkoutStarted'
+import { expireCheckoutsLater, madeByFamilyCheckout } from '../../../utils/payments/staleCheckouts'
 
 /** Pay now for an entry that was removed while its checkout was being made. */
 export const ENTRY_GONE = 'This entry is no longer on the site, so nothing can be paid for it.'
@@ -89,24 +90,46 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       },
     })
 
-    // A row with no checkout on record (a waitlist offer, an unpaid walk-in)
-    // gets this one. A row already tied to a checkout keeps it: a family
-    // checkout settles every row that carries its session id
-    // (functions/api/stripe/webhook.ts), so pointing the row at this session
-    // would leave the entry pending when the family checkout is paid. The
-    // session made here settles through its own metadata (payment_id,
-    // registration_id), so it needs no pointer on the row.
+    // The row is pointed at this checkout, and the one it pointed at before
+    // is closed, so an entry has one open checkout of its own: a later
+    // withdrawal or reprice closes the checkout the payer was last sent to.
+    //
+    // A family checkout is the exception. It settles every row that carries
+    // its session id (functions/api/stripe/webhook.ts), so a row on one keeps
+    // it, or the entry would stay pending when the family checkout is paid,
+    // and it stays open for the other entries on it. A row is on one when
+    // another row shares its session id, or when the entry was written by a
+    // family checkout (madeByFamilyCheckout). The session made here settles
+    // through its own metadata (payment_id, registration_id), so it needs no
+    // pointer on such a row. A row with no checkout on record (a waitlist
+    // offer, an unpaid walk-in) gets this one either way.
     //
     // The row is written only while the entry is still there and the row
     // still has its member: a member delete that went through before the
     // mark leaves nothing to pay for, and the payer is not sent to the
-    // checkout. The COALESCE keeps the statement matching a row that already
-    // has a session, so that guard is the only thing that refuses here.
-    const written = await context.env.DB.prepare(
-      `UPDATE payments SET stripe_session_id = COALESCE(stripe_session_id, ?)
-        WHERE id = ? AND member_id IS NOT NULL AND EXISTS (SELECT 1 FROM registrations WHERE id = ?)`,
-    ).bind(session.id, payment.id, registrationId).run()
-    if (!written.meta.changes) return errorResponse(ENTRY_GONE, 409)
+    // checkout. Both statements run in one batch, so the session read is the
+    // one the write replaces.
+    const familyEntry = madeByFamilyCheckout(registrationId, registration.tournament_id) ? 1 : 0
+    const onFamily = `(?4 = 1 OR EXISTS (SELECT 1 FROM payments o WHERE o.stripe_session_id = payments.stripe_session_id AND o.id <> payments.id))`
+    const live = 'id = ?1 AND member_id IS NOT NULL AND EXISTS (SELECT 1 FROM registrations WHERE id = ?3)'
+    const [before, written] = await context.env.DB.batch([
+      context.env.DB.prepare(
+        `SELECT stripe_session_id AS previous, ${onFamily} AS family FROM payments WHERE ${live}`,
+      ).bind(payment.id, session.id, registrationId, familyEntry),
+      context.env.DB.prepare(
+        `UPDATE payments SET stripe_session_id = CASE WHEN ${onFamily} THEN COALESCE(stripe_session_id, ?2) ELSE ?2 END
+          WHERE ${live}`,
+      ).bind(payment.id, session.id, registrationId, familyEntry),
+    ])
+    if (!written.meta.changes) {
+      // The checkout made above is never handed out; it is closed too.
+      expireCheckoutsLater(context, [session.id])
+      return errorResponse(ENTRY_GONE, 409)
+    }
+    const replaced = (before.results as Array<{ previous: string | null; family: number }>)[0]
+    if (replaced && !replaced.family && replaced.previous && replaced.previous !== session.id) {
+      expireCheckoutsLater(context, [replaced.previous])
+    }
 
     return jsonResponse({ paymentUrl: session.url })
   } catch (err) {
