@@ -19,7 +19,7 @@ import { onRequestPatch as registrationPatch } from '../../functions/api/registr
 import { onRequestPost as webhookPost } from '../../functions/api/stripe/webhook'
 import { onRequestPost as membershipCheckout } from '../../functions/api/membership/checkout'
 import { onRequestPost as impersonatePost } from '../../functions/api/admin/impersonate/[memberId]'
-import { resolveRecipients } from '../../functions/utils/admin/campaigns'
+import { onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 
 beforeEach(resetHarness)
 
@@ -35,7 +35,7 @@ async function addChild(parent: string, fullName: string, uscfId?: string): Prom
 async function completeCheckout(sessionId: string, metadata: Record<string, string>) {
   const rawBody = JSON.stringify({
     type: 'checkout.session.completed',
-    data: { object: { id: sessionId, payment_intent: 'pi_family', metadata } },
+    data: { object: { id: sessionId, payment_intent: `pi_family_${sessionId}`, metadata } },
   })
   const res = await invoke(webhookPost, {
     method: 'POST', rawBody,
@@ -260,12 +260,49 @@ describe('children and the rest of the system', () => {
     expect(res.status).toBe(400)
   })
 
-  it('group email reaches a family once, not once per child', async () => {
+  // Group email goes to people picked by hand (decision 107). A child's profile carries its parent's address, so the
+  // send keeps one person for each address, the parent's own row first, and a typed address already on the list is
+  // not added again.
+  async function groupEmail(as: string, includeMemberIds: string[], extraEmails: string[] = []) {
+    const res = await invoke(campaignsPost, {
+      as, method: 'POST',
+      body: { subject: 'Sample subject', bodyHtml: '<p>Sample words.</p>', onlySelected: true, includeMemberIds, extraEmails },
+    })
+    expect(res.status).toBe(201)
+    const { campaignId, totalRecipients } = await res.json<{ campaignId: string; totalRecipients: number }>()
+    const { results } = await env.DB.prepare('SELECT member_id, email FROM email_campaign_recipients WHERE campaign_id = ?')
+      .bind(campaignId).all<{ member_id: string | null; email: string }>()
+    return { totalRecipients, rows: results ?? [] }
+  }
+
+  it('group email reaches a family once, not once per child, as the parent', async () => {
+    const admin = await seedAdmin()
     const parent = await seedMember({ email: 'household@test.lca' })
-    await addChild(parent, 'Sib One')
-    await addChild(parent, 'Sib Two')
-    const recipients = await resolveRecipients(env.DB, {})
-    expect(recipients.filter((r) => r.email === 'household@test.lca')).toHaveLength(1)
-    expect(recipients.find((r) => r.email === 'household@test.lca')?.id).toBe(parent)
+    const one = await addChild(parent, 'Sib One')
+    const two = await addChild(parent, 'Sib Two')
+    const sent = await groupEmail(admin, [one.id, parent, two.id])
+    expect(sent.totalRecipients).toBe(1)
+    expect(sent.rows).toEqual([{ member_id: parent, email: 'household@test.lca' }])
+  })
+
+  it('group email to two children of one household, without the parent, goes once', async () => {
+    const admin = await seedAdmin()
+    const parent = await seedMember({ email: 'household-two@test.lca' })
+    const one = await addChild(parent, 'Sib Three')
+    const two = await addChild(parent, 'Sib Four')
+    const sent = await groupEmail(admin, [one.id, two.id])
+    expect(sent.totalRecipients).toBe(1)
+    expect(sent.rows).toHaveLength(1)
+    expect(sent.rows[0].email).toBe('household-two@test.lca')
+  })
+
+  it('group email with a parent and a child picked and the parent\'s address also typed, in another case, goes once', async () => {
+    const admin = await seedAdmin()
+    const parent = await seedMember({ email: 'household-three@test.lca' })
+    const kid = await addChild(parent, 'Sib Five')
+    const other = await seedMember({ email: 'neighbour@test.lca' })
+    const sent = await groupEmail(admin, [kid.id, parent, other], ['  Household-Three@Test.LCA '])
+    expect(sent.totalRecipients).toBe(2)
+    expect(sent.rows.map((r) => r.member_id).sort()).toEqual([other, parent].sort())
   })
 })

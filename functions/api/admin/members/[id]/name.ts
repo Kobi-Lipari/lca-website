@@ -2,7 +2,7 @@
 import type { Env } from '../../../../types'
 import { recordAdminAction } from '../../../../utils/admin/audit'
 import { isResponse, requireAdmin } from '../../../../utils/auth'
-import { getMemberById, validateFullName } from '../../../../utils/admin/members'
+import { getMemberById, nameToWrite, readName, withNameParts } from '../../../../utils/admin/members'
 import { syncSupabaseUserFullName } from '../../../../utils/supabase'
 import { PAST_MEMBER_NAME } from '../../../../../domain/members/pastMember'
 import {
@@ -13,7 +13,10 @@ import {
 } from '../../../../utils/response'
 
 interface NameBody {
+  /** The name as one line, which the server splits; or firstName and lastName, which win when sent and mark it confirmed. */
   fullName?: string
+  firstName?: string
+  lastName?: string
 }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -36,27 +39,39 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const memberId = context.params.id as string
   const body = await parseJsonBody<NameBody>(context.request)
 
-  const problem = validateFullName(body?.fullName ?? '')
-  if (problem) return errorResponse(problem, 400)
-  const fullName = body!.fullName!.trim()
+  const read = readName(body)
+  if (!read) return errorResponse('A name is required', 400)
+  if ('error' in read) return errorResponse(read.error, 400)
   // The placeholder of an account made ahead marks a profile its owner has still to finish (decision 103), so it is
   // never typed in as a name here either, as PATCH /api/me refuses it.
-  if (fullName === PAST_MEMBER_NAME) return errorResponse('Enter a real name.', 400)
+  if (read.name.fullName === PAST_MEMBER_NAME) return errorResponse('Enter a real name.', 400)
 
   const before = await getMemberById(context.env.DB, memberId)
   if (!before) {
     return errorResponse('Member not found', 404)
   }
 
-  if (before.full_name === fullName) {
+  // The same line again keeps the row's own parts; the same parts again change nothing.
+  const name = nameToWrite(before, read.name)
+  const fullName = name.fullName
+  if (
+    before.full_name === fullName &&
+    (before.first_name ?? null) === name.firstName &&
+    (before.last_name ?? null) === name.lastName &&
+    (before.name_check ?? null) === name.nameCheck
+  ) {
     return jsonResponse({ member: before })
   }
 
-  await context.env.DB.prepare('UPDATE members SET full_name = ? WHERE id = ?')
-    .bind(fullName, memberId)
-    .run()
+  const db = context.env.DB
+  await withNameParts(
+    () => db.prepare('UPDATE members SET full_name = ?, first_name = ?, last_name = ?, name_check = ? WHERE id = ?')
+      .bind(fullName, name.firstName, name.lastName, name.nameCheck, memberId)
+      .run(),
+    () => db.prepare('UPDATE members SET full_name = ? WHERE id = ?').bind(fullName, memberId).run(),
+  )
 
-  await syncSupabaseUserFullName(context.env, memberId, fullName)
+  if (fullName !== before.full_name) await syncSupabaseUserFullName(context.env, memberId, fullName)
 
   const updated = await getMemberById(context.env.DB, memberId)
 

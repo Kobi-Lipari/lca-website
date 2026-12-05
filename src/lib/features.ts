@@ -291,6 +291,9 @@ const SWITCHES = {
   /** One mail page, part A (decisions 109 and 110): a "Your tools" section at the top of My LCA lists each tool a leader holds, one row each with a plain line and a count when something waits; and it turns the navigation bar's account links (Admin panel, Workspace, Board inbox, Group email, Newsletter, My region's clubs), and the role rows of the new header's My LCA menu and Menu sheet, into the one My LCA way in. Off. Do not turn it on before /admin/mail exists (the Email page's own pull request): the Email row links there. */
   mailOnePage: false,
 
+  /** "Stop sending" on a Group email in Send history while it is still going out, with a count of who got it and who did not. Off until the page has been looked at on a preview; the server's stop answers either way. */
+  groupEmailStop: false,
+
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the
   // two are turned off together as well.
@@ -308,6 +311,16 @@ const SWITCHES = {
    * test/unit/family-view-switch.test.ts holds the two equal.
    */
   familyView: true,
+
+  /**
+   * A member's first and last name, asked for and shown in two parts: Admin's
+   * "Names to check", with the step that splits the names stored before the
+   * parts existed; First name and Last name on My Profile. Off until it is
+   * turned on in a change of its own, with NAME_PARTS_ON in
+   * functions/utils/admin/switches.ts; test/unit/admin-switches.test.ts holds
+   * the two equal. The parts are stored whatever it says.
+   */
+  nameParts: false,
 } as const
 
 /** The name of one switch. */

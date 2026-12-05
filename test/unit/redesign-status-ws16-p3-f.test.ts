@@ -140,11 +140,11 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change F: the claims, read from the c
     expect(read('src/lib/features.ts')).toMatch(/^ {2}mailAsk: false,$/m)
     if (MAIL_ASK_ON) expect(MAIL_TOURNAMENTS_ON).toBe(true)
     for (const piece of ['`MAIL_ASK_ON`', '`mailAsk`', 'on only while `MAIL_TOURNAMENTS_ON` is', 'The switch count moves to 53']) expect(bullet('The switches.'), piece).toContain(piece)
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('expect(Object.keys(FEATURES)).toHaveLength(59)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios)
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('expect(Object.keys(FEATURES)).toHaveLength(61)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts
   })
 
   it('gives the handler count the tree holds, and the handler answers 404 first while switched off', { timeout: 30_000 }, () => {
-    expect(handlerFiles()).toHaveLength(124) // moved by club photos (WS09 step 36), whose two routes came in after this one, then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    expect(handlerFiles()).toHaveLength(126) // moved by club photos (WS09 step 36), whose two routes came in after this one, then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts)
     expect(handlerFiles()).toContain('api/admin/mail/announce-requests')
     expect(bullet('The handler.')).toContain('the 120th handler file')
     expect(bullet('Files.')).toContain('The handler files are 120.')
