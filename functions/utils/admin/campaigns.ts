@@ -662,16 +662,21 @@ export async function listMessage(
       look?.look === 'tournament'
         ? renderTournament({ siteUrl, ...base, clubName: look.clubName, facts: look.facts })
         : look?.look === 'navy'
-          ? renderNewsletter({ siteUrl, month: look.month, ...base })
+          ? renderNewsletter({ siteUrl, month: look.month, ...base, ...(look.logo === true ? { logo: true } : {}) })
           : wrapBrandedEmail(env, args.subject, args.bodyHtml, parts.footerHtml),
   }
 }
 
-/** The look a list send made from the newsletter's own page is drawn in: the navy newsletter, its month and preview line. */
+/**
+ * The look a list send made from the newsletter's own page is drawn in: the navy newsletter, its month and preview line,
+ * and the official logo at the letter's end when the look holds 'logo' true (migration 0086): a letter shows it unless a
+ * person turned it off. A send made before the logo existed holds no such key, and finishes as it started.
+ */
 export interface NavyLook {
   look: 'navy'
   month: string
   preheader: string
+  logo?: true
 }
 
 /**
@@ -706,14 +711,16 @@ export function tournamentLook(preheader: unknown, club: unknown, event: unknown
  * among it, which listFault stops before anything is sent. A filter that does not parse names no look.
  */
 export function lookOf(filterJson: string | null): ListLook | null | 'unknown' {
-  let filter: { look?: unknown; month?: unknown; preheader?: unknown; club?: unknown; event?: unknown } | null
+  let filter: { look?: unknown; month?: unknown; preheader?: unknown; logo?: unknown; club?: unknown; event?: unknown } | null
   try {
     filter = JSON.parse(filterJson ?? 'null') as typeof filter
   } catch {
     return null
   }
   if (filter === null || typeof filter !== 'object' || !('look' in filter)) return null
-  if (filter.look === 'navy' && typeof filter.month === 'string' && typeof filter.preheader === 'string') return { look: 'navy', month: filter.month, preheader: filter.preheader }
+  if (filter.look === 'navy' && typeof filter.month === 'string' && typeof filter.preheader === 'string') {
+    return { look: 'navy', month: filter.month, preheader: filter.preheader, ...(filter.logo === true ? { logo: true as const } : {}) }
+  }
   if (filter.look === 'tournament' && 'club' in filter) return tournamentLook(filter.preheader, filter.club, filter.event) ?? 'unknown'
   return 'unknown'
 }
@@ -732,9 +739,12 @@ export function lookOf(filterJson: string | null): ListLook | null | 'unknown' {
 export async function letterLook(
   db: D1Database,
   listId: string,
-  letter: { id: string; monthLabel: string; preheader: string },
+  letter: { id: string; monthLabel: string; preheader: string; logo?: boolean },
+  // logo: false only for a letter a person turned the official logo off for; left out or true, the newsletter shows it.
 ): Promise<{ look: ListLook } | { fault: 'noEvent' | 'eventUnusable' | 'noClub' }> {
-  if (listId !== TOURNAMENTS_LIST_ID) return { look: { look: 'navy', month: letter.monthLabel, preheader: letter.preheader } }
+  if (listId !== TOURNAMENTS_LIST_ID) {
+    return { look: { look: 'navy', month: letter.monthLabel, preheader: letter.preheader, ...(letter.logo !== false ? { logo: true as const } : {}) } }
+  }
   const row = await letterEvent(db, listId, letter.id)
   const stored = storedFacts(row?.event_json)
   if (!row || stored === null) return { fault: 'noEvent' }

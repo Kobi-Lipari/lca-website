@@ -18,6 +18,7 @@ import {
 } from '@/lib/api'
 import { ACCEPTED_UPLOAD_TYPES, stripDocumentExtension } from '@/lib/documentUpload'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { formatDate } from '@/lib/format'
 
 /**
  * The editor is admin-only, and TipTap is not small.
@@ -99,7 +100,7 @@ function DocumentCard({
             <h4 className="font-semibold text-ink">{doc.title}</h4>
             <ChevronDown className={`size-4 flex-shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`} />
           </div>
-          {doc.doc_date && <p className="text-xs text-muted-foreground">{doc.doc_date}</p>}
+          {doc.doc_date && <p className="text-xs text-muted-foreground">{formatDate(doc.doc_date, { year: true })}</p>}
           {layout === 'accordion' && !expanded && snippet && (
             <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{snippet}</p>
           )}

@@ -8,8 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   adminAddClubOfficer, adminCreateClubNews, adminDeleteClubNews, adminGetClub, adminGetClubNews, adminRemoveClubOfficer, adminUpdateClub,
-  adminUploadClubLogo, type ApiAdminClubOfficer, type ApiAdminClubTournament, type ApiAdminMember, type ApiClubDetail, type ApiClubNews,
-  type ApiClubPlace,
+  adminUploadClubLogo, type ApiAdminClubOfficer, type ApiAdminClubTournament, type ApiAdminMember, type ApiClubDetail, type ApiClubNews, type ApiClubPlace,
 } from '@/lib/api'
 import { useAuth } from '@/contexts/auth-context'
 import { isViewOnlyAdmin, toolsHomeFor } from '@/areas/admin/roles'
@@ -25,6 +24,7 @@ import { LCA } from '@/lib/brand'
 import { ViewOnlyFieldset, ViewOnlyNote } from '@/lib/viewOnly'
 import { clubPagesOn, keepersOn, regionEventsOn } from '@/areas/clubs/switches'
 import { ClubSuggestionsBanner, type OpenSuggestion } from '@/areas/clubs/components/SuggestionRows'
+import { formatDate } from '@/lib/format'
 // The one club editor, fetched only when the Details tab draws it, with clubKeepers on.
 const ClubEditor = lazy(() => import('@/areas/clubs/components/ClubEditor').then((m) => ({ default: m.ClubEditor })))
 
@@ -444,7 +444,7 @@ export function AdminClubPage() {
                 <h2 className="text-base font-semibold text-ink">Club image</h2>
               </div>
               <p className="mb-3 text-sm text-muted-foreground">
-                Upload a logo or promotional photo. This appears at the top of your club's card in the carousel and in the hero of your club detail page. It's automatically resized to fit — nothing gets cropped, and there's no need to prepare an exact size yourself.
+                Upload a logo or promotional photo. This appears at the top of your club's card in the carousel and in the hero of your club detail page. It's automatically resized to fit. Nothing gets cropped, and there's no need to prepare an exact size yourself.
               </p>
               <input
                 ref={logoInputRef}
@@ -721,7 +721,7 @@ export function AdminClubPage() {
                     <div className="min-w-0">
                       <p className="truncate font-medium text-ink">{t.name}</p>
                       <p className="flex items-center gap-2 text-sm capitalize text-muted-foreground">
-                        {t.date} · {t.status}
+                        <span className="normal-case">{formatDate(t.date, { year: true })}</span> · {t.status}
                         {t.is_visible === 0 && (
                           <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs normal-case">
                             <EyeOff className="size-3" /> Draft

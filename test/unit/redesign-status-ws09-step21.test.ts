@@ -296,14 +296,14 @@ describe('REDESIGN_STATUS.md, WS09 step 21: the parts against the files', () => 
     const pins = bullet(block, '- **Pins moved.**')
     for (const file of MOVED) expect(pins, file).toContain(`\`${file}\``)
     // Moved at WS09 step 27, whose page is the 42nd, at WS09 step 30, whose page is the 43rd, at WS09 step 33, whose page is the 44th, by Add past members (decision 103), whose page is the 45th, and by decision 104, whose child's page is the 46th: 40 at this step, a later figure now.
-    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(46)')
+    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(48)') // moved by the one Email page (mailOnePage)
     expect(read('test/unit/redesign-status-ws09-step20.test.ts')).toContain('/clubPage(?!sOn\\b)|getClubPage|authorLine|nearestClubs|clubPageSections/')
     // Moved at WS09 step 28, whose two routes are the 112th and 113th: 111 before it, a later figure now.
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(125)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by the schedule of a letter to chosen people (migration 0084)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 90') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then by Group email's two contracts (a letter to chosen people sent later)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 89') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(41)
     expect(PENDING_CONTRACTS).toHaveLength(93) // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)

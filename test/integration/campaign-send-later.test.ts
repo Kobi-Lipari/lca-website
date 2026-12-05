@@ -257,16 +257,16 @@ describe('(a) POST /api/admin/campaigns with sendAt', () => {
     expect(await allAudit()).toEqual([])
   })
 
-  it('role safety: signed out, a plain member, an observer, the Media manager seat and an admin without a second factor are refused, and nothing is written', async () => {
+  it('role safety: signed out, a plain member, an observer and an admin without a second factor are refused, and nothing is written', async () => {
+    // The Media manager seat is one of the newsletter's senders since decision 110 (requireListMailer), so it is not here.
     const { picked } = await people()
     const member = await seedMember({ fullName: 'Player Four' })
     const observer = await seedMember({ fullName: 'Player Five', role: 'lca_observer' })
-    const media = await mediaManager()
     const admin = await seedMember({ fullName: 'Player Seven', role: 'lca_admin' })
     const body = { subject: SUBJECT, bodyHtml: LETTER, onlySelected: true, includeMemberIds: picked, sendAt: inMinutes(60) }
     expect((await invoke(campaignsPost, { method: 'POST', body })).status).toBe(401)
     expect((await invoke(campaignsGet, {})).status).toBe(401)
-    for (const as of [member, observer, media]) {
+    for (const as of [member, observer]) {
       const res = await invoke(campaignsPost, { as, method: 'POST', body })
       expect(res.status, as).toBe(403)
       expect(typeof (await res.json<{ error: string }>()).error).toBe('string')
@@ -645,13 +645,18 @@ describe('(c) the five-minute run', () => {
     expectTold(adminEmail, [await emailOf(other), await emailOf(president)], CAMPAIGN_HELD_WORDS.schedulerMayNotSend)
   })
 
-  it('holds a letter whose scheduler\'s account an LCA admin deleted, with a row in no one\'s name, and tells the LCA admins', async () => {
+  it('holds a letter whose scheduler\'s account is gone, with a row in no one\'s name, and tells the LCA admins', async () => {
     const { admin, picked, emails } = await people()
     const other = await seedMember({ fullName: 'Player Nine', role: 'lca_admin', email: address('other') })
     const { id } = await scheduled(admin, picked, [])
-    // The real member delete: the delete's ON DELETE SET NULL empties scheduled_by and created_by.
-    const deleted = await invoke(memberDelete, { as: other, method: 'DELETE', params: { id: admin } })
-    expect(deleted.status).toBe(200)
+    // The Admin member delete refuses a member in the activity log, which a scheduler always is; so the account goes as
+    // that delete's batch would take it: its activity rows keep the name alone, then the row goes, and the schedule's
+    // ON DELETE SET NULL empties scheduled_by and created_by.
+    expect((await invoke(memberDelete, { as: other, method: 'DELETE', params: { id: admin } })).status).toBe(409)
+    await env.DB.batch([
+      env.DB.prepare('UPDATE admin_audit_log SET actor_label = (SELECT full_name FROM members WHERE id = ?1), actor_id = NULL, actor_email = NULL WHERE actor_id = ?1').bind(admin),
+      env.DB.prepare('DELETE FROM members WHERE id = ?').bind(admin),
+    ])
     expect(await env.DB.prepare('SELECT id FROM members WHERE id = ?').bind(admin).first()).toBeNull()
     expect(await scheduleRow(id)).toMatchObject({ scheduled_by: null, created_by: null })
     await moveTime(id, '-1 minutes')

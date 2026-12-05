@@ -459,7 +459,7 @@ export function boardSeatNotificationEmail(data: {
           ['Subject', data.subject],
         ]) + emailQuote(data.body, 'Their message'),
       cta: { label: 'Reply in your board inbox', url },
-      ctaNote: `Answering there keeps the conversation with the ${escapeHtml(data.seatLabel)} role, so whoever holds it after you can see it. If you reply from your own email, paste it into the ticket afterwards with "Log an email".`,
+      ctaNote: `Answering there keeps the conversation with the ${escapeHtml(data.seatLabel)} role, so whoever holds it after you can see it. If you reply from your own email, paste it into the ticket afterward with "Log an email".`,
       footerNote: `Replying to this email goes straight to ${escapeHtml(data.fromName)}.`,
     }),
     text: `Hi ${firstName(data.holderName)},\n\nA message for the ${data.seatLabel}${ref ? ` (${ref})` : ''} from ${data.fromName} <${data.fromEmail}>:\n\n${data.subject}\n\n${data.body}\n\nReply in your board inbox: ${url}`,

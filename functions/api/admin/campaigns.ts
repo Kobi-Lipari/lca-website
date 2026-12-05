@@ -1,7 +1,10 @@
 // functions/api/admin/campaigns.ts
 //
-// Group email's sends, for the people requireMailer admits: GET, the last 50
-// sends, and POST, a letter to the people picked by hand (decision 107).
+// Group email's sends, for the people requireListMailer admits (decision 110):
+// GET, the last 50 sends, and POST, a letter to the people picked by hand
+// (decision 107). The Media manager seat's holder picks members by name only
+// and sees list sends and their own letters alone (decision 109,
+// functions/utils/admin/chosenPeople.ts).
 // Their contracts are in domain/contracts/campaigns.ts.
 //
 // Since a letter to chosen people may be sent later (migration 0084), POST
@@ -29,7 +32,8 @@
 import type { Env } from '../../types'
 import { createCampaignRequestSchema } from '../../../domain/contracts/campaigns'
 import { CAMPAIGN_HELD_WORDS, checkSendAt } from '../../../domain/mail/sendLater'
-import { isResponse, requireMailer } from '../../utils/auth'
+import { isResponse, requireListMailer } from '../../utils/auth'
+import { SEAT_TYPED_REFUSED, sendsAsSeatOnly } from '../../utils/admin/chosenPeople'
 import {
   drainCampaign,
   PICKED_PEOPLE_ONLY,
@@ -75,9 +79,12 @@ export const LATER_SWITCHED_OFF = 'Sending later is turned off, so this email wa
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const authResult = await requireMailer(context.request, context.env)
+  const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
+  // The Media manager seat's holder sees the newsletter's and the announcements' sends and their own letters to chosen
+  // people alone (decision 109); everyone else every send, as before.
+  const seatOnly = await sendsAsSeatOnly(context.env.DB, authResult.member)
   const db = context.env.DB
   const stale = staleScheduleSql('s.')
   const columns = (status: string, reason: string) =>
@@ -94,7 +101,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     )
     .bind(CAMPAIGN_HELD_WORDS.tooLate)
   // Then the last 50 of the sends, each with the time of the letter it came from, and the held letters, by when each
-  // was made or held. Who gave a time is named, never given by id.
+  // was made or held; for the seat's holder only list sends and their own (SEAT_SEES, with the table's alias). Who gave
+  // a time is named, never given by id.
   const ended = db.prepare(
     `SELECT kind, id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at, send_at, scheduled_by_name, held_reason
        FROM (
@@ -103,6 +111,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
            FROM email_campaigns c
            LEFT JOIN email_campaign_schedules s ON s.campaign_id = c.id
            LEFT JOIN members k ON k.id = s.scheduled_by
+          ${seatOnly ? 'WHERE (c.list_id IS NOT NULL OR c.created_by = ?1)' : ''}
          UNION ALL
          SELECT ${columns("'held'", 's.held_reason')}, COALESCE(s.ended_at, s.created_at) AS sort_at
            FROM email_campaign_schedules s LEFT JOIN members k ON k.id = s.scheduled_by
@@ -110,14 +119,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
        )
       ORDER BY sort_at DESC, id DESC
       LIMIT 50`,
-  )
+  ).bind(...(seatOnly ? [authResult.member.id] : []))
   const [first, rest] = await db.batch([waiting, ended])
 
   return jsonResponse({ campaigns: [...(first?.results ?? []), ...(rest?.results ?? [])] })
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const authResult = await requireMailer(context.request, context.env)
+  // The newsletter's senders (decision 110): the Media manager seat's holder too, while MAIL_LISTS_ON is set.
+  const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
   const body = await parseJsonBody<CreateCampaignBody>(context.request)
@@ -145,8 +155,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Addresses typed in by hand, and the members picked by hand, resolved as Send has always resolved them: an address
   // that already belongs to someone on the list is skipped rather than emailed twice.
+  if (body.extraEmails !== undefined && !Array.isArray(body.extraEmails)) return errorResponse('extraEmails must be a list of addresses', 400)
   const typed = typedAddresses(body.extraEmails)
   if ('error' in typed) return errorResponse(typed.error, 400)
+  // Typed addresses stay with the LCA admins and the President seat: the Media manager seat picks members by name.
+  if (typed.extras.length > 0 && (await sendsAsSeatOnly(context.env.DB, authResult.member))) {
+    return errorResponse(SEAT_TYPED_REFUSED, 403)
+  }
   const extras = typed.extras
   const picked = [...new Set(body.includeMemberIds ?? [])]
   const recipients = await pickedRecipients(context.env.DB, picked, extras)

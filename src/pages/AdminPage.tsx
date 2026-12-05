@@ -13,7 +13,7 @@
 // before a section is drawn, so nothing of another section is asked for.
 // The President seat's holder whose role Admin does not let in gets the same
 // one section, with Group email's whole form (decision 79).
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
   Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserPlus, Users,
@@ -31,6 +31,8 @@ import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
+import { useMembersPage } from '@/areas/admin/useMembersPage'
+import { useCompletedPages } from '@/areas/admin/useCompletedPages'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
@@ -52,12 +54,14 @@ import {
   adminUpdateTournament,
   getClubs,
   getTournamentCreation,
-  getTournaments,
+  getCurrentTournaments,
+  getTournamentsByIds,
   type ApiAdminBoardSeat,
   type ApiAdminMember,
   type ApiClubListItem,
   type ApiSeatHolder,
   type ApiTournamentCreation,
+  type ApiCompletedTournamentLine,
   type ApiTournamentListItem,
 } from '@/lib/api'
 import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
@@ -83,6 +87,9 @@ type AdminSection =
   | 'news' | 'email' | 'announcements' | 'support'
   | 'activity'
 
+/** The mail section's name in the list: the one Email page's with mailOnePage on (decision 109), Group email's with it off. */
+const EMAIL_LABEL = FEATURES.mailOnePage ? 'Email' : 'Group email'
+
 const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: LucideIcon }[] }[] = [
   { label: 'People', items: [
     { id: 'members', label: 'Members', icon: Users },
@@ -95,7 +102,7 @@ const GROUPS: { label: string; items: { id: AdminSection; label: string; icon: L
   ] },
   { label: 'Communications', items: [
     { id: 'news', label: 'News posts', icon: Newspaper },
-    { id: 'email', label: 'Group email', icon: Mail },
+    { id: 'email', label: EMAIL_LABEL, icon: Mail },
     { id: 'announcements', label: 'Site banners', icon: Megaphone },
     { id: 'support', label: 'Support tickets', icon: MessageSquare },
   ] },
@@ -119,14 +126,14 @@ const VIEW_ONLY_BUT_MEDIA = 'View only, except the newsletter, News posts and si
 
 /** The media manager's Admin, with mailLists on: Communications, with Group email alone. */
 const MEDIA_MANAGER_GROUPS: typeof GROUPS = [
-  { label: 'Communications', items: [{ id: 'email', label: 'Group email', icon: Mail }] },
+  { label: 'Communications', items: [{ id: 'email', label: EMAIL_LABEL, icon: Mail }] },
 ]
 
 /** The media manager's Admin with mailTools on as well (decision 107): Communications, with News posts, Group email and Site banners. */
 const MEDIA_MANAGER_TOOLS_GROUPS: typeof GROUPS = [
   { label: 'Communications', items: [
     { id: 'news', label: 'News posts', icon: Newspaper },
-    { id: 'email', label: 'Group email', icon: Mail },
+    { id: 'email', label: EMAIL_LABEL, icon: Mail },
     { id: 'announcements', label: 'Site banners', icon: Megaphone },
   ] },
 ]
@@ -171,6 +178,8 @@ export function AdminPage() {
   const current = groups.flatMap((g) => g.items).find((s) => s.id === section)
   usePageTitle(current ? `Admin · ${current.label}` : 'Admin panel')
 
+  // With mailOnePage on, the mail section is the one Email page, which has its own address.
+  if (FEATURES.mailOnePage && rawSection === 'email') return <Navigate to="/admin/mail" replace />
   // Any other Admin address, typed by hand or followed from an old link, goes to Group email before anything is drawn.
   if ((asMediaManager || presidentOutside) && rawSection !== 'email' && !(writesPosts && current)) return <Navigate to="/admin/email" replace />
   if (!current && !viewOnlyWaitsOnEmail && !observerRefused) return <Navigate to="/admin" replace />
@@ -309,12 +318,17 @@ function ErrorNote({ error }: { error: string | null }) {
 
 // ── Members ──────────────────────────────────────────────────────────────────
 
+/** Said in the delete window when the members to choose a new guardian from could not be read. */
+const GUARDIANS_UNREAD = 'The members to choose a guardian from could not be loaded. Close this window and try again.'
+
 function MembersSection() {
-  const { startImpersonation, member: me, role } = useAuth()
+  const { startImpersonation, role } = useAuth()
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
-  const [members, setMembers] = useState<ApiAdminMember[]>([])
+  // The rows a page at a time, with the counts for the heading (the paging plan's third part).
+  const list = useMembersPage()
+  const setMembers = list.update
   const [clubs, setClubs] = useState<ApiClubListItem[]>([])
   const [boardSeats, setBoardSeats] = useState<ApiAdminBoardSeat[]>([])
   const [seatHolders, setSeatHolders] = useState<ApiSeatHolder[]>([])
@@ -325,6 +339,23 @@ function MembersSection() {
   // A member delete that needs choices: the member, and the server's list with its fingerprint (decision 95).
   const [deleting, setDeleting] = useState<{ member: ApiAdminMember; refusal: MemberDeleteRefusal } | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  // A delete that needs a new guardian for a child account offers every member, so the whole list is read then alone,
+  // once for each delete. When it cannot be read, the window says so and offers nobody.
+  const [guardianPool, setGuardianPool] = useState<ApiAdminMember[] | null>(null)
+  const [guardiansFailed, setGuardiansFailed] = useState(false)
+  const needsGuardian = (deleting?.refusal.blockers?.children.items.length ?? 0) > 0
+  useEffect(() => {
+    if (!needsGuardian || guardianPool || guardiansFailed) return
+    let cancelled = false
+    adminGetMembers()
+      .then((all) => { if (!cancelled) setGuardianPool(all) })
+      .catch(() => {
+        if (cancelled) return
+        setGuardiansFailed(true)
+        setDeleting((open) => (open ? { ...open, refusal: { ...open.refusal, error: `${open.refusal.error} ${GUARDIANS_UNREAD}` } } : null))
+      })
+    return () => { cancelled = true }
+  }, [needsGuardian, guardianPool, guardiansFailed])
   // What the last delete did, or why it did nothing, in words; drawn only once there is something to say.
   const [deleteNote, setDeleteNote] = useState<{ words: string; failed: boolean } | null>(null)
   // The row's Delete button the delete started from, where the focus goes back to.
@@ -344,10 +375,9 @@ function MembersSection() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([adminGetMembers(), getClubs(), adminGetBoardSeats()])
-      .then(([memberList, clubList, seatData]) => {
+    Promise.all([getClubs(), adminGetBoardSeats()])
+      .then(([clubList, seatData]) => {
         if (cancelled) return
-        setMembers(memberList)
         setClubs(clubList)
         setBoardSeats(seatData.seats)
         setSeatHolders(seatData.holders)
@@ -485,6 +515,8 @@ function MembersSection() {
   }
 
   function handleDeleteMember(m: ApiAdminMember) {
+    setGuardianPool(null)
+    setGuardiansFailed(false)
     const from = document.activeElement
     deleteFrom.current = from instanceof HTMLElement && from !== document.body ? from : null
     // A check before the first step: the account goes now only when nothing needs a choice; otherwise the window
@@ -512,8 +544,7 @@ function MembersSection() {
       <MemberDeleteDialog
         name={deleting?.member.full_name ?? ''}
         refusal={deleting?.refusal ?? null}
-        members={members}
-        actingId={me?.id ?? null}
+        members={guardianPool ?? []}
         busy={deleteBusy}
         onSubmit={(body) => { if (deleting) void deleteStep(deleting.member, body) }}
         onCancel={() => setDeleting(null)}
@@ -536,11 +567,11 @@ function MembersSection() {
       {canImport && importOpen && (
         <PastMembersImport
           onClose={() => { setImportOpen(false); importButton.current?.focus() }}
-          onAdded={() => { adminGetMembers().then(setMembers).catch(() => {}) }}
+          onAdded={() => list.reload()}
           onRunningChange={setImportRunning}
         />
       )}
-      <ErrorNote error={error} />
+      <ErrorNote error={error ?? list.error} />
       {deleteNote && (
         <p
           ref={deleteNoteRef}
@@ -553,9 +584,10 @@ function MembersSection() {
           {deleteNote.words}
         </p>
       )}
-      {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
+      {loading || (!list.asked && !list.error) ? <p className="text-muted-foreground" role="status">Loading…</p> : list.asked && (
         <MembersTable
-          members={members}
+          members={list.rows}
+          page={list}
           admin={{
             viewOnly,
             clubs, savingId, boardSeats, seatHolders,
@@ -576,10 +608,16 @@ function MembersSection() {
 
 // ── Tournaments ──────────────────────────────────────────────────────────────
 
+/** What the first read of the tournaments list gives: the events not completed, and the completed ones lined. */
+type CurrentTournaments = Awaited<ReturnType<typeof getCurrentTournaments>>
+
 function TournamentsSection() {
   const viewOnly = useViewOnly()
   const { role, member, directedTournamentIds } = useAuth()
   const [tournaments, setTournaments] = useState<ApiTournamentListItem[]>([])
+  const [completedLines, setCompletedLines] = useState<ApiCompletedTournamentLine[]>([])
+  const [readSignedIn, setReadSignedIn] = useState(false)
+  const readCompleted = useCallback((ids: string[]) => getTournamentsByIds(ids, { signedIn: readSignedIn }), [readSignedIn])
   const [clubs, setClubs] = useState<ApiClubListItem[]>([])
   const [creation, setCreation] = useState<ApiTournamentCreation | null>(null)
   const [loading, setLoading] = useState(true)
@@ -595,14 +633,26 @@ function TournamentsSection() {
 
   useEffect(() => {
     let cancelled = false
-    const load: Promise<readonly [ApiTournamentListItem[], ApiClubListItem[], ApiTournamentCreation | null]> = asksCreation
+    // The events not completed, in full, and a line for each completed one (the paging plan's fourth part); the
+    // completed ones are read in full when Show completed is pressed, signed in as the first read was.
+    const load: Promise<readonly [CurrentTournaments, ApiClubListItem[], ApiTournamentCreation | null, boolean]> = asksCreation
       ? getTournamentCreation()
         .catch(() => null)
-        .then((answer) => Promise.all([getTournaments({ signedIn: answer?.grant === 'president' || answer?.grant === 'standing_director' }), getClubs()])
-          .then(([list, clubList]) => [list, clubList, answer] as const))
-      : Promise.all([getTournaments(), getClubs()]).then(([list, clubList]) => [list, clubList, null] as const)
+        .then((answer) => {
+          const signedIn = answer?.grant === 'president' || answer?.grant === 'standing_director'
+          return Promise.all([getCurrentTournaments({ signedIn }), getClubs()])
+            .then(([list, clubList]) => [list, clubList, answer, signedIn] as const)
+        })
+      : Promise.all([getCurrentTournaments(), getClubs()]).then(([list, clubList]) => [list, clubList, null, false] as const)
     load
-      .then(([list, clubList, answer]) => { if (!cancelled) { setTournaments(list); setClubs(clubList); setCreation(answer) } })
+      .then(([list, clubList, answer, signedIn]) => {
+        if (cancelled) return
+        setTournaments(list.tournaments)
+        setCompletedLines(list.completed)
+        setReadSignedIn(signedIn)
+        setClubs(clubList)
+        setCreation(answer)
+      })
       .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load tournaments') })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -621,9 +671,11 @@ function TournamentsSection() {
   const president = FEATURES.standingDirectors && creation?.grant === 'president'
   const standing = FEATURES.standingDirectors && creation?.grant === 'standing_director'
   const directed = new Set(directedTournamentIds)
-  const listed = president || standing
-    ? tournaments.filter((t) => t.is_visible === 1 || (!!member && t.created_by === member.id) || (standing && directed.has(t.id)))
-    : tournaments
+  const keep = (t: { id: string; is_visible: number; created_by?: string | null }) =>
+    !(president || standing) || t.is_visible === 1 || (!!member && t.created_by === member.id) || (standing && directed.has(t.id))
+  const listed = tournaments.filter(keep)
+  // The completed events, scoped by the same rule, so Show completed counts the ones the list showed before.
+  const completed = useCompletedPages(completedLines.filter(keep), readCompleted)
 
   async function handleClubChange(t: ApiTournamentListItem, clubId: string | null) {
     setSavingId(t.id)
@@ -631,9 +683,11 @@ function TournamentsSection() {
     try {
       await adminUpdateTournament(t.id, { clubId })
       const club = clubs.find((c) => c.id === clubId)
-      setTournaments((prev) => prev.map((x) => x.id === t.id
+      const moved = (rows: ApiTournamentListItem[]) => rows.map((x) => x.id === t.id
         ? { ...x, club_id: clubId, club_name: club?.name ?? null, club_color: club?.color ?? null }
-        : x))
+        : x)
+      setTournaments(moved)
+      completed.update(moved)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to change the organizing club')
     } finally {
@@ -647,6 +701,7 @@ function TournamentsSection() {
       {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
         <TournamentList
           tournaments={listed}
+          completed={completed}
           canCreate={!viewOnly || president || standing}
           canAssignDirectors={(t) => !viewOnly || (president && !!member && t.created_by === member.id && !t.club_id)}
           clubs={viewOnly ? undefined : clubs}

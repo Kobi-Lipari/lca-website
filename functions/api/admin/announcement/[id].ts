@@ -7,7 +7,7 @@ import { isResponse, requirePostWriter } from '../../../utils/auth'
 import { bannerLabel, recordPostAction } from '../../../utils/admin/postAudit'
 import { MAIL_TOOLS_ON } from '../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
-import { validateAnnouncement, type AnnouncementBody } from '../announcement'
+import { bannerTime, BANNER_ORDER_REFUSAL, startsAfterEnds, validateAnnouncement, type AnnouncementBody } from '../announcement'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -50,8 +50,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
     tone: body.tone ?? existing.tone,
     size: body.size ?? existing.size,
     sort_order: body.sortOrder ?? existing.sort_order,
-    starts_at: body.startsAt !== undefined ? body.startsAt || null : existing.starts_at,
-    ends_at: body.endsAt !== undefined ? body.endsAt || null : existing.ends_at,
+    // Stored with a space and seconds, whichever form was sent; validated above.
+    starts_at: body.startsAt !== undefined ? bannerTime(body.startsAt) || null : existing.starts_at,
+    ends_at: body.endsAt !== undefined ? bannerTime(body.endsAt) || null : existing.ends_at,
   }
 
   // Checked on the merged result, not on what this request happened to send:
@@ -60,8 +61,9 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   if (!next.message.trim() && !next.link_label?.trim()) {
     return errorResponse('A banner needs a message or a link label', 400)
   }
-  if (next.starts_at && next.ends_at && next.starts_at > next.ends_at) {
-    return errorResponse('The start must come before the end', 400)
+  // Compared as Louisiana times, not as text, so a stored "T" form still sorts right.
+  if (startsAfterEnds(next.starts_at, next.ends_at)) {
+    return errorResponse(BANNER_ORDER_REFUSAL, 400)
   }
 
   await context.env.DB.prepare(
