@@ -2,7 +2,15 @@
 import type { Env } from '../../types'
 import { isResponse, requireListMailer } from '../../utils/auth'
 import { SEAT_SEES, SEAT_TYPED_REFUSED, sendsAsSeatOnly } from '../../utils/admin/chosenPeople'
-import { drainCampaign, PICKED_PEOPLE_ONLY, typedAddresses, type CampaignFilter, type ResolvedRecipient } from '../../utils/admin/campaigns'
+import {
+  drainCampaign,
+  PICKED_PEOPLE_ONLY,
+  SAME_GROUP_EMAIL_SENDING_WORDS,
+  SAME_GROUP_EMAIL_WORDS,
+  typedAddresses,
+  type CampaignFilter,
+  type ResolvedRecipient,
+} from '../../utils/admin/campaigns'
 import {
   errorResponse,
   handleOptions,
@@ -29,6 +37,9 @@ interface CreateCampaignBody {
 /** How many picked members one statement reads, under D1's 100 bound values. */
 const PICKED_CHUNK = 90
 
+/** How long a second press of the same Group email by the same person is refused, beside while the first is sending. */
+const SAME_EMAIL_MINUTES = 10
+
 type CampaignRecipient = ResolvedRecipient | { id: null; email: string; full_name: string }
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -38,10 +49,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (isResponse(authResult)) return authResult
 
   // The Media manager seat's holder sees the newsletter's and the announcements' sends and their own letters to chosen
-  // people alone (decision 109); everyone else every send, as before.
+  // people alone (decision 109); everyone else every send, as before. list_id tells the page a Group email campaign
+  // (none) from a newsletter's send, so it offers Stop on Group email's.
   const seatOnly = await sendsAsSeatOnly(context.env.DB, authResult.member)
   const { results } = await context.env.DB.prepare(
-    `SELECT id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at
+    `SELECT id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at, list_id
      FROM email_campaigns
      ${seatOnly ? `WHERE ${SEAT_SEES}` : ''}
      ORDER BY created_at DESC
@@ -96,7 +108,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   if (recipients.length === 0) return errorResponse('Add at least one person to send to', 400)
 
-  const campaignId = `campaign-${Date.now().toString(36)}`
+  // The time in base 36 and 8 random hex characters, so two presses in the same millisecond never share an id.
+  const random = crypto.getRandomValues(new Uint8Array(4))
+  const campaignId = `campaign-${Date.now().toString(36)}-${Array.from(random, (b) => b.toString(16).padStart(2, '0')).join('')}`
+  const subject = body.subject.trim()
 
   // filter_json keeps a record of how the people were chosen, in the shape the history has always stored: picked
   // by hand, none taken off a filter.
@@ -107,25 +122,34 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     typedInCount: extras.length,
   }
 
-  await context.env.DB.prepare(
-    `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(campaignId, body.subject.trim(), body.bodyHtml, JSON.stringify(auditFilter), recipients.length, authResult.member.id)
-    .run()
-
-  // Batch-insert recipient rows. D1 batch() caps around ~100 statements per
-  // call in practice — chunk to be safe at ~600+ scale.
-  const CHUNK = 80
-  for (let i = 0; i < recipients.length; i += CHUNK) {
-    const chunk = recipients.slice(i, i + CHUNK)
-    await context.env.DB.batch(
-      chunk.map((r, j) =>
-        context.env.DB.prepare(
-          `INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email) VALUES (?, ?, ?, ?)`,
-        ).bind(`rcpt-${campaignId}-${r.id ?? `ext-${i + j}`}`, campaignId, r.id, r.email),
-      ),
-    )
+  // One batch, so the campaign and its rows are written together or not at all, and a sweep never finds the campaign
+  // without its rows. The campaign's row is written only when the same person has no Group email with the same subject
+  // and words that is still sending, or that was made in the last SAME_EMAIL_MINUTES minutes and did not fail for
+  // everyone, so a second press of Send is refused while a send that reached nobody may go again at once; the rows are
+  // written only when the campaign's row was.
+  const rows = recipients.map((r, i) => ({ id: `rcpt-${campaignId}-${r.id ?? `ext-${i}`}`, member: r.id, email: r.email }))
+  const [made] = await context.env.DB.batch([
+    context.env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6
+        WHERE NOT EXISTS (SELECT 1 FROM email_campaigns
+                           WHERE created_by = ?6 AND list_id IS NULL AND subject = ?2 AND body_html = ?3
+                             AND (status = 'sending' OR (status = 'completed' AND created_at > datetime('now', ?7))))`,
+    ).bind(campaignId, subject, body.bodyHtml, JSON.stringify(auditFilter), recipients.length, authResult.member.id, `-${SAME_EMAIL_MINUTES} minutes`),
+    context.env.DB.prepare(
+      `INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email)
+       SELECT json_extract(value, '$.id'), ?1, json_extract(value, '$.member'), json_extract(value, '$.email')
+         FROM json_each(?2)
+        WHERE EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1)`,
+    ).bind(campaignId, JSON.stringify(rows)),
+  ])
+  if (made?.meta.changes !== 1) {
+    // Why: the earlier one is still going out, or it finished in the last few minutes.
+    const sending = await context.env.DB.prepare(
+      `SELECT 1 FROM email_campaigns
+        WHERE created_by = ?1 AND list_id IS NULL AND subject = ?2 AND body_html = ?3 AND status = 'sending' LIMIT 1`,
+    ).bind(authResult.member.id, subject, body.bodyHtml).first()
+    return errorResponse(sending ? SAME_GROUP_EMAIL_SENDING_WORDS : SAME_GROUP_EMAIL_WORDS, 409)
   }
 
   // Respond immediately; sending happens in the background so this request
@@ -135,7 +159,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // campaign if the isolate running the waitUntil is evicted.
   await recordAdminAction(context.env.DB, authResult.member, {
     action: 'group_email_sent',
-    targetLabel: body.subject.trim(),
+    targetLabel: subject,
     detail: { campaign_id: campaignId, recipients: recipients.length },
   })
 
