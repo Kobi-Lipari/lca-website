@@ -129,7 +129,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
     expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
     expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
     expect(read('test/unit/mail-switches.test.ts')).toContain("'mailTournaments is on while MAIL_TOURNAMENTS_ON is off'")
-    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('expect(declared).toHaveLength(57)') // moved by change F's mailAsk, and by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107)
+    expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('expect(declared).toHaveLength(58)') // moved by change F's mailAsk, and by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the instagram switch
     const the = bullet('The switch.')
     for (const piece of ['`mailTournaments` in `src/lib/features.ts`, off', '`MAIL_TOURNAMENTS_ON`', 'Both switches are off.', 'from 51 to 52']) expect(the, piece).toContain(piece)
   })
@@ -188,7 +188,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the c
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
     expect(bullet('No migration.')).toContain('the handler files stay 119')
-    expect(handlerFiles()).toHaveLength(124) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    expect(handlerFiles()).toHaveLength(125) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by the Instagram section's route
   })
 
   it("gives the worker's size exactly as measured, unchanged, and the page chunk's two sizes", () => {

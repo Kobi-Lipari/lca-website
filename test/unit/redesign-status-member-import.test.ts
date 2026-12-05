@@ -160,7 +160,7 @@ describe('REDESIGN_STATUS.md, Add past members: the claims, read from the code',
     expect(readdirSync(join(ROOT, 'migrations')).some((f) => /member.?import/i.test(f))).toBe(false)
     expect(bullet('Migration.')).toContain('None.')
     expect(bullet('The server.')).toContain('the 123rd handler file since `main` was taken in')
-    expect(read('test/unit/routes.test.ts')).toContain('finds the 124 handler files') // moved by the Group email preview's removal (decision 107)
+    expect(read('test/unit/routes.test.ts')).toContain('finds the 125 handler files') // moved by the Group email preview's removal (decision 107), then by the Instagram section's route
     expect(block).toContain('`main` was taken in at `6d11808`')
   })
 
