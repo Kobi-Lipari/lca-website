@@ -19,8 +19,12 @@
 // email's cleaner keeps, saying in words when it cannot. The Add menu reads "Add an event or line" and holds "An event", which
 // opens a small form under the tools (AddEventForm.tsx) that puts one line in
 // the letter, and "A line", both put in after the block that holds the caret
-// (blockPlace.ts); the photo, with the board's own name, joins it in
-// page step 12 (choice 5). Each thing that opens takes the
+// (blockPlace.ts). While letterPictures is on it reads "Add an event, line
+// or picture" and holds "A picture" too, which opens AddPictureForm.tsx in
+// the same place: a picture from the device, shrunk to 600 pixels wide at
+// most and kept on the site's own storage, with its description and an
+// optional caption, put in as a block of its own (letterPicture.tsx), which
+// shows Change and Remove in the letter. Each thing that opens takes the
 // focus, closes on Escape and gives the focus back.
 //
 // For a club tournament announcement (WS16 part 3, change E), the band
@@ -69,6 +73,8 @@ import { LcaMark } from '@/components/LcaMark'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { AddEventForm } from './AddEventForm'
+import { AddPictureForm } from './AddPictureForm'
+import { LetterPicture, type PictureChange } from './letterPicture'
 import { blockPlace } from './blockPlace'
 import { EMPTY_EVENT } from './eventLine'
 import { InThisIssue } from './InThisIssue'
@@ -474,17 +480,26 @@ function LinkField({ editor, id, onClose }: { editor: Editor; id: string; onClos
 /** The Add menu's rows, in the order the button's name gives them. */
 const ADD_ROWS = ['An event', 'A line'] as const
 
+/** The Add menu's row for a picture, drawn after the others only while pictures are switched on. */
+const PICTURE_ROW = 'A picture'
+
+type AddRow = (typeof ADD_ROWS)[number] | typeof PICTURE_ROW
+
+/** The Add menu's rows: "A picture" only while pictures are switched on. */
+const addRows = (): readonly AddRow[] => (FEATURES.letterPictures ? [...ADD_ROWS, PICTURE_ROW] : ADD_ROWS)
+
 /**
  * The Add menu's list: "An event", then "A line". It takes the focus into its first row when it opens; the arrow keys,
  * Home and End move between the rows; Escape closes it and gives the focus back to its button, and a press anywhere
  * else closes it where the person pressed.
  */
-function AddMenuList({ id, anchor, onEvent, onLine, onClose, onDismiss, rows = ADD_ROWS }: {
-  rows?: readonly (typeof ADD_ROWS)[number][]
+function AddMenuList({ id, anchor, onEvent, onLine, onPicture, onClose, onDismiss, rows = addRows() }: {
+  rows?: readonly AddRow[]
   id: string
   anchor: RefObject<HTMLButtonElement | null>
   onEvent: () => void
   onLine: () => void
+  onPicture?: () => void
   onClose: () => void
   onDismiss: () => void
 }) {
@@ -536,7 +551,7 @@ function AddMenuList({ id, anchor, onEvent, onLine, onClose, onDismiss, rows = A
           type="button"
           role="menuitem"
           tabIndex={-1}
-          onClick={row === 'An event' ? onEvent : onLine}
+          onClick={row === 'An event' ? onEvent : row === PICTURE_ROW ? onPicture : onLine}
           className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-[14.5px] font-semibold text-ink outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-focus"
         >
           {row}
@@ -584,6 +599,19 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   // The event form's words, kept here so the form closed by Link opens again as it was left.
   const [eventValues, setEventValues] = useState(EMPTY_EVENT)
   const [eventOpened, setEventOpened] = useState(0)
+  // "A picture" and a picture's "Change": the form open, how many times it was opened, and the picture changed, if any.
+  const [pictureOpen, setPictureOpen] = useState(false)
+  const [pictureOpened, setPictureOpened] = useState(0)
+  const [pictureChange, setPictureChange] = useState<PictureChange | null>(null)
+  /** Opens the picture's form, to add one or, from a picture's Change, to change it; the other forms close. Setters alone. */
+  function openPicture(change: PictureChange | null) {
+    setAddOpen(false)
+    setLinkOpen(false)
+    setEventOpen(false)
+    setPictureChange(change)
+    setPictureOpen(true)
+    setPictureOpened((n) => n + 1)
+  }
   const [said, setSaid] = useState('')
   const [height, setHeight] = useState(() => firstSheetHeight(formatOpen))
   // Once, as the letter is first drawn on the page: the first height from where the box really stands (BELOW_THE_SHEET).
@@ -616,6 +644,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
   const linkId = useId()
   const addId = useId()
   const eventId = useId()
+  const pictureId = useId()
   const sheetId = useId()
   const formatId = useId()
 
@@ -654,6 +683,8 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
       // The words chosen stay marked while the focus is in the link's field, so the person sees which words the link
       // will go on.
       KeptSelection.configure({ className: 'kept-selection' }),
+      // A picture's own block, only while pictures are switched on; its Change opens the picture's form.
+      ...(FEATURES.letterPictures ? [LetterPicture.configure({ onChange: (change: PictureChange) => openPicture(change) })] : []),
     ],
     content: initialHtml,
     autofocus: autoFocus ? 'start' : false,
@@ -785,6 +816,14 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
     if (to === 'add') addTool.current?.focus()
   }
 
+
+  function closePicture(to: 'add' | 'letter') {
+    setPictureOpen(false)
+    setPictureChange(null)
+    if (to === 'add') addTool.current?.focus()
+    else editor?.commands.focus()
+  }
+
   function startMonth() {
     monthOpen.current = true
     setMonthDraft(month)
@@ -846,7 +885,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
               boxed
               icon={<Plus className={icon} aria-hidden="true" />}
             >
-              {eventBand ? 'Add a line' : 'Add an event or line'}
+              {eventBand ? 'Add a line' : FEATURES.letterPictures ? 'Add an event, line or picture' : 'Add an event or line'}
               <ChevronDown className="size-4 flex-none" aria-hidden="true" />
             </Tool>
             {addOpen && (
@@ -856,12 +895,14 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
                 onClose={closeAdd}
                 onDismiss={() => setAddOpen(false)}
                 // An announcement's event is the letter's own: the menu adds a line alone (change E).
-                rows={eventBand ? ['A line'] : ADD_ROWS}
+                rows={eventBand ? ['A line'] : addRows()}
                 onEvent={() => {
                   setAddOpen(false)
+                  setPictureOpen(false)
                   setEventOpen(true)
                   setEventOpened((n) => n + 1)
                 }}
+                onPicture={() => openPicture(null)}
                 onLine={() => {
                   setAddOpen(false)
                   // Where the event's line goes (blockPlace.ts), never over chosen words, with an empty paragraph after
@@ -910,6 +951,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
                 onPress={() => {
                   setAddOpen(false)
                   setEventOpen(false)
+                  setPictureOpen(false)
                   setLinkOpen((open) => !open)
                 }}
                 icon={<Link2 className={icon} aria-hidden="true" />}
@@ -927,6 +969,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
         {eventOpen && (
           <AddEventForm editor={editor} id={eventId} values={eventValues} onValues={setEventValues} opened={eventOpened} onClose={closeEvent} />
         )}
+        {pictureOpen && <AddPictureForm key={pictureOpened} editor={editor} id={pictureId} change={pictureChange} onClose={closePicture} />}
       </div>
 
       <div

@@ -68,6 +68,9 @@ const ALLOWED = [
   // to members picked by name and the holder's own letters. test/integration/media-manager-chosen-people.test.ts holds
   // what the holder may do there. Group email's own stop joins them, held to the holder's own letters.
   'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/stop.ts', 'campaigns/test.ts',
+  // A newsletter letter's picture: every writer of the letter, the holder among them, may add one while pictures are
+  // switched on; off, it answers 404 to everyone. test/integration/letter-pictures.test.ts holds who passes.
+  'mail/newsletter/picture.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }

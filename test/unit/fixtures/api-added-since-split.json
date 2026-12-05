@@ -14,6 +14,7 @@
     "/api/admin/mail/newsletter/issue/send",
     "/api/admin/mail/newsletter/issue/start",
     "/api/admin/mail/newsletter/issues",
+    "/api/admin/mail/newsletter/picture",
     "/api/admin/mail/newsletter/stop",
     "/api/admin/mail/newsletter/templates",
     "/api/admin/mail/newsletter/test",
@@ -144,6 +145,7 @@
     "stopNewsletter": "admin",
     "unsubscribeByLink": "membership",
     "unsubscribeLinkStatus": "membership",
+    "uploadLetterPicture": "admin",
     "uploadMyBoardPhoto": "governance",
     "withdrawAnnounceRequest": "admin"
   },
