@@ -85,6 +85,8 @@ vi.mock('@/lib/api', async (importOriginal) => ({
 }))
 
 const { default: App } = await import('@/App')
+// The page's own chunk is loaded here, before any case begins, so a case's time is not spent on loading it.
+await import('@/pages/AdminNewsletterPage')
 const { AuthContext } = await import('@/contexts/auth-context')
 const { holdsWords } = await import('@/areas/admin/newsletter/useIssue')
 
@@ -193,6 +195,9 @@ beforeEach(() => {
   templateSaves = []
   templateRemoves = []
   animations = []
+  // The page's timers (the save after a pause, the quarter second before the saved line speaks) run on the test's own
+  // clock, which also follows the real one, so a wait on the page's findBy ends as it did. settle() moves it on.
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout'] })
   flags.mailLists = true
   flags.mailPage = true
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -205,7 +210,13 @@ beforeEach(() => {
     const list = answers[`${method} ${url}`]
     const answer = (await (list && list.length > 1 ? list.shift() : list?.[0])) ?? { status: 404, body: { error: 'Not found' } }
     if (answer === 'network') throw new TypeError('Failed to fetch')
-    return new Response(JSON.stringify(answer.body), { status: answer.status })
+    // The answer is read at once, in no turn of the event loop, so how long the stream under a real Response takes to
+    // give its words cannot make an answer late to the page on a busy machine.
+    const words = JSON.stringify(answer.body)
+    const reply = new Response(words, { status: answer.status })
+    reply.json = async () => JSON.parse(words)
+    reply.text = async () => words
+    return reply
   }))
   // jsdom has no animations; this stand-in records what the page asks for, as a browser would play it.
   Object.defineProperty(HTMLElement.prototype, 'animate', {
@@ -225,11 +236,28 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   delete (HTMLElement.prototype as { animate?: unknown }).animate
 })
 
-const settle = (ms = 40) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)))
+/**
+ * Moves the test's clock on by `ms`, each timer of the page that falls due run as it comes, and then goes on moving it
+ * by nothing a few times, each with the page drawn in between, so a timer set by what a timer drew (the dialog's library
+ * gives the focus back from one) runs too. It counts rounds, not time, so a busy machine cannot make it end early.
+ */
+const ROUNDS = 3
+const settle = async (ms = 40) => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+  })
+  for (let round = 0; round < ROUNDS; round++) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+      await new Promise((resolve) => setImmediate(resolve))
+    })
+  }
+}
 async function thePage(container?: HTMLElement) {
   await act(async () => {
     render(
@@ -308,28 +336,30 @@ function windowAt(px: number, { reducedMotion = false } = {}) {
 }
 
 describe('the first step', () => {
-  it('is ready at a computer\'s width and a phone\'s: named as before, it opens a dialog and says whether it is open', async () => {
+  // The step at a computer's width and the step on a phone each draw their own page, so each has its own time.
+  const FIRST_STEPS = [['1 Pick a template to start from', pickWide], ['Pick a template', pickPhone]] as const
+  it.each(FIRST_STEPS)('is ready at a computer\'s width and a phone\'s: named as before, it opens a dialog and says whether it is open: %s', async (name, step) => {
     const move = windowAt(1440)
     await thePage()
-    for (const [step, name] of [[pickWide, '1 Pick a template to start from'], [pickPhone, 'Pick a template']] as const) {
-      if (name === 'Pick a template') move(390)
-      const button = step()
-      expect(button.hasAttribute('aria-disabled'), name).toBe(false)
-      expect(button.getAttribute('aria-haspopup'), name).toBe('dialog')
-      expect(button.getAttribute('aria-expanded'), name).toBe('false')
-      await openFrom(button)
-      // The page behind the chooser is hidden from a screen reader while it is open, so the step is read as it stands.
-      expect(button.getAttribute('aria-expanded'), name).toBe('true')
-      key(focused(), 'Escape')
-      await settle()
-      expect(step(), name).toBe(button)
-      expect(button.getAttribute('aria-expanded'), name).toBe('false')
+    if (name === 'Pick a template') move(390)
+    const button = step()
+    expect(button.hasAttribute('aria-disabled'), name).toBe(false)
+    expect(button.getAttribute('aria-haspopup'), name).toBe('dialog')
+    expect(button.getAttribute('aria-expanded'), name).toBe('false')
+    await openFrom(button)
+    // The page behind the chooser is hidden from a screen reader while it is open, so the step is read as it stands.
+    expect(button.getAttribute('aria-expanded'), name).toBe('true')
+    key(focused(), 'Escape')
+    await settle()
+    expect(step(), name).toBe(button)
+    expect(button.getAttribute('aria-expanded'), name).toBe('false')
+    if (name === 'Pick a template') {
+      // Step 3 stays as the first part drew it, not yet available; step 2 is ready since page step 6, its test of the letter
+      // held in test/unit/admin-newsletter-test.test.tsx.
+      move(1440)
+      expect(within(theBar()).getByRole('button', { name: '3 Send to 155 people' }).getAttribute('aria-disabled')).toBe('true')
+      expect(within(theBar()).getByRole('button', { name: '2 Send a test to me' }).getAttribute('aria-disabled')).toBeNull()
     }
-    // Step 3 stays as the first part drew it, not yet available; step 2 is ready since page step 6, its test of the letter
-    // held in test/unit/admin-newsletter-test.test.tsx.
-    move(1440)
-    expect(within(theBar()).getByRole('button', { name: '3 Send to 155 people' }).getAttribute('aria-disabled')).toBe('true')
-    expect(within(theBar()).getByRole('button', { name: '2 Send a test to me' }).getAttribute('aria-disabled')).toBeNull()
   })
 })
 
@@ -1099,31 +1129,29 @@ describe('starting a letter', () => {
     expect(starts).toEqual([{ from: 'monthly', monthLabel: MONTH }])
   })
 
-  it('asks for each thing that counts as words, and starts at once from a letter with none, by the one rule', async () => {
+  // One case for each thing that counts as words (or does not), each drawing its own page, so each has its own time.
+  const WORDS_CASES: Array<[string, Record<string, unknown>, boolean]> = [
+    ['nothing written', { bodyHtml: '' }, false],
+    ['an untouched starter', { bodyHtml: starterLetter('monthly') }, false],
+    ['a month changed alone', { bodyHtml: '', monthLabel: 'January 2027', subject: defaultSubject('January 2027') }, false],
+    ['a subject of its own', { bodyHtml: '', subject: 'Sample subject of its own' }, true],
+    ['an inbox preview line', { bodyHtml: '', preheader: 'Sample preview line' }, true],
+    ['words in the letter', { bodyHtml: '<p>Sample words one</p>' }, true],
+    ['a heading of its own, the president\'s note among them', { bodyHtml: '<h2>A note from the president</h2><p></p>' }, true],
+  ]
+  it.each(WORDS_CASES)('asks for each thing that counts as words, and starts at once from a letter with none, by the one rule: %s', async (what, extra, asks) => {
     windowAt(1440)
-    const cases: Array<[string, Record<string, unknown>, boolean]> = [
-      ['nothing written', { bodyHtml: '' }, false],
-      ['an untouched starter', { bodyHtml: starterLetter('monthly') }, false],
-      ['a month changed alone', { bodyHtml: '', monthLabel: 'January 2027', subject: defaultSubject('January 2027') }, false],
-      ['a subject of its own', { bodyHtml: '', subject: 'Sample subject of its own' }, true],
-      ['an inbox preview line', { bodyHtml: '', preheader: 'Sample preview line' }, true],
-      ['words in the letter', { bodyHtml: '<p>Sample words one</p>' }, true],
-      ['a heading of its own, the president\'s note among them', { bodyHtml: '<h2>A note from the president</h2><p></p>' }, true],
-    ]
-    for (const [what, extra, asks] of cases) {
-      await again()
-      on('GET', ISSUE_URL, { status: 200, body: letter(extra) })
-      on('POST', START_URL, startedAs(''))
-      await thePage()
-      await openFrom(pickWide())
-      fireEvent.click(buttonFor('Blank letter'))
-      await settle()
-      expect(!!question(), what).toBe(asks)
-      expect(starts, what).toHaveLength(asks ? 0 : 1)
-    }
+    on('GET', ISSUE_URL, { status: 200, body: letter(extra) })
+    on('POST', START_URL, startedAs(''))
+    await thePage()
+    await openFrom(pickWide())
+    fireEvent.click(buttonFor('Blank letter'))
+    await settle()
+    expect(!!question(), what).toBe(asks)
+    expect(starts, what).toHaveLength(asks ? 0 : 1)
   })
 
-  it('saves the words on the page first and waits for that save, and starts nothing when it fails or is refused', async () => {
+  it('saves the words on the page first and waits for that save', async () => {
     windowAt(1440)
     // The letter as the server holds it once the save has answered, which the read made once the question is answered finds.
     on('GET', ISSUE_URL, { status: 200, body: emptyLetter() }, { status: 200, body: emptyLetter({ version: 4, subject: 'Sample subject one' }) })
@@ -1148,67 +1176,65 @@ describe('starting a letter', () => {
     expect(calls.indexOf(`PUT ${ISSUE_URL}`)).toBeLessThan(calls.indexOf(`POST ${START_URL}`))
     expect(starts).toEqual([{ from: 'short-notice', monthLabel: MONTH }])
     expect(puts).toHaveLength(1)
-
-    for (const [why, answer, words, notice] of [
-      ['failed', { status: 500, body: { error: 'Something went wrong' } }, 'Your words could not be saved, so no letter was started. Try again in a moment.', 'Could not save'],
-      ['refused', { status: 413, body: { error: 'This letter is too long for one email. Make it shorter, then save again.' } }, 'Your words could not be saved, so no letter was started.', 'This letter is too long for one email. Make it shorter, then save again.'],
-      ['a 409', refusedWith('changed'), 'Your words could not be saved, so no letter was started.', 'Player Two changed this letter'],
-    ] as const) {
-      await again()
-      on('GET', ISSUE_URL, { status: 200, body: letter() })
-      on('PUT', ISSUE_URL, answer)
-      await thePage()
-      fireEvent.change(subject(), { target: { value: 'Sample subject two' } })
-      await openFrom(pickWide())
-      fireEvent.click(buttonFor('Monthly newsletter'))
-      await settle()
-      expect(puts, why).toHaveLength(1)
-      expect(question(), why).toBeNull()
-      expect(starts, why).toEqual([])
-      // Said inside the chooser, which hides the saved line, and the chooser stays open.
-      const alerts = within(chooser()).getAllByRole('alert').map((a) => a.textContent).join(' | ')
-      expect(alerts, why).toContain(words)
-      expect(alerts, why).toContain(notice)
-    }
   })
 
-  it('reads the letter first when nothing on the page is unsaved, and asks nothing and starts nothing when someone else has saved over it, written it, replaced it or sent it since', async () => {
+  const SAVE_FAILURES: Array<[string, Given, string, string]> = [
+    ['failed', { status: 500, body: { error: 'Something went wrong' } }, 'Your words could not be saved, so no letter was started. Try again in a moment.', 'Could not save'],
+    ['refused', { status: 413, body: { error: 'This letter is too long for one email. Make it shorter, then save again.' } }, 'Your words could not be saved, so no letter was started.', 'This letter is too long for one email. Make it shorter, then save again.'],
+    ['a 409', refusedWith('changed'), 'Your words could not be saved, so no letter was started.', 'Player Two changed this letter'],
+  ]
+  it.each(SAVE_FAILURES)('starts nothing when the save of the words on the page first fails or is refused: %s', async (why, answer, words, notice) => {
     windowAt(1440)
-    const none = { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }
-    const cases: Array<[string, ReturnType<typeof letter>, unknown, Given, string, string]> = [
-      // The page holds its saved words at version 3, and Player Two has since cleared the letter.
-      ['saved over with nothing in it', letter(), emptyLetter({ version: 4 }), refusedWith('changed'), 'Player Two changed this letter', 'Nothing more is saved over their letter.'],
-      // The page opened on an empty letter, and Player Two has written it since.
-      ['written since the page opened on it empty', emptyLetter(), letter({ version: 4 }), refusedWith('changed'), 'Player Two changed this letter', 'Nothing more is saved over their letter.'],
-      ['replaced by a letter someone else started', letter(), letter({ id: 'sample-letter-9', version: 1, bodyHtml: '' }), refusedWith('set_aside'), 'Player Two started a new letter', 'Nothing more is saved over their letter.'],
-      ['sent, with no letter open since', letter(), none, refusedWith('sent'), 'Player Two sent this letter', 'Nothing more is saved to it.'],
-    ]
-    for (const [why, opened, read, refusal, notice, after] of cases) {
-      await again()
-      on('GET', ISSUE_URL, { status: 200, body: opened }, { status: 200, body: read })
-      on('PUT', ISSUE_URL, refusal)
-      on('POST', START_URL, startedAs(''))
-      await thePage()
-      const before = screen.getByRole('textbox', { name: 'The letter' }).innerHTML
-      await openFrom(pickWide())
-      fireEvent.click(buttonFor('Monthly newsletter'))
-      await settle()
-      expect(calls.filter((call) => call === `GET ${ISSUE_URL}`), why).toHaveLength(2)
-      expect(question(), why).toBeNull()
-      expect(starts, why).toEqual([])
-      // The words on the page go as a save at the version the page knows, not the one just read, which the server
-      // refuses, writing nothing.
-      expect(puts, why).toEqual([{ id: 'sample-letter-1', version: 3, monthLabel: MONTH, subject: defaultSubject(MONTH), preheader: '', bodyHtml: opened.issue.bodyHtml }])
-      const alerts = within(chooser()).getAllByRole('alert').map((a) => a.textContent).join(' | ')
-      expect(alerts, why).toContain('No new letter was started.')
-      expect(alerts, why).toContain(notice)
-      expect(alerts, why).toContain(`2:17 PM. ${after} Your words stay here for you to copy.`)
-      key(focused(), 'Escape')
-      await settle()
-      expect(screen.getByRole('textbox', { name: 'The letter' }).innerHTML, why).toBe(before)
-      expect(savedLine().textContent, why).toContain(notice)
-      if (why !== 'sent, with no letter open since') expect(within(savedLine()).getByRole('button', { name: 'Show their letter' }), why).toBeTruthy()
-    }
+    on('GET', ISSUE_URL, { status: 200, body: letter() })
+    on('PUT', ISSUE_URL, answer)
+    await thePage()
+    fireEvent.change(subject(), { target: { value: 'Sample subject two' } })
+    await openFrom(pickWide())
+    fireEvent.click(buttonFor('Monthly newsletter'))
+    await settle()
+    expect(puts, why).toHaveLength(1)
+    expect(question(), why).toBeNull()
+    expect(starts, why).toEqual([])
+    // Said inside the chooser, which hides the saved line, and the chooser stays open.
+    const alerts = within(chooser()).getAllByRole('alert').map((a) => a.textContent).join(' | ')
+    expect(alerts, why).toContain(words)
+    expect(alerts, why).toContain(notice)
+  })
+
+  const NONE = { issue: null, state: 'none', lastSavedBy: null, lastSavedAt: null }
+  const CHANGED_SINCE: Array<[string, ReturnType<typeof letter>, unknown, Given, string, string]> = [
+    // The page holds its saved words at version 3, and Player Two has since cleared the letter.
+    ['saved over with nothing in it', letter(), emptyLetter({ version: 4 }), refusedWith('changed'), 'Player Two changed this letter', 'Nothing more is saved over their letter.'],
+    // The page opened on an empty letter, and Player Two has written it since.
+    ['written since the page opened on it empty', emptyLetter(), letter({ version: 4 }), refusedWith('changed'), 'Player Two changed this letter', 'Nothing more is saved over their letter.'],
+    ['replaced by a letter someone else started', letter(), letter({ id: 'sample-letter-9', version: 1, bodyHtml: '' }), refusedWith('set_aside'), 'Player Two started a new letter', 'Nothing more is saved over their letter.'],
+    ['sent, with no letter open since', letter(), NONE, refusedWith('sent'), 'Player Two sent this letter', 'Nothing more is saved to it.'],
+  ]
+  it.each(CHANGED_SINCE)('reads the letter first when nothing on the page is unsaved, and asks nothing and starts nothing when someone else has saved over it, written it, replaced it or sent it since: %s', async (why, opened, read, refusal, notice, after) => {
+    windowAt(1440)
+    on('GET', ISSUE_URL, { status: 200, body: opened }, { status: 200, body: read })
+    on('PUT', ISSUE_URL, refusal)
+    on('POST', START_URL, startedAs(''))
+    await thePage()
+    const before = screen.getByRole('textbox', { name: 'The letter' }).innerHTML
+    await openFrom(pickWide())
+    fireEvent.click(buttonFor('Monthly newsletter'))
+    await settle()
+    expect(calls.filter((call) => call === `GET ${ISSUE_URL}`), why).toHaveLength(2)
+    expect(question(), why).toBeNull()
+    expect(starts, why).toEqual([])
+    // The words on the page go as a save at the version the page knows, not the one just read, which the server
+    // refuses, writing nothing.
+    expect(puts, why).toEqual([{ id: 'sample-letter-1', version: 3, monthLabel: MONTH, subject: defaultSubject(MONTH), preheader: '', bodyHtml: opened.issue.bodyHtml }])
+    const alerts = within(chooser()).getAllByRole('alert').map((a) => a.textContent).join(' | ')
+    expect(alerts, why).toContain('No new letter was started.')
+    expect(alerts, why).toContain(notice)
+    expect(alerts, why).toContain(`2:17 PM. ${after} Your words stay here for you to copy.`)
+    key(focused(), 'Escape')
+    await settle()
+    expect(screen.getByRole('textbox', { name: 'The letter' }).innerHTML, why).toBe(before)
+    expect(savedLine().textContent, why).toContain(notice)
+    if (why !== 'sent, with no letter open since') expect(within(savedLine()).getByRole('button', { name: 'Show their letter' }), why).toBeTruthy()
   })
 
   it('reads the letter again once Replace it is pressed, since the question can stand open a while, and starts nothing when someone else has changed it meanwhile', async () => {
@@ -1235,33 +1261,34 @@ describe('starting a letter', () => {
     expect(focused()).toBe(buttonFor('Monthly newsletter'))
   })
 
-  it('sends, for each kind of choice, where its words come from and the month the page is on', async () => {
+  // Each kind of choice is its own case, drawing its own page, and the month the page is on has its own after them.
+  const KIND_ROWS = [
+    row({ issueId: 'sample-letter-7', campaignId: 'campaign-sample-7', monthLabel: 'November 2026', state: 'completed', totalRecipients: 155 }),
+    row({ issueId: 'sample-letter-6', monthLabel: 'October 2026' }),
+    row({ issueId: null, campaignId: 'campaign-sample-5', monthLabel: '', subject: 'Sample plain subject', state: 'completed', totalRecipients: 12 }),
+  ]
+  const KINDS: Array<[string, unknown]> = [
+    ['Blank letter', 'blank'], ['Monthly newsletter', 'monthly'], ['Results and thanks', 'results-and-thanks'], ['Short notice', 'short-notice'],
+    ['November 2026, sent Mon, Nov 16, 2026 to 155 members', { issueId: 'sample-letter-7' }],
+    ['October 2026, replaced by a newer letter on Mon, Nov 16, 2026 at 2:15 PM', { issueId: 'sample-letter-6' }],
+    ['Sample plain subject, sent Mon, Nov 16, 2026 to 12 members', { campaignId: 'campaign-sample-5' }],
+  ]
+  it.each(KINDS)('sends, for each kind of choice, where its words come from and the month the page is on: %s', async (name, from) => {
     windowAt(1440)
-    const rows = [
-      row({ issueId: 'sample-letter-7', campaignId: 'campaign-sample-7', monthLabel: 'November 2026', state: 'completed', totalRecipients: 155 }),
-      row({ issueId: 'sample-letter-6', monthLabel: 'October 2026' }),
-      row({ issueId: null, campaignId: 'campaign-sample-5', monthLabel: '', subject: 'Sample plain subject', state: 'completed', totalRecipients: 12 }),
-    ]
-    const expected: Array<[string, unknown]> = [
-      ['Blank letter', 'blank'], ['Monthly newsletter', 'monthly'], ['Results and thanks', 'results-and-thanks'], ['Short notice', 'short-notice'],
-      ['November 2026, sent Mon, Nov 16, 2026 to 155 members', { issueId: 'sample-letter-7' }],
-      ['October 2026, replaced by a newer letter on Mon, Nov 16, 2026 at 2:15 PM', { issueId: 'sample-letter-6' }],
-      ['Sample plain subject, sent Mon, Nov 16, 2026 to 12 members', { campaignId: 'campaign-sample-5' }],
-    ]
-    for (const [name, from] of expected) {
-      await again()
-      on('GET', ISSUE_URL, { status: 200, body: emptyLetter() })
-      on('GET', ISSUES_URL, issues(...rows))
-      on('POST', START_URL, startedAs(''))
-      await thePage()
-      await openFrom(pickWide())
-      fireEvent.click(buttonFor(name))
-      await settle()
-      expect(starts, name).toEqual([{ from, monthLabel: MONTH }])
-    }
-    // The month is the one the page is on, as the person set it in the band; the read after its save finds the letter
-    // as the server then holds it, at the version that save's answer gave.
-    await again()
+    on('GET', ISSUE_URL, { status: 200, body: emptyLetter() })
+    on('GET', ISSUES_URL, issues(...KIND_ROWS))
+    on('POST', START_URL, startedAs(''))
+    await thePage()
+    await openFrom(pickWide())
+    fireEvent.click(buttonFor(name))
+    await settle()
+    expect(starts, name).toEqual([{ from, monthLabel: MONTH }])
+  })
+
+  // The month is the one the page is on, as the person set it in the band; the read after its save finds the letter
+  // as the server then holds it, at the version that save's answer gave.
+  it('sends the month the page is on as the person set it in the band', async () => {
+    windowAt(1440)
     on('GET', ISSUE_URL, { status: 200, body: emptyLetter() }, { status: 200, body: emptyLetter({ version: 4, monthLabel: 'January 2027', subject: defaultSubject('January 2027') }) })
     await thePage()
     fireEvent.click(screen.getByRole('button', { name: /Click to edit the month/ }))
@@ -1274,41 +1301,40 @@ describe('starting a letter', () => {
     expect(starts).toEqual([{ from: 'blank', monthLabel: 'January 2027' }])
   })
 
-  it('puts the new letter on the page, closes the chooser and More options, gives the focus to the first step and says once which choice it came from', async () => {
-    for (const [width, step] of [[1440, pickWide], [390, pickPhone]] as const) {
-      await again()
-      windowAt(width)
-      on('GET', ISSUE_URL, { status: 200, body: emptyLetter({ preheader: '' }) })
-      on('POST', START_URL, startedAs(starterLetter('results-and-thanks')))
-      await thePage()
-      if (width === 390) fireEvent.click(screen.getByRole('button', { name: 'More options' }))
-      await openFrom(step())
-      fireEvent.click(buttonFor('Results and thanks'))
-      await settle(80)
-      expect(noChooser(), String(width)).toBeNull()
-      expect(screen.queryByRole('group', { name: 'More options' }), String(width)).toBeNull()
-      expect(screen.getByRole('textbox', { name: 'The letter' }).innerHTML, String(width)).toContain('Results and thanks')
-      expect(subject().value, String(width)).toBe(defaultSubject(MONTH))
-      expect(focused(), String(width)).toBe(step())
-      // The line says it a quarter of a second after the focus (the case after this one).
-      await settle(300)
-      expect(quietLine(), String(width)).toBe('Started from Results and thanks')
-    }
-    // A past letter names its month, and the blank letter is "a blank letter".
-    for (const [name, words] of [['Example: November 2026, replaced by a newer letter on Mon, Nov 16, 2026 at 2:15 PM', 'Started from Example: November 2026'], ['Blank letter', 'Started from a blank letter']]) {
-      await again()
-      windowAt(1440)
-      on('GET', ISSUE_URL, { status: 200, body: emptyLetter() })
-      on('GET', ISSUES_URL, issues(row()))
-      on('POST', START_URL, startedAs('<p>Sample words of the past letter</p>'))
-      await thePage()
-      await openFrom(pickWide())
-      fireEvent.click(buttonFor(name))
-      // The start lands and the new letter is drawn; its line says the start a quarter of a second after.
-      await settle(80)
-      await settle(300)
-      expect(quietLine(), name).toBe(words)
-    }
+  const NEW_LETTER_WIDTHS = [[1440, pickWide], [390, pickPhone]] as const
+  it.each(NEW_LETTER_WIDTHS)('puts the new letter on the page, closes the chooser and More options, gives the focus to the first step and says once which choice it came from: at %i pixels', async (width, step) => {
+    windowAt(width)
+    on('GET', ISSUE_URL, { status: 200, body: emptyLetter({ preheader: '' }) })
+    on('POST', START_URL, startedAs(starterLetter('results-and-thanks')))
+    await thePage()
+    if (width === 390) fireEvent.click(screen.getByRole('button', { name: 'More options' }))
+    await openFrom(step())
+    fireEvent.click(buttonFor('Results and thanks'))
+    await settle(80)
+    expect(noChooser(), String(width)).toBeNull()
+    expect(screen.queryByRole('group', { name: 'More options' }), String(width)).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'The letter' }).innerHTML, String(width)).toContain('Results and thanks')
+    expect(subject().value, String(width)).toBe(defaultSubject(MONTH))
+    expect(focused(), String(width)).toBe(step())
+    // The line says it a quarter of a second after the focus (the case after this one).
+    await settle(300)
+    expect(quietLine(), String(width)).toBe('Started from Results and thanks')
+  })
+
+  // A past letter names its month, and the blank letter is "a blank letter".
+  const NAMED_STARTS = [['Example: November 2026, replaced by a newer letter on Mon, Nov 16, 2026 at 2:15 PM', 'Started from Example: November 2026'], ['Blank letter', 'Started from a blank letter']]
+  it.each(NAMED_STARTS)('says which choice a new letter came from, by its month or as a blank letter: %s', async (name, words) => {
+    windowAt(1440)
+    on('GET', ISSUE_URL, { status: 200, body: emptyLetter() })
+    on('GET', ISSUES_URL, issues(row()))
+    on('POST', START_URL, startedAs('<p>Sample words of the past letter</p>'))
+    await thePage()
+    await openFrom(pickWide())
+    fireEvent.click(buttonFor(name))
+    // The start lands and the new letter is drawn; its line says the start a quarter of a second after.
+    await settle(80)
+    await settle(300)
+    expect(quietLine(), name).toBe(words)
   })
 
   it('draws the new letter\'s saved line empty, and says which choice it came from only after a quarter of a second, so a screen reader is told of it', async () => {
@@ -1327,39 +1353,36 @@ describe('starting a letter', () => {
     expect(quietLine()).toBe('Started from Results and thanks')
   })
 
-  it('says why each refused or failed start started nothing, inside the chooser, and leaves the letter on the page as it was', async () => {
+  // A refusal's time is said as the saved line says it, "at 2:17 PM" on its own day and with the day on any other, so
+  // the words are held up to the time and from just after it. Each refusal is its own case, drawing its own page.
+  const REFUSALS: Array<[string, Given, string, string, string]> = [
+    ['changed', refusedWith('changed'), 'No new letter was started.', 'Player Two changed this letter', '2:17 PM. Nothing more is saved over their letter. Your words stay here for you to copy.'],
+    ['sent', refusedWith('sent'), 'No new letter was started.', 'Player Two sent this letter', '2:17 PM. Nothing more is saved to it. Your words stay here for you to copy.'],
+    ['set aside', refusedWith('set_aside'), 'No new letter was started.', 'Player Two started a new letter', '2:17 PM. Nothing more is saved over their letter. Your words stay here for you to copy.'],
+    ['not found', { status: 404, body: { error: 'Not found' } }, 'That newsletter could not be found, so no letter was started.', '', ''],
+    ['the source refused', { status: 413, body: { error: 'That newsletter is too long for one email, so a letter cannot be started from it.' } }, 'That newsletter is too long for one email, so a letter cannot be started from it.', '', ''],
+    ['no answer', 'network', 'Could not start a new letter. Try again in a moment.', '', ''],
+  ]
+  it.each(REFUSALS)('says why each refused or failed start started nothing, inside the chooser, and leaves the letter on the page as it was: %s', async (why, answer, words, notice, after) => {
     windowAt(1440)
-    // A refusal's time is said as the saved line says it, "at 2:17 PM" on its own day and with the day on any other, so
-    // the words are held up to the time and from just after it.
-    const cases: Array<[string, Given, string, string, string]> = [
-      ['changed', refusedWith('changed'), 'No new letter was started.', 'Player Two changed this letter', '2:17 PM. Nothing more is saved over their letter. Your words stay here for you to copy.'],
-      ['sent', refusedWith('sent'), 'No new letter was started.', 'Player Two sent this letter', '2:17 PM. Nothing more is saved to it. Your words stay here for you to copy.'],
-      ['set aside', refusedWith('set_aside'), 'No new letter was started.', 'Player Two started a new letter', '2:17 PM. Nothing more is saved over their letter. Your words stay here for you to copy.'],
-      ['not found', { status: 404, body: { error: 'Not found' } }, 'That newsletter could not be found, so no letter was started.', '', ''],
-      ['the source refused', { status: 413, body: { error: 'That newsletter is too long for one email, so a letter cannot be started from it.' } }, 'That newsletter is too long for one email, so a letter cannot be started from it.', '', ''],
-      ['no answer', 'network', 'Could not start a new letter. Try again in a moment.', '', ''],
-    ]
-    for (const [why, answer, words, notice, after] of cases) {
-      await again()
-      on('GET', ISSUE_URL, { status: 200, body: emptyLetter() })
-      on('POST', START_URL, answer)
-      await thePage()
-      const before = screen.getByRole('textbox', { name: 'The letter' }).innerHTML
-      await openFrom(pickWide())
-      fireEvent.click(buttonFor('Monthly newsletter'))
-      await settle()
-      const alerts = within(chooser()).getAllByRole('alert').map((a) => a.textContent).join(' | ')
-      expect(alerts, why).toContain(words)
-      if (notice) expect(alerts, why).toContain(notice)
-      if (after) expect(alerts, why).toContain(after)
-      key(focused(), 'Escape')
-      await settle()
-      expect(screen.getByRole('textbox', { name: 'The letter' }).innerHTML, why).toBe(before)
-      // The saved line says a 409 as a save's 409 says it, with "Show their letter" where there is one to show.
-      if (notice) expect(savedLine().textContent, why).toContain(notice)
-      if (after) expect(savedLine().textContent, why).toContain(after)
-      if (why === 'changed' || why === 'set aside') expect(within(savedLine()).getByRole('button', { name: 'Show their letter' }), why).toBeTruthy()
-    }
+    on('GET', ISSUE_URL, { status: 200, body: emptyLetter() })
+    on('POST', START_URL, answer)
+    await thePage()
+    const before = screen.getByRole('textbox', { name: 'The letter' }).innerHTML
+    await openFrom(pickWide())
+    fireEvent.click(buttonFor('Monthly newsletter'))
+    await settle()
+    const alerts = within(chooser()).getAllByRole('alert').map((a) => a.textContent).join(' | ')
+    expect(alerts, why).toContain(words)
+    if (notice) expect(alerts, why).toContain(notice)
+    if (after) expect(alerts, why).toContain(after)
+    key(focused(), 'Escape')
+    await settle()
+    expect(screen.getByRole('textbox', { name: 'The letter' }).innerHTML, why).toBe(before)
+    // The saved line says a 409 as a save's 409 says it, with "Show their letter" where there is one to show.
+    if (notice) expect(savedLine().textContent, why).toContain(notice)
+    if (after) expect(savedLine().textContent, why).toContain(after)
+    if (why === 'changed' || why === 'set aside') expect(within(savedLine()).getByRole('button', { name: 'Show their letter' }), why).toBeTruthy()
   })
 
   it('keeps the "Use this" pressed in view as words said in its head push the choices down, and leaves the chooser itself as it is', async () => {
@@ -1466,36 +1489,35 @@ describe('starting a letter', () => {
     expect(puts).toEqual([expect.objectContaining({ id: 'sample-letter-2', version: 2, monthLabel: MONTH, subject: own })])
   }, 15_000)
 
-  it('brings back the subject of its own of a letter set aside used for its own month, and leaves the month\'s subject for any other row', async () => {
-    const own = 'Sample subject of its own'
-    const cases: Array<[string, Record<string, unknown>, boolean]> = [
-      ['a letter set aside, used for its own month', { monthLabel: MONTH, subject: own, by: 'Player One' }, true],
-      ['a letter set aside, used for another month', { monthLabel: 'November 2026', subject: own, by: 'Player One' }, false],
-      ['a letter set aside with its month\'s own subject', { monthLabel: MONTH, subject: defaultSubject(MONTH), by: 'Player One' }, false],
-      ['a letter sent with a subject of its own', { monthLabel: MONTH, subject: own, campaignId: 'campaign-sample-1', state: 'completed', totalRecipients: 155 }, false],
-    ]
-    for (const [what, past, back] of cases) {
-      await again()
-      windowAt(1440)
-      on('GET', ISSUE_URL, { status: 200, body: emptyLetter() })
-      on('GET', ISSUES_URL, issues(row({ issueId: 'sample-letter-0', ...past })))
-      on('POST', START_URL, startedAs(BODY))
-      await thePage()
-      const dialog = await openFrom(pickWide())
-      const uses = within(dialog).getAllByRole('button', { name: /^Use this: / })
-      fireEvent.click(uses[uses.length - 1])
-      await settle(80)
-      expect(starts, what).toEqual([{ from: { issueId: 'sample-letter-0' }, monthLabel: MONTH }])
-      expect(screen.getByRole('textbox', { name: 'The letter' }).innerHTML, what).toContain('Sample words one')
-      expect(subject().value, what).toBe(back ? own : defaultSubject(MONTH))
-      // The saved line says the start first; a subject taken back is saved after the pause, as an edit is.
-      await settle(300)
-      expect(quietLine(), what).toBe(`Started from ${String(past.monthLabel)}`)
-      expect(puts, what).toEqual([])
-      await settle(2100)
-      expect(puts, what).toEqual(back ? [expect.objectContaining({ id: 'sample-letter-2', version: 1, monthLabel: MONTH, subject: own, preheader: '' })] : [])
-    }
-  }, 30_000)
+  // Each row that is used is its own case, drawing its own page.
+  const OWN_SUBJECT = 'Sample subject of its own'
+  const SUBJECT_ROWS: Array<[string, Record<string, unknown>, boolean]> = [
+    ['a letter set aside, used for its own month', { monthLabel: MONTH, subject: OWN_SUBJECT, by: 'Player One' }, true],
+    ['a letter set aside, used for another month', { monthLabel: 'November 2026', subject: OWN_SUBJECT, by: 'Player One' }, false],
+    ['a letter set aside with its month\'s own subject', { monthLabel: MONTH, subject: defaultSubject(MONTH), by: 'Player One' }, false],
+    ['a letter sent with a subject of its own', { monthLabel: MONTH, subject: OWN_SUBJECT, campaignId: 'campaign-sample-1', state: 'completed', totalRecipients: 155 }, false],
+  ]
+  it.each(SUBJECT_ROWS)('brings back the subject of its own of a letter set aside used for its own month, and leaves the month\'s subject for any other row: %s', async (what, past, back) => {
+    const own = OWN_SUBJECT
+    windowAt(1440)
+    on('GET', ISSUE_URL, { status: 200, body: emptyLetter() })
+    on('GET', ISSUES_URL, issues(row({ issueId: 'sample-letter-0', ...past })))
+    on('POST', START_URL, startedAs(BODY))
+    await thePage()
+    const dialog = await openFrom(pickWide())
+    const uses = within(dialog).getAllByRole('button', { name: /^Use this: / })
+    fireEvent.click(uses[uses.length - 1])
+    await settle(80)
+    expect(starts, what).toEqual([{ from: { issueId: 'sample-letter-0' }, monthLabel: MONTH }])
+    expect(screen.getByRole('textbox', { name: 'The letter' }).innerHTML, what).toContain('Sample words one')
+    expect(subject().value, what).toBe(back ? own : defaultSubject(MONTH))
+    // The saved line says the start first; a subject taken back is saved after the pause, as an edit is.
+    await settle(300)
+    expect(quietLine(), what).toBe(`Started from ${String(past.monthLabel)}`)
+    expect(puts, what).toEqual([])
+    await settle(2100)
+    expect(puts, what).toEqual(back ? [expect.objectContaining({ id: 'sample-letter-2', version: 1, monthLabel: MONTH, subject: own, preheader: '' })] : [])
+  })
 
   it('shows the other person, at their next save, what page step 3 built for a letter set aside, with nothing of their words lost', async () => {
     windowAt(1440)

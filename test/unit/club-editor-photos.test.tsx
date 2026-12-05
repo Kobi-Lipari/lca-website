@@ -104,6 +104,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.clearAllTimers()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -122,6 +124,24 @@ async function draw(own = true) {
     </AuthContext.Provider>,
   )
   await act(async () => {})
+}
+/**
+ * The part moves the focus from a timer of its own, set as a call's answer is handed to the page and run before the page
+ * has drawn it when the machine is busy. Cases that look at that focus put the timer on the test's clock, which moves only
+ * with moveFocus(), called once the answer is drawn; a plain waitFor cannot be used while it is held, so drawn() asks by
+ * turns of the event loop, not by time.
+ */
+const ownClock = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+const moveFocus = () => act(async () => { await vi.advanceTimersByTimeAsync(0) })
+async function drawn(check: () => void) {
+  for (let turn = 0; turn < 2000; turn++) {
+    try {
+      return check()
+    } catch {
+      await act(async () => { await new Promise((resolve) => setImmediate(resolve)) })
+    }
+  }
+  check()
 }
 const part = () => screen.getByRole('group', { name: 'Cover and photos' })
 const calls = (start: string) => asked.filter((a) => a.call.startsWith(start))
@@ -285,12 +305,17 @@ describe('Cover and photos: what it asks first, where the focus goes, and while 
   })
 
   it('keeps the focus on the moved photo\'s button, or the other at an end, and puts it on the part\'s name after a removal', async () => {
+    ownClock()
     await draw(true)
     within(rows()[0]).getByRole('button', { name: 'Move down: photo 1' }).focus()
     fireEvent.click(within(rows()[0]).getByRole('button', { name: 'Move down: photo 1' }))
-    await waitFor(() => expect(document.activeElement?.getAttribute('data-photo-move')).toBe('1-up'))
+    await drawn(() => expect(within(part()).getByRole('status').textContent).toBe('Photo order saved.'))
+    await moveFocus()
+    expect(document.activeElement?.getAttribute('data-photo-move')).toBe('1-up')
     fireEvent.click(within(rows()[1]).getByRole('button', { name: 'Remove: photo 2' }))
-    await waitFor(() => expect(document.activeElement?.id).toBe('editor-part-photos'))
+    await drawn(() => expect(within(part()).getByRole('status').textContent).toBe('Photo removed.'))
+    await moveFocus()
+    expect(document.activeElement?.id).toBe('editor-part-photos')
   })
 
   it('sends nothing for a second press while a call runs, and says the call is under way', async () => {
@@ -325,11 +350,14 @@ describe('Cover and photos: what it asks first, where the focus goes, and while 
 
   it('puts the focus on the sixth photo\'s description once it is added, and then shows the part full, with no Add a photo box', async () => {
     stored = [1, 2, 3, 4, 5].map((n) => photo(n, `Made up photo ${n}`))
+    ownClock()
     await draw(true)
     fireEvent.change(within(part()).getByLabelText('Photo'), { target: { files: [new File([new Uint8Array([1])], 'example.jpg', { type: 'image/jpeg' })] } })
     fireEvent.change(document.getElementById('editor-photo-new') as HTMLInputElement, { target: { value: 'Made up photo 6' } })
     fireEvent.click(within(part()).getByRole('button', { name: 'Add a photo' }))
-    await waitFor(() => expect(document.activeElement?.id).toBe('editor-photo-6'))
+    await drawn(() => expect(within(part()).getByText('6 of 6 photos')).toBeTruthy())
+    await moveFocus()
+    expect(document.activeElement?.id).toBe('editor-photo-6')
     expect(screen.getByLabelText('Description of photo 6')).toBe(document.activeElement)
     expect(within(part()).getByText('6 of 6 photos')).toBeTruthy()
     expect(within(part()).getByText('Your club shows 6 photos, the most it can. Remove one to add another.')).toBeTruthy()
