@@ -202,9 +202,10 @@ async function scheduledLetter(env: Env, listId: string, name: string): Promise<
 
 /**
  * A letter to chosen people sent later (Group email, migration 0084): each one whose time has come, held with the
- * reason in words or started and drained as Send drains one, by functions/utils/admin/campaignLater.ts, before the
- * sweep, which finishes what the drain leaves. A cheap read first, so a run with nothing due writes nothing, not even
- * its run record. Answers whether one was due, so the monthly check stays out of that run.
+ * reason in words or made a send that is 'sending', by functions/utils/admin/campaignLater.ts. It sends none of it: the
+ * campaign sweep, the next phase, always runs after it in this same run, its own phase even when this one throws, and
+ * sends it within the sweep's budget. A cheap read first, so a run with nothing due writes nothing, not even its run
+ * record. Answers whether one was due, so the monthly check stays out of that run.
  */
 async function scheduledCampaigns(env: Env): Promise<boolean> {
   if (!(await campaignDue(env.DB))) return false

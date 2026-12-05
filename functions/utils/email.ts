@@ -459,7 +459,7 @@ export function boardSeatNotificationEmail(data: {
           ['Subject', data.subject],
         ]) + emailQuote(data.body, 'Their message'),
       cta: { label: 'Reply in your board inbox', url },
-      ctaNote: `Answering there keeps the conversation with the ${escapeHtml(data.seatLabel)} role, so whoever holds it after you can see it. If you reply from your own email, paste it into the ticket afterwards with "Log an email".`,
+      ctaNote: `Answering there keeps the conversation with the ${escapeHtml(data.seatLabel)} role, so whoever holds it after you can see it. If you reply from your own email, paste it into the ticket afterward with "Log an email".`,
       footerNote: `Replying to this email goes straight to ${escapeHtml(data.fromName)}.`,
     }),
     text: `Hi ${firstName(data.holderName)},\n\nA message for the ${data.seatLabel}${ref ? ` (${ref})` : ''} from ${data.fromName} <${data.fromEmail}>:\n\n${data.subject}\n\n${data.body}\n\nReply in your board inbox: ${url}`,
@@ -574,15 +574,18 @@ export function newsletterHeldEmail(data: {
 }
 
 /**
- * To the person who gave a letter to chosen people its time (Group email, migration 0084), when the five-minute worker
- * held it rather than send it, as newsletterHeldEmail tells of a held newsletter: which letter, by its subject; when it
- * was due, in Central with its weekday, as sendAtWords writes it; why, in the held reason's own one sentence; and that
- * nothing was sent and it will not go by itself, with Group email's link. Never names the people it was to go to.
+ * When the five-minute worker held a letter to chosen people rather than send it (Group email, migration 0084), as
+ * newsletterHeldEmail tells of a held newsletter: which letter, by its subject; when it was due, in Central with its
+ * weekday, as sendAtWords writes it; why, in the held reason's own one sentence; and that nothing was sent and it will
+ * not go by itself, with Group email's link. To the person who gave it its time (`to` 'scheduler', the default), and,
+ * when the hold is about who may send, to each LCA admin and the president (`to` 'mailer'). Never names the people it
+ * was to go to.
  */
-export function groupEmailHeldEmail(data: { siteUrl: string; subject: string; due: string; reason: string }): EmailMessage {
+export function groupEmailHeldEmail(data: { siteUrl: string; subject: string; due: string; reason: string; to?: 'scheduler' | 'mailer' }): EmailMessage {
   const url = `${data.siteUrl}/admin/email`
-  const heading = 'Your scheduled email was not sent'
-  const which = `Your email "${data.subject}" was due on ${data.due}.`
+  const own = (data.to ?? 'scheduler') === 'scheduler'
+  const heading = own ? 'Your scheduled email was not sent' : 'A scheduled group email was not sent'
+  const which = `${own ? 'Your' : 'The'} email "${data.subject}" was due on ${data.due}.`
   const after = 'Nobody got it, and it will not go by itself. Write it again in Group email to send it.'
   return {
     to: '',
@@ -593,7 +596,7 @@ export function groupEmailHeldEmail(data: { siteUrl: string; subject: string; du
       preheader: data.reason,
       body: p(escapeHtml(which)) + p(escapeHtml(data.reason)) + p(after),
       cta: { label: 'Open Group email', url },
-      footerNote: 'Sent to the person who scheduled this email.',
+      footerNote: own ? 'Sent to the person who scheduled this email.' : 'Sent to each LCA admin and the president.',
     }),
     text: `${which}\n\n${data.reason}\n\n${after}\n\nOpen Group email: ${url}`,
   }

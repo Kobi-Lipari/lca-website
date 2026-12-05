@@ -346,7 +346,7 @@ describe('REDESIGN_STATUS.md, WS09 step 18: the parts against the files', () => 
     expect(read(CONTRACT_TEST)).toContain("contracts['admin/tournaments/[id]/approval'].POST")
     if (!latest) return
     expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(40)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 90') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then by Group email's two contracts (a letter to chosen people sent later)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 89') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
     expect(PENDING_CONTRACTS).toHaveLength(93) // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107)
     expect(read('test/unit/routes.test.ts')).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(104)')
   })

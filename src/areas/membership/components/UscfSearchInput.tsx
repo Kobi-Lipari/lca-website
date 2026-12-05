@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Loader2, AlertCircle, Search, CheckCircle, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/format'
 
 export interface UscfPlayerResult {
   uscfId: string
@@ -98,7 +99,7 @@ function PlayerCard({
                   isExpired ? 'text-destructive' : 'text-muted-foreground',
                 )}
               >
-                Exp: {player.expirationDate}
+                Expires {formatDate(player.expirationDate, { year: true })}
               </span>
             )}
           </div>

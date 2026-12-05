@@ -1,7 +1,10 @@
 // functions/api/admin/campaigns.ts
 //
-// Group email's sends, for the people requireMailer admits: GET, the last 50
-// sends, and POST, a letter to the people picked by hand (decision 107).
+// Group email's sends, for the people requireListMailer admits (decision 110):
+// GET, the last 50 sends, and POST, a letter to the people picked by hand
+// (decision 107). The Media manager seat's holder picks members by name only
+// and sees list sends and their own letters alone (decision 109,
+// functions/utils/admin/chosenPeople.ts).
 // Their contracts are in domain/contracts/campaigns.ts.
 //
 // Since a letter to chosen people may be sent later (migration 0084), POST
@@ -17,17 +20,20 @@
 // no recipient row is written, and nothing is sent: the scheduled-jobs worker
 // resolves the people again and sends it at its time.
 //
-// GET lists the last 50 of both, newest first: each send, with its time and
-// who gave it when a letter given a time became it; and each letter still
-// waiting ('scheduled') or held ('held'), with its time, who gave it by name,
-// and why it was not sent. A waiting letter more than 6 hours past its time
-// reads as held, in the too late words, whether or not the worker has run.
-// A letter that went is listed once, as its send; a stopped one is not
-// listed.
+// GET lists, first, every letter still waiting ('scheduled'), earliest time
+// first, whatever their number, so none is lost below older sends; a waiting
+// letter more than 6 hours past its time reads as held, in the too late
+// words, whether or not the worker has run. Then the last 50 of the sends
+// and the held letters ('held'), newest first, a send by when it was made
+// and a held letter by when it was held: each send with its time and who
+// gave it when a letter given a time became it, and each held letter with
+// its time, who gave it by name and why it was not sent. A letter that went
+// is listed once, as its send; a stopped one is not listed.
 import type { Env } from '../../types'
 import { createCampaignRequestSchema } from '../../../domain/contracts/campaigns'
 import { CAMPAIGN_HELD_WORDS, checkSendAt } from '../../../domain/mail/sendLater'
-import { isResponse, requireMailer } from '../../utils/auth'
+import { isResponse, requireListMailer } from '../../utils/auth'
+import { SEAT_TYPED_REFUSED, sendsAsSeatOnly } from '../../utils/admin/chosenPeople'
 import {
   drainCampaign,
   PICKED_PEOPLE_ONLY,
@@ -73,36 +79,55 @@ export const LATER_SWITCHED_OFF = 'Sending later is turned off, so this email wa
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
-  const authResult = await requireMailer(context.request, context.env)
+  const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
-  // Sends, with the time of the letter each came from; then letters waiting or held. Who gave a time is named, never by id.
+  // The Media manager seat's holder sees the newsletter's and the announcements' sends and their own letters to chosen
+  // people alone (decision 109), their own letters given a time among them; everyone else every send and letter.
+  const seatOnly = await sendsAsSeatOnly(context.env.DB, authResult.member)
+  const db = context.env.DB
   const stale = staleScheduleSql('s.')
-  const { results } = await context.env.DB.prepare(
+  const columns = (status: string, reason: string) =>
+    `'schedule' AS kind, s.id, s.subject, s.total_recipients, 0 AS sent_count, 0 AS failed_count, ${status} AS status, s.created_at,
+     s.ended_at AS completed_at, s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, ${reason} AS held_reason`
+  // Every letter still waiting, outside the 50, earliest time first, so none is ever lost below older sends. One more
+  // than 6 hours past its time reads as held, in the too late words, whether or not the worker has run.
+  const waiting = db
+    .prepare(
+      `SELECT ${columns(`CASE WHEN ${stale} THEN 'held' ELSE 'scheduled' END`, `CASE WHEN ${stale} THEN ?1 END`)}
+         FROM email_campaign_schedules s LEFT JOIN members k ON k.id = s.scheduled_by
+        WHERE s.status = 'waiting'${seatOnly ? ' AND s.created_by = ?2' : ''}
+        ORDER BY s.send_at, s.rowid`,
+    )
+    .bind(CAMPAIGN_HELD_WORDS.tooLate, ...(seatOnly ? [authResult.member.id] : []))
+  // Then the last 50 of the sends, each with the time of the letter it came from, and the held letters, by when each
+  // was made or held; for the seat's holder only list sends and their own (SEAT_SEES, with the table's alias), and only
+  // the letters they wrote. Who gave a time is named, never given by id.
+  const ended = db.prepare(
     `SELECT kind, id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at, send_at, scheduled_by_name, held_reason
        FROM (
          SELECT 'campaign' AS kind, c.id, c.subject, c.total_recipients, c.sent_count, c.failed_count, c.status, c.created_at, c.completed_at,
-                s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, NULL AS held_reason
+                s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, NULL AS held_reason, c.created_at AS sort_at
            FROM email_campaigns c
            LEFT JOIN email_campaign_schedules s ON s.campaign_id = c.id
            LEFT JOIN members k ON k.id = s.scheduled_by
+          ${seatOnly ? 'WHERE (c.list_id IS NOT NULL OR c.created_by = ?1)' : ''}
          UNION ALL
-         SELECT 'schedule' AS kind, s.id, s.subject, s.total_recipients, 0, 0,
-                CASE WHEN s.status = 'waiting' AND NOT ${stale} THEN 'scheduled' ELSE 'held' END, s.created_at, s.ended_at,
-                s.send_at, NULLIF(TRIM(k.full_name), ''), CASE WHEN ${stale} THEN ?1 ELSE s.held_reason END
-           FROM email_campaign_schedules s
-           LEFT JOIN members k ON k.id = s.scheduled_by
-          WHERE s.status IN ('waiting', 'held')
+         SELECT ${columns("'held'", 's.held_reason')}, COALESCE(s.ended_at, s.created_at) AS sort_at
+           FROM email_campaign_schedules s LEFT JOIN members k ON k.id = s.scheduled_by
+          WHERE s.status = 'held'${seatOnly ? ' AND s.created_by = ?1' : ''}
        )
-      ORDER BY created_at DESC, id DESC
+      ORDER BY sort_at DESC, id DESC
       LIMIT 50`,
-  ).bind(CAMPAIGN_HELD_WORDS.tooLate).all()
+  ).bind(...(seatOnly ? [authResult.member.id] : []))
+  const [first, rest] = await db.batch([waiting, ended])
 
-  return jsonResponse({ campaigns: results ?? [] })
+  return jsonResponse({ campaigns: [...(first?.results ?? []), ...(rest?.results ?? [])] })
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const authResult = await requireMailer(context.request, context.env)
+  // The newsletter's senders (decision 110): the Media manager seat's holder too, while MAIL_LISTS_ON is set.
+  const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
   const body = await parseJsonBody<CreateCampaignBody>(context.request)
@@ -130,8 +155,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // Addresses typed in by hand, and the members picked by hand, resolved as Send has always resolved them: an address
   // that already belongs to someone on the list is skipped rather than emailed twice.
+  if (body.extraEmails !== undefined && !Array.isArray(body.extraEmails)) return errorResponse('extraEmails must be a list of addresses', 400)
   const typed = typedAddresses(body.extraEmails)
   if ('error' in typed) return errorResponse(typed.error, 400)
+  // Typed addresses stay with the LCA admins and the President seat: the Media manager seat picks members by name.
+  if (typed.extras.length > 0 && (await sendsAsSeatOnly(context.env.DB, authResult.member))) {
+    return errorResponse(SEAT_TYPED_REFUSED, 403)
+  }
   const extras = typed.extras
   const picked = [...new Set(body.includeMemberIds ?? [])]
   const recipients = await pickedRecipients(context.env.DB, picked, extras)

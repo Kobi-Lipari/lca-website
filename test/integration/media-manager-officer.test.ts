@@ -28,8 +28,10 @@
 //   MAIL_PAGE_SEND_ON is, as each ships) answer, and every other method answers exactly
 //   what it answers an officer without the seat, writing the same and
 //   sending nothing.
-// - (e) requireMailer and today's four campaign methods do not change: an
-//   officer who holds the seat still gets the officer's words from each.
+// - (e) Since decision 110 the four campaign methods admit the seat's holder
+//   too (requireListMailer), held to members picked by name and a test to
+//   their own address; test/integration/media-manager-chosen-people.test.ts
+//   holds the rest.
 // - The sweep (d) is also made with no second factor, where as the rule
 //   ships it answers as with one, and while MEDIA_MANAGER_NEEDS_SECOND_FACTOR
 //   is set the newsletter's files refuse both officers, the seat holder in
@@ -47,6 +49,7 @@ import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as campaignsGet, onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import { onRequestGet as campaignGet } from '../../functions/api/admin/campaigns/[id]'
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
+import { SEAT_TEST_OWN_ONLY, SEAT_TYPED_REFUSED } from '../../functions/utils/admin/chosenPeople'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
 import { onRequestPost as stopPost } from '../../functions/api/admin/mail/newsletter/stop'
 import { onRequestPost as testPost } from '../../functions/api/admin/mail/newsletter/test'
@@ -78,6 +81,10 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     get COMPLAINT_STOPS_OTHER_SENDERS() {
       return flags.complaintStops
     },
+    // Held unset here since the switch-on of the mail tools (decision 107): this sweep is the seat's reach without them,
+    // where the News post and site banner files answer the holder 403. With them set, the holder's reach to those files
+    // and to the Not delivered list is in test/integration/posts-mail-tools.test.ts and not-delivered.test.ts.
+    MAIL_TOOLS_ON: false,
   }
 })
 /** The two second-factor constants: null reads the real one (both ship unset); a case that holds the old refusal sets one. */
@@ -255,7 +262,10 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
   // the Send's own switch-on change. Were MAIL_PAGE_SEND_ON unset again, the Send would answer 404 to every caller
   // before the guard, and would leave this list and the methods that answer the seat's holder below. The schedule,
   // mail/newsletter/issue/schedule.ts, answers the same way with MAIL_LATER_ON set as it ships.
+  // Since decision 110, Group email's campaign files answer the seat's holder as well, under the newsletter's guard, and
+  // so does a letter to chosen people's schedule (migration 0084), which answers 404 for a letter that is not theirs.
   const NEWSLETTER_FILES = [
+    'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/schedule.ts', 'campaigns/test.ts',
     'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
     'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issue/schedule.ts', 'mail/newsletter/issues.ts',
     'mail/newsletter/templates.ts',
@@ -307,9 +317,13 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
 
   /** The newsletter's files that answer the officer who holds the seat rather than refuse them. */
   const ANSWERING = [
+    'DELETE campaigns/[id]/schedule.ts',
     'DELETE mail/newsletter/issue/schedule.ts', 'DELETE mail/newsletter/issues.ts', 'DELETE mail/newsletter/templates.ts',
-    'GET mail/newsletter.ts', 'GET mail/newsletter/issue.ts', 'GET mail/newsletter/issue/start.ts', 'GET mail/newsletter/issues.ts', 'GET mail/newsletter/templates.ts', 'GET mail/people-search.ts', 'POST mail/newsletter.ts',
+    'GET campaigns.ts', 'GET campaigns/[id].ts',
+    'GET mail/newsletter.ts', 'GET mail/newsletter/issue.ts', 'GET mail/newsletter/issue/start.ts', 'GET mail/newsletter/issues.ts', 'GET mail/newsletter/templates.ts', 'GET mail/people-search.ts',
+    'POST campaigns.ts', 'POST campaigns/test.ts', 'POST mail/newsletter.ts',
     'POST mail/newsletter/issue/schedule.ts', 'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
+    'PUT campaigns/[id]/schedule.ts',
     'PUT mail/newsletter/issue.ts',
     'PUT mail/newsletter/templates.ts',
   ]
@@ -425,19 +439,22 @@ describe('(f) the edges of the seat', () => {
   })
 })
 
-describe('(e) requireMailer and today\'s four campaign methods', () => {
-  it('still give an officer who holds the seat the officer\'s words, so Specific people is not theirs, writing and sending nothing', async () => {
+describe('(e) the four campaign methods since decision 110', () => {
+  it('admit an officer who holds the seat, refuse them typed addresses and a test to another address, and write and send nothing then', async () => {
     const seated = await officer({ seat: true })
+    // Another person's letter to chosen people, which the seat's holder may not read.
+    await env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status) VALUES ('campaign-other', 'Sample other letter', '<p>Example.</p>', '{}', 0, NULL, 'completed')`,
+    ).run()
     const before = await traces()
-    const today: ReadonlyArray<readonly [Handler, InvokeOptions]> = [
-      [campaignsGet, {}],
-      [campaignsPost, { method: 'POST', body: { subject: SAMPLE.subject, bodyHtml: SAMPLE.bodyHtml, filter: {}, extraEmails: [address('typed')] } }],
-      [campaignGet, { params: { id: 'sample-id' } }],
-      [campaignTestPost, { method: 'POST', body: { email: seated.email, ...SAMPLE } }],
-    ]
-    for (const [handler, options] of today) {
-      expect(await written(await invoke(handler, { ...options, as: seated.id }))).toEqual(answerOf(403, { error: OFFICER_WORDS }))
-    }
+    expect((await invoke(campaignsGet, { as: seated.id })).status).toBe(200)
+    expect(await written(await invoke(campaignsPost, {
+      method: 'POST', as: seated.id, body: { subject: SAMPLE.subject, bodyHtml: SAMPLE.bodyHtml, extraEmails: [address('typed')], onlySelected: true },
+    }))).toEqual(answerOf(403, { error: SEAT_TYPED_REFUSED }))
+    expect((await invoke(campaignGet, { as: seated.id, params: { id: 'campaign-other' } })).status).toBe(404)
+    expect(await written(await invoke(campaignTestPost, {
+      method: 'POST', as: seated.id, body: { email: address('another'), ...SAMPLE },
+    }))).toEqual(answerOf(403, { error: SEAT_TEST_OWN_ONLY }))
     expect(await traces()).toEqual(before)
   })
 })

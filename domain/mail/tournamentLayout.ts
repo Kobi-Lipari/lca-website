@@ -35,7 +35,6 @@
 
 import { formatDate } from '../format/date'
 import { isHttpsLink, type EventFacts } from './eventFacts'
-import { NEWSLETTER_FOLLOW_LINE } from './footer'
 import { letterParts, withAnchors } from './letter'
 import {
   BRONZE,
@@ -66,6 +65,7 @@ import {
   STYLE,
   WHITE,
   escape,
+  followLine,
   strip,
   styledLetter,
 } from './newsletterLayout'
@@ -266,7 +266,6 @@ export function renderTournament(email: TournamentEmail): string {
   const site = escape(email.siteUrl.replace(/\/+$/, ''))
   const parts = letterParts(email.bodyHtml)
   const letter = styledLetter(withAnchors(email.bodyHtml, parts))
-  const follow = NEWSLETTER_FOLLOW_LINE
   const preheader = email.preheader ? `<div style="${PREHEADER}">${escape(email.preheader)}</div>\n` : ''
   const club = email.clubName === null ? '' : `<p style="margin:12px 0 0;font-size:12px;">${escape(`${TOURNAMENT_WORDS.sentFor} ${email.clubName}.`)}</p>\n`
   const jump = strip(parts, TOURNAMENT_WORDS.jump)
@@ -294,7 +293,7 @@ export function renderTournament(email: TournamentEmail): string {
     `${jump}<tr><td class="nl-letter" style="padding:18px 36px 14px;background-color:${PAPER};font-family:${SERIF};font-size:16px;line-height:1.7;color:${INK};">${letter}</td></tr>`,
     `<tr><td class="tl-ask" style="padding:4px 36px 26px;background-color:${PAPER};font-family:${SANS};font-size:15px;line-height:1.5;color:${INK};">${escape(TOURNAMENT_WORDS.questions)}</td></tr>`,
     `<tr><td class="nl-foot" style="padding:24px 36px 26px;background-color:${CREAM};border-top:1px solid ${CREAM_EDGE};font-family:${SANS};line-height:1.55;color:${FOOTER_INK};">${email.footerHtml}`,
-    `${club}<p style="margin:0;font-size:12px;"><a href="${escape(follow.url)}" style="${LINK}">${escape(follow.label)}</a></p></td></tr>`,
+    `${club}${followLine()}</td></tr>`,
     '</table>',
     OUTLOOK_CLOSE,
     '</td></tr>',

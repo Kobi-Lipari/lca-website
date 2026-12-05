@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 //
 // Which picker Group email's "Specific people" step draws (src/pages/AdminEmailPage.tsx), decided in one place,
-// peopleSearchOn in src/areas/admin/mail/mailTabs.ts. With mailOnePage off, as it ships, the page is today's: the whole
-// member list read once, matches with their addresses, a typed address that is a member's own added as that member,
-// and "No account" on one that is no member's; the names-only search is never asked. With it on, the names-only search
-// picker: nothing read whole, members found by name with no address, a typed address kept as typed, and who it goes to
-// said in words, with no exact number claimed. Calls are answered through the mocked '@/lib/api'. Every name and
+// peopleSearchOn in src/areas/admin/mail/mailTabs.ts. With mailOnePage off, as it ships, the page is today's: members
+// found by name or email through the member list's own search (adminFindMembers), matches with their addresses, a
+// typed address that is a member's own looked up and added as that member, and "No account" on one that is no
+// member's; the names-only search is never asked. With it on, the names-only search picker: members found by name with
+// no address, a typed address kept as typed, and who it goes to said in words, with no exact number claimed. Calls are answered through the mocked '@/lib/api'. Every name and
 // address here is made up.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -22,7 +22,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'sample-session-token' } } }) } },
 }))
 const api = vi.hoisted(() => ({
-  adminGetMembers: vi.fn(),
+  adminFindMembers: vi.fn(),
   searchMailPeople: vi.fn(),
   getCampaigns: vi.fn(),
 }))
@@ -53,7 +53,12 @@ async function choosePeople() {
 }
 
 beforeEach(() => {
-  api.adminGetMembers.mockReset().mockResolvedValue(MEMBERS)
+  api.adminFindMembers.mockReset().mockImplementation(async (find: { q?: string; emails?: readonly string[] }) => {
+    const members = find.emails
+      ? MEMBERS.filter((m) => find.emails?.includes(m.email))
+      : MEMBERS.filter((m) => `${m.full_name} ${m.email}`.toLowerCase().includes((find.q ?? '').trim().toLowerCase()))
+    return { members, total: members.length, all: MEMBERS.length, unclaimed: 0, nextOffset: null }
+  })
   api.searchMailPeople.mockReset().mockResolvedValue({ people: [{ id: 'member-two', name: 'Player Two', hint: 'pl•••' }], more: false })
   api.getCampaigns.mockReset().mockResolvedValue([])
 })
@@ -75,13 +80,13 @@ describe('with mailOnePage off, as it ships: today\'s picker', () => {
     flags.mailOnePage = false
   })
 
-  it('reads the member list once, shows each match\'s address, adds a member\'s typed address as that member, and marks one of no member "No account"', async () => {
+  it('finds members through the member list\'s own search with their addresses, adds a member\'s typed address as that member, and marks one of no member "No account"', async () => {
     const box = await choosePeople()
-    expect(api.adminGetMembers).toHaveBeenCalledTimes(1)
     fireEvent.change(box, { target: { value: 'Player' } })
-    expect(screen.getByText('player.two@example.org')).toBeTruthy()
+    expect(await screen.findByText('player.two@example.org')).toBeTruthy()
     fireEvent.change(box, { target: { value: 'player.two@example.org guest@example.org' } })
     fireEvent.click(screen.getByRole('button', { name: /^Add player\.two@example\.org, guest@example\.org/ }))
+    await wait()
     // The member's own address became the member, with their address under the name; the other is "No account".
     expect(screen.getByRole('button', { name: 'Remove Player Two' })).toBeTruthy()
     expect(screen.getByText('player.two@example.org')).toBeTruthy()
@@ -99,7 +104,6 @@ describe('with mailOnePage on: the names-only search picker', () => {
 
   it('reads no member list, finds members by name with a same-name hint and no address, keeps a typed address as typed, and claims no exact number', async () => {
     const box = await choosePeople()
-    expect(api.adminGetMembers).not.toHaveBeenCalled()
     fireEvent.change(box, { target: { value: 'Player' } })
     fireEvent.click(await screen.findByRole('button', { name: /Player Two/ }))
     expect(api.searchMailPeople).toHaveBeenCalledWith('Player', { limit: 6 })
@@ -109,5 +113,8 @@ describe('with mailOnePage on: the names-only search picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add guest@example.org' }))
     expect(screen.getByText('Typed address')).toBeTruthy()
     expect(screen.getByText(/This will email/).textContent).toBe('This will email 1 member picked by name and 1 typed address. Anyone on the list twice gets it once.')
+    // The member list's own search, the switch-off picker's, is never asked.
+    await wait(300)
+    expect(api.adminFindMembers).not.toHaveBeenCalled()
   })
 })

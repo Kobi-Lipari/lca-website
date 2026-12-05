@@ -20,7 +20,7 @@ import {
   scheduledForWords,
   toSendAt,
 } from '../../domain/mail/sendLater'
-import { newScheduleId, staleScheduleSql } from '../../functions/utils/admin/campaignLater'
+import { WHO_MAY_SEND_CAUSES, newScheduleId, staleScheduleSql } from '../../functions/utils/admin/campaignLater'
 
 const MINUTE = 60_000
 /** Friday, December 4, 2026 at 10:00 AM Central. */
@@ -85,8 +85,10 @@ describe('scheduledForWords', () => {
 })
 
 describe('CAMPAIGN_HELD_WORDS', () => {
-  it('holds seven causes, the newsletter\'s words where they fit, each one plain sentence', () => {
-    expect(Object.keys(CAMPAIGN_HELD_WORDS).sort()).toEqual(['laterOff', 'nobody', 'schedulerGone', 'schedulerMayNotSend', 'tooLate', 'typerGone', 'typerMayNotSend'])
+  it('holds eight causes, the newsletter\'s words where they fit, each one plain sentence', () => {
+    expect(Object.keys(CAMPAIGN_HELD_WORDS).sort()).toEqual(['laterOff', 'nobody', 'notStarted', 'schedulerGone', 'schedulerMayNotSend', 'tooLate', 'typerGone', 'typerMayNotSend'])
+    // The four about who may send are told to each LCA admin and the president as well as the scheduler.
+    expect([...WHO_MAY_SEND_CAUSES].sort()).toEqual(['schedulerGone', 'schedulerMayNotSend', 'typerGone', 'typerMayNotSend'])
     expect(CAMPAIGN_HELD_WORDS.tooLate).toBe(HELD_WORDS.tooLate)
     expect(CAMPAIGN_HELD_WORDS.schedulerGone).toBe(HELD_WORDS.schedulerGone)
     for (const words of Object.values(CAMPAIGN_HELD_WORDS)) {

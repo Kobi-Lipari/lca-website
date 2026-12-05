@@ -719,6 +719,9 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   const [month, setMonth] = useState(issue.letter.monthLabel)
   const [subject, setSubject] = useState(issue.letter.subject)
   const [preheader, setPreheader] = useState(issue.letter.preheader)
+  // "Add the official LCA logo", on unless the letter holds it off: left out of the draft until then or until a person
+  // presses it, so a save leaves the stored choice alone.
+  const [logo, setLogo] = useState<boolean | undefined>(issue.letter.logo)
   const [body, setBody] = useState(issue.letter.bodyHtml)
   // The side draws the letter as the editor holds it, never the words as they came, so it starts with the band alone.
   const [preview, setPreview] = useState<LetterDraft>({ ...issue.letter, bodyHtml: '' })
@@ -802,7 +805,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
    * over one of the page's own saves the read finds still goes, as the page's leave save would.
    */
   const live = useRef(true)
-  const words: LetterDraft = { monthLabel: month, subject, preheader, bodyHtml: body }
+  const words: LetterDraft = { monthLabel: month, subject, preheader, bodyHtml: body, ...(logo !== undefined ? { logo } : {}) }
 
   useEffect(() => () => window.clearTimeout(previewPause.current), [])
 
@@ -909,6 +912,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
       preheader: next.preheader ?? preheader,
       bodyHtml: next.bodyHtml ?? body,
     }
+    const nextLogo = 'logo' in next ? next.logo : logo
+    if (nextLogo !== undefined) draft.logo = nextLogo
     issue.edit(draft)
     window.clearTimeout(previewPause.current)
     previewPause.current = window.setTimeout(() => setPreview(draft), PREVIEW_PAUSE_MS)
@@ -960,6 +965,11 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   function onPreheaderChange(next: string) {
     setPreheader(next)
     changed({ preheader: next })
+  }
+
+  function onLogoChange(next: boolean) {
+    setLogo(next)
+    changed({ logo: next })
   }
 
   /** The first step opens the chooser; More options, at a phone's page end or in the bar, closes as it does. */
@@ -1385,6 +1395,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
       onOpenChange={setMoreOpen}
       preheader={preheader}
       onPreheaderChange={onPreheaderChange}
+      logo={tournament ? undefined : logo !== false}
+      onLogoChange={onLogoChange}
       reach={reach}
       carry={carry}
     />

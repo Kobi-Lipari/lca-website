@@ -3,8 +3,8 @@
 // Who a letter to chosen people goes to: the people picked so far, each with Remove, then one box that finds members by
 // name and takes typed or pasted email addresses. Drawn only while mailOnePage is on (peopleSearchOn in mailTabs.ts):
 // on Group email's "Specific people" step (src/pages/AdminEmailPage.tsx, look 'today') and as the Email page's letter's
-// "To" row (PeopleLetter.tsx, look 'letter'). With the switch off, Group email keeps its own picker over the whole
-// member list (MemberListPicker.tsx).
+// "To" row (PeopleLetter.tsx, look 'letter'). With the switch off, Group email keeps its own picker, in its page
+// (src/pages/AdminEmailPage.tsx), exactly as it ships.
 //
 // Members are found by the server, by name alone (GET /api/admin/mail/people-search, searchMailPeople): a quarter of a
 // second after the last key, from two characters, six at a time, with "Show more" while there are more. Words with an

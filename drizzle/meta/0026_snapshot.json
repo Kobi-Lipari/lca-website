@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "2f64a83a-5e15-454c-b785-f5faf5aa0459",
+  "id": "0b235a15-5041-47fe-9761-ef1d7abfea34",
   "prevId": "45922ffc-a0c5-499b-9822-e190e54d3080",
   "tables": {
     "admin_audit_log": {
@@ -1894,163 +1894,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "email_campaign_schedules": {
-      "name": "email_campaign_schedules",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "body_html": {
-          "name": "body_html",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "member_ids": {
-          "name": "member_ids",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
-        },
-        "extra_emails": {
-          "name": "extra_emails",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
-        },
-        "total_recipients": {
-          "name": "total_recipients",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "send_at": {
-          "name": "send_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "scheduled_by": {
-          "name": "scheduled_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "scheduled_at": {
-          "name": "scheduled_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(datetime('now'))"
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(datetime('now'))"
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'waiting'"
-        },
-        "held_reason": {
-          "name": "held_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "campaign_id": {
-          "name": "campaign_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "idx_campaign_schedules_due": {
-          "name": "idx_campaign_schedules_due",
-          "columns": [
-            "status",
-            "send_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "email_campaign_schedules_scheduled_by_members_id_fk": {
-          "name": "email_campaign_schedules_scheduled_by_members_id_fk",
-          "tableFrom": "email_campaign_schedules",
-          "tableTo": "members",
-          "columnsFrom": [
-            "scheduled_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "email_campaign_schedules_created_by_members_id_fk": {
-          "name": "email_campaign_schedules_created_by_members_id_fk",
-          "tableFrom": "email_campaign_schedules",
-          "tableTo": "members",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "email_campaigns": {
       "name": "email_campaigns",
       "columns": {
@@ -3376,6 +3219,13 @@
         "request_id": {
           "name": "request_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "show_logo": {
+          "name": "show_logo",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

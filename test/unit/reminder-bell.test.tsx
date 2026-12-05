@@ -13,7 +13,7 @@
 // hidden and carries no name of its own, and the words do not depend on the
 // icon's colour. Nothing here reads newLook, so the bell is the same with it
 // on or off.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
@@ -84,6 +84,8 @@ describe('the reminder bell in RegistrationReminderButton', () => {
     api.getTournamentReminderStatus.mockResolvedValue({ opted_in: false })
     render(withAuth(member(), <RegistrationReminderButton tournamentId="fx-t-bell" />))
     const button = await screen.findByRole('button', { name: 'Notify me when it opens' })
+    // The button stays off until the reminder's status has been read; a press before that does nothing.
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false))
     await act(async () => fireEvent.click(button))
     expect(api.optInTournamentReminder).toHaveBeenCalledWith('fx-t-bell')
     const remove = await screen.findByRole('button', { name: 'Remove notification' })

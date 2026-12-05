@@ -15,8 +15,8 @@ import { FEATURES } from '@/lib/features'
 
 /**
  * Whether the letter pickers find members through the server's names-only search (GET /api/admin/mail/people-search,
- * PeoplePicker.tsx): only while the one Email page is on. With it off, Group email keeps its own picker over the whole
- * member list (MemberListPicker.tsx) exactly as it was. The one place this is decided.
+ * PeoplePicker.tsx): only while the one Email page is on. With it off, Group email keeps its own picker, in its page
+ * (src/pages/AdminEmailPage.tsx), exactly as it ships. The one place this is decided.
  */
 export function peopleSearchOn(): boolean {
   return FEATURES.mailOnePage
@@ -100,10 +100,9 @@ export interface ChosenPeopleRule {
 /**
  * Who may write a letter to chosen people, and who may add typed addresses to it, as one rule (decision 110, choice 4).
  * LCA admins and the President seat's holder may do both. The Media manager seat's holder may write one to members
- * picked by name, and never sees the typed addresses field. The seat's half relies on the server change that lets the
- * seat send it (S2 in ws16-mail-page-plan-v2.md, section 8: requireListMailer on POST /api/admin/campaigns and
- * campaigns/test, typed addresses refused from the seat in words). Until that change is on the server, the seat's
- * send is refused there, in the server's words.
+ * picked by name, and never sees the typed addresses field. The server holds the same rule: requireListMailer guards
+ * POST /api/admin/campaigns and campaigns/test, typed addresses are refused from the seat in words, and the seat sees,
+ * changes and stops only its own letters (S2 in ws16-mail-page-plan-v2.md, section 8).
  */
 export function chosenPeopleRule(sender: MailSender): ChosenPeopleRule {
   return { write: true, typedAddresses: sender === 'everything' }

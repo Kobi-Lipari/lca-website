@@ -88,7 +88,7 @@ const NEWSLETTER = 'src/pages/AdminNewsletterPage.tsx'
 
 /** The latest migration: `0072` on main at `992b145`, which this change was built on and adds none to; the seat listing's `0073` came after. */
 // The block added none; the latest is a later change's own: sending later's 0074, the member delete's 0075, then WS16 part 3 change B's 0076, then club photos' 0077.
-const LATEST_MIGRATION = '0084' // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by a letter to chosen people sent later (migration 0084)
+const LATEST_MIGRATION = '0086' // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the newsletter's logo (migration 0086)
 
 /** A string a source file exports by name, read from its `export const NAME = '...'`. */
 const exportedWords = (file: string, name: string) => new RegExp(`export const ${name} = '((?:[^'\\\\\\n]|\\\\.)*)'`).exec(read(file))?.[1] ?? ''
@@ -104,9 +104,8 @@ const N2 = 'See everything across the LCA. You can send group email, answer supp
 const QUOTED: { quote: string; files: string[] }[] = [
   { quote: 'Set up two-factor sign-in to send group email.', files: [EMAIL, NEWSLETTER] },
   { quote: 'Two-factor sign-in is required to send group email. Set it up in your account security settings.', files: [AUTH] },
-  // Moved with Group email's own people picker into its file, drawn while mailOnePage is off.
-  { quote: 'Failed to load members', files: ['src/areas/admin/mail/MemberListPicker.tsx'] },
-  { quote: 'No members match', files: ['src/areas/admin/mail/MemberListPicker.tsx'] },
+  { quote: 'Failed to load members', files: [EMAIL] },
+  { quote: 'No members match', files: [EMAIL] },
   { quote: 'View only, except the newsletter', files: [ADMIN] },
   { quote: 'Group email', files: [ADMIN] },
   { quote: 'Newsletter', files: [NEWSLETTER] },

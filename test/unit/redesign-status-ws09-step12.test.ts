@@ -328,10 +328,11 @@ describe('REDESIGN_STATUS.md, WS09 step 12: the parts against the files', () => 
     const step11 = read('test/unit/redesign-status-ws09-step11.test.ts')
     expect(step11).toContain('if (latestStep === 11 || file !== NO_DATES) expect(writtenCount(files, file), file).toBe(casesIn(file))')
     for (const file of MOVED.slice(4)) expect(read(file), file).toContain('if (!ws09.includes(\'\\n### WS09 checkpoint T: checkpoints S and T merged and live\\n\')) expect(statusLine).toContain(')
-    // The line pin of the admin club page holds where it was, and the page keeps its three lines with a long dash.
+    // The line pin of the admin club page holds where it was, and the page keeps its lines with a long dash: three then, two
+    // since the admin pages' words lost their dashes.
     expect(read('test/unit/goldText.test.ts')).toContain('\'src/pages/AdminClubPage.tsx:428 the style colour color: clubTextColor(color) -> light\'')
     expect(read(ADMIN).split('\n')[427]).toContain('color: clubTextColor(color),')
-    expect(read(ADMIN).split('\n').filter((l) => DASHES.test(l))).toHaveLength(3)
+    expect(read(ADMIN).split('\n').filter((l) => DASHES.test(l))).toHaveLength(2)
   })
 
   it('gives the lint as unchanged and the build\'s figures as measured', () => {

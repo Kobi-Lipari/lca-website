@@ -39,6 +39,10 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     get COMPLAINT_STOPS_OTHER_SENDERS() {
       return flags.complaintStops
     },
+    // Held unset here since the switch-on of the mail tools (decision 107): this sweep is the seat's reach without them,
+    // where the News post and site banner files answer the holder 403. With them set, the holder's reach to those files
+    // and to the Not delivered list is in test/integration/posts-mail-tools.test.ts and not-delivered.test.ts.
+    MAIL_TOOLS_ON: false,
   }
 })
 
@@ -60,9 +64,16 @@ const ALLOWED = [
   // The Not delivered list (decision 107): the media manager reads it and may clear an address while the mail tools'
   // switch is on; off, both answer 404 to everyone. test/integration/not-delivered.test.ts holds who passes.
   'mail/not-delivered.ts', 'mail/not-delivered/clear.ts',
+  // A letter to chosen people (decision 110): Group email's campaign files, under the newsletter's guard since then, held
+  // to members picked by name and the holder's own letters. test/integration/media-manager-chosen-people.test.ts holds
+  // what the holder may do there.
+  'campaigns.ts', 'campaigns/[id].ts', 'campaigns/test.ts',
+  // A letter to chosen people given a time (migration 0084): its time changed or stopped, under the same guard, and only
+  // the holder's own letter; another person's answers 404. test/integration/campaign-send-later.test.ts holds it.
+  'campaigns/[id]/schedule.ts',
   // Moved by the letter pickers' names-only member search (decision 110): the holder finds members by name there, ids,
-  // names and same-name hints alone, for the letter to chosen people the seat may write once the server change that lets it
-  // send (S2) is on; until then the seat's send is refused. test/integration/mail-people-search.test.ts holds who passes.
+  // names and same-name hints alone, for the letter to chosen people it may write.
+  // test/integration/mail-people-search.test.ts holds who passes.
   'mail/people-search.ts',
 ]
 

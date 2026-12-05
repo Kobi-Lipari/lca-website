@@ -28,7 +28,7 @@ import { join, resolve } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { JSDOM } from 'jsdom'
 import { describe, expect, it } from 'vitest'
-import { NEWSLETTER_FOLLOW_LINE } from '../../domain/mail/footer'
+import { INSTAGRAM_FOLLOW_LINE, NEWSLETTER_FOLLOW_LINE } from '../../domain/mail/footer'
 import { defaultSubject, LETTER_MAX_BYTES, letterParts, monthLabel, STARTERS, withAnchors } from '../../domain/mail/letter'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { EMAIL_MAX_BYTES, renderNewsletter, type NewsletterEmail } from '../../domain/mail/newsletterLayout'
@@ -652,7 +652,10 @@ describe('the footer', () => {
     expect(email.split(footerHtml)).toHaveLength(2)
     const at = email.indexOf(footerHtml)
     expect(email.slice(0, at)).toMatch(/<td class="nl-foot" style="[^"]*background-color:#f8f4e8;[^"]*">$/)
-    const follow = `\n<p style="margin:0;font-size:12px;"><a href="${NEWSLETTER_FOLLOW_LINE.url}" style="color:#1a2744;text-decoration:underline;">${NEWSLETTER_FOLLOW_LINE.label}</a></p>`
+    // Facebook first, then Instagram, each an underlined navy link, joined by a middle dot as the footer's own links are.
+    const follow =
+      `\n<p style="margin:0;font-size:12px;"><a href="${NEWSLETTER_FOLLOW_LINE.url}" style="color:#1a2744;text-decoration:underline;">${NEWSLETTER_FOLLOW_LINE.label}</a>` +
+      ` &nbsp;·&nbsp; <a href="${INSTAGRAM_FOLLOW_LINE.url}" style="color:#1a2744;text-decoration:underline;">${INSTAGRAM_FOLLOW_LINE.label}</a></p>`
     const after = email.slice(at + footerHtml.length)
     expect(after.startsWith(follow)).toBe(true)
     // After it, only end tags, with the end of Outlook's own table among them, written for that program alone.
@@ -664,9 +667,10 @@ describe('the footer', () => {
     expect(email).not.toContain(`href="${SITE}"`)
   })
 
-  it('draws the follow line from domain/mail/footer.ts: "LCA on Facebook", to the page the site\'s own footer links', () => {
+  it('draws the follow line from domain/mail/footer.ts: "LCA on Facebook", to the page the site\'s own footer links, then "LCA on Instagram"', () => {
     expect(NEWSLETTER_FOLLOW_LINE).toEqual({ label: 'LCA on Facebook', url: 'https://www.facebook.com/LouisianaChessAssociation' })
     expect(read('src/components/layout/Footer.tsx')).toContain(`href="${NEWSLETTER_FOLLOW_LINE.url}"`)
+    expect(INSTAGRAM_FOLLOW_LINE).toEqual({ label: 'LCA on Instagram', url: 'https://www.instagram.com/chesslouisiana/' })
   })
 
   it('holds no postal address, and the email has no slot for one', async () => {
@@ -676,7 +680,8 @@ describe('the footer', () => {
     const code = read('domain/mail/newsletterLayout.ts').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     expect(code).not.toMatch(POSTAL)
     const fields = /export interface NewsletterEmail \{([\s\S]*?)\n\}/.exec(code)?.[1] ?? ''
-    expect([...fields.matchAll(/^\s*(\w+)\??:/gm)].map((m) => m[1])).toEqual(['siteUrl', 'month', 'subject', 'preheader', 'bodyHtml', 'footerHtml'])
+    // logo is the letter's "Add the official LCA logo" (migration 0086), a choice of true or false, never words.
+    expect([...fields.matchAll(/^\s*(\w+)\??:/gm)].map((m) => m[1])).toEqual(['siteUrl', 'month', 'subject', 'preheader', 'bodyHtml', 'footerHtml', 'logo'])
   })
 
   // WS16 part two's page step 4 gives the layout its first reader outside domain/: the newsletter page's side preview,
@@ -753,13 +758,13 @@ describe('the size', () => {
     expect(bytes(email)).toBeLessThan(EMAIL_MAX_BYTES)
   })
 
-  it('adds known bytes: 4,112 round an empty letter, 49 for each link, 127 for each h3, 61 for each line, and for each part its rule, heading, anchor and line in the strip', async () => {
+  it('adds known bytes: 4,249 round an empty letter, 49 for each link, 127 for each h3, 61 for each line, and for each part its rule, heading, anchor and line in the strip', async () => {
     const base = { ...(await issue()), preheader: undefined, footerHtml: '' }
     const size = (bodyHtml: string, preheader?: string) => bytes(renderNewsletter({ ...base, bodyHtml, preheader }))
     const empty = size('')
     // 3,941 before the Gmail rules: the color-scheme reset in a block of its own, 48 bytes with its line, the strip's
-    // rule, 56, and the Android rule after it, 67.
-    expect(empty).toBe(3941 + 48 + 56 + 67)
+    // rule, 56, and the Android rule after it, 67; then LCA on Instagram on the follow line, 137.
+    expect(empty).toBe(3941 + 48 + 56 + 67 + 137)
     const added = (letter: string) => size(letter) - bytes(letter) - empty
     expect(added('<p><a href="https://www.example.org/sample">Sample</a></p>')).toBe(49)
     expect(added('<p>Sample</p><h3>Sample</h3>')).toBe(127)
@@ -825,10 +830,11 @@ describe('the words and the file', () => {
       for (let node = walker.nextNode(); node; node = walker.nextNode()) if (node.textContent?.trim()) found.push(node.textContent.trim())
       return found
     }
-    expect(words(renderNewsletter(await issue({ bodyHtml: '', footerHtml: '' })))).toEqual(['LCA Newsletter', 'December 2026', 'LCA on Facebook'])
+    expect(words(renderNewsletter(await issue({ bodyHtml: '', footerHtml: '' })))).toEqual(['LCA Newsletter', 'December 2026', 'LCA on Facebook', '·', 'LCA on Instagram'])
     const headings = '<h2>Sample heading one</h2><h2>Sample heading two</h2>'
     expect(words(renderNewsletter(await issue({ bodyHtml: headings, footerHtml: '' })))).toEqual([
-      'LCA Newsletter', 'December 2026', 'In this issue', 'Sample heading one', 'Sample heading two', 'Sample heading one', 'Sample heading two', 'LCA on Facebook',
+      'LCA Newsletter', 'December 2026', 'In this issue', 'Sample heading one', 'Sample heading two', 'Sample heading one', 'Sample heading two', 'LCA on Facebook', '·',
+      'LCA on Instagram',
     ])
   })
 
@@ -844,7 +850,7 @@ describe('the words and the file', () => {
     const email = renderNewsletter(await issue())
     const addresses = [...email.matchAll(/href="([^"#][^"]*)"/g)].map((m) => m[1])
     expect(addresses.length).toBeGreaterThan(10)
-    for (const address of addresses) expect(address).toMatch(/^https:\/\/www\.example\.org\/|^https:\/\/www\.facebook\.com\/LouisianaChessAssociation$/)
+    for (const address of addresses) expect(address).toMatch(/^https:\/\/www\.example\.org\/|^https:\/\/www\.facebook\.com\/LouisianaChessAssociation$|^https:\/\/www\.instagram\.com\/chesslouisiana\/$/)
     for (const name of ['Sample Winter Open', 'Example Memorial', 'Sample Spring Scholastic', 'Sample Fall Open', 'Example Chess Club', 'Sample City Chess Club', 'Anytown Chess Club', 'Sample Youth Chess']) {
       expect(ISSUE).toContain(name)
       expect(name).toMatch(/^(?:Sample|Example|Anytown)\b/)

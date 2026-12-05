@@ -11,6 +11,17 @@
 // sender's batches under the engine's rules (functions/utils/admin/campaigns.ts):
 // Group email's and the LCA newsletter's, for the request that starts a
 // campaign and for each run of the five-minute sweep.
+//
+// Since a letter to chosen people may be sent later (migration 0084), the
+// five-minute run has a phase before the sweep for those letters
+// (functions/utils/admin/campaignLater.ts). It sends none of a letter: it
+// makes the send and the sweep, which runs next in the same invocation,
+// sends it within sweepBatch. Its own spend is small: with nothing due, one
+// query; with letters due, the run record's two, one read, and for each of
+// at most 5 letters about 3 to 8 queries (the seats of the person who gave
+// the time and of the person who typed its addresses, the picked members in
+// reads of 90, and its one batch), plus, for a hold, one query for the
+// people who may send and one email to each person told.
 
 import { WORKERS_PLAN } from './switches'
 
@@ -76,10 +87,10 @@ export interface CampaignSizes {
  *
  * On the free plan, inside 50 outside calls and 50 queries an invocation:
  * - The request sends one batch of 10 and leaves the rest to the sweep. Group email's request for Specific people
- *   (today's POST /api/admin/campaigns, whose requireMailer verifies an LCA admin's session twice) makes 2 outside
- *   calls to the sign-in service and 6 queries of its own for up to 80 recipients (the two member reads, the read of
- *   the members picked by hand, the campaign's insert, one recipient batch for each 80 and the audit row), so with its
- *   batch at most 12 outside calls and 6 + 17 = 23 queries, inside 25 for up to 240 recipients. The newsletter's own
+ *   (today's POST /api/admin/campaigns, whose requireListMailer verifies an LCA admin's session once since decision
+ *   110) makes 1 outside call to the sign-in service and 5 queries of its own for up to 80 recipients (the member
+ *   read, the read of the members picked by hand, the campaign's insert, one recipient batch for each 80 and the audit
+ *   row), so with its batch at most 11 outside calls and 5 + 17 = 22 queries, inside 25 for up to 240 recipients. The newsletter's own
  *   request runs only on Workers Paid, since Amazon SES sends only there.
  * - A sweep run sends 20 from one campaign: 20 outside calls and at most 1 + 20 + 8 = 29 queries. 10 and 20 addresses
  *   are one gate query each.
