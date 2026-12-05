@@ -27,8 +27,10 @@ export interface ApiBoardSeat {
   holder_count: number
   /** Photo for a seat with no member linked. */
   photo_url?: string | null
-  /** Current holders, with their photos. */
-  holders?: Array<{ member_id: string; name: string; photo_url: string | null }>
+  /** Short bio for a seat with no member linked. */
+  bio?: string | null
+  /** Current holders, with their photos and short bios. */
+  holders?: Array<{ member_id: string; name: string; photo_url: string | null; bio?: string | null }>
 }
 
 /** Admin: upload an officer photo (already cropped square) for a member or an unlinked seat. */
@@ -64,6 +66,27 @@ export async function uploadMyBoardPhoto(blob: Blob): Promise<{ photoUrl: string
 export async function removeMyBoardPhoto(): Promise<void> {
   const response = await fetch('/api/board/my-seats', { method: 'DELETE', headers: await authHeaders() })
   await handleResponse(response)
+}
+
+/** Admin: set or take down (empty or null) the Board page bio of a seat holder or of a seat with no member linked; answers the bio as kept. */
+export async function adminSetBoardBio(target: { member?: string; seat?: string }, bio: string | null): Promise<{ bio: string | null }> {
+  const q = target.member ? `member=${encodeURIComponent(target.member)}` : `seat=${encodeURIComponent(target.seat ?? '')}`
+  const response = await fetch(`/api/admin/officer-photo?${q}`, {
+    method: 'PUT',
+    headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bio }),
+  })
+  return handleResponse(response)
+}
+
+/** A seat holder sets or takes down (empty or null) their own Board page bio; answers the bio as kept. */
+export async function setMyBoardBio(bio: string | null): Promise<{ bio: string | null }> {
+  const response = await fetch('/api/board/my-seats', {
+    method: 'PUT',
+    headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bio }),
+  })
+  return handleResponse(response)
 }
 
 export async function getBoardSeats(): Promise<ApiBoardSeat[]> {

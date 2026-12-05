@@ -109,7 +109,7 @@ describe('the dashboard with the switch on', () => {
     expect(nav.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     const card = (await screen.findByRole('heading', { level: 2, name: 'My family' })).closest('#family') as HTMLElement
-    fireEvent.click(within(card).getByRole('button', { name: /Add a child/ }))
+    fireEvent.click(await within(card).findByRole('button', { name: /Add a child/ }))
     fireEvent.change(screen.getByLabelText("Child's full name"), { target: { value: 'Child Three' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Me', 'Child One', 'Child Three']))

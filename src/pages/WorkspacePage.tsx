@@ -11,23 +11,25 @@
 // With standingDirectors on, a tournament director is a standing director:
 // their Events list gains New tournament when the server's creation answer
 // says they may create, and shows the events they created.
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Building2, ExternalLink, Search, Trophy, Users } from 'lucide-react'
 
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
+import { useMembersPage } from '@/areas/admin/useMembersPage'
+import { useCompletedPages } from '@/areas/admin/useCompletedPages'
 import { TournamentList } from '@/areas/admin/components/TournamentList'
 import { useAuth } from '@/contexts/auth-context'
 import {
   adminGetClub,
-  adminGetMembers,
   getTournamentCreation,
-  getTournaments,
-  type ApiAdminMember,
+  getCurrentTournaments,
+  getTournamentsByIds,
   type ApiClubDetail,
   type ApiTournamentCreation,
+  type ApiCompletedTournamentLine,
   type ApiTournamentListItem,
 } from '@/lib/api'
 import { ROLE_LABELS, WORKSPACE_ROLES } from '@/areas/admin/roles'
@@ -247,6 +249,7 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
   directedTournamentIds: string[]
 }) {
   const [tournaments, setTournaments] = useState<ApiTournamentListItem[] | null>(null)
+  const [completedLines, setCompletedLines] = useState<ApiCompletedTournamentLine[]>([])
   const [creation, setCreation] = useState<ApiTournamentCreation | null>(null)
   const [error, setError] = useState<string | null>(null)
   // With standingDirectors on, a tournament director asks the server what
@@ -258,26 +261,38 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
 
   useEffect(() => {
     let cancelled = false
-    const load: Promise<readonly [ApiTournamentListItem[], ApiTournamentCreation | null]> = standing
-      ? Promise.all([getTournaments({ signedIn: true }), getTournamentCreation().catch(() => null)])
-      : getTournaments().then((list) => [list, null] as const)
+    // The events not completed, in full, and a line for each completed one (the paging plan's fourth part).
+    const load = standing
+      ? Promise.all([getCurrentTournaments({ signedIn: true }), getTournamentCreation().catch(() => null)])
+      : getCurrentTournaments().then((list) => [list, null] as const)
     load
-      .then(([list, answer]) => { if (!cancelled) { setTournaments(list); setCreation(answer) } })
+      .then(([list, answer]) => {
+        if (cancelled) return
+        setTournaments(list.tournaments)
+        setCompletedLines(list.completed)
+        setCreation(answer)
+      })
       .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load tournaments') })
     return () => { cancelled = true }
   }, [standing])
 
-  if (error) return <p className="text-sm text-destructive">{error}</p>
-  if (!tournaments) return <p className="text-muted-foreground" role="status">Loading…</p>
-
+  // The completed events, read in full when Show completed is pressed, signed in as the first read was.
+  const readCompleted = useCallback((ids: string[]) => getTournamentsByIds(ids, { signedIn: standing }), [standing])
+  const directed = new Set(directedTournamentIds)
   // The list endpoint also returns every public event; keep only the ones
   // this person can manage: their club's, plus any they direct. A standing
   // director's own events count too, since the events they direct were read
-  // at sign-in and one created since is not among them yet.
-  const directed = new Set(directedTournamentIds)
-  const mine = tournaments.filter((t) =>
-    (role === 'club_rep' && clubId && t.club_id === clubId) || directed.has(t.id) ||
-    (standing && !!memberId && t.created_by === memberId))
+  // at sign-in and one created since is not among them yet. The completed
+  // events are kept by the same rule.
+  const keep = (t: { id: string; club_id: string | null; created_by?: string | null }) =>
+    (role === 'club_rep' && !!clubId && t.club_id === clubId) || directed.has(t.id) ||
+    (standing && !!memberId && t.created_by === memberId)
+  const completed = useCompletedPages(completedLines.filter(keep), readCompleted)
+
+  if (error) return <p className="text-sm text-destructive">{error}</p>
+  if (!tournaments) return <p className="text-muted-foreground" role="status">Loading…</p>
+
+  const mine = tournaments.filter(keep)
 
   const ownClub = (t: ApiTournamentListItem) => role === 'club_rep' && !!clubId && t.club_id === clubId
   const creates = FEATURES.standingDirectors && creation?.canCreate === true
@@ -285,6 +300,7 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
   return (
     <TournamentList
       tournaments={mine}
+      completed={completed}
       canCreate={(role === 'club_rep' && !!clubId && !!memberId) || creates}
       canAssignDirectors={ownClub}
       emptyHint={role === 'club_rep'
@@ -296,19 +312,20 @@ function EventsPanel({ role, clubId, memberId, directedTournamentIds }: {
 
 // ── Member lookup ────────────────────────────────────────────────────────────
 
+/** The member lookup, read a page at a time, with "Show more" (the paging plan's third part). */
 function LookupPanel() {
-  const [members, setMembers] = useState<ApiAdminMember[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    adminGetMembers()
-      .then((list) => { if (!cancelled) setMembers(list) })
-      .catch((err) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load members') })
-    return () => { cancelled = true }
-  }, [])
-
-  if (error) return <p className="text-sm text-destructive">{error}</p>
-  if (!members) return <p className="text-muted-foreground" role="status">Loading…</p>
-  return <MembersTable members={members} />
+  const list = useMembersPage()
+  // A first page that could not be read says so in place of the table; a search that could not be read says so above
+  // it, and the search box stays.
+  if (!list.asked) {
+    return list.error
+      ? <p className="text-sm text-destructive">{list.error}</p>
+      : <p className="text-muted-foreground" role="status">Loading…</p>
+  }
+  return (
+    <>
+      {list.error && <p role="alert" className="mb-3 text-sm text-destructive">{list.error}</p>}
+      <MembersTable members={list.rows} page={list} />
+    </>
+  )
 }
