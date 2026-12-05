@@ -307,7 +307,8 @@ describe('(e) what is kept with the send', () => {
       const res = await sendOf(await adminId(), { issueId: letter.id, version: letter.version, ...extra })
       const made = await res.json<{ campaignId: string }>()
       const campaign = await env.DB.prepare('SELECT filter_json FROM email_campaigns WHERE id = ?1').bind(made.campaignId).first<{ filter_json: string }>()
-      expect(Object.keys(JSON.parse(campaign!.filter_json) as object)).toEqual(['list', 'linkCheck', 'look', 'month', 'preheader'])
+      // 'logo' since migration 0086: the newsletter shows the official logo unless a person turns it off.
+      expect(Object.keys(JSON.parse(campaign!.filter_json) as object)).toEqual(['list', 'linkCheck', 'look', 'month', 'preheader', 'logo'])
       const audit = await env.DB.prepare(`SELECT detail FROM admin_audit_log WHERE action = 'group_email_sent'`).first<{ detail: string }>()
       expect(Object.keys(JSON.parse(audit!.detail) as object)).toEqual(['campaign_id', 'recipients', 'list'])
       expect(await recipients()).toEqual([active, admin].sort())

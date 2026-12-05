@@ -216,50 +216,85 @@ describe.each(STATES)('every person against every kind of event, with CREATION_R
     const club = await seedClub()
     const otherClub = await seedClub()
     const admin = await seedAdmin()
-    for (const p of await everyone(club, otherClub)) {
+    // Every person against every kind of event: the events, their standing directors and the members to name are
+    // written in one batch first, and the rows each call leaves are read together at the end, so the calls alone run
+    // one by one. The director endpoints read no section, so the events are written as rows alone.
+    const cases = (await everyone(club, otherClub)).flatMap((p) => EVENT_KINDS.map(([kind, where, creator]) => {
       const signedIn = p.as !== undefined && p.as !== 'invalid-token'
-      for (const [kind, where, creator] of EVENT_KINDS) {
-        const label = `${p.label}, ${kind}`
-        const clubId = where === 'club' ? club : null
-        const createdBy = creator === 'self' ? (signedIn ? p.as! : null) : creator === 'admin' ? admin : null
-        const id = where === 'missing' ? `no-such-event-${++seq}` : await seedTournament({ isVisible: false, clubId, createdBy })
-        const standing = where === 'missing' ? null : await seedMember()
-        if (standing) await seedTournamentDirector(id, standing)
-        // The seat names only on an LCA-run event its holder created: an event with a club the holder made earlier, as a club's
-        // rep or as an LCA admin, is not one the president drafted (checkpoint K's review).
-        const admits = admittedBefore(p, clubId) || (rolesOn && p.seat && clubId === null && createdBy !== null && createdBy === p.as)
-        const status = !signedIn ? 401 : where === 'missing' ? 404 : null
-
-        const helper = await seedMember()
-        const named = await seatReads(() => name(p.as, id, helper))
-        const removed = standing ? await seatReads(() => unname(p.as, id, standing)) : null
-
-        if (status === 401) {
-          for (const answer of [named.result, ...(removed ? [removed.result] : [])]) {
-            expect([answer.status, await answer.json()], label).toEqual([401, { error: 'Unauthorized' }])
-          }
-        } else if (status === 404) {
-          expect([named.result.status, await named.result.json()], label).toEqual([404, { error: 'Tournament not found' }])
-        } else if (admits) {
-          expect(named.result.status, label).toBe(201)
-          expect(removed?.result.status, label).toBe(200)
-        } else {
-          for (const answer of [named.result, removed!.result]) {
-            expect([answer.status, await answer.json()], label).toEqual([403, { error: NAMING_WORDS }])
-          }
-        }
-        if (where !== 'missing') {
-          const granted = status === null && admits
-          // Named, then the standing director removed: the helper alone; refused, the standing director alone.
-          expect(await directorsOf(id), label).toEqual(granted ? [helper] : [standing!])
-          expect(await logOf('director_assign', id), label).toEqual(granted ? [{ actor_id: p.as, target_member_id: helper }] : [])
-          expect(await logOf('director_remove', id), label).toEqual(granted ? [{ actor_id: p.as, target_member_id: standing }] : [])
-        }
-        // The seat: never read while the constant is unset; once a call when set, after the event is found and not for an LCA admin.
-        const expectedReads = rolesOn && signedIn && where !== 'missing' && p.role !== 'lca_admin' ? 1 : 0
-        expect(named.reads, `${label}, the naming's reads of the seat`).toBe(expectedReads)
-        if (removed) expect(removed.reads, `${label}, the removal's reads of the seat`).toBe(expectedReads)
+      const clubId = where === 'club' ? club : null
+      const createdBy = creator === 'self' ? (signedIn ? p.as! : null) : creator === 'admin' ? admin : null
+      const n = ++seq
+      return {
+        p, kind, where, signedIn, clubId, createdBy, label: `${p.label}, ${kind}`,
+        id: where === 'missing' ? `no-such-event-${n}` : `naming-event-${n}`,
+        standing: where === 'missing' ? null : `naming-standing-${n}`,
+        helper: `naming-helper-${n}`,
       }
+    }))
+    await env.DB.batch(cases.flatMap((c) => [
+      env.DB.prepare("INSERT INTO members (id, email, full_name, membership_status, role) VALUES (?, ?, ?, 'active', 'member')")
+        .bind(c.helper, `${c.helper}@test.lca`, `Member ${c.helper}`),
+      ...(c.standing === null ? [] : [
+        env.DB.prepare("INSERT INTO members (id, email, full_name, membership_status, role) VALUES (?, ?, ?, 'active', 'member')")
+          .bind(c.standing, `${c.standing}@test.lca`, `Member ${c.standing}`),
+        env.DB.prepare(
+          `INSERT INTO tournaments (id, name, location, date, entry_fee, rounds, status, registration_status, is_visible, club_id, created_by)
+           VALUES (?, ?, 'Kenner, LA', '2026-09-12', 25, 4, 'upcoming', 'open', 0, ?, ?)`,
+        ).bind(c.id, `Tournament ${c.id}`, c.clubId, c.createdBy),
+        env.DB.prepare('INSERT INTO tournament_directors (tournament_id, member_id) VALUES (?, ?)').bind(c.id, c.standing),
+      ]),
+    ]))
+
+    for (const c of cases) {
+      const { p, where, signedIn, clubId, createdBy, label, id, standing, helper } = c
+      // The seat names only on an LCA-run event its holder created: an event with a club the holder made earlier, as a club's
+      // rep or as an LCA admin, is not one the president drafted (checkpoint K's review).
+      const admits = admittedBefore(p, clubId) || (rolesOn && p.seat && clubId === null && createdBy !== null && createdBy === p.as)
+      const status = !signedIn ? 401 : where === 'missing' ? 404 : null
+
+      const named = await seatReads(() => name(p.as, id, helper))
+      const removed = standing ? await seatReads(() => unname(p.as, id, standing)) : null
+
+      if (status === 401) {
+        for (const answer of [named.result, ...(removed ? [removed.result] : [])]) {
+          expect([answer.status, await answer.json()], label).toEqual([401, { error: 'Unauthorized' }])
+        }
+      } else if (status === 404) {
+        expect([named.result.status, await named.result.json()], label).toEqual([404, { error: 'Tournament not found' }])
+      } else if (admits) {
+        expect(named.result.status, label).toBe(201)
+        expect(removed?.result.status, label).toBe(200)
+      } else {
+        for (const answer of [named.result, removed!.result]) {
+          expect([answer.status, await answer.json()], label).toEqual([403, { error: NAMING_WORDS }])
+        }
+      }
+      // The seat: never read while the constant is unset; once a call when set, after the event is found and not for an LCA admin.
+      const expectedReads = rolesOn && signedIn && where !== 'missing' && p.role !== 'lca_admin' ? 1 : 0
+      expect(named.reads, `${label}, the naming's reads of the seat`).toBe(expectedReads)
+      if (removed) expect(removed.reads, `${label}, the removal's reads of the seat`).toBe(expectedReads)
+    }
+
+    // What every call left, read once for all the events: named, then the standing director removed, the helper alone;
+    // refused, the standing director alone; and a row in the activity log for each move admitted, none for a refusal.
+    const directors = new Map<string, string[]>()
+    for (const r of (await env.DB.prepare('SELECT tournament_id, member_id FROM tournament_directors ORDER BY tournament_id, member_id').all<{ tournament_id: string; member_id: string }>()).results) {
+      directors.set(r.tournament_id, [...(directors.get(r.tournament_id) ?? []), r.member_id])
+    }
+    const logs = new Map<string, Array<{ action: string; actor_id: string; target_member_id: string | null }>>()
+    for (const r of (await env.DB.prepare(
+      "SELECT action, actor_id, target_member_id, json_extract(detail, '$.tournament_id') AS tournament_id FROM admin_audit_log WHERE action IN ('director_assign', 'director_remove') ORDER BY created_at, id",
+    ).all<{ action: string; actor_id: string; target_member_id: string | null; tournament_id: string }>()).results) {
+      logs.set(r.tournament_id, [...(logs.get(r.tournament_id) ?? []), { action: r.action, actor_id: r.actor_id, target_member_id: r.target_member_id }])
+    }
+    for (const { p, where, signedIn, clubId, createdBy, label, id, standing, helper } of cases) {
+      if (where === 'missing') continue
+      const admits = admittedBefore(p, clubId) || (rolesOn && p.seat && clubId === null && createdBy !== null && createdBy === p.as)
+      const granted = signedIn && admits
+      expect(directors.get(id) ?? [], label).toEqual(granted ? [helper] : [standing!])
+      const of = (action: string) => (logs.get(id) ?? []).filter((l) => l.action === action).map(({ actor_id, target_member_id }) => ({ actor_id, target_member_id }))
+      expect(of('director_assign'), label).toEqual(granted ? [{ actor_id: p.as, target_member_id: helper }] : [])
+      expect(of('director_remove'), label).toEqual(granted ? [{ actor_id: p.as, target_member_id: standing }] : [])
     }
   })
 })

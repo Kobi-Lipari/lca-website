@@ -1,6 +1,7 @@
 // functions/api/admin/campaigns/test.ts
 import type { Env } from '../../../types'
-import { isResponse, requireMailer } from '../../../utils/auth'
+import { isResponse, requireListMailer } from '../../../utils/auth'
+import { SEAT_TEST_OWN_ONLY, sendsAsSeatOnly } from '../../../utils/admin/chosenPeople'
 import { sendTestEmail } from '../../../utils/admin/campaigns'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 
@@ -15,7 +16,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const authResult = await requireMailer(context.request, context.env)
+  const authResult = await requireListMailer(context.request, context.env)
   if (isResponse(authResult)) return authResult
 
   const body = await parseJsonBody<TestSendBody>(context.request)
@@ -24,6 +25,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
   if (!body.subject?.trim() || !body.bodyHtml?.trim()) {
     return errorResponse('subject and bodyHtml are required', 400)
+  }
+  // The Media manager seat's holder tests to their own account's address alone, as the newsletter's test does.
+  if (await sendsAsSeatOnly(context.env.DB, authResult.member)) {
+    const own = (authResult.member.email ?? '').trim().toLowerCase()
+    if (!own || body.email.trim().toLowerCase() !== own) return errorResponse(SEAT_TEST_OWN_ONLY, 403)
   }
 
   // Prefixed so it's unmistakable in the recipient's inbox that this isn't

@@ -279,7 +279,7 @@ function ScannerTool() {
               </p>
               <p className="text-xs text-muted-foreground">
                 {stage.step === 'reading'
-                  ? 'This usually takes 10–30 seconds.'
+                  ? 'This usually takes 10 to 30 seconds.'
                   : 'Matching every move against the rules of chess.'}
               </p>
             </div>

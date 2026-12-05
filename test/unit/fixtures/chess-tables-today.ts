@@ -9,8 +9,9 @@
 // test/unit/standings-format.test.tsx holds the tables drawn with newLook
 // off to this markup, the scope="col" on each header cell aside. Written one
 // row or cell a line for reading; markup() joins the lines back into the
-// exact markup. The em dash of a missing tiebreak is written as an escape, so
-// this file holds no dash character.
+// exact markup. A missing tiebreak was an em dash, written as an escape so
+// this file held no dash character, until Friday, December 4, 2026, when it
+// became a plain hyphen, as the new look writes it.
 import type { ApiStanding, ApiTournamentPairing } from '@/lib/api'
 
 export const CHESS_STANDINGS: ApiStanding[] = [
@@ -181,10 +182,10 @@ export const TODAYS_STANDINGS = `
   <td class="px-3 py-2 text-right text-muted-foreground">1410</td>
   <td class="px-3 py-2 text-center font-semibold text-ink">0.5</td>
   <td class="px-3 py-2 text-center text-muted-foreground">0-1-0</td>
-  <td class="px-2 py-2 text-center text-xs text-muted-foreground">\u2014</td>
-  <td class="px-2 py-2 text-center text-xs text-muted-foreground">\u2014</td>
-  <td class="px-2 py-2 text-center text-xs text-muted-foreground">\u2014</td>
-  <td class="px-2 py-2 text-center text-xs text-muted-foreground">\u2014</td>
+  <td class="px-2 py-2 text-center text-xs text-muted-foreground">-</td>
+  <td class="px-2 py-2 text-center text-xs text-muted-foreground">-</td>
+  <td class="px-2 py-2 text-center text-xs text-muted-foreground">-</td>
+  <td class="px-2 py-2 text-center text-xs text-muted-foreground">-</td>
   </tr>
   </tbody>
   </table>

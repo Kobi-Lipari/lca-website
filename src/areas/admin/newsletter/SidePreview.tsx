@@ -98,6 +98,8 @@ export interface PreviewLetter {
   subject: string
   preheader: string
   bodyHtml: string
+  /** The newsletter's "Add the official LCA logo": drawn at the letter's end, as the sent email does, unless false. */
+  logo?: boolean
 }
 
 /** Words made safe for the footer's HTML, as the server's footer makes them. */
@@ -304,8 +306,9 @@ function useFrameEmail(letter: PreviewLetter, look?: TournamentLook): string | n
       if (!isEventFacts(event)) return null
       return forTheFrame(renderTournament({ siteUrl, subject, preheader, bodyHtml: letter.bodyHtml, footerHtml: SAMPLE_TOURNAMENT_FOOTER, clubName, facts: event }))
     }
-    return forTheFrame(renderNewsletter({ siteUrl, month: letter.monthLabel.trim(), subject, preheader, bodyHtml: letter.bodyHtml, footerHtml: SAMPLE_FOOTER }))
-  }, [letter.monthLabel, letter.subject, letter.preheader, letter.bodyHtml, tournament, event, clubName])
+    const logo = letter.logo !== false ? { logo: true } : {}
+    return forTheFrame(renderNewsletter({ siteUrl, month: letter.monthLabel.trim(), subject, preheader, bodyHtml: letter.bodyHtml, footerHtml: SAMPLE_FOOTER, ...logo }))
+  }, [letter.monthLabel, letter.subject, letter.preheader, letter.bodyHtml, letter.logo, tournament, event, clubName])
 }
 
 /** In the email's place, when an announcement's facts cannot be drawn: why, in words, at the page's own size, and what to do now. */
