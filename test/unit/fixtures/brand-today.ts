@@ -10,13 +10,14 @@
 // once the logo or the mark the step draws is put back as it was. The logo's
 // address is the one the test environment gives the imported file. Written
 // one tag a line for reading; markup() joins the lines back into the exact
-// markup. The copyright sign and the About page's dashes are written as
-// escapes, so this file holds no dash character.
+// markup. The copyright sign is written as an escape, so this file holds no
+// dash character; the About page's dashes were too, until its words lost them.
 // The About page's governance links were changed after: the member pages'
 // target change gave each a 44 pixel box (min-h-11), the side link of the
 // page shown aria-current, and the tab of the page shown an underline.
 // The About page's words were changed here on Thursday, December 3, 2026,
-// when the page came to say US Chess, never USCF.
+// when the page came to say US Chess, never USCF, and again on Friday,
+// December 4, 2026, when its words lost their long and short dashes.
 
 /** Today's markup, one tag a line, joined back into one string. */
 export const markup = (literal: string) => literal.replace(/\n\s*/g, '')
@@ -216,14 +217,14 @@ export const ABOUT_TODAY = `
           </div>
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">Our mission</h2>
-            <p>The LCA promotes and develops chess throughout Louisiana through sanctioned tournaments, club support, scholastic outreach, and community building. We believe chess is for everyone \u2014 beginners and grandmasters alike.</p>
+            <p>The LCA promotes and develops chess throughout Louisiana through sanctioned tournaments, club support, scholastic outreach, and community building. We believe chess is for everyone, beginners and grandmasters alike.</p>
           </div>
           <div>
             <h2 class="mb-3 text-xl font-bold text-ink">What we do</h2>
             <ul class="ml-4 list-disc space-y-2">
               <li>Sanction and organize US Chess rated tournaments across Louisiana</li>
               <li>Support affiliated chess clubs in 5 regions statewide</li>
-              <li>Promote scholastic chess in K\u201312 schools</li>
+              <li>Promote scholastic chess in schools, kindergarten through grade 12</li>
               <li>Maintain official ratings and membership records</li>
               <li>Represent Louisiana in national US Chess governance</li>
             </ul>
@@ -234,7 +235,7 @@ export const ABOUT_TODAY = `
           </div>
           <div class="rounded-xl border-[3px] border-lca-gold bg-brand-navy p-6 text-white">
             <h3 class="mb-2 font-semibold">Get involved</h3>
-            <p class="text-sm text-white/65">Whether you want to play in tournaments, join a club, or help grow chess in Louisiana \u2014 we'd love to have you.</p>
+            <p class="text-sm text-white/65">Whether you want to play in tournaments, join a club, or help grow chess in Louisiana, we'd love to have you.</p>
             <div class="mt-4 flex flex-wrap gap-3">
               <a class="rounded-md bg-lca-gold px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-lca-gold/90" href="/membership" data-discover="true">Join LCA</a>
               <a class="rounded-md border border-white/25 px-4 py-2 text-sm text-white hover:bg-white/10" href="/contact" data-discover="true">Contact us</a>

@@ -11,7 +11,7 @@ import { ExternalLink } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { USCHESS_RENEW_URL, usChessState, type UsChessState } from '@/areas/membership/usChess'
 
-const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
 const BADGE: Record<UsChessState, { label: string; className: string }> = {
   none: { label: 'No ID yet', className: 'bg-muted text-muted-foreground' },

@@ -62,6 +62,9 @@ import { KIND_WORDS, useKindWords, type KindWords, type LetterKind } from './kin
 import { kindPath } from './announcement'
 import type { SaveLine } from './useIssue'
 
+/** The letter's element, which the editor marks with itself, so the saved line can give the focus back through it. */
+type LetterElement = HTMLElement & { editor?: { isDestroyed: boolean; view: { focus: () => void } } }
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
@@ -200,8 +203,13 @@ export function SavedLine({ line, onTryAgain, onShowTheirs, className }: SavedLi
           className={LINE_BUTTON}
           onClick={() => {
             onTryAgain()
-            // The button goes as the save does, so the focus goes back to the letter, whose editor keeps its caret.
-            document.querySelector<HTMLElement>('[role="textbox"][aria-label="The letter"]')?.focus()
+            // The button goes as the save does, so the focus goes back to the letter, its caret where it was. The editor
+            // focuses itself and writes its own caret into the page in the same step: a plain focus of its element lets
+            // the browser put the caret at the letter's start first, which the editor can read back before it puts its
+            // own one there again.
+            const letter = document.querySelector<LetterElement>('[role="textbox"][aria-label="The letter"]')
+            if (letter?.editor && !letter.editor.isDestroyed) letter.editor.view.focus()
+            else letter?.focus()
           }}
         >
           Try again
