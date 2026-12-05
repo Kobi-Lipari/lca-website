@@ -85,6 +85,7 @@ import {
   emailChoicesRequestSchema,
   emailChoicesResponseSchema,
   entrantSendLastResponseSchema,
+  groupEmailStopResponseSchema,
   newsletterRequestSchema,
   newsletterResponseSchema,
   newsletterStopResponseSchema,
@@ -178,6 +179,9 @@ export const contracts = {
   'admin/posts/[id]/image': {
     POST: { response: adminPostImageResponseSchema },
     DELETE: { response: adminRemovedResponseSchema },
+  },
+  'admin/campaigns/[id]/stop': {
+    POST: { response: groupEmailStopResponseSchema },
   },
   'admin/club-reports/[reportId]': {
     POST: { request: clubRequestHandledRequestSchema, response: clubRequestHandledResponseSchema },

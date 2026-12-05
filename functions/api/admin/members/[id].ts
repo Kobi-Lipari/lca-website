@@ -76,6 +76,12 @@ const openCheckout = (p: string, keep: boolean) =>
     : `(${p}.status = 'pending' AND ${p}.stripe_session_id IS NOT NULL AND ${p}.created_at > ${OPEN_CHECKOUT_WINDOW})`
 
 /**
+ * A payment `p` for entry `id`: the entry's own row, or a card charge recorded on its own for it
+ * (functions/utils/payments/settleTournament.ts), whose reference_id is "extra:<entry id>".
+ */
+const forEntry = (p: string, id: string) => `(${p}.reference_id = ${id} OR ${p}.reference_id = 'extra:' || ${id})`
+
+/**
  * A paid entry of the member's in an event still to come: the delete removes it, and a refund may be owed, so the admin
  * says so in the dialog and the organizers are told of each one paid by card. A free entry is written as paid with a
  * completed payment of nothing, so only an entry with a completed payment of more than nothing counts. `today` is the
@@ -83,7 +89,7 @@ const openCheckout = (p: string, keep: boolean) =>
  */
 const paidUpcoming = (r: string, today: string) =>
   `(${r}.member_id = ?1 AND ${r}.payment_status = 'paid' AND EXISTS (SELECT 1 FROM tournaments u WHERE u.id = ${r}.tournament_id AND COALESCE(u.end_date, u.date) >= '${today}')
-    AND EXISTS (SELECT 1 FROM payments q WHERE q.reference_id = ${r}.id AND q.type = 'tournament' AND q.status = 'completed' AND q.amount > 0))`
+    AND EXISTS (SELECT 1 FROM payments q WHERE ${forEntry('q', `${r}.id`)} AND q.type = 'tournament' AND q.status = 'completed' AND q.amount > 0))`
 
 /** One kind of row that names the member: where it is, and whether it counts as a name emptied on a record that stays. */
 interface Part {
@@ -267,7 +273,7 @@ async function readBlockers(db: D1Database, member: MemberRow, parts: Part[], to
 
   const upcoming = c.paidUpcoming
     ? await all<{ id: string; name: string; date: string; amount: number | null }>(
-      `SELECT r.id, t.name, t.date, (SELECT p.amount FROM payments p WHERE p.reference_id = r.id AND p.type = 'tournament' AND p.status = 'completed' AND p.amount > 0 ORDER BY p.id LIMIT 1) AS amount
+      `SELECT r.id, t.name, t.date, (SELECT SUM(p.amount) FROM payments p WHERE ${forEntry('p', 'r.id')} AND p.type = 'tournament' AND p.status = 'completed' AND p.amount > 0) AS amount
          FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE ${paidUpcoming('r', today)} ORDER BY t.date, r.id LIMIT ${n}`, id)
     : []
 
@@ -609,7 +615,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
 
   const eventPayments = counts.registrations && counts.completed + counts.failed + counts.unfinished
     ? ((await db.prepare(
-      `SELECT p.id AS payment_id, r.tournament_id AS event_id FROM payments p JOIN registrations r ON r.id = p.reference_id
+      `SELECT p.id AS payment_id, r.tournament_id AS event_id FROM payments p JOIN registrations r ON ${forEntry('p', 'r.id')}
         WHERE p.member_id = ? AND p.type = 'tournament' ORDER BY p.id`,
     ).bind(memberId).all<{ payment_id: string; event_id: string }>()).results ?? [])
     : []
@@ -617,7 +623,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
   const upcomingPaid = counts.paidUpcoming
     ? ((await db.prepare(
       `SELECT r.id, t.name, t.date, t.end_date,
-              (SELECT p.amount FROM payments p WHERE p.reference_id = r.id AND p.type = 'tournament' AND p.status = 'completed' AND p.amount > 0 AND p.stripe_payment_intent IS NOT NULL ORDER BY p.id LIMIT 1) AS card
+              (SELECT SUM(p.amount) FROM payments p WHERE ${forEntry('p', 'r.id')} AND p.type = 'tournament' AND p.status = 'completed' AND p.amount > 0 AND p.stripe_payment_intent IS NOT NULL) AS card
          FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE ${paidUpcoming('r', today)} ORDER BY t.date, r.id`,
     ).bind(memberId).all<{ id: string; name: string; date: string; end_date: string | null; card: number | null }>()).results ?? [])
     : []

@@ -170,6 +170,8 @@ export interface ApiCampaign {
   status: 'sending' | 'completed' | 'failed'
   created_at: string
   completed_at: string | null
+  /** The list a newsletter's send went on; null for a Group email campaign, which the page may stop while it sends. */
+  list_id?: string | null
 }
 
 export async function getCampaigns(): Promise<ApiCampaign[]> {
@@ -206,6 +208,21 @@ export async function sendTestCampaignEmail(payload: {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
+  })
+  return handleResponse(response)
+}
+
+/** What POST /api/admin/campaigns/:id/stop answers (groupEmailStopResponseSchema): the addresses not sent, and those sent before the stop. */
+export interface ApiCampaignStopped {
+  stopped: number
+  sent: number
+}
+
+/** Stops one Group email campaign that is sending. A refusal throws ApiError with the server's own words. */
+export async function stopCampaign(id: string): Promise<ApiCampaignStopped> {
+  const response = await fetch(`/api/admin/campaigns/${encodeURIComponent(id)}/stop`, {
+    method: 'POST',
+    headers: await authHeaders(),
   })
   return handleResponse(response)
 }
