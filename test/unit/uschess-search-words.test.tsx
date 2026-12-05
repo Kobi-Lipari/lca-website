@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 //
-// The US Chess ID search box, src/areas/membership/components/UscfSearchInput.tsx,
+// The USCF ID search box, src/areas/membership/components/UscfSearchInput.tsx,
 // as the sign-up and profile pages draw it. This file holds:
 //
-// - its words say "US Chess", never "USCF", in every state it can be in: the
-//   name search and the ID box, a list of matches, one player chosen, no
-//   match, and US Chess not answering (text, placeholders, labels and names);
+// - its words name the organization "US Chess" in every state it can be in:
+//   the name search and the ID box, a list of matches, one player chosen, no
+//   match, and US Chess not answering (text, placeholders, labels and names).
+//   The member number keeps its common name, "USCF ID" (decision 111), and
+//   that is the only place the initials appear;
 // - each box is named by a label of its own, and the ID box's placeholder is
 //   an example, not its name;
 // - "By ID" and "By name" are toggle buttons with aria-pressed, and the
@@ -41,6 +43,11 @@ function seen(): string {
   return [document.body.textContent ?? '', ...attributes].join('\n')
 }
 
+/** What is seen with each "USCF ID" taken out: the initials may name the member number and nothing else. */
+function seenBesidesTheId(): string {
+  return seen().replaceAll('USCF ID', '')
+}
+
 function draw(initialUscfId?: string) {
   return render(<UscfSearchInput onSelect={() => {}} initialUscfId={initialUscfId} />)
 }
@@ -53,15 +60,15 @@ async function searchByName(last: string) {
 describe('the words say US Chess', () => {
   it('in the name search, the matches and one chosen', async () => {
     draw()
-    expect(seen()).not.toMatch(/USCF/i)
-    expect(seen()).toMatch(/US Chess ID/)
+    expect(seenBesidesTheId()).not.toMatch(/USCF/i)
+    expect(seen()).toMatch(/USCF ID/)
     answer = { players: [PLAYER_ONE, PLAYER_TWO] }
     await searchByName('One')
     expect(await screen.findByText('2 matches. Select yours:')).toBeTruthy()
-    expect(seen()).not.toMatch(/USCF/i)
+    expect(seenBesidesTheId()).not.toMatch(/USCF/i)
     fireEvent.click(screen.getByRole('button', { name: /Player One/ }))
     expect(await screen.findByRole('button', { name: 'Change' })).toBeTruthy()
-    expect(seen()).not.toMatch(/USCF/i)
+    expect(seenBesidesTheId()).not.toMatch(/USCF/i)
   })
 
   it('when nothing matches', async () => {
@@ -69,7 +76,7 @@ describe('the words say US Chess', () => {
     answer = { players: [] }
     await searchByName('Nobody')
     expect(await screen.findByText(/No matching US Chess records found/)).toBeTruthy()
-    expect(seen()).not.toMatch(/USCF/i)
+    expect(seenBesidesTheId()).not.toMatch(/USCF/i)
   })
 
   it('when US Chess does not answer', async () => {
@@ -77,17 +84,17 @@ describe('the words say US Chess', () => {
     answer = { upstreamUnavailable: true }
     await searchByName('One')
     expect(await screen.findByText('The US Chess lookup service is currently unavailable.')).toBeTruthy()
-    expect(screen.getByText(/continue without a US Chess ID/)).toBeTruthy()
-    expect(seen()).not.toMatch(/USCF/i)
+    expect(screen.getByText(/continue without a USCF ID/)).toBeTruthy()
+    expect(seenBesidesTheId()).not.toMatch(/USCF/i)
   })
 
   it('in the ID box, and once an ID is found', async () => {
     draw('12345678')
-    expect(seen()).not.toMatch(/USCF/i)
+    expect(seenBesidesTheId()).not.toMatch(/USCF/i)
     answer = { player: PLAYER_ONE }
     expect(await screen.findByRole('button', { name: 'Change' }, { timeout: 3000 })).toBeTruthy()
     expect(fetchMock).toHaveBeenCalledWith('/api/uscf/lookup?id=12345678')
-    expect(seen()).not.toMatch(/USCF/i)
+    expect(seenBesidesTheId()).not.toMatch(/USCF/i)
   })
 })
 
@@ -103,7 +110,7 @@ describe('each box is named', () => {
   it('the ID box by the words above it, with an example ID as its placeholder', () => {
     draw('')
     fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
-    const box = screen.getByRole('textbox', { name: 'US Chess ID (optional)' })
+    const box = screen.getByRole('textbox', { name: 'USCF ID (optional)' })
     expect(box.getAttribute('placeholder')).toBe('12345678')
   })
 })
@@ -111,7 +118,7 @@ describe('each box is named', () => {
 describe('"By ID" and "By name" show the chosen one by more than colour', () => {
   it('are pressed or not, and the pressed one is underlined and checked', () => {
     draw()
-    const group = screen.getByRole('group', { name: 'Find a US Chess ID' })
+    const group = screen.getByRole('group', { name: 'Find a USCF ID' })
     const byName = within(group).getByRole('button', { name: 'By name', pressed: true })
     const byId = within(group).getByRole('button', { name: 'By ID', pressed: false })
     expect(byName.className).toMatch(/\bunderline\b/)

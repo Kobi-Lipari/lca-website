@@ -30,6 +30,8 @@ const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt'
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
+/** The same, but for the member number's name, the initials and "ID", which the code keeps (decision 111). */
+const OLD_INITIALS_BESIDES_THE_ID = new RegExp(`\\b${'US' + 'CF'}\\b(?! IDs?\\b)`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'OWED' + '_LIST'}|${'CHECKS' + '_LINE'}|${'STEP31' + '_CASES'}|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
 /** The words that would make a person a he. */
@@ -420,7 +422,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the Checks line, th
       expect(written, name).not.toMatch(rule)
       // The files' code calls .slice(), so the working words are read in their comments alone.
       const text = name === 'working words' ? files.split('\n').filter((l) => /^\s*(?:\/\/|\*)/.test(l)).join('\n') : files
-      if (name !== 'unfilled' && name !== 'he') expect(text, name).not.toMatch(rule)
+      if (name !== 'unfilled' && name !== 'he') expect(text, name).not.toMatch(name === 'old initials' ? OLD_INITIALS_BESIDES_THE_ID : rule)
     }
     expect(read(SELF)).not.toMatch(DASHES)
   })

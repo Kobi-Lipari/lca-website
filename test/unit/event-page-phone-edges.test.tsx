@@ -8,7 +8,9 @@
 // wordings meet: a signed-out visitor, a member who has a number, a member
 // with none on an unrated event, an empty roster and a roster row with no
 // number. The file sets newLook itself, through a getter on the mocked
-// FEATURES, and builds the old initials from two pieces.
+// FEATURES, and builds the old initials from two pieces. The organization is
+// "US Chess"; the member number keeps its common name, the initials and
+// "ID" (decision 111), and the initials appear nowhere else.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -42,6 +44,9 @@ vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeo
 const { TournamentDetailPage } = await import('@/pages/TournamentDetailPage')
 
 const OLD = 'US' + 'CF'
+/** The member number's name, the one place the initials may appear. */
+const THE_ID = `${OLD} ID`
+const besidesTheId = (text: string) => text.replaceAll(THE_ID, '')
 const GRID = 'grid grid-cols-1 gap-8 lg:grid-cols-3'
 
 beforeAll(() => {
@@ -165,9 +170,9 @@ describe('the states the six wordings meet', () => {
     it(`${look}, an empty roster prints no number, and the Format line still says US Chess-rated`, async () => {
       flags.newLook = on
       await draw(true, null, [])
-      expect(screen.queryByText(/US Chess ID \d/)).toBeNull()
+      expect(screen.queryByText(new RegExp(`${THE_ID} \\d`))).toBeNull()
       expect(screen.getByText('5-round Swiss, US Chess-rated')).toBeTruthy()
-      expect(everythingShown()).not.toContain(OLD)
+      expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
 
     it(`${look}, a roster row with no number prints no number line, and a withdrawn row is not listed with one`, async () => {
@@ -177,8 +182,8 @@ describe('the states the six wordings meet', () => {
         player('p2', 'Player Two', null),
         player('p3', 'Player Three', '11112222', '2026-09-30 10:00:00'),
       ])
-      expect(screen.getAllByText(/^US Chess ID \d+$/).map((el) => el.textContent)).toEqual(['US Chess ID 12345678'])
-      expect(everythingShown()).not.toContain(OLD)
+      expect(screen.getAllByText(new RegExp(`^${THE_ID} \\d+$`)).map((el) => el.textContent)).toEqual([`${THE_ID} 12345678`])
+      expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
 
     it(`${look}, a signed-out visitor who presses Register is sent to sign in and is not refused`, async () => {
@@ -197,8 +202,8 @@ describe('the states the six wordings meet', () => {
       expect(screen.queryByText(/rated tournament/)).toBeNull()
       expect(screen.queryByRole('link', { name: /to your profile/ })).toBeNull()
       // No number on the profile, so the card has no number row.
-      expect(screen.queryByText('US Chess ID')).toBeNull()
-      expect(everythingShown()).not.toContain(OLD)
+      expect(screen.queryByText(THE_ID)).toBeNull()
+      expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
 
     it(`${look}, a member with a number is not refused on a rated event, and the card shows the number`, async () => {
@@ -208,17 +213,18 @@ describe('the states the six wordings meet', () => {
       await screen.findByRole('heading', { name: 'Confirm registration' })
       expect(screen.queryByText(/rated tournament/)).toBeNull()
       expect(screen.queryByRole('link', { name: /to your profile/ })).toBeNull()
-      expect(screen.getByText('US Chess ID').nextElementSibling?.textContent).toBe('87654321')
+      expect(screen.getByText(THE_ID).nextElementSibling?.textContent).toBe('87654321')
     })
 
-    it(`${look}, the refusal is kept in the page, no registration is sent, and the sentence names US Chess twice and the old initials never`, async () => {
+    it(`${look}, the refusal is kept in the page, no registration is sent, and the sentence names US Chess once and the old initials only in the number's name`, async () => {
       flags.newLook = on
       await draw(true, member(null), [])
       fireEvent.click(screen.getByRole('button', { name: 'Register now' }))
       const link = await screen.findByRole('link', { name: /to your profile/ })
       const sentence = link.parentElement?.firstChild?.textContent ?? ''
-      expect(sentence.match(/US Chess/g)).toHaveLength(2)
-      expect(sentence).not.toContain(OLD)
+      expect(sentence.match(/US Chess/g)).toHaveLength(1)
+      expect(sentence).toContain(`Add your ${THE_ID} to your profile`)
+      expect(besidesTheId(sentence)).not.toContain(OLD)
       expect(api.registerForTournament).not.toHaveBeenCalled()
       expect(screen.queryByRole('heading', { name: 'Confirm registration' })).toBeNull()
     })
