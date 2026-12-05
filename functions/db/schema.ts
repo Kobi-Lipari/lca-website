@@ -942,6 +942,13 @@ export const newsletterIssues = sqliteTable('newsletter_issues', {
   eventJson: text('event_json'),
   /** The representative's request the letter was started from (change F), the one link between the two. */
   requestId: text('request_id').references((): AnySQLiteColumn => announceRequests.id, { onDelete: 'set null' }),
+  /**
+   * The newsletter's "Add the official LCA logo" (migration 0086): empty or 1 draws the logo at the letter's end, in the
+   * sent email, its test and the page's preview; 0, a person's choice, hides it. So every letter, those made before the
+   * column among them, shows it unless turned off. A save that does not name it leaves it as it is; a Start and a copy
+   * leave it empty. A tournament announcement never shows it.
+   */
+  showLogo: integer('show_logo'),
 },
 (table) => [
   uniqueIndex('newsletter_issues_one_open').on(table.listId).where(sql`campaign_id IS NULL AND set_aside_at IS NULL`),

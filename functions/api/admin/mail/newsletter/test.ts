@@ -274,7 +274,10 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
   const contactId = await contactFor(context.env.DB, to)
   const parts = await listMailParts(context.env, { contactId, listId })
   const base = { siteUrl: resolveSiteUrl(context.env), subject: letter.subject, preheader: letter.preheader, bodyHtml: letter.bodyHtml, footerHtml: parts.footerHtml }
-  const html = look.look === 'tournament' ? renderTournament({ ...base, clubName: look.clubName, facts: look.facts }) : renderNewsletter({ ...base, month: look.month })
+  const html =
+    look.look === 'tournament'
+      ? renderTournament({ ...base, clubName: look.clubName, facts: look.facts })
+      : renderNewsletter({ ...base, month: look.month, ...(look.logo === true ? { logo: true } : {}) })
   const size = new TextEncoder().encode(html).byteLength
   if (size > EMAIL_MAX_BYTES) return errorResponse(testTooLong(size - EMAIL_MAX_BYTES), 413)
 

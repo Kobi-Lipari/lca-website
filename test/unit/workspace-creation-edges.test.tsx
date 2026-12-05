@@ -189,6 +189,7 @@ describe('a standing director\'s Events list, with the switch on', () => {
     await listShown()
     expect(screen.queryByText('Lafayette Winter Quads')).toBeNull()
     expect(screen.getByText('Acadiana Open')).toBeTruthy()
-    expect(seen.map((s) => s.url)).toEqual([LIST])
+    // The list is read as its events not completed and the completed ones lined (the paging plan's fourth part).
+    expect(seen.map((s) => s.url)).toEqual([`${LIST}?status=current`])
   })
 })

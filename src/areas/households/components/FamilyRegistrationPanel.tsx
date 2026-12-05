@@ -219,7 +219,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
                       value={c.section} onChange={(e) => setChoice(p, { section: e.target.value, ticks: NO_TICKS })}>
                       {tournament.sections.map((s) => {
                         const fee = feeOf(s.name)
-                        return <option key={s.name} value={s.name}>{s.name}{fee > 0 ? ` — $${fee}` : ''}</option>
+                        return <option key={s.name} value={s.name}>{s.name}{fee > 0 ? `, $${fee}` : ''}</option>
                       })}
                     </select>
                     <GradeConfirm

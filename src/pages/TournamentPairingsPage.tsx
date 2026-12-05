@@ -18,6 +18,7 @@ import { StandingsTable } from '@/areas/live/components/StandingsTable'
 import { Crosstable } from '@/areas/live/components/Crosstable'
 import { PrizeWinners } from '@/areas/events/components/PrizeWinners'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
+import { formatDate, formatTime } from '@/lib/format'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -27,7 +28,7 @@ function formatPlayer(name?: string, rating?: number | null) {
 }
 
 function formatResult(result: string): string {
-  if (!result || result === 'pending') return '—'
+  if (!result || result === 'pending') return 'Pending'
   if (result === 'bye') return '1'
   if (result === 'bye-half') return '½'
   // Under the new look a drawn game is written with ½, as the print page and
@@ -76,7 +77,7 @@ function RoundAccordion({
           <span className="font-semibold text-ink">Round {round}</span>
           {schedule && (
             <span className="text-xs text-muted-foreground">
-              · {schedule.date}{schedule.time ? ` · ${schedule.time}` : ''}
+              · {formatDate(schedule.date, { year: true })}{schedule.time ? ` · ${formatTime(schedule.time)}` : ''}
             </span>
           )}
         </div>
@@ -115,8 +116,8 @@ function RoundAccordion({
                         ) : (
                           <span className="ml-2 text-xs italic">
                             {game.result === 'bye-half'
-                              ? '— requested bye (½ pt)'
-                              : '— bye (1 pt)'}
+                              ? 'Requested bye (½ pt)'
+                              : 'Bye (1 pt)'}
                           </span>
                         )}
                       </span>
@@ -151,7 +152,7 @@ export function TournamentPairingsPage() {
   const [error, setError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(!id)
 
-  usePageTitle(tournament ? `${tournament.name} — Pairings` : 'Pairings')
+  usePageTitle(tournament ? `${tournament.name}: Pairings` : 'Pairings')
 
   useEffect(() => {
     if (!id) return
@@ -323,7 +324,7 @@ export function TournamentPairingsPage() {
                         const sch = roundSchedule.find((r) => r.round === round)
                         return sch ? (
                           <span className="text-xs text-muted-foreground">
-                            · {sch.date}{sch.time ? ` · ${sch.time}` : ''}
+                            · {formatDate(sch.date, { year: true })}{sch.time ? ` · ${formatTime(sch.time)}` : ''}
                           </span>
                         ) : null
                       })()}

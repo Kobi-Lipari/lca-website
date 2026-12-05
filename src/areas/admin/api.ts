@@ -340,6 +340,8 @@ export interface ApiNewsletterLetter {
   bodyHtml: string
   createdAt: string
   updatedAt: string
+  /** The newsletter's "Add the official LCA logo": present, and false, only on a letter a person turned it off for. */
+  logo?: false
 }
 
 /** A letter's time (sending later): send_at in UTC, as the table keeps its times, to read in Central; who gave it, by name; and when. */
@@ -478,6 +480,8 @@ export async function saveNewsletterIssue(payload: {
   bodyHtml: string
   /** A club tournament announcement only (change B): true copies its event's live facts again, as a Start would. */
   takeEventFacts?: boolean
+  /** The newsletter's "Add the official LCA logo"; left out, the server leaves the choice as stored. */
+  logo?: boolean
 }, asPageGoes?: { headers: HeadersInit; keepalive: true }, kind: NewsletterKind = 'newsletter'): Promise<{ saved: ApiNewsletterIssueSaved } | { refused: ApiNewsletterIssueRefused }> {
   const response = await fetch('/api/admin/mail/newsletter/issue' + kindQuery(kind), {
     method: 'PUT',
