@@ -1,7 +1,7 @@
 -- 0089_instagram_feed_cache.sql
 --
 -- Written by drizzle-kit from functions/db/schema.ts (npm run db:generate),
--- staged as drizzle/0029_instagram_feed_cache.sql. The "--> statement-breakpoint" markers are
+-- staged as drizzle/0030_instagram_feed_cache.sql. The "--> statement-breakpoint" markers are
 -- comments. Review it before committing; edit the schema and generate again
 -- rather than editing this file.
 --

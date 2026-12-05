@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9a7f328a-d20d-4081-80c9-49f8bf98ac2e",
+  "id": "ff520567-1c23-4c43-b711-6e63d7b39353",
   "prevId": "52e627bc-cf03-48b1-8893-dbf11a11f202",
   "tables": {
     "admin_audit_log": {
@@ -2350,38 +2350,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "instagram_feed_cache": {
-      "name": "instagram_feed_cache",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "posts_json": {
-          "name": "posts_json",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
-        },
-        "cached_at": {
-          "name": "cached_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "lca_posts": {
       "name": "lca_posts",
       "columns": {
@@ -3006,9 +2974,37 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "first_name": {
+          "name": "first_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_name": {
+          "name": "last_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "name_check": {
+          "name": "name_check",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
+        "idx_members_name_check": {
+          "name": "idx_members_name_check",
+          "columns": [
+            "name_check"
+          ],
+          "isUnique": false
+        },
         "idx_members_guardian_id": {
           "name": "idx_members_guardian_id",
           "columns": [

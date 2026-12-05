@@ -1,5 +1,32 @@
 import type { Env, MemberRow } from '../../types'
 import { syncSupabaseUserMetadata } from '../supabase'
+import { joinName, splitName, tidyName, type NameCheck } from '../../../domain/members/nameParts'
+import { PAST_MEMBER_NAME } from '../../../domain/members/pastMember'
+import { isMissingTableOrColumn } from '../clubs/migrationLag'
+
+/**
+ * The one log line when a name's two parts cannot be read or written because
+ * the columns of migration 0087 are not there yet (the site's build can reach
+ * production before the migration run); it names no one.
+ */
+export const NAME_PARTS_LAGGING_LOG = "a member's name: the first and last name columns of migration 0087 are not there yet, so the name is kept as one line"
+
+/**
+ * Runs `withParts`. When it fails because migration 0087's columns are not
+ * there yet, writes NAME_PARTS_LAGGING_LOG and runs `without`, which reads or
+ * writes the name as one line, as before 0087. Any other error is thrown.
+ * Every path that writes a name is live with every switch off, so each goes
+ * through this; a name kept as one line is split later, with the rest.
+ */
+export async function withNameParts<T>(withParts: () => Promise<T>, without: () => Promise<T>): Promise<T> {
+  try {
+    return await withParts()
+  } catch (err) {
+    if (!isMissingTableOrColumn(err)) throw err
+    console.warn(NAME_PARTS_LAGGING_LOG)
+    return without()
+  }
+}
 
 export async function getMemberById(
   db: D1Database,
@@ -32,19 +59,32 @@ export async function upsertMemberFromAuth(
       .bind(email, user.id)
       .run()
   } else {
-    // No row yet, so metadata is all there is to seed one from.
-    const fullName =
-      (user.user_metadata?.full_name as string | undefined) ||
-      user.email?.split('@')[0] ||
-      'Member'
+    // No row yet, so metadata is all there is to seed one from: the first
+    // and last name when the sign-up form gave them, else the one-line name,
+    // else the address, whose name is only ever a guess to check.
+    const meta = user.user_metadata ?? {}
+    const typed = storedNameFromParts(meta.first_name, meta.last_name)
+    const line = typeof meta.full_name === 'string' ? meta.full_name : ''
+    const name = typed
+      ?? (tidyName(line) ? storedNameFromLine(line) : null)
+      ?? storedNameFromLine(user.email?.split('@')[0] || 'Member', { guessFrom: user.email })
     const uscfId = (user.user_metadata?.uscf_id as string | undefined) ?? null
-    await db
-      .prepare(
-        `INSERT INTO members (id, email, full_name, uscf_id, membership_status, role)
-         VALUES (?, ?, ?, ?, 'none', 'member')`,
-      )
-      .bind(user.id, email, fullName, uscfId)
-      .run()
+    await withNameParts(
+      () => db
+        .prepare(
+          `INSERT INTO members (id, email, full_name, first_name, last_name, name_check, uscf_id, membership_status, role)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'none', 'member')`,
+        )
+        .bind(user.id, email, name.fullName, name.firstName, name.lastName, name.nameCheck, uscfId)
+        .run(),
+      () => db
+        .prepare(
+          `INSERT INTO members (id, email, full_name, uscf_id, membership_status, role)
+           VALUES (?, ?, ?, ?, 'none', 'member')`,
+        )
+        .bind(user.id, email, name.fullName, uscfId)
+        .run(),
+    )
   }
 
   const member = await getMemberById(db, user.id)
@@ -132,24 +172,122 @@ export function validateFullName(value: string): string | null {
   return null
 }
 
+/** A name as the members row stores it: the one line, and its two parts with how they came to be. */
+export interface StoredName {
+  fullName: string
+  firstName: string | null
+  lastName: string | null
+  nameCheck: NameCheck | null
+  /** Set when the name came as one line: that line, tidied. */
+  line?: string
+}
+
+/**
+ * The name to write over a row's own: the row's own, parts and all, when
+ * the one line sent is the line the row already holds, so saving a form that
+ * still sends one line never undoes parts a person typed or confirmed; else
+ * the name sent.
+ */
+export function nameToWrite(existing: Pick<MemberRow, 'full_name' | 'first_name' | 'last_name' | 'name_check'>, name: StoredName): StoredName {
+  const own = existing.first_name != null || existing.last_name != null
+  if (own && name.line !== undefined && name.line === tidyName(existing.full_name)) {
+    return {
+      fullName: existing.full_name,
+      firstName: existing.first_name ?? null,
+      lastName: existing.last_name ?? null,
+      nameCheck: existing.name_check ?? null,
+    }
+  }
+  return name
+}
+
+/**
+ * A one-line name as it is stored: the line as given, trimmed, as before the
+ * parts existed, and beside it the parts the rules of
+ * domain/members/nameParts.ts make of it, 'auto' when they are sure and
+ * 'check' when not. With `rewriteSure`, a sure split also writes the line
+ * again from its parts, so "Sample, Ava" is kept as "Ava Sample"; only
+ * Admin's split step of the stored names asks for that. The placeholder of
+ * an account made ahead keeps no parts; text with no letters is kept whole as
+ * the first name, to check. `guessFrom` is other text to guess the parts
+ * from, such as the address a name was taken from; such a guess is always to
+ * check.
+ */
+export function storedNameFromLine(line: string, options: { guessFrom?: string; rewriteSure?: boolean } = {}): StoredName {
+  const fullName = line.trim()
+  const tidy = tidyName(fullName)
+  const split = splitName(options.guessFrom ?? fullName) ?? (options.guessFrom === undefined ? null : splitName(fullName))
+  if (!split) {
+    if (!tidy || tidy === PAST_MEMBER_NAME) return { fullName, firstName: null, lastName: null, nameCheck: null, line: tidy }
+    // Text with no letters to split: kept whole as the first name, for a person to check.
+    return { fullName, firstName: tidy, lastName: '', nameCheck: 'check', line: tidy }
+  }
+  const nameCheck = split.check === 'auto' && options.guessFrom === undefined ? 'auto' : 'check'
+  const stored = nameCheck === 'auto' && options.rewriteSure ? joinName(split.first, split.last) : fullName
+  return { fullName: stored, firstName: split.first, lastName: split.last, nameCheck, line: tidy }
+}
+
+/**
+ * A first and last name a person typed, as it is stored and marked
+ * confirmed, or null when neither part holds text. Either part may be
+ * empty, for a person with one name.
+ */
+export function storedNameFromParts(first: unknown, last: unknown): StoredName | null {
+  const firstName = typeof first === 'string' ? tidyName(first) : ''
+  const lastName = typeof last === 'string' ? tidyName(last) : ''
+  if (!firstName && !lastName) return null
+  return { fullName: joinName(firstName, lastName), firstName, lastName, nameCheck: 'confirmed' }
+}
+
+/** What a request may send for a name: one line, or the two parts. */
+export interface NameFields {
+  fullName?: unknown
+  firstName?: unknown
+  lastName?: unknown
+}
+
+/**
+ * The name a request sends, as it is stored, or the words that say what is
+ * wrong with it, or null when it sends no name. The two parts win over the
+ * one line when both are sent. Each part must be text when sent; at least
+ * one must hold some, and together they keep to MAX_NAME_LENGTH.
+ */
+export function readName(body: NameFields | null | undefined): { name: StoredName } | { error: string } | null {
+  if (!body) return null
+  if (body.firstName !== undefined || body.lastName !== undefined) {
+    const bad = (v: unknown) => v !== undefined && v !== null && typeof v !== 'string'
+    if (bad(body.firstName) || bad(body.lastName)) return { error: 'A first or last name must be text' }
+    const name = storedNameFromParts(body.firstName, body.lastName)
+    if (!name) return { error: 'A name is required' }
+    const problem = validateFullName(name.fullName)
+    return problem ? { error: problem } : { name }
+  }
+  if (body.fullName !== undefined) {
+    if (typeof body.fullName !== 'string') return { error: 'A name is required' }
+    const problem = validateFullName(body.fullName)
+    return problem ? { error: problem } : { name: storedNameFromLine(body.fullName) }
+  }
+  return null
+}
+
 export async function updateMemberProfile(
   db: D1Database,
   id: string,
-  data: { fullName?: string; uscfId?: string | null },
+  data: { name?: StoredName; uscfId?: string | null },
 ): Promise<MemberRow | null> {
   const existing = await getMemberById(db, id)
   if (!existing) return null
 
-  await db
-    .prepare(
-      `UPDATE members SET full_name = ?, uscf_id = ? WHERE id = ?`,
-    )
-    .bind(
-      data.fullName ?? existing.full_name,
-      data.uscfId !== undefined ? data.uscfId : existing.uscf_id,
-      id,
-    )
-    .run()
+  // A name not sent, or the same line again, keeps the row's own, parts and all.
+  const name = nameToWrite(existing, data.name ?? { fullName: existing.full_name, firstName: null, lastName: null, nameCheck: null, line: tidyName(existing.full_name) })
+  const uscfId = data.uscfId !== undefined ? data.uscfId : existing.uscf_id
+  await withNameParts(
+    () => db
+      .prepare('UPDATE members SET full_name = ?, first_name = ?, last_name = ?, name_check = ?, uscf_id = ? WHERE id = ?')
+      .bind(name.fullName, name.firstName, name.lastName, name.nameCheck, uscfId, id)
+      .run(),
+    () => db.prepare('UPDATE members SET full_name = ?, uscf_id = ? WHERE id = ?').bind(name.fullName, uscfId, id).run(),
+  )
 
   return getMemberById(db, id)
 }

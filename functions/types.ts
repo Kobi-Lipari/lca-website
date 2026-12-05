@@ -1,4 +1,5 @@
 // functions/types.ts
+import type { NameCheck } from '../domain/members/nameParts'
 export interface Env {
   DB: D1Database
   SUPABASE_URL: string
@@ -78,6 +79,11 @@ export interface MemberRow {
   uscf_rating?: number | null
   /** US Chess membership expiry from the nightly sync. */
   uscf_expiration?: string | null
+  /** The name in two parts (domain/members/nameParts.ts); null until the name is split. */
+  first_name?: string | null
+  last_name?: string | null
+  /** 'auto', 'check' or 'confirmed', or null while the name is not split. */
+  name_check?: NameCheck | null
 }
 
 export interface ClubRow {

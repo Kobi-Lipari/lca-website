@@ -57,8 +57,10 @@ To change the schema:
    later `0074`, the member delete `0075`, an announcement's club and event
    `0076`, the club photos `0077`, a sent newsletter hidden from the page's
    list `0078`, the entrant sends `0079`, the kept mail `0081`, the
-   newsletter's logo `0086`, the Instagram feed's copy `0089`; `0090` is
-   next), adds a header and writes it here as `0090_club_notes.sql`. Commit it
+   newsletter's logo `0086`, a member's first and last name `0087`, the
+   Instagram feed's copy `0089`; `0090` is next), adds a header and writes it
+   here as `0090_club_notes.sql`.
+   Commit it
    together with the new snapshot in `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -95,9 +97,11 @@ takes one. A number below it that one stream's open work already holds stays
 that work's. Whichever of the two merges second renumbers its own
 drizzle snapshot in `drizzle/meta`. The mail work took `0086`, the
 newsletter's logo, with `--number`, the number its lead gave on Friday,
-December 4, 2026. `0089`, the Instagram feed's copy for the home page's
-Instagram section, was made with `--number`, the number the lead gave the
-same day; `0087` and `0088` are left for other open work.
+December 4, 2026. The members work took `0087`, a member's first and last
+name, with `--number` and `--custom`, the number its lead gave the same day.
+`0089`, the Instagram feed's copy for the home page's Instagram section, was
+made with `--number`, the number the lead gave the same day; `0088` is left
+for other open work.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That
@@ -136,9 +140,11 @@ NULL ...`, because club-run events start with the requirement off. Running
 - **Triggers.** Drizzle does not model triggers, so they live only in
   migrations (today `members_role_insert` and `members_role_update`, from
   0046, 0050 and 0057, `members_status_none_insert` and
-  `members_status_none_update` from 0057, and the four sections and schedules triggers from 0053,
+  `members_status_none_update` from 0057, the four sections and schedules triggers from 0053,
   which keep `tournament_sections`, `tournament_schedules` and their rounds
-  in step with the JSON columns). Write them in a `--custom` migration.
+  in step with the JSON columns, and `members_name_check_insert` and
+  `members_name_check_update` from 0087, which hold a name's check state to
+  its three values). Write them in a `--custom` migration.
 - **CHECK constraints and inline `UNIQUE` constraints.** They are in the
   migrations but not in `schema.ts` (its header says why). Changing one means
   rebuilding a table; follow the rules above.
