@@ -15,6 +15,7 @@ import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { FEATURES } from '@/lib/features'
 import { ArrowRight, Link2, MessageSquareText, PlayCircle } from 'lucide-react'
+import { formatDate as formatSiteDate } from '@/lib/format'
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
 
@@ -69,7 +70,7 @@ function postText(post: FacebookFeedPost): string {
 }
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatSiteDate(iso, { year: true })
 }
 
 function useFacebookPosts(limit: number) {
@@ -176,7 +177,7 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
       <div className="p-5">
         {error ? (
           <p className="text-sm text-muted-foreground">
-            Couldn't load Facebook posts right now — you can still{' '}
+            Couldn't load Facebook posts right now. You can still{' '}
             <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="text-facebook-link hover:underline">
               visit the page directly
             </a>

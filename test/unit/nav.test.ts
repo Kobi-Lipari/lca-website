@@ -594,7 +594,8 @@ describe('the My LCA menu', () => {
         }
         const sheet = navSheet({ pathname: '/', signedIn: true, person }, features)
         expect([...sheet.roles, ...sheet.utilities].map(navLabel).join(' ')).not.toMatch(/Workspace/)
-        expect(sheet.roles).toEqual(adminRowFor(person.role) ? [adminRowFor(person.role)] : [])
+        // With mailOnePage on as well, as ALL_ON has it, the Admin row is a row of Your tools on My LCA instead.
+        expect(sheet.roles).toEqual(adminRowFor(person.role) && !features.mailOnePage ? [adminRowFor(person.role)] : [])
         expect(sheet.logOut).toEqual(['logOut'])
       }
       expect(searchPages(features).map(navLabel).join(' ')).not.toMatch(/Workspace/)

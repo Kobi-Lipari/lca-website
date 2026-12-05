@@ -142,7 +142,7 @@ export function AnnualMeetingPage() {
 
           <p className="mt-2 text-sm text-muted-foreground">
             {countdown.state === 'live'
-              ? 'The meeting is under way — join any time.'
+              ? 'The meeting is under way. Join any time.'
               : countdown.state === 'past'
                 ? 'This meeting has finished. Minutes will be posted to the governance pages.'
                 : 'The room opens a few minutes before the start. No account is needed to join.'}

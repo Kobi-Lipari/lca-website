@@ -179,7 +179,8 @@ describe('New tournament on /workspace for a standing director', () => {
     expect(list[0].headers).toEqual({})
     expect(screen.getByText('Acadiana Open')).toBeTruthy()
     expect(screen.queryByText('Lafayette Winter Quads')).toBeNull()
-    expect(seen.map((s) => s.url)).toEqual(['/api/tournaments'])
+    // The list is read as its events not completed and the completed ones lined (the paging plan's fourth part).
+    expect(seen.map((s) => s.url)).toEqual(['/api/tournaments?status=current'])
   })
 
   it('with the switch off and an empty list, keeps today\'s note', async () => {

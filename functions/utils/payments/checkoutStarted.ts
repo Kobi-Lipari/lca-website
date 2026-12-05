@@ -3,8 +3,9 @@
 // payments.checkout_at (migration 0075): the time a checkout last began for a
 // row. The member delete reads it to tell a checkout in progress from a
 // pending row that was left (functions/api/admin/members/[id].ts), since
-// "Pay now" reuses an older row and only changes its stripe_session_id, so
-// created_at does not say when the payer was last sent to pay.
+// "Pay now" reuses an older row and at most fills in a missing
+// stripe_session_id, so neither created_at nor the session id says when the
+// payer was last sent to pay.
 //
 // Each writer that sends a payer to a checkout marks its rows here, in a
 // statement of its own after the row is written. The site's pages can be

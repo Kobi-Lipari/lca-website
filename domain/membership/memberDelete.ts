@@ -2,9 +2,14 @@
 //
 // What the admin's member delete (DELETE /api/admin/members/[id]) answers
 // when something stands in the way, and what the page sends back with the
-// admin's choices (decision 95). The server builds MemberDeleteBlockers from
-// one read; the page draws it as the dialog. Both read the words here, so
-// the server's refusals and the page's lines never drift apart.
+// admin's choices (decisions 95 and 111). The server builds
+// MemberDeleteBlockers from one read; the page draws it as the dialog. Both
+// read the words here, so the server's refusals and the page's lines never
+// drift apart.
+//
+// Decision 111: a member who has played games, who made an event, or who
+// appears in the activity log is never deleted. The page says why and offers
+// to turn the account off instead, which keeps their name on those records.
 
 /** A list of named rows: up to MEMBER_DELETE_NAMED of them, and how many there are in all. */
 export interface NamedRows<T> {
@@ -15,15 +20,11 @@ export interface NamedRows<T> {
 /** At most this many rows of each kind are named; the page says how many more there are. */
 export const MEMBER_DELETE_NAMED = 20
 
-/** An event the member made, with what a choice needs: whether it may be deleted, and who directs it. */
+/** An event the member made. */
 export interface BlockerEvent {
   id: string
   name: string
   date: string
-  /** No entries and no games, so it may be deleted. */
-  empty: boolean
-  /** The event's directors, other than the member, any of whom may be given it. */
-  directors: Array<{ id: string; fullName: string }>
 }
 
 /** The member's own counts that go, or that keep the row with the name emptied, with no choice. */
@@ -42,7 +43,6 @@ export interface MemberDeleteCounts {
   /** Kept, with the member's name emptied. */
   repliesKept: number
   namesCleared: number
-  logLinesAbout: number
 }
 
 export interface MemberDeleteBlockers {
@@ -51,13 +51,14 @@ export interface MemberDeleteBlockers {
   games: NamedRows<{ id: string; name: string; date: string; games: number }>
   /** Open checkouts, begun in the last three days. Any one refuses the delete, with no choice. */
   pendingPayments: number
-  /** Events the member made: each is given to someone or deleted. */
+  /** Events the member made. Any one refuses the delete; turning the account off is offered instead (decision 111). */
   events: NamedRows<BlockerEvent>
-  /** LCA admins other than the member, any of whom may be given an event. */
-  owners: Array<{ id: string; fullName: string }>
   /** Child accounts: each needs a new guardian. */
   children: NamedRows<{ id: string; fullName: string }>
-  /** Activity log lines the member wrote: kept, with their name. */
+  /**
+   * Activity log lines that name the member, as the one who acted or as the one acted on. Any one refuses the delete;
+   * turning the account off is offered instead (decision 111).
+   */
   logLines: NamedRows<{ id: string; action: string; date: string; words: string | null }>
   /** Completed and failed payments, and checkouts started and left: kept as records, with their name. */
   payments: { completed: number; failed: number; unfinished: number }
@@ -68,14 +69,8 @@ export interface MemberDeleteBlockers {
   counts: MemberDeleteCounts
 }
 
-/** What happens to one event the member made. */
-export type EventChoice = { id: string; action: 'give'; to: string } | { id: string; action: 'delete' }
-
 /** The admin's choices, sent with the fingerprint the list was read with. */
 export interface MemberDeleteChoices {
-  events?: EventChoice[]
-  /** Who gets each event the list did not name (more than MEMBER_DELETE_NAMED); left out, the admin deleting. */
-  rest?: string
   children?: Array<{ id: string; guardian: string }>
   /** The admin says a refund may be owed for each paid entry in an event still to come. */
   refundsNoted?: true
@@ -115,9 +110,9 @@ export const MEMBER_DELETE_WORDS = {
   gone: `${NOTHING_CHANGED} This account is no longer on the site.`,
   games: `${NOTHING_CHANGED} They have played games, so their account can't be deleted. Turn off their account instead.`,
   pending: `${NOTHING_CHANGED} A payment is still in progress. Try again later.`,
-  owner: `${NOTHING_CHANGED} Each event can only go to an LCA admin or one of its directors.`,
+  events: `${NOTHING_CHANGED} They made events on the site, so their account can't be deleted. Turn off their account instead.`,
+  history: `${NOTHING_CHANGED} They appear in the activity log, so their account can't be deleted. Turn off their account instead.`,
   refunds: `${NOTHING_CHANGED} This member has paid entries in events still to come. Say that a refund may be owed, then press Delete member.`,
-  notEmpty: `${NOTHING_CHANGED} An event with entries or games can't be deleted. Give it to someone instead.`,
   guardian: `${NOTHING_CHANGED} Choose a new guardian for each child account: another member, not this one.`,
   tooMany: `${NOTHING_CHANGED} This member has too many child accounts to choose for here.`,
   notReady: `${NOTHING_CHANGED} Try again in a few minutes.`,

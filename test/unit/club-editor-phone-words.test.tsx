@@ -153,7 +153,7 @@ describe('the editor on a phone runs the page\'s length, and from the width of t
     expect(save.compareDocumentPosition(screen.getByRole('complementary', { name: 'Preview' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     turnTo('computer')
-    const region = screen.getByRole('region', { name: 'Club listing' })
+    const region = await screen.findByRole('region', { name: 'Club listing' })
     expect(region).toBe(box())
     expect(region.tabIndex).toBe(0)
     turnTo('phone')

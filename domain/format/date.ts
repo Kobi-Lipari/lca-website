@@ -25,6 +25,8 @@ export const CENTRAL_TIME_ZONE = 'America/Chicago'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+const LONG_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const
 
 /** A stored date or time: a string from the database, epoch milliseconds, or a Date. */
 export type DateInput = string | number | Date
@@ -121,6 +123,8 @@ export function zonedParts(value: DateInput, options: ZonedPartsOptions = {}): Z
 export interface FormatDateOptions {
   /** Add the year: "Sat, Oct 24, 2026". Off by default. */
   year?: boolean
+  /** Spell the weekday and month out: "Saturday, October 24". Off by default. */
+  long?: boolean
   /** Zone for instants. Defaults to Central. */
   timeZone?: string
   /** Pass 'utc' for datetime('now') columns. Defaults to Louisiana wall-clock. */
@@ -137,7 +141,8 @@ export function formatDate(value: DateInput | null | undefined, options: FormatD
   if (value === null || value === undefined) return ''
   const parts = zonedParts(value, options)
   if (!parts) return typeof value === 'string' ? value : ''
-  const weekday = WEEKDAYS[new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()]
-  const text = `${weekday}, ${MONTHS[parts.month - 1]} ${parts.day}`
+  const day = new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()
+  const weekday = options.long ? LONG_WEEKDAYS[day] : WEEKDAYS[day]
+  const text = `${weekday}, ${(options.long ? LONG_MONTHS : MONTHS)[parts.month - 1]} ${parts.day}`
   return options.year ? `${text}, ${parts.year}` : text
 }

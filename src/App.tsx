@@ -2,6 +2,7 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { KeepQuery } from '@/areas/admin/mail/KeepQuery'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { ADMIN_PANEL_ROLES, WORKSPACE_ROLES } from '@/areas/admin/roles'
@@ -21,6 +22,8 @@ const AnnualMeetingPage = lazy(() => import('@/pages/AnnualMeetingPage').then(m 
 const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ default: m.AdminClubPage })))
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })))
 const AdminNewsletterPage = lazy(() => import('@/pages/AdminNewsletterPage').then(m => ({ default: m.AdminNewsletterPage })))
+const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
+const MailPeoplePage = lazy(() => import('@/pages/AdminEmailPage').then(m => ({ default: m.AdminEmailPeoplePage })))
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
 const ChampionsPage = lazy(() => import('@/pages/ChampionsPage').then(m => ({ default: m.ChampionsPage })))
@@ -281,8 +284,20 @@ function App() {
             {/* The newsletter's own page (WS16 part two), only with mailPage on: the route lets in Admin's roles and the
                 media manager, as /admin/:section does, and the page sends an officer without the seat on to Admin.
                 With mailPage off this address reaches /admin/:section, which sends an unknown section to /admin. */}
-            {FEATURES.mailPage && (
+            {FEATURES.mailPage && !FEATURES.mailOnePage && (
               <Route path="/admin/newsletter" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminNewsletterPage /></RoleProtectedRoute>} />
+            )}
+            {/* The one Email page (decisions 109 and 110), only with mailOnePage on: the page and its tabs at /admin/mail,
+                today's newsletter page and today's letter to chosen people under it, where Write's cards open them, and
+                the newsletter's old address sent on to its new one with its query (Admin's own section sends /admin/email
+                to the page). The route lets in whom /admin/newsletter lets in; each page says who it is for. */}
+            {FEATURES.mailOnePage && (
+              <>
+                <Route path="/admin/mail" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminMailPage /></RoleProtectedRoute>} />
+                {FEATURES.mailPage && <Route path="/admin/mail/newsletter" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminNewsletterPage /></RoleProtectedRoute>} />}
+                <Route path="/admin/mail/people" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><MailPeoplePage /></RoleProtectedRoute>} />
+                {FEATURES.mailPage && <Route path="/admin/newsletter" element={<KeepQuery to="/admin/mail/newsletter" />} />}
+              </>
             )}
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />
             <Route path="/admin/clubs/:id" element={<RoleProtectedRoute requireClubMatch><AdminClubPage /></RoleProtectedRoute>} />
