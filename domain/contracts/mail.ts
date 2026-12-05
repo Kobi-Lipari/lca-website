@@ -13,6 +13,9 @@
 //   recent sends, and the send;
 // - POST /api/admin/mail/newsletter/test, a test send to one address;
 // - POST /api/admin/mail/newsletter/stop, the stop.
+// And of Group email's own stop, behind requireMailer:
+// - POST /api/admin/campaigns/:id/stop, which stops one campaign that is
+//   sending.
 // And of the receiver of Amazon's reports (WS16 step 8), public, signed by
 // Amazon SNS: POST /api/mail/ses-events, whose 200 says the message was
 // taken.
@@ -135,6 +138,12 @@ export const newsletterTestResponseSchema = z.strictObject({ sent: z.literal(tru
 export const newsletterStopResponseSchema = z.strictObject({ stopped: countSchema })
 
 /**
+ * POST /api/admin/campaigns/:id/stop's answer: how many addresses the stop kept the Group email from, and how many it
+ * had been sent to before the stop.
+ */
+export const groupEmailStopResponseSchema = z.strictObject({ stopped: countSchema, sent: countSchema })
+
+/**
  * POST /api/mail/ses-events's 200 (WS16 step 8): Amazon SNS's message was taken, whether it changed anything or not.
  * SNS's body is not checked by a request schema, as Stripe's webhook's is not: the receiver checks its signature.
  */
@@ -150,6 +159,7 @@ export type NewsletterResponse = z.infer<typeof newsletterResponseSchema>
 export type NewsletterTestRequest = z.infer<typeof newsletterTestRequestSchema>
 export type NewsletterTestResponse = z.infer<typeof newsletterTestResponseSchema>
 export type NewsletterStopResponse = z.infer<typeof newsletterStopResponseSchema>
+export type GroupEmailStopResponse = z.infer<typeof groupEmailStopResponseSchema>
 export type SesEventsResponse = z.infer<typeof sesEventsResponseSchema>
 
 /** One send to an event's entrants as the Email tab reads it: its counts, and the words the page shows. */

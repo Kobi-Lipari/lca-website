@@ -218,6 +218,14 @@ const CLAIM_HELD_MS = 10 * 60_000
 /** Transient failures are retried by later sweeps, but not forever. */
 const MAX_ATTEMPTS = 3
 
+/**
+ * How long a Group email campaign may stay sending under the engine's rules: once it was made more than a day ago, the
+ * sweep fails what it has left (GAVE_UP_WORDS) and closes it, so a send that cannot get through stops being tried.
+ * This is the one bound on a stuck send under the rules: a later answer (a throttle, an account on hold) is about the
+ * whole account, not the row, so no row is failed for how many times it was put back.
+ */
+const GIVE_UP_AFTER_MS = 24 * 60 * 60_000
+
 /** Pacing between sends, stays comfortably under the mail service's rate limit; kept in ../mail/plan with the other group sends'. */
 export { SEND_INTERVAL_MS }
 
@@ -521,6 +529,27 @@ export const NO_LINK_WORDS = 'Not sent: no unsubscribe link could be made for th
  * reaches that one.
  */
 export const STOPPED_WORDS = 'Not sent: the send was stopped.'
+
+/** On each row a Group email campaign still had to send when the sweep gave it up, a day after it was made. */
+export const GAVE_UP_WORDS = 'Not sent: it could not be sent within a day.'
+
+/**
+ * The 409 of POST /api/admin/campaigns for a second press: the same person sent a Group email with the same subject and
+ * words in the last 10 minutes, and it has finished, not failed for everyone.
+ */
+export const SAME_GROUP_EMAIL_WORDS = 'This email was just sent. Wait 10 minutes to send it again, or change it.'
+
+/** The same 409, when the same person's Group email with the same subject and words is still going out. */
+export const SAME_GROUP_EMAIL_SENDING_WORDS = 'This email is still going out. Wait for it to finish, or change it.'
+
+/**
+ * The 409 of a stop while the mail engine's rules are off: the old path does not mark a row before its send, so a stop
+ * could not keep a row it had already taken from going.
+ */
+export const STOP_NEEDS_RULES_WORDS = 'Group email cannot be stopped on this site while the new mail rules are off.'
+
+/** The 409 of a stop for a Group email campaign that is not sending. */
+export const NOT_SENDING_WORDS = 'This email is not sending now, so there is nothing to stop.'
 
 /**
  * The most addresses one Group email may be sent to by typing them in. The newsletter's Send and schedule pass their
@@ -876,9 +905,9 @@ function putBack(db: D1Database, rows: ClaimedRecipient[], opts: PutBackOpts = {
 
 /**
  * The two statements that fail, with STOPPED_WORDS and counted in failed_count, the rows given that are still pending
- * and unmarked on a campaign whose send a stop has closed: a stopped newsletter's rows a run put back, so the send keeps
- * no pending row and its counts add up, while a row another run has marked is left to that run, as the stop leaves it.
- * On a campaign that is sending they change nothing.
+ * and unmarked on a campaign whose send a stop has closed: a stopped newsletter's or Group email's rows a run put back,
+ * so the send keeps no pending row and its counts add up, while a row another run has marked is left to that run, as
+ * the stop leaves it. On a campaign that is sending they change nothing.
  */
 function failStopped(db: D1Database, campaignId: string, rows: ClaimedRecipient[]): D1PreparedStatement[] {
   const ids = JSON.stringify(rows.map((r) => r.id))
@@ -894,34 +923,31 @@ function failStopped(db: D1Database, campaignId: string, rows: ClaimedRecipient[
 }
 
 /**
- * Puts claimed rows back, as putBack does: for Group email's campaigns in its one statement, as before; for a list
- * campaign in one batch with failStopped, so a row put back on a newsletter a stop has closed meanwhile is failed with
- * the stop's words rather than left pending for good, since no run reads a closed send again.
+ * Puts claimed rows back, as putBack does, in one batch with failStopped, so a row put back on a send a stop (or, for
+ * Group email, the sweep's give-up) has closed meanwhile is failed with the stop's words rather than left pending for
+ * good, since no run reads a closed send again. Group email's campaigns take the same batch as a list's since Group
+ * email has a stop of its own.
  */
 async function putBackRows(
   db: D1Database,
   campaignId: string,
-  listId: string | null,
   rows: ClaimedRecipient[],
   opts: PutBackOpts = {},
 ): Promise<void> {
-  if (listId == null) {
-    await putBack(db, rows, opts).run()
-    return
-  }
   await db.batch([putBack(db, rows, opts), ...failStopped(db, campaignId, rows)])
 }
 
 /**
- * The two statements that write off, with WRITTEN_OFF_WORDS and counted in failed_count, the rows of every list
- * campaign a stop has closed that are still marked sending once their claim has expired: the stop leaves a marked row
- * to its run, and when that run dies between the mark and the outcome no run reads the closed send again, so the sweep
- * does, as the write-off of a sending campaign does in runUnderRules. A row still under a live claim is left to its run.
+ * The two statements that write off, with WRITTEN_OFF_WORDS and counted in failed_count, the rows of every campaign a
+ * stop (or Group email's give-up) has closed that are still marked sending once their claim has expired: the stop
+ * leaves a marked row to its run, and when that run dies between the mark and the outcome no run reads the closed send
+ * again, so the sweep does, as the write-off of a sending campaign does in runUnderRules. A row still under a live claim
+ * is left to its run. Since Group email has a stop of its own this covers its campaigns as well as the lists'.
  */
 function writeOffClosed(db: D1Database): D1PreparedStatement[] {
   const stale = (row: string) =>
     `${row}status = 'pending' AND ${row}sending_at IS NOT NULL AND (${row}claimed_at IS NULL OR ${row}claimed_at <= datetime('now', ?1))`
-  const closed = `list_id IS NOT NULL AND status <> 'sending'`
+  const closed = `status <> 'sending'`
   return [
     db
       .prepare(
@@ -934,6 +960,96 @@ function writeOffClosed(db: D1Database): D1PreparedStatement[] {
       .prepare(`UPDATE email_campaign_recipients SET status = 'failed', error = ?2 WHERE ${stale('')} AND campaign_id IN (SELECT id FROM email_campaigns WHERE ${closed})`)
       .bind(CLAIM_TIMEOUT, WRITTEN_OFF_WORDS),
   ]
+}
+
+/** The Group email campaigns the sweep gives up: still sending, and made before the cutoff bound as ?1. */
+const GIVEN_UP = `list_id IS NULL AND status = 'sending' AND created_at < ?1`
+
+/** A time in created_at's form, "2026-12-04 18:00:00", in UTC as datetime('now') writes it. */
+function storedStamp(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ')
+}
+
+/**
+ * The three statements that give up every Group email campaign made more than a day ago that is still sending, as
+ * stopListCampaign stops a newsletter: its untried rows (pending, and not marked sending) are failed with GAVE_UP_WORDS
+ * and counted in failed_count, and the campaign is closed, 'failed' when nothing went and something failed, else
+ * 'completed'. The cutoff is worked out once and bound to all three, so the count, the rows and the close always name
+ * the same campaigns. A row already marked sending is left to its run, or to writeOffClosed once its claim has expired.
+ * A list campaign is never given up here. Once closed, a campaign no longer matches, so a second sweep changes nothing.
+ */
+function giveUpGroupEmail(db: D1Database, now: number = Date.now()): D1PreparedStatement[] {
+  const cutoff = storedStamp(now - GIVE_UP_AFTER_MS)
+  const untried = (row: string) => `${row}status = 'pending' AND ${row}sending_at IS NULL`
+  return [
+    db
+      .prepare(
+        `UPDATE email_campaigns
+            SET failed_count = failed_count + (SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = email_campaigns.id AND ${untried('r.')})
+          WHERE ${GIVEN_UP}`,
+      )
+      .bind(cutoff),
+    db
+      .prepare(`UPDATE email_campaign_recipients SET status = 'failed', error = ?2 WHERE ${untried('')} AND campaign_id IN (SELECT id FROM email_campaigns WHERE ${GIVEN_UP})`)
+      .bind(cutoff, GAVE_UP_WORDS),
+    db
+      .prepare(
+        `UPDATE email_campaigns
+            SET status = CASE WHEN sent_count = 0 AND failed_count > 0 THEN 'failed' ELSE 'completed' END,
+                completed_at = datetime('now')
+          WHERE ${GIVEN_UP}`,
+      )
+      .bind(cutoff),
+  ]
+}
+
+/** What a stop of a Group email campaign did: the rows it kept from going, and how many had gone before it. */
+export interface GroupStopResult {
+  stopped: number
+  sent: number
+}
+
+/**
+ * Stops one Group email campaign that is sending, in one db.batch, as stopListCampaign (../mail/lists) stops a
+ * newsletter: its untried rows (pending, and not marked sending) are failed with STOPPED_WORDS and counted in
+ * failed_count, and the campaign is closed, 'failed' when nothing went and something failed, else 'completed', so the
+ * sweep passes over it. Every statement is keyed by the campaign's id, list_id IS NULL and status 'sending', so a list
+ * campaign or a closed one is never touched. A row already marked sending is left to its run, which records it; a run
+ * that holds rows it has not marked finds them failed and sends none of them, and a row it puts back is failed with the
+ * same words (putBackRows). Answers the rows stopped and the campaign's sent_count at the stop, or null when the
+ * campaign was not sending.
+ */
+export async function stopGroupCampaign(db: D1Database, campaignId: string): Promise<GroupStopResult | null> {
+  const sending = `id = ?1 AND list_id IS NULL AND status = 'sending'`
+  const results = await db.batch([
+    db
+      .prepare(
+        `UPDATE email_campaigns
+            SET failed_count = failed_count + (SELECT COUNT(*) FROM email_campaign_recipients r
+                                                WHERE r.campaign_id = email_campaigns.id AND r.status = 'pending' AND r.sending_at IS NULL)
+          WHERE ${sending}`,
+      )
+      .bind(campaignId),
+    db
+      .prepare(
+        `UPDATE email_campaign_recipients SET status = 'failed', error = ?2
+          WHERE status = 'pending' AND sending_at IS NULL
+            AND campaign_id IN (SELECT id FROM email_campaigns WHERE ${sending})`,
+      )
+      .bind(campaignId, STOPPED_WORDS),
+    db
+      .prepare(
+        `UPDATE email_campaigns
+            SET status = CASE WHEN sent_count = 0 AND failed_count > 0 THEN 'failed' ELSE 'completed' END,
+                completed_at = datetime('now')
+          WHERE ${sending}`,
+      )
+      .bind(campaignId),
+    db.prepare('SELECT sent_count FROM email_campaigns WHERE id = ?1').bind(campaignId),
+  ])
+  if (!results[2]?.meta.changes) return null
+  const sent = (results[3]?.results as Array<{ sent_count: number }> | undefined)?.[0]?.sent_count ?? 0
+  return { stopped: results[1]?.meta.changes ?? 0, sent }
 }
 
 /** The words on the next row a run would send, written without claiming it: how a list campaign that cannot go from here says why. */
@@ -1087,7 +1203,7 @@ async function runUnderRules(
       if (!(err instanceof GateUnread)) throw err
       // The list waits, untried: no list mail goes while the do-not-send list cannot be read.
       console.warn(GATE_UNREAD_LOG)
-      await putBackRows(db, campaignId, listId, claimed, { noted: claimed[0].id, words: GATE_UNREAD_WORDS })
+      await putBackRows(db, campaignId, claimed, { noted: claimed[0].id, words: GATE_UNREAD_WORDS })
       return finishRun(env, campaignId, sent, failed, false)
     }
     const listGate = gate
@@ -1108,7 +1224,7 @@ async function runUnderRules(
   const html = listId == null ? wrapBrandedEmail(env, campaign.subject, campaign.body_html) : ''
 
   if (!(await markSending(db, rows[0].id).run()).meta.changes) {
-    await putBackRows(db, campaignId, listId, rows)
+    await putBackRows(db, campaignId, rows)
     return finishRun(env, campaignId, sent, failed, false)
   }
 
@@ -1117,14 +1233,14 @@ async function runUnderRules(
     // Not reached before the deadline, or the claim has been held so long that another run could soon take it: this row,
     // marked by this run but not sent, and the rest go back, each attempt given back, and the run ends.
     if ((deadline !== undefined && Date.now() >= deadline) || Date.now() - claimedAt >= CLAIM_HELD_MS) {
-      await putBackRows(db, campaignId, listId, rows.slice(index), { own: recipient.id })
+      await putBackRows(db, campaignId, rows.slice(index), { own: recipient.id })
       return finishRun(env, campaignId, sent, failed, true)
     }
 
     const outcome = await sendRuled(env, campaign, recipient, html, gate, look)
 
     if (outcome.kind === 'later') {
-      await putBackRows(db, campaignId, listId, rows.slice(index), { kept: outcome.untried ? undefined : recipient.id, noted: recipient.id, words: outcome.words, own: recipient.id })
+      await putBackRows(db, campaignId, rows.slice(index), { kept: outcome.untried ? undefined : recipient.id, noted: recipient.id, words: outcome.words, own: recipient.id })
       return finishRun(env, campaignId, sent, failed, outcome.endRun)
     }
 
@@ -1141,7 +1257,7 @@ async function runUnderRules(
     if (next && !results[2]?.meta.changes) {
       // The next row did not take its mark, so a stop failed it or the member delete took it out: none of the rows after
       // this one is sent.
-      await putBackRows(db, campaignId, listId, rows.slice(index + 1))
+      await putBackRows(db, campaignId, rows.slice(index + 1))
       return finishRun(env, campaignId, sent, failed, false)
     }
   }
@@ -1241,15 +1357,17 @@ export async function sweepPendingCampaigns(
  * The sweep under the engine's rules, by the plan's sizes (../mail/plan): on the free plan 20 sends from the oldest
  * campaign that is sending, one campaign a run; on Workers Paid up to 300 across up to 20 campaigns, oldest first. An
  * answer every send would meet (a throttle, an account on hold, a key fault, the limit) ends the run, and the untried rows
- * wait in the pool for the next one. Its first query, one batch, also writes off a stopped newsletter's rows whose run
- * died after their mark (writeOffClosed), which count in the run's failed.
+ * wait in the pool for the next one. Its first query, one batch, also gives up each Group email campaign made more than a
+ * day ago that is still sending (giveUpGroupEmail), and writes off a stopped send's rows whose run died after their
+ * mark (writeOffClosed); the rows of both count in the run's failed, and the campaigns in its campaignsTouched.
  */
 async function sweepUnderRules(
   env: CampaignEnv,
   budget?: number,
 ): Promise<{ campaignsTouched: number; sent: number; failed: number }> {
   const { sweepBatch, sweepCampaigns } = sizes()
-  const [closedCampaigns, closedRows, sending, requests] = await env.DB.batch([
+  const [, givenUpRows, givenUpCampaigns, closedCampaigns, closedRows, sending, requests] = await env.DB.batch([
+    ...giveUpGroupEmail(env.DB),
     ...writeOffClosed(env.DB),
     env.DB.prepare(`SELECT id FROM email_campaigns WHERE status = 'sending' ORDER BY created_at ASC LIMIT ?`).bind(sweepCampaigns),
     // Change F: a stopped send whose last rows in flight were just written off closes its request here.
@@ -1258,9 +1376,9 @@ async function sweepUnderRules(
   await tellRequesters(env, requests)
   const results = (sending?.results ?? []) as Array<{ id: string }>
 
-  let campaignsTouched = closedCampaigns?.meta.changes ?? 0
+  let campaignsTouched = (givenUpCampaigns?.meta.changes ?? 0) + (closedCampaigns?.meta.changes ?? 0)
   let sent = 0
-  let failed = closedRows?.meta.changes ?? 0
+  let failed = (givenUpRows?.meta.changes ?? 0) + (closedRows?.meta.changes ?? 0)
   let left = budget ?? sweepBatch
 
   for (const { id } of results) {
