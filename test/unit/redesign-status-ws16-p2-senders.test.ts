@@ -104,9 +104,9 @@ const N2 = 'See everything across the LCA. You can send group email, answer supp
 const QUOTED: { quote: string; files: string[] }[] = [
   { quote: 'Set up two-factor sign-in to send group email.', files: [EMAIL, NEWSLETTER] },
   { quote: 'Two-factor sign-in is required to send group email. Set it up in your account security settings.', files: [AUTH] },
-  // Moved with Group email's people picker into the file both pages share.
-  { quote: 'Failed to load members', files: ['src/areas/admin/mail/PeoplePicker.tsx'] },
-  { quote: 'No members match', files: ['src/areas/admin/mail/PeoplePicker.tsx'] },
+  // Moved with Group email's own people picker into its file, drawn while mailOnePage is off.
+  { quote: 'Failed to load members', files: ['src/areas/admin/mail/MemberListPicker.tsx'] },
+  { quote: 'No members match', files: ['src/areas/admin/mail/MemberListPicker.tsx'] },
   { quote: 'View only, except the newsletter', files: [ADMIN] },
   { quote: 'Group email', files: [ADMIN] },
   { quote: 'Newsletter', files: [NEWSLETTER] },

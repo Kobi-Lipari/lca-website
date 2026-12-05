@@ -11,6 +11,17 @@
 //   letter to chosen people, to members picked by name only (chosenPeopleRule below). Sent shows the seat whatever the
 //   server answers: the newsletter's and the advertisements' sends and the seat's own letters to chosen people.
 
+import { FEATURES } from '@/lib/features'
+
+/**
+ * Whether the letter pickers find members through the server's names-only search (GET /api/admin/mail/people-search,
+ * PeoplePicker.tsx): only while the one Email page is on. With it off, Group email keeps its own picker over the whole
+ * member list (MemberListPicker.tsx) exactly as it was. The one place this is decided.
+ */
+export function peopleSearchOn(): boolean {
+  return FEATURES.mailOnePage
+}
+
 /** The Email page's own address. */
 export const MAIL_PAGE_PATH = '/admin/mail'
 

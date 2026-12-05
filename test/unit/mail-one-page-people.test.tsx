@@ -225,12 +225,14 @@ describe('To: the people picker', () => {
     await pickPlayerTwo()
     fireEvent.change(screen.getByLabelText('Add a member by name, or type email addresses'), { target: { value: 'guest@example.org' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add guest@example.org' }))
-    expect(within(to).getByText('2 people')).toBeTruthy()
+    // Who, in words, never an exact number: the page cannot tell whether a typed address is a member's.
+    expect(within(to).getByText('1 member picked by name and 1 typed address')).toBeTruthy()
+    expect(within(to).getByText('Anyone on the list twice gets it once.')).toBeTruthy()
     expect(within(to).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Player Two', 'guest@example.org (typed address)'])
     // Each control in the row is at least 44 pixels.
     for (const button of within(to).getAllByRole('button', { name: /^Remove/ })) expect(button.className).toContain('size-11')
     fireEvent.click(screen.getByRole('button', { name: 'Remove Player Two' }))
-    expect(within(to).getByText('1 person')).toBeTruthy()
+    expect(within(to).getByText('1 typed address')).toBeTruthy()
   })
 
   it('gives the Media manager seat members by name alone: no typed addresses field, and an address typed adds nothing', async () => {
@@ -248,7 +250,9 @@ describe('To: the people picker', () => {
     fireEvent.change(screen.getByLabelText('Add a member by name'), { target: { value: 'player.two@' } })
     await settle(300)
     expect(screen.queryByRole('button', { name: /Player Two/ })).toBeNull()
-    expect(api.searchMailPeople).toHaveBeenLastCalledWith('player.two@', { limit: 6 })
+    // Words with an @ are never sent: nobody is found by an address.
+    expect(api.searchMailPeople.mock.calls.map((call) => call[0])).not.toContain('player.two@')
+    expect(screen.getByText('No members match "player.two@".')).toBeTruthy()
     await pickPlayerTwo()
     await writeLetter()
     fireEvent.click(reviewAndSend())
@@ -290,10 +294,11 @@ describe('Review and send', () => {
     fireEvent.keyDown(screen.getByLabelText('Add a member by name, or type email addresses'), { key: 'Enter' })
     await writeLetter()
     fireEvent.click(reviewAndSend())
-    const question = screen.getByRole('alertdialog', { name: 'Send to 2 people?' })
+    // With a typed address the number is not known exactly, so the question names who, not how many.
+    const question = screen.getByRole('alertdialog', { name: 'Send to the people in To?' })
     expect(within(question).getByText('“Sample note to the team” goes to the people in To. A sent email cannot be taken back.')).toBeTruthy()
-    expect(within(question).getByText('1 member picked by name and 1 typed address')).toBeTruthy()
-    fireEvent.click(within(question).getByRole('button', { name: 'Send to 2 people' }))
+    expect(within(question).getByText('1 member picked by name and 1 typed address. Anyone on the list twice gets it once.')).toBeTruthy()
+    fireEvent.click(within(question).getByRole('button', { name: 'Send to the people in To' }))
     await settle()
     expect(api.createCampaign).toHaveBeenCalledWith({
       subject: 'Sample note to the team',
@@ -548,7 +553,10 @@ describe('the draft this tab keeps', () => {
     await settle()
     expect((screen.getByRole('textbox', { name: 'Subject' }) as HTMLInputElement).value).toBe('Sample note to the team')
     expect((screen.getByRole('textbox', { name: 'The letter' }) as HTMLTextAreaElement).value).toBe('Sample words.')
-    expect(screen.getByText('2 people')).toBeTruthy()
+    const to = document.querySelector('[data-slot="people-to"]') as HTMLElement
+    expect(within(to).getByText('1 member picked by name and 1 typed address')).toBeTruthy()
+    // At the side, the same in words, with no number claimed.
+    expect(document.querySelector('[data-slot="who-card"]')?.textContent).toBe('1 member picked by name and 1 typed addressAnyone on the list twice gets it once.')
     cleanup()
     // Another account signed in on this tab starts from an empty page.
     draw('admin', undefined, 'member-other')

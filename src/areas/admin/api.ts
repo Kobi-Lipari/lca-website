@@ -253,6 +253,8 @@ export async function sendTestCampaignEmail(payload: {
 export interface ApiMailPerson {
   id: string
   name: string
+  /** For a name two or more members share: the start of the member's own address, then "•••", to tell them apart. */
+  hint?: string
 }
 
 /**
@@ -273,6 +275,8 @@ export interface ApiCampaignRecipient {
   id: string
   email: string
   full_name: string
+  /** A member found by the names-only search whose name others share: the hint shown under the name; never sent. */
+  hint?: string
 }
 
 // The LCA newsletter in Group email (WS16 step 5): its four methods under /api/admin/mail/newsletter, behind

@@ -104,6 +104,11 @@ export interface SendLetterWords {
   cannotTakeBack: string
   /** Said after a schedule: what can still be done until its time. */
   laterNote: string
+  /**
+   * Who it goes to in the title and the last button, in place of the number, when the page cannot know the number
+   * exactly ("the people in To"); left out, the number is said.
+   */
+  whom?: string
 }
 
 
@@ -417,10 +422,10 @@ export function SendQuestion({ asking, posting: sending, onAnswer, returnTo, wor
           yes: scheduleButtonWords(day, time),
         }
       : {
-          title: `Send to ${people}?`,
+          title: `Send to ${letter.whom ?? people}?`,
           description: `${subject} goes to ${letter.goesTo}. ${letter.cannotTakeBack}`,
           no: 'Not now',
-          yes: review ? `Send to ${people}` : 'Send',
+          yes: review ? `Send to ${letter.whom ?? people}` : 'Send',
         }
     : schedulePart
     ? {

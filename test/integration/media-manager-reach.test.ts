@@ -60,8 +60,9 @@ const ALLOWED = [
   // The Not delivered list (decision 107): the media manager reads it and may clear an address while the mail tools'
   // switch is on; off, both answer 404 to everyone. test/integration/not-delivered.test.ts holds who passes.
   'mail/not-delivered.ts', 'mail/not-delivered/clear.ts',
-  // Moved by the letter pickers' names-only member search (decision 110): the holder, who may write a letter to chosen
-  // people, finds members by name there, ids and names alone. test/integration/mail-people-search.test.ts holds who passes.
+  // Moved by the letter pickers' names-only member search (decision 110): the holder finds members by name there, ids,
+  // names and same-name hints alone, for the letter to chosen people the seat may write once the server change that lets it
+  // send (S2) is on; until then the seat's send is refused. test/integration/mail-people-search.test.ts holds who passes.
   'mail/people-search.ts',
 ]
 

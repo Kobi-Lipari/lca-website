@@ -47,7 +47,7 @@ import { PeoplePicker } from './PeoplePicker'
 import { peopleEmail } from './peopleEmail'
 import { peopleSteps } from './peopleHelp'
 import { clearDraft, draftKey, readDraft, writeDraft } from './peopleDraft'
-import { PEOPLE_QUESTION, hasWords, isTyped, pickedTime, refusalWords, sendHeldWords, sendList, testHeldWords, whoWords } from './peopleLetter'
+import { PEOPLE_QUESTION, TWICE_ONCE, hasWords, isTyped, pickedTime, refusalWords, sendHeldWords, sendList, testHeldWords, whoWords } from './peopleLetter'
 import { ScheduleActions } from './ScheduleActions'
 
 /** The letter's name, as the Write tab's card and this page's heading give it. */
@@ -423,8 +423,16 @@ function LetterDesk({ sender }: { sender: MailSender }) {
         {/* The email at the side, from 1024 pixels up; under it, the email is the sheet's, and while the letter fills the window, put away. */}
         <div hidden={bigger} className="mt-8 flex min-h-0 flex-col max-lg:hidden lg:mt-0">
           <SidePreview letter={preview} view={view} onView={setView} hidden={previewHidden} onHidden={setPreviewHidden} render={peopleEmail} title={THEY_WILL_GET}>
-            {/* The count is said where it changes, in To; the card here shows it without saying it again. */}
-            <CountCard count={list.length} quiet />
+            {/* The count is said where it changes, in To; the card here shows it without saying it again. With typed
+                addresses the page cannot tell whether one is a member's, so it shows who in words, not a number. */}
+            {typedCount === 0 ? (
+              <CountCard count={list.length} quiet />
+            ) : (
+              <div className="mt-3.5 rounded-xl border border-border bg-background px-4 pb-4 pt-3.5 text-[15px] text-ink shadow-sm" data-slot="who-card">
+                <p className="font-semibold">{whoWords(memberCount, typedCount)}</p>
+                <p className="mt-1">{TWICE_ONCE}</p>
+              </div>
+            )}
           </SidePreview>
         </div>
       </div>
@@ -473,9 +481,10 @@ function LetterDesk({ sender }: { sender: MailSender }) {
         posting={posting || scheduling}
         onAnswer={(yes) => void sendAnswer(yes)}
         returnTo={() => (askedFrom.current?.isConnected ? askedFrom.current : carry.find('send'))}
-        letter={PEOPLE_QUESTION}
+        // With typed addresses the number is not known exactly, so the question names who, not how many.
+        letter={typedCount === 0 ? PEOPLE_QUESTION : { ...PEOPLE_QUESTION, whom: 'the people in To' }}
         review={{
-          summary: whoWords(memberCount, typedCount),
+          summary: typedCount === 0 ? whoWords(memberCount, typedCount) : `${whoWords(memberCount, typedCount)}. ${TWICE_ONCE}`,
           choice: { alsoEnded: false, extraEmails: [] },
           reading: false,
           onChange: () => {

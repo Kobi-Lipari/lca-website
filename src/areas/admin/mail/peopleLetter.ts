@@ -35,6 +35,12 @@ export function whoWords(members: number, typed: number): string {
   return parts.length === 0 ? 'Nobody yet' : parts.join(' and ')
 }
 
+/**
+ * Said beside who a letter goes to while it has typed addresses: the page finds members by name alone and cannot tell
+ * whether a typed address is a member's, so it claims no exact number; the server sends each person once.
+ */
+export const TWICE_ONCE = 'Anyone on the list twice gets it once.'
+
 /** Review and send's question in words of this letter (SendQuestion.tsx `letter`). */
 export const PEOPLE_QUESTION = {
   goesTo: 'the people in To',

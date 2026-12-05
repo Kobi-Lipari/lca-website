@@ -9919,6 +9919,16 @@ Every email the site sends has gone through Amazon SES since pull request 152 me
 - **The Not delivered list counts from it.** `NOT_DELIVERED_SINCE` in `domain/mail/notDelivered.ts` is `2026-11-28 03:29:00`, the cutover in UTC, so the list on Group email and the bounce rate beside its Clear button start there (decision 107, choice 5).
 - **The Not delivered list.** `GET /api/admin/mail/not-delivered` and `POST /api/admin/mail/not-delivered/clear`, with their contracts in `domain/contracts/notDelivered.ts`, answer 404 while `MAIL_TOOLS_ON` is unset. With it set, LCA admins, the president and the Media manager seat's holder see the full addresses and may clear a bounce or an LCA admin's stop; a spam report stays. Each clear writes an Admin activity row, `mail_address_cleared`, naming the address masked and the reason. The panel on Group email (`src/areas/admin/components/NotDeliveredPanel.tsx`) is drawn only while `mailTools` is on, with a confirm step before a clear and, beside Clear, the bounce rate Amazon watches: the permanent bounces since the cutover of addresses a list or group message went to, Amazon's own suppressions left out and cleared ones kept, over those messages, and one plain line that clearing a dead address raises it. No migration. Its record test is `test/unit/redesign-status-ws16-cutover.test.ts`.
 
+### The letter pickers: a names-only member search
+
+Saturday, December 5, 2026, on `feat/mail-chosen-people-letter`, the Email page's part C; not merged, and merged only after the server change that lets the Media manager seat write to chosen people (S2).
+
+- **The search.** GET `/api/admin/mail/people-search` finds members by name for the people picker and answers their id and their name, behind `requireListMailer`, six at a time with "Show more". Members who share a name each get a hint, the start of their address up to where it differs from the others of that name, then "•••" (`domain/mail/sameNameHints.ts`), never the whole address but where one address is the start of another. Its contract is `domain/contracts/mailPeople.ts`.
+- **Names left out.** Names that hold an @, names that are the member's own email before its @, and the placeholder name of a past member whose name is still to be added are not findable there.
+- **Behind `mailOnePage`.** The new picker is used only while `mailOnePage` is on, on Group email and on the letter to chosen people; with it off, Group email keeps its picker over the whole member list, unchanged.
+- **Typed addresses.** A typed address that is a member's own is linked to that member when the letter is sent, now or at its time, and a member both picked and typed gets it once.
+- **The seat.** The Media manager seat reaches the search, as decision 110 in `docs/redesign/ws16-decisions.md` lets the seat write a letter to chosen people; its sends wait for S2.
+
 ### Delete member: one safe step, with a dialog for what stands in the way
 
 Decision 95, built on branch `fix/member-delete` from `main` at `cea64ad` on Wednesday, December 2, 2026; a draft pull request of its own, not merged.

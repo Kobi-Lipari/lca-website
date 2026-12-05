@@ -3,22 +3,34 @@
 // GET /api/admin/mail/people-search?q=&limit=&offset=: the members a letter's people picker may add, found by name,
 // for Group email's "Specific people" and the Email page's letter to chosen people (src/areas/admin/mail/
 // PeoplePicker.tsx). Its contract is mailPeopleSearchResponseSchema in domain/contracts/mailPeople.ts: one page of
-// { id, name }, and whether there are more. No address and no other field is ever answered.
+// { id, name, hint? }, and whether there are more. A member whose name two or more findable members share carries a
+// `hint`, the start of their own email address up to where it differs from every other address of that name, then
+// "•••" (sameNameHints in domain/mail/sameNameHints.ts). The groups are read across every findable member, not the
+// page alone, so a member's hint is the same on every page and a twin on the next page still counts. No whole address
+// and no other field is answered, but in the rare case where one address is the start of another, when the hint is
+// the whole shorter address, then "•••".
 //
 // Let in by requireListMailer: an LCA admin with a second factor, the President seat's holder, and, while
 // MAIL_LISTS_ON is set, the Media manager seat's holder; everyone else gets its refusal. Nothing is written.
 //
 // The rules, as the picker has always offered members (GET /api/admin/members, read whole and searched in the
 // browser), but on the server and by name alone:
-// - Every member who is not a guest (a walk-in's stand-in account), as the member list reads them.
+// - Every member who is not a guest (a walk-in's stand-in account), as the member list reads them, but for three kinds
+//   of name this search never finds, so no name it answers can be, or give away, an address: a name with an @ in it;
+//   a name that is the member's own email before its @, letter for letter, case blind; and the placeholder name of a
+//   past member whose name is still to be added (PAST_MEMBER_NAME, functions/utils/admin/pastMembers.ts), which tells
+//   no one apart. These members are not findable here; Group email's typed addresses still reach them.
 // - The search words, trimmed, held in the name anywhere, case blind for plain letters, with % and _ matched as
 //   themselves. Never the email address: words with an @ in them, or fewer than PEOPLE_SEARCH_MIN characters, answer
 //   no one, so no search can test whether an address belongs to a member.
 // - Ordered by name, then id, so pages never overlap. `limit` is PEOPLE_SEARCH_PAGE when not given, at most
-//   PEOPLE_SEARCH_MAX; `offset` is from 0 to PEOPLE_SEARCH_MAX_OFFSET; a value that is not a whole number takes the
-//   default. `more` is true when a row stands after the page.
+//   PEOPLE_SEARCH_MAX; `offset` is from 0 to PEOPLE_SEARCH_MAX_OFFSET, and one past it answers an empty page rather
+//   than the last page again; a value that is not a whole number takes the default. `more` is true when a row stands
+//   after the page.
 import type { Env } from '../../../types'
 import type { MailPeopleSearchResponse } from '../../../../domain/contracts/mailPeople'
+import { PAST_MEMBER_NAME } from '../../../../domain/members/pastMember'
+import { sameNameHints } from '../../../../domain/mail/sameNameHints'
 import { isResponse, requireListMailer } from '../../../utils/auth'
 import { handleOptions, jsonResponse } from '../../../utils/response'
 
@@ -33,16 +45,28 @@ export const PEOPLE_SEARCH_MAX_OFFSET = 10_000
 /** The longest search read; anything after it is left off. */
 export const PEOPLE_SEARCH_MAX_WORDS = 100
 
-/** A whole number from the query between `low` and `high`, or `fallback` for anything else. */
-function wholeNumber(value: string | null, fallback: number, low: number, high: number): number {
+/** A whole number from the query, or `fallback` for anything else. */
+function wholeNumber(value: string | null, fallback: number): number {
   if (value === null || !/^\d+$/.test(value.trim())) return fallback
-  return Math.min(high, Math.max(low, Number(value.trim())))
+  return Number(value.trim())
 }
 
 /** The search words as a LIKE pattern that holds them anywhere, with \, % and _ matched as themselves. */
 export function containsPattern(words: string): string {
   return `%${words.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 }
+
+/**
+ * Who this search can find, as SQL over `m` (members) with ?4 the placeholder name: not a guest; no @ in the name; not
+ * the placeholder name; and not a name that is the member's own email before its @, case blind.
+ */
+const FINDABLE = `m.role != 'guest'
+        AND instr(m.full_name, '@') = 0
+        AND m.full_name != ?4
+        AND (instr(m.email, '@') = 0 OR LOWER(TRIM(m.full_name)) != LOWER(substr(m.email, 1, instr(m.email, '@') - 1)))`
+
+/** A name as the same-name groups compare it: trimmed, case blind. */
+const nameKey = (name: string) => name.trim().toLowerCase()
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -52,27 +76,54 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   const url = new URL(context.request.url)
   const words = (url.searchParams.get('q') ?? '').trim().slice(0, PEOPLE_SEARCH_MAX_WORDS)
-  const limit = wholeNumber(url.searchParams.get('limit'), PEOPLE_SEARCH_PAGE, 1, PEOPLE_SEARCH_MAX)
-  const offset = wholeNumber(url.searchParams.get('offset'), 0, 0, PEOPLE_SEARCH_MAX_OFFSET)
+  const limit = Math.min(PEOPLE_SEARCH_MAX, Math.max(1, wholeNumber(url.searchParams.get('limit'), PEOPLE_SEARCH_PAGE)))
+  const offset = wholeNumber(url.searchParams.get('offset'), 0)
 
   const none: MailPeopleSearchResponse = { people: [], more: false }
-  if ([...words].length < PEOPLE_SEARCH_MIN || words.includes('@')) return jsonResponse(none, 200, { 'Cache-Control': 'no-store' })
+  if ([...words].length < PEOPLE_SEARCH_MIN || words.includes('@') || offset > PEOPLE_SEARCH_MAX_OFFSET) {
+    return jsonResponse(none, 200, { 'Cache-Control': 'no-store' })
+  }
 
   // One row past the page says whether there are more.
   const { results } = await context.env.DB.prepare(
-    `SELECT id, full_name AS name
-       FROM members
-      WHERE role != 'guest' AND full_name LIKE ?1 ESCAPE '\\'
-      ORDER BY full_name ASC, id ASC
+    `SELECT m.id, m.full_name AS name
+       FROM members m
+      WHERE ${FINDABLE} AND m.full_name LIKE ?1 ESCAPE '\\'
+      ORDER BY m.full_name ASC, m.id ASC
       LIMIT ?2 OFFSET ?3`,
   )
-    .bind(containsPattern(words), limit + 1, offset)
+    .bind(containsPattern(words), limit + 1, offset, PAST_MEMBER_NAME)
     .all<{ id: string; name: string }>()
+  const rows = (results ?? []).slice(0, limit)
 
-  const rows = results ?? []
+  // Every findable member who has a name on this page, read whole, so a name's group is the same on every page. The
+  // addresses are read here to make the hints, and never answered.
+  const keys = [...new Set(rows.map((row) => nameKey(row.name)))]
+  const hints = new Map<string, string>()
+  if (keys.length > 0) {
+    const { results: named } = await context.env.DB.prepare(
+      `SELECT m.id, m.full_name AS name, m.email
+         FROM members m
+        WHERE ${FINDABLE} AND LOWER(TRIM(m.full_name)) IN (${keys.map((_, i) => `?${i + 5}`).join(', ')})
+        ORDER BY m.id ASC`,
+    )
+      .bind(null, null, null, PAST_MEMBER_NAME, ...keys)
+      .all<{ id: string; name: string; email: string }>()
+    const groups = new Map<string, Array<{ id: string; email: string }>>()
+    for (const row of named ?? []) groups.set(nameKey(row.name), [...(groups.get(nameKey(row.name)) ?? []), row])
+    for (const group of groups.values()) {
+      if (group.length < 2) continue
+      const made = sameNameHints(group.map((row) => row.email))
+      group.forEach((row, at) => hints.set(row.id, made[at]))
+    }
+  }
+
   const body: MailPeopleSearchResponse = {
-    people: rows.slice(0, limit).map((row) => ({ id: row.id, name: row.name })),
-    more: rows.length > limit,
+    people: rows.map((row) => {
+      const hint = hints.get(row.id)
+      return hint ? { id: row.id, name: row.name, hint } : { id: row.id, name: row.name }
+    }),
+    more: (results ?? []).length > limit,
   }
   return jsonResponse(body, 200, { 'Cache-Control': 'no-store' })
 }

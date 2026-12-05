@@ -16,8 +16,10 @@ import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { NotDeliveredPanel } from '@/areas/admin/components/NotDeliveredPanel'
 import { mediaManagerMayCall } from '@/areas/admin/roles'
+import { MemberListPicker } from '@/areas/admin/mail/MemberListPicker'
 import { PeoplePicker } from '@/areas/admin/mail/PeoplePicker'
-import { sendList } from '@/areas/admin/mail/peopleLetter'
+import { peopleSearchOn } from '@/areas/admin/mail/mailTabs'
+import { isTyped, sendList, whoWords, TWICE_ONCE } from '@/areas/admin/mail/peopleLetter'
 import { formatDate, formatTime } from '@/lib/format'
 import { ADMIN_SCROLL, LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { LIST_FOOTER_WORDS, PREFERENCES_LABEL, type ListFooterWords } from '@domain/mail/footer'
@@ -28,12 +30,14 @@ import {
   getCampaigns,
   createCampaign,
   sendTestCampaignEmail,
+  adminGetMembers,
   getNewsletter,
   sendNewsletter,
   sendNewsletterTest,
   stopNewsletter,
   type ApiCampaign,
   type ApiCampaignRecipient,
+  type ApiAdminMember,
   type ApiNewsletter,
 } from '@/lib/api'
 
@@ -345,6 +349,11 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   // Addresses with no account behind them.
   const [extraEmails, setExtraEmails] = useState<string[]>([])
   const [addSearch, setAddSearch] = useState('')
+  // With mailOnePage off the picker searches the whole member list, read once here, as it always has; with it on, the
+  // names-only search picker asks the server as a name is typed, and nothing is read here.
+  const [searchPicker] = useState(peopleSearchOn)
+  const [memberPool, setMemberPool] = useState<ApiAdminMember[]>([])
+  const [memberPoolFailed, setMemberPoolFailed] = useState(false)
 
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -380,10 +389,12 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   }
 
   useEffect(() => {
-    // The media manager's page asks for none of Group email's own lists: no history. Members are found by the people
-    // picker as a name is typed (PeoplePicker.tsx), never read whole here.
+    // The media manager's page asks for none of Group email's own lists: no members and no history.
     if (forMediaManager) return
     let cancelled = false
+    // A refusal (the President seat's holder whose role may not read the member list) is said where the search answers.
+    // With the names-only search picker (mailOnePage on), members are found as a name is typed, never read whole here.
+    if (!searchPicker) adminGetMembers().then((m) => { if (!cancelled) setMemberPool(m) }).catch(() => { if (!cancelled) setMemberPoolFailed(true) })
     // The president marked noSecondFactor is refused the history, so it is not asked for (and never shown loading).
     if (!noSecondFactor) {
       getCampaigns()
@@ -392,7 +403,7 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
         .finally(() => { if (!cancelled) setLoadingHistory(false) })
     }
     return () => { cancelled = true }
-  }, [forMediaManager, noSecondFactor])
+  }, [forMediaManager, noSecondFactor, searchPicker])
 
   // With mailLists on the page opens on the newsletter tab: its answer is read, and Help, open by itself, is remembered
   // as shown. With the switch off nothing here runs, so no key is read or written. The media manager whom
@@ -767,19 +778,38 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
                 <div className="rounded-lg border border-lca-gold/50 bg-lca-gold/8 p-4">
                   <p className="flex items-center gap-2 text-sm font-medium text-ink">
                     <Users className="size-4 text-gold-ink" />
-                    This will email <span className="font-bold">{finalList.length}</span> {finalList.length === 1 ? 'person' : 'people'}.
+                    {searchPicker && finalList.some(isTyped) ? (
+                      // The names-only search cannot tell whether a typed address is a member's, so no exact number is
+                      // claimed: who is picked, in words, and that nobody gets it twice.
+                      <>This will email {whoWords(finalList.length - finalList.filter(isTyped).length, finalList.filter(isTyped).length)}. {TWICE_ONCE}</>
+                    ) : (
+                      <>This will email <span className="font-bold">{finalList.length}</span> {finalList.length === 1 ? 'person' : 'people'}.</>
+                    )}
                   </p>
 
-                  <PeoplePicker
-                    look="today"
-                    picked={manuallyAdded}
-                    setPicked={setManuallyAdded}
-                    typed={extraEmails}
-                    setTyped={setExtraEmails}
-                    search={addSearch}
-                    setSearch={setAddSearch}
-                    typedAllowed
-                  />
+                  {searchPicker ? (
+                    <PeoplePicker
+                      look="today"
+                      picked={manuallyAdded}
+                      setPicked={setManuallyAdded}
+                      typed={extraEmails}
+                      setTyped={setExtraEmails}
+                      search={addSearch}
+                      setSearch={setAddSearch}
+                      typedAllowed
+                    />
+                  ) : (
+                    <MemberListPicker
+                      memberPool={memberPool}
+                      memberPoolFailed={memberPoolFailed}
+                      picked={manuallyAdded}
+                      setPicked={setManuallyAdded}
+                      typed={extraEmails}
+                      setTyped={setExtraEmails}
+                      search={addSearch}
+                      setSearch={setAddSearch}
+                    />
+                  )}
 
                   <div className="mt-4 flex gap-2">
                     <Button

@@ -554,6 +554,10 @@ const PICKED_CHUNK = 90
  * typedAddresses), skipped when it already belongs to someone on the list, so nobody is emailed twice. The
  * scheduled-jobs worker resolves a letter given a time the same way, through this, when its time comes, so a member's
  * address is the one they hold then.
+ *
+ * A typed address that is a member's own (members.email, case blind) is that member: their row carries their id, so it
+ * is linked as a pick is and goes with the account, and a member both picked and typed is on the list once. Since the
+ * Email page's people picker finds members by name alone and never sees an address, it cannot make that match itself.
  */
 export async function pickedRecipients(db: D1Database, memberIds: readonly string[], extras: readonly string[]): Promise<PickedRecipient[]> {
   let recipients: PickedRecipient[] = []
@@ -567,10 +571,32 @@ export async function pickedRecipients(db: D1Database, memberIds: readonly strin
     recipients = [...recipients, ...(results ?? [])]
   }
   const onList = new Set(recipients.map((r) => r.email.trim().toLowerCase()))
+  const pickedIds = new Set(recipients.map((r) => r.id))
+  // The members whose own address was typed, read in chunks by the address, lowercased as typedAddresses gives it.
+  const typedLeft = [...new Set(extras)].filter((email) => !onList.has(email))
+  const owners = new Map<string, ResolvedRecipient>()
+  for (let i = 0; i < typedLeft.length; i += PICKED_CHUNK) {
+    const chunk = typedLeft.slice(i, i + PICKED_CHUNK)
+    const { results } = await db
+      .prepare(`SELECT id, email, full_name FROM members WHERE LOWER(email) IN (${chunk.map(() => '?').join(', ')}) ORDER BY id`)
+      .bind(...chunk)
+      .all<ResolvedRecipient>()
+    for (const row of results ?? []) {
+      const key = row.email.trim().toLowerCase()
+      if (!owners.has(key)) owners.set(key, row)
+    }
+  }
   for (const email of extras) {
     if (onList.has(email)) continue
     onList.add(email)
-    recipients.push({ id: null, email, full_name: email })
+    const owner = owners.get(email)
+    if (owner) {
+      if (pickedIds.has(owner.id)) continue
+      pickedIds.add(owner.id)
+      recipients.push(owner)
+    } else {
+      recipients.push({ id: null, email, full_name: email })
+    }
   }
   return recipients
 }
