@@ -168,19 +168,24 @@ const deleteRowsOf = async (tournamentId: string) => {
   return results.map((r) => ({ ...r, detail: JSON.parse(r.detail) as unknown }))
 }
 
-/** The rows the database holds under an event, table by table. */
-async function under(tournamentId: string) {
-  const of = (table: string, column = 'tournament_id') => count(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`, tournamentId)
-  return {
-    tournaments: await of('tournaments', 'id'),
-    registrations: await of('registrations'),
-    tournament_games: await of('tournament_games'),
-    tournament_directors: await of('tournament_directors'),
-    tournament_reminders: await of('tournament_reminders'),
-    tournament_attendee_reminders: await of('tournament_attendee_reminders'),
-    tournament_sections: await of('tournament_sections'),
-    tournament_schedules: await of('tournament_schedules'),
-  }
+/** The tables under an event, each with the column that names it, in the order the answer gives them. */
+const UNDER: ReadonlyArray<readonly [string, string]> = [
+  ['tournaments', 'id'],
+  ['registrations', 'tournament_id'],
+  ['tournament_games', 'tournament_id'],
+  ['tournament_directors', 'tournament_id'],
+  ['tournament_reminders', 'tournament_id'],
+  ['tournament_attendee_reminders', 'tournament_id'],
+  ['tournament_sections', 'tournament_id'],
+  ['tournament_schedules', 'tournament_id'],
+]
+
+/** The rows the database holds under an event, table by table: every count in one read. */
+async function under(tournamentId: string): Promise<Record<string, number>> {
+  const row = await env.DB.prepare(
+    `SELECT ${UNDER.map(([table, column]) => `(SELECT COUNT(*) FROM ${table} WHERE ${column} = ?1) AS ${table}`).join(', ')}`,
+  ).bind(tournamentId).first<Record<string, number>>()
+  return Object.fromEntries(UNDER.map(([table]) => [table, row?.[table] ?? 0]))
 }
 
 let seq = 0

@@ -26,6 +26,7 @@ import {
   type ApiTicketMessage,
 } from '@/lib/api'
 import { useViewOnly } from '@/hooks/useViewOnly'
+import { formatDate, formatTime } from '@/lib/format'
 
 const STATUS_LABEL: Record<string, string> = {
   open: 'New',
@@ -34,8 +35,7 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 function formatWhen(value: string): string {
-  const d = new Date(value.replace(' ', 'T') + 'Z')
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleString()
+  return `${formatDate(value, { stored: 'utc', year: true })}, ${formatTime(value, { stored: 'utc' })}`
 }
 
 function daysSince(value: string | null): number {
@@ -231,7 +231,7 @@ export function BoardInboxPage() {
             <UserX className="mt-0.5 size-4 flex-shrink-0 text-gold-ink-badge" />
             <p className="text-sm text-gold-ink-badge">
               {vacantCount} unanswered {vacantCount === 1 ? 'message is' : 'messages are'} on
-              {vacantCount === 1 ? ' a seat' : ' seats'} nobody currently holds — only
+              {vacantCount === 1 ? ' a seat' : ' seats'} nobody currently holds. Only
               admins can see {vacantCount === 1 ? 'it' : 'them'}. Link a member in
               Admin → Board seats, or answer here.
             </p>
@@ -462,7 +462,7 @@ export function BoardInboxPage() {
                       </Button>
                       <p className="mt-2 text-[11px] text-muted-foreground">
                         {mode === 'note'
-                          ? 'Nothing is emailed — this only adds to the record, for a conversation that already happened elsewhere.'
+                          ? 'Nothing is emailed. This only adds to the record, for a conversation that already happened elsewhere.'
                           : 'They\u2019ll get this by email and can reply from there.'}
                       </p>
                     </div>

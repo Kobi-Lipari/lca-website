@@ -113,7 +113,7 @@ export function LoginPage() {
       await refreshAssurance()
       await finishLogin()
     } catch {
-      setError('That code was not accepted. Codes change every 30 seconds — try the current one.')
+      setError('That code was not accepted. Codes change every 30 seconds, so try the current one.')
       setSubmitting(false)
     }
   }

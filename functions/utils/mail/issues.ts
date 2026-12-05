@@ -116,6 +116,11 @@ export interface Letter {
   bodyHtml: string
   createdAt: string
   updatedAt: string
+  /**
+   * "Add the official LCA logo" (migration 0086): present, and false, only on a letter a person turned it off for. Left
+   * out, the newsletter shows the logo.
+   */
+  logo?: false
 }
 
 /** A list's open letter, with the name of who wrote to it last and when, and its event's stored facts (change B), if any. */
@@ -157,10 +162,11 @@ interface LetterRow {
   saved_by: string | null
   event_json: string | null
   request_id?: string | null
+  show_logo?: number | null
 }
 
 /** The open letter's columns and its last writer's name, as the reads below select them from `i`, joined to members as `m`. */
-const LETTER_COLUMNS = 'i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.created_at, i.updated_at, m.full_name AS saved_by, i.event_json, i.request_id'
+const LETTER_COLUMNS = 'i.id, i.version, i.month_label, i.subject, i.preheader, i.body_html, i.created_at, i.updated_at, m.full_name AS saved_by, i.event_json, i.request_id, i.show_logo'
 /** A list's open letter, as the unique index holds it. */
 const OPEN = 'i.campaign_id IS NULL AND i.set_aside_at IS NULL'
 /**
@@ -187,6 +193,7 @@ function openOf(row: LetterRow): OpenIssue {
       bodyHtml: row.body_html,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
+      ...(row.show_logo === 0 ? { logo: false as const } : {}),
     },
     lastSavedBy: nameOf(row.saved_by),
     lastSavedAt: row.updated_at,
@@ -411,6 +418,11 @@ export interface SaveArgs {
   /** The member saving it. */
   by: string
   /**
+   * "Add the official LCA logo" (migration 0086), written in the same statement as the words when the page names it;
+   * left out, a save leaves the choice as it is, and a first save leaves it empty, which shows the logo.
+   */
+  logo?: boolean
+  /**
    * A club tournament announcement's club and facts taken again (the PUT's takeEventFacts, WS16 part 3, change B), as
    * announcementRetaken in ./eventFacts checked them, written in the same statement as the words. Left out, a save
    * never changes the club or the facts.
@@ -433,15 +445,16 @@ export type SaveResult =
  * or written to since the version given ('changed'), each with who did it and when.
  */
 export async function saveIssue(db: D1Database, args: SaveArgs): Promise<SaveResult> {
+  const logo = args.logo === undefined ? null : args.logo ? 1 : 0
   if (args.id === null) {
     const [insert, read] = await db.batch([
       db
         .prepare(
-          `INSERT INTO newsletter_issues (id, list_id, month_label, subject, preheader, body_html, version, created_by, updated_by)
-           SELECT lower(hex(randomblob(16))), ?1, ?2, ?3, ?4, ?5, 1, ?6, ?6
+          `INSERT INTO newsletter_issues (id, list_id, month_label, subject, preheader, body_html, version, created_by, updated_by${logo === null ? '' : ', show_logo'})
+           SELECT lower(hex(randomblob(16))), ?1, ?2, ?3, ?4, ?5, 1, ?6, ?6${logo === null ? '' : ', ?7'}
             WHERE NOT EXISTS (SELECT 1 FROM newsletter_issues i WHERE i.list_id = ?1 AND ${OPEN})`,
         )
-        .bind(args.listId, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by),
+        .bind(args.listId, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, ...(logo === null ? [] : [logo])),
       openStatement(db, args.listId),
     ])
     // The batch is one transaction, so the list now has an open letter: the one this insert made, or the one that kept
@@ -456,17 +469,19 @@ export async function saveIssue(db: D1Database, args: SaveArgs): Promise<SaveRes
   // UPDATE's own WHERE, so no save can land between a read and the send. From GIVE_UP_HOURS past its time it is a draft
   // again (rule 19), which may be saved whether or not the worker has run: the worker never sends it.
   const retaken = args.retaken ? ', club_id = ?12, event_json = ?13' : ''
+  const logoSet = logo === null ? '' : `, show_logo = ?${args.retaken ? 14 : 12}`
   const [update, read] = await db.batch([
     db
       .prepare(
         `UPDATE newsletter_issues
-            SET month_label = ?4, subject = ?5, preheader = ?6, body_html = ?7, version = version + 1, updated_by = ?8, updated_at = datetime('now')${retaken}
+            SET month_label = ?4, subject = ?5, preheader = ?6, body_html = ?7, version = version + 1, updated_by = ?8, updated_at = datetime('now')${retaken}${logoSet}
           WHERE id = ?1 AND list_id = ?2 AND version = ?3 AND campaign_id IS NULL AND set_aside_at IS NULL
             AND (?9 = 0 OR send_at IS NULL OR send_at > datetime('now', ?10) OR send_at < datetime('now', ?11))`,
       )
       .bind(
         args.id, args.listId, args.version, args.monthLabel, args.subject, args.preheader, args.bodyHtml, args.by, MAIL_LATER_ON ? 1 : 0, CLOSE_MODIFIER, GIVE_UP_MODIFIER,
         ...(args.retaken ? [args.retaken.clubId, args.retaken.eventJson] : []),
+        ...(logo === null ? [] : [logo]),
       ),
     letterStateStatement(db, args.id, args.listId),
   ])

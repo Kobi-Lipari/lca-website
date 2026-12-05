@@ -19,6 +19,16 @@
 // or remove it there. Each change is written to the audit log with the
 // member as actor and target. While the constant is unset both answer 404
 // and nothing is read or written.
+//
+// PUT, on the same switch and BOARD_BIOS_ON (../../utils/boardBios.ts) as
+// well: writing a bio takes the same listed seat as POST (in words of its
+// own), and taking one down (an empty bio or null) any signed-in member, as
+// DELETE does for the photo. The
+// member's own short bio for the Board page, { bio }, kept by the rule in
+// domain/members/boardBio.ts that an LCA admin's (PUT on
+// ../admin/officer-photo.ts) keeps too, on the member's own row, so it shows on
+// each seat they hold. An empty bio or null takes it down. Each change is in
+// the audit log in the member's name; the words are never recorded.
 import type { Env } from '../../types'
 import { isResponse, requireAuthedMember } from '../../utils/auth'
 import { getRegionalClubIds } from '../../utils/admin/permissions'
@@ -34,13 +44,18 @@ import {
   type OfficerPhotoProblem,
 } from '../../utils/admin/officerPhoto'
 import { BOARD_PHOTOS_SELF_ON } from '../../utils/boardPhotos'
-import { errorResponse, handleOptions, jsonResponse } from '../../utils/response'
-import type { BoardPhotoRemovedResponse, BoardPhotoSavedResponse } from '../../../domain/contracts/board'
+import { BOARD_BIOS_ON } from '../../utils/boardBios'
+import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../utils/response'
+import { boardBioRequestSchema, type BoardBioSavedResponse, type BoardPhotoRemovedResponse, type BoardPhotoSavedResponse } from '../../../domain/contracts/board'
+import { cleanBoardBio } from '../../../domain/members/boardBio'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 /** The 403 for a member with no current term on a seat the Board page lists. */
 export const BOARD_PHOTO_SEAT_ONLY = 'Only a member who holds a seat listed on the Board page can put up a photo there. Ask an LCA admin if you need help.'
+
+/** The 403 for a bio from a member with no current term on a seat the Board page lists. */
+export const BOARD_BIO_SEAT_ONLY = 'Only a member who holds a seat listed on the Board page can write a bio there. Ask an LCA admin if you need help.'
 
 /** The member's words for each problem with an upload; the statuses are the admin upload's. */
 const PROBLEM: Record<OfficerPhotoProblem, string> = {
@@ -87,6 +102,29 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     targetLabel: member.full_name,
   })
   const answer: BoardPhotoSavedResponse = { photoUrl }
+  return jsonResponse(answer)
+}
+
+export const onRequestPut: PagesFunction<Env> = async (context) => {
+  if (!BOARD_PHOTOS_SELF_ON || !BOARD_BIOS_ON) return errorResponse('Not found', 404)
+  const authed = await requireAuthedMember(context.request, context.env)
+  if (isResponse(authed)) return authed
+  const member = authed.member
+
+  const body = await parseBody(context.request, boardBioRequestSchema)
+  if (isResponse(body)) return body
+  const cleaned = cleanBoardBio(body.bio)
+  if ('problem' in cleaned) return errorResponse(cleaned.problem, 400)
+  // Writing one takes a listed seat; taking one down does not, so a former holder can clear theirs.
+  if (cleaned.bio !== null && !(await holdsListedSeat(context.env.DB, member.id))) return errorResponse(BOARD_BIO_SEAT_ONLY, 403)
+
+  await context.env.DB.prepare('UPDATE members SET board_bio = ? WHERE id = ?').bind(cleaned.bio, member.id).run()
+  await recordAdminAction(context.env.DB, member, {
+    action: cleaned.bio ? 'board_bio_self_set' : 'board_bio_self_removed',
+    targetMemberId: member.id,
+    targetLabel: member.full_name,
+  })
+  const answer: BoardBioSavedResponse = { bio: cleaned.bio }
   return jsonResponse(answer)
 }
 

@@ -126,7 +126,8 @@ describe('New tournament for the president on Admin › Tournaments', () => {
     const list = requestsTo('/api/tournaments')
     expect(list).toHaveLength(1)
     expect(list[0].headers.Authorization).toBe('Bearer tok-admin')
-    expect(seen.findIndex((s) => s.url === CREATION)).toBeLessThan(seen.findIndex((s) => s.url === '/api/tournaments'))
+    // The list is read as its events not completed and the completed ones lined (the paging plan's fourth part).
+    expect(seen.findIndex((s) => s.url === CREATION)).toBeLessThan(seen.findIndex((s) => s.url === '/api/tournaments?status=current'))
     // The president's own draft is listed, with its Draft tag.
     expect(within(card('Presidents Cup')).getByText('Draft')).toBeTruthy()
   })
@@ -149,6 +150,32 @@ describe('New tournament for the president on Admin › Tournaments', () => {
     fireEvent.click(await screen.findByRole('button', { name: /From an existing tournament/ }))
     const offered = [...(screen.getByDisplayValue('Select a tournament…') as HTMLSelectElement).options].map((o) => o.value).filter(Boolean)
     expect(offered).toEqual(['t-own', 't-admins', 't-moved', 't-own-second'])
+  })
+
+  it('with the switch on, counts and reads only the completed events the president\'s list keeps, signed in', async () => {
+    // The completed events, lined (the paging plan's fourth part): one listed, one of the president's own drafts, and
+    // another person's draft, which the list leaves out as it leaves out the current ones.
+    answers['/api/tournaments'] = { status: 200, body: {
+      tournaments: [OWN, ADMINS, MOVED],
+      completed: [
+        { id: 't-done-listed', name: 'Sample Fall Open', date: '2026-10-03', is_visible: 1, club_id: null },
+        { id: 't-done-own', name: 'Sample President Rapid', date: '2026-09-05', is_visible: 0, club_id: null, created_by: PRESIDENT_ID },
+        { id: 't-done-other', name: 'Sample Other Draft', date: '2026-08-01', is_visible: 0, club_id: null, created_by: 'm-admin' },
+      ],
+    } }
+    await openTournaments(PRESIDENT)
+    const toggle = screen.getByRole('button', { name: 'Show 2 completed' })
+    answers['/api/tournaments'] = { status: 200, body: { tournaments: [
+      event('t-done-listed', 'Sample Fall Open', { status: 'completed', date: '2026-10-03' }),
+      event('t-done-own', 'Sample President Rapid', { status: 'completed', date: '2026-09-05', is_visible: 0, created_by: PRESIDENT_ID }),
+    ] } }
+    fireEvent.click(toggle)
+    await screen.findByRole('button', { name: 'Hide 2 completed' })
+    const read = seen.filter((s) => s.url.startsWith('/api/tournaments?ids='))
+    expect(read.map((s) => s.url)).toEqual(['/api/tournaments?ids=t-done-listed,t-done-own'])
+    expect(read[0].headers.Authorization).toBe('Bearer tok-admin')
+    expect(screen.getByText('Sample President Rapid')).toBeTruthy()
+    expect(screen.queryByText('Sample Other Draft')).toBeNull()
   })
 
   it('with the switch on, creates an LCA-run draft from the wizard: no club picker, and the create sends no club', async () => {
@@ -212,6 +239,7 @@ describe('New tournament for the president on Admin › Tournaments', () => {
     expect(screen.queryByRole('button', { name: /Directors/ })).toBeNull()
     expect(requestsTo(CREATION)).toEqual([])
     expect(requestsTo('/api/tournaments').map((s) => s.headers)).toEqual([{}])
-    expect(seen.map((s) => s.url).sort()).toEqual(['/api/clubs', '/api/tournaments'])
+    // The list is read as its events not completed and the completed ones lined (the paging plan's fourth part).
+    expect(seen.map((s) => s.url).sort()).toEqual(['/api/clubs', '/api/tournaments?status=current'])
   })
 })

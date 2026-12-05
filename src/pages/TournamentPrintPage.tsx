@@ -87,8 +87,8 @@ export function TournamentPrintPage() {
 
   const label = all ? 'All sections' : section
   const title = what === 'standings' || what === 'crosstable'
-    ? `${label} — ${what === 'crosstable' ? 'Crosstable' : 'Standings'}${rounds.length ? ` after round ${rounds[rounds.length - 1]}` : ''}`
-    : `${label} — Round ${round} pairings${what === 'alpha' ? ' (alphabetical)' : ''}`
+    ? `${label}: ${what === 'crosstable' ? 'Crosstable' : 'Standings'}${rounds.length ? ` after round ${rounds[rounds.length - 1]}` : ''}`
+    : `${label}: Round ${round} pairings${what === 'alpha' ? ' (alphabetical)' : ''}`
 
   const pairingSheet = (sec: string) => {
     const boards = boardsIn(sec)
@@ -178,7 +178,7 @@ export function TournamentPrintPage() {
                 <tr key={`${r.section}-${r.name}-${r.board}-${r.color}`} className="border-b border-gray-300">
                   <td className="py-1.5 pr-2 font-medium">{r.name}</td>
                   {all && <td className="py-1.5 pr-2">{r.section}</td>}
-                  <td className="py-1.5 text-center font-bold tabular-nums">{r.color === 'Bye' ? '—' : r.board}</td>
+                  <td className="py-1.5 text-center font-bold tabular-nums">{r.color === 'Bye' ? 'None' : r.board}</td>
                   <td className="py-1.5">{r.color}</td>
                   <td className="py-1.5">{r.opponent}</td>
                 </tr>

@@ -392,8 +392,9 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint T: the review of the whole and its
     const admin = read('src/pages/AdminClubPage.tsx')
     expect(admin).toContain('navigate({ pathname: `/admin/clubs/${encodeURIComponent(c.id)}`, search: searchNow.current }, { replace: true })')
     expect(admin.split('\n')[427]).toContain('color: clubTextColor(color),')
-    // The admin club page is older than checkpoint T: its three long dashes are today's, and the last round adds none.
-    expect(admin.split('\n').filter((l) => DASHES.test(l))).toHaveLength(3)
+    // The admin club page is older than checkpoint T: its long dashes are older, three then and two since the admin pages'
+    // words lost their dashes, and the last round adds none.
+    expect(admin.split('\n').filter((l) => DASHES.test(l))).toHaveLength(2)
     for (const rule of [TOOLS, BARE, OLD_INITIALS]) expect(admin).not.toMatch(rule)
     expect(bullet(block, '- **Files.**')).toContain('`src/pages/AdminClubPage.tsx` (N7)')
     // What a save writes is still to be chosen (P9), so the mirror is as built.

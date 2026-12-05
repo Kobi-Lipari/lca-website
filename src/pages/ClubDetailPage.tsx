@@ -10,8 +10,7 @@ import {
   getClub,
   type ApiClubDetail,
   type ApiClubNews,
-  type ApiClubOfficer,
-  type ApiClubTournament,
+  type ApiClubOfficer, type ApiClubTournament,
 } from '@/lib/api'
 import { clubColorTint, clubTextColor, clubTextOnDark } from '@/areas/clubs/clubColors'
 import { cn } from '@/lib/utils'
@@ -19,6 +18,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
+import { formatDate } from '@/lib/format'
 
 const LCA_GOLD = LCA.gold
 const NAVY = LCA.navy
@@ -60,7 +60,7 @@ function TournamentRow({ t, color }: { t: ApiClubTournament; color: string }) {
             {badge.label}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground">{t.date}</p>
+        <p className="text-sm text-muted-foreground">{formatDate(t.date, { year: true })}</p>
       </div>
       <Button asChild variant="outline" size="sm" className="min-h-11">
         <Link to={`/tournaments/${t.id}`}>
@@ -300,7 +300,7 @@ export function ClubDetailPage() {
                       className="rounded-xl border bg-card p-5 shadow-sm"
                     >
                       <p className={cn('text-xs font-medium', clubTextOnDark(club.color))} style={{ color: textColor }}>
-                        {item.news_date}
+                        {formatDate(item.news_date, { year: true })}
                       </p>
                       <h3 className="mt-1 font-semibold text-ink">{item.title}</h3>
                       <p className="mt-2 text-sm text-muted-foreground">{item.excerpt}</p>

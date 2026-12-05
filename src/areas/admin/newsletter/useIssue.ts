@@ -113,12 +113,17 @@ import { ApiError, authHeaders } from '@/lib/http'
 import { CLOSED_NOT_SAVED, closedForSaving } from './laterWords'
 import { untouchedSubject, type LetterKind } from './kindWords'
 
-/** The words of a letter the page holds: its month, subject, inbox preview line and body. */
+/**
+ * The words of a letter the page holds: its month, subject, inbox preview line and body, and the newsletter's "Add the
+ * official LCA logo" once the letter holds it off or a person has pressed it. Left out, the newsletter shows the logo,
+ * and a save leaves the stored choice as it is.
+ */
 export interface LetterDraft {
   monthLabel: string
   subject: string
   preheader: string
   bodyHtml: string
+  logo?: boolean
 }
 
 /**
@@ -416,13 +421,15 @@ function same(a: LetterDraft, b: LetterDraft): boolean {
     a.monthLabel.trim() === b.monthLabel.trim() &&
     a.subject.trim() === b.subject.trim() &&
     a.preheader.trim() === b.preheader.trim() &&
-    bodyOf(a.bodyHtml) === bodyOf(b.bodyHtml)
+    bodyOf(a.bodyHtml) === bodyOf(b.bodyHtml) &&
+    (a.logo !== false) === (b.logo !== false)
   )
 }
 
-/** The three plain fields trimmed, as the server stores them. */
+/** The three plain fields trimmed, as the server stores them, and the logo's choice when the draft holds one. */
 function trimmed(draft: LetterDraft): LetterDraft {
-  return { monthLabel: draft.monthLabel.trim(), subject: draft.subject.trim(), preheader: draft.preheader.trim(), bodyHtml: draft.bodyHtml }
+  const words = { monthLabel: draft.monthLabel.trim(), subject: draft.subject.trim(), preheader: draft.preheader.trim(), bodyHtml: draft.bodyHtml }
+  return draft.logo === undefined ? words : { ...words, logo: draft.logo }
 }
 
 /** A starter's letter as a start writes it, each heading an h2 over an empty paragraph: the server's starterLetter. */
@@ -488,7 +495,8 @@ export function sendGap(draft: LetterDraft): 'subject' | 'words' | 'both' | null
 
 /** A stored letter's words, as the page holds them. */
 function wordsOf(issue: NonNullable<ApiNewsletterIssue['issue']>): LetterDraft {
-  return { monthLabel: issue.monthLabel, subject: issue.subject, preheader: issue.preheader, bodyHtml: issue.bodyHtml }
+  const words = { monthLabel: issue.monthLabel, subject: issue.subject, preheader: issue.preheader, bodyHtml: issue.bodyHtml }
+  return issue.logo === false ? { ...words, logo: false } : words
 }
 
 /** The month now, as the site writes a month, in Central time: what a Start sends, and what an announcement's Start sends quietly. */

@@ -363,9 +363,10 @@ describe('what the page\'s files hold', () => {
     const app = text(join(root, 'src', 'App.tsx'))
     const route = app.indexOf('path="/admin/newsletter"')
     expect(route).toBeGreaterThan(0)
-    expect(app).toMatch(/\{FEATURES\.mailPage && \(\s*<Route path="\/admin\/newsletter"[^\n]*\/>\s*\)\}/)
+    // With the one Email page (mailOnePage) on, the newsletter's page moves under /admin/mail, and its old address sends there.
+    expect(app).toMatch(/\{FEATURES\.mailPage && !FEATURES\.mailOnePage && \(\s*<Route path="\/admin\/newsletter"[^\n]*\/>\s*\)\}/)
     expect(route).toBeLessThan(app.indexOf('path="/admin/:section"'))
-    expect(app.match(/<AdminNewsletterPage \/>/g)?.length).toBe(1)
+    expect(app.match(/<AdminNewsletterPage \/>/g)?.length).toBe(2) // moved by the one Email page (mailOnePage): the page under /admin/mail too
     expect(app).toMatch(/lazy\(\(\) => import\('@\/pages\/AdminNewsletterPage'\)/)
   })
 
