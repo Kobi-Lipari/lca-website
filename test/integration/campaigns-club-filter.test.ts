@@ -5,12 +5,9 @@
 // takes no filter at all: a send that is not to people picked by hand is
 // refused with PICKED_PEOPLE_ONLY, with the club pages on or off, nothing is
 // stored and nobody is mailed. No endpoint reads a filter now (the review's
-// preview went with the groups); resolveRecipients, which reads one, is held
-// here directly: with CLUB_PAGES_ON unset a filter's clubIds chooses the
-// members of those clubs, and with it set a filter that names a club is
-// refused with BY_CLUB_REFUSED, rather than read without the club, which
-// would reach more people than were chosen. A filter by role or membership
-// status, or an empty clubIds, works the same either way.
+// preview went with the groups), and resolveRecipients, the helper that read
+// one, went with the dead readers on Saturday, December 5, 2026, so these
+// cases hold the refusal through the endpoint itself.
 // The switch is set by each case through a getter on a mock of its module,
 // and the mail switches are held to today's path as in
 // test/integration/campaigns.test.ts. Every club, person and address is made
@@ -21,7 +18,7 @@ import { emailOutbox, flushWaitUntil, invoke, resetHarness } from './harness'
 import { seedAdmin, seedClub, seedMember } from './factories'
 
 import { onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
-import { BY_CLUB_REFUSED, PICKED_PEOPLE_ONLY, resolveRecipients } from '../../functions/utils/admin/campaigns'
+import { PICKED_PEOPLE_ONLY } from '../../functions/utils/admin/campaigns'
 
 const flags = vi.hoisted(() => ({ pagesOn: false }))
 vi.mock('../../functions/utils/clubs/pages', async (importOriginal) => {
@@ -69,13 +66,6 @@ const mailedTo = (prefix: string) => emailOutbox.map((e) => e.to).filter((to) =>
 const campaignCount = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM email_campaigns').first<{ n: number }>())!.n
 
 describe('with the club pages off', () => {
-  it('reads a filter\'s clubs, as today', async () => {
-    const { clubId, prefix } = await seedClubOf(2)
-    const recipients = await resolveRecipients(env.DB, { clubIds: [clubId] })
-    expect(recipients).toHaveLength(2)
-    expect(recipients.every((r) => r.email.startsWith(prefix) && !r.email.includes('outside'))).toBe(true)
-  })
-
   it('refuses a send that chooses a filter\'s clubs, as any filter send since decision 107: nothing stored, nobody mailed', async () => {
     const adminId = await seedAdmin()
     const { clubId, prefix } = await seedClubOf(3)
@@ -91,12 +81,6 @@ describe('with the club pages off', () => {
 })
 
 describe('with the club pages on', () => {
-  it('refuses a filter that names a club, in plain words, rather than read it without the club', async () => {
-    flags.pagesOn = true
-    const { clubId } = await seedClubOf(2)
-    await expect(resolveRecipients(env.DB, { clubIds: [clubId] })).rejects.toThrow(BY_CLUB_REFUSED)
-  })
-
   it('refuses a send that names a club, as any filter send since decision 107: nothing stored, nobody mailed', async () => {
     flags.pagesOn = true
     const adminId = await seedAdmin()
@@ -109,20 +93,5 @@ describe('with the club pages on', () => {
     await flushWaitUntil()
     expect(await campaignCount()).toBe(0)
     expect(mailedTo(prefix)).toEqual([])
-  })
-
-  it('takes a filter with an empty clubIds, or by status alone, as with the club pages off', async () => {
-    for (const on of [true, false]) {
-      flags.pagesOn = on
-      await seedClubOf(1)
-      const empty = await resolveRecipients(env.DB, { clubIds: [], membershipStatuses: ['active'] })
-      const bare = await resolveRecipients(env.DB, { membershipStatuses: ['active'] })
-      expect(empty.length, String(on)).toBeGreaterThan(0)
-      expect(empty.map((r) => r.id), String(on)).toEqual(bare.map((r) => r.id))
-    }
-  })
-
-  it('words its refusal without a dash of either kind', () => {
-    expect(BY_CLUB_REFUSED).not.toMatch(/[\u2013\u2014]/)
   })
 })
