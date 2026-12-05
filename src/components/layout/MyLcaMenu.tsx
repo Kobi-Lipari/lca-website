@@ -24,6 +24,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { personOf } from '@/components/layout/headerParts'
 import { useNavMenu } from '@/components/layout/navMenu'
 import { useAuth } from '@/contexts/auth-context'
+import { mayLeavePage } from '@/lib/leaveGuard'
 import { myLcaRows, navLabel } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -42,6 +43,8 @@ export function MyLcaMenu({ buttonClassName }: MyLcaMenuProps) {
   const rows = myLcaRows(personOf(auth))
 
   async function logOut() {
+    // A page with words not yet saved asks first; a person who stays keeps the page and the menu.
+    if (!mayLeavePage()) return
     menu.close()
     await auth.signOut()
     navigate('/')
