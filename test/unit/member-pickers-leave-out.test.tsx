@@ -57,7 +57,7 @@ describe('the member pickers leave out the members already chosen', () => {
 
   it('offers a seat no member who already holds it', async () => {
     render(<BoardSeatsPanel />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Replace' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace for Sample seat' }))
     fireEvent.change(screen.getByPlaceholderText('Search members by name or email'), { target: { value: 'player' } })
     const offered = await screen.findByRole('button', { name: /Player Two/ })
     // The picker's buttons are the ones that name an address; the holder's own Remove button does not.
