@@ -68,6 +68,9 @@ const ALLOWED = [
   // to members picked by name and the holder's own letters. test/integration/media-manager-chosen-people.test.ts holds
   // what the holder may do there.
   'campaigns.ts', 'campaigns/[id].ts', 'campaigns/test.ts',
+  // A letter to chosen people given a time (migration 0084): its time changed or stopped, under the same guard, and only
+  // the holder's own letter; another person's answers 404. test/integration/campaign-send-later.test.ts holds it.
+  'campaigns/[id]/schedule.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }

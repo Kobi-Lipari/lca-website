@@ -3,8 +3,11 @@
 // PUT and DELETE /api/admin/campaigns/:id/schedule: a letter to chosen
 // people given a time by POST /api/admin/campaigns (migration 0084), by the
 // id the POST answered with (scheduleId, a row of email_campaign_schedules),
-// its time changed or the letter stopped before it goes, for the people requireMailer
-// admits, the guard of the POST that made it. Their contracts are in
+// its time changed or the letter stopped before it goes, for the people
+// requireListMailer admits, the guard of the POST that made it since decision
+// 110. The Media manager seat's holder acts only on a letter they wrote
+// (created_by); another person's answers 404 in the words of a letter that is
+// not there, as GET campaigns/[id] answers it (decision 109). Their contracts are in
 // domain/contracts/campaigns.ts. Both close CLOSE_MINUTES before the time,
 // as the newsletter's letter closes, and each refusal is in words with
 // nothing written.
@@ -31,14 +34,16 @@ import {
   type CampaignScheduleResponse,
   type CampaignStoppedResponse,
 } from '../../../../../domain/contracts/campaigns'
-import { isResponse, requireMailer } from '../../../../utils/auth'
+import { isResponse, requireListMailer } from '../../../../utils/auth'
+import { sendsAsSeatOnly } from '../../../../utils/admin/chosenPeople'
 import { STOPPED_WORDS } from '../../../../utils/admin/campaigns'
 import { changeCampaignTime, stopCampaign } from '../../../../utils/admin/campaignLater'
 import { MAIL_LATER_ON } from '../../../../utils/mail/switches'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../../utils/response'
 
 /** The words of each refusal. */
-export const NOT_FOUND = 'Scheduled email not found'
+/** A letter that is not there, or another person's to the Media manager seat's holder, in the words GET campaigns/[id] answers. */
+export const NOT_FOUND = 'Campaign not found'
 export const CHANGE_SWITCHED_OFF = 'Sending later is turned off, so the time was not changed. Stop it, or send it again now.'
 export const CHANGE_NOT_SCHEDULED = 'This email is no longer waiting for its time, so its time was not changed.'
 export const STOP_NOT_SCHEDULED = 'This email is no longer waiting for its time, so there was nothing to stop.'
@@ -53,18 +58,29 @@ export function closedWords(sendAt: string, asked: 'change' | 'stop'): string {
   return `It is set for ${words.when} and closed for changes at ${words.closes}, so ${what}.`
 }
 
+/**
+ * Whether the person may act on this letter: anyone the guard admits, but the Media manager seat's holder only on a
+ * letter they wrote (decision 109), so another person's answers as one that is not there.
+ */
+async function mayActOn(db: D1Database, member: { id: string; role: string }, scheduleId: string): Promise<boolean> {
+  if (!(await sendsAsSeatOnly(db, member))) return true
+  const own = await db.prepare('SELECT 1 AS own FROM email_campaign_schedules WHERE id = ?1 AND created_by = ?2').bind(scheduleId, member.id).first()
+  return own !== null
+}
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPut: PagesFunction<Env> = async (context) => {
-  const authed = await requireMailer(context.request, context.env)
+  const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
+  const scheduleId = context.params.id as string
+  if (!(await mayActOn(context.env.DB, authed.member, scheduleId))) return errorResponse(NOT_FOUND, 404)
   const asked = await parseBody(context.request, campaignScheduleRequestSchema)
   if (asked instanceof Response) return asked
   if (!MAIL_LATER_ON) return errorResponse(CHANGE_SWITCHED_OFF, 400)
   const checked = checkSendAt(asked.sendAt, Date.now())
   if (!checked.ok) return errorResponse(checked.words, 400)
 
-  const scheduleId = context.params.id as string
   const result = await changeCampaignTime(context.env.DB, { id: scheduleId, sendAt: checked.sendAt, actor: authed.member })
   if ('notFound' in result) return errorResponse(NOT_FOUND, 404)
   if ('notScheduled' in result) return errorResponse(CHANGE_NOT_SCHEDULED, 409)
@@ -76,10 +92,11 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
 }
 
 export const onRequestDelete: PagesFunction<Env> = async (context) => {
-  const authed = await requireMailer(context.request, context.env)
+  const authed = await requireListMailer(context.request, context.env)
   if (isResponse(authed)) return authed
 
   const scheduleId = context.params.id as string
+  if (!(await mayActOn(context.env.DB, authed.member, scheduleId))) return errorResponse(NOT_FOUND, 404)
   const result = await stopCampaign(context.env.DB, { id: scheduleId, actor: authed.member })
   if ('notFound' in result) return errorResponse(NOT_FOUND, 404)
   if ('notScheduled' in result) return errorResponse(STOP_NOT_SCHEDULED, 409)

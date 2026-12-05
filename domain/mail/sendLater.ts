@@ -444,7 +444,7 @@ export type HeldCause = keyof typeof HELD_WORDS
  * Why a letter to chosen people given a time was not sent at it, as the five-minute worker writes held_reason
  * (functions/utils/admin/campaignLater.ts) and Sent shows it, each one sentence. The newsletter's causes where they
  * fit, worded for a letter that is not the newsletter: too late; sending later turned off since; the person who
- * gave the time gone, or no longer an LCA admin or the president, as requireMailer asks of a person who sends now;
+ * gave the time gone, or no longer one who may send it, as requireListMailer asks of a person who sends now;
  * for a letter with typed addresses, the same of the person who typed them; nobody left to send it to; and a start
  * that failed in three runs in a row.
  */
@@ -452,7 +452,7 @@ export const CAMPAIGN_HELD_WORDS = {
   tooLate: HELD_WORDS.tooLate,
   laterOff: 'Not sent: sending later was turned off before its time.',
   schedulerGone: HELD_WORDS.schedulerGone,
-  schedulerMayNotSend: 'Not sent: the person who scheduled it is no longer an LCA admin or the president.',
+  schedulerMayNotSend: 'Not sent: the person who scheduled it may no longer send email to chosen people.',
   // Typed addresses are judged by the person who typed them, the letter's maker, as the newsletter's are (decision 91).
   typerMayNotSend: 'Not sent: the person who added the typed addresses is no longer an LCA admin or the president.',
   typerGone: 'Not sent: the account of the person who added the typed addresses no longer exists.',

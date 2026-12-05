@@ -27,12 +27,13 @@
 //   this order and held, with the reason in words and nothing sent, when:
 //   more than GIVE_UP_HOURS past its time; sending later (MAIL_LATER_ON) is
 //   now off; the account of the person who gave the time is gone, or that
-//   person is no longer an LCA admin or the President seat's holder, the
-//   rule requireMailer asks of a person who sends now (listMailerStanding
-//   with the list switch off, so the Media manager seat never counts); when
-//   it holds typed addresses, the same of the person who typed them, its
-//   writer (created_by), as the newsletter judges typed addresses by the
-//   person who added them (decision 91); nobody it was to go to is left; or
+//   person may no longer send one, by the rule requireListMailer asks of a
+//   person who sends now since decision 110 (an LCA admin, the President
+//   seat's holder, or, while MAIL_LISTS_ON is set, the Media manager seat's);
+//   when it holds typed addresses, the person who typed them, its writer
+//   (created_by), is gone or no longer an LCA admin or the President seat's
+//   holder, the only people who may type addresses, as the newsletter judges
+//   typed addresses by the person who added them (decision 91); nobody it was to go to is left; or
 //   its start has thrown in three runs in a row (start_tries). A second
 //   factor cannot be checked without a session, as the newsletter's worker
 //   says too. A hold is final: one batch makes the row 'held' with the
@@ -48,8 +49,10 @@
 //   resolves them (pickedRecipients in ./campaigns), so each member's address
 //   is the one they hold now. Then one batch marks the row 'sent' with the new
 //   send's id, only while it still waits at the time read, and, only when it
-//   did, writes the send, 'sending', every recipient row (one statement, over
-//   json_each) and group_email_sent in the scheduler's name. Two runs over
+//   did, writes the send, 'sending', as made by the letter's writer (so the
+//   Media manager seat's holder sees their own letter's send, decision 109),
+//   every recipient row (one statement, over json_each) and group_email_sent
+//   in the scheduler's name. Two runs over
 //   the same letter make one send: the second batch finds the row no longer
 //   waiting and writes nothing. A run cut off before its batch has written
 //   nothing, and the next run tries again. The phase sends no email of the
@@ -73,8 +76,8 @@ import {
   type CampaignHeldCause,
 } from '../../../domain/mail/sendLater'
 import { groupEmailHeldEmail, trySendEmail } from '../email'
-import { listMailerStanding, newsletterMailers } from '../mail/listMailers'
-import { MAIL_LATER_ON } from '../mail/switches'
+import { listMailerStanding, maySendNewsletter, newsletterMailers } from '../mail/listMailers'
+import { MAIL_LATER_ON, MAIL_LISTS_ON } from '../mail/switches'
 import { resolveSiteUrl } from '../site'
 import type { RunReport } from './automations'
 import { auditId } from './auditId'
@@ -310,8 +313,16 @@ function stringsOf(text: string): string[] {
   }
 }
 
-/** Whether a member still passes requireMailer's rule: an LCA admin, or the President seat's holder. */
-async function mayStillSend(db: D1Database, id: string, role: string): Promise<boolean> {
+/**
+ * Whether the person who gave the time may still send a letter to chosen people, by requireListMailer's rule since
+ * decision 110: an LCA admin, the President seat's holder, or, while MAIL_LISTS_ON is set, the Media manager seat's.
+ */
+async function schedulerMaySend(db: D1Database, id: string, role: string): Promise<boolean> {
+  return maySendNewsletter(await listMailerStanding(db, { id, role }, MAIL_LISTS_ON))
+}
+
+/** Whether the person who typed a letter's addresses may still type them: an LCA admin, or the President seat's holder. */
+async function mayStillType(db: D1Database, id: string, role: string): Promise<boolean> {
   const standing = await listMailerStanding(db, { id, role }, false)
   return standing === 'lca_admin' || standing === 'president'
 }
@@ -321,10 +332,10 @@ async function heldCause(db: D1Database, row: DueRow, extras: string[]): Promise
   if (row.too_late === 1) return 'tooLate'
   if (!MAIL_LATER_ON) return 'laterOff'
   if (row.member_id === null || row.member_role === null) return 'schedulerGone'
-  if (!(await mayStillSend(db, row.member_id, row.member_role))) return 'schedulerMayNotSend'
+  if (!(await schedulerMaySend(db, row.member_id, row.member_role))) return 'schedulerMayNotSend'
   if (extras.length > 0) {
     if (row.typer_id === null || row.typer_role === null) return 'typerGone'
-    if (!(await mayStillSend(db, row.typer_id, row.typer_role))) return 'typerMayNotSend'
+    if (!(await mayStillType(db, row.typer_id, row.typer_role))) return 'typerMayNotSend'
   }
   return null
 }
@@ -394,7 +405,7 @@ async function tellOfHold(env: CampaignEnv, row: DueRow, cause: CampaignHeldCaus
 
 /**
  * The start: one batch that marks the letter 'sent' with the new send's id, only while it still waits at the time read,
- * and, only when that took, writes the send in the scheduler's name, every recipient row in one statement over
+ * and, only when that took, writes the send as made by its writer, every recipient row in one statement over
  * json_each, and group_email_sent. Answers the send's id, or null when another write came first and nothing was written.
  */
 async function start(db: D1Database, row: DueRow, recipients: Awaited<ReturnType<typeof pickedRecipients>>, picked: number, typed: number): Promise<string | null> {
@@ -412,7 +423,7 @@ async function start(db: D1Database, row: DueRow, recipients: Awaited<ReturnType
     db
       .prepare(
         `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
-         SELECT ?1, s.subject, s.body_html, ?3, ?4, s.scheduled_by FROM email_campaign_schedules s WHERE s.id = ?2 AND s.campaign_id = ?1`,
+         SELECT ?1, s.subject, s.body_html, ?3, ?4, COALESCE(s.created_by, s.scheduled_by) FROM email_campaign_schedules s WHERE s.id = ?2 AND s.campaign_id = ?1`,
       )
       .bind(campaignId, row.id, pickedFilterJson(picked, typed), rows.length),
     db

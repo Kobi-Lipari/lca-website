@@ -262,9 +262,10 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
   // the Send's own switch-on change. Were MAIL_PAGE_SEND_ON unset again, the Send would answer 404 to every caller
   // before the guard, and would leave this list and the methods that answer the seat's holder below. The schedule,
   // mail/newsletter/issue/schedule.ts, answers the same way with MAIL_LATER_ON set as it ships.
-  // Since decision 110, Group email's campaign files answer the seat's holder as well, under the newsletter's guard.
+  // Since decision 110, Group email's campaign files answer the seat's holder as well, under the newsletter's guard, and
+  // so does a letter to chosen people's schedule (migration 0084), which answers 404 for a letter that is not theirs.
   const NEWSLETTER_FILES = [
-    'campaigns.ts', 'campaigns/[id].ts', 'campaigns/test.ts',
+    'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/schedule.ts', 'campaigns/test.ts',
     'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
     'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issue/schedule.ts', 'mail/newsletter/issues.ts',
     'mail/newsletter/templates.ts',
@@ -314,11 +315,13 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
 
   /** The newsletter's files that answer the officer who holds the seat rather than refuse them. */
   const ANSWERING = [
+    'DELETE campaigns/[id]/schedule.ts',
     'DELETE mail/newsletter/issue/schedule.ts', 'DELETE mail/newsletter/issues.ts', 'DELETE mail/newsletter/templates.ts',
     'GET campaigns.ts', 'GET campaigns/[id].ts',
     'GET mail/newsletter.ts', 'GET mail/newsletter/issue.ts', 'GET mail/newsletter/issue/start.ts', 'GET mail/newsletter/issues.ts', 'GET mail/newsletter/templates.ts',
     'POST campaigns.ts', 'POST campaigns/test.ts', 'POST mail/newsletter.ts',
     'POST mail/newsletter/issue/schedule.ts', 'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
+    'PUT campaigns/[id]/schedule.ts',
     'PUT mail/newsletter/issue.ts',
     'PUT mail/newsletter/templates.ts',
   ]

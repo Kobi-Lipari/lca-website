@@ -42,6 +42,7 @@ import {
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { CAMPAIGN_LATER_JOB, GONE_ACTOR, START_TRIES, sendDueCampaigns, stopCampaign } from '../../functions/utils/admin/campaignLater'
 import { STOPPED_WORDS, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
+import { SEAT_TYPED_REFUSED } from '../../functions/utils/admin/chosenPeople'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import worker from '../../workers/daily-emails/src/index'
 import { seedMember, seedPresident, seedSeat } from './factories'
@@ -499,18 +500,19 @@ describe('(b) PUT and DELETE /api/admin/campaigns/:id/schedule', () => {
     expect(await auditOf('group_email_unscheduled')).toEqual([])
   })
 
-  it('role safety: signed out, a plain member, an observer and the Media manager seat are refused both methods, and nothing changes', async () => {
+  it('role safety: signed out, a plain member and an observer are refused both methods, and nothing changes', async () => {
+    // The Media manager seat's holder passes the guard since decision 110, and meets another person's letter as one that
+    // is not there: case (d) below.
     const { admin, picked } = await people()
     const { id } = await scheduled(admin, picked, [])
     const member = await seedMember({ fullName: 'Player Four' })
     const observer = await seedMember({ fullName: 'Player Five', role: 'lca_observer' })
-    const media = await mediaManager()
     const before = await scheduleRow(id)
     const audit = await allAudit()
 
     expect((await invoke(changePut, { method: 'PUT', params: { id }, body: { sendAt: inMinutes(90) } })).status).toBe(401)
     expect((await invoke(stopDelete, { method: 'DELETE', params: { id } })).status).toBe(401)
-    for (const as of [member, observer, media]) {
+    for (const as of [member, observer]) {
       const put = await invoke(changePut, { as, method: 'PUT', params: { id }, body: { sendAt: inMinutes(90) } })
       expect(put.status, as).toBe(403)
       expect(typeof (await put.json<{ error: string }>()).error).toBe('string')
@@ -799,5 +801,79 @@ describe('(c) the five-minute run', () => {
     expect(await auditOf('group_email_held')).toEqual([])
     expect(heldMail()).toEqual([])
     for (const { id } of [toStart, toHold]) expect((await scheduleRow(id)).status).toBe('stopped')
+  })
+})
+
+describe('(d) the Media manager seat (decision 110)', () => {
+  it('schedules its own letter to members picked by name, changes its time and stops it; typed addresses stay refused', async () => {
+    const { picked, emails } = await people()
+    const media = await mediaManager()
+    const typedRes = await invoke(campaignsPost, {
+      as: media, method: 'POST', body: { subject: SUBJECT, bodyHtml: LETTER, onlySelected: true, includeMemberIds: picked, extraEmails: [address('typed')], sendAt: inMinutes(60) },
+    })
+    expect(typedRes.status).toBe(403)
+    expect(await typedRes.json()).toEqual({ error: SEAT_TYPED_REFUSED })
+    expect(await allSchedules()).toEqual([])
+
+    const { id } = await scheduled(media, picked, [])
+    expect(await scheduleRow(id)).toMatchObject({ created_by: media, scheduled_by: media, status: 'waiting' })
+    const moved = await invoke(changePut, { as: media, method: 'PUT', params: { id }, body: { sendAt: inMinutes(120) } })
+    expect(moved.status).toBe(200)
+    expect(await moved.json()).toMatchObject({ changed: true, schedule: { scheduledBy: 'Player Six' } })
+    const stopped = await invoke(stopDelete, { as: media, method: 'DELETE', params: { id } })
+    expect(stopped.status).toBe(200)
+    await expectEnded(id, 'stopped', STOPPED_WORDS, emails)
+    expect((await auditOf('group_email_unscheduled'))[0].actor_id).toBe(media)
+  })
+
+  it('meets another person\'s letter as one that is not there, changing nothing', async () => {
+    const { admin, picked } = await people()
+    const media = await mediaManager()
+    const { id } = await scheduled(admin, picked, [])
+    const before = await scheduleRow(id)
+    const audit = await allAudit()
+    for (const res of [
+      await invoke(changePut, { as: media, method: 'PUT', params: { id }, body: { sendAt: inMinutes(120) } }),
+      await invoke(stopDelete, { as: media, method: 'DELETE', params: { id } }),
+      await invoke(stopDelete, { as: media, method: 'DELETE', params: { id: 'schedule-nowhere' } }),
+    ]) {
+      expect(res.status).toBe(404)
+      expect(await res.json()).toEqual({ error: NOT_FOUND })
+    }
+    expect(await scheduleRow(id)).toEqual(before)
+    expect(await allAudit()).toEqual(audit)
+  })
+
+  it('sees in Sent its own letters waiting or held, and never another person\'s', async () => {
+    const { admin, picked } = await people()
+    const media = await mediaManager()
+    const othersWaiting = await scheduled(admin, picked, [])
+    const othersHeld = await scheduled(admin, picked, [])
+    const own = await scheduled(media, picked, [])
+    const ownHeld = await scheduled(media, picked, [])
+    await env.DB.prepare(`UPDATE email_campaign_schedules SET status = 'held', held_reason = ?2, ended_at = datetime('now') WHERE id IN (?1, ?3)`)
+      .bind(othersHeld.id, CAMPAIGN_HELD_WORDS.laterOff, ownHeld.id).run()
+    expect((await sentList(media)).map((c) => c.id).sort()).toEqual([own.id, ownHeld.id].sort())
+    expect((await sentList(admin)).map((c) => c.id).sort()).toEqual([othersWaiting.id, othersHeld.id, own.id, ownHeld.id].sort())
+  })
+
+  it('the worker sends a seat holder\'s letter, which then shows in their Sent as their send, and holds one whose holder lost the seat', async () => {
+    const { adminEmail, picked, emails } = await people()
+    const media = await mediaManager()
+    const sent = await scheduled(media, [picked[0]], [])
+    await moveTime(sent.id, '-1 minutes')
+    await worker.scheduled(FIVE_MINUTES, bindings)
+    await flushWaitUntil()
+    expect(mailTo(emails[0]).map((e) => e.subject)).toEqual([SUBJECT])
+    const campaignId = String((await scheduleRow(sent.id)).campaign_id)
+    expect(await campaignRow(campaignId)).toMatchObject({ created_by: media, status: 'completed' })
+    expect((await sentList(media)).map((c) => [c.kind, c.id])).toEqual([['campaign', campaignId]])
+
+    const lost = await scheduled(media, [picked[1]], [])
+    await env.DB.prepare(`UPDATE board_seat_assignments SET ended_at = datetime('now') WHERE member_id = ?`).bind(media).run()
+    await moveTime(lost.id, '-1 minutes')
+    await worker.scheduled(FIVE_MINUTES, bindings)
+    await expectEnded(lost.id, 'held', CAMPAIGN_HELD_WORDS.schedulerMayNotSend, [emails[1]])
+    expectTold(await emailOf(media), [adminEmail], CAMPAIGN_HELD_WORDS.schedulerMayNotSend)
   })
 })

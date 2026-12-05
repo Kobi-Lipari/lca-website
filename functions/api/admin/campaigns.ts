@@ -83,7 +83,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (isResponse(authResult)) return authResult
 
   // The Media manager seat's holder sees the newsletter's and the announcements' sends and their own letters to chosen
-  // people alone (decision 109); everyone else every send, as before.
+  // people alone (decision 109), their own letters given a time among them; everyone else every send and letter.
   const seatOnly = await sendsAsSeatOnly(context.env.DB, authResult.member)
   const db = context.env.DB
   const stale = staleScheduleSql('s.')
@@ -96,13 +96,13 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     .prepare(
       `SELECT ${columns(`CASE WHEN ${stale} THEN 'held' ELSE 'scheduled' END`, `CASE WHEN ${stale} THEN ?1 END`)}
          FROM email_campaign_schedules s LEFT JOIN members k ON k.id = s.scheduled_by
-        WHERE s.status = 'waiting'
+        WHERE s.status = 'waiting'${seatOnly ? ' AND s.created_by = ?2' : ''}
         ORDER BY s.send_at, s.rowid`,
     )
-    .bind(CAMPAIGN_HELD_WORDS.tooLate)
+    .bind(CAMPAIGN_HELD_WORDS.tooLate, ...(seatOnly ? [authResult.member.id] : []))
   // Then the last 50 of the sends, each with the time of the letter it came from, and the held letters, by when each
-  // was made or held; for the seat's holder only list sends and their own (SEAT_SEES, with the table's alias). Who gave
-  // a time is named, never given by id.
+  // was made or held; for the seat's holder only list sends and their own (SEAT_SEES, with the table's alias), and only
+  // the letters they wrote. Who gave a time is named, never given by id.
   const ended = db.prepare(
     `SELECT kind, id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at, send_at, scheduled_by_name, held_reason
        FROM (
@@ -115,7 +115,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
          UNION ALL
          SELECT ${columns("'held'", 's.held_reason')}, COALESCE(s.ended_at, s.created_at) AS sort_at
            FROM email_campaign_schedules s LEFT JOIN members k ON k.id = s.scheduled_by
-          WHERE s.status = 'held'
+          WHERE s.status = 'held'${seatOnly ? ' AND s.created_by = ?1' : ''}
        )
       ORDER BY sort_at DESC, id DESC
       LIMIT 50`,
