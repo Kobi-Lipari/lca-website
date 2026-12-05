@@ -147,7 +147,9 @@ describe('Group email', () => {
     const household = (id: string, name: string): ApiAdminMember => ({
       id, email: 'household@example.org', full_name: name, uscf_id: null, membership_status: 'active', membership_expiry: null, role: 'member', club_id: null, club_name: null,
     })
-    api.adminGetMembers.mockResolvedValue([...MEMBERS, household('member-3', 'Sample Parent'), household('member-4', 'Sample Child One'), household('member-5', 'Sample Child Two')])
+    const everyone = [...MEMBERS, household('member-3', 'Sample Parent'), household('member-4', 'Sample Child One'), household('member-5', 'Sample Child Two')]
+    api.adminGetMembers.mockResolvedValue(everyone)
+    api.adminFindMembers.mockImplementation(findMembersIn(everyone))
     draw(<AdminEmailPage embedded />)
     await screen.findByText('Specific people')
     await act(async () => {})

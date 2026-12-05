@@ -596,7 +596,8 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
   const canTest = canPreview && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forMediaManager ? ownEmail : testEmail.trim())
 
   const addQuery = addSearch.trim().toLowerCase()
-  const finalIds = useMemo(() => [...new Set(finalList.map((r) => r.id))], [finalList])
+  // Everyone picked stays out of the search, a second member of a household too, though the list counts the household once.
+  const finalIds = useMemo(() => [...new Set([...manuallyAdded.map((r) => r.id), ...finalList.map((r) => r.id)])], [manuallyAdded, finalList])
   const typedAddresses = addSearch.split(/[\s,;]+/).filter((e) => EMAIL_RE.test(e.trim()))
   // A search by name or email, of two letters or more, while no address is typed; the server finds the members,
   // leaving out those already on the list. A refusal (the President seat's holder whose role may not read the member
