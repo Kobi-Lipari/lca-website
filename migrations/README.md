@@ -57,9 +57,10 @@ To change the schema:
    later `0074`, the member delete `0075`, an announcement's club and event
    `0076`, the club photos `0077`, a sent newsletter hidden from the page's
    list `0078`, the entrant sends `0079`, the kept mail `0081`, a letter to
-   chosen people sent later `0084`, the newsletter's logo `0086`; `0087` is
-   next), adds a header and writes it here as `0087_club_notes.sql`. Commit
-   it together with the new snapshot in `drizzle/meta`.
+   chosen people sent later `0084`, the newsletter's logo `0086`, a member's
+   first and last name `0087`; `0088` is next), adds a header and writes it
+   here as `0088_club_notes.sql`. Commit it together with the new snapshot
+   in `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
 To give the file a number of its own, add `--number` and four digits
@@ -67,7 +68,7 @@ To give the file a number of its own, add `--number` and four digits
 The script refuses a number that is not four digits, or that a file here
 already has, says why, and writes nothing; without `--number` it numbers
 the file as in step 2, the highest prefix here plus one, so with
-`0086_newsletter_logo.sql` in this folder it gives `0087` next. Two streams of
+`0087_name_parts.sql` in this folder it gives `0088` next. Two streams of
 work share this folder: `0061` to `0064` are kept for the mail work and
 `0065` to `0071` for the clubs work, and each stream makes its files with
 `--number`, so that once a clubs file is on `main` nobody is handed a number
@@ -88,18 +89,19 @@ work's lead gave it on Wednesday, December 2, 2026. The mail work took
 `0079`, the entrant sends, with `--number`, the number its lead gave on
 Thursday, December 3, 2026, and `0081`, the kept mail, the same way; `0080`
 is held for the clubs work. The clubs work's next
-file, `0087`, is made with `--number` as well, like each of its files after
+file, `0088`, is made with `--number` as well, like each of its files after
 it, once the two streams have agreed it; the mail work's next files are
-numbered from `0087` too, so the two streams agree a number before either
+numbered from `0088` too, so the two streams agree a number before either
 takes one. A number below it that one stream's open work already holds stays
 that work's. Whichever of the two merges second renumbers its own
 drizzle snapshot in `drizzle/meta`. The mail work took `0086`, the
 newsletter's logo, with `--number`, the number its lead gave on Friday,
-December 4, 2026.
+December 4, 2026. The members work took `0087`, a member's first and last
+name, with `--number` and `--custom`, the number its lead gave the same day.
 The mail work took `0084`, a letter to chosen people sent later, with
 `--number`, the number its lead gave on Friday, December 4, 2026, while
 `0082` and `0083` were held by other work. A file made without `--number`
-gets `0087`, the highest prefix here plus one.
+gets `0088`, the highest prefix here plus one.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That
@@ -138,9 +140,11 @@ NULL ...`, because club-run events start with the requirement off. Running
 - **Triggers.** Drizzle does not model triggers, so they live only in
   migrations (today `members_role_insert` and `members_role_update`, from
   0046, 0050 and 0057, `members_status_none_insert` and
-  `members_status_none_update` from 0057, and the four sections and schedules triggers from 0053,
+  `members_status_none_update` from 0057, the four sections and schedules triggers from 0053,
   which keep `tournament_sections`, `tournament_schedules` and their rounds
-  in step with the JSON columns). Write them in a `--custom` migration.
+  in step with the JSON columns, and `members_name_check_insert` and
+  `members_name_check_update` from 0087, which hold a name's check state to
+  its three values). Write them in a `--custom` migration.
 - **CHECK constraints and inline `UNIQUE` constraints.** They are in the
   migrations but not in `schema.ts` (its header says why). Changing one means
   rebuilding a table; follow the rules above.

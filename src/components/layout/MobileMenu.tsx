@@ -66,6 +66,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
 import { focusIsHeld, joinSlotOf, logInFrom, personOf } from '@/components/layout/headerParts'
 import { useAuth } from '@/contexts/auth-context'
+import { mayLeavePage } from '@/lib/leaveGuard'
 import { navEntry, navLabel, navSheet, pathIsUnder, sectionFor, sheetRowLabel, type NavEntry, type SectionId, type SheetRow } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -159,6 +160,8 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
     })
 
   async function logOut() {
+    // A page with words not yet saved asks first; a person who stays keeps the page and the menu.
+    if (!mayLeavePage()) return
     close()
     await auth.signOut()
     navigate('/')
