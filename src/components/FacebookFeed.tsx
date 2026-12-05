@@ -12,6 +12,8 @@
 
 import { useEffect, useState } from 'react'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
+import { StaleFeedDot } from '@/components/StaleFeedDot'
+import { FEATURES } from '@/lib/features'
 import { ArrowRight, Link2, MessageSquareText, PlayCircle } from 'lucide-react'
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
@@ -73,6 +75,8 @@ function formatDate(iso: string): string {
 function useFacebookPosts(limit: number) {
   const [posts, setPosts] = useState<FacebookFeedPost[] | null>(null)
   const [error, setError] = useState(false)
+  /** When the answer is the saved copy (stale: true), the time it was saved; null while the feed is live. */
+  const [savedAt, setSavedAt] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -82,6 +86,7 @@ function useFacebookPosts(limit: number) {
         if (cancelled) return
         if (!res.ok) throw new Error(data.error)
         setPosts((data.posts as FacebookFeedPost[]).filter(isUsablePost).slice(0, limit))
+        setSavedAt(data.stale === true && typeof data.cachedAt === 'string' ? data.cachedAt : null)
       })
       .catch(() => {
         if (!cancelled) setError(true)
@@ -91,7 +96,7 @@ function useFacebookPosts(limit: number) {
     }
   }, [limit])
 
-  return { posts, error }
+  return { posts, error, savedAt }
 }
 
 interface FacebookFeedProps {
@@ -100,9 +105,20 @@ interface FacebookFeedProps {
 }
 
 export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }: FacebookFeedProps) {
-  const { posts, error } = useFacebookPosts(limit)
+  const { posts, error, savedAt } = useFacebookPosts(limit)
 
   if (variant === 'compact') {
+    // The dot sits beside "Follow us" while the feed shows its saved posts (feedStaleNote).
+    const followLink = (
+      <a
+        href={FACEBOOK_PAGE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-0.5 text-xs text-ink hover:underline"
+      >
+        Follow us <ArrowRight className="size-3" />
+      </a>
+    )
     return (
       <>
         <div className="flex items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
@@ -110,14 +126,14 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
             <FacebookIcon className="size-3.5 text-[#1877F2]" />
             <span className="text-[13px] font-semibold text-foreground">Facebook</span>
           </div>
-          <a
-            href={FACEBOOK_PAGE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-0.5 text-xs text-ink hover:underline"
-          >
-            Follow us <ArrowRight className="size-3" />
-          </a>
+          {FEATURES.feedStaleNote && savedAt && posts && posts.length > 0 ? (
+            <div className="flex items-center gap-1">
+              {followLink}
+              <StaleFeedDot feed="facebook" cachedAt={savedAt} />
+            </div>
+          ) : (
+            followLink
+          )}
         </div>
         <div>
           <div>

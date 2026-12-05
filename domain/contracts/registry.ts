@@ -130,6 +130,7 @@ import {
   walkInRequestSchema,
   walkInResponseSchema,
 } from './registration'
+import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
 import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { searchQuerySchema, searchResponseSchema } from './search'
 
@@ -359,6 +360,9 @@ export const contracts = {
   },
   'registrations/[id]': {
     PATCH: { request: updateRegistrationRequestSchema, response: updateRegistrationResponseSchema },
+  },
+  'feed-stale-report': {
+    POST: { request: feedStaleReportRequestSchema, response: feedStaleReportResponseSchema },
   },
   'instagram-posts': {
     GET: { query: instagramPostsQuerySchema, response: instagramPostsResponseSchema },

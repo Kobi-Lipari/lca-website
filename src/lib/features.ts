@@ -312,6 +312,19 @@ const SWITCHES = {
    * test/unit/instagram-switch.test.ts holds the two equal.
    */
   instagram: false,
+
+  /**
+   * A small yellow dot at the top right of the home page's Facebook feed,
+   * and of its Instagram section while instagram is on, whenever the feed
+   * shows its saved posts because the live feed is not answering. The dot is
+   * a button: hovering, focusing or tapping it shows which day the posts are
+   * from and "Let the webmaster know", which sends the LCA admins one plain
+   * note, at most once a day for the whole site, with nothing about the
+   * visitor. No dot while the feed is live. Off until checked on a preview;
+   * turned on with FEED_STALE_REPORT_ON in functions/utils/feedStale.ts, in
+   * the same change; test/unit/feed-stale-switch.test.ts holds the two equal.
+   */
+  feedStaleNote: false,
 } as const
 
 /** The name of one switch. */
