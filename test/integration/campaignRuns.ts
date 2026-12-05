@@ -54,6 +54,16 @@ export async function stageCampaign(opts: {
   return id
 }
 
+/**
+ * The database's own time, moved by an SQL modifier such as '-2 hours', in created_at's form: a creation time for a
+ * staged campaign that orders it among others while keeping it inside the day after which the sweep gives up a Group
+ * email campaign. Read from the database, so a case that holds the clock still gets the time the database compares with.
+ */
+export async function sqlTime(modifier: string): Promise<string> {
+  const row = await env.DB.prepare(`SELECT datetime('now', ?) AS at`).bind(modifier).first<{ at: string }>()
+  return row!.at
+}
+
 export interface RecipientRow {
   id: string
   email: string
