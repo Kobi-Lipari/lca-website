@@ -36,7 +36,6 @@ import { SEND_INTERVAL_MS, sizes } from '../mail/plan'
 import { engineRulesOn } from '../mail/rules'
 import { deliver, GATE_UNREAD_WORDS, type MailHeader, type OutgoingMail, type SendResult } from '../mail/send'
 import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
-import { CLUB_PAGES_ON } from '../clubs/pages'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 
 /**
@@ -74,93 +73,30 @@ export interface CampaignFilter {
  */
 export const PICKED_PEOPLE_ONLY = 'Group email sends only to people you add by name or by email address. To reach every member, send the LCA newsletter.'
 
-/**
- * Why resolveRecipients refuses a filter that names a club while the club pages are on (decision 19): it throws rather
- * than read the filter without the club, which would reach more people than were chosen.
- */
-export const BY_CLUB_REFUSED = 'Group email does not choose people by club. Choose by role or membership status, or add people by name.'
-
 export interface ResolvedRecipient {
   id: string
   email: string
   full_name: string
 }
 
-async function getAllMembers(db: D1Database): Promise<Array<ResolvedRecipient & { guardian_id: string | null }>> {
-  const { results } = await db
-    .prepare(`SELECT id, email, full_name, guardian_id FROM members ORDER BY full_name ASC`)
-    .all<ResolvedRecipient & { guardian_id: string | null }>()
-  return results ?? []
-}
-
 /**
- * Builds and runs the WHERE clause for a filter. AND across categories, OR
- * within each category.
- *
- * Leaving every category empty (the default, collapsed state of all three
- * filter dropdowns — same convention as the Tournaments/Clubs pages) means
- * "no restriction," i.e. everyone. `filter.all` is kept as an explicit
- * override for callers that want to say so directly, but the two paths
- * converge on the same result.
+ * One person for each address among the people picked by hand for Group email. A child's profile (family accounts)
+ * carries its parent's email, so picking a parent and two children would otherwise send the household three copies.
+ * Addresses are compared trimmed and in lower case, as the typed addresses are; for each address the row with no
+ * guardian (the parent's own) is kept, or else the first row read (the database's order, not the order picked);
+ * the kept rows stay in the order they were read. The send in functions/api/admin/campaigns.ts calls this once,
+ * before the typed addresses are checked against the result. Group email's page counts one entry per address the
+ * same way, so the number it shows is the number sent.
  */
-/**
- * One email per address. A child's profile (family accounts) carries its
- * parent's email, so a family of four would otherwise get four copies.
- * Keeps the first row for each address — ordering is by name, and the
- * parent's own row wins when both match.
- */
-function onePerAddress(rows: Array<ResolvedRecipient & { guardian_id?: string | null }>): ResolvedRecipient[] {
-  const sorted = [...rows].sort((a, b) => Number(!!a.guardian_id) - Number(!!b.guardian_id))
-  const seen = new Set<string>()
-  const kept = new Set<string>()
-  for (const r of sorted) {
+export function onePickedPerAddress(rows: Array<ResolvedRecipient & { guardian_id?: string | null }>): ResolvedRecipient[] {
+  const chosen = new Map<string, ResolvedRecipient & { guardian_id?: string | null }>()
+  for (const r of rows) {
     const key = r.email.trim().toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    kept.add(r.id)
+    const held = chosen.get(key)
+    if (!held || (held.guardian_id && !r.guardian_id)) chosen.set(key, r)
   }
+  const kept = new Set([...chosen.values()].map((r) => r.id))
   return rows.filter((r) => kept.has(r.id)).map(({ id, email, full_name }) => ({ id, email, full_name }))
-}
-
-export async function resolveRecipients(
-  db: D1Database,
-  filter: CampaignFilter,
-): Promise<ResolvedRecipient[]> {
-  return onePerAddress(await resolveRecipientRows(db, filter))
-}
-
-async function resolveRecipientRows(
-  db: D1Database,
-  filter: CampaignFilter,
-): Promise<Array<ResolvedRecipient & { guardian_id?: string | null }>> {
-  if (filter.all) return getAllMembers(db)
-
-  const clauses: string[] = []
-  const binds: unknown[] = []
-
-  if (filter.roles?.length) {
-    clauses.push(`role IN (${filter.roles.map(() => '?').join(', ')})`)
-    binds.push(...filter.roles)
-  }
-  if (filter.clubIds?.length) {
-    // With the club pages on a club is refused here, so nobody is chosen rather than more (decision 19).
-    if (CLUB_PAGES_ON) throw new Error(BY_CLUB_REFUSED)
-    clauses.push(`club_id IN (${filter.clubIds.map(() => '?').join(', ')})`)
-    binds.push(...filter.clubIds)
-  }
-  if (filter.membershipStatuses?.length) {
-    clauses.push(`membership_status IN (${filter.membershipStatuses.map(() => '?').join(', ')})`)
-    binds.push(...filter.membershipStatuses)
-  }
-
-  // No category selected on any axis — dropdowns all at their collapsed
-  // defaults — means unrestricted, matching how the Tournaments/Clubs
-  // filter dropdowns behave when left untouched.
-  if (clauses.length === 0) return getAllMembers(db)
-
-  const sql = `SELECT id, email, full_name, guardian_id FROM members WHERE ${clauses.join(' AND ')} ORDER BY full_name ASC`
-  const { results } = await db.prepare(sql).bind(...binds).all<ResolvedRecipient & { guardian_id: string | null }>()
-  return results ?? []
 }
 
 // ── Branded template ─────────────────────────────────────────────────────────

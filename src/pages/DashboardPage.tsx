@@ -36,6 +36,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { FamilyCard } from '@/areas/households/components/FamilyCard'
 import { SwitchTo } from '@/areas/households/components/SwitchTo'
 import { BoardPhotoCard } from '@/areas/governance/components/BoardPhotoCard'
+import { BoardEntryPrompt } from '@/areas/governance/components/BoardEntryPrompt'
 import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/components/UsChessMembership'
 import { usChessState } from '@/areas/membership/usChess'
 import { YourTools } from '@/components/dashboard/YourTools'
@@ -76,6 +77,8 @@ export function DashboardPage() {
   const [registrations, setRegistrations] = useState<ApiRegistration[]>([])
   // The children on the account, for "Switch to" (decision 104); kept in step with the family card.
   const [children, setChildren] = useState<Array<{ id: string; full_name: string }>>([])
+  // Goes up when the photo or bio is changed below, so the Board page reminder reads the list again.
+  const [boardEntryVersion, setBoardEntryVersion] = useState(0)
   const [tickets, setTickets] = useState<ApiSupportTicket[]>([])
   const [loadingData, setLoadingData] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -646,10 +649,14 @@ export function DashboardPage() {
               onChildrenChange={setChildren}
             />
 
+            {/* With boardBios on, a reminder for a seat holder whose Board page
+                entry has no photo or no bio yet. It draws itself only then. */}
+            {FEATURES.boardBios && seats.length > 0 && member && <BoardEntryPrompt memberId={member.id} version={boardEntryVersion} />}
+
             {/* Decision 19: a seat holder's own photo for the Board page. It
                 draws itself only for someone the Board page lists as a holder. */}
             {FEATURES.boardPhotosSelf && seats.length > 0 && member && (
-              <BoardPhotoCard memberId={member.id} memberName={member.full_name} />
+              <BoardPhotoCard memberId={member.id} memberName={member.full_name} onChanged={() => setBoardEntryVersion((v) => v + 1)} />
             )}
 
             <div className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
