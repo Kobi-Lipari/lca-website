@@ -195,17 +195,18 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
     expect(read('workers/daily-emails/src/index.ts')).not.toContain('eventsToAnnounce')
   })
 
-  it('the switch stays off', () => {
-    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
+  it('the switch stayed off in this change, and is on now', () => {
+    // On since the pair's switch-on change; the block records it as it stood.
+    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = true$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
-    // The page's switch came with change E, and ships off.
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
+    // The page's switch came with change E, shipped off, and is on now with the server's.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: true,$/m)
   })
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
     expect(bullet('The events read.')).toContain('so the handler files stay 119')
-    expect(handlerFiles()).toHaveLength(126) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by the schedule of a letter to chosen people (migration 0084), then by the letter pickers' names-only member search
+    expect(handlerFiles()).toHaveLength(132) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts), then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090), then by the letter pickers' names-only member search
   })
 
   it("gives both of the worker's sizes exactly as measured, each under the guard of decision 94, and what is left", () => {

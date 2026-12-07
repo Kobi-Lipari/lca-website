@@ -1,7 +1,7 @@
 // test/unit/campaign-send-later.test.ts
 //
 // The pure rules of sending a letter to chosen people later
-// (domain/mail/sendLater.ts, migration 0084): a time given as send_at's own
+// (domain/mail/sendLater.ts, migration 0090): a time given as send_at's own
 // text taken or refused in words, by the newsletter's rules (a whole minute,
 // more than CLOSE_MINUTES ahead so it can still be changed or stopped, and
 // within LATEST_DAYS); the words of a hold; and how Sent names a letter that

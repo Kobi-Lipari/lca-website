@@ -185,7 +185,8 @@ describe('the column follows what is typed and what is stored', () => {
     // The search result and the share card both say so.
     expect(within(column()).getAllByText('No description yet.')).toHaveLength(2)
     expect(within(column()).getByText('Schedule not listed · Know when they meet? Suggest an update')).toBeTruthy()
-    expect(within(column()).getByText('2 of 5 done')).toBeTruthy()
+    // Six items with clubPhotos on: A photo is the sixth, not yet done for a club with none.
+    expect(within(column()).getByText('2 of 6 done')).toBeTruthy()
   })
 
   it('counts the pin as not set when no place has one, and as set again at once for a place that does', () => {

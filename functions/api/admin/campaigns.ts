@@ -7,7 +7,7 @@
 // functions/utils/admin/chosenPeople.ts).
 // Their contracts are in domain/contracts/campaigns.ts.
 //
-// Since a letter to chosen people may be sent later (migration 0084), POST
+// Since a letter to chosen people may be sent later (migration 0090), POST
 // takes an optional sendAt: send_at's own text, UTC "YYYY-MM-DD HH:MM:00",
 // read through the contract's own schema (a value that is not text gets the
 // fields body), checked by checkSendAt (domain/mail/sendLater.ts) and taken
@@ -37,6 +37,8 @@ import { SEAT_TYPED_REFUSED, sendsAsSeatOnly } from '../../utils/admin/chosenPeo
 import {
   drainCampaign,
   PICKED_PEOPLE_ONLY,
+  SAME_GROUP_EMAIL_SENDING_WORDS,
+  SAME_GROUP_EMAIL_WORDS,
   pickedFilterJson,
   pickedRecipients,
   recipientRowId,
@@ -73,6 +75,9 @@ interface CreateCampaignBody {
 /** The contract's reading of sendAt alone, so a value that is not text is answered with the fields body, as parseBody answers one. */
 const SEND_AT_SCHEMA = createCampaignRequestSchema.pick({ sendAt: true })
 
+/** How long a second press of the same Group email by the same person is refused, beside while the first is sending. */
+const SAME_EMAIL_MINUTES = 10
+
 /** A time asked for while sending later is switched off: refused, nothing written. */
 export const LATER_SWITCHED_OFF = 'Sending later is turned off, so this email was not scheduled. Send it now instead.'
 
@@ -84,12 +89,13 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   // The Media manager seat's holder sees the newsletter's and the announcements' sends and their own letters to chosen
   // people alone (decision 109), their own letters given a time among them; everyone else every send and letter.
+  // list_id tells the page a Group email campaign (none) from a newsletter's send, so it offers Stop on Group email's.
   const seatOnly = await sendsAsSeatOnly(context.env.DB, authResult.member)
   const db = context.env.DB
   const stale = staleScheduleSql('s.')
   const columns = (status: string, reason: string) =>
     `'schedule' AS kind, s.id, s.subject, s.total_recipients, 0 AS sent_count, 0 AS failed_count, ${status} AS status, s.created_at,
-     s.ended_at AS completed_at, s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, ${reason} AS held_reason`
+     s.ended_at AS completed_at, NULL AS list_id, s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, ${reason} AS held_reason`
   // Every letter still waiting, outside the 50, earliest time first, so none is ever lost below older sends. One more
   // than 6 hours past its time reads as held, in the too late words, whether or not the worker has run.
   const waiting = db
@@ -104,10 +110,10 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   // was made or held; for the seat's holder only list sends and their own (SEAT_SEES, with the table's alias), and only
   // the letters they wrote. Who gave a time is named, never given by id.
   const ended = db.prepare(
-    `SELECT kind, id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at, send_at, scheduled_by_name, held_reason
+    `SELECT kind, id, subject, total_recipients, sent_count, failed_count, status, created_at, completed_at, list_id, send_at, scheduled_by_name, held_reason
        FROM (
          SELECT 'campaign' AS kind, c.id, c.subject, c.total_recipients, c.sent_count, c.failed_count, c.status, c.created_at, c.completed_at,
-                s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, NULL AS held_reason, c.created_at AS sort_at
+                c.list_id, s.send_at, NULLIF(TRIM(k.full_name), '') AS scheduled_by_name, NULL AS held_reason, c.created_at AS sort_at
            FROM email_campaigns c
            LEFT JOIN email_campaign_schedules s ON s.campaign_id = c.id
            LEFT JOIN members k ON k.id = s.scheduled_by
@@ -183,37 +189,49 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return jsonResponse({ scheduleId, totalRecipients: recipients.length, status: 'scheduled', sendAt }, 201)
   }
 
-  const campaignId = `campaign-${Date.now().toString(36)}`
+  // The time in base 36 and 8 random hex characters, so two presses in the same millisecond never share an id.
+  const random = crypto.getRandomValues(new Uint8Array(4))
+  const campaignId = `campaign-${Date.now().toString(36)}-${Array.from(random, (b) => b.toString(16).padStart(2, '0')).join('')}`
+  const subject = body.subject.trim()
 
-  await context.env.DB.prepare(
-    `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(campaignId, body.subject.trim(), body.bodyHtml, pickedFilterJson(picked.length, extras.length), recipients.length, authResult.member.id)
-    .run()
-
-  // Batch-insert recipient rows. D1 batch() caps around ~100 statements per
-  // call in practice — chunk to be safe at ~600+ scale.
-  const CHUNK = 80
-  for (let i = 0; i < recipients.length; i += CHUNK) {
-    const chunk = recipients.slice(i, i + CHUNK)
-    await context.env.DB.batch(
-      chunk.map((r, j) =>
-        context.env.DB.prepare(
-          `INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email) VALUES (?, ?, ?, ?)`,
-        ).bind(recipientRowId(campaignId, r, i + j), campaignId, r.id, r.email),
-      ),
-    )
+  // One batch, so the campaign and its rows are written together or not at all, and a sweep never finds the campaign
+  // without its rows. The campaign's row is written only when the same person has no Group email with the same subject
+  // and words that is still sending, or that was made in the last SAME_EMAIL_MINUTES minutes and did not fail for
+  // everyone, so a second press of Send is refused while a send that reached nobody may go again at once; the rows are
+  // written only when the campaign's row was.
+  const rows = recipients.map((r, i) => ({ id: recipientRowId(campaignId, r, i), member: r.id, email: r.email }))
+  const [made] = await context.env.DB.batch([
+    context.env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6
+        WHERE NOT EXISTS (SELECT 1 FROM email_campaigns
+                           WHERE created_by = ?6 AND list_id IS NULL AND subject = ?2 AND body_html = ?3
+                             AND (status = 'sending' OR (status = 'completed' AND created_at > datetime('now', ?7))))`,
+    ).bind(campaignId, subject, body.bodyHtml, pickedFilterJson(picked.length, extras.length), recipients.length, authResult.member.id, `-${SAME_EMAIL_MINUTES} minutes`),
+    context.env.DB.prepare(
+      `INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email)
+       SELECT json_extract(value, '$.id'), ?1, json_extract(value, '$.member'), json_extract(value, '$.email')
+         FROM json_each(?2)
+        WHERE EXISTS (SELECT 1 FROM email_campaigns WHERE id = ?1)`,
+    ).bind(campaignId, JSON.stringify(rows)),
+  ])
+  if (made?.meta.changes !== 1) {
+    // Why: the earlier one is still going out, or it finished in the last few minutes.
+    const sending = await context.env.DB.prepare(
+      `SELECT 1 FROM email_campaigns
+        WHERE created_by = ?1 AND list_id IS NULL AND subject = ?2 AND body_html = ?3 AND status = 'sending' LIMIT 1`,
+    ).bind(authResult.member.id, subject, body.bodyHtml).first()
+    return errorResponse(sending ? SAME_GROUP_EMAIL_SENDING_WORDS : SAME_GROUP_EMAIL_WORDS, 409)
   }
 
   // Respond immediately; sending happens in the background so this request
-  // does not block on hundreds of sequential Resend calls. drainCampaign
-  // works to a deadline rather than to completion — anything it does not
-  // reach is finished by the cron sweep, which is also what rescues this
-  // campaign if the isolate running the waitUntil is evicted.
+  // does not wait on hundreds of sends to the mail service (MAIL_SENDER names
+  // it). drainCampaign works to a deadline rather than to completion: anything
+  // it does not reach is finished by the cron sweep, which is also what
+  // rescues this campaign if the isolate running the waitUntil is evicted.
   await recordAdminAction(context.env.DB, authResult.member, {
     action: 'group_email_sent',
-    targetLabel: body.subject.trim(),
+    targetLabel: subject,
     detail: { campaign_id: campaignId, recipients: recipients.length },
   })
 

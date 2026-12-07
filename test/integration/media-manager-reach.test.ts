@@ -55,7 +55,7 @@ const modules = import.meta.glob('../../functions/api/admin/**/*.ts', { eager: t
  * newsletter page's three, its saved templates, its real Send and its schedule. The Send passes the same guard while
  * MAIL_PAGE_SEND_ON is set, as it ships, and answers 404 to everyone were it unset; the schedule likewise with
  * MAIL_LATER_ON. Since WS16 part 3, change F, the requests' handler: LCA's senders, the holder among them, read the
- * open requests and decline one there, and it answers 404 to everyone while MAIL_ASK_ON is unset, as it ships.
+ * open requests and decline one there, while MAIL_ASK_ON is set, as it ships, and it answers 404 to everyone were it unset.
  */
 const ALLOWED = [
   'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
@@ -66,11 +66,14 @@ const ALLOWED = [
   'mail/not-delivered.ts', 'mail/not-delivered/clear.ts',
   // A letter to chosen people (decision 110): Group email's campaign files, under the newsletter's guard since then, held
   // to members picked by name and the holder's own letters. test/integration/media-manager-chosen-people.test.ts holds
-  // what the holder may do there.
-  'campaigns.ts', 'campaigns/[id].ts', 'campaigns/test.ts',
-  // A letter to chosen people given a time (migration 0084): its time changed or stopped, under the same guard, and only
+  // what the holder may do there. Group email's own stop joins them, held to the holder's own letters.
+  'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/stop.ts', 'campaigns/test.ts',
+  // A letter to chosen people given a time (migration 0090): its time changed or stopped, under the same guard, and only
   // the holder's own letter; another person's answers 404. test/integration/campaign-send-later.test.ts holds it.
   'campaigns/[id]/schedule.ts',
+  // A newsletter letter's picture: every writer of the letter, the holder among them, may add one while pictures are
+  // switched on; off, it answers 404 to everyone. test/integration/letter-pictures.test.ts holds who passes.
+  'mail/newsletter/picture.ts',
   // Moved by the letter pickers' names-only member search (decision 110): the holder finds members by name there, ids,
   // names and same-name hints alone, for the letter to chosen people it may write.
   // test/integration/mail-people-search.test.ts holds who passes.

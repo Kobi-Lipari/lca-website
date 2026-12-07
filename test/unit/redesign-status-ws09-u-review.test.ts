@@ -282,10 +282,9 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint U: the review of the whole and its
     // WS09 step 18 adds three labels above the badge, so the line both read moves from 275 to 278.
     // The seat that is not shown publicly adds a label and a detail case above it, so it moves on to 280;
     // sending the newsletter later adds its filter, its four labels and their details above it, so it moves on to 312;
-    // the registration-open email's activity row, the mail tools (decision 107) and the Not delivered list move it on to 330;
-    // a letter to chosen people sent later adds its filter, its four labels and their details above it, so it moves on to 340.
-    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:340 \',')
-    expect(read('src/areas/admin/components/AuditLogPanel.tsx').split('\n')[339]).toContain('<span')
+    // the registration-open email's activity row, the mail tools (decision 107) and the Not delivered list move it on to 330.
+    expect(read('test/unit/goldText.test.ts')).toContain('\'src/areas/admin/components/AuditLogPanel.tsx:344 \',') // moved by Group email's own stop, whose label and detail sit above it, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details
+    expect(read('src/areas/admin/components/AuditLogPanel.tsx').split('\n')[343]).toContain('<span') // moved by Group email's own stop, then by the name parts' split runs, then by a letter to chosen people sent later's filter, four labels and details
     expect(read('test/unit/redesign-status-ws09-step12.test.ts')).toContain('expect(prLine.startsWith(\'**PR:** checkpoint S (steps 1 to 5) merged into `main` as pull request 130')
     for (const file of ['test/unit/redesign-status-ws09-u-notice.test.ts', 'test/unit/redesign-status-ws09-u-reload.test.ts']) {
       expect(read(file), file).toContain('expect(tagged(followUps).map(head).filter((h) => h !== \'The run record\\\'s prune and the read of `seen_by` (WS09 checkpoint U).\')).toEqual([])')

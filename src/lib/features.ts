@@ -245,11 +245,11 @@ const SWITCHES = {
   /** Regional representatives create and run their clubs' events, which wait for an LCA admin's approval before they list. On, together with REGION_EVENTS_ON. */
   regionEvents: true,
 
-  /** Up to six photos with captions in the club editor (Cover and photos), with photo 1 as the club page's cover and share picture. Needs clubKeepers on. Off until checked on a preview with its own bucket; turned on with CLUB_PHOTOS_ON, in the same change. */
-  clubPhotos: false,
+  /** Up to six photos with captions in the club editor (Cover and photos), with photo 1 as the club page's cover and share picture. Needs clubKeepers on. On, turned on with CLUB_PHOTOS_ON, in the same change. */
+  clubPhotos: true,
 
-  /** A box on My Profile where a person who holds a seat listed on the Board page puts up or removes their own photo there (decision 19). Off until checked on a preview; turned on with BOARD_PHOTOS_SELF_ON, in the same change. */
-  boardPhotosSelf: false,
+  /** A box on My Profile where a person who holds a seat listed on the Board page puts up or removes their own photo there (decision 19). On, turned on with BOARD_PHOTOS_SELF_ON, in the same change. */
+  boardPhotosSelf: true,
 
   /** The Board page's photos and short bios: the first officer in a seat featured with a large photo and their bio, the other officers as square photos and the representatives in rows, each role first in bold capitals; an LCA admin's box for each bio, and with boardPhotosSelf on a seat holder's own on My Profile. On since the owner's yes on Friday, December 4, 2026; turned on with BOARD_BIOS_ON, in the same change. */
   boardBios: true,
@@ -279,17 +279,23 @@ const SWITCHES = {
   /** "Add people" on the newsletter page takes up to 1,000 typed or pasted addresses for one send, where it took 200 (decisions 85 and 86); the server takes 1,000 either way. On since it was added, for the first newsletter's send on Wednesday, December 2, 2026; Group email keeps 200. */
   mailExtrasThousand: true,
 
-  /** Tournament announcements on the Newsletter page (decision 96): a second kind of email beside the newsletter, started from an event, from LCA Tournaments. It needs mailPage on and, to do anything, the server's MAIL_TOURNAMENTS_ON in functions/utils/mail/switches.ts; on only while that is. Off until the pictures of the page are seen. */
-  mailTournaments: false,
+  /** Tournament announcements on the Newsletter page (decision 96): a second kind of email beside the newsletter, started from an event, from LCA Tournaments. It needs mailPage on and, to do anything, the server's MAIL_TOURNAMENTS_ON in functions/utils/mail/switches.ts; on only while that is. On, turned on with MAIL_TOURNAMENTS_ON, in the same change. */
+  mailTournaments: true,
 
-  /** Asking LCA to announce an event (change F of the mail work): the Requests list on the Newsletter page, and the button and draft on the event pages (change G). Off until change G and its pictures; turned on with MAIL_ASK_ON in functions/utils/mail/switches.ts, in the same change. */
-  mailAsk: false,
+  /** Asking LCA to announce an event (change F of the mail work): the Requests list on the Newsletter page, and the button and draft on the event pages (change G). On, turned on with MAIL_ASK_ON in functions/utils/mail/switches.ts, in the same change. */
+  mailAsk: true,
 
   /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. On, turned on in a change of its own with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, and turned off the same way, the two together. */
   mailTools: true,
 
   /** One mail page, part A (decisions 109 and 110): a "Your tools" section at the top of My LCA lists each tool a leader holds, one row each with a plain line and a count when something waits; and it turns the navigation bar's account links (Admin panel, Workspace, Board inbox, Group email, Newsletter, My region's clubs), and the role rows of the new header's My LCA menu and Menu sheet, into the one My LCA way in. Off. Do not turn it on before /admin/mail exists (the Email page's own pull request): the Email row links there. */
   mailOnePage: false,
+
+  /** "Stop sending" on a Group email in Send history while it is still going out, with a count of who got it and who did not. On; the server's stop answers either way. */
+  groupEmailStop: true,
+
+  /** Pictures in a newsletter letter: "A picture" in the letter's Add menu, to upload a JPEG, PNG or WebP file, shrunk to 600 pixels wide at most, with required words for people who cannot see it and an optional caption, and to replace or remove it. On since its own switch-on change, with MAIL_PICTURES_ON in functions/utils/mail/switches.ts; the two are turned off together as well. */
+  letterPictures: true,
 
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the
@@ -308,6 +314,53 @@ const SWITCHES = {
    * test/unit/family-view-switch.test.ts holds the two equal.
    */
   familyView: true,
+
+  /**
+   * A member's first and last name, asked for and shown in two parts: Admin's
+   * "Names to check", with the step that splits the names stored before the
+   * parts existed; First name and Last name on My Profile. On, turned on in
+   * a change of its own, with NAME_PARTS_ON in
+   * functions/utils/admin/switches.ts; test/unit/admin-switches.test.ts holds
+   * the two equal. The parts are stored whatever it says.
+   */
+  nameParts: true,
+
+  /**
+   * LCA's Instagram account beside its Facebook page: an
+   * Instagram link and icon wherever the header, the menus and the footer link
+   * Facebook, and on the home page an Instagram section of the latest photos
+   * under the Facebook feed. The section reads the posts through the Facebook
+   * page's key, and hides itself when there are none to show; the links show
+   * either way. Off until checked on a preview; turned on with INSTAGRAM_ON in
+   * functions/utils/instagram.ts, in the same change;
+   * test/unit/instagram-switch.test.ts holds the two equal.
+   */
+  instagram: false,
+
+  /**
+   * A small yellow dot at the top right of the home page's Facebook feed,
+   * and of its Instagram section while instagram is on, whenever the feed
+   * shows its saved posts because the live feed is not answering. The dot is
+   * a button: hovering, focusing or tapping it shows which day the posts are
+   * from and "Let the webmaster know", which sends the LCA admins one plain
+   * note, at most once a day for the whole site, with nothing about the
+   * visitor. No dot while the feed is live. On, turned on with
+   * FEED_STALE_REPORT_ON in functions/utils/feedStale.ts, in
+   * the same change; test/unit/feed-stale-switch.test.ts holds the two equal.
+   */
+  feedStaleNote: true,
+
+  /**
+   * My LCA in tabs, whose set and order follow the person's roles: Overview
+   * first, with "Needs your attention" and the upcoming registrations; then a
+   * tab per role held (Admin, Board, My region, Tournaments, My club, Mail);
+   * then Profile, Membership, Registrations, Family for a parent, Security and
+   * Support. The open tab is in the address (?tab=membership), and the old
+   * anchors (#profile, #family and the rest) open the tab their part is on.
+   * Nothing inside the blocks changes. Site only: the server needs no switch.
+   * On; set it to false to bring back the one long page.
+   */
+  dashboardTabs: true,
 } as const
 
 /** The name of one switch. */

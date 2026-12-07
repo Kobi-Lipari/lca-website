@@ -358,17 +358,21 @@ describe('calls through the barrel send what they sent before', () => {
     expect(ADDED.paths).toContain('/api/admin/clubs/*/photos')
     // Moved with Add past members (decision 103): its one path is held on its own the same way.
     expect(ADDED.paths).toContain('/api/admin/members/import')
+    // Moved with Names to check (nameParts): its one path is held on its own the same way.
+    expect(ADDED.paths).toContain('/api/admin/members/names')
     // Moved with the Not delivered list (decision 107): its two paths are held on their own the same way.
     expect(ADDED.paths).toEqual(expect.arrayContaining(['/api/admin/mail/not-delivered', '/api/admin/mail/not-delivered/clear']))
     // Moved with the lint baseline change: the tournament feed's path, which the pages called with fetch, is held on its own too.
     expect(ADDED.paths).toContain('/api/clearinghouse')
+    // Moved with Group email's own stop: its one path is held on its own the same way, with its own case below.
+    expect(ADDED.paths).toContain('/api/admin/campaigns/*/stop')
     // Moved with the Email page's letter to chosen people: a waiting letter's schedule, changed or stopped, held on its own too.
     expect(ADDED.paths).toContain('/api/admin/campaigns/*/schedule')
     // Moved with the letter pickers' names-only member search: its one path is held on its own the same way.
     expect(ADDED.paths).toContain('/api/admin/mail/people-search')
-    expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/clearinghouse' && !p.startsWith('/api/admin/mail/not-delivered') && p !== '/api/admin/campaigns/*/schedule' && p !== '/api/admin/mail/people-search').sort()).toEqual([
+    expect([...ADDED.paths].filter((p) => p !== '/api/clubs/*/contact' && p !== '/api/clubs/reply/*' && !p.endsWith('/reports') && !p.endsWith('/reports/*') && p !== '/api/admin/club-reports/*' && !p.includes('/rep-requests') && p !== '/api/admin/clubs/*/photos' && p !== '/api/admin/members/import' && p !== '/api/admin/members/names' && p !== '/api/clearinghouse' && !p.startsWith('/api/admin/mail/not-delivered') && p !== '/api/admin/campaigns/*/stop' && p !== '/api/admin/campaigns/*/schedule' && p !== '/api/admin/mail/people-search').sort()).toEqual([
       '/api/admin/clubs/*/confirm', '/api/admin/clubs/monthly-check', '/api/admin/mail/announce-requests', '/api/admin/mail/newsletter', '/api/admin/mail/newsletter/issue',
-      '/api/admin/mail/newsletter/issue/schedule', '/api/admin/mail/newsletter/issue/send', '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
+      '/api/admin/mail/newsletter/issue/schedule', '/api/admin/mail/newsletter/issue/send', '/api/admin/mail/newsletter/issue/start', '/api/admin/mail/newsletter/issues', '/api/admin/mail/newsletter/picture', '/api/admin/mail/newsletter/stop', '/api/admin/mail/newsletter/templates', '/api/admin/mail/newsletter/test',
       '/api/admin/tournaments/*/approval', '/api/clubs/*/page', '/api/clubs/confirm/*', '/api/mail/preferences/*', '/api/mail/unsubscribe/*', '/api/me/media-manager', '/api/me/payout-request', '/api/me/tournament-creation', '/api/workspace/region',
     ])
     session.token = 'tok-5'
@@ -396,6 +400,22 @@ describe('calls through the barrel send what they sent before', () => {
     const refused = await requestPayoutAccount().then(() => null, (e: unknown) => e)
     expect(refused).toBeInstanceOf(ApiError)
     expect(refused).toMatchObject({ message: 'Not available yet.', status: 403 })
+  })
+
+  it('stops a Group email campaign at the path added with its stop, signed in, its id written into the path', async () => {
+    const { stopCampaign, ApiError } = await import('@/lib/api')
+    session.token = 'tok-9'
+    answer({ stopped: 30, sent: 12 })
+    expect(await stopCampaign('campaign-sample/one')).toEqual({ stopped: 30, sent: 12 })
+    expect(sent().url).toBe('/api/admin/campaigns/campaign-sample%2Fone/stop')
+    expect(sent().init.method).toBe('POST')
+    expect(sent().init.body).toBeUndefined()
+    expect(sent().headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer tok-9' })
+    // A refusal reads as ApiError with the server's words.
+    answer({ error: 'This email is not sending now, so there is nothing to stop.' }, 409)
+    const refused = await stopCampaign('campaign-sample').then(() => null, (e: unknown) => e)
+    expect(refused).toBeInstanceOf(ApiError)
+    expect(refused).toMatchObject({ message: 'This email is not sending now, so there is nothing to stop.', status: 409 })
   })
 
   it('lists, adds, saves and removes a club\'s photos at the path added at WS09 step 36, signed in', async () => {

@@ -28,10 +28,11 @@
 //   MAIL_PAGE_SEND_ON is, as each ships) answer, and every other method answers exactly
 //   what it answers an officer without the seat, writing the same and
 //   sending nothing.
-// - (e) Since decision 110 the four campaign methods admit the seat's holder
-//   too (requireListMailer), held to members picked by name and a test to
-//   their own address; test/integration/media-manager-chosen-people.test.ts
-//   holds the rest.
+// - (e) Since decision 110 the five campaign methods, Group email's stop
+//   among them, admit the seat's holder too (requireListMailer), held to
+//   members picked by name, a test to their own address and a stop of their
+//   own letter; test/integration/media-manager-chosen-people.test.ts holds
+//   the rest.
 // - The sweep (d) is also made with no second factor, where as the rule
 //   ships it answers as with one, and while MEDIA_MANAGER_NEEDS_SECOND_FACTOR
 //   is set the newsletter's files refuse both officers, the seat holder in
@@ -48,6 +49,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as campaignsGet, onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import { onRequestGet as campaignGet } from '../../functions/api/admin/campaigns/[id]'
+import { onRequestPost as campaignStopPost } from '../../functions/api/admin/campaigns/[id]/stop'
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
 import { SEAT_TEST_OWN_ONLY, SEAT_TYPED_REFUSED } from '../../functions/utils/admin/chosenPeople'
 import { onRequestGet as newsletterGet, onRequestPost as newsletterPost } from '../../functions/api/admin/mail/newsletter'
@@ -85,6 +87,9 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     // where the News post and site banner files answer the holder 403. With them set, the holder's reach to those files
     // and to the Not delivered list is in test/integration/posts-mail-tools.test.ts and not-delivered.test.ts.
     MAIL_TOOLS_ON: false,
+    // Held unset here too since the switch-on of asking LCA to announce an event: the requests' handler answers LCA's
+    // senders, the holder among them, as test/integration/media-manager-reach.test.ts holds with it set as it ships.
+    MAIL_ASK_ON: false,
   }
 })
 /** The two second-factor constants: null reads the real one (both ship unset); a case that holds the old refusal sets one. */
@@ -263,12 +268,15 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
   // before the guard, and would leave this list and the methods that answer the seat's holder below. The schedule,
   // mail/newsletter/issue/schedule.ts, answers the same way with MAIL_LATER_ON set as it ships.
   // Since decision 110, Group email's campaign files answer the seat's holder as well, under the newsletter's guard, and
-  // so does a letter to chosen people's schedule (migration 0084), which answers 404 for a letter that is not theirs.
+  // so does Group email's own stop, campaigns/[id]/stop.ts, and a letter to chosen people's schedule (migration 0090),
+  // which answers 404 for a letter that is not theirs. A letter's picture, mail/newsletter/picture.ts, answers the
+  // same way with MAIL_PICTURES_ON set as it ships since pictures went on; were it unset again, it would answer 404 to
+  // every caller before the guard and leave this list.
   const NEWSLETTER_FILES = [
-    'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/schedule.ts', 'campaigns/test.ts',
+    'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/schedule.ts', 'campaigns/[id]/stop.ts', 'campaigns/test.ts',
     'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
     'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issue/schedule.ts', 'mail/newsletter/issues.ts',
-    'mail/newsletter/templates.ts',
+    'mail/newsletter/templates.ts', 'mail/newsletter/picture.ts',
     // Moved by the letter pickers' names-only member search (decision 110), behind the same guard, with no switch of its own.
     'mail/people-search.ts',
   ]
@@ -321,8 +329,8 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
     'DELETE mail/newsletter/issue/schedule.ts', 'DELETE mail/newsletter/issues.ts', 'DELETE mail/newsletter/templates.ts',
     'GET campaigns.ts', 'GET campaigns/[id].ts',
     'GET mail/newsletter.ts', 'GET mail/newsletter/issue.ts', 'GET mail/newsletter/issue/start.ts', 'GET mail/newsletter/issues.ts', 'GET mail/newsletter/templates.ts', 'GET mail/people-search.ts',
-    'POST campaigns.ts', 'POST campaigns/test.ts', 'POST mail/newsletter.ts',
-    'POST mail/newsletter/issue/schedule.ts', 'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
+    'POST campaigns.ts', 'POST campaigns/[id]/stop.ts', 'POST campaigns/test.ts', 'POST mail/newsletter.ts',
+    'POST mail/newsletter/issue/schedule.ts', 'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/picture.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
     'PUT campaigns/[id]/schedule.ts',
     'PUT mail/newsletter/issue.ts',
     'PUT mail/newsletter/templates.ts',
@@ -439,12 +447,16 @@ describe('(f) the edges of the seat', () => {
   })
 })
 
-describe('(e) the four campaign methods since decision 110', () => {
-  it('admit an officer who holds the seat, refuse them typed addresses and a test to another address, and write and send nothing then', async () => {
+describe('(e) the five campaign methods since decision 110, Group email\'s stop among them', () => {
+  it('admit an officer who holds the seat, refuse them typed addresses, a test to another address and a stop of another person\'s letter, and write and send nothing then', async () => {
     const seated = await officer({ seat: true })
     // Another person's letter to chosen people, which the seat's holder may not read.
     await env.DB.prepare(
       `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status) VALUES ('campaign-other', 'Sample other letter', '<p>Example.</p>', '{}', 0, NULL, 'completed')`,
+    ).run()
+    // Another person's letter that is still going out, which the seat's holder may not stop.
+    await env.DB.prepare(
+      `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status) VALUES ('campaign-other-sending', 'Sample other letter going out', '<p>Example.</p>', '{}', 0, NULL, 'sending')`,
     ).run()
     const before = await traces()
     expect((await invoke(campaignsGet, { as: seated.id })).status).toBe(200)
@@ -455,6 +467,10 @@ describe('(e) the four campaign methods since decision 110', () => {
     expect(await written(await invoke(campaignTestPost, {
       method: 'POST', as: seated.id, body: { email: address('another'), ...SAMPLE },
     }))).toEqual(answerOf(403, { error: SEAT_TEST_OWN_ONLY }))
+    // Group email's stop: another person's letter answers as one that is not there, and goes on.
+    expect(await written(await invoke(campaignStopPost, { method: 'POST', as: seated.id, params: { id: 'campaign-other-sending' } })))
+      .toEqual(answerOf(404, { error: 'Campaign not found' }))
+    expect(await env.DB.prepare(`SELECT status FROM email_campaigns WHERE id = 'campaign-other-sending'`).first()).toEqual({ status: 'sending' })
     expect(await traces()).toEqual(before)
   })
 })

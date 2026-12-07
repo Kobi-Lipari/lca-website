@@ -1,7 +1,7 @@
--- 0084_campaign_send_later.sql
+-- 0090_campaign_send_later.sql
 --
 -- Written by drizzle-kit from functions/db/schema.ts (npm run db:generate),
--- staged as drizzle/0030_campaign_send_later.sql. The "--> statement-breakpoint" markers are
+-- staged as drizzle/0031_campaign_send_later.sql. The "--> statement-breakpoint" markers are
 -- comments. Review it before committing; edit the schema and generate again
 -- rather than editing this file.
 --
@@ -22,8 +22,9 @@
 -- email_campaigns changes. An index on (status, send_at) serves the
 -- worker's read of the letters that are due, and one on campaign_id the
 -- Sent list's join from a send to the letter it came from.
--- The number 0084 was given by the mail work's lead on Friday, December 4,
--- 2026: 0082 and 0083 are held by other pull requests.
+-- First made as 0084, the number the mail work's lead gave on Friday,
+-- December 4, 2026; renumbered 0090 on Monday, December 7, 2026, after the
+-- files main had taken by then, up to 0089.
 
 CREATE TABLE `email_campaign_schedules` (
 	`id` text PRIMARY KEY NOT NULL,

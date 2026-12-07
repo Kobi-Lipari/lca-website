@@ -83,6 +83,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // Held off here: test/unit/fixtures/admin-page-today.tsx is Admin's page from before Add past members, whose button
       // beside Export the switch draws.
       memberImport: false,
+      // Held off here as well: the copy is from before "Names to check", whose button beside Export nameParts draws for an
+      // LCA admin. The panel itself is in test/unit/name-check-panel.test.tsx.
+      nameParts: false,
       // Held off here too, since the switch-on of the mail tools: these cases are the seat's reach without them, Group email
       // alone and the shorter badge, and the copy of Admin as stored is from before them. With them on, the seat's reach is in
       // test/unit/admin-mail-tools.test.tsx.

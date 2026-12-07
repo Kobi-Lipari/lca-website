@@ -44,7 +44,7 @@ import type { Env } from '../../functions/types'
 import { seedAdmin, seedMailContact, seedMember } from './factories'
 import { emailBehavior, emailOutbox, invoke, resetHarness } from './harness'
 import { bindings, noLongerReceives } from './mailRuns'
-import { campaignOf, quickPauses, rowsOf, stageCampaign } from './campaignRuns'
+import { campaignOf, quickPauses, rowsOf, sqlTime, stageCampaign } from './campaignRuns'
 
 const flags = vi.hoisted(() => ({ listsOn: true, sender: 'resend', plan: 'free', complaintStops: true }))
 vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
@@ -63,6 +63,10 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     get COMPLAINT_STOPS_OTHER_SENDERS() {
       return flags.complaintStops
     },
+    // Held unset here since the switch-on of LCA tournament email: the tournament list waits in its own words while it
+    // is unset, as a case below holds; with it set, the list sends, in
+    // test/integration/newsletter-announcements.test.ts.
+    MAIL_TOURNAMENTS_ON: false,
   }
 })
 
@@ -383,7 +387,8 @@ describe('the row decides its path', () => {
 
 describe('ties, replays and a race', () => {
   it('on the free plan, takes the campaign written first when two share a creation time, one a run, and finishes it before the next', async () => {
-    const createdAt = '2026-11-01 10:00:00'
+    // Within the last day, so the sweep's give-up of a Group email campaign a day old leaves both to the tie.
+    const createdAt = await sqlTime('-1 hours')
     const recipients = (prefix: string) => Array.from({ length: 25 }, (_, i) => ({ email: `${prefix}-${String(i).padStart(2, '0')}@edges.test.lca` }))
     const first = await stageCampaign({ createdAt, recipients: recipients('tie-a') })
     const second = await stageCampaign({ createdAt, recipients: recipients('tie-b') })
@@ -449,7 +454,7 @@ describe('a list campaign a deployment cannot send as it stands', () => {
 
   it('waits, claiming nothing, for a list whose sender or footer words this deployment does not hold, and sends nothing', async () => {
     // LCA tournament email has its sender since WS16 part 3, change C; a list with none, and the tournament list while
-    // MAIL_TOURNAMENTS_ON is off (as it ships), each wait in their own words.
+    // MAIL_TOURNAMENTS_ON is unset (held unset above), each wait in their own words.
     const filterJson = JSON.stringify({ list: TOURNAMENTS_LIST_ID, linkCheck: await linkKeyCheck(key()) })
     for (const [listId, words] of [['club-sample-list', NO_LIST_SENDER_WORDS], [TOURNAMENTS_LIST_ID, TOURNAMENTS_OFF_WORDS]]) {
       const id = await stageCampaign({ listId, filterJson, recipients: [await rowFor('nosender'), await rowFor('nosender')] })

@@ -2,7 +2,7 @@
 // The contracts of Group email's letter to chosen people, behind
 // requireMailer:
 // - GET /api/admin/campaigns, the last 50 sends and, since a letter to chosen
-//   people may be sent later (migration 0084), the letters waiting for their
+//   people may be sent later (migration 0090), the letters waiting for their
 //   time or held, each with its time, who gave it by name and why it was not
 //   sent;
 // - POST /api/admin/campaigns, a letter to the people picked by hand
@@ -40,6 +40,8 @@ export const campaignSummarySchema = z.strictObject({
   status: campaignStatusSchema,
   created_at: storedTimestampSchema,
   completed_at: storedTimestampSchema.nullable(),
+  /** The list a newsletter's send went on; null for a Group email send, which the page may stop while it sends, and for a letter. */
+  list_id: z.string().nullable(),
   /** The time it is or was to go, in UTC as the table keeps its times; the page reads it in Central. */
   send_at: storedTimestampSchema.nullable(),
   /** Who gave or last changed that time, by name; null once that account is gone. */

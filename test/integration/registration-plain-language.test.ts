@@ -1,6 +1,7 @@
 // test/integration/registration-plain-language.test.ts
-// The words the player endpoints say to a player: "US Chess", never USCF,
-// a weekday on every date, no ".5" for a half. Messages from the three
+// The words the player endpoints say to a player: "US Chess" for the
+// organization, and the initials only in the member number's common name,
+// "USCF ID" (decision 111); a weekday on every date, no ".5" for a half. Messages from the three
 // handlers in the player flow are read here as a player would read them.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -14,6 +15,8 @@ beforeEach(resetHarness)
 
 const WEEKDAY = /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\b/
 const ISO_DATE = /\d{4}-\d{2}-\d{2}/
+/** The initials anywhere but in the member number's name. */
+const INITIALS_BESIDES_THE_ID = /USCF(?! ID\b)/
 
 /** Every sentence the endpoints return for a player in one place. */
 const wordsOf = (body: Record<string, unknown>): string[] =>
@@ -21,13 +24,13 @@ const wordsOf = (body: Record<string, unknown>): string[] =>
     .filter((w): w is string => typeof w === 'string')
 
 describe('what a player is told', () => {
-  it('asks for a US Chess ID, not a USCF ID, on a rated event (single and family)', async () => {
+  it('asks for a USCF ID, the member number by its common name, on a rated event (single and family)', async () => {
     const tournamentId = await seedTournament({ isRated: true })
     const single = await invoke(registerPost, { method: 'POST', as: await seedMember(), body: { tournamentId, section: 'Open' } })
     expect(single.status).toBe(400)
     const singleWords = wordsOf(await single.json())
-    expect(singleWords.join(' ')).toMatch(/US Chess/)
-    expect(singleWords.join(' ')).not.toMatch(/USCF/)
+    expect(singleWords.join(' ')).toMatch(/USCF ID/)
+    expect(singleWords.join(' ')).not.toMatch(INITIALS_BESIDES_THE_ID)
 
     const parent = await seedMember({ uscfId: '12345678' })
     const kid = await seedMember({ fullName: 'Kid Player' })
@@ -36,8 +39,8 @@ describe('what a player is told', () => {
     expect(family.status).toBe(400)
     const familyWords = wordsOf(await family.json()).join(' ')
     expect(familyWords).toMatch(/Kid Player/)
-    expect(familyWords).toMatch(/US Chess/)
-    expect(familyWords).not.toMatch(/USCF/)
+    expect(familyWords).toMatch(/USCF ID/)
+    expect(familyWords).not.toMatch(INITIALS_BESIDES_THE_ID)
   })
 
   it('writes the membership warning with a weekday on the date, not a bare 2026-09-01', async () => {

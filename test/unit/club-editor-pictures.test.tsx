@@ -26,7 +26,9 @@ import { WEB_ADDRESS_WORDS, isWebAddress as contractIsWebAddress } from '../../d
 
 vi.setConfig({ testTimeout: 15000 })
 
-const flags = vi.hoisted(() => ({ clubKeepers: true, clubEmailHidden: true, newClubs: false, newLook: false }))
+// clubPhotos is held off here, as these cases were written: Cover and photos, its own status and alert and its read of the
+// photos are in test/unit/club-editor-photos.test.tsx, with the switch on.
+const flags = vi.hoisted(() => ({ clubKeepers: true, clubEmailHidden: true, newClubs: false, newLook: false, clubPhotos: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

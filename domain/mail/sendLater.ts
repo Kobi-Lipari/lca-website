@@ -31,7 +31,7 @@
 //   scheduled, not sent yet, or past the 6 hours, so a worker that stopped
 //   cannot leave a letter looking scheduled for ever.
 // - Since a letter to chosen people may be sent later too (Group email,
-//   POST /api/admin/campaigns with sendAt, migration 0084), checkSendAt
+//   POST /api/admin/campaigns with sendAt, migration 0090), checkSendAt
 //   takes its time as send_at's own text and checks it by the same rules,
 //   more than CLOSE_MINUTES ahead and within LATEST_DAYS; CAMPAIGN_HELD_WORDS
 //   says why one was not sent at its time; and scheduledForWords names one

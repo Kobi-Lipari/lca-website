@@ -132,6 +132,7 @@ export interface SentRow {
   total: number
   sent: number
   failed: number
+  /** 'scheduled' and 'held' for a letter to chosen people given a time that has not gone (migration 0090). */
   status: SentStatus
   createdAt: string
   /** The kind of letter Stop stops, or null for a send Stop does not reach (a letter to chosen people). */

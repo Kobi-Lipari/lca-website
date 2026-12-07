@@ -58,6 +58,9 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     get COMPLAINT_STOPS_OTHER_SENDERS() {
       return flags.complaintStops
     },
+    // Held unset here since the switch-on of LCA tournament email: the email choices page lists the newsletter alone in
+    // these cases; with it set, the page lists LCA tournament email too, in test/integration/newsletter-kinds.test.ts.
+    MAIL_TOURNAMENTS_ON: false,
   }
 })
 

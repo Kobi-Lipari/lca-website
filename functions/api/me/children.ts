@@ -67,7 +67,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const fullName = name.fullName
 
   const uscfId = body?.uscfId?.trim() || null
-  if (uscfId && !isValidUscfId(uscfId)) return errorResponse('A US Chess ID is 8 digits', 400)
+  if (uscfId && !isValidUscfId(uscfId)) return errorResponse('A USCF ID is 8 digits', 400)
 
   const existing = await listChildren(context.env.DB, parent.id)
   if (existing.length >= MAX_CHILDREN) {
@@ -80,7 +80,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const taken = await context.env.DB.prepare('SELECT 1 FROM members WHERE uscf_id = ? AND role != \'guest\'')
       .bind(uscfId).first()
     if (taken) {
-      return errorResponse('That US Chess ID already belongs to an LCA account. Contact us if it should be moved to yours.', 409)
+      return errorResponse('That USCF ID already belongs to an LCA account. Contact us if it should be moved to yours.', 409)
     }
   }
 

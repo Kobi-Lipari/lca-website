@@ -115,6 +115,7 @@ beforeEach(async () => {
   ])
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -444,6 +445,10 @@ describe('the email', () => {
 
 describe('the admin\'s button: POST /api/admin/clubs/monthly-check', () => {
   it('an admin\'s button sends it and others get 403', async () => {
+    // A press on a day the check is not due, Thursday, December 3, 2026, so it writes no mark whatever day the suite runs:
+    // on a first Monday from 8:00 AM Central the press would mark too.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(DEC_3)
     const one = await holder('Player One')
     const officer = await seedMember({ role: 'lca_officer' })
     const rep = await seedMember({ role: 'club_rep', clubId: one.clubId })

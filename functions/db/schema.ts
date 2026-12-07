@@ -493,6 +493,12 @@ export const facebookFeedCache = sqliteTable('facebook_feed_cache', {
   cachedAt: text('cached_at'),
 })
 
+export const instagramFeedCache = sqliteTable('instagram_feed_cache', {
+  id: integer().primaryKey(),
+  postsJson: text('posts_json').default('[]').notNull(),
+  cachedAt: text('cached_at'),
+})
+
 export const boardSeatAssignments = sqliteTable('board_seat_assignments', {
   id: text().default(sql`(lower(hex(randomblob(8))))`).primaryKey(),
   seatId: text('seat_id').notNull().references(() => boardMembers.id, { onDelete: 'cascade' }),
@@ -1083,7 +1089,7 @@ export const mailRetries = sqliteTable('mail_retries', {
 
 /**
  * A letter to chosen people waiting to be sent later (Group email, POST /api/admin/campaigns with sendAt, migration
- * 0084). It holds what the letter says and who it goes to, as the people were picked, and no email_campaigns row: the
+ * 0090). It holds what the letter says and who it goes to, as the people were picked, and no email_campaigns row: the
  * five-minute worker resolves the people and writes the send, its recipient rows and this row's link to it in one batch
  * when its time comes (functions/utils/admin/campaignLater.ts). The migration holds a CHECK on status, as CHECK
  * constraints stay out of this file.

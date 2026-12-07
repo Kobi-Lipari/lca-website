@@ -117,4 +117,20 @@ describe('with mailOnePage on: the names-only search picker', () => {
     await wait(300)
     expect(api.adminFindMembers).not.toHaveBeenCalled()
   })
+
+  it('keeps each member picked by name, though none comes with an address, and says who in words', async () => {
+    api.searchMailPeople.mockResolvedValue({
+      people: [{ id: 'member-two', name: 'Player Two' }, { id: 'member-three', name: 'Player Three' }],
+      more: false,
+    })
+    const box = await choosePeople()
+    fireEvent.change(box, { target: { value: 'Player' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Player Two/ }))
+    fireEvent.change(box, { target: { value: 'Player' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Player Three/ }))
+    expect(screen.getByRole('button', { name: 'Remove Player Two' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove Player Three' })).toBeTruthy()
+    // Two members of one household would get one copy, which the names-only search cannot see: no number of people.
+    expect(screen.getByText(/This will email/).textContent).toBe('This will email 2 members picked by name.')
+  })
 })
