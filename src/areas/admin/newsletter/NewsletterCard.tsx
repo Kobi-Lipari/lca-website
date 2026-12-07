@@ -48,7 +48,7 @@ export function NewsletterCard({ headingLevel = 2 }: { headingLevel?: 2 | 3 } = 
       >
         {NEWSLETTER_PAGE_LINK}
       </Link>
-      <SavedTemplatesList onOpen={() => navigate('/admin/newsletter?templates=open')} />
+      <SavedTemplatesList headingLevel={headingLevel} onOpen={() => navigate('/admin/newsletter?templates=open')} />
     </section>
   )
 }

@@ -21,13 +21,13 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ familyView: true }))
+const flags = vi.hoisted(() => ({ familyView: true, nameParts: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'familyView' ? flags.familyView : Reflect.get(target, key)),
+      get: (target, key) => (key === 'familyView' ? flags.familyView : key === 'nameParts' ? flags.nameParts : Reflect.get(target, key)),
     }),
   }
 })
@@ -72,6 +72,7 @@ beforeAll(() => {
 })
 beforeEach(() => {
   flags.familyView = true
+  flags.nameParts = false
   sessionStorage.clear()
   // Wednesday, December 2, 2026, 12:00 PM Central.
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -618,6 +619,40 @@ describe('the child\'s page', () => {
     const nav = screen.getByRole('navigation', { name: 'Switch to' })
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Me', 'Child Uno', 'Child Two'])
     expect(api.getMyChildren).toHaveBeenCalledTimes(1)
+  })
+
+  it('with nameParts on, asks for the first and last name, filled from the parts, and sends the two', async () => {
+    flags.nameParts = true
+    api.getChildPage.mockResolvedValue(page(childOne({ first_name: 'Child', last_name: 'de One' })))
+    api.updateChild.mockResolvedValue(CHILDREN)
+    await onChildPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit name and USCF ID' }))
+    const group = screen.getByRole('group', { name: 'Name' })
+    const first = within(group).getByLabelText('First name') as HTMLInputElement
+    const last = within(group).getByLabelText('Last name') as HTMLInputElement
+    expect(document.activeElement).toBe(first)
+    expect([first.value, last.value]).toEqual(['Child', 'de One'])
+    expect(screen.queryByLabelText('Full name')).toBeNull()
+    fireEvent.change(last, { target: { value: ' ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(screen.getByRole('alert').textContent).toBe('Enter a last name.')
+    expect(last.getAttribute('aria-invalid')).toBe('true')
+    expect(first.getAttribute('aria-invalid')).toBeNull()
+    expect(api.updateChild).not.toHaveBeenCalled()
+    fireEvent.change(last, { target: { value: ' One ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(api.updateChild).toHaveBeenCalledWith('c1', { firstName: 'Child', lastName: 'One', uscfId: '12345678' }))
+  })
+
+  it('with nameParts on, fills the two boxes from the guess for a name not split yet', async () => {
+    flags.nameParts = true
+    api.getChildPage.mockResolvedValue(page(childOne({ full_name: 'One, Child', first_name: null, last_name: null })))
+    frame('/family/c1')
+    await screen.findByRole('heading', { level: 1, name: 'One, Child' })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit name and USCF ID' }))
+    const group = screen.getByRole('group', { name: 'Name' })
+    expect((within(group).getByLabelText('First name') as HTMLInputElement).value).toBe('Child')
+    expect((within(group).getByLabelText('Last name') as HTMLInputElement).value).toBe('One')
   })
 
   it('offers no remove, no section change and no byes', async () => {

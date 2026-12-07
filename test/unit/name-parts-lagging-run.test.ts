@@ -6,8 +6,9 @@
 // production would stand if the site's build reached it before the migration
 // run: a first sign-in, PATCH /api/me, the admin's name fix, and a parent's
 // add and edit of a child each write the name as one line, as before 0087,
-// with the one log line that names no one; a parent's delete of a child
-// reads no name part and writes no such line. On a database built from
+// with the one log line that names no one; a parent's list of children, a
+// child's page and a parent's delete of a child read the whole row and
+// write no such line. On a database built from
 // every migration the same paths store the parts and write no such line.
 //
 // The handlers are called with a small D1 over node:sqlite; the sign-ins and
@@ -39,7 +40,8 @@ const { NAME_PARTS_LAGGING_LOG } = await import('../../functions/utils/admin/mem
 const { onRequestPost: mePost, onRequestPatch: mePatch } = await import('../../functions/api/me')
 const { onRequestPatch: namePatch } = await import('../../functions/api/admin/members/[id]/name')
 const { onRequestPost: childrenPost } = await import('../../functions/api/me/children')
-const { onRequestPatch: childPatch, onRequestDelete: childDelete } = await import('../../functions/api/me/children/[id]')
+const { onRequestPatch: childPatch, onRequestDelete: childDelete, onRequestGet: childGet } = await import('../../functions/api/me/children/[id]')
+const { onRequestGet: childrenGet } = await import('../../functions/api/me/children')
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -155,6 +157,19 @@ describe('on a database built before 0087', () => {
     expect(fullName(db, 'player-two')).toBe('Eli Sample')
     // The edit reads the parts and writes them, and each falls back once.
     expect(lines(warn)).toEqual([NAME_PARTS_LAGGING_LOG, NAME_PARTS_LAGGING_LOG, NAME_PARTS_LAGGING_LOG])
+  })
+
+  it("a parent's list of children and a child's page answer with no parts, and write no line", async () => {
+    const db = database(BEFORE_0087)
+    const warn = quiet()
+    const list = await call(childrenGet, db, { method: 'GET' })
+    expect(list.status).toBe(200)
+    const { children } = (await list.json()) as { children: Array<Record<string, unknown>> }
+    expect(children).toEqual([expect.objectContaining({ id: 'player-two', full_name: 'Player Two', first_name: null, last_name: null })])
+    const page = await call(childGet, db, { method: 'GET', id: 'player-two' })
+    expect(page.status).toBe(200)
+    expect(((await page.json()) as { child: Record<string, unknown> }).child).toMatchObject({ full_name: 'Player Two', first_name: null, last_name: null })
+    expect(lines(warn)).not.toContain(NAME_PARTS_LAGGING_LOG)
   })
 
   it("a parent's delete of a child reads no name part", async () => {
