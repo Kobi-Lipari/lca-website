@@ -43,11 +43,12 @@
 // on every save. The letter's headings are drawn one level under the
 // panel's own, so the page's heading order holds.
 import { createElement, useId, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { AnnouncementDraftEditor, DRAFT_LABELS, RequestStatusLine } from '@/components/announce'
 import { FEATURES } from '@/lib/features'
-import { askWords } from '@/areas/clubs/announceAskWords'
+import { askPageWords, askWords } from '@/areas/clubs/announceAskWords'
 import { useAskRequest } from '@/areas/clubs/useAskRequest'
 import { keepableAddress } from '@domain/mail/letterLink'
 
@@ -81,8 +82,23 @@ function AskPanel({ eventId, eventName, viewOnly }: AnnounceAskPanelProps) {
   const marked = read && (read.state === 'being_sent' || read.state === 'sent') ? read.sent : null
   const mayAsk = !!read && read.canAsk && !read.request
 
+  // With the one Email page on, the asker writes in its asker's view: here, the state line and the way there.
+  const elsewhere = FEATURES.mailOnePage && !viewOnly && !!read && (mayAsk || !!read.request || !!marked)
+
   let body: ReactNode = null
-  if (load.kind === 'failed') {
+  if (elsewhere && read) {
+    body = (
+      <>
+        <RequestStatusLine state={read.state} askedAt={read.request?.askedAt} sentCount={read.sentCount} sentAt={read.sentAt} closedReason={read.closedReason} />
+        <p className="break-words">{mayAsk ? askPageWords.panelAsk : askPageWords.panelOpen}</p>
+        <Button asChild className={CONTROL}>
+          <Link to={`/admin/tournaments/${encodeURIComponent(eventId)}/announce`}>
+            {mayAsk ? askPageWords.panelAskLink : askPageWords.panelOpenLink}
+          </Link>
+        </Button>
+      </>
+    )
+  } else if (load.kind === 'failed') {
     body = (
       <div className="space-y-3">
         <p className="break-words">{load.text}</p>

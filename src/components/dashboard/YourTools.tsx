@@ -6,6 +6,11 @@
 // The rows come from yourToolsRows (./yourTools.ts). A member who holds no
 // tool is drawn nothing.
 //
+// After them, while mailOnePage and mailAsk are on, the asker's rows: one
+// for each event the person runs as a club rep or a director that may be
+// announced or already has a request, with its state, from GET
+// /api/admin/mail/announce-requests?mine=1, each opening the asker's view.
+//
 // The one count today is the Email row's: the clubs' requests to announce an
 // event that no sender has taken up yet (status "asked"), from GET
 // /api/admin/mail/announce-requests, asked only for an LCA sender. The
@@ -25,9 +30,9 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
-import { getOpenAnnounceRequests } from '@/areas/admin/api'
+import { getMyAnnounceRequests, getOpenAnnounceRequests } from '@/areas/admin/api'
 import { FEATURES } from '@/lib/features'
-import { EMAIL_REQUESTS_HREF, isLcaSender, requestsWaiting, yourToolsRows, type ToolRow, type ToolsHolder } from './yourTools'
+import { EMAIL_REQUESTS_HREF, askerRows, isLcaSender, mayAsk, requestsWaiting, yourToolsRows, type AskableEvent, type ToolRow, type ToolsHolder } from './yourTools'
 
 /** Where the Help card's "Got it" is remembered. */
 export const TOOLS_HELP_KEY = 'lca.myLca.toolsHelp'
@@ -105,6 +110,35 @@ function useRequestsWaiting(sender: boolean): number | null {
   return sender ? count : null
 }
 
+/**
+ * The events the person runs, each with its request's state, for the asker's rows (part D of the one mail page): asked
+ * only of someone who may ask (mayAsk), and only while mailOnePage and mailAsk are on. Empty until it is known, and on
+ * any failure, which says nothing: the server answers 404 while its switches are off.
+ */
+function useAskableEvents(asker: boolean): readonly AskableEvent[] {
+  const [events, setEvents] = useState<readonly AskableEvent[]>([])
+  const [eventsFor, setEventsFor] = useState(asker)
+  if (eventsFor !== asker) {
+    setEventsFor(asker)
+    setEvents([])
+  }
+  useEffect(() => {
+    if (!asker) return
+    let current = true
+    getMyAnnounceRequests()
+      .then((answer) => {
+        if (current) setEvents(answer.events)
+      })
+      .catch(() => {
+        // No rows, and nothing said.
+      })
+    return () => {
+      current = false
+    }
+  }, [asker])
+  return asker ? events : []
+}
+
 const LINK =
   'inline-flex min-h-11 min-w-11 items-center font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2'
 
@@ -118,7 +152,8 @@ function ToolName({ row }: { row: ToolRow }) {
 
 export function YourTools() {
   const holder = useToolsHolder()
-  const rows = yourToolsRows(holder)
+  const asks = useAskableEvents(mayAsk(holder))
+  const rows = [...yourToolsRows(holder), ...askerRows(asks)]
   const sender = isLcaSender(holder)
   const waiting = requestsWaiting(useRequestsWaiting(sender) ?? 0)
   const [helpOpen, setHelpOpen] = useState(() => !helpSeen())

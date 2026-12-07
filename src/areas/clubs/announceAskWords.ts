@@ -63,4 +63,8 @@ export const askPageWords = {
   willGet: 'What members will get',
   notFound: 'This event has no request you can see, or asking LCA is not open right now.',
   toEvent: 'Open the event',
+  panelAsk: "Write the email you would like LCA to send about this event, beside the email members will get. LCA's senders check it, may change it, and send it.",
+  panelAskLink: 'Write it for LCA to check',
+  panelOpen: 'See your email to LCA as members will get it.',
+  panelOpenLink: 'Open your email to LCA',
 } as const

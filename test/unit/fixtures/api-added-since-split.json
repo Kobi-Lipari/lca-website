@@ -106,6 +106,7 @@
     "getEmailChoices": "membership",
     "getLastNewsletters": "admin",
     "getMediaManager": "admin",
+    "getMyAnnounceRequests": "admin",
     "getNewsletter": "admin",
     "getNewsletterIssue": "admin",
     "getNewsletterTemplates": "admin",

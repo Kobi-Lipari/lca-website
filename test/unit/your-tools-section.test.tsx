@@ -62,6 +62,8 @@ function request(id: string, status: 'asked' | 'being_written' = 'asked') {
 
 type RequestsAnswer = 'two' | 'none' | 'being-written' | 'mixed' | 404 | 403 | 'offline'
 let requestsAnswer: RequestsAnswer = 'two'
+/** The asker's own events, as GET ?mine=1 answers them. */
+let mineEvents: unknown[] = []
 /** When set, the requests call waits for it before it answers. */
 let holdRequests: Promise<void> | null = null
 let calls: string[] = []
@@ -70,11 +72,17 @@ beforeEach(() => {
   flags.mailOnePage = true
   flags.clubKeepers = true
   requestsAnswer = 'two'
+  mineEvents = []
   holdRequests = null
   calls = []
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const path = url.split('?')[0]
+    // The asker's read of their own events is its own question, kept apart from the senders' list.
+    if (url.endsWith('?mine=1')) {
+      calls.push(url)
+      return new Response(JSON.stringify({ mode: 'mine', events: mineEvents }), { status: 200 })
+    }
     calls.push(path)
     if (path === '/api/admin/mail/announce-requests') {
       if (holdRequests) await holdRequests
@@ -228,6 +236,16 @@ describe('Your tools, with mailOnePage on', () => {
     expect(within(section()).getByText('Sat, Dec 12. Entries, sections and the event’s details.')).toBeTruthy()
     await new Promise((r) => setTimeout(r, 0))
     expect(askedForRequests()).toBe(0)
+  })
+
+  it('a club rep is asked about once for their events, and gets a row for each, opening the asker\'s view', async () => {
+    localStorage.setItem(TOOLS_HELP_KEY, 'seen')
+    mineEvents = [{ eventId: 'ev-winter', eventName: 'Sample Winter Open', startDate: '2026-12-12', state: 'asked', askedAt: '2026-12-07 18:00:00', sentCount: null, sentAt: null, canAsk: false }]
+    drawSection(CLUB_REP)
+    const link = await within(section()).findByRole('link', { name: 'Ask LCA to announce Sample Winter Open' })
+    expect(link.getAttribute('href')).toBe('/admin/tournaments/ev-winter/announce')
+    expect(rowNames()).toEqual(['workspace', 'club-page', 'event-ev-winter', 'ask-ev-winter'])
+    expect(calls.filter((c) => c.endsWith('?mine=1'))).toHaveLength(1)
   })
 
   it('draws nothing for a member who holds no tool, and asks nothing', async () => {
