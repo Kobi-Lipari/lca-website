@@ -51,7 +51,7 @@ const tiers: MembershipTier[] = [
     short: 'Scholastic',
     price: MEMBERSHIP_TIER_PRICES.scholastic,
     period: 'per year',
-    description: 'Put up for decision-12 students. Same benefits as adult membership at a reduced rate to support youth chess.',
+    description: 'For K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.',
     // Both things a Scholastic member is asked to confirm: under 18, below the
     // Adult card's 18 and up, and still a student, kindergarten to grade 12.
     confirmation: 'I am under 18 and a student in kindergarten through grade 12.',
@@ -122,6 +122,17 @@ const tierBenefits: Record<string, string[]> = {
 
 const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
+
+/**
+ * Where each card and the box to tick sit in the choice's grid on a phone,
+ * by the tier's place in the list: the cards on the odd places, and the box
+ * on the even place straight after the chosen card, so it comes into view
+ * under the card the member just tapped. From lg the cards keep the page's
+ * order and the box takes the last row. Written out whole so the styles
+ * hold each class.
+ */
+const CARD_ORDER = ['order-1', 'order-3', 'order-5', 'order-7']
+const BOX_ORDER = ['order-2', 'order-4', 'order-6', 'order-8']
 
 /**
  * The tier a signed-in member's choice starts on: the one they held last,
@@ -317,77 +328,95 @@ function TierChoice({ member }: { member: ApiMember | null }) {
         aria-describedby={coversChildren ? `${noteId} ${reasonId}` : noteId}
       >
         <legend className="text-lg font-semibold text-ink">Choose your membership</legend>
-        <p id={noteId} className="mt-1 max-w-3xl text-sm text-ink">
+        <p id={noteId} className="mt-2 max-w-3xl text-base text-ink">
           {choiceNote(start, isCoveredChild(member), member?.membership_status === 'active')}
         </p>
         {coversChildren && (
-          <p id={reasonId} className="mt-1 max-w-3xl text-sm text-ink">
+          <p id={reasonId} className="mt-2 max-w-3xl text-base text-ink">
             {FAMILY_REASON}
           </p>
         )}
-        <div className="mt-6 grid gap-3 lg:grid-cols-4">
-          {tiers.map((tier) => {
+        {/* One column on a phone, four in a row from lg. The box sits in the same grid: on a phone it is drawn straight under the chosen card (ORDER below), so it is in view where the member just tapped; from lg it takes a row of its own under the four. */}
+        <div className="mt-6 grid gap-4 lg:grid-cols-4">
+          {tiers.map((tier, index) => {
             const isChosen = tier.id === chosen.id
             const items = tierBenefits[tier.id]
             return (
               <div
                 key={tier.id}
                 className={cn(
-                  'flex flex-col rounded-xl border bg-card shadow-sm',
+                  'flex flex-col rounded-xl border bg-card shadow-sm lg:order-none',
+                  CARD_ORDER[index],
                   isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30' : 'hover:border-ink/30',
                 )}
               >
                 {/* The whole card is the radio's label. The spaces between its parts keep the radio's spoken name in words, as the card reads. */}
-                <label className="flex flex-1 cursor-pointer flex-col p-6">
-                  <span className="mb-3 flex h-6 items-center gap-2">
+                <label className="flex flex-1 cursor-pointer flex-col p-5 sm:p-6">
+                  <span className="mb-3 flex h-7 items-center gap-3">
                     <input
                       type="radio"
                       name="membership-tier"
                       value={tier.id}
                       checked={isChosen}
                       onChange={() => choose(tier.id)}
-                      className="size-4 shrink-0 accent-ink"
+                      className="size-5 shrink-0 accent-ink"
                     />
                     {/* The word is for the eye, beside the gold ring; a screen reader hears the radio's own checked state. */}
                     {isChosen && (
-                      <span aria-hidden="true" className="rounded-full bg-lca-gold/20 px-2.5 py-0.5 text-xs font-medium text-ink">
+                      <span aria-hidden="true" className="rounded-full bg-lca-gold/20 px-3 py-1 text-sm font-medium text-ink">
                         Selected
                       </span>
                     )}
                   </span>{' '}
                   <span className="text-xl font-bold text-ink">{tier.name}</span>{' '}
-                  <span className="mt-2 text-sm text-muted-foreground">{tier.description}</span>{' '}
+                  <span className="mt-2 text-base text-muted-foreground">{tier.description}</span>{' '}
                   <span className="mt-4">
                     <span className="text-3xl font-bold text-ink">${tier.price}</span>{' '}
-                    <span className="text-sm text-muted-foreground">{tier.period}</span>
+                    <span className="text-base text-muted-foreground">{tier.period}</span>
                   </span>
                 </label>
                 {items.length > 0 && <TierBenefitList items={items} className="mt-0 flex-none px-6 pb-6" />}
               </div>
             )
           })}
-        </div>
-        {/* A real box with its own label, in the price line's ink and the radios' tick. It has no ring or outline class of its own, so it takes the focus outline every control without one gets, as the radios do: with newLook off, as on the live site, the browser's own outline in the base layer's colour (outline-ring/50 in src/index.css); with newLook on, the new look's ring. */}
-        {chosen.confirmation && (
-          <div className="mt-6 flex items-start gap-2 text-sm text-ink">
-            <input
-              id={boxId}
-              type="checkbox"
-              checked={ticked}
-              onChange={(event) => setTickedFor(event.target.checked ? chosen.id : null)}
-              className="mt-0.5 size-4 shrink-0 accent-ink"
-            />
-            <label htmlFor={boxId} className="cursor-pointer">
-              {chosen.confirmation}
+          {/*
+            The box to tick, in a panel of its own in the cards' style with the
+            chosen card's gold edge, so it is hard to miss. The whole panel is
+            the box's label, so a tap anywhere on it toggles the box, and the
+            label is tied to the box by htmlFor as well. The box is 24 pixels
+            and the panel at least 56 tall. It comes into the page without
+            moving the page or taking the focus. The box has no ring or outline
+            class of its own, so it takes the focus outline every control
+            without one gets, as the radios do: with newLook off, as on the
+            live site, the browser's own outline in the base layer's colour
+            (outline-ring/50 in src/index.css); with newLook on, the new
+            look's ring.
+          */}
+          {chosen.confirmation && (
+            <label
+              htmlFor={boxId}
+              className={cn(
+                'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-lca-gold bg-card px-5 py-4 text-base font-medium text-ink shadow-sm lg:order-last lg:col-span-4',
+                BOX_ORDER[tiers.indexOf(chosen)],
+              )}
+            >
+              <input
+                id={boxId}
+                type="checkbox"
+                checked={ticked}
+                onChange={(event) => setTickedFor(event.target.checked ? chosen.id : null)}
+                className="size-6 shrink-0 accent-ink"
+              />
+              <span>{chosen.confirmation}</span>
             </label>
-          </div>
-        )}
+          )}
+        </div>
       </fieldset>
       <div className="mt-6">
-        {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="mb-2 text-base text-destructive">{error}</p>}
         <Button
           type="button"
-          className={cn('w-full sm:w-auto', goldButtonClass)}
+          className={cn('h-12 w-full px-6 text-base sm:w-auto', goldButtonClass)}
           disabled={loading || !ready}
           aria-describedby={ready ? undefined : waitId}
           onClick={handleCheckout}
@@ -396,12 +425,12 @@ function TierChoice({ member }: { member: ApiMember | null }) {
         </Button>
         {/* Why the button waits, said in words under it, not by its faded look alone. */}
         {!ready && (
-          <p id={waitId} className="mt-2 text-sm text-ink">
+          <p id={waitId} className="mt-3 text-base text-ink">
             Tick the box above to continue.
           </p>
         )}
         {status === 'active' && (
-          <p className="mt-2 text-sm text-ink">
+          <p className="mt-3 text-base text-ink">
             Renewing now adds a year on top of the time you have left.
           </p>
         )}
