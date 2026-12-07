@@ -8,7 +8,7 @@
 // region's answer. The real Dashboard runs with fetch stubbed; every name
 // and club here is made up.
 //
-// With dashboardTabs on, the clubs in your region are on the My region tab, which the page is opened on.
+// With dashboardTabs on, the clubs in your region are in the My region part of the roles tab, which the page is opened on, under a level 3 heading.
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -72,7 +72,7 @@ function draw(withSeat: boolean) {
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/dashboard?tab=region']}>
+      <MemoryRouter initialEntries={['/dashboard?tab=roles#role-region']}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -80,7 +80,7 @@ function draw(withSeat: boolean) {
 }
 /** The Dashboard once its own answer has come. */
 const settled = () => screen.findByRole('tabpanel', {}, { timeout: 5000 })
-const block = () => screen.queryByRole('heading', { level: 2, name: 'Clubs in your region' })?.parentElement ?? null
+const block = () => screen.queryByRole('heading', { level: 3, name: 'Clubs in your region' })?.parentElement ?? null
 const linksOf = (el: HTMLElement) => within(el).getAllByRole('link').map((a) => [a.textContent?.replace(/\s+/g, ' ').trim(), a.getAttribute('href')])
 
 describe('the Dashboard\'s way into My region', () => {
@@ -116,7 +116,7 @@ describe('the Dashboard\'s way into My region', () => {
     // No sentence with the switch on either: the link follows the heading.
     expect(card.textContent).toBe(BASE_TEXT.replace(' Clubs in your region', ' Clubs in your regionOpen My region'))
     // The Dashboard links to the page; with dashboardTabs on it asks My region's answer once, for the
-    // My region tab's count of what waits for review, and nothing more.
+    // My region part's count of what waits for review, and nothing more.
     await waitFor(() => expect(asked.filter((u) => u.includes('/api/workspace/region'))).toEqual(['/api/workspace/region']))
     flags.clubKeepers = false
   })

@@ -42,12 +42,15 @@ function problemWords(err: unknown, fallback: string): string {
   return fallback
 }
 
-export function BoardPhotoCard({ memberId, memberName, onChanged }: {
+export function BoardPhotoCard({ memberId, memberName, onChanged, headingLevel = 2 }: {
   memberId: string
   memberName: string
   /** Called after the photo or the bio is saved or taken down, so a reminder above can read the list again. */
   onChanged?: () => void
+  /** 3 on My LCA's roles tab, where the card sits under the Board heading; 2 everywhere else. */
+  headingLevel?: 2 | 3
 }) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const [seats, setSeats] = useState<string[] | null>(null)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [bio, setBio] = useState<string | null>(null)
@@ -159,7 +162,7 @@ export function BoardPhotoCard({ memberId, memberName, onChanged }: {
     <section aria-labelledby="board-photo-heading" className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex items-center gap-2">
         <Camera aria-hidden className="size-5 text-ink" />
-        <h2 id="board-photo-heading" className="scroll-mt-24 text-lg font-bold text-ink">Your photo on the Board page</h2>
+        <Heading id="board-photo-heading" className="scroll-mt-24 text-lg font-bold text-ink">Your photo on the Board page</Heading>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
         It shows beside your name on the Board page for {seatList(seats)}.
@@ -247,13 +250,14 @@ export function BoardPhotoCard({ memberId, memberName, onChanged }: {
       <p role="status" className={status ? 'mt-3 text-sm text-ink' : 'sr-only'}>{status}</p>
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     </section>
-    {FEATURES.boardBios && <BoardBioSection bio={bio} onSaved={(b) => { setBio(b); onChanged?.() }} />}
+    {FEATURES.boardBios && <BoardBioSection headingLevel={headingLevel} bio={bio} onSaved={(b) => { setBio(b); onChanged?.() }} />}
     </>
   )
 }
 
 /** "Your bio on the Board page": the seat holder's own short bio, saved with its own button. */
-function BoardBioSection({ bio, onSaved }: { bio: string | null; onSaved: (bio: string | null) => void }) {
+function BoardBioSection({ bio, onSaved, headingLevel }: { bio: string | null; onSaved: (bio: string | null) => void; headingLevel: 2 | 3 }) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const id = useId()
   const [text, setText] = useState(bio ?? '')
   const [busy, setBusy] = useState(false)
@@ -286,7 +290,7 @@ function BoardBioSection({ bio, onSaved }: { bio: string | null; onSaved: (bio: 
 
   return (
     <section aria-labelledby={`${id}-heading`} className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
-      <h2 id={`${id}-heading`} className="text-lg font-bold text-ink">Your bio on the Board page</h2>
+      <Heading id={`${id}-heading`} className="text-lg font-bold text-ink">Your bio on the Board page</Heading>
       <form onSubmit={save} className="mt-3 max-w-xl space-y-3">
         <div className="space-y-2">
           <Label htmlFor={`${id}-text`}>A few lines about you</Label>

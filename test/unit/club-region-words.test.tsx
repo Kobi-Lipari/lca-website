@@ -9,7 +9,7 @@
 // city and region wraps onto a second line instead of being cut short
 // (answer 6 (a)), while the card's other lines are as before.
 //
-// With dashboardTabs on, the clubs in your region are on the My region tab, which the page is opened on.
+// With dashboardTabs on, the clubs in your region are in the My region part of the roles tab, which the page is opened on, under a level 3 heading.
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -101,12 +101,12 @@ describe('the two sentences on what a regional seat\'s holder manages', () => {
         flags.clubKeepers = on
         render(
           <AuthContext.Provider value={authFor()}>
-            <MemoryRouter initialEntries={['/dashboard?tab=region']}>
+            <MemoryRouter initialEntries={['/dashboard?tab=roles#role-region']}>
               <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
             </MemoryRouter>
           </AuthContext.Provider>,
         )
-        const heading = await screen.findByRole('heading', { level: 2, name: 'Clubs in your region' })
+        const heading = await screen.findByRole('heading', { level: 3, name: 'Clubs in your region' })
         const card = heading.parentElement as HTMLElement
         // decision 10 removed the sentence and the element that held it: the heading is followed by Open My region or the list.
         expect(card.textContent).not.toContain('As regional representative')

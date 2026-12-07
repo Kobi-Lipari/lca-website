@@ -126,7 +126,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: against the fi
     const dashboard = read(DASHBOARD)
     expect(dashboard).not.toContain('As regional representative')
     // The heading is followed straight away by the way into My region.
-    expect(dashboard).toContain('Clubs in your region\n                </h2>\n                {/* With clubKeepers on, the way into My region (WS09 step 11). */}')
+    expect(dashboard).toContain('Clubs in your region\n      </CardHeading>\n      {/* With clubKeepers on, the way into My region (WS09 step 11). */}')
   })
 
   it('lists who meets each wording by who they are, each line naming tests that exist', () => {
@@ -161,7 +161,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: against the fi
     for (const piece of ['gone for every holder of a regional seat', 'the card reads no switch', '`GET /api/board/my-seats`', 'by the decision', 'drawn only with `clubKeepers` on']) {
       expect(off, piece).toContain(piece)
     }
-    expect(read(DASHBOARD)).toContain('{show(\'region\') && role !== \'lca_admin\' && managedClubs.length > 0 && (') // with dashboardTabs on, the card is on the My region tab
+    expect(read(DASHBOARD)).toContain('const regionClubsCard = role !== \'lca_admin\' && managedClubs.length > 0 && (') // with dashboardTabs on, the card is in the My region part of the roles tab (decision 112)
     expect(read('src/App.tsx')).toContain('<Route path="/workspace/region" element={FEATURES.clubKeepers ? <RoleProtectedRoute requireSeat><MyRegionPage /></RoleProtectedRoute> : <Navigate to="/dashboard" replace />} />')
   })
 })
