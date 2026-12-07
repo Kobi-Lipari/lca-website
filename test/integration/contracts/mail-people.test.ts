@@ -1,9 +1,11 @@
 // test/integration/contracts/mail-people.test.ts
 // GET /api/admin/mail/people-search keeps its contract (domain/contracts/mailPeople.ts) through the real handler,
 // with matches and with none, and its refusals keep the error body's. The contract is strict, so an answer that held an
-// email, any key but id, name and hint, or a hint not ending in its mark, would be refused. Every name here is made up.
+// email, any key but id, name and hint, or a hint not ending in its mark or holding an @, would be refused. Every name
+// here is made up.
 import { describe, expect, it, beforeEach } from 'vitest'
 import { contracts, errorBodySchema } from '../../../domain/contracts'
+import { SAME_EMAIL_HINT } from '../../../domain/mail/sameNameHints'
 import { onRequestGet as search } from '../../../functions/api/admin/mail/people-search'
 import { seedAdmin, seedMember } from '../factories'
 import { expectContract, invoke, resetHarness } from '../harness'
@@ -39,6 +41,9 @@ describe('the letter pickers\' member search keeps its contract', () => {
     expect(answer.safeParse({ people: [{ ...person, hint: 'pat.le•••' }], more: false }).success).toBe(true)
     expect(answer.safeParse({ people: [{ ...person, hint: 'player.two@example.org' }], more: false }).success).toBe(false)
     expect(answer.safeParse({ people: [{ ...person, hint: '•••' }], more: false }).success).toBe(false)
+    // A hint never holds the @ or what follows it; members who share one address get plain words.
+    expect(answer.safeParse({ people: [{ ...person, hint: 'jo@example.o•••' }], more: false }).success).toBe(false)
+    expect(answer.safeParse({ people: [{ ...person, hint: SAME_EMAIL_HINT }], more: false }).success).toBe(true)
     expect(answer.safeParse({ people: [{ ...person, club: 'Example Chess Club' }], more: false }).success).toBe(false)
     expect(answer.safeParse({ people: [{ ...person, city: 'Sample City' }], more: false }).success).toBe(false)
     expect(answer.safeParse({ people: [{ ...person, email: 'player.two@example.org' }], more: false }).success).toBe(false)

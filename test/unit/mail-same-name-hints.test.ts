@@ -1,10 +1,10 @@
 // test/unit/mail-same-name-hints.test.ts
 //
 // The same-name hint (domain/mail/sameNameHints.ts): each address of a same-name group cut one character past the
-// longest start it shares with any other in the group, lowercased, at least one character, then "•••"; an address that
-// is the start of another kept whole, then "•••". Every address here is made up.
+// longest start it shares with any other in the group, lowercased, at least one character, never the @ or past it,
+// then "•••"; an address given twice, words with no part of it. Every address here is made up.
 import { describe, expect, it } from 'vitest'
-import { HINT_MORE, sameNameHints } from '@domain/mail/sameNameHints'
+import { HINT_MORE, SAME_EMAIL_HINT, sameNameHints } from '@domain/mail/sameNameHints'
 
 describe('the same-name hint', () => {
   it('tells two apart at the first character where they differ', () => {
@@ -22,12 +22,36 @@ describe('the same-name hint', () => {
     ])
   })
 
-  it('reaches past the @ when the difference lies only there', () => {
-    expect(sameNameHints(['jo@example.org', 'jo@example.com'])).toEqual(['jo@example.o•••', 'jo@example.c•••'])
+  it('stops before the @ when the difference lies only after it, so never shows the domain', () => {
+    expect(sameNameHints(['jo@example.org', 'jo@example.com'])).toEqual(['jo•••', 'jo•••'])
   })
 
-  it('keeps an address that is the start of another whole, then the mark', () => {
-    expect(sameNameHints(['ann@example.org', 'ann@example.org.sample'])).toEqual(['ann@example.org•••', 'ann@example.org.•••'])
+  it('stops before the @ where one address is the start of another, so never shows the whole shorter one', () => {
+    expect(sameNameHints(['ann@example.org', 'ann@example.org.sample'])).toEqual(['ann•••', 'ann•••'])
+  })
+
+  it('gives addresses that differ only at the end of the part before the @ that part whole, and no more', () => {
+    expect(sameNameHints(['player1@example.org', 'player2@example.org'])).toEqual(['player1•••', 'player2•••'])
+  })
+
+  it('gives an address given twice, in any case or spacing, words with no part of it, and the others their start', () => {
+    expect(sameNameHints(['pat@example.org', ' PAT@example.org', 'sam@example.org'])).toEqual([SAME_EMAIL_HINT, SAME_EMAIL_HINT, 's•••'])
+    expect(SAME_EMAIL_HINT).not.toContain('@')
+  })
+
+  it('never holds an @ or a whole address, and gives none for an address with nothing before its @', () => {
+    const groups = [
+      ['a@example.org', 'a@example.org.sample', 'a@example.com'],
+      ['long.name@example.org', 'long.name@example.org', 'long.nam@example.org'],
+      ['solo', 'solo2', 'x@example.org'],
+    ]
+    for (const group of groups) {
+      for (const [at, hint] of sameNameHints(group).entries()) {
+        expect(hint, group[at]).not.toContain('@')
+        expect(hint, group[at]).not.toBe(`${group[at]}${HINT_MORE}`)
+      }
+    }
+    expect(sameNameHints(['@example.org', 'b@example.org'])).toEqual([null, 'b•••'])
   })
 
   it('compares case blind, and gives at least one character', () => {

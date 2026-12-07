@@ -4,13 +4,15 @@
 // through the real handler: who is let in (an LCA admin with a second factor, the President seat's holder, the Media
 // manager seat's holder while MAIL_LISTS_ON is set) and who is refused (signed out, an admin without a second factor,
 // a plain member, an LCA Observer, the seat with the switch unset); the search by name alone; the same-name hint, the
-// start of each address up to where it differs from the others of that name, read across every findable member so
-// twins on different pages both get one; the pages, their order, the default, the cap and an offset past it; and that
-// no answer ever holds a whole address, or an @ but inside a hint, whatever is searched: a name with an @, a name that
+// start of each address up to where it differs from the others of that name, never the @ or past it, or plain words
+// for members of one name who share one address, with names grouped as SQLite compares them, and read across every
+// findable member so twins on different pages both get one; the pages, their order, the default, the cap and an offset past it; and that
+// no answer ever holds an address, or an @ anywhere, whatever is searched: a name with an @, a name that
 // is the member's own email before its @, and the placeholder name of a past member are never found.
 // Every name and address here is made up.
 import { env } from 'cloudflare:test'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SAME_EMAIL_HINT } from '../../domain/mail/sameNameHints'
 import { PAST_MEMBER_NAME } from '../../domain/members/pastMember'
 import { onRequestGet as search, PEOPLE_SEARCH_MAX, PEOPLE_SEARCH_MAX_OFFSET, PEOPLE_SEARCH_PAGE } from '../../functions/api/admin/mail/people-search'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
@@ -197,7 +199,7 @@ describe('the same-name hint', () => {
     expect(await hintsFor(admin, stem)).toEqual({ [a]: 'sam.o•••', [b]: 'sam.tw•••', [c]: 'sam.te•••' })
   })
 
-  it('reads a long shared start to its end, reaches past the @ when the difference lies only there, and compares names case blind', async () => {
+  it('reads a long shared start to its end, stops before the @ when the difference lies only after it, and compares names case blind', async () => {
     const stem = unique('Zennor')
     const d = `example${seq}`
     const long1 = await seedMember({ fullName: `${stem} Long`, email: `chesslover.team.lafayette1@${d}.org` })
@@ -208,18 +210,50 @@ describe('the same-name hint', () => {
     expect(await hintsFor(admin, stem)).toEqual({
       [long1]: 'chesslover.team.lafayette1•••',
       [long2]: 'chesslover.team.lafayette2•••',
-      [at1]: `jo@${d}.o•••`,
-      [at2]: `jo@${d}.c•••`,
+      [at1]: 'jo•••',
+      [at2]: 'jo•••',
     })
   })
 
-  it('keeps an address that is the start of another whole, then the mark', async () => {
+  it('stops before the @ where one address is the start of another, so never shows the whole shorter one', async () => {
     const stem = unique('Zennor')
     const d = `example${seq}`
     const short = await seedMember({ fullName: `${stem} Ann`, email: `ann@${d}.org` })
     const long = await seedMember({ fullName: `${stem} Ann`, email: `ann@${d}.org.sample` })
     const admin = await seedMember({ role: 'lca_admin' })
-    expect(await hintsFor(admin, stem)).toEqual({ [short]: `ann@${d}.org•••`, [long]: `ann@${d}.org.•••` })
+    expect(await hintsFor(admin, stem)).toEqual({ [short]: 'ann•••', [long]: 'ann•••' })
+  })
+
+  it('gives members of one name who share one address words with no part of it, and the others of that name their start', async () => {
+    const stem = unique('Zennor')
+    const d = `example${seq}`
+    // One household's address on two members, once in capitals with spaces round it, and a third of the name elsewhere.
+    const one = await seedMember({ fullName: `${stem} Kim`, email: `kim.house@${d}.org` })
+    const two = await seedMember({ fullName: `${stem} Kim`, email: `  KIM.House@${d}.org ` })
+    const other = await seedMember({ fullName: `${stem} Kim`, email: `kim.other@${d}.org` })
+    // Two of another name whose addresses differ only at the end of the part before the @.
+    const end1 = await seedMember({ fullName: `${stem} Lee`, email: `lee.player1@${d}.org` })
+    const end2 = await seedMember({ fullName: `${stem} Lee`, email: `lee.player2@${d}.org` })
+    const admin = await seedMember({ role: 'lca_admin' })
+    const { text } = await read(admin, `?q=${encodeURIComponent(stem)}`)
+    expect(text).not.toContain('kim.house')
+    expect(text).not.toContain(`${d}.org`)
+    expect(await hintsFor(admin, stem)).toEqual({
+      [one]: SAME_EMAIL_HINT,
+      [two]: SAME_EMAIL_HINT,
+      [other]: 'kim.o•••',
+      [end1]: 'lee.player1•••',
+      [end2]: 'lee.player2•••',
+    })
+  })
+
+  it('groups an accented name as SQLite compares it, so two of one accented name get their hints', async () => {
+    const stem = unique('Zennor')
+    const d = `example${seq}`
+    const e1 = await seedMember({ fullName: `${stem} Émile Broussard`, email: `emile.b@${d}.org` })
+    const e2 = await seedMember({ fullName: `${stem} Émile Broussard`, email: `emile.k@${d}.org` })
+    const admin = await seedMember({ role: 'lca_admin' })
+    expect(await hintsFor(admin, stem)).toEqual({ [e1]: 'emile.b•••', [e2]: 'emile.k•••' })
   })
 
   it('gives twins their hints when they stand on different pages, the same on every page', async () => {
@@ -245,7 +279,7 @@ describe('the same-name hint', () => {
 })
 
 describe('no address is ever answered', () => {
-  it('holds no whole address, no @ but inside a hint, and no field but id, name and hint, whatever is searched', async () => {
+  it('holds no address, no @ at all, and no field but id, name and hint, whatever is searched', async () => {
     const stem = unique('Wrenfield')
     const d = `example${seq}`
     const secret = `wrenhidden${seq}`
@@ -257,7 +291,7 @@ describe('no address is ever answered', () => {
     }
     await member(`${stem} Player`, `${secret}@${d}.org`)
     await member('Player Nine', `${stem.replace(/\s+/g, '').toLowerCase()}@${d}.org`)
-    // Twins whose addresses differ only after the @: their hints hold an @, and never the whole address.
+    // Twins whose addresses differ only after the @: their hints stop before it.
     await member(`${stem} Twin`, `twin@${d}.org`)
     await member(`${stem} Twin`, `twin@${d}.com`)
     // Names that are, or give away, an address: never found.
@@ -276,7 +310,6 @@ describe('no address is ever answered', () => {
         const { text, body } = await read(as, `?q=${encodeURIComponent(words)}&limit=50`)
         for (const address of seeded) expect(text, words).not.toContain(address)
         expect(text.toLowerCase(), words).not.toContain('email')
-        let rest = text
         for (const person of body.people) {
           expect(['id', 'name', 'hint'], words).toEqual(expect.arrayContaining(Object.keys(person)))
           expect(Object.keys(person), words).toEqual(expect.arrayContaining(['id', 'name']))
@@ -284,13 +317,12 @@ describe('no address is ever answered', () => {
           if ('hint' in person) {
             hinted++
             expect(String(person.hint), words).toMatch(/•••$/)
-            rest = rest.split(JSON.stringify(person.hint).slice(1, -1)).join('')
           }
           expect(hidden, words).not.toContain(person.id)
           expect(person.name, words).not.toBe(PAST_MEMBER_NAME)
         }
-        // An @ only ever inside a hint.
-        expect(rest, words).not.toContain('@')
+        // No @ anywhere, a hint's included.
+        expect(text, words).not.toContain('@')
       }
     }
     expect(hinted).toBeGreaterThan(0)

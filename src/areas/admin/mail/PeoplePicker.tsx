@@ -10,8 +10,8 @@
 // second after the last key, from two characters, six at a time, with "Show more" while there are more. Words with an
 // @ in them are never sent: no member is found by an address. An answer that comes back after a newer search is
 // dropped; a page that repeats a member already shown adds them once. The server answers ids and names, and for a name
-// two or more members share, a hint, the start of each one's address then "•••", shown quietly under the name to tell
-// them apart; never a whole address, so a typed address is kept as a typed address, and the server links it to the
+// two or more members share, a hint, the start of each one's address before its @ then "•••", or "Same email as another
+// member", shown quietly under the name to tell them apart; never an address or a domain, so a typed address is kept as a typed address, and the server links it to the
 // member whose address it is when it sends.
 //
 // One polite status line, always on the page, says where the search stands: "Searching...", how many were found, that

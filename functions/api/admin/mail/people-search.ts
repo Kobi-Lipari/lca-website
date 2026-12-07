@@ -4,11 +4,12 @@
 // for Group email's "Specific people" and the Email page's letter to chosen people (src/areas/admin/mail/
 // PeoplePicker.tsx). Its contract is mailPeopleSearchResponseSchema in domain/contracts/mailPeople.ts: one page of
 // { id, name, hint? }, and whether there are more. A member whose name two or more findable members share carries a
-// `hint`, the start of their own email address up to where it differs from every other address of that name, then
-// "•••" (sameNameHints in domain/mail/sameNameHints.ts). The groups are read across every findable member, not the
-// page alone, so a member's hint is the same on every page and a twin on the next page still counts. No whole address
-// and no other field is answered, but in the rare case where one address is the start of another, when the hint is
-// the whole shorter address, then "•••".
+// `hint`, the start of their own email address up to where it differs from every other address of that name, never
+// the @ or past it, then "•••" (sameNameHints in domain/mail/sameNameHints.ts). Members of one name who share one
+// address get "Same email as another member" (SAME_EMAIL_HINT), with no part of it. The groups are compared by
+// SQLite's own LOWER(TRIM(full_name)), and read across every findable member, not the page alone, so a member's hint
+// is the same on every page and a twin on the next page still counts. No address, no domain and no other field is
+// answered.
 //
 // Let in by requireListMailer: an LCA admin with a second factor, the President seat's holder, and, while
 // MAIL_LISTS_ON is set, the Media manager seat's holder; everyone else gets its refusal. Nothing is written.
@@ -30,7 +31,7 @@
 import type { Env } from '../../../types'
 import type { MailPeopleSearchResponse } from '../../../../domain/contracts/mailPeople'
 import { PAST_MEMBER_NAME } from '../../../../domain/members/pastMember'
-import { sameNameHints } from '../../../../domain/mail/sameNameHints'
+import { SAME_EMAIL_HINT, hintKey, sameNameHints } from '../../../../domain/mail/sameNameHints'
 import { isResponse, requireListMailer } from '../../../utils/auth'
 import { handleOptions, jsonResponse } from '../../../utils/response'
 
@@ -65,9 +66,6 @@ const FINDABLE = `m.role != 'guest'
         AND m.full_name != ?4
         AND (instr(m.email, '@') = 0 OR LOWER(TRIM(m.full_name)) != LOWER(substr(m.email, 1, instr(m.email, '@') - 1)))`
 
-/** A name as the same-name groups compare it: trimmed, case blind. */
-const nameKey = (name: string) => name.trim().toLowerCase()
-
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
@@ -85,36 +83,47 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
 
   // One row past the page says whether there are more.
+  // Each row's name_key is its name as the same-name groups compare it, made by SQLite itself (LOWER(TRIM(...)), which
+  // lowers A to Z alone and trims spaces alone), so an accented or oddly spaced name finds its group below.
   const { results } = await context.env.DB.prepare(
-    `SELECT m.id, m.full_name AS name
+    `SELECT m.id, m.full_name AS name, LOWER(TRIM(m.full_name)) AS name_key
        FROM members m
       WHERE ${FINDABLE} AND m.full_name LIKE ?1 ESCAPE '\\'
       ORDER BY m.full_name ASC, m.id ASC
       LIMIT ?2 OFFSET ?3`,
   )
     .bind(containsPattern(words), limit + 1, offset, PAST_MEMBER_NAME)
-    .all<{ id: string; name: string }>()
+    .all<{ id: string; name: string; name_key: string }>()
   const rows = (results ?? []).slice(0, limit)
 
   // Every findable member who has a name on this page, read whole, so a name's group is the same on every page. The
   // addresses are read here to make the hints, and never answered.
-  const keys = [...new Set(rows.map((row) => nameKey(row.name)))]
+  const keys = [...new Set(rows.map((row) => row.name_key))]
   const hints = new Map<string, string>()
   if (keys.length > 0) {
     const { results: named } = await context.env.DB.prepare(
-      `SELECT m.id, m.full_name AS name, m.email
+      `SELECT m.id, LOWER(TRIM(m.full_name)) AS name_key, m.email
          FROM members m
         WHERE ${FINDABLE} AND LOWER(TRIM(m.full_name)) IN (${keys.map((_, i) => `?${i + 5}`).join(', ')})
         ORDER BY m.id ASC`,
     )
       .bind(null, null, null, PAST_MEMBER_NAME, ...keys)
-      .all<{ id: string; name: string; email: string }>()
+      .all<{ id: string; name_key: string; email: string }>()
     const groups = new Map<string, Array<{ id: string; email: string }>>()
-    for (const row of named ?? []) groups.set(nameKey(row.name), [...(groups.get(nameKey(row.name)) ?? []), row])
+    for (const row of named ?? []) groups.set(row.name_key, [...(groups.get(row.name_key) ?? []), row])
     for (const group of groups.values()) {
       if (group.length < 2) continue
-      const made = sameNameHints(group.map((row) => row.email))
-      group.forEach((row, at) => hints.set(row.id, made[at]))
+      // The group by address first: members of one name who share one address (a household, or a row twice) are told
+      // only that, with no part of it, and the hints are made over the addresses that differ.
+      const byAddress = new Map<string, string[]>()
+      for (const row of group) byAddress.set(hintKey(row.email), [...(byAddress.get(hintKey(row.email)) ?? []), row.id])
+      const addresses = [...byAddress.keys()]
+      const made = addresses.length > 1 ? sameNameHints(addresses) : []
+      addresses.forEach((address, at) => {
+        const ids = byAddress.get(address) ?? []
+        const hint = ids.length > 1 ? SAME_EMAIL_HINT : made[at]
+        if (hint) for (const id of ids) hints.set(id, hint)
+      })
     }
   }
 

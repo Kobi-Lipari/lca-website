@@ -4,7 +4,8 @@
 // functions/utils/admin/campaigns.ts): the member's row is written with their id, matched case blind, so it is linked
 // as a pick is, and a member both picked and typed is on the list once. Held for Send now (POST /api/admin/campaigns)
 // and for a letter given a time, resolved by the scheduled-jobs worker when it goes. An address that is no member's
-// stays a typed address with no id. The page's people picker finds members by name alone, so it cannot make this
+// stays a typed address with no id. A household's address, the parent's and a child's profile alike, typed alone, is
+// one row, the parent's. The page's people picker finds members by name alone, so it cannot make this
 // match itself. Nothing reaches an outside service: the harness stands in for the mail service. Every name and address
 // here is made up.
 import { env } from 'cloudflare:test'
@@ -102,5 +103,25 @@ describe('a typed address that is a member\'s own', () => {
     const schedule = await env.DB.prepare('SELECT campaign_id FROM email_campaign_schedules WHERE id = ?').bind(scheduleId).first<{ campaign_id: string | null }>()
     expect(schedule?.campaign_id).toBeTruthy()
     expectLinked(await rowsOf(schedule!.campaign_id!), p)
+  })
+
+  it('is the parent\'s row when a parent and child share it and only it is typed, though the child\'s id comes first', async () => {
+    const admin = await seedMember({ fullName: 'Player One', role: 'lca_admin', email: address('one') })
+    const household = address('household')
+    // The child's id sorts before the parent's, so the read's own order would meet the child first.
+    const child = await seedMember({ id: `aa-child-${seq}`, fullName: 'Player Four', email: household })
+    const parent = await seedMember({ id: `zz-parent-${seq}`, fullName: 'Player Five', email: household })
+    await env.DB.prepare('UPDATE members SET guardian_id = ? WHERE id = ?').bind(parent, child).run()
+    const res = await invoke(campaignsPost, {
+      as: admin,
+      method: 'POST',
+      body: { subject: SUBJECT, bodyHtml: LETTER, onlySelected: true, includeMemberIds: [], extraEmails: [household.toUpperCase()] },
+    })
+    expect(res.status).toBe(201)
+    const body = await res.json<{ campaignId: string; totalRecipients: number }>()
+    expect(body.totalRecipients).toBe(1)
+    await flushWaitUntil()
+    expect(await rowsOf(body.campaignId)).toEqual([{ email: household, member_id: parent }])
+    expect(emailOutbox.filter((e) => e.to === household && e.subject === SUBJECT)).toHaveLength(1)
   })
 })

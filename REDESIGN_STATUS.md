@@ -9951,10 +9951,10 @@ Every email the site sends has gone through Amazon SES since pull request 152 me
 
 Saturday, December 5, 2026, on `feat/mail-chosen-people-letter`, the Email page's part C; not merged, and merged only after the server change that lets the Media manager seat write to chosen people (S2).
 
-- **The search.** GET `/api/admin/mail/people-search` finds members by name for the people picker and answers their id and their name, behind `requireListMailer`, six at a time with "Show more". Members who share a name each get a hint, the start of their address up to where it differs from the others of that name, then "•••" (`domain/mail/sameNameHints.ts`), never the whole address but where one address is the start of another. Its contract is `domain/contracts/mailPeople.ts`.
+- **The search.** GET `/api/admin/mail/people-search` finds members by name for the people picker and answers their id and their name, behind `requireListMailer`, six at a time with "Show more". Members who share a name each get a hint, the start of their address up to where it differs from the others of that name, never the @ or anything after it, then "•••" (`domain/mail/sameNameHints.ts`). Members of one name who share one address get "Same email as another member" instead, with no part of it. Names are grouped as SQLite compares them, so an accented name gets its hints too. Its contract is `domain/contracts/mailPeople.ts`.
 - **Names left out.** Names that hold an @, names that are the member's own email before its @, and the placeholder name of a past member whose name is still to be added are not findable there.
 - **Behind `mailOnePage`.** The new picker is used only while `mailOnePage` is on, on Group email and on the letter to chosen people; with it off, Group email keeps its picker over the whole member list, unchanged.
-- **Typed addresses.** A typed address that is a member's own is linked to that member when the letter is sent, now or at its time, and a member both picked and typed gets it once.
+- **Typed addresses.** A typed address that is a member's own is linked to that member when the letter is sent, now or at its time, and a member both picked and typed gets it once. A household's address, typed alone, is linked to the parent.
 - **The seat.** The Media manager seat reaches the search, as decision 110 in `docs/redesign/ws16-decisions.md` lets the seat write a letter to chosen people; its sends wait for S2.
 
 ### Delete member: one safe step, with a dialog for what stands in the way
