@@ -104,6 +104,8 @@ export const newsletterLetterSchema = z.strictObject({
   bodyHtml: z.string(),
   createdAt: storedTimestampSchema,
   updatedAt: storedTimestampSchema,
+  /** "Add the official LCA logo" (migration 0086): present, and false, only on a letter a person turned it off for. */
+  logo: z.literal(false).optional(),
 })
 
 /**
@@ -192,6 +194,18 @@ export const newsletterIssueSaveRequestSchema = z.looseObject({
   bodyHtml: z.string({ error: 'Add the letter as HTML.' }),
   /** A club tournament announcement only (change B): true copies its event's live facts again, as a Start would. */
   takeEventFacts: z.boolean({ error: 'Say whether to take the event\'s new details.' }).optional(),
+  /** The newsletter's "Add the official LCA logo" (migration 0086): left out, a save leaves the choice as it is. */
+  logo: z.boolean({ error: 'Say whether to add the official LCA logo.' }).optional(),
+})
+
+/**
+ * POST /api/admin/mail/newsletter/picture's 200: a picture's address on the site's own storage, and its width and height
+ * in pixels as read from the file (domain/mail/letterPictures.ts).
+ */
+export const newsletterPictureResponseSchema = z.strictObject({
+  src: z.string(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
 })
 
 /**
@@ -513,6 +527,7 @@ export type NewsletterLetter = z.infer<typeof newsletterLetterSchema>
 export type NewsletterIssueResponse = z.infer<typeof newsletterIssueResponseSchema>
 export type NewsletterIssueSaveRequest = z.infer<typeof newsletterIssueSaveRequestSchema>
 export type NewsletterIssueSavedResponse = z.infer<typeof newsletterIssueSavedResponseSchema>
+export type NewsletterPictureResponse = z.infer<typeof newsletterPictureResponseSchema>
 export type NewsletterIssueRefused = z.infer<typeof newsletterIssueRefusedSchema>
 export type NewsletterIssueStartRequest = z.infer<typeof newsletterIssueStartRequestSchema>
 export type NewsletterEventsResponse = z.infer<typeof newsletterEventsResponseSchema>

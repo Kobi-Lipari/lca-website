@@ -2,8 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, Bell, BellOff, Calendar, Check, CheckCircle2,
-  Clock, MapPin, Trophy, Users, X, ChevronRight,
+  ArrowLeft, Bell, BellOff, Calendar, Check, CheckCircle2, Clock, MapPin, Trophy, Users, X, ChevronRight,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -36,6 +35,7 @@ import { useNow } from '@/hooks/useNow'
 import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyRegistrationPanel'
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
+import { formatDate, formatTime } from '@/lib/format'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/20 text-lca-gold' },
@@ -91,7 +91,7 @@ function RegistrationModal({
           </div>
           {member.uscf_id && (
             <div className="flex justify-between">
-              <span className="text-muted-foreground">US Chess ID</span>
+              <span className="text-muted-foreground">USCF ID</span>
               <span className="font-medium">{member.uscf_id}</span>
             </div>
           )}
@@ -319,7 +319,7 @@ export function TournamentDetailPage() {
     // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
     if (finishProfile.first()) return
     if (tournament?.is_rated && !authMember?.uscf_id) {
-      setRegisterError('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.')
+      setRegisterError('This is a US Chess-rated tournament. Add your USCF ID to your profile before registering.')
       return
     }
     const section = tournament?.sections.find((s) => s.name === selectedSection)
@@ -574,7 +574,7 @@ export function TournamentDetailPage() {
               <div className="flex flex-col gap-2 text-sm text-white/70 sm:flex-row sm:flex-wrap sm:gap-x-6">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="size-4 flex-shrink-0 text-lca-gold" />
-                  {tournament.date}
+                  {formatDate(tournament.date, { year: true })}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="size-4 flex-shrink-0 text-lca-gold" />
@@ -671,8 +671,8 @@ export function TournamentDetailPage() {
                       {roundSchedule.map((rs) => (
                         <tr key={rs.round} className="border-b last:border-0">
                           <td className="px-4 py-3 font-medium">Round {rs.round}</td>
-                          <td className="px-4 py-3 text-muted-foreground">{rs.date || '—'}</td>
-                          <td className="px-4 py-3 text-muted-foreground">{rs.time || '—'}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{rs.date ? formatDate(rs.date, { year: true }) : 'Not set'}</td>
+                          <td className="px-4 py-3 text-muted-foreground">{rs.time ? formatTime(rs.time) : 'Not set'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -704,7 +704,7 @@ export function TournamentDetailPage() {
                         <td className="px-4 py-3 text-muted-foreground">
                           {s.entryFee > 0 ? `$${s.entryFee}` : 'Free'}
                         </td>
-                        <td className="px-4 py-3 text-muted-foreground">{s.prizeFund || prizeFundLabel(s) || '—'}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{s.prizeFund || prizeFundLabel(s) || 'None'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -777,7 +777,7 @@ export function TournamentDetailPage() {
                                 </p>
                                 {player.uscf_id && (
                                   <p className="text-xs text-muted-foreground">
-                                    US Chess ID {player.uscf_id}
+                                    USCF ID {player.uscf_id}
                                   </p>
                                 )}
                               </div>
@@ -964,7 +964,7 @@ export function TournamentDetailPage() {
                           {registerError}
                           {isRated && !authMember?.uscf_id && user && (
                             <Link to="/dashboard" className="mt-2 block font-medium underline">
-                              Add US Chess ID to your profile →
+                              Add USCF ID to your profile →
                             </Link>
                           )}
                         </div>
@@ -983,7 +983,7 @@ export function TournamentDetailPage() {
                             const amount = priceFor(s.name).amount
                             return (
                               <option key={s.name} value={s.name}>
-                                {s.name}{amount > 0 ? ` — $${amount}` : ''}
+                                {s.name}{amount > 0 ? `, $${amount}` : ''}
                               </option>
                             )
                           })}

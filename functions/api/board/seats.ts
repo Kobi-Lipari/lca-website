@@ -2,7 +2,9 @@
 //
 // Public seat list for the contact form's recipient picker and the board page.
 // Deliberately does NOT select any email address: the whole point of routing
-// through seats is that a visitor never sees one.
+// through seats is that a visitor never sees one. Each holder's short bio
+// (members.board_bio) and an unlinked seat's own (board_members.bio) come
+// with the photos, for the Board page.
 
 import type { Env } from '../../types'
 import { handleOptions, jsonResponse } from '../../utils/response'
@@ -22,6 +24,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
             s.sort_order,
             s.is_shared,
             s.photo_url,
+            s.bio,
             COALESCE(GROUP_CONCAT(m.full_name, ' & '), s.name) AS holder_name,
             COUNT(a.id) AS holder_count
        FROM board_members s
@@ -35,15 +38,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   // Each current holder, for photos (a shared seat can have several).
   const held = await context.env.DB.prepare(
-    `SELECT a.seat_id, m.id AS member_id, m.full_name AS name, m.photo_url
+    `SELECT a.seat_id, m.id AS member_id, m.full_name AS name, m.photo_url, m.board_bio AS bio
        FROM board_seat_assignments a
        JOIN members m ON m.id = a.member_id
       WHERE a.ended_at IS NULL
       ORDER BY a.started_at`,
-  ).all<{ seat_id: string; member_id: string; name: string; photo_url: string | null }>()
-  const bySeat = new Map<string, Array<{ member_id: string; name: string; photo_url: string | null }>>()
+  ).all<{ seat_id: string; member_id: string; name: string; photo_url: string | null; bio: string | null }>()
+  const bySeat = new Map<string, Array<{ member_id: string; name: string; photo_url: string | null; bio: string | null }>>()
   for (const h of held.results ?? []) {
-    bySeat.set(h.seat_id, [...(bySeat.get(h.seat_id) ?? []), { member_id: h.member_id, name: h.name, photo_url: h.photo_url }])
+    bySeat.set(h.seat_id, [...(bySeat.get(h.seat_id) ?? []), { member_id: h.member_id, name: h.name, photo_url: h.photo_url, bio: h.bio }])
   }
 
   return jsonResponse({ seats: (results ?? []).map((s) => ({ ...s, holders: bySeat.get(s.id as string) ?? [] })) })

@@ -30,7 +30,11 @@
 //   since it was read, or, for the first save, when someone made the letter
 //   first. What is stored is the cleaner's own output, never what was sent.
 //   A save writes no activity row, by decision: the letter's row says who
-//   saved it last and when.
+//   saved it last and when. Since migration 0086 the PUT may also name
+//   `logo`, the newsletter's "Add the official LCA logo", stored with the
+//   words; left out, the choice stays as it is. The newsletter shows the
+//   logo unless a person turned it off, and the GET's letter holds
+//   `logo: false` only then.
 //
 // Sending later (ws16-sending-next.md, Part 1), while MAIL_LATER_ON is set:
 // GET adds `later` for an open letter: its time, who gave it and when, for
@@ -82,6 +86,7 @@ import { isResponse, requireListMailer, type AuthedMember } from '../../../../ut
 import { cleanedLetter, openIssue, refusalWords, saveIssue, type OpenIssue } from '../../../../utils/mail/issues'
 import { NO_SENDER_HELD_WORDS, listHasSender } from '../../../../../domain/mail/letterKinds'
 import { letterListOf, pageNotFound } from '../../../../utils/mail/newsletterAnswers'
+import { pictureOriginFor } from '../../../../utils/mail/pictures'
 import { announcementRetaken, announcementState, letterEvent } from '../../../../utils/mail/eventFacts'
 import { FACTS_CHANGED_WORDS, NEWSLETTER_NO_EVENT_WORDS, NO_EVENT_ON_LETTER_WORDS, centralDate, storedFacts } from '../../../../../domain/mail/eventFacts'
 import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
@@ -167,7 +172,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   const save = await parseBody(context.request, newsletterIssueSaveRequestSchema)
   if (save instanceof Response) return save
 
-  const letter = await cleanedLetter(save.bodyHtml)
+  const letter = await cleanedLetter(save.bodyHtml, 'save', pictureOriginFor(context.env))
   if ('refused' in letter) return errorResponse(letter.refused.error, letter.refused.status)
 
   // Change B: the event's details taken again, checked as a Start checks them, before anything is written.
@@ -196,6 +201,8 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
     bodyHtml: letter.cleaned,
     by: authed.member.id,
     retaken,
+    // The official logo is the newsletter's alone: an announcement keeps its own look and never stores the choice.
+    ...(save.logo !== undefined && listId !== TOURNAMENTS_LIST_ID ? { logo: save.logo } : {}),
   })
   if ('notFound' in result) return pageNotFound()
   if ('refused' in result) {

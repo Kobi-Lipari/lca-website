@@ -60,6 +60,6 @@ describe('the activity log names a declined announcement request', () => {
     expect(await screen.findByText('Declined an announcement request', { selector: 'span' })).toBeTruthy()
     expect(api.asked[0]?.action).toBeUndefined()
     fireEvent.click(screen.getByRole('button', { name: 'Group email' }))
-    await waitFor(() => expect(api.asked.at(-1)?.action).toBe('group_email_sent,group_email_stopped,newsletter_removed'))
+    await waitFor(() => expect(api.asked.at(-1)?.action).toBe('group_email_sent,group_email_stopped,group_email_send_stopped,newsletter_removed'))
   })
 })

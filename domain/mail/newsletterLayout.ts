@@ -30,7 +30,8 @@
 // - the letter, serif words on white, each part's heading in sans under a
 //   short rule;
 // - the footer on cream: the person's own footer from domain/mail/footer.ts,
-//   then the newsletter's follow line from the same file, and nothing after
+//   then the newsletter's follow line from the same file (LCA on Facebook,
+//   then LCA on Instagram), and nothing after
 //   it. No postal address
 //   and no slot for one (decision 23). The line today's layout writes
 //   under every email, the association's name with the site's, is not drawn:
@@ -55,9 +56,14 @@
 // (./tournamentLayout.ts) shares this one's colours, style blocks, Outlook
 // wrapper, escaping, strip and letter styling, exported from here for it;
 // not one byte of the newsletter's email changed, as its fixture shows.
+//
+// A letter may ask for the official logo ("Add the official LCA logo" in
+// More options): letterLogo draws it, centered, at the letter's end, above
+// the footer. A letter that does not ask is drawn byte for byte as before.
 
-import { NEWSLETTER_FOLLOW_LINE } from './footer'
+import { FOLLOW_LINKS } from './footer'
 import { letterParts, withAnchors, type LetterPart } from './letter'
+import { drawnWidth, letterPlainText } from './letterPictures'
 
 /**
  * The most an email's HTML may hold, in UTF-8 bytes. Gmail cuts an email past about 102,000 bytes, and what follows
@@ -80,6 +86,11 @@ export interface NewsletterEmail {
   bodyHtml: string
   /** The footer listMailParts builds for the person the email goes to. */
   footerHtml: string
+  /**
+   * The letter's "Add the official LCA logo": true draws the logo, centered, at the letter's end above the footer.
+   * Left out or false, the email is exactly as it was before the choice existed.
+   */
+  logo?: boolean
 }
 
 // The board's colours. In light the bright gold is text on the navy alone;
@@ -278,7 +289,7 @@ export function strip(parts: readonly LetterPart[], label: string = 'In this iss
  */
 export function styledLetter(anchored: string): string {
   const tags = /(<a name="[a-z0-9-]+"><\/a>)?<h2>|<h3>|<hr>|<a href="([^"]*)">/g
-  return anchored.replace(tags, (tag: string, anchor: string | undefined, href: string | undefined, at: number) => {
+  return withPictures(anchored).replace(tags, (tag: string, anchor: string | undefined, href: string | undefined, at: number) => {
     if (tag.endsWith('<h2>')) return anchor === undefined ? H2 : `${anchor}${at === 0 ? FIRST_RULE : RULE}${H2}`
     if (tag === '<h3>') return H3
     if (tag === '<hr>') return HR
@@ -286,12 +297,75 @@ export function styledLetter(anchored: string): string {
   })
 }
 
+/**
+ * The follow line under the footer: LCA on Facebook, then LCA on Instagram, each an underlined navy link, joined by a
+ * middle dot as the footer's own two links are. The newsletter and the tournament announcement draw it the same way.
+ */
+export function followLine(): string {
+  const links = FOLLOW_LINKS.map((link) => `<a href="${escape(link.url)}" style="${LINK}">${escape(link.label)}</a>`)
+  return `<p style="margin:0;font-size:12px;">${links.join(' &nbsp;·&nbsp; ')}</p>`
+}
+
+/** The official logo's words for a person who cannot see it, and its width in the email (the file is 280 by 279). */
+export const LOGO_ALT = 'Louisiana Chess Association'
+export const LOGO_WIDTH = 140
+
+/**
+ * The official logo at the letter's end, centered on the letter's own white, at 140 pixels wide: a table of its own
+ * inside the letter's cell, so it takes the letter's ground in light and in dark and needs no rule in the style
+ * blocks, which stay as they are. The file is public/email-logo.jpg, the one today's layout draws in its header.
+ */
+export function letterLogo(site: string): string {
+  return (
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+    `<td align="center" style="padding:28px 0 18px;"><img src="${site}/email-logo.jpg" width="${LOGO_WIDTH}" alt="${LOGO_ALT}" ` +
+    `style="display:block;margin:0 auto;width:${LOGO_WIDTH}px;max-width:100%;height:auto;border:0;"></td>` +
+    '</tr></table>'
+  )
+}
+
+/**
+ * A picture as the email draws it, safe in the common mail apps: its width fixed, by its attribute and its style, at
+ * its own width or the letter's column's, 528 pixels, whichever is less, and no wider than the screen; a block, so no
+ * gap shows under it; no border, even inside a link; and its alt text, for a mail app that does not show pictures and
+ * for a person who cannot see them.
+ */
+function pictureHtml(src: string, width: string, alt: string): string {
+  const drawn = drawnWidth(Number(width))
+  return `<img src="${src}" width="${drawn}" alt="${alt}" style="display:block;width:${drawn}px;max-width:100%;height:auto;border:0;outline:none;text-decoration:none;">`
+}
+
+/**
+ * The letter with each picture drawn (pictureHtml), by an exact rewrite of the cleaner's form: a picture in a paragraph
+ * of its own, as the editor writes one, with its caption after a line break in italics if it has one, becomes that
+ * paragraph with space round it and the caption in a paragraph of its own under it, in smaller words of the letter's
+ * own ink; any other picture is drawn in place. A letter with no picture is returned byte for byte.
+ */
+function withPictures(letter: string): string {
+  if (!letter.includes('<img ')) return letter
+  return letter
+    .replace(/<p><img src="([^"]*)" width="([0-9]+)" alt="([^"]*)">(?:<br><em>([^<]*)<\/em>)?<\/p>/g, (_block, src: string, width: string, alt: string, caption: string | undefined) => {
+      const picture = `<p style="margin:20px 0 ${caption === undefined ? '20px' : '8px'};">${pictureHtml(src, width, alt)}</p>`
+      return caption === undefined ? picture : `${picture}<p style="margin:0 0 20px;font-size:14px;line-height:1.5;"><em>${caption}</em></p>`
+    })
+    .replace(/<img src="([^"]*)" width="([0-9]+)" alt="([^"]*)">/g, (_tag, src: string, width: string, alt: string) => pictureHtml(src, width, alt))
+}
+
+/**
+ * The navy email's plain part, for a letter that holds a picture: the band's words, the letter as plain text with each
+ * picture named by its alt text (letterPlainText in ./letterPictures), the person's footer and the follow line's links.
+ */
+export function newsletterPlainText(email: Pick<NewsletterEmail, 'month' | 'bodyHtml' | 'footerHtml' | 'logo'>): string {
+  const follow = FOLLOW_LINKS.map((link) => `${link.label}: ${link.url}`).join('\n')
+  const logo = email.logo === true ? `\n\n[Picture: ${LOGO_ALT}]` : ''
+  return [`LCA Newsletter\n${email.month}`, `${letterPlainText(email.bodyHtml)}${logo}`, letterPlainText(email.footerHtml), follow].filter((part) => part.trim() !== '').join('\n\n') + '\n'
+}
+
 /** The whole email in the navy look, as its HTML. */
 export function renderNewsletter(email: NewsletterEmail): string {
   const site = escape(email.siteUrl.replace(/\/+$/, ''))
   const parts = letterParts(email.bodyHtml)
-  const letter = styledLetter(withAnchors(email.bodyHtml, parts))
-  const follow = NEWSLETTER_FOLLOW_LINE
+  const letter = styledLetter(withAnchors(email.bodyHtml, parts)) + (email.logo === true ? letterLogo(site) : '')
   const preheader = email.preheader ? `<div style="${PREHEADER}">${escape(email.preheader)}</div>\n` : ''
   return [
     '<!DOCTYPE html>',
@@ -313,7 +387,7 @@ export function renderNewsletter(email: NewsletterEmail): string {
     band(site, email.month),
     `${strip(parts)}<tr><td class="nl-letter" style="padding:18px 36px 14px;background-color:${PAPER};font-family:${SERIF};font-size:16px;line-height:1.7;color:${INK};">${letter}</td></tr>`,
     `<tr><td class="nl-foot" style="padding:24px 36px 26px;background-color:${CREAM};border-top:1px solid ${CREAM_EDGE};font-family:${SANS};line-height:1.55;color:${FOOTER_INK};">${email.footerHtml}`,
-    `<p style="margin:0;font-size:12px;"><a href="${escape(follow.url)}" style="${LINK}">${escape(follow.label)}</a></p></td></tr>`,
+    `${followLine()}</td></tr>`,
     '</table>',
     OUTLOOK_CLOSE,
     '</td></tr>',

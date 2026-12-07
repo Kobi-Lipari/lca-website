@@ -12,7 +12,6 @@ import { deleteSupabaseUser } from '../../../utils/supabase'
 import { escapeHtml, trySendEmail } from '../../../utils/email'
 import { formatEventDate } from '../../../utils/emailLayout'
 import { centralToday } from '../../../utils/search'
-import { EVENT_DELETES } from '../tournaments/[id]'
 import {
   MEMBER_DELETE_MAX_CHILDREN,
   MEMBER_DELETE_NAMED,
@@ -62,14 +61,6 @@ interface Present {
 }
 
 /**
- * An event with no entries and no games, which may be deleted. A payment for an event names its entry (reference_id),
- * not the event, so once an entry is gone the payment kept for it no longer leads to its event; the activity line of
- * the delete that removed the entry records the event of each payment it kept.
- */
-const empty = (t: string) =>
-  `(NOT EXISTS (SELECT 1 FROM registrations r WHERE r.tournament_id = ${t}.id) AND NOT EXISTS (SELECT 1 FROM tournament_games g WHERE g.tournament_id = ${t}.id))`
-
-/**
  * A payment still in progress: an open checkout. Every paid entry writes a pending row when its checkout starts, and
  * one whose checkout was left is never moved on, so only a row with a checkout session begun in the last three days
  * counts: a checkout session lasts at most a day, and Stripe retries a late webhook for up to three. "Pay now" and a
@@ -85,6 +76,12 @@ const openCheckout = (p: string, keep: boolean) =>
     : `(${p}.status = 'pending' AND ${p}.stripe_session_id IS NOT NULL AND ${p}.created_at > ${OPEN_CHECKOUT_WINDOW})`
 
 /**
+ * A payment `p` for entry `id`: the entry's own row, or a card charge recorded on its own for it
+ * (functions/utils/payments/settleTournament.ts), whose reference_id is "extra:<entry id>".
+ */
+const forEntry = (p: string, id: string) => `(${p}.reference_id = ${id} OR ${p}.reference_id = 'extra:' || ${id})`
+
+/**
  * A paid entry of the member's in an event still to come: the delete removes it, and a refund may be owed, so the admin
  * says so in the dialog and the organizers are told of each one paid by card. A free entry is written as paid with a
  * completed payment of nothing, so only an entry with a completed payment of more than nothing counts. `today` is the
@@ -92,7 +89,7 @@ const openCheckout = (p: string, keep: boolean) =>
  */
 const paidUpcoming = (r: string, today: string) =>
   `(${r}.member_id = ?1 AND ${r}.payment_status = 'paid' AND EXISTS (SELECT 1 FROM tournaments u WHERE u.id = ${r}.tournament_id AND COALESCE(u.end_date, u.date) >= '${today}')
-    AND EXISTS (SELECT 1 FROM payments q WHERE q.reference_id = ${r}.id AND q.type = 'tournament' AND q.status = 'completed' AND q.amount > 0))`
+    AND EXISTS (SELECT 1 FROM payments q WHERE ${forEntry('q', `${r}.id`)} AND q.type = 'tournament' AND q.status = 'completed' AND q.amount > 0))`
 
 /** One kind of row that names the member: where it is, and whether it counts as a name emptied on a record that stays. */
 interface Part {
@@ -110,8 +107,7 @@ function partsOf(present: Present, today: string): Part[] {
     { key: 'unfinished', table: 'payments', where: `x.member_id = ?1 AND x.status = 'pending' AND NOT ${openCheckout('x', present.keep)}` },
     { key: 'completed', table: 'payments', where: "x.member_id = ?1 AND x.status = 'completed'" },
     { key: 'failed', table: 'payments', where: "x.member_id = ?1 AND x.status = 'failed'" },
-    { key: 'eventsEmpty', table: 'tournaments', where: `x.created_by = ?1 AND ${empty('x')}` },
-    { key: 'eventsUsed', table: 'tournaments', where: `x.created_by = ?1 AND NOT ${empty('x')}` },
+    { key: 'events', table: 'tournaments', where: 'x.created_by = ?1' },
     { key: 'children', table: 'members', where: 'x.guardian_id = ?1' },
     { key: 'logLines', table: 'admin_audit_log', where: 'x.actor_id = ?1' },
     { key: 'logLinesAbout', table: 'admin_audit_log', where: 'x.target_member_id = ?1' },
@@ -193,27 +189,19 @@ function countsOf(fingerprint: string, parts: Part[]): Record<string, number> {
   return counts
 }
 
-/** True when `who` may be given event `t`: a member other than this one who is an LCA admin or one of the event's directors. */
-const ownerOk = (who: string, t: string) =>
-  `(${who} IS NOT NULL AND ${who} <> ?1 AND (EXISTS (SELECT 1 FROM members o WHERE o.id = ${who} AND o.role = 'lca_admin') OR EXISTS (SELECT 1 FROM tournament_directors d WHERE d.tournament_id = ${t}.id AND d.member_id = ${who})))`
-
-/** The choice made for event `t`, or null. */
-const choiceFor = (t: string, field: 'action' | 'to') =>
-  `(SELECT json_extract(j.value, '$.${field}') FROM json_each(?2, '$.events') j WHERE json_extract(j.value, '$.id') = ${t}.id LIMIT 1)`
-
 /** The conditions that stop a delete, each a SQL truth value, read once for the words and again by the guard inside the batch. */
 function conditions(parts: Part[], present: Present, today: string) {
   return {
     gone: 'NOT EXISTS (SELECT 1 FROM members WHERE id = ?1)',
     changed: `(${fingerprintSql(parts)}) IS NOT ?3`,
     games: 'EXISTS (SELECT 1 FROM tournament_games WHERE white_member_id = ?1 OR black_member_id = ?1)',
+    // Decision 111: a member who made an event, or whom the activity log names, is never deleted; their account is
+    // turned off instead, so the event and the log keep the person they name.
+    events: 'EXISTS (SELECT 1 FROM tournaments WHERE created_by = ?1)',
+    history: 'EXISTS (SELECT 1 FROM admin_audit_log WHERE actor_id = ?1 OR target_member_id = ?1)',
     pending: `EXISTS (SELECT 1 FROM payments p WHERE p.member_id = ?1 AND ${openCheckout('p', present.keep)})`,
     // Each paid entry in an event still to come is removed, so the admin says a refund may be owed before it goes.
     refunds: `(EXISTS (SELECT 1 FROM registrations r WHERE ${paidUpcoming('r', today)}) AND IFNULL(json_extract(?2, '$.refundsNoted'), 0) <> 1)`,
-    notEmpty: `EXISTS (SELECT 1 FROM tournaments t WHERE t.created_by = ?1 AND ${choiceFor('t', 'action')} = 'delete' AND NOT ${empty('t')})`,
-    // Every event the member made has a choice that holds: delete for an empty one, or a new owner who may have it.
-    // An event with no choice of its own goes to the owner given for the rest; a delete with no body gives none.
-    owner: `EXISTS (SELECT 1 FROM tournaments t WHERE t.created_by = ?1 AND NOT IFNULL(CASE ${choiceFor('t', 'action')} WHEN 'delete' THEN ${empty('t')} WHEN 'give' THEN ${ownerOk(choiceFor('t', 'to'), 't')} ELSE ${ownerOk("json_extract(?2, '$.rest')", 't')} END, 0))`,
     // Every child account has a new guardian: a member who is neither the member nor the child, and who may be a
     // guardian, as the family pages allow: not a child's profile and not a walk-in.
     guardian: `EXISTS (SELECT 1 FROM members c WHERE c.guardian_id = ?1 AND NOT EXISTS (SELECT 1 FROM json_each(?2, '$.children') j JOIN members g ON g.id = json_extract(j.value, '$.guardian') WHERE json_extract(j.value, '$.id') = c.id AND g.id <> ?1 AND g.id <> c.id AND g.guardian_id IS NULL AND g.role <> 'guest'))`,
@@ -263,25 +251,20 @@ async function readBlockers(db: D1Database, member: MemberRow, parts: Part[], to
       `SELECT t.id, t.name, t.date, COUNT(*) AS games FROM tournament_games g JOIN tournaments t ON t.id = g.tournament_id
         WHERE g.white_member_id = ?1 OR g.black_member_id = ?1 GROUP BY t.id ORDER BY t.date DESC, t.id LIMIT ${n}`, id)
     : []
-  const eventCount = c.eventsEmpty + c.eventsUsed
-  const events = eventCount
-    ? await all<{ id: string; name: string; date: string; empty: number }>(
-      `SELECT x.id, x.name, x.date, ${empty('x')} AS empty FROM tournaments x WHERE x.created_by = ?1 ORDER BY x.date DESC, x.id LIMIT ${n}`, id)
-    : []
-  const directors = events.length
-    ? await all<{ tournament_id: string; id: string; full_name: string }>(
-      `SELECT d.tournament_id, m.id, m.full_name FROM tournament_directors d JOIN members m ON m.id = d.member_id
-        WHERE d.tournament_id IN (SELECT value FROM json_each(?2)) AND d.member_id <> ?1 ORDER BY m.full_name, m.id`, id, JSON.stringify(events.map((e) => e.id)))
-    : []
-  const owners = eventCount
-    ? await all<{ id: string; full_name: string }>("SELECT id, full_name FROM members WHERE role = 'lca_admin' AND id <> ?1 ORDER BY full_name, id", id)
+  const events = c.events
+    ? await all<{ id: string; name: string; date: string }>(
+      `SELECT x.id, x.name, x.date FROM tournaments x WHERE x.created_by = ?1 ORDER BY x.date DESC, x.id LIMIT ${n}`, id)
     : []
   const children = c.children
     ? await all<{ id: string; full_name: string }>(`SELECT id, full_name FROM members WHERE guardian_id = ?1 ORDER BY full_name, id LIMIT ${MEMBER_DELETE_MAX_CHILDREN}`, id)
     : []
-  const logLines = c.logLines
+  // Every line that names the member, as the one who acted or the one acted on.
+  const logCount = c.logLines || c.logLinesAbout
+    ? (await db.prepare('SELECT COUNT(*) AS n FROM admin_audit_log WHERE actor_id = ?1 OR target_member_id = ?1').bind(id).first<{ n: number }>())?.n ?? 0
+    : 0
+  const logLines = logCount
     ? await all<{ id: string; action: string; created_at: string; target_label: string | null }>(
-      `SELECT id, action, created_at, target_label FROM admin_audit_log WHERE actor_id = ?1 ORDER BY created_at DESC, id DESC LIMIT ${n}`, id)
+      `SELECT id, action, created_at, target_label FROM admin_audit_log WHERE actor_id = ?1 OR target_member_id = ?1 ORDER BY created_at DESC, id DESC LIMIT ${n}`, id)
     : []
   const registrations = c.registrations
     ? await all<{ id: string; name: string; date: string }>(
@@ -290,7 +273,7 @@ async function readBlockers(db: D1Database, member: MemberRow, parts: Part[], to
 
   const upcoming = c.paidUpcoming
     ? await all<{ id: string; name: string; date: string; amount: number | null }>(
-      `SELECT r.id, t.name, t.date, (SELECT p.amount FROM payments p WHERE p.reference_id = r.id AND p.type = 'tournament' AND p.status = 'completed' AND p.amount > 0 ORDER BY p.id LIMIT 1) AS amount
+      `SELECT r.id, t.name, t.date, (SELECT SUM(p.amount) FROM payments p WHERE ${forEntry('p', 'r.id')} AND p.type = 'tournament' AND p.status = 'completed' AND p.amount > 0) AS amount
          FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE ${paidUpcoming('r', today)} ORDER BY t.date, r.id LIMIT ${n}`, id)
     : []
 
@@ -307,22 +290,14 @@ async function readBlockers(db: D1Database, member: MemberRow, parts: Part[], to
     checkMarks: c.checkMarks ?? 0,
     repliesKept: c.repliesKept,
     namesCleared: parts.filter((p) => p.name).reduce((sum, p) => sum + (c[p.key] ?? 0), 0),
-    logLinesAbout: c.logLinesAbout,
   }
   const blockers: MemberDeleteBlockers = {
     member: { id, fullName: member.full_name, role: member.role },
     games: { count: c.games, items: games.map((g) => ({ ...g, games: Number(g.games) })) },
     pendingPayments: c.pending,
-    events: {
-      count: eventCount,
-      items: events.map((e) => ({
-        id: e.id, name: e.name, date: e.date, empty: Boolean(e.empty),
-        directors: directors.filter((d) => d.tournament_id === e.id).map((d) => ({ id: d.id, fullName: d.full_name })),
-      })),
-    },
-    owners: owners.map((o) => ({ id: o.id, fullName: o.full_name })),
+    events: { count: c.events, items: events },
     children: { count: c.children, items: children.map((k) => ({ id: k.id, fullName: k.full_name })) },
-    logLines: { count: c.logLines, items: logLines.map((l) => ({ id: l.id, action: l.action, date: l.created_at, words: l.target_label })) },
+    logLines: { count: Number(logCount), items: logLines.map((l) => ({ id: l.id, action: l.action, date: l.created_at, words: l.target_label })) },
     payments: { completed: c.completed, failed: c.failed, unfinished: c.unfinished },
     registrations: { count: c.registrations, items: registrations },
     paidUpcoming: { count: c.paidUpcoming, items: upcoming.map((u) => ({ ...u, amount: u.amount === null ? null : Number(u.amount) })) },
@@ -331,7 +306,7 @@ async function readBlockers(db: D1Database, member: MemberRow, parts: Part[], to
   return { blockers, fingerprint, counts: c }
 }
 
-/** The most choices of one kind a request may hold, far past any one member's events or children. */
+/** The most choices of one kind a request may hold, far past any one member's children. */
 const MAX_CHOICES = 2000
 
 /** Reads the request's body: null for none, 'bad' for one that cannot be read, or what it asks. */
@@ -354,22 +329,6 @@ async function readBody(request: Request): Promise<Asked | null | 'bad'> {
   if (typeof raw !== 'object' || Array.isArray(raw)) return 'bad'
   const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 200
   const choices: MemberDeleteChoices = {}
-  if (raw.events !== undefined) {
-    if (!Array.isArray(raw.events) || raw.events.length > MAX_CHOICES) return 'bad'
-    choices.events = []
-    for (const e of raw.events as Array<Record<string, unknown>>) {
-      if (!e || !isText(e.id)) return 'bad'
-      if (e.action === 'delete') choices.events.push({ id: e.id, action: 'delete' })
-      else if (e.action === 'give' && isText(e.to)) choices.events.push({ id: e.id, action: 'give', to: e.to })
-      else return 'bad'
-    }
-    // One choice for each event: two for the same event could read differently in the guard and in the writes.
-    if (new Set(choices.events.map((e) => e.id)).size !== choices.events.length) return 'bad'
-  }
-  if (raw.rest !== undefined) {
-    if (!isText(raw.rest)) return 'bad'
-    choices.rest = raw.rest
-  }
   if (raw.children !== undefined) {
     if (!Array.isArray(raw.children) || raw.children.length > MAX_CHOICES) return 'bad'
     choices.children = []
@@ -399,10 +358,10 @@ function wordsFor(flags: Flags): string | null {
   if (flags.gone) return WORDS.gone
   if (flags.changed) return WORDS.changed
   if (flags.games) return WORDS.games
+  if (flags.events) return WORDS.events
+  if (flags.history) return WORDS.history
   if (flags.pending) return WORDS.pending
   if (flags.refunds) return WORDS.refunds
-  if (flags.notEmpty) return WORDS.notEmpty
-  if (flags.owner) return WORDS.owner
   if (flags.guardian) return WORDS.guardian
   return null
 }
@@ -467,13 +426,15 @@ async function removeSignIn(env: Env, member: MemberRow): Promise<boolean> {
 /**
  * Deletes a member (LCA admins with a second factor only), in one
  * all-or-nothing batch, or answers 409 with what stands in the way and
- * changes nothing (decision 95).
+ * changes nothing (decisions 95 and 111).
  *
  * A DELETE with no body deletes a member when nothing needs a choice: no
- * games, no payment in progress, no event they made and no child account.
- * Otherwise it answers 409 with the list (MemberDeleteBlockers) and a
- * fingerprint. The page sends DELETE again with { choices, fingerprint },
- * or with { turnOff: true, fingerprint } for a member who has played. The
+ * games, no event they made, no activity log line that names them, no
+ * payment in progress and no child account. Otherwise it answers 409 with
+ * the list (MemberDeleteBlockers) and a fingerprint. The page sends DELETE
+ * again with { choices, fingerprint }, or with { turnOff: true, fingerprint }
+ * for a member who has played, made an event or is in the activity log,
+ * none of whom is ever deleted (decision 111). The
  * batch's first statement, the guard, checks the fingerprint and every
  * choice again as the batch runs.
  */
@@ -600,7 +561,10 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     if (asked.fingerprint !== fingerprint) return jsonResponse({ error: WORDS.changed, blockers, fingerprint }, 409)
     const detail = {
       member_id: memberId, role: existing.role,
-      counts: { games: counts.games, board_seats: counts.boardSeats, club_officer: counts.clubOfficer, directing: counts.directing },
+      counts: {
+        games: counts.games, events: counts.events, log_lines: blockers.logLines.count,
+        board_seats: counts.boardSeats, club_officer: counts.clubOfficer, directing: counts.directing,
+      },
     }
     try {
       await db.batch([
@@ -624,16 +588,19 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
   }
 
   // ── The delete ─────────────────────────────────────────────────────────────
-  // With no body, nothing may need a choice: games, a payment in progress, an
-  // event they made or a child account answers 409 with the list.
+  // With no body, nothing may need a choice: games, an event they made, a
+  // line in the activity log, a payment in progress or a child account
+  // answers 409 with the list.
   if (!asked) {
     const error = counts.games ? WORDS.games
-      : counts.pending ? WORDS.pending
-        : counts.eventsEmpty + counts.eventsUsed + counts.children + counts.paidUpcoming ? WORDS.needsChoice
-          : null
+      : counts.events ? WORDS.events
+        : blockers.logLines.count ? WORDS.history
+          : counts.pending ? WORDS.pending
+            : counts.children + counts.paidUpcoming ? WORDS.needsChoice
+              : null
     if (error) return jsonResponse({ error, blockers, fingerprint }, 409)
   }
-  const choices: MemberDeleteChoices = asked ? { ...asked.choices, rest: asked.choices.rest ?? authResult.member.id } : {}
+  const choices: MemberDeleteChoices = asked ? asked.choices : {}
   const choicesJson = JSON.stringify(choices)
   const expected = asked ? asked.fingerprint : fingerprint
   if (asked) {
@@ -642,17 +609,13 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     const words = wordsFor(await readFlags(db, conds, memberId, choicesJson, expected))
     if (words) return words === WORDS.gone ? jsonResponse({ error: words }, 409) : jsonResponse({ error: words, blockers, fingerprint }, 409)
   }
-  // The activity log's lines and the payments are kept with the member's name,
-  // in 0075's columns; a database the build reached first waits for them.
-  if (!present.keep && counts.logLines + counts.completed + counts.failed + counts.unfinished > 0) return errorResponse(WORDS.notReady, 409)
+  // The payments are kept with the member's name, in 0075's column; a
+  // database the build reached first waits for it.
+  if (!present.keep && counts.completed + counts.failed + counts.unfinished > 0) return errorResponse(WORDS.notReady, 409)
 
-  // Each choice, for the activity line: every event the member made, with its new owner or "deleted", and every child's new guardian.
-  const eventIds = counts.eventsEmpty + counts.eventsUsed
-    ? ((await db.prepare('SELECT id FROM tournaments WHERE created_by = ? ORDER BY id').bind(memberId).all<{ id: string }>()).results ?? []).map((r) => r.id)
-    : []
   const eventPayments = counts.registrations && counts.completed + counts.failed + counts.unfinished
     ? ((await db.prepare(
-      `SELECT p.id AS payment_id, r.tournament_id AS event_id FROM payments p JOIN registrations r ON r.id = p.reference_id
+      `SELECT p.id AS payment_id, r.tournament_id AS event_id FROM payments p JOIN registrations r ON ${forEntry('p', 'r.id')}
         WHERE p.member_id = ? AND p.type = 'tournament' ORDER BY p.id`,
     ).bind(memberId).all<{ payment_id: string; event_id: string }>()).results ?? [])
     : []
@@ -660,26 +623,21 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
   const upcomingPaid = counts.paidUpcoming
     ? ((await db.prepare(
       `SELECT r.id, t.name, t.date, t.end_date,
-              (SELECT p.amount FROM payments p WHERE p.reference_id = r.id AND p.type = 'tournament' AND p.status = 'completed' AND p.amount > 0 AND p.stripe_payment_intent IS NOT NULL ORDER BY p.id LIMIT 1) AS card
+              (SELECT SUM(p.amount) FROM payments p WHERE ${forEntry('p', 'r.id')} AND p.type = 'tournament' AND p.status = 'completed' AND p.amount > 0 AND p.stripe_payment_intent IS NOT NULL) AS card
          FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE ${paidUpcoming('r', today)} ORDER BY t.date, r.id`,
     ).bind(memberId).all<{ id: string; name: string; date: string; end_date: string | null; card: number | null }>()).results ?? [])
     : []
-  const chosen = new Map((choices.events ?? []).map((e) => [e.id, e]))
   const detail = {
     member_id: memberId,
     role: existing.role,
     counts: {
-      games: counts.games, entries: counts.registrations, payments_kept: counts.completed + counts.failed + counts.unfinished, log_lines_kept: counts.logLines,
-      log_lines_about: counts.logLinesAbout, events: eventIds.length, children: counts.children, own_tickets: counts.ownTickets,
+      entries: counts.registrations, payments_kept: counts.completed + counts.failed + counts.unfinished,
+      children: counts.children, own_tickets: counts.ownTickets,
       replies_kept: counts.repliesKept, rating_history: counts.ratingHistory, scan_usage: counts.scanUsage,
       reminders: counts.reminders + counts.attendeeReminders, directing: counts.directing, club_officer: counts.clubOfficer,
       board_seats: counts.boardSeats, campaign_recipients: counts.campaignRecipients, rep_requests: counts.repRequests ?? 0,
       check_marks: counts.checkMarks ?? 0, names_cleared: blockers.counts.namesCleared,
     },
-    events: eventIds.map((id) => {
-      const choice = chosen.get(id)
-      return choice?.action === 'delete' ? { id, to: 'deleted' } : { id, to: choice?.action === 'give' ? choice.to : choices.rest }
-    }),
     children: (choices.children ?? []).map((k) => ({ id: k.id, guardian: k.guardian })),
     // A payment for an event names its entry, which goes; the event of each one kept is recorded here.
     event_payments: eventPayments,
@@ -687,19 +645,6 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     paid_upcoming: upcomingPaid.map((u) => u.id),
   }
 
-  // Events the member made: each named for delete goes with the rows under it, by the event delete's own statements;
-  // every other one goes to its new owner.
-  // Both read each event's choice with choiceFor, as the guard does, so what the guard checked is what is written.
-  const deletedEvents = `IN (SELECT t.id FROM tournaments t WHERE t.created_by = ?1 AND ${choiceFor('t', 'action')} = 'delete')`
-  const eventChanges = eventIds.length
-    ? [
-      db.prepare(
-        `UPDATE tournaments SET created_by = CASE ${choiceFor('tournaments', 'action')} WHEN 'give' THEN ${choiceFor('tournaments', 'to')} ELSE json_extract(?2, '$.rest') END
-          WHERE created_by = ?1 AND IFNULL(${choiceFor('tournaments', 'action')}, '') <> 'delete'`,
-      ).bind(memberId, choicesJson),
-      ...EVENT_DELETES.map((statement) => db.prepare(statement.replace(/= \?$/, deletedEvents)).bind(memberId, choicesJson)),
-    ]
-    : []
   // A child's profile holds its guardian's email, so the mail for its entries goes to the person who manages them:
   // a child that holds the member's email takes the new guardian's.
   const newGuardian = "(SELECT json_extract(j.value, '$.guardian') FROM json_each(?2, '$.children') j WHERE json_extract(j.value, '$.id') = members.id LIMIT 1)"
@@ -711,10 +656,10 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
         WHERE guardian_id = ?1`,
     ).bind(memberId, choicesJson)]
     : []
-  // The activity log's lines the member wrote and their completed and failed payments stay, with their name.
+  // Their completed and failed payments stay, with their name. The activity log names no member deleted here: the guard
+  // refused any line that names them (decision 111).
   const kept = present.keep
     ? [
-      db.prepare('UPDATE admin_audit_log SET actor_label = (SELECT full_name FROM members WHERE id = ?1), actor_id = NULL, actor_email = NULL WHERE actor_id = ?1').bind(memberId),
       // Every payment left is a record by now: the guard refused an open checkout.
       db.prepare('UPDATE payments SET payer_name = (SELECT full_name FROM members WHERE id = ?1), member_id = NULL WHERE member_id = ?1').bind(memberId),
     ]
@@ -728,10 +673,8 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
   try {
     await context.env.DB.batch([
       guard(db, Object.values(conds), memberId, choicesJson, expected),
-      ...eventChanges,
       ...childMoves,
       ...kept,
-      db.prepare('UPDATE admin_audit_log SET target_member_id = NULL WHERE target_member_id = ?').bind(memberId),
       db.prepare('DELETE FROM registrations WHERE member_id = ?').bind(memberId),
       // The member's own tickets go with the messages on them (by the cascade); replies and notes on other people's stay.
       db.prepare('DELETE FROM support_tickets WHERE member_id = ?').bind(memberId),

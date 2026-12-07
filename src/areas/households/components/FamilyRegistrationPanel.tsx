@@ -219,7 +219,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
                       value={c.section} onChange={(e) => setChoice(p, { section: e.target.value, ticks: NO_TICKS })}>
                       {tournament.sections.map((s) => {
                         const fee = feeOf(s.name)
-                        return <option key={s.name} value={s.name}>{s.name}{fee > 0 ? ` — $${fee}` : ''}</option>
+                        return <option key={s.name} value={s.name}>{s.name}{fee > 0 ? `, $${fee}` : ''}</option>
                       })}
                     </select>
                     <GradeConfirm
@@ -260,7 +260,7 @@ export function FamilyRegistrationPanel({ tournament, selfName, selfUscfId, self
 
           {missingUscf.length > 0 && (
             <p className="text-xs text-destructive">
-              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a US Chess ID.{' '}
+              This is a rated event: {missingUscf.map((p) => p.name).join(', ')} {missingUscf.length === 1 ? 'needs' : 'need'} a USCF ID.{' '}
               <Link to={addIdAt} className="underline">Add it on your profile</Link>
             </p>
           )}

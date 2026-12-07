@@ -3,7 +3,7 @@
 // More options on the newsletter's own page (board Newsletter-Page-4, P14;
 // decisions 26, 27, 48, 50 and 52), WS16 part two, page step 5. No board
 // draws it open, so it is built in plain words from decision 27's list. It is
-// closed when the page opens, every time, and holds three rows and nothing
+// closed when the page opens, every time, and holds these rows and nothing
 // else:
 // - "Inbox preview line": the letter's preheader, the line an inbox shows
 //   after the subject, saved with the letter as the Subject is, at most 150
@@ -12,6 +12,11 @@
 //   would refuse are kept out as they are typed, and a paste takes the
 //   Subject's own rule, by the Subject's own function, so a line break or a
 //   tab pasted becomes one space between the words either side.
+// - "Add the official LCA logo", for the newsletter alone: a switch, on
+//   unless a person turned it off for this letter, saved with the letter as
+//   the inbox preview line is. On, the email draws the official logo at the
+//   letter's end, above the footer, in the side preview, "See the email",
+//   the test and the send. A tournament announcement has no such row.
 // - "Who gets it": the active LCA members the newsletter goes to, the count
 //   Group email's newsletter tab reads, and how many are left out and why,
 //   in that tab's words, when the count says some are.
@@ -47,6 +52,7 @@ import type { FocusCarry } from './FootBar'
 import { OneLineField } from './FromSubjectRow'
 import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
 import { PREHEADER_MAX } from './letterRules'
+import { countWords } from './countLine'
 
 /** The newsletter's count as GET /api/admin/mail/newsletter gives it: the addresses it goes to, and those left out. */
 export interface Reach {
@@ -62,9 +68,12 @@ export type ReachRead = Reach | null | 'failed'
 
 const count = (n: number) => n.toLocaleString('en-US')
 
-/** Who gets it, in words: "Active LCA members: 155", with no number while the count is not known. */
+/**
+ * Who gets it, in words: "155 people will get it", the number left once the people left out are taken off, as the bar
+ * counts it; "Active LCA members", the list it goes to, while the count is not known.
+ */
 function whoGetsIt(reach: ReachRead): string {
-  return reach !== null && reach !== 'failed' ? `Active LCA members: ${count(reach.willGet)}` : 'Active LCA members'
+  return reach !== null && reach !== 'failed' ? countWords(reach.willGet) : 'Active LCA members'
 }
 
 /**
@@ -87,6 +96,9 @@ export interface MoreOptionsProps {
   onOpenChange: (open: boolean) => void
   preheader: string
   onPreheaderChange: (preheader: string) => void
+  /** "Add the official LCA logo", on or off; left out, the row is not drawn (a tournament announcement). */
+  logo?: boolean
+  onLogoChange?: (logo: boolean) => void
   reach: ReachRead
   /** Carries the focus to the More options drawn in this one's place as the window crosses 768 pixels. */
   carry: FocusCarry
@@ -100,7 +112,7 @@ export interface MoreOptionsProps {
 const BUTTON =
   'inline-flex min-h-[46px] items-center gap-[7px] rounded-lg border-[1.5px] border-muted-foreground bg-background pl-[11px] pr-3 text-[15.5px] font-semibold leading-tight text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus'
 
-export function MoreOptions({ place, open, onOpenChange, preheader, onPreheaderChange, reach, carry }: MoreOptionsProps) {
+export function MoreOptions({ place, open, onOpenChange, preheader, onPreheaderChange, logo, onLogoChange, reach, carry }: MoreOptionsProps) {
   const box = useRef<HTMLDivElement>(null)
   const panelId = useId()
   /** Set by a press of the button that opens it, so the focus goes into its field once the field is drawn. */
@@ -177,7 +189,7 @@ export function MoreOptions({ place, open, onOpenChange, preheader, onPreheaderC
           : 'mt-2.5 shadow-sm',
       )}
     >
-      <Rows preheader={preheader} onPreheaderChange={onPreheaderChange} reach={reach} carry={carry} />
+      <Rows preheader={preheader} onPreheaderChange={onPreheaderChange} logo={logo} onLogoChange={onLogoChange} reach={reach} carry={carry} />
     </div>
   )
 
@@ -260,9 +272,17 @@ export function MoreOptions({ place, open, onOpenChange, preheader, onPreheaderC
   )
 }
 
-/** The three rows: the inbox preview line, who gets it, and where replies go. */
-function Rows({ preheader, onPreheaderChange, reach, carry }: Pick<MoreOptionsProps, 'preheader' | 'onPreheaderChange' | 'reach' | 'carry'>) {
+/** The rows: the inbox preview line, the official logo for the newsletter, who gets it, and where replies go. */
+function Rows({
+  preheader,
+  onPreheaderChange,
+  logo,
+  onLogoChange,
+  reach,
+  carry,
+}: Pick<MoreOptionsProps, 'preheader' | 'onPreheaderChange' | 'logo' | 'onLogoChange' | 'reach' | 'carry'>) {
   const fieldId = useId()
+  const logoNoteId = useId()
   const left = leftOutWords(reach, useKindWords())
   return (
     <div className="grid gap-4">
@@ -281,6 +301,24 @@ function Rows({ preheader, onPreheaderChange, reach, carry }: Pick<MoreOptionsPr
           className="h-11 w-full min-w-0 rounded-lg border border-muted-foreground bg-background px-3 text-base text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus"
         />
       </div>
+      {logo !== undefined && (
+        <div className="grid gap-1">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold text-ink">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={logo}
+              onChange={(event) => onLogoChange?.(event.target.checked)}
+              aria-describedby={logoNoteId}
+              className="size-5 flex-none cursor-pointer accent-primary outline-none focus-visible:ring-3 focus-visible:ring-focus"
+            />
+            Add the official LCA logo
+          </label>
+          <p id={logoNoteId} className="text-sm text-muted-foreground">
+            The logo shows at the end of the letter, above the footer.
+          </p>
+        </div>
+      )}
       <dl className="grid gap-4">
         <div className="grid gap-1">
           <dt className="text-sm font-semibold text-ink">Who gets it</dt>

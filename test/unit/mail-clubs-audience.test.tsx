@@ -19,6 +19,7 @@ import type { MemberRole } from '@/areas/admin/roles'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { AuthContext } from '@/contexts/auth-context'
 import type { ApiAdminMember, ApiClubListItem } from '@/lib/api'
+import { findMembersIn } from './helpers/membersPage'
 
 const flags = vi.hoisted(() => ({ pagesOn: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -45,6 +46,7 @@ vi.mock('@/lib/supabase', () => ({
 const api = vi.hoisted(() => ({
   getClubs: vi.fn(),
   adminGetMembers: vi.fn(),
+  adminFindMembers: vi.fn(),
   adminGetBoardSeats: vi.fn(),
   getCampaigns: vi.fn(),
 }))
@@ -111,6 +113,8 @@ beforeEach(() => {
   for (const mock of Object.values(api)) mock.mockReset()
   api.getClubs.mockResolvedValue(CLUBS)
   api.adminGetMembers.mockResolvedValue(MEMBERS)
+  // The Members tab reads a page of the list (the paging plan's third part).
+  api.adminFindMembers.mockImplementation(findMembersIn(MEMBERS))
   api.adminGetBoardSeats.mockResolvedValue({ seats: [], holders: [] })
   api.getCampaigns.mockResolvedValue([])
   window.localStorage.clear()
@@ -136,6 +140,27 @@ describe('Group email', () => {
       expect(api.getClubs).not.toHaveBeenCalled()
     })
   }
+
+  // A child's profile carries its parent's address, and the send keeps one copy for each address (onePickedPerAddress),
+  // so the number the confirm step shows counts one entry per address too: the number it shows is the number sent.
+  it('counts a household picked person by person once, as the send does', async () => {
+    const household = (id: string, name: string): ApiAdminMember => ({
+      id, email: 'household@example.org', full_name: name, uscf_id: null, membership_status: 'active', membership_expiry: null, role: 'member', club_id: null, club_name: null,
+    })
+    const everyone = [...MEMBERS, household('member-3', 'Sample Parent'), household('member-4', 'Sample Child One'), household('member-5', 'Sample Child Two')]
+    api.adminGetMembers.mockResolvedValue(everyone)
+    api.adminFindMembers.mockImplementation(findMembersIn(everyone))
+    draw(<AdminEmailPage embedded />)
+    await screen.findByText('Specific people')
+    await act(async () => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Choose people' }))
+    const search = screen.getByPlaceholderText('Add a member by name, or type / paste email addresses…')
+    for (const name of ['Sample Child One', 'Sample Parent', 'Sample Child Two', 'Player One']) {
+      fireEvent.change(search, { target: { value: name } })
+      fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }))
+    }
+    expect(screen.getByText(/This will email/).textContent).toBe('This will email 2 people.')
+  })
 
   it('words the page without a dash of either kind', () => {
     for (const words of [PEOPLE_SUBTITLE, ON_FORM_LINE]) expect(words).not.toMatch(/[\u2013\u2014]/)

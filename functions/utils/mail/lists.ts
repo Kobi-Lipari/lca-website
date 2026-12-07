@@ -291,8 +291,8 @@ export interface NewsletterSend {
 
 /**
  * What the newsletter tab shows: the counts, the last 10 newsletter sends, newest first, and why the newsletter that is
- * sending waits, when it does. This is the newsletter's own history for everyone who may send it, since Group email's
- * history (GET /api/admin/campaigns) keeps requireMailer. Three queries.
+ * sending waits, when it does. This is the newsletter's own history for everyone who may send it; Group email's history
+ * (GET /api/admin/campaigns) shows the Media manager seat only the list sends and its own letters. Three queries.
  *
  * `waits` is the error words of the next untried row of the newsletter that is sending, the row a run would send next:
  * a list campaign that cannot go from a deployment, for its link key, its sender or a gate it cannot read, or that
@@ -510,10 +510,15 @@ export interface DueMark {
  * send. Since change C, lookOf reads that look and the sweep sends the campaign in it (renderTournament), from LCA
  * Tournaments, only while MAIL_TOURNAMENTS_ON is set (listFault). The newsletter's two statements are as they were,
  * byte for byte.
+ *
+ * `logo` (migration 0086): the newsletter's "Add the official LCA logo" as the caller read it from the letter at the
+ * version it marks (on unless a person turned it off), so the look holds 'logo' true exactly when that version shows
+ * it; any save between the read and the mark moves the version, and then no mark is made. Left out or false, the
+ * statements are as they were before the logo, and the email has none.
  */
 export async function createLetterCampaign(
   db: D1Database,
-  args: { listId: string; issueId: string; version: number; createdBy: string; linkCheck: string; choice?: SendChoice; due?: DueMark },
+  args: { listId: string; issueId: string; version: number; createdBy: string; linkCheck: string; choice?: SendChoice; due?: DueMark; logo?: boolean },
 ): Promise<LetterCampaignResult> {
   const choice = args.choice ?? LIST_ALONE
   const wide = widened(choice)
@@ -533,7 +538,7 @@ export async function createLetterCampaign(
     : ''
   const look = announcement
     ? `'look', 'tournament', 'month', i.month_label, 'preheader', i.preheader, 'club', (SELECT k.name FROM clubs k WHERE k.id = i.club_id), 'event', json(i.event_json)`
-    : `'look', 'navy', 'month', i.month_label, 'preheader', i.preheader`
+    : `'look', 'navy', 'month', i.month_label, 'preheader', i.preheader${args.logo === true ? `, 'logo', json('true')` : ''}`
   const statements: D1PreparedStatement[] = [
     db
       .prepare(

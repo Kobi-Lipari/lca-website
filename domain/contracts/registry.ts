@@ -20,7 +20,7 @@ import {
   announceRequestReadSchema,
   announceRequestSaveSchema,
 } from './announceRequests'
-import { boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
+import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
 import { notDeliveredClearRequestSchema, notDeliveredClearResponseSchema, notDeliveredResponseSchema } from './notDelivered'
 import {
   adminBannerRequestSchema,
@@ -77,6 +77,7 @@ import {
   tournamentDirectorRequestSchema,
   tournamentDirectorsResponseSchema,
   tournamentManageResponseSchema,
+  tournamentsListQuerySchema,
   tournamentsListResponseSchema,
   updateTournamentRequestSchema,
 } from './events'
@@ -84,6 +85,7 @@ import {
   emailChoicesRequestSchema,
   emailChoicesResponseSchema,
   entrantSendLastResponseSchema,
+  groupEmailStopResponseSchema,
   newsletterRequestSchema,
   newsletterResponseSchema,
   newsletterStopResponseSchema,
@@ -94,7 +96,15 @@ import {
   unsubscribeLinkResponseSchema,
   unsubscribeResponseSchema,
 } from './mail'
-import { memberImportRequestSchema, memberImportResponseSchema } from './members'
+import {
+  adminMembersQuerySchema,
+  adminMembersResponseSchema,
+  memberImportRequestSchema,
+  memberImportResponseSchema,
+  nameChecksResponseSchema,
+  namesSplitRequestSchema,
+  namesSplitResponseSchema,
+} from './members'
 import { childPageResponseSchema, mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
@@ -105,6 +115,7 @@ import {
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
   newsletterEventsResponseSchema,
+  newsletterPictureResponseSchema,
   newsletterScheduleRequestSchema,
   newsletterScheduleResponseSchema,
   newsletterSendRequestSchema,
@@ -130,6 +141,8 @@ import {
   walkInRequestSchema,
   walkInResponseSchema,
 } from './registration'
+import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
+import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { searchQuerySchema, searchResponseSchema } from './search'
 
 export const CONTRACT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
@@ -148,7 +161,11 @@ export type RouteContracts = Partial<Record<ContractMethod, MethodContract>>
 
 export const contracts = {
   tournaments: {
-    GET: { response: tournamentsListResponseSchema },
+    GET: { query: tournamentsListQuerySchema, response: tournamentsListResponseSchema },
+  },
+  // A short bio on the Board page, set by an LCA admin for a seat holder or an unlinked seat; POST and DELETE wait in test/unit/contracts-pending.ts.
+  'admin/officer-photo': {
+    PUT: { request: boardBioRequestSchema, response: boardBioSavedResponseSchema },
   },
   // News posts and site banners: the eleven methods of the five files the Media manager seat writes with while the
   // mail tools' switch is set (decision 107).
@@ -172,6 +189,9 @@ export const contracts = {
   'admin/posts/[id]/image': {
     POST: { response: adminPostImageResponseSchema },
     DELETE: { response: adminRemovedResponseSchema },
+  },
+  'admin/campaigns/[id]/stop': {
+    POST: { response: groupEmailStopResponseSchema },
   },
   'admin/club-reports/[reportId]': {
     POST: { request: clubRequestHandledRequestSchema, response: clubRequestHandledResponseSchema },
@@ -241,6 +261,10 @@ export const contracts = {
   'admin/mail/newsletter/stop': {
     POST: { response: newsletterStopResponseSchema },
   },
+  'admin/mail/newsletter/picture': {
+    // The body is the picture itself, a JPEG, so there is no request schema; the answer is its address and size.
+    POST: { response: newsletterPictureResponseSchema },
+  },
   'admin/mail/newsletter/templates': {
     GET: { response: newsletterTemplatesResponseSchema },
     POST: { request: newsletterTemplateSaveRequestSchema, response: newsletterTemplateSavedResponseSchema },
@@ -254,8 +278,15 @@ export const contracts = {
       response: newsletterTestResponseSchema.or(newsletterTestLetterResponseSchema),
     },
   },
+  'admin/members': {
+    GET: { query: adminMembersQuerySchema, response: adminMembersResponseSchema },
+  },
   'admin/members/import': {
     POST: { request: memberImportRequestSchema, response: memberImportResponseSchema },
+  },
+  'admin/members/names': {
+    GET: { response: nameChecksResponseSchema },
+    POST: { request: namesSplitRequestSchema, response: namesSplitResponseSchema },
   },
   'admin/tournaments': {
     POST: { request: createTournamentRequestSchema, response: adminTournamentResponseSchema },
@@ -290,9 +321,10 @@ export const contracts = {
   'admin/tournaments/[id]/walk-ins': {
     POST: { request: walkInRequestSchema, response: walkInResponseSchema },
   },
-  // GET waits in test/unit/contracts-pending.ts; the two methods of decision 19 came with their contracts.
+  // GET waits in test/unit/contracts-pending.ts; the two methods of decision 19, and PUT for the holder's own bio, came with their contracts.
   'board/my-seats': {
     POST: { response: boardPhotoSavedResponseSchema },
+    PUT: { request: boardBioRequestSchema, response: boardBioSavedResponseSchema },
     DELETE: { response: boardPhotoRemovedResponseSchema },
   },
   clearinghouse: {
@@ -358,6 +390,12 @@ export const contracts = {
   },
   'registrations/[id]': {
     PATCH: { request: updateRegistrationRequestSchema, response: updateRegistrationResponseSchema },
+  },
+  'feed-stale-report': {
+    POST: { request: feedStaleReportRequestSchema, response: feedStaleReportResponseSchema },
+  },
+  'instagram-posts': {
+    GET: { query: instagramPostsQuerySchema, response: instagramPostsResponseSchema },
   },
   search: {
     GET: { query: searchQuerySchema, response: searchResponseSchema },

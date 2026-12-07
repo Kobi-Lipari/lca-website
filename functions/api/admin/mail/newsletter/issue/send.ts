@@ -233,6 +233,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     createdBy: authed.member.id,
     linkCheck: await linkKeyCheck(secret),
     choice,
+    // The look measured above, so the email sent is the one its size was checked in: the newsletter's logo unless turned off.
+    logo: drawn.look.look === 'navy' && drawn.look.logo === true,
   })
   if ('refused' in result) return changed(result.refused)
   if (!('made' in result)) return errorResponse(ALREADY_SENDING, 409)

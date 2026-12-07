@@ -67,9 +67,10 @@
 //   closing the tab or reloading, the save is sent as the page goes, as a
 //   request that outlives the page, and the browser asks its own question
 //   first, since nobody can know that save worked. Nothing is left to go off
-//   later. The browser's Back within the site asks nothing, since the site's
-//   router can hold no move back: it saves the same way, and after a refusal
-//   keeps nothing.
+//   later. The browser's Back or Forward within the site asks the same
+//   question before the site's router moves, and the person who stays is put
+//   back on the page; Log out asks it too (leaveGuard.ts). Either saves the
+//   same way for a person who goes, and after a refusal keeps nothing.
 //
 // - Sending later (ws16-sending-next.md, Part 1), while the server's switch
 //   for it is on: the read's `later` (the letter's time, who gave it, why a
@@ -110,15 +111,21 @@ import {
   type ApiNewsletterSchedule,
 } from '@/lib/api'
 import { ApiError, authHeaders } from '@/lib/http'
+import { holdLeaveQuestion } from '@/lib/leaveGuard'
 import { CLOSED_NOT_SAVED, closedForSaving } from './laterWords'
 import { untouchedSubject, type LetterKind } from './kindWords'
 
-/** The words of a letter the page holds: its month, subject, inbox preview line and body. */
+/**
+ * The words of a letter the page holds: its month, subject, inbox preview line and body, and the newsletter's "Add the
+ * official LCA logo" once the letter holds it off or a person has pressed it. Left out, the newsletter shows the logo,
+ * and a save leaves the stored choice as it is.
+ */
 export interface LetterDraft {
   monthLabel: string
   subject: string
   preheader: string
   bodyHtml: string
+  logo?: boolean
 }
 
 /**
@@ -381,6 +388,13 @@ export const SAVE_PAUSE_MS = 2000
 /** A save sent as the page goes must be small enough for a request that outlives the page; a longer one is left to the leave question. */
 const KEEPALIVE_MAX_BYTES = 60000
 
+/** Where the browser's history stands, by the index the site's router writes on each entry it makes; null for any other. */
+function historyIndex(): number | null {
+  const state: unknown = window.history.state
+  const index = state !== null && typeof state === 'object' ? (state as { idx?: unknown }).idx : undefined
+  return typeof index === 'number' ? index : null
+}
+
 /** How long the sign-in headers kept for a save as the page goes are trusted before they are read again. */
 const HEADERS_FRESH_MS = 60000
 
@@ -416,13 +430,15 @@ function same(a: LetterDraft, b: LetterDraft): boolean {
     a.monthLabel.trim() === b.monthLabel.trim() &&
     a.subject.trim() === b.subject.trim() &&
     a.preheader.trim() === b.preheader.trim() &&
-    bodyOf(a.bodyHtml) === bodyOf(b.bodyHtml)
+    bodyOf(a.bodyHtml) === bodyOf(b.bodyHtml) &&
+    (a.logo !== false) === (b.logo !== false)
   )
 }
 
-/** The three plain fields trimmed, as the server stores them. */
+/** The three plain fields trimmed, as the server stores them, and the logo's choice when the draft holds one. */
 function trimmed(draft: LetterDraft): LetterDraft {
-  return { monthLabel: draft.monthLabel.trim(), subject: draft.subject.trim(), preheader: draft.preheader.trim(), bodyHtml: draft.bodyHtml }
+  const words = { monthLabel: draft.monthLabel.trim(), subject: draft.subject.trim(), preheader: draft.preheader.trim(), bodyHtml: draft.bodyHtml }
+  return draft.logo === undefined ? words : { ...words, logo: draft.logo }
 }
 
 /** A starter's letter as a start writes it, each heading an h2 over an empty paragraph: the server's starterLetter. */
@@ -488,7 +504,8 @@ export function sendGap(draft: LetterDraft): 'subject' | 'words' | 'both' | null
 
 /** A stored letter's words, as the page holds them. */
 function wordsOf(issue: NonNullable<ApiNewsletterIssue['issue']>): LetterDraft {
-  return { monthLabel: issue.monthLabel, subject: issue.subject, preheader: issue.preheader, bodyHtml: issue.bodyHtml }
+  const words = { monthLabel: issue.monthLabel, subject: issue.subject, preheader: issue.preheader, bodyHtml: issue.bodyHtml }
+  return issue.logo === false ? { ...words, logo: false } : words
 }
 
 /** The month now, as the site writes a month, in Central time: what a Start sends, and what an announcement's Start sends quietly. */
@@ -1233,8 +1250,9 @@ function createKeeper(report: Report, kind: LetterKind) {
    * knows, so if a save on the way lands first this one is refused and writes nothing; the pause is stopped, so nothing
    * goes off later with a version that save may have moved. A page the browser kept and brings back by Back or Forward
    * reads the letter again when it sent a save as it went, to learn that save's version, and goes on from there.
-   * Leaving within the site, where the page's code stays loaded: a press on a link asks first while words are not
-   * saved, and once the page has gone the save goes at once, or once the save on the way has answered.
+   * Leaving within the site, where the page's code stays loaded: a press on a link, Back or Forward, and Log out ask
+   * first while words are not saved, and once the page has gone the save goes at once, or once the save on the way has
+   * answered.
    */
   function watchLeaving(): () => void {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -1254,6 +1272,38 @@ function createKeeper(report: Report, kind: LetterKind) {
       if (link.pathname === window.location.pathname && link.search === window.location.search) return
       if (!window.confirm(leaveQuestion())) event.preventDefault()
     }
+    // Back and Forward within the site. The site's router is a plain BrowserRouter, not a data router, so it offers no
+    // blocker (useBlocker needs a data router); it follows each move with a popstate listener of its own on the window.
+    // This one listens on the capture pass, which the browser runs first at the window, so it hears the move before the
+    // router does. While words are not saved it asks the link's question: a person who goes lets the router follow the
+    // move as ever; a person who stays is kept from the router and taken back to the page's own entry, by the index the
+    // router writes on each entry, so the address shows the page again. That way back is a move of its own, kept from the
+    // router too. A move within this same page, to a spot on it, asks nothing, and so does a move between entries the
+    // router did not write, which could not be undone.
+    const place = `${window.location.pathname}${window.location.search}`
+    let here = historyIndex()
+    let goingBackTo: number | null = null
+    const onMove = (event: PopStateEvent) => {
+      const now = historyIndex()
+      if (goingBackTo !== null) {
+        const back = now === goingBackTo
+        goingBackTo = null
+        if (back) {
+          event.stopImmediatePropagation()
+          return
+        }
+      }
+      if (`${window.location.pathname}${window.location.search}` === place) {
+        if (now !== null) here = now
+        return
+      }
+      if (!unsaved() || here === null || now === null || now === here || window.confirm(leaveQuestion())) return
+      event.stopImmediatePropagation()
+      goingBackTo = here
+      window.history.go(here - now)
+    }
+    // Log out, a button and not a link, asks the same question first (leaveGuard.ts).
+    const letGoOfQuestion = holdLeaveQuestion(() => !unsaved() || window.confirm(leaveQuestion()))
     const onPageHide = () => {
       stopPause()
       if (!ready || stopped || !headers || closedNow() !== null) return
@@ -1280,11 +1330,14 @@ function createKeeper(report: Report, kind: LetterKind) {
     window.addEventListener('pagehide', onPageHide)
     window.addEventListener('pageshow', onPageShow)
     document.addEventListener('click', onLinkPress, true)
+    window.addEventListener('popstate', onMove, true)
     return () => {
       window.removeEventListener('beforeunload', onBeforeUnload)
       window.removeEventListener('pagehide', onPageHide)
       window.removeEventListener('pageshow', onPageShow)
       document.removeEventListener('click', onLinkPress, true)
+      window.removeEventListener('popstate', onMove, true)
+      letGoOfQuestion()
       stopPause()
       if (!ready || stopped) return
       if (inFlight) wanted = true

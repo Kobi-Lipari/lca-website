@@ -8,6 +8,7 @@ import { bannerLabel, recordPostAction } from '../../utils/admin/postAudit'
 import { MAIL_TOOLS_ON } from '../../utils/mail/switches'
 import { isSafeLink } from '../../utils/posts'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../utils/response'
+import { lcaTimeToMs } from '../../utils/time'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -29,6 +30,37 @@ export interface AnnouncementBody {
 /** The refusal of a banner link that is not a page on this site or an http, https or mailto address, in a post's words. */
 export const BANNER_LINK_REFUSAL = 'The link must be a page on this site, starting with a single /, or start with http://, https:// or mailto:'
 
+/** A start or end as an admin may send it: a date and a time, with a space or a "T", seconds optional. */
+const BANNER_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/
+
+/**
+ * A banner's start or end in the shape it is stored in, "2026-10-15 14:00:00",
+ * which is Louisiana wall-clock time (utils/time). Empty or absent gives null;
+ * a value that is not a real date and time gives false.
+ */
+export function bannerTime(value: unknown): string | null | false {
+  if (value === undefined || value === null || value === '') return null
+  if (typeof value !== 'string') return false
+  const m = BANNER_TIME.exec(value)
+  if (!m) return false
+  const [y, mo, d, h, mi, s] = m.slice(1).map((n) => Number(n ?? 0))
+  // Date.UTC rolls "2026-02-30" or "25:00" over into the next day; refuse those.
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi, s))
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d
+    || t.getUTCHours() !== h || t.getUTCMinutes() !== mi || t.getUTCSeconds() !== s) return false
+  const stored = `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6] ?? '00'}`
+  return Number.isFinite(lcaTimeToMs(stored)) ? stored : false
+}
+
+/** True when both are set and the start is after the end, read as Louisiana time. */
+export function startsAfterEnds(startsAt: string | null, endsAt: string | null): boolean {
+  return !!startsAt && !!endsAt && lcaTimeToMs(startsAt) > lcaTimeToMs(endsAt)
+}
+
+export const BANNER_START_REFUSAL = 'Enter the start as a date and time.'
+export const BANNER_END_REFUSAL = 'Enter the end as a date and time.'
+export const BANNER_ORDER_REFUSAL = 'The start must come before the end'
+
 /**
  * Shared validation for create and update.
  *
@@ -49,9 +81,11 @@ export function validateAnnouncement(body: AnnouncementBody): string | null {
       return 'A banner needs a message or a link label'
     }
   }
-  if (body.startsAt && body.endsAt && body.startsAt > body.endsAt) {
-    return 'The start must come before the end'
-  }
+  const startsAt = bannerTime(body.startsAt)
+  if (startsAt === false) return BANNER_START_REFUSAL
+  const endsAt = bannerTime(body.endsAt)
+  if (endsAt === false) return BANNER_END_REFUSAL
+  if (startsAfterEnds(startsAt, endsAt)) return BANNER_ORDER_REFUSAL
   // While the mail tools are on, a banner's link is held to what a post's button may hold (isSafeLink, decision 61),
   // since the Media manager seat, asked for no second factor, writes banners then. Read at each call.
   if (MAIL_TOOLS_ON && typeof body.linkUrl === 'string' && body.linkUrl.trim() && !isSafeLink(body.linkUrl.trim())) {
@@ -105,8 +139,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     body.tone ?? 'gold',
     body.size ?? 'default',
     body.sortOrder ?? 0,
-    body.startsAt || null,
-    body.endsAt || null,
+    // Stored with a space and seconds, whichever form was sent; validated above.
+    bannerTime(body.startsAt) || null,
+    bannerTime(body.endsAt) || null,
     authed.member.id,
   ).run()
 

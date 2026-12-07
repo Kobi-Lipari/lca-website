@@ -39,6 +39,10 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     get COMPLAINT_STOPS_OTHER_SENDERS() {
       return flags.complaintStops
     },
+    // Held unset here since the switch-on of the mail tools (decision 107): this sweep is the seat's reach without them,
+    // where the News post and site banner files answer the holder 403. With them set, the holder's reach to those files
+    // and to the Not delivered list is in test/integration/posts-mail-tools.test.ts and not-delivered.test.ts.
+    MAIL_TOOLS_ON: false,
   }
 })
 
@@ -51,7 +55,7 @@ const modules = import.meta.glob('../../functions/api/admin/**/*.ts', { eager: t
  * newsletter page's three, its saved templates, its real Send and its schedule. The Send passes the same guard while
  * MAIL_PAGE_SEND_ON is set, as it ships, and answers 404 to everyone were it unset; the schedule likewise with
  * MAIL_LATER_ON. Since WS16 part 3, change F, the requests' handler: LCA's senders, the holder among them, read the
- * open requests and decline one there, and it answers 404 to everyone while MAIL_ASK_ON is unset, as it ships.
+ * open requests and decline one there, while MAIL_ASK_ON is set, as it ships, and it answers 404 to everyone were it unset.
  */
 const ALLOWED = [
   'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
@@ -60,6 +64,13 @@ const ALLOWED = [
   // The Not delivered list (decision 107): the media manager reads it and may clear an address while the mail tools'
   // switch is on; off, both answer 404 to everyone. test/integration/not-delivered.test.ts holds who passes.
   'mail/not-delivered.ts', 'mail/not-delivered/clear.ts',
+  // A letter to chosen people (decision 110): Group email's campaign files, under the newsletter's guard since then, held
+  // to members picked by name and the holder's own letters. test/integration/media-manager-chosen-people.test.ts holds
+  // what the holder may do there. Group email's own stop joins them, held to the holder's own letters.
+  'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/stop.ts', 'campaigns/test.ts',
+  // A newsletter letter's picture: every writer of the letter, the holder among them, may add one while pictures are
+  // switched on; off, it answers 404 to everyone. test/integration/letter-pictures.test.ts holds who passes.
+  'mail/newsletter/picture.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }

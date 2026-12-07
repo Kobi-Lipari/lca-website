@@ -140,6 +140,7 @@ import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { HelpWalkthrough } from '@/areas/admin/newsletter/HelpWalkthrough'
 import { sentWords, useNewsletterSend, type NewsletterSend } from '@/areas/admin/newsletter/useSend'
 import { SendQuestion, type SendAsking, type SendChoice, type SendQuestionWords } from '@/areas/admin/newsletter/SendQuestion'
+import { LetterStateLine } from '@/areas/admin/newsletter/LetterState'
 import { ApiError, sendNewsletterIssue, stopNewsletter } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
@@ -239,7 +240,7 @@ function startFailedWords(outcome: Exclude<StartOutcome, { kind: 'started' } | {
 }
 
 /** The test's words when someone else has changed, replaced or sent the letter: the saved line at the page's top says who and when. */
-const TEST_CHANGED = 'No test was sent: someone else has changed, replaced or sent this letter. See who and when at the top of the page.'
+const TEST_CHANGED = 'No test was sent: someone else has changed, replaced or sent this letter.'
 
 /** The test's words for a test that could not be asked for, or got no answer the page can read. */
 const TEST_FAILED = 'The test could not be sent. Try again in a moment.'
@@ -363,7 +364,7 @@ const LATER_READ_MS = 60_000
 
 /** Why no time was given, changed or taken away, in words, for an answer the server did not word itself. */
 const SCHEDULE_FAILED = 'The time could not be changed. Try again in a moment.'
-const SCHEDULE_CHANGED = 'The time was not changed: someone else has changed, replaced or sent this letter. See who and when at the top of the page.'
+const SCHEDULE_CHANGED = 'The time was not changed: someone else has changed, replaced or sent this letter.'
 const SCHEDULE_MOVED = 'The time was not changed, since your words changed as it went. Try again.'
 const SCHEDULE_EMPTY = 'Write the letter first: there is nothing to schedule yet.'
 
@@ -822,6 +823,9 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
   const [month, setMonth] = useState(issue.letter.monthLabel)
   const [subject, setSubject] = useState(issue.letter.subject)
   const [preheader, setPreheader] = useState(issue.letter.preheader)
+  // "Add the official LCA logo", on unless the letter holds it off: left out of the draft until then or until a person
+  // presses it, so a save leaves the stored choice alone.
+  const [logo, setLogo] = useState<boolean | undefined>(issue.letter.logo)
   const [body, setBody] = useState(issue.letter.bodyHtml)
   // The side draws the letter as the editor holds it, never the words as they came, so it starts with the band alone.
   const [preview, setPreview] = useState<LetterDraft>({ ...issue.letter, bodyHtml: '' })
@@ -905,7 +909,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
    * over one of the page's own saves the read finds still goes, as the page's leave save would.
    */
   const live = useRef(true)
-  const words: LetterDraft = { monthLabel: month, subject, preheader, bodyHtml: body }
+  const words: LetterDraft = { monthLabel: month, subject, preheader, bodyHtml: body, ...(logo !== undefined ? { logo } : {}) }
 
   useEffect(() => () => window.clearTimeout(previewPause.current), [])
 
@@ -1012,6 +1016,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
       preheader: next.preheader ?? preheader,
       bodyHtml: next.bodyHtml ?? body,
     }
+    const nextLogo = 'logo' in next ? next.logo : logo
+    if (nextLogo !== undefined) draft.logo = nextLogo
     issue.edit(draft)
     window.clearTimeout(previewPause.current)
     previewPause.current = window.setTimeout(() => setPreview(draft), PREVIEW_PAUSE_MS)
@@ -1065,12 +1071,27 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
     changed({ preheader: next })
   }
 
+  function onLogoChange(next: boolean) {
+    setLogo(next)
+    changed({ logo: next })
+  }
+
   /** The first step opens the chooser; More options, at a phone's page end or in the bar, closes as it does. */
   function openChooser() {
     setMoreOpen(false)
     setSaid('')
     setChooserOpen(true)
   }
+
+  // Open on a saved template from My LCA (?templates=open): the chooser opens once, as the letter is first drawn.
+  const [asked] = useSearchParams()
+  const templatesAsked = useRef(asked.get('templates') === 'open' && !tournament)
+  useEffect(() => {
+    if (!templatesAsked.current) return
+    templatesAsked.current = false
+    openChooser()
+    // Once, on the first draw; openChooser only sets state.
+  }, [])
 
   /** Escape, Close or a press outside it: never while a letter is being started, which then puts its own letter here. */
   function closeChooser() {
@@ -1488,6 +1509,8 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
       onOpenChange={setMoreOpen}
       preheader={preheader}
       onPreheaderChange={onPreheaderChange}
+      logo={tournament ? undefined : logo !== false}
+      onLogoChange={onLogoChange}
       reach={reach}
       carry={carry}
     />
@@ -1573,6 +1596,12 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
         scheduled={timed !== null}
         later={later ? <LaterLine later={later} nowMs={now} onScheduleAgain={() => void sendPress(carry.find('send'), 'schedule')} /> : undefined}
       />
+      {/* Where the newsletter stands, in one line, whatever the switches: read from the letter's own read. */}
+      {!bigger && !tournament && (
+        <div className="mx-auto w-full max-w-[1198px] px-4 pt-2.5 sm:px-6">
+          <LetterStateLine read={{ state: issue.state, later: issue.later ?? null }} />
+        </div>
+      )}
       <div
         className={cn(
           // The letter made bigger has the bar at its foot, as the board draws it, with 10 pixels of its tint above the
@@ -1644,6 +1673,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
             {/* On a phone More options is a part of the page at its end, under the letter and its size row. */}
             {phone && moreOptions('end')}
           </div>
+          {/* The saved templates, by name, under the letter; Open opens the chooser where one is used. */}
         </section>
         {/* The email at the side, from 1024 pixels up; under it, the email is the sheet's, and while the letter fills the window, put away. */}
         <div ref={side} hidden={bigger} className="mt-8 flex min-h-0 flex-col max-lg:hidden lg:mt-0">

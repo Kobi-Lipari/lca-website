@@ -238,8 +238,9 @@ describe('the email\'s sheet on its own', () => {
       if (href !== undefined) expect(href, anchor).toMatch(/^#/)
       else expect(anchor, anchor).toContain('role="link" aria-disabled="true"')
     }
-    // The only address anywhere in the frame's own copy that does not start with a hash is the frame's base.
-    expect([...email.matchAll(/\b(?:href|src|action|formaction|poster|srcset)="([^"]*)"/g)].map((m) => m[1]).filter((v) => !v.startsWith('#') && !v.endsWith('/email-rook.png'))).toEqual(['about:srcdoc'])
+    // The only address anywhere in the frame's own copy that does not start with a hash is the frame's base, besides the
+    // site's own two pictures, the rook and the official logo the newsletter shows unless a person turns it off.
+    expect([...email.matchAll(/\b(?:href|src|action|formaction|poster|srcset)="([^"]*)"/g)].map((m) => m[1]).filter((v) => !v.startsWith('#') && !v.endsWith('/email-rook.png') && !v.endsWith('/email-logo.jpg'))).toEqual(['about:srcdoc'])
   })
 
   it('keeps its foot for later: "Back to writing" is the foot\'s only control, and no control of the sheet does nothing', () => {
@@ -885,7 +886,7 @@ describe('every control a finger can press, at a tablet\'s and a phone\'s width'
     on('PUT', ISSUE_URL, { status: 409, body: { error: 'x', reason: 'changed', changedBy: 'Player Two', changedAt: '2026-11-13 20:17:00' } })
     await thePage()
     // The Add menu.
-    fireEvent.click(screen.getByRole('button', { name: /Add an event or line/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add an event, line or picture/ }))
     expect(screen.getByRole('menu', { name: 'Add' })).toBeTruthy()
     check('the Add menu')
     key(focused(), 'Escape')
@@ -935,7 +936,7 @@ describe('the sheet draws what the letter holds, as an editor writes it', () => 
       expect(frame.getAttribute('sandbox')).toBe('')
       const email = frame.getAttribute('srcdoc') ?? ''
       if (!email.includes('Sample three')) continue
-      expect([...email.matchAll(/\b(?:href|src|action|formaction|poster|ping|srcset)="([^"]*)"/g)].map((m) => m[1]).filter((v) => !v.startsWith('#'))).toEqual(['about:srcdoc', 'http://localhost:3000/email-rook.png'].filter((v) => email.includes(v)))
+      expect([...email.matchAll(/\b(?:href|src|action|formaction|poster|ping|srcset)="([^"]*)"/g)].map((m) => m[1]).filter((v) => !v.startsWith('#'))).toEqual(['about:srcdoc', 'http://localhost:3000/email-rook.png', 'http://localhost:3000/email-logo.jpg'].filter((v) => email.includes(v)))
       expect(email).not.toMatch(/<script|javascript:|data:text|target=|ping=|player\.one@example\.org/i)
       for (const anchor of email.match(/<a\s(?!name=)[^>]*>/g) ?? []) {
         const href = anchor.match(/\bhref="([^"]*)"/)?.[1]

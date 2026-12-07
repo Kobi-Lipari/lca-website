@@ -2,7 +2,8 @@
 //
 // The server half of the members switches: constants and their comments,
 // and nothing else. MEMBER_IMPORT_ON is the server half of memberImport in
-// src/lib/features.ts, which the functions cannot read.
+// src/lib/features.ts, which the functions cannot read, and NAME_PARTS_ON the
+// server half of nameParts.
 //
 // Each caller imports the constant from this file and reads it inside the
 // function, at each call, never copied into a variable of its own module,
@@ -16,3 +17,11 @@
  * on with memberImport in src/lib/features.ts, in the same change; test/unit/admin-switches.test.ts holds the two equal.
  */
 export const MEMBER_IMPORT_ON = true
+
+/**
+ * Set: Admin's "Names to check" on the server, GET and POST /api/admin/members/names, which answer an LCA admin 404
+ * while it is unset, before reading the body or the database. The first and last name each path writes follow no
+ * switch. Turned on with nameParts in src/lib/features.ts, in the same change; test/unit/admin-switches.test.ts holds
+ * the two equal.
+ */
+export const NAME_PARTS_ON = true

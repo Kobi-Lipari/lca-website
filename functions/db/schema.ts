@@ -370,6 +370,9 @@ export const boardMembers = sqliteTable('board_members', {
   isActive: integer('is_active').default(1).notNull(),
   isShared: integer('is_shared').default(0).notNull(),
   photoUrl: text('photo_url'),
+  // A short bio of the seat shown on the Board page while no member holds
+  // it; a holder's own bio is members.board_bio.
+  bio: text(),
   // 1 when the seat is shown publicly (the Board page, the contact form);
   // 0 keeps it off every public read while its holder keeps what it gives.
   isListed: integer('is_listed').default(1).notNull(),
@@ -428,6 +431,9 @@ export const payments = sqliteTable('payments', {
 },
 (table) => [
   index('idx_payments_member_id').on(table.memberId),
+  // Entries and webhooks find their payment by the entry it pays for and by the Stripe session (0082).
+  index('idx_payments_reference_id').on(table.referenceId),
+  index('idx_payments_stripe_session_id').on(table.stripeSessionId),
 ])
 
 export const tournamentGames = sqliteTable('tournament_games', {
@@ -482,6 +488,12 @@ export const siteAnnouncement = sqliteTable('site_announcement', {
 })
 
 export const facebookFeedCache = sqliteTable('facebook_feed_cache', {
+  id: integer().primaryKey(),
+  postsJson: text('posts_json').default('[]').notNull(),
+  cachedAt: text('cached_at'),
+})
+
+export const instagramFeedCache = sqliteTable('instagram_feed_cache', {
   id: integer().primaryKey(),
   postsJson: text('posts_json').default('[]').notNull(),
   cachedAt: text('cached_at'),
@@ -622,8 +634,20 @@ export const members = sqliteTable('members', {
   guardianId: text('guardian_id').default(sql`(NULL)`),
   uscfExpiration: text('uscf_expiration'),
   photoUrl: text('photo_url'),
+  // A short bio for the Board page, shown beside the member's photo on each
+  // seat they hold (it follows the person, as photo_url does).
+  boardBio: text('board_bio'),
+  // The name in two parts (domain/members/nameParts.ts). full_name stays and
+  // is written from the parts whenever they are. Both are null until the
+  // name is split; a part may be '' for a person with one name.
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  // How the parts came to be: 'auto', 'check' or 'confirmed' (NAME_CHECKS),
+  // or null while the name is not split. Held to those by triggers.
+  nameCheck: text('name_check'),
 },
 (table) => [
+  index('idx_members_name_check').on(table.nameCheck),
   index('idx_members_guardian_id').on(table.guardianId),
   index('idx_members_club_id').on(table.clubId),
   index('idx_members_role').on(table.role),
@@ -933,6 +957,13 @@ export const newsletterIssues = sqliteTable('newsletter_issues', {
   eventJson: text('event_json'),
   /** The representative's request the letter was started from (change F), the one link between the two. */
   requestId: text('request_id').references((): AnySQLiteColumn => announceRequests.id, { onDelete: 'set null' }),
+  /**
+   * The newsletter's "Add the official LCA logo" (migration 0086): empty or 1 draws the logo at the letter's end, in the
+   * sent email, its test and the page's preview; 0, a person's choice, hides it. So every letter, those made before the
+   * column among them, shows it unless turned off. A save that does not name it leaves it as it is; a Start and a copy
+   * leave it empty. A tournament announcement never shows it.
+   */
+  showLogo: integer('show_logo'),
 },
 (table) => [
   uniqueIndex('newsletter_issues_one_open').on(table.listId).where(sql`campaign_id IS NULL AND set_aside_at IS NULL`),

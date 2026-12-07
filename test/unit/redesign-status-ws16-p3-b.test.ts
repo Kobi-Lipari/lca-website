@@ -128,7 +128,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     const migration = bullet('The migration.')
     expect(migration).toContain(`\`${MIGRATION}\``)
     const numbered = readdirSync(join(ROOT, 'migrations')).filter((f) => /^\d{4}_.+\.sql$/.test(f)).sort()
-    expect(numbered.at(-5)).toBe('0076_ws16_club_event.sql') // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the entrant sends (migration 0079), then by the kept mail (migration 0081)
+    expect(numbered.at(-10)).toBe('0076_ws16_club_event.sql') // moved by club photos (WS09 step 36), then by the newsletter hidden column, then by the entrant sends (migration 0079), then by the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089)
     // Since Delete member, which merges second, took main in: its 0075 stands before this 0076, the only 0075 file.
     expect(numbered.filter((f) => f.startsWith('0075_'))).toEqual(['0075_member_delete.sql'])
     for (const piece of ['Migration 0075 is held for Delete member (decision 95)', 'Whichever of this change and Delete member merges second renumbers its own drizzle snapshot', '`drizzle/meta/0020_snapshot.json`', '`announce_requests_one_open`', 'with no CHECK']) {
@@ -148,11 +148,12 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     for (const piece of ['There is no "cancelled" status or column', 'deleting its row', '`is_visible` 0', '`needs_lca_approval` 1', 'a re-dated listing reads as gone']) expect(cancelled, piece).toContain(piece)
   })
 
-  it('the switch stays off', () => {
-    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
+  it('the switch stayed off in this change, and is on now', () => {
+    // On since the pair's switch-on change; the block records it as it stood.
+    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = true$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
-    // The page's switch came with change E, and ships off.
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
+    // The page's switch came with change E, shipped off, and is on now with the server's.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: true,$/m)
   })
 
   it('quotes the words a person reads as the code writes them', () => {
@@ -166,7 +167,7 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {
     expect(bullet('Files.')).toContain('The handler files stay 119.')
-    expect(handlerFiles()).toHaveLength(124) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    expect(handlerFiles()).toHaveLength(130) // moved by change F, which adds functions/api/admin/mail/announce-requests.ts, and by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts), then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route
   })
 
   it("gives both of the worker's sizes exactly as measured, each under the guard of decision 94", () => {

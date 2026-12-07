@@ -359,7 +359,7 @@ describe('REDESIGN_STATUS.md, WS09 step 7: the Checks line', () => {
       if (latestStep !== 7 && ['test/unit/club-editor.test.tsx', 'test/unit/club-editor-off.test.tsx'].includes(file)) continue
       expect(writtenCount(files, file), file).toBe(casesIn(file))
     }
-    for (const [file, n] of CHANGED_UNIT) expect(casesIn(file), file).toBe(n + (file === 'test/unit/api-split-modules.test.ts' ? 1 : 0)) // moved by club photos (WS09 step 36): api-split-modules holds one case more
+    for (const [file, n] of CHANGED_UNIT) expect(casesIn(file), file).toBe(n + (file === 'test/unit/api-split-modules.test.ts' ? 2 : 0)) // moved by club photos (WS09 step 36): api-split-modules holds one case more, then by Group email's stop: one more again
   })
 
   it('gives unit counts that add up: the base\'s, the new files\', and the case the route audit gained', () => {
@@ -450,9 +450,10 @@ describe('REDESIGN_STATUS.md, WS09 step 7: plain language', () => {
       const text = read(file)
       expect(text, file).not.toBe('')
       for (const rule of [TOOLS, BARE, OLD_INITIALS]) expect(text, file).not.toMatch(rule)
-      // The page and the client each held long dashes before this step, which adds none: the page three lines, the client one.
+      // The page and the client each held long dashes before this step, which adds none: the client one line, the page three
+      // then and two since the admin pages' words lost their dashes.
       const dashed = text.split('\n').filter((l) => DASHES.test(l))
-      expect(dashed.length, file).toBe(file === PAGE ? 3 : file === API ? 1 : 0)
+      expect(dashed.length, file).toBe(file === PAGE ? 2 : file === API ? 1 : 0)
     }
   })
 

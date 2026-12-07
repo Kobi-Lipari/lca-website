@@ -26,7 +26,9 @@ import { WEB_ADDRESS_WORDS, isWebAddress as contractIsWebAddress } from '../../d
 
 vi.setConfig({ testTimeout: 15000 })
 
-const flags = vi.hoisted(() => ({ clubKeepers: true, clubEmailHidden: true, newClubs: false, newLook: false }))
+// clubPhotos is held off here, as these cases were written: Cover and photos, its own status and alert and its read of the
+// photos are in test/unit/club-editor-photos.test.tsx, with the switch on.
+const flags = vi.hoisted(() => ({ clubKeepers: true, clubEmailHidden: true, newClubs: false, newLook: false, clubPhotos: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -182,7 +184,7 @@ describe('Your club\'s page is called the person\'s own only when the club is th
     openYourClub('rep')
     await editorDrawn()
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Your club\'s page'])
-    expect(document.title).toBe('Your club\'s page: Example Chess Club | Louisiana Chess Association')
+    await waitFor(() => expect(document.title).toBe('Your club\'s page: Example Chess Club | Louisiana Chess Association'))
     const link = screen.getByRole('link', { name: 'See your page' })
     expect(link.getAttribute('href')).toBe(`/clubs/${ID}`)
     expect(link.getAttribute('target')).toBeNull()
@@ -195,7 +197,7 @@ describe('Your club\'s page is called the person\'s own only when the club is th
       openYourClub(person)
       await editorDrawn()
       expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent), person).toEqual(['The club\'s page'])
-      expect(document.title, person).toBe('The club\'s page: Example Chess Club | Louisiana Chess Association')
+      await waitFor(() => expect(document.title, person).toBe('The club\'s page: Example Chess Club | Louisiana Chess Association'))
       expect(screen.queryByRole('link', { name: 'See your page' }), person).toBeNull()
       const link = screen.getByRole('link', { name: 'See the club\'s page' })
       expect(link.getAttribute('href'), person).toBe(`/clubs/${ID}`)

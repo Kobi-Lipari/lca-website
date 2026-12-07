@@ -471,9 +471,43 @@ export const updateTournamentRequestSchema = z.looseObject({
   clubId: z.string().nullable().optional(),
 })
 
-/** GET /api/tournaments. Public; signed-in managers also see their drafts. */
+/** The most events `ids` asks for at once: one "Show more" of the completed list. */
+export const TOURNAMENTS_IDS_MAX = 50
+
+/**
+ * The query of GET /api/tournaments (the paging plan's fourth part): `status=current` for the events not completed and
+ * a short line for each completed one; `ids` for those events in full, at most TOURNAMENTS_IDS_MAX. Neither, today's
+ * whole list.
+ */
+export const tournamentsListQuerySchema = z.looseObject({
+  status: z.enum(['current']).optional(),
+  ids: z.string()
+    .transform((v) => v.split(',').map((x) => x.trim()).filter(Boolean))
+    .pipe(z.array(idSchema).min(1).max(TOURNAMENTS_IDS_MAX))
+    .optional(),
+})
+
+/**
+ * A completed event as the current answer lines it: what a page counts and chooses it by, and its name and date for
+ * New tournament's starting points. created_by only for someone who manages the event, as on a full row.
+ */
+export const completedTournamentLineSchema = z.strictObject({
+  id: idSchema,
+  name: z.string(),
+  date: z.string(),
+  is_visible: flagSchema,
+  club_id: idSchema.nullable(),
+  created_by: idSchema.nullable().optional(),
+})
+
+/**
+ * GET /api/tournaments. Public; signed-in managers also see their drafts. With status=current, the events not
+ * completed, and `completed`: the completed ones lined, newest first. Otherwise every event the reader may see, or
+ * those `ids` names, and no `completed`.
+ */
 export const tournamentsListResponseSchema = z.strictObject({
   tournaments: z.array(tournamentListItemSchema),
+  completed: z.array(completedTournamentLineSchema).optional(),
 })
 
 /** The CHECK on tournament_games.result (0019). */
@@ -728,7 +762,8 @@ const ratingCodeSchema = z.enum(['W', 'L', 'D', 'X', 'F', 'B', 'H', 'U'])
  * GET /api/admin/tournaments/[id]/rating-report (getRatingReport): the
  * US Chess rating report of a rated event. One section per section name,
  * archived sections included (history), listing only the players who
- * played a game; sections with no such player are left out.
+ * appear in a game; a section with no played game (a win, loss or draw
+ * over the board) is left out, with a warning when it had players.
  */
 export const ratingReportResponseSchema = z.strictObject({
   tournament: z.strictObject({
@@ -749,10 +784,16 @@ export const ratingReportResponseSchema = z.strictObject({
       city: z.string(),
       state: z.string(),
       zip: z.string(),
+      /** The USCF IDs of the directors after the first two, 8 digits each, separated by commas. */
+      otherTdIds: z.string(),
     }),
   }),
   sections: z.array(z.strictObject({
     name: z.string(),
+    /** The section's own time control, else the event's, as typed; null when neither is set. */
+    timeControl: z.string().nullable(),
+    gradeMin: z.number().int().nullable(),
+    gradeMax: z.number().int().nullable(),
     players: z.array(z.strictObject({
       pairingNum: z.number().int().min(1),
       name: z.string(),
@@ -767,7 +808,10 @@ export const ratingReportResponseSchema = z.strictObject({
       })),
     })),
   })),
+  /** What stops the report being sent to US Chess, in plain sentences. */
   validationErrors: z.array(z.string()),
+  /** What the director should check first, which does not stop the upload. */
+  warnings: z.array(z.string()),
 })
 
 /**
@@ -839,6 +883,7 @@ const feedPartnerEventSchema = z.strictObject({
 /**
  * GET /api/clearinghouse (getClearinghouse): visible LCA events merged with
  * partner events, by start date. `state` and `upcoming` filter both.
+ * `view=home` with `upcoming=true` sends only the rows the homepage can show.
  */
 export const clearinghouseResponseSchema = z.strictObject({
   tournaments: z.array(z.discriminatedUnion('source', [feedLcaEventSchema, feedPartnerEventSchema])),
@@ -846,12 +891,14 @@ export const clearinghouseResponseSchema = z.strictObject({
 export const clearinghouseQuerySchema = z.looseObject({
   state: z.string().optional(),
   upcoming: z.string().optional(),
+  view: z.literal('home').optional(),
 })
 
 export type TournamentStatus = z.infer<typeof tournamentStatusSchema>
 export type TournamentSection = z.infer<typeof tournamentSectionSchema>
 export type TournamentListItem = z.infer<typeof tournamentListItemSchema>
 export type TournamentsListResponse = z.infer<typeof tournamentsListResponseSchema>
+export type CompletedTournamentLine = z.infer<typeof completedTournamentLineSchema>
 export type SectionRequest = z.infer<typeof sectionSchema>
 export type SectionListItemRequest = z.infer<typeof sectionListItemSchema>
 export type SavedSection = z.infer<typeof savedSectionSchema>

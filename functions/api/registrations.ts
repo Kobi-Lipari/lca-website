@@ -5,7 +5,6 @@
 // no new entries), and every entry written here carries its section_id. The
 // 0053 trigger that fills section_id from the name stays installed as a
 // safety net and leaves an id set here alone.
-import { sql } from 'drizzle-orm'
 import type { Env } from '../types'
 import { isResponse, requireAuthedMember } from '../utils/auth'
 import { finishProfileFirst, mustFinishProfile } from '../utils/finishProfile'
@@ -17,14 +16,36 @@ import { hasPassed } from '../utils/time'
 import { eligibilityProblem, formatGradeRange, parseGradeRange } from '../utils/sectionRules'
 import { priceEntry } from '../utils/pricing'
 import { getDb } from '../db/client'
-import { payments, registrations } from '../db/schema'
 import { loadSections, sectionWithRules } from '../utils/events/sectionsRepo'
 import { createRegistrationRequestSchema } from '../../domain/contracts/registration'
 import { formatDate } from '../../domain/format'
 import { markCheckoutStarted } from '../utils/payments/checkoutStarted'
+import { expireCheckoutsLater } from '../utils/payments/staleCheckouts'
+import { checkByeRequest } from '../utils/registration/byes'
+import {
+  guardedEntryStatements,
+  guardedWaitlistStatement,
+  newRegistrationId,
+  type GuardedEntry,
+} from '../utils/registration/guardedEntries'
 
-/** The player's rating as it is now, read inside the insert, as before. */
-const ratingOf = (memberId: string) => sql`(SELECT uscf_rating FROM members WHERE id = ${memberId})`
+/** The answer for a member who already has an entry in the event, on the waitlist or withdrawn. */
+function alreadyEntered(existing: { withdrawn_at: string | null; waitlisted_at: string | null }): Response {
+  if (existing.waitlisted_at && !existing.withdrawn_at) {
+    return errorResponse("You're already on the waitlist for this tournament", 409)
+  }
+  return errorResponse(
+    existing.withdrawn_at
+      ? 'You were withdrawn from this tournament. Ask the tournament director to reinstate you.'
+      : 'You are already registered for this tournament',
+    409,
+  )
+}
+
+/** The member's own entry in the event, if there is one. */
+const findEntry = (db: D1Database, tournamentId: string, memberId: string) => db.prepare(
+  'SELECT id, withdrawn_at, waitlisted_at FROM registrations WHERE tournament_id = ? AND member_id = ?',
+).bind(tournamentId, memberId).first<{ id: string; withdrawn_at: string | null; waitlisted_at: string | null }>()
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
@@ -76,7 +97,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // A rated tournament needs the player's US Chess ID
   if (tournament.is_rated && !authed.member.uscf_id) {
-    return errorResponse('A US Chess ID is required to enter a rated tournament.', 400)
+    return errorResponse('A USCF ID is required to enter a rated tournament.', 400)
   }
 
   const section = (await loadSections(db, tournament.id)).find((s) => s.name === body.section)
@@ -90,22 +111,59 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (problem) return errorResponse(problem, 400)
   const gradeText = gradeRange ? formatGradeRange(gradeRange) : null
 
-  const existing = await context.env.DB.prepare(
-    'SELECT id, withdrawn_at, waitlisted_at FROM registrations WHERE tournament_id = ? AND member_id = ?',
-  )
-    .bind(body.tournamentId, authed.member.id)
-    .first<{ id: string; withdrawn_at: string | null; waitlisted_at: string | null }>()
+  const existing = await findEntry(context.env.DB, tournament.id, authed.member.id)
+  if (existing) return alreadyEntered(existing)
 
-  if (existing) {
-    if (existing.waitlisted_at && !existing.withdrawn_at) {
-      return errorResponse("You're already on the waitlist for this tournament", 409)
+  // Byes are checked before the seat count, because a waitlist entry keeps
+  // them too and becomes a real entry, byes and all, when the director
+  // offers the spot. At most one less than the rounds, whole rounds only,
+  // and a round asked for twice counts once.
+  const byes = checkByeRequest(body.byeRounds, tournament.rounds)
+  if (!byes.ok) {
+    if (byes.problem === 'malformed') return errorResponse('Each bye must be a whole round number.', 400)
+    if (byes.problem === 'too-many') {
+      return errorResponse(
+        `You can request at most ${byes.maxByes} bye${byes.maxByes !== 1 ? 's' : ''} (one less than total rounds)`,
+        400,
+      )
     }
-    return errorResponse(
-      existing.withdrawn_at
-        ? 'You were withdrawn from this tournament. Ask the tournament director to reinstate you.'
-        : 'You are already registered for this tournament',
-      409,
-    )
+    return errorResponse(`Round ${byes.round} is not valid for this tournament`, 400)
+  }
+  const byeRounds = byes.byeRounds
+
+  // Waitlist: no charge until the director offers a spot.
+  const joinWaitlist = async (): Promise<Response> => {
+    const waitId = newRegistrationId(tournament.id)
+    const joined = await guardedWaitlistStatement(context.env.DB, tournament.id, {
+      registrationId: waitId,
+      memberId: authed.member.id,
+      section: section.name,
+      sectionId: section.id,
+      byeRounds,
+      ratingAtEntry: authed.member.uscf_rating ?? null,
+      grade: gradeText,
+    }).run()
+    if (joined.meta.changes === 0) {
+      // This member's own other request got in first.
+      const mine = await findEntry(context.env.DB, tournament.id, authed.member.id)
+      return mine ? alreadyEntered(mine) : errorResponse("You're already on the waitlist for this tournament", 409)
+    }
+    return jsonResponse({
+      registration: { id: waitId, waitlisted: true },
+      paymentUrl: null,
+      message: `You're on the waitlist for ${tournament.name}. If a spot opens, the director will email you.`,
+    }, 201)
+  }
+
+  // What to tell a request whose guarded insert wrote nothing: the member's
+  // own other request got in first, or the last seat went to someone else
+  // after the count below. A request that asked for the waitlist is put on
+  // it then, as it would have been had the count already shown the event full.
+  const lostTheSeat = async (): Promise<Response> => {
+    const mine = await findEntry(context.env.DB, tournament.id, authed.member.id)
+    if (mine) return alreadyEntered(mine)
+    if (body.waitlist) return joinWaitlist()
+    return jsonResponse({ error: 'This tournament is full. You can join the waitlist.', full: true }, 400)
   }
 
   if (tournament.max_players != null) {
@@ -119,43 +177,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       if (!body.waitlist) {
         return jsonResponse({ error: 'This tournament is full. You can join the waitlist.', full: true }, 400)
       }
-      // Waitlist: no charge until the director offers a spot.
-      const waitId = `reg-${body.tournamentId}-${Date.now().toString(36)}`
-      await db.insert(registrations).values({
-        id: waitId,
-        tournamentId: tournament.id,
-        memberId: authed.member.id,
-        section: section.name,
-        sectionId: section.id,
-        paymentStatus: 'pending',
-        byeRounds: body.byeRounds?.length ? JSON.stringify(body.byeRounds) : null,
-        ratingAtEntry: authed.member.uscf_rating ?? null,
-        grade: gradeText,
-        waitlistedAt: sql`datetime('now')`,
-      })
-      return jsonResponse({
-        registration: { id: waitId, waitlisted: true },
-        paymentUrl: null,
-        message: `You're on the waitlist for ${tournament.name}. If a spot opens, the director will email you.`,
-      }, 201)
+      return joinWaitlist()
     }
   }
 
-  // Validate bye rounds — max is rounds - 1
-  const byeRounds = body.byeRounds ?? []
-  const maxByes = tournament.rounds - 1
-  if (byeRounds.length > maxByes) {
-    return errorResponse(
-      `You can request at most ${maxByes} bye${maxByes !== 1 ? 's' : ''} (one less than total rounds)`,
-      400,
-    )
-  }
-  const invalidRound = byeRounds.find((r) => r < 1 || r > tournament.rounds)
-  if (invalidRound !== undefined) {
-    return errorResponse(`Round ${invalidRound} is not valid for this tournament`, 400)
-  }
-
-  const registrationId = `reg-${body.tournamentId}-${Date.now().toString(36)}`
+  const registrationId = newRegistrationId(tournament.id)
   const paymentId = `pay-${registrationId}`
   // Everyone in the section pays the same; membership never changes the price.
   const amount = priceEntry(section, tournament, Date.now()).amount
@@ -165,32 +191,27 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     warnings.push(`Your US Chess membership expires ${formatDate(authed.member.uscf_expiration.slice(0, 10), { year: true })}, before this event. Renew it at uschess.org so your games can be rated.`)
   }
 
-  // The entry row, the same on the free and the paid path but for its payment status.
-  const entry = (paymentStatus: 'paid' | 'pending') => db.insert(registrations).values({
-    id: registrationId,
-    tournamentId: tournament.id,
-    memberId: authed.member.id,
-    section: section.name,
-    sectionId: section.id,
-    paymentStatus,
-    byeRounds: byeRounds.length > 0 ? JSON.stringify(byeRounds) : null,
-    ratingAtEntry: ratingOf(authed.member.id),
-    grade: gradeText,
-  })
+  // The entry and its payment row, the same on the free and the paid path but
+  // for the payment, written only if the member is still not entered and a
+  // seat is still free (utils/registration/guardedEntries.ts). The rating is
+  // the player's as it is now, read inside the insert, as before.
+  const enter = async (payment: Pick<GuardedEntry, 'paymentStatus' | 'amount' | 'stripeSessionId'>): Promise<boolean> => {
+    const [inserted] = await context.env.DB.batch(guardedEntryStatements(context.env.DB, tournament.id, [{
+      registrationId,
+      memberId: authed.member.id,
+      section: section.name,
+      sectionId: section.id,
+      byeRounds,
+      grade: gradeText,
+      paymentId,
+      ...payment,
+    }]))
+    return inserted.meta.changes > 0
+  }
 
   // ── Free section: no Stripe involved, registered & paid immediately ──────
   if (amount <= 0) {
-    await db.batch([
-      entry('paid'),
-      db.insert(payments).values({
-        id: paymentId,
-        memberId: authed.member.id,
-        amount: 0,
-        type: 'tournament',
-        referenceId: registrationId,
-        status: 'completed',
-      }),
-    ])
+    if (!(await enter({ paymentStatus: 'paid', amount: 0, stripeSessionId: null }))) return lostTheSeat()
 
     const registration = await context.env.DB.prepare(
       'SELECT * FROM registrations WHERE id = ?',
@@ -233,24 +254,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     })
   } catch (err) {
     console.error('Stripe session creation failed:', err)
+    // 424, not 502: on the live domain the host puts its own page in place of a 502, and these words would be lost (decision 84).
     return errorResponse(
       'Could not start the payment process. Please try again in a moment.',
-      502,
+      424,
     )
   }
 
-  await db.batch([
-    entry('pending'),
-    db.insert(payments).values({
-      id: paymentId,
-      memberId: authed.member.id,
-      amount,
-      type: 'tournament',
-      referenceId: registrationId,
-      status: 'pending',
-      stripeSessionId: session.id,
-    }),
-  ])
+  // When this writes nothing, the checkout made above is never handed out,
+  // so nobody can pay for an entry that does not exist, and it is closed too.
+  if (!(await enter({ paymentStatus: 'pending', amount, stripeSessionId: session.id }))) {
+    expireCheckoutsLater(context, [session.id])
+    return lostTheSeat()
+  }
   await markCheckoutStarted(context.env.DB, [paymentId])
 
   const registration = await context.env.DB.prepare(

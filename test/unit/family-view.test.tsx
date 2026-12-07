@@ -367,7 +367,7 @@ describe('the switched view', () => {
     api.getChildPage.mockRejectedValue(new ApiError('Not found', 404))
     frame('/family/c9')
     const h1 = await screen.findByRole('heading', { level: 1, name: 'This page is not available.' })
-    expect(document.activeElement).toBe(h1)
+    await waitFor(() => expect(document.activeElement).toBe(h1))
     expect(kept()).toBeNull()
     expect(screen.getByRole('link', { name: 'Back to my page' }).getAttribute('href')).toBe('/dashboard')
     expect(screen.queryByRole('region', { name: 'Whose page' })).toBeNull()
@@ -412,7 +412,7 @@ describe('the child\'s page', () => {
     await onChildPage()
     const text = document.body.textContent ?? ''
     expect(text).toContain('Covered by your family membership until Saturday, May 1, 2027')
-    expect(text).toContain('US Chess ID 12345678')
+    expect(text).toContain('USCF ID 12345678')
     expect(text).toContain('Rating 1234')
     expect(text).toContain('US Chess membership until Tuesday, August 31, 2027')
   })
@@ -421,7 +421,7 @@ describe('the child\'s page', () => {
     api.getChildPage.mockResolvedValue(page(childOne({ uscf_id: null, uscf_rating: null, uscf_expiration: null, membership_status: 'none', membership_expiry: null, membership_type: null })))
     await onChildPage()
     const text = document.body.textContent ?? ''
-    expect(text).toContain('No US Chess ID yet')
+    expect(text).toContain('No USCF ID yet')
     expect(text).toContain('Not a member')
   })
 
@@ -575,20 +575,20 @@ describe('the child\'s page', () => {
   })
 
   it('edits the name and US Chess ID with the existing call, checks 8 digits first, and words a refusal by its status', async () => {
-    api.updateChild.mockRejectedValueOnce(new ApiError('That US Chess ID already belongs to another LCA account', 409))
+    api.updateChild.mockRejectedValueOnce(new ApiError('That USCF ID already belongs to another LCA account', 409))
       .mockResolvedValueOnce([{ ...CHILDREN[0], full_name: 'Child Uno' }, CHILDREN[1]])
     await onChildPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Edit name and US Chess ID' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit name and USCF ID' }))
     const name = screen.getByLabelText('Full name')
     expect(document.activeElement).toBe(name)
-    const id = screen.getByLabelText('US Chess ID (optional)')
+    const id = screen.getByLabelText('USCF ID (optional)')
     // No length limit on the box: what is typed is checked, digits only, on saving.
     expect(id.getAttribute('maxlength')).toBeNull()
     expect(name.getAttribute('aria-invalid')).toBeNull()
     fireEvent.change(id, { target: { value: '1234-5678 9' } })
     expect((id as HTMLInputElement).value).toBe('123456789')
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    expect(screen.getByRole('alert').textContent).toBe('A US Chess ID is 8 digits.')
+    expect(screen.getByRole('alert').textContent).toBe('A USCF ID is 8 digits.')
     expect(id.getAttribute('aria-invalid')).toBe('true')
     expect(id.getAttribute('aria-describedby')).toBe(screen.getByRole('alert').id)
     expect(name.getAttribute('aria-invalid')).toBeNull()
@@ -605,7 +605,7 @@ describe('the child\'s page', () => {
     fireEvent.change(id, { target: { value: '87654321' } })
     fireEvent.change(name, { target: { value: 'Child Uno' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('That US Chess ID is already on another account.')
+    expect((await screen.findByRole('alert')).textContent).toBe('That USCF ID is already on another account.')
     expect(id.getAttribute('aria-invalid')).toBe('true')
     expect(api.updateChild).toHaveBeenLastCalledWith('c1', { fullName: 'Child Uno', uscfId: '87654321' })
 
