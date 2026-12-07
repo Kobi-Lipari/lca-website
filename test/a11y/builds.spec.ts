@@ -28,7 +28,7 @@ import { A11Y_CLUBS_VARIANT, A11Y_VARIANTS, ROOT } from './global-setup'
 const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker']
 
 /** The switches src/lib/features.ts itself ships on, and so on in both builds, each since the change that turned it on. */
-const SHIPPED_ON = ['clubEmailHidden', 'mailLists', 'clubKeepers', 'mailPage', 'regionEvents', 'mailPageSend', 'mailSendWiden', 'mailLater', 'mailExtrasThousand', 'memberImport', 'familyView', 'mailTools', 'boardBios', 'letterPictures']
+const SHIPPED_ON = ['clubEmailHidden', 'mailLists', 'clubKeepers', 'mailPage', 'regionEvents', 'mailPageSend', 'mailSendWiden', 'mailLater', 'mailExtrasThousand', 'memberImport', 'familyView', 'mailTools', 'boardBios', 'letterPictures', 'groupEmailStop', 'nameParts', 'feedStaleNote', 'boardPhotosSelf', 'mailTournaments', 'mailAsk', 'clubPhotos']
 
 /** The switches the clubs build turns on: the a11y-on build's and newClubs, nothing else. */
 const CLUBS_SWITCHES_ON = [...SWITCHES_ON, 'newClubs']
@@ -69,8 +69,6 @@ test.describe('which build is served', () => {
     expect(switches!.newNav).toBe(testInfo.project.name === 'a11y-on')
     // Switches the site has not turned on stay off in both.
     expect(switches!.themeScholastic).toBe(false)
-    // Off until the change that turns it on, which adds it to SHIPPED_ON.
-    expect(switches!.boardPhotosSelf).toBe(false)
   })
 
   test('the two builds are different files, and the served page comes from this project\'s folder', async ({ request }, testInfo) => {

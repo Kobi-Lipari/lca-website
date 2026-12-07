@@ -75,6 +75,8 @@ beforeEach(() => {
   answers = {
     [`GET ${CLUB_URL}`]: () => json({ club: CLUB, officers: [], roster: [], rosterKeptBack: true, tournaments: [], places: [] }),
     [`GET ${CLUB_URL}/news`]: () => json({ news: NEWS }),
+    // With clubPhotos on, the Listing tab's editor reads the club's photos as it opens: the club has none.
+    [`GET ${CLUB_URL}/photos`]: () => json({ photos: [] }),
     [`POST ${CLUB_URL}/confirm`]: () => json(CONFIRMED),
     'GET /api/workspace/region': () => json(REGION),
   }
@@ -208,17 +210,23 @@ describe('a club\'s page in My region: the Listing tab across a change of tab', 
   })
 
   it('keeps what was typed after a refused save, across a change of tab', async () => {
+    // With clubPhotos on, Cover and photos keeps an alert region of its own; the save's is the one outside it.
+    const saveAlert = () => {
+      const alerts = screen.getAllByRole('alert').filter((alert) => !alert.closest('fieldset[aria-labelledby="editor-part-photos"]'))
+      expect(alerts).toHaveLength(1)
+      return alerts[0]
+    }
     answers[`PATCH ${CLUB_URL}`] = () => json({ error: 'This club\'s page was saved after you opened it. Copy what you want to keep, then reload the page to see the latest version' }, 409)
     openClub()
     await clubReady()
     const save = await screen.findByRole('button', { name: 'Save and publish' }, { timeout: 5000 })
     fireEvent.change(aboutBox(), { target: { value: 'An example club, rewritten.' } })
     await act(async () => { fireEvent.submit(save.closest('form') as HTMLFormElement) })
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Everything you typed is still here.'))
+    await waitFor(() => expect(saveAlert().textContent).toContain('Everything you typed is still here.'))
     await act(async () => { fireEvent.click(tab('News')) })
     await act(async () => { fireEvent.click(tab('Listing')) })
     expect(aboutBox().value).toBe('An example club, rewritten.')
-    expect(screen.getByRole('alert').textContent).toContain('Nothing was saved:')
+    expect(saveAlert().textContent).toContain('Nothing was saved:')
     expect(asked.filter((a) => a === `PATCH ${CLUB_URL}`)).toHaveLength(1)
   })
 })

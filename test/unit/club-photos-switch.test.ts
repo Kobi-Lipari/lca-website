@@ -41,10 +41,10 @@ function constantWritten(path: string, name: string): boolean {
 const PAIR = { feature: 'clubPhotos', constant: 'CLUB_PHOTOS_ON', file: 'functions/utils/clubs/photoSwitch.ts', value: CLUB_PHOTOS_ON } as const
 
 describe('CLUB_PHOTOS_ON follows clubPhotos', () => {
-  it('CLUB_PHOTOS_ON equals FEATURES.clubPhotos, and both ship off', () => {
+  it('CLUB_PHOTOS_ON equals FEATURES.clubPhotos, and both ship on', () => {
     expect(typeof PAIR.value).toBe('boolean')
     expect(PAIR.value).toBe(FEATURES[PAIR.feature])
-    expect(PAIR.value).toBe(false)
+    expect(PAIR.value).toBe(true)
   })
 
   it('functions/utils/clubs/photoSwitch.ts writes CLUB_PHOTOS_ON as src/lib/features.ts writes clubPhotos', () => {
@@ -73,10 +73,10 @@ describe('photosOn', () => {
   const ALL_OFF = Object.fromEntries(NAMES.map((n) => [n, false])) as Features
   const withOn = (...names: FeatureName[]): Features => ({ ...ALL_OFF, ...Object.fromEntries(names.map((n) => [n, true])) })
 
-  it('holds only with clubPhotos and clubKeepers both on, and is off as the tree ships', () => {
+  it('holds only with clubPhotos and clubKeepers both on, and is on as the tree ships', () => {
     expect(photosOn(withOn('clubPhotos', 'clubKeepers'))).toBe(true)
     expect(photosOn(withOn('clubPhotos'))).toBe(false)
     expect(photosOn(withOn('clubKeepers'))).toBe(false)
-    expect(photosOn()).toBe(false)
+    expect(photosOn()).toBe(true)
   })
 })

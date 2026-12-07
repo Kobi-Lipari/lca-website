@@ -300,7 +300,7 @@ describe('MAIL_ASK_ON rests on MAIL_TOURNAMENTS_ON (WS16 part 3, change F)', () 
     return ask === 'true' && tournaments !== 'true' ? 'MAIL_ASK_ON is on while MAIL_TOURNAMENTS_ON is off' : null
   }
 
-  it('is on only while MAIL_TOURNAMENTS_ON is, as the module exports them and as the file writes them, and ships off with mailAsk', () => {
+  it('is on only while MAIL_TOURNAMENTS_ON is, as the module exports them and as the file writes them, and ships on with mailAsk', () => {
     if (MAIL_ASK_ON) expect(MAIL_TOURNAMENTS_ON).toBe(true)
     expect(askFault(read(FILE))).toBeNull()
     const at = (tournaments: boolean, ask: boolean) =>

@@ -59,6 +59,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       // before the Not delivered list, which the switch draws under the page; the list itself is in
       // test/unit/not-delivered-panel.test.tsx.
       mailTools: false,
+      // Held off here too: the copy is from before Group email's own Stop, which groupEmailStop draws in Send history, with
+      // a status line beside a send still going out. The Stop, off and on, is in test/unit/admin-email-stop.test.tsx.
+      groupEmailStop: false,
     },
   }
 })

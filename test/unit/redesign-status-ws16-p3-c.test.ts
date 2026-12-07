@@ -156,12 +156,13 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change C: the claims, read from the c
     expect(bullet('Judgement calls.')).toContain(`"${TEST_CLUB_GONE_WORDS}"`)
   })
 
-  it('the switch stays off', () => {
-    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
+  it('the switch stayed off in this change, and is on now', () => {
+    // On since the pair's switch-on change; the block records it as it stood.
+    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = true$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
     expect(bullet('The switch.')).toContain('a constant built into both the site and the worker, so both change in the same merge')
-    // The page's switch came with change E, and ships off.
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
+    // The page's switch came with change E, shipped off, and is on now with the server's.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: true,$/m)
   })
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {

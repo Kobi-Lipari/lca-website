@@ -302,9 +302,9 @@ describe('REDESIGN_STATUS.md, the Board page photos: the Status and PR lines and
       'The admin upload checks the declared type only (WS09 board photos).',
     ])
     expect(bullet(block, '- **Follow-ups.**')).toContain('Three, in the lists below')
-    // The builds still do not turn it on: since the small mail change the spec says so in one line, and nothing else of it.
+    // The switch is on since its switch-on change, which added it to the spec's SHIPPED_ON, its one line there.
     expect(read('test/a11y/builds.spec.ts').match(/boardPhotosSelf/g)).toEqual(['boardPhotosSelf'])
-    expect(read('test/a11y/builds.spec.ts')).toContain('expect(switches!.boardPhotosSelf).toBe(false)')
+    expect(read('test/a11y/builds.spec.ts')).toMatch(/^const SHIPPED_ON = \[[^\]]*'boardPhotosSelf'[^\]]*\]$/m)
     // The Observers' two follow-ups, the people rework's four and the aside's two stay last, as their own record tests hold them.
     const all = entries(followUps)
     expect(all.at(-6)?.startsWith('- **A child\'s removal can still fail')).toBe(true)

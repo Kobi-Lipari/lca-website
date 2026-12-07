@@ -148,11 +148,12 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change B: the claims, read from the c
     for (const piece of ['There is no "cancelled" status or column', 'deleting its row', '`is_visible` 0', '`needs_lca_approval` 1', 'a re-dated listing reads as gone']) expect(cancelled, piece).toContain(piece)
   })
 
-  it('the switch stays off', () => {
-    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
+  it('the switch stayed off in this change, and is on now', () => {
+    // On since the pair's switch-on change; the block records it as it stood.
+    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = true$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
-    // The page's switch came with change E, and ships off.
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
+    // The page's switch came with change E, shipped off, and is on now with the server's.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: true,$/m)
   })
 
   it('quotes the words a person reads as the code writes them', () => {
