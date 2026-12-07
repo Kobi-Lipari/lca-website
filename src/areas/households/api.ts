@@ -22,6 +22,9 @@ export interface ApiChild {
   created_at: string
   /** US Chess membership expiry, from the nightly check. */
   uscf_expiration?: string | null
+  /** The name in two parts, or null while it is not split. */
+  first_name?: string | null
+  last_name?: string | null
   /** Present when listed for a specific tournament (?tournamentId=). */
   registration?: {
     id: string
@@ -44,7 +47,10 @@ export async function getMyChildren(tournamentId?: string): Promise<ApiChild[]> 
   return data.children
 }
 
-export async function addChild(body: { fullName: string; uscfId?: string | null }): Promise<ApiChild[]> {
+/** The child's name is one line, which the server splits, or the two parts, which it keeps as typed. */
+export async function addChild(
+  body: ({ fullName: string } | { firstName: string; lastName: string }) & { uscfId?: string | null },
+): Promise<ApiChild[]> {
   const response = await fetch('/api/me/children', {
     method: 'POST',
     headers: await authHeaders(),
@@ -56,7 +62,7 @@ export async function addChild(body: { fullName: string; uscfId?: string | null 
 
 export async function updateChild(
   childId: string,
-  body: { fullName?: string; uscfId?: string | null },
+  body: ({ fullName?: string } | { firstName: string; lastName: string }) & { uscfId?: string | null },
 ): Promise<ApiChild[]> {
   const response = await fetch(`/api/me/children/${childId}`, {
     method: 'PATCH',
@@ -104,6 +110,9 @@ export interface ApiChildPage {
     membership_status: string
     membership_expiry: string | null
     membership_type: string | null
+    /** The name in two parts, or null while it is not split. */
+    first_name: string | null
+    last_name: string | null
   }
   registrations: ApiChildPageEntry[]
 }

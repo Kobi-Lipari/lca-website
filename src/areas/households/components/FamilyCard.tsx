@@ -23,6 +23,8 @@ import { cn } from '@/lib/utils'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { USCHESS_RENEW_URL, usChessState } from '@/areas/membership'
 import { FAMILY_MEMBERSHIP_CHILDREN as LIMIT } from '@/lib/family'
+import { FEATURES } from '@/lib/features'
+import { partsOf } from '@domain/members/nameParts'
 
 const STATUS: Record<string, { label: string; className: string }> = {
   active: { label: 'Member', className: 'bg-ok-100 text-ok' },
@@ -51,7 +53,8 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
     if (setup && planActive) card.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [setup, planActive])
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [form, setForm] = useState({ fullName: '', uscfId: '' })
+  // With nameParts on, the name is asked for in two parts.
+  const [form, setForm] = useState({ fullName: '', firstName: '', lastName: '', uscfId: '' })
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
 
   function startAdd() {
     setEditingId(null)
-    setForm({ fullName: '', uscfId: '' })
+    setForm({ fullName: '', firstName: '', lastName: '', uscfId: '' })
     setAdding(true)
     setError(null)
   }
@@ -76,7 +79,8 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
   function startEdit(child: ApiChild) {
     setAdding(false)
     setEditingId(child.id)
-    setForm({ fullName: child.full_name, uscfId: child.uscf_id ?? '' })
+    const parts = partsOf(child)
+    setForm({ fullName: child.full_name, firstName: parts.first, lastName: parts.last, uscfId: child.uscf_id ?? '' })
     setError(null)
   }
 
@@ -90,7 +94,10 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
     setBusy(true)
     setError(null)
     try {
-      const body = { fullName: form.fullName.trim(), uscfId: form.uscfId.trim() || null }
+      const name = FEATURES.nameParts
+        ? { firstName: form.firstName.trim(), lastName: form.lastName.trim() }
+        : { fullName: form.fullName.trim() }
+      const body = { ...name, uscfId: form.uscfId.trim() || null }
       setChildren(editingId ? await updateChild(editingId, body) : await addChild(body))
       cancel()
     } catch (err) {
@@ -116,18 +123,34 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
 
   const form_ = (
     <form onSubmit={handleSubmit} className="mt-3 grid gap-3 rounded-lg border bg-muted/20 p-4 sm:grid-cols-[1fr_160px_auto] sm:items-end">
-      <div className="space-y-1.5">
-        <Label htmlFor="child-name">Child's full name</Label>
-        <Input id="child-name" required maxLength={100} value={form.fullName}
-          onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))} />
-      </div>
+      {FEATURES.nameParts ? (
+        <fieldset className="grid gap-3 sm:grid-cols-2">
+          <legend className="mb-1.5 text-sm font-medium text-ink sm:col-span-2">Child's name</legend>
+          <div className="space-y-1.5">
+            <Label htmlFor="child-first-name">First name</Label>
+            <Input id="child-first-name" required maxLength={100} autoComplete="off" value={form.firstName}
+              onChange={(e) => setForm((p) => ({ ...p, firstName: e.target.value }))} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="child-last-name">Last name</Label>
+            <Input id="child-last-name" required maxLength={100} autoComplete="off" value={form.lastName}
+              onChange={(e) => setForm((p) => ({ ...p, lastName: e.target.value }))} />
+          </div>
+        </fieldset>
+      ) : (
+        <div className="space-y-1.5">
+          <Label htmlFor="child-name">Child's full name</Label>
+          <Input id="child-name" required maxLength={100} value={form.fullName}
+            onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))} />
+        </div>
+      )}
       <div className="space-y-1.5">
         <Label htmlFor="child-uscf">USCF ID <span className="font-normal text-muted-foreground">(optional)</span></Label>
         <Input id="child-uscf" inputMode="numeric" maxLength={8} placeholder="8 digits" value={form.uscfId}
           onChange={(e) => setForm((p) => ({ ...p, uscfId: e.target.value.replace(/\D/g, '') }))} />
       </div>
       <div className="flex gap-2">
-        <Button type="submit" className={GOLD} disabled={busy || !form.fullName.trim()}>
+        <Button type="submit" className={GOLD} disabled={busy || (FEATURES.nameParts ? !form.firstName.trim() || !form.lastName.trim() : !form.fullName.trim())}>
           {editingId ? 'Save' : 'Add'}
         </Button>
         <Button type="button" variant="outline" onClick={cancel} aria-label="Cancel"><X className="size-4" /></Button>
