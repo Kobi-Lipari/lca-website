@@ -69,7 +69,9 @@ const HYBRID_VISIBLE_LABELS = ['Tournaments', 'Clubs']
 const activeUnderline =
   'underline decoration-lca-gold decoration-2 underline-offset-[10px]'
 
-function isPathActive(pathname: string, href: string): boolean {
+function isPathActive(pathname: string, to: string): boolean {
+  // A link to a tab of a page (/dashboard?tab=region) is on that page's path.
+  const href = to.split('?')[0]
   return pathname === href || pathname.startsWith(href + '/')
 }
 

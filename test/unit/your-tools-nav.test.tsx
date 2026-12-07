@@ -95,7 +95,7 @@ function drawnLinks(person: NavPersona): { menu: string[]; drawer: string[]; das
     </AuthContext.Provider>,
   )
   const header = screen.getByRole('banner')
-  const toDashboard = (root: Element) => [...root.querySelectorAll('a[href="/dashboard"]')].map((a) => `${a.textContent?.trim()} ${a.getAttribute('href')}`)
+  const toDashboard = (root: Element) => [...root.querySelectorAll('a')].filter((a) => a.getAttribute('href') === '/dashboard' || a.getAttribute('href')?.startsWith('/dashboard?')).map((a) => `${a.textContent?.trim()} ${a.getAttribute('href')}`)
   const barLinks = toDashboard(header)
   fireEvent.click(within(header).getByRole('button', { name: 'More' }))
   const menu = within(within(header).getByRole('menu')).getAllByRole('menuitem').map((a) => a.textContent ?? '')
@@ -126,8 +126,8 @@ describe('today\'s header with mailOnePage off', () => {
     expect(menu.filter((l) => (TODAYS_ACCOUNT_LINKS as readonly string[]).includes(l))).toEqual([...person.todaysRoleLinks])
     expect(menu).not.toContain('My LCA')
     expect(dashboard.bar).toEqual(['Profile /dashboard'])
-    // Today's My region's clubs link goes to /dashboard as well.
-    const region = person.todaysRoleLinks.includes('My region\u2019s clubs') ? ['My region\u2019s clubs /dashboard'] : []
+    // Today's My region's clubs link goes to My LCA as well, to its My region tab with dashboardTabs on.
+    const region = person.todaysRoleLinks.includes('My region\u2019s clubs') ? ['My region\u2019s clubs /dashboard?tab=region'] : []
     expect(dashboard.drawer).toEqual([...region, 'Profile /dashboard'])
   })
 })
