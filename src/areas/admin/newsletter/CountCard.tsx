@@ -41,6 +41,8 @@ export interface CountCardProps {
   row?: true
   /** With row: what the stored choice adds to the list, in the same short line, or null when it adds no one. */
   rowLine?: string | null
+  /** The count is said elsewhere on the page, as in the Email page's To row: drawn, and not said a second time. */
+  quiet?: boolean
 }
 
 /** "Add people", outlined and never gold, the same on the card and in the phone's email sheet (FootBar.tsx SheetSendRow). */
@@ -102,7 +104,7 @@ export function AddedLine({ line }: { line: string | null }) {
   ) : null
 }
 
-export function CountCard({ count, add, row, rowLine = null }: CountCardProps) {
+export function CountCard({ count, add, row, rowLine = null, quiet = false }: CountCardProps) {
   const words = count === null ? 'Counting the people who will get it' : count === 'failed' ? 'The number of people who will get it could not be read.' : countWords(count)
   // With "Add people" drawn and a number to show, the sentence on its own line, its number in bold, and the button under
   // it (decision 87). The status is the same element in every state, only its words and the classes around it change,
@@ -114,7 +116,7 @@ export function CountCard({ count, add, row, rowLine = null }: CountCardProps) {
       <div className={short ? 'flex flex-col items-start gap-2.5' : 'flex flex-wrap items-start justify-between gap-2'} data-slot={short ? 'count-row' : undefined}>
         <p className={short ? 'flex min-w-0 items-start gap-2.5 text-ink' : 'flex min-w-0 items-start gap-2.5 text-ink'}>
           <Users className={short ? 'mt-[3px] size-[18px] flex-none' : 'mt-1 size-[18px] flex-none'} aria-hidden="true" />
-          <span role="status" className={short ? 'min-w-0 text-[16px] leading-snug [overflow-wrap:anywhere]' : count === 'failed' ? 'text-[15px] font-semibold' : 'text-[17px] font-bold leading-snug'}>
+          <span role={quiet ? undefined : 'status'} className={short ? 'min-w-0 text-[16px] leading-snug [overflow-wrap:anywhere]' : count === 'failed' ? 'text-[15px] font-semibold' : 'text-[17px] font-bold leading-snug'}>
             {short ? <CountSentence count={count} /> : words}
           </span>
         </p>

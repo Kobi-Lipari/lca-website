@@ -58,10 +58,10 @@ To change the schema:
    `0076`, the club photos `0077`, a sent newsletter hidden from the page's
    list `0078`, the entrant sends `0079`, the kept mail `0081`, the
    newsletter's logo `0086`, a member's first and last name `0087`, the
-   Instagram feed's copy `0089`; `0090` is next), adds a header and writes it
-   here as `0090_club_notes.sql`.
-   Commit it
-   together with the new snapshot in `drizzle/meta`.
+   Instagram feed's copy `0089`, a letter to chosen people sent later
+   `0090`; `0091` is next), adds a header and writes it here as
+   `0091_club_notes.sql`. Commit it together with the new snapshot in
+   `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
 To give the file a number of its own, add `--number` and four digits
@@ -69,7 +69,7 @@ To give the file a number of its own, add `--number` and four digits
 The script refuses a number that is not four digits, or that a file here
 already has, says why, and writes nothing; without `--number` it numbers
 the file as in step 2, the highest prefix here plus one, so with
-`0089_instagram_feed_cache.sql` in this folder it gives `0090` next. Two streams of
+`0090_campaign_send_later.sql` in this folder it gives `0091` next. Two streams of
 work share this folder: `0061` to `0064` are kept for the mail work and
 `0065` to `0071` for the clubs work, and each stream makes its files with
 `--number`, so that once a clubs file is on `main` nobody is handed a number
@@ -90,9 +90,9 @@ work's lead gave it on Wednesday, December 2, 2026. The mail work took
 `0079`, the entrant sends, with `--number`, the number its lead gave on
 Thursday, December 3, 2026, and `0081`, the kept mail, the same way; `0080`
 is held for the clubs work. The clubs work's next
-file, `0090`, is made with `--number` as well, like each of its files after
+file, `0091`, is made with `--number` as well, like each of its files after
 it, once the two streams have agreed it; the mail work's next files are
-numbered from `0090` too, so the two streams agree a number before either
+numbered from `0091` too, so the two streams agree a number before either
 takes one. A number below it that one stream's open work already holds stays
 that work's. Whichever of the two merges second renumbers its own
 drizzle snapshot in `drizzle/meta`. The mail work took `0086`, the
@@ -101,7 +101,10 @@ December 4, 2026. The members work took `0087`, a member's first and last
 name, with `--number` and `--custom`, the number its lead gave the same day.
 `0089`, the Instagram feed's copy for the home page's Instagram section, was
 made with `--number`, the number the lead gave the same day; `0088` is left
-for other open work.
+for other open work. The mail work took `0090`, a letter to chosen people
+sent later, with `--number` on Monday, December 7, 2026; it was first made
+as `0084`, which other work had taken by the time it merged. A file made
+without `--number` gets `0091`, the highest prefix here plus one.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

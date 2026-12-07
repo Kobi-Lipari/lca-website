@@ -57,6 +57,7 @@ interface Present {
   checkMarks: boolean // 0069: club_check_marks
   approvals: boolean // 0070: tournaments.approved_by
   announce: boolean // 0076: announce_requests
+  campaignSchedules: boolean // 0090: email_campaign_schedules
   keep: boolean // 0075: admin_audit_log.actor_label, payments.payer_name and payments.checkout_at
 }
 
@@ -157,6 +158,10 @@ function partsOf(present: Present, today: string): Part[] {
     )
   }
   if (present.checkMarks) parts.push({ key: 'checkMarks', table: 'club_check_marks', where: 'x.member_id = ?1' })
+  // One part for both names, so a letter the member both wrote and gave its time counts once.
+  if (present.campaignSchedules) {
+    parts.push({ key: 'campaignSchedules', table: 'email_campaign_schedules', where: '(x.created_by = ?1 OR x.scheduled_by = ?1)', name: true })
+  }
   return parts
 }
 
@@ -527,7 +532,8 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     console.warn(CLUB_REFERENCES_UNCLEARED_LOG)
   }
   // Read only to count rows for the list: newsletter_issues (0061) and
-  // announce_requests (0076) name a member with ON DELETE SET NULL and
+  // announce_requests (0076) name a member with ON DELETE SET NULL, as
+  // email_campaign_schedules (0090) does, and
   // club_check_marks (0069) goes by its cascade, so none needs a statement of
   // its own. 0075 adds the columns
   // that keep the member's name on the activity log and on payments.
@@ -547,6 +553,7 @@ async function deleteOrTurnOff(context: EventContext<Env, string, unknown>, auth
     checkMarks: await has('SELECT member_id FROM club_check_marks LIMIT 0'),
     approvals: approvalsClear.length > 0,
     announce: await has('SELECT requested_by, started_by, closed_by FROM announce_requests LIMIT 0'),
+    campaignSchedules: await has('SELECT created_by, scheduled_by FROM email_campaign_schedules LIMIT 0'),
     keep: await has('SELECT a.actor_label, p.payer_name, p.checkout_at FROM admin_audit_log a, payments p LIMIT 0'),
   }
   const today = centralToday(Date.now())

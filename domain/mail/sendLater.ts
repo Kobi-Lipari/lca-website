@@ -30,6 +30,12 @@
 //   timeStanding reads from send_at alone whether a letter is still
 //   scheduled, not sent yet, or past the 6 hours, so a worker that stopped
 //   cannot leave a letter looking scheduled for ever.
+// - Since a letter to chosen people may be sent later too (Group email,
+//   POST /api/admin/campaigns with sendAt, migration 0090), checkSendAt
+//   takes its time as send_at's own text and checks it by the same rules,
+//   more than CLOSE_MINUTES ahead and within LATEST_DAYS; CAMPAIGN_HELD_WORDS
+//   says why one was not sent at its time; and scheduledForWords names one
+//   that waits, as Sent shows it.
 
 import { lcaTimeToMs } from '../format/centralTime'
 import { zonedParts } from '../format/date'
@@ -198,6 +204,64 @@ export function sendAtWords(sendAt: string): { when: string; time: string; close
   const closes = centralWords(ms - CLOSE_MINUTES * MINUTE_MS)
   if (!at || !closes) return null
   return { when: `${at.day} at ${at.time}`, time: at.time, closes: closes.time }
+}
+
+// --------------------------------------- A letter to chosen people, later
+
+/**
+ * How far ahead a letter to chosen people may be given a time: a year. A time further off is far more likely a slip
+ * of the year than a plan, and the letter's people and words would be a year old when it went.
+ */
+export const LATEST_DAYS = 365
+
+/** Why a time given as send_at's text cannot be a letter to chosen people's time. */
+export type SendAtRefusalReason =
+  /** Not "YYYY-MM-DD HH:MM:SS" in UTC, or a day or hour that does not exist. */
+  | 'bad-form'
+  /** Seconds other than 00: a scheduled time is a whole minute, as toSendAt writes it. */
+  | 'not-whole-minute'
+  /** At or before now. */
+  | 'in-the-past'
+  /** Not more than CLOSE_MINUTES ahead, so it would be closed for changes as soon as it was given. */
+  | 'too-soon'
+  /** More than LATEST_DAYS ahead. */
+  | 'too-far'
+
+/** A time given as send_at's text, taken with its instant, or refused in words for a person. */
+export type SendAtCheck =
+  | { ok: true; ms: number; sendAt: string }
+  | { ok: false; reason: SendAtRefusalReason; words: string }
+
+const ANY_SECONDS_FORM = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:(\d{2})$/
+
+/**
+ * A letter to chosen people's time, given as send_at's own text (UTC, "YYYY-MM-DD HH:MM:00", which centralInstant
+ * gives for a typed Central day and time), checked by the newsletter's rules: in that form; a whole minute; still to
+ * come; and, since changing the time or stopping the letter closes CLOSE_MINUTES before it goes, more than that ahead,
+ * so it can still be changed or stopped once given; and no more than LATEST_DAYS ahead. Each refusal is in words that
+ * name the time in Central.
+ */
+export function checkSendAt(text: unknown, nowMs: number): SendAtCheck {
+  const refuse = (reason: SendAtRefusalReason, words: string): SendAtCheck => ({ ok: false, reason, words })
+  const unreadable = 'The time could not be read. Pick a day and a time.'
+  if (typeof text !== 'string' || !Number.isFinite(nowMs)) return refuse('bad-form', unreadable)
+  const seconds = ANY_SECONDS_FORM.exec(text)
+  if (seconds && seconds[1] !== '00') return refuse('not-whole-minute', 'Pick a time on the minute, with no seconds.')
+  const ms = fromSendAt(text)
+  const when = sendAtWords(text)?.when
+  if (!Number.isFinite(ms) || !when) return refuse('bad-form', unreadable)
+  if (ms <= nowMs) return refuse('in-the-past', `${when} has already passed. Pick a later time.`)
+  if (ms <= nowMs + CLOSE_MINUTES * MINUTE_MS) {
+    return refuse('too-soon', `${when} is too soon. Pick a time more than ${CLOSE_MINUTES} minutes from now.`)
+  }
+  if (ms > nowMs + LATEST_DAYS * 24 * 60 * MINUTE_MS) return refuse('too-far', `${when} is more than a year away. Pick a time within a year.`)
+  return { ok: true, ms, sendAt: text }
+}
+
+/** How Sent names a letter to chosen people that waits for its time: "Scheduled for Tuesday, December 15, 2026 at 7:00 PM"; null for a text not in form. */
+export function scheduledForWords(sendAt: string): string | null {
+  const when = sendAtWords(sendAt)?.when
+  return when ? `Scheduled for ${when}` : null
 }
 
 /** A send_at text as the Central day "YYYY-MM-DD" and time "HH:MM" the page's boxes and the activity log use; null for one not in form. */
@@ -375,6 +439,28 @@ export const HELD_WORDS = {
 } as const
 
 export type HeldCause = keyof typeof HELD_WORDS
+
+/**
+ * Why a letter to chosen people given a time was not sent at it, as the five-minute worker writes held_reason
+ * (functions/utils/admin/campaignLater.ts) and Sent shows it, each one sentence. The newsletter's causes where they
+ * fit, worded for a letter that is not the newsletter: too late; sending later turned off since; the person who
+ * gave the time gone, or no longer one who may send it, as requireListMailer asks of a person who sends now;
+ * for a letter with typed addresses, the same of the person who typed them; nobody left to send it to; and a start
+ * that failed in three runs in a row.
+ */
+export const CAMPAIGN_HELD_WORDS = {
+  tooLate: HELD_WORDS.tooLate,
+  laterOff: 'Not sent: sending later was turned off before its time.',
+  schedulerGone: HELD_WORDS.schedulerGone,
+  schedulerMayNotSend: 'Not sent: the person who scheduled it may no longer send email to chosen people.',
+  // Typed addresses are judged by the person who typed them, the letter's maker, as the newsletter's are (decision 91).
+  typerMayNotSend: 'Not sent: the person who added the typed addresses is no longer an LCA admin or the president.',
+  typerGone: 'Not sent: the account of the person who added the typed addresses no longer exists.',
+  nobody: 'Not sent: none of the people it was to go to still has an account, and it had no typed addresses.',
+  notStarted: 'Not sent: the site could not start sending it, three times in a row.',
+} as const
+
+export type CampaignHeldCause = keyof typeof CAMPAIGN_HELD_WORDS
 
 /** The kinds of letter whose words differ (WS16 part 3, change A): the newsletter, and a club tournament announcement. */
 export type HeldWordsKind = 'newsletter' | 'tournament'

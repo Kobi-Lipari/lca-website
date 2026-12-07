@@ -49,6 +49,11 @@
 // typed in shows an outline and the "Editing" chip, and a heading under the
 // pointer its dashed outline and "Click to edit". No separate edit mode.
 //
+// For a letter to chosen people (the Email page's, `plain`), the band draws
+// the top of the email it is sent as: the association's name and the
+// subject as its heading, the month neither shown nor edited, and no "In
+// this issue", since that email has none.
+//
 // Bigger box, at the row's end beside the Add menu, fills the window with
 // the letter, and a second press, or Escape, gives it back its own size; it
 // says which by aria-pressed. Nothing stands under the letter.
@@ -586,9 +591,14 @@ export interface LetterEditorProps {
   eventBand?: { label: string; name: string; when: string }
   /** The letter cannot be typed in for now, as while "Take the new details" is at work. */
   readOnly?: boolean
+  /** A letter to chosen people: the band holds the association's name over this heading, and there is no "In this issue". */
+  plain?: { heading: string }
 }
 
-export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigger, onBiggerChange, autoFocus = false, onReady, eventBand, readOnly = false }: LetterEditorProps) {
+/** The plain band's label, the association's name, as the email's top names it. */
+const PLAIN_LABEL = 'Louisiana Chess Association'
+
+export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigger, onBiggerChange, autoFocus = false, onReady, eventBand, readOnly = false, plain }: LetterEditorProps) {
   const [html, setHtml] = useState(initialHtml)
   const [activeTool, setActiveTool] = useState(0)
   /** Whether Bold, Italic, Heading, List, Link and Undo are shown: closed at first, as this device last left them. */
@@ -988,6 +998,12 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
               <p className="mt-[9px] text-[36px] font-bold leading-tight tracking-[-0.015em] text-white [overflow-wrap:anywhere] max-lg:text-[32px] max-md:text-[23px]">{eventBand.name || NO_BREAK_SPACE}</p>
               {eventBand.when !== '' && <p className="mt-1.5 text-[19px] font-bold leading-tight text-white [overflow-wrap:anywhere] max-md:text-[16px]">{eventBand.when}</p>}
             </div>
+          ) : plain ? (
+            // A letter to chosen people's band: the association's name over the subject, the email's own heading.
+            <div className="min-w-0" data-slot="plain-band">
+              <p className="text-[17px] font-bold uppercase leading-none tracking-[0.08em] [overflow-wrap:anywhere] max-md:text-[15px]" style={{ color: BAND_GOLD }}>{PLAIN_LABEL}</p>
+              <p className="mt-[9px] text-[30px] font-bold leading-tight tracking-[-0.015em] text-white [overflow-wrap:anywhere] max-lg:text-[28px] max-md:text-[21px]">{plain.heading || NO_BREAK_SPACE}</p>
+            </div>
           ) : (
             <div className="min-w-0">
               <p className="text-[17px] font-bold uppercase leading-none tracking-[0.08em] max-md:text-[15px]" style={{ color: BAND_GOLD }}>LCA Newsletter</p>
@@ -1037,7 +1053,7 @@ export function LetterEditor({ initialHtml, month, onMonthChange, onChange, bigg
             </div>
           )}
         </div>
-        <InThisIssue parts={parts} onGo={(index) => goToPart(editor, index)} />
+        {!plain && <InThisIssue parts={parts} onGo={(index) => goToPart(editor, index)} />}
         <EditorContent editor={editor} />
       </div>
 

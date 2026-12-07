@@ -68,9 +68,16 @@ const ALLOWED = [
   // to members picked by name and the holder's own letters. test/integration/media-manager-chosen-people.test.ts holds
   // what the holder may do there. Group email's own stop joins them, held to the holder's own letters.
   'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/stop.ts', 'campaigns/test.ts',
+  // A letter to chosen people given a time (migration 0090): its time changed or stopped, under the same guard, and only
+  // the holder's own letter; another person's answers 404. test/integration/campaign-send-later.test.ts holds it.
+  'campaigns/[id]/schedule.ts',
   // A newsletter letter's picture: every writer of the letter, the holder among them, may add one while pictures are
   // switched on; off, it answers 404 to everyone. test/integration/letter-pictures.test.ts holds who passes.
   'mail/newsletter/picture.ts',
+  // Moved by the letter pickers' names-only member search (decision 110): the holder finds members by name there, ids,
+  // names and same-name hints alone, for the letter to chosen people it may write.
+  // test/integration/mail-people-search.test.ts holds who passes.
+  'mail/people-search.ts',
 ]
 
 const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
