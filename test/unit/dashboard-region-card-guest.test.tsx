@@ -12,7 +12,7 @@
 // the same seat is drawn the links, the list's markup as it was. The real
 // Dashboard runs with fetch stubbed; every name and club here is made up.
 //
-// With dashboardTabs on, the clubs in your region are on the My region tab, which the page is opened on.
+// With dashboardTabs on, the clubs in your region are in the My region part of the roles tab, which the page is opened on, under a level 3 heading.
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -94,7 +94,7 @@ function draw(role: 'guest' | 'member') {
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/dashboard?tab=region']}>
+      <MemoryRouter initialEntries={['/dashboard?tab=roles#role-region']}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -102,7 +102,7 @@ function draw(role: 'guest' | 'member') {
 }
 /** The Dashboard once its own answer has come. */
 const settled = () => screen.findByRole('tabpanel', {}, { timeout: 5000 })
-const card = () => screen.getByRole('heading', { level: 2, name: 'Clubs in your region' }).parentElement as HTMLElement
+const card = () => screen.getByRole('heading', { level: 3, name: 'Clubs in your region' }).parentElement as HTMLElement
 const linksOf = (el: HTMLElement) => within(el).getAllByRole('link').map((a) => [a.textContent?.replace(/\s+/g, ' ').trim(), a.getAttribute('href')])
 const regionLinks = () => screen.queryAllByRole('link').filter((a) => (a.getAttribute('href') ?? '').startsWith('/workspace/region'))
 const clubLinks = () => Array.from(document.querySelectorAll('a')).filter((a) => (a.getAttribute('href') ?? '').startsWith('/admin/clubs/'))

@@ -34,9 +34,11 @@ function hiddenBefore(memberId: string): boolean {
 /**
  * `version` goes up each time the person changes their photo or bio below
  * (BoardPhotoCard's onChanged), so the reminder reads the list again and
- * never says something is missing once it is there.
+ * never says something is missing once it is there. `headingLevel` is 3 on
+ * My LCA's roles tab, under the Board heading; 2 everywhere else.
  */
-export function BoardEntryPrompt({ memberId, version = 0 }: { memberId: string; version?: number }) {
+export function BoardEntryPrompt({ memberId, version = 0, headingLevel = 2 }: { memberId: string; version?: number; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const [gap, setGap] = useState<BoardEntryGap | null>(null)
   const [hidden, setHidden] = useState(() => hiddenBefore(memberId))
 
@@ -72,7 +74,7 @@ export function BoardEntryPrompt({ memberId, version = 0 }: { memberId: string; 
       <div className="flex items-start gap-3">
         <Info aria-hidden className="mt-0.5 size-5 flex-shrink-0 text-ink" />
         <div className="min-w-0">
-          <h2 id="board-entry-prompt-heading" className="text-base font-bold text-ink">Your entry on the Board page</h2>
+          <Heading id="board-entry-prompt-heading" className="text-base font-bold text-ink">Your entry on the Board page</Heading>
           <p className="mt-1 text-sm text-ink">
             Your entry as {gap.role} has no {lacking(gap)} yet.
             {' '}Members see the Board page to know who to ask, so a photo and a few lines about you help them.
