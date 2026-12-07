@@ -130,8 +130,8 @@ describe('what the guard refuses', () => {
 })
 
 describe('numbering and naming', () => {
-  it('numbers the next file after the highest prefix in migrations/ (0088 today: 0087, the first and last name, is the highest)', () => {
-    expect(nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))).toBe('0088') // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087)
+  it('numbers the next file after the highest prefix in migrations/ (0090 today: 0089, the Instagram feed cache, is the highest)', () => {
+    expect(nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))).toBe('0090') // moved by the entrant sends (migration 0079), the kept mail (migration 0081), then by the newsletter's logo (migration 0086), then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089)
   })
 
   it('ignores files without a four-digit prefix and copes with a duplicate prefix', () => {
@@ -168,7 +168,7 @@ describe('generateMigration', () => {
     // The staging SQL is gone; the snapshot and journal entry stay for the next diff.
     expect(listing(box.stagingDir)).toEqual(['meta'])
     // The committed meta holds 0000 to 0024 (steps 6, 8 and 15, the champions lists and import, the membership status, the 2026 champion, the ticket kinds, the mail lists, the club regions, the club pages, the club pages seed, the automation runs, the club check marks, the club event approval, the newsletter's letters, the seat listing, the rate limits, sending later, an announcement's club and event, the member delete, the club photos, the newsletter hidden column, the entrant sends, the kept mail); this run adds 0026., then by the kept mail (migration 0081)
-    expect(listing(join(box.stagingDir, 'meta'))).toEqual(['0000_snapshot.json', '0001_snapshot.json', '0002_snapshot.json', '0003_snapshot.json', '0004_snapshot.json', '0005_snapshot.json', '0006_snapshot.json', '0007_snapshot.json', '0008_snapshot.json', '0009_snapshot.json', '0010_snapshot.json', '0011_snapshot.json', '0012_snapshot.json', '0013_snapshot.json', '0014_snapshot.json', '0015_snapshot.json', '0016_snapshot.json', '0017_snapshot.json', '0018_snapshot.json', '0019_snapshot.json', '0020_snapshot.json', '0021_snapshot.json', '0022_snapshot.json', '0023_snapshot.json', '0024_snapshot.json', '0025_snapshot.json', '0026_snapshot.json', '0027_snapshot.json', '0028_snapshot.json', '0029_snapshot.json', '0030_snapshot.json', '_journal.json']) // moved by the kept mail (migration 0081), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087)
+    expect(listing(join(box.stagingDir, 'meta'))).toEqual(['0000_snapshot.json', '0001_snapshot.json', '0002_snapshot.json', '0003_snapshot.json', '0004_snapshot.json', '0005_snapshot.json', '0006_snapshot.json', '0007_snapshot.json', '0008_snapshot.json', '0009_snapshot.json', '0010_snapshot.json', '0011_snapshot.json', '0012_snapshot.json', '0013_snapshot.json', '0014_snapshot.json', '0015_snapshot.json', '0016_snapshot.json', '0017_snapshot.json', '0018_snapshot.json', '0019_snapshot.json', '0020_snapshot.json', '0021_snapshot.json', '0022_snapshot.json', '0023_snapshot.json', '0024_snapshot.json', '0025_snapshot.json', '0026_snapshot.json', '0027_snapshot.json', '0028_snapshot.json', '0029_snapshot.json', '0030_snapshot.json', '0031_snapshot.json', '_journal.json']) // moved by the kept mail (migration 0081), then by the payments indexes (migration 0082) and the board bios (migration 0085), merged after it, then by a member's first and last name (migration 0087), then by the Instagram feed's copy (migration 0089)
   })
 
   it.each([

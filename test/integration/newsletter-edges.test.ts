@@ -63,6 +63,10 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     get COMPLAINT_STOPS_OTHER_SENDERS() {
       return flags.complaintStops
     },
+    // Held unset here since the switch-on of LCA tournament email: the tournament list waits in its own words while it
+    // is unset, as a case below holds; with it set, the list sends, in
+    // test/integration/newsletter-announcements.test.ts.
+    MAIL_TOURNAMENTS_ON: false,
   }
 })
 
@@ -450,7 +454,7 @@ describe('a list campaign a deployment cannot send as it stands', () => {
 
   it('waits, claiming nothing, for a list whose sender or footer words this deployment does not hold, and sends nothing', async () => {
     // LCA tournament email has its sender since WS16 part 3, change C; a list with none, and the tournament list while
-    // MAIL_TOURNAMENTS_ON is off (as it ships), each wait in their own words.
+    // MAIL_TOURNAMENTS_ON is unset (held unset above), each wait in their own words.
     const filterJson = JSON.stringify({ list: TOURNAMENTS_LIST_ID, linkCheck: await linkKeyCheck(key()) })
     for (const [listId, words] of [['club-sample-list', NO_LIST_SENDER_WORDS], [TOURNAMENTS_LIST_ID, TOURNAMENTS_OFF_WORDS]]) {
       const id = await stageCampaign({ listId, filterJson, recipients: [await rowFor('nosender'), await rowFor('nosender')] })

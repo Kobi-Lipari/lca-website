@@ -32,7 +32,7 @@ import { BoardPageChecklist } from '@/areas/governance/components/BoardPageCheck
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
-import { useMembersPage } from '@/areas/admin/useMembersPage'
+import { useMembersPages } from '@/areas/admin/useMembersPages'
 import { useCompletedPages } from '@/areas/admin/useCompletedPages'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
@@ -328,8 +328,8 @@ function MembersSection() {
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
-  // The rows a page at a time, with the counts for the heading (the paging plan's third part).
-  const list = useMembersPage()
+  // The rows in numbered pages of 50, with the counts for the heading and the page in the address.
+  const list = useMembersPages()
   const setMembers = list.update
   const [clubs, setClubs] = useState<ApiClubListItem[]>([])
   const [boardSeats, setBoardSeats] = useState<ApiAdminBoardSeat[]>([])

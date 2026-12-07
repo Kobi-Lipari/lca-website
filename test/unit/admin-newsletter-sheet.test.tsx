@@ -886,7 +886,7 @@ describe('every control a finger can press, at a tablet\'s and a phone\'s width'
     on('PUT', ISSUE_URL, { status: 409, body: { error: 'x', reason: 'changed', changedBy: 'Player Two', changedAt: '2026-11-13 20:17:00' } })
     await thePage()
     // The Add menu.
-    fireEvent.click(screen.getByRole('button', { name: /Add an event or line/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Add an event, line or picture/ }))
     expect(screen.getByRole('menu', { name: 'Add' })).toBeTruthy()
     check('the Add menu')
     key(focused(), 'Escape')

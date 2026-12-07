@@ -236,7 +236,7 @@ describe('two directors entering walk-ins for the last seat at the same moment',
 })
 
 describe('the same player entered twice by US Chess ID', () => {
-  const alreadyIn = { error: 'A player with this US Chess ID is already registered.' }
+  const alreadyIn = { error: 'A player with this USCF ID is already registered.' }
 
   it('two directors entering the same US Chess ID at the same moment: one entry, the other told the player is in', async () => {
     const tournamentId = await seedTournament({ maxPlayers: null, sections: [{ name: 'Open', entryFee: 20 }] })

@@ -87,6 +87,9 @@ vi.mock('../../functions/utils/mail/switches', async (importOriginal) => {
     // where the News post and site banner files answer the holder 403. With them set, the holder's reach to those files
     // and to the Not delivered list is in test/integration/posts-mail-tools.test.ts and not-delivered.test.ts.
     MAIL_TOOLS_ON: false,
+    // Held unset here too since the switch-on of asking LCA to announce an event: the requests' handler answers LCA's
+    // senders, the holder among them, as test/integration/media-manager-reach.test.ts holds with it set as it ships.
+    MAIL_ASK_ON: false,
   }
 })
 /** The two second-factor constants: null reads the real one (both ship unset); a case that holds the old refusal sets one. */
@@ -265,12 +268,14 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
   // before the guard, and would leave this list and the methods that answer the seat's holder below. The schedule,
   // mail/newsletter/issue/schedule.ts, answers the same way with MAIL_LATER_ON set as it ships.
   // Since decision 110, Group email's campaign files answer the seat's holder as well, under the newsletter's guard, and
-  // so does Group email's own stop, campaigns/[id]/stop.ts.
+  // so does Group email's own stop, campaigns/[id]/stop.ts. A letter's picture, mail/newsletter/picture.ts, answers the
+  // same way with MAIL_PICTURES_ON set as it ships since pictures went on; were it unset again, it would answer 404 to
+  // every caller before the guard and leave this list.
   const NEWSLETTER_FILES = [
     'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/stop.ts', 'campaigns/test.ts',
     'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
     'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issue/schedule.ts', 'mail/newsletter/issues.ts',
-    'mail/newsletter/templates.ts',
+    'mail/newsletter/templates.ts', 'mail/newsletter/picture.ts',
   ]
   const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
   const ID = 'sample-id'
@@ -321,7 +326,7 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
     'GET campaigns.ts', 'GET campaigns/[id].ts',
     'GET mail/newsletter.ts', 'GET mail/newsletter/issue.ts', 'GET mail/newsletter/issue/start.ts', 'GET mail/newsletter/issues.ts', 'GET mail/newsletter/templates.ts',
     'POST campaigns.ts', 'POST campaigns/[id]/stop.ts', 'POST campaigns/test.ts', 'POST mail/newsletter.ts',
-    'POST mail/newsletter/issue/schedule.ts', 'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
+    'POST mail/newsletter/issue/schedule.ts', 'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/picture.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
     'PUT mail/newsletter/issue.ts',
     'PUT mail/newsletter/templates.ts',
   ]

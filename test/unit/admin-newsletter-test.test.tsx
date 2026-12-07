@@ -400,14 +400,14 @@ describe('step 2, "Send a test to me", from 768 pixels up', () => {
     await thePage()
     fireEvent.click(testStep())
     await settle()
-    expect(statusLine().textContent).toBe('No test was sent: someone else has changed, replaced or sent this letter. See who and when at the top of the page.')
+    expect(statusLine().textContent).toBe('No test was sent: someone else has changed, replaced or sent this letter.')
     expect(urgentLine()).toContain('Player Two changed this letter')
     expect(within(savedLine()).getByRole('button', { name: 'Show their letter' })).toBeTruthy()
     // A second press finds the saving stopped and sends nothing more.
     fireEvent.click(testStep())
     await settle()
     expect(tests).toHaveLength(1)
-    expect(statusLine().textContent).toBe('No test was sent: someone else has changed, replaced or sent this letter. See who and when at the top of the page.')
+    expect(statusLine().textContent).toBe('No test was sent: someone else has changed, replaced or sent this letter.')
   })
 
   it('takes a 409 that meets the page\'s own save on its way for the page\'s own doing: nothing stops, and the status line asks for another test', async () => {

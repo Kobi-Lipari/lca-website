@@ -65,6 +65,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// With dashboardTabs on, the name is on the Profile tab.
 function draw() {
   const auth = {
     user: { id: person.id, email: person.email }, member: person, session: null, role: 'member', loading: false, memberLoading: false,
@@ -73,7 +74,7 @@ function draw() {
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={['/dashboard?tab=profile']}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,

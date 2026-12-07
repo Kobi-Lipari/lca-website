@@ -22,9 +22,9 @@
 // test/unit/club-pages-switch.test.ts holds.
 // clubKeepers has been turned on that way, with CLUB_KEEPERS_ON.
 // regionEvents has been turned on that way too, with REGION_EVENTS_ON.
-// clubPhotos, a club's photos (WS09 step 36), is held off in WS09 below too;
-// it is turned on with CLUB_PHOTOS_ON in functions/utils/clubs/photoSwitch.ts,
-// in the same change that takes its name out of WS09
+// clubPhotos, a club's photos (WS09 step 36), has been turned on with
+// CLUB_PHOTOS_ON in functions/utils/clubs/photoSwitch.ts, in the same change
+// that took its name out of WS09 and held it on in CLUB_PHOTOS below
 // (test/unit/club-photos-switch.test.ts holds the two equal).
 // familyView, a parent switching to a child's page (decision 104), and
 // memberImport, Add past members (decision 103), are on: each is held on in
@@ -63,8 +63,8 @@ const WS08 = ['standingDirectors'] as const
 const WS16 = [] as const
 
 /**
- * WS16 part 3, change E: mailTournaments, the Newsletter page's tournament announcements, held off until it is switched
- * on with MAIL_TOURNAMENTS_ON. A list of its own, since two record tests hold WS16's own list empty.
+ * WS16 part 3, change E: mailTournaments, the Newsletter page's tournament announcements, on, turned on with
+ * MAIL_TOURNAMENTS_ON in the same change. A list of its own, since two record tests hold WS16's own list empty.
  */
 const WS16_TOURNAMENTS = ['mailTournaments'] as const
 
@@ -77,12 +77,14 @@ const WS16_TOURNAMENTS = ['mailTournaments'] as const
 const SHIPPED_ON = ['mailSendWiden', 'mailLater'] as const
 
 /** WS09, clubs as living listings: its switches still off, each held off until it is turned on in its order. */
-const WS09 = ['newClubs', 'clubPhotos'] as const
+const WS09 = ['newClubs'] as const
+
+/** A club's photos in the club editor (WS09 step 36): on, turned on with CLUB_PHOTOS_ON in the same change. */
+const CLUB_PHOTOS = ['clubPhotos'] as const
 
 /**
- * A seat holder's own photo on the Board page (decision 19): held off until it is turned on with BOARD_PHOTOS_SELF_ON in
- * functions/utils/boardPhotos.ts, in the same change that takes its name out of here; test/unit/board-photos-switch.test.ts
- * holds the two equal.
+ * A seat holder's own photo on the Board page (decision 19): on, turned on with BOARD_PHOTOS_SELF_ON in
+ * functions/utils/boardPhotos.ts, in the same change; test/unit/board-photos-switch.test.ts holds the two equal.
  */
 const BOARD_PHOTOS = ['boardPhotosSelf'] as const
 
@@ -92,14 +94,16 @@ const BOARD_PHOTOS = ['boardPhotosSelf'] as const
  */
 const BOARD_BIOS = ['boardBios'] as const
 
-/** Asking LCA to announce an event (WS16 part 3, change F): held off until change G and its pictures, and turned on with MAIL_ASK_ON. */
+/** Asking LCA to announce an event (WS16 part 3, change F): on, turned on with MAIL_ASK_ON in the same change. */
 const ASK = ['mailAsk'] as const
 
 /** The mail tools of checkpoint N (decision 107): on, turned on in a change of their own with MAIL_TOOLS_ON, and off the same way. */
 const MAIL_TOOLS = ['mailTools'] as const
 
-/** Group email's "Stop sending" in Send history: held off until the page has been looked at on a preview. */
+/** Group email's "Stop sending" in Send history: on. */
 const GROUP_EMAIL_STOP = ['groupEmailStop'] as const
+/** Pictures in a newsletter letter: on since their own switch-on change, with MAIL_PICTURES_ON. */
+const LETTER_PICTURES = ['letterPictures'] as const
 
 /** One mail page, part A (decisions 109 and 110): Your tools on My LCA, and the navigation bar's tool links giving way to My LCA; held off until the one mail page is turned on. */
 const MAIL_ONE_PAGE = ['mailOnePage', 'mailRequestsTab'] as const
@@ -121,9 +125,9 @@ const TYPED_LIMIT = ['mailExtrasThousand'] as const
 const FAMILY_VIEW = ['familyView'] as const
 
 /**
- * A member's first and last name in two parts on the pages: Admin's "Names to check" and My Profile. Held off until it
- * is turned on in a change of its own, with NAME_PARTS_ON in functions/utils/admin/switches.ts;
- * test/unit/admin-switches.test.ts holds the two equal.
+ * A member's first and last name in two parts on the pages: Admin's "Names to check" and My Profile. On, turned on in
+ * a change of its own, with NAME_PARTS_ON in functions/utils/admin/switches.ts; test/unit/admin-switches.test.ts holds
+ * the two equal.
  */
 const NAME_PARTS = ['nameParts'] as const
 
@@ -140,9 +144,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(WS16_TOURNAMENTS)('%s exists, is a boolean and is off', (key) => {
+  it.each(WS16_TOURNAMENTS)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
-    expect(FEATURES[key]).toBe(false)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(WS16)('%s exists, is a boolean and is off', (key) => {
@@ -157,22 +162,28 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
+  it.each(CLUB_PHOTOS)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
+  })
+
   it.each(BOARD_BIOS)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(BOARD_PHOTOS)('%s exists, is a boolean and is off', (key) => {
+  it.each(BOARD_PHOTOS)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(ASK)('%s exists, is a boolean and is off', (key) => {
+  it.each(ASK)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(MAIL_TOOLS)('%s exists, is a boolean and is on', (key) => {
@@ -187,16 +198,22 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(GROUP_EMAIL_STOP)('%s exists, is a boolean and is off', (key) => {
+  it.each(GROUP_EMAIL_STOP)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(NAME_PARTS)('%s exists, is a boolean and is off', (key) => {
+  it.each(LETTER_PICTURES)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
+  })
+
+  it.each(NAME_PARTS)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {
@@ -230,8 +247,8 @@ describe('feature switches', () => {
   })
 
   // A subset check, not an exact one: later work adds its own switches here.
-  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS]))
+  it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS]))
   })
 
   it('runs in node, the default test environment', () => {

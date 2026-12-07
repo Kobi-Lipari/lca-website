@@ -91,9 +91,10 @@ export function switchOn(name: FeatureName, features: Features = FEATURES): bool
  * - control: something on the page itself (the Menu tab, the theme switch,
  *   hiding the event bar)
  * - facebook: LCA's Facebook page, which opens in a new tab
+ * - instagram: LCA's Instagram account, which opens in a new tab
  * - email: LCA's email address, as a mail link
  */
-export type NavKind = 'page' | 'account' | 'menu' | 'action' | 'control' | 'facebook' | 'email'
+export type NavKind = 'page' | 'account' | 'menu' | 'action' | 'control' | 'facebook' | 'instagram' | 'email'
 
 /** What an entry does when it has no address of its own. */
 export type NavAction = 'donate-dialog' | 'sign-out' | 'open-sheet' | 'appearance' | 'hide-event-bar'
@@ -118,6 +119,9 @@ interface EntryDef {
 
 /** The association's Facebook page, as today's header and footer link it. */
 export const FACEBOOK_URL = 'https://www.facebook.com/LouisianaChessAssociation'
+
+/** The association's Instagram account, linked beside the Facebook page while the instagram switch is on. */
+export const INSTAGRAM_URL = 'https://www.instagram.com/chesslouisiana/'
 
 /** The association's email address, as the contact page gives it. */
 export const LCA_EMAIL = 'LouisianaChess@gmail.com'
@@ -155,6 +159,7 @@ const ENTRIES = {
   stateChampions: { label: 'State champions', kind: 'page', href: '/champions', moves: { when: 'newNews', href: '/about/champions' } },
   contact: { label: 'Contact', kind: 'page', href: '/contact' },
   facebook: { label: 'LCA on Facebook ↗', kind: 'facebook', href: FACEBOOK_URL },
+  instagram: { label: 'LCA on Instagram ↗', kind: 'instagram', href: INSTAGRAM_URL, liveWith: 'instagram' },
 
   // The footer's Contact column, beside Contact and Donate.
   email: { label: LCA_EMAIL, kind: 'email', href: `mailto:${LCA_EMAIL}` },
@@ -174,11 +179,12 @@ const ENTRIES = {
   // model's choice, the part of the new My LCA page that shows it. The three
   // role rows are today's More menu links, kept until the volunteer rail.
   myLca: { label: 'My LCA', kind: 'account', href: '/dashboard' },
-  family: { label: 'Family', kind: 'account', href: '/dashboard' },
+  // With dashboardTabs on, Family and My region's clubs open their own tabs of My LCA.
+  family: { label: 'Family', kind: 'account', href: '/dashboard', moves: { when: 'dashboardTabs', href: '/dashboard?tab=family' } },
   membershipCard: { label: 'Membership card', kind: 'account', href: '/dashboard/you', liveWith: 'newMembership' },
   workspace: { label: 'Workspace', kind: 'account', href: '/workspace', goneWith: 'myLcaRail' },
   boardInbox: { label: 'Board inbox', kind: 'account', href: '/board/inbox', goneWith: 'myLcaRail' },
-  myRegionClubs: { label: 'My region’s clubs', kind: 'account', href: '/dashboard', goneWith: 'myLcaRail' },
+  myRegionClubs: { label: 'My region’s clubs', kind: 'account', href: '/dashboard', goneWith: 'myLcaRail', moves: { when: 'dashboardTabs', href: '/dashboard?tab=region' } },
   admin: { label: 'Admin', kind: 'account', href: '/admin' },
   adminViewOnly: { label: 'Admin (view only)', kind: 'account', href: '/admin' },
   logOut: { label: 'Log out', kind: 'action', does: 'sign-out' },
@@ -205,9 +211,9 @@ export interface NavEntry {
   readonly href: string | null
   /** What it does when it has no address. */
   readonly does: NavAction | null
-  /** It leaves the site's pages: the Facebook page and the email address. */
+  /** It leaves the site's pages: the Facebook page, the Instagram account and the email address. */
   readonly leavesSite: boolean
-  /** It opens in a new tab: the Facebook page only. */
+  /** It opens in a new tab: the Facebook page and the Instagram account. */
   readonly newTab: boolean
   /** False while the switch it waits for is off, and once the switch that retires it is on. */
   readonly live: boolean
@@ -235,8 +241,8 @@ export function navEntry(id: NavId, features: Features = FEATURES): NavEntry {
     kind: def.kind,
     href,
     does: href === null ? (def.does ?? null) : null,
-    leavesSite: def.kind === 'facebook' || def.kind === 'email',
-    newTab: def.kind === 'facebook',
+    leavesSite: def.kind === 'facebook' || def.kind === 'instagram' || def.kind === 'email',
+    newTab: def.kind === 'facebook' || def.kind === 'instagram',
     live: isLive(id, features),
     liveWith: def.liveWith ?? null,
     goneWith: def.goneWith ?? null,
@@ -356,10 +362,12 @@ export const ABOUT_FOOTER_ROW = 'facebook' satisfies NavId
 /**
  * The About menu: its seven rows, then Donate, always its last row above the
  * footer row, since the header's bar never holds Donate (decision 68), and
- * LCA on Facebook below.
+ * LCA on Facebook below. footerRows is what the menu draws below the rule:
+ * LCA on Facebook, and LCA on Instagram under it while the instagram switch
+ * is on.
  */
-export function aboutMenu(): { rows: NavId[]; footer: NavId } {
-  return { rows: [...ABOUT_ROWS, 'donate'], footer: ABOUT_FOOTER_ROW }
+export function aboutMenu(features: Features = FEATURES): { rows: NavId[]; footer: NavId; footerRows: NavId[] } {
+  return { rows: [...ABOUT_ROWS, 'donate'], footer: ABOUT_FOOTER_ROW, footerRows: live([ABOUT_FOOTER_ROW, 'instagram'], features) }
 }
 
 // The My LCA menu
@@ -503,7 +511,7 @@ export interface NavSheet {
   readonly roles: readonly NavId[]
   /** Log out for someone signed in, the account group's last row, after the role rows; nothing for someone signed out. */
   readonly logOut: readonly NavId[]
-  /** LCA on Facebook, Contact and Website help. */
+  /** LCA on Facebook, LCA on Instagram while the instagram switch is on, Contact and Website help. */
   readonly links: readonly NavId[]
   /** The theme switch, and Hide event bar while event mode is on. */
   readonly controls: readonly NavId[]
@@ -550,7 +558,8 @@ export function sheetRowLabel(row: SheetRow): string {
  * The Menu sheet: the six sections with the current one open; Donate, Log in
  * or My LCA, and the join slot, in headerUtilities' order; the role rows;
  * Log out for someone signed in, as the My LCA menu ends with it; LCA on
- * Facebook, Contact and Website help; the theme switch; and Hide event bar
+ * Facebook, LCA on Instagram while the instagram switch is on, Contact and
+ * Website help; the theme switch; and Hide event bar
  * while event mode is on.
  */
 export function navSheet(input: SheetInput, features: Features = FEATURES): NavSheet {
@@ -568,7 +577,7 @@ export function navSheet(input: SheetInput, features: Features = FEATURES): NavS
     utilities: live(headerUtilities(input), features),
     roles,
     logOut: input.signedIn ? live(['logOut'], features) : [],
-    links: live(['facebook', 'contact', 'websiteHelp'], features),
+    links: live(['facebook', 'instagram', 'contact', 'websiteHelp'], features),
     controls: live(['appearance', ...(input.eventMode ? (['hideEventBar'] as const) : [])], features),
   }
 }
@@ -583,7 +592,7 @@ export interface FooterColumn {
 
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'calendar', 'results'] },
-  { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook'] },
+  { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
   { title: 'About LCA', links: ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
   { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'donate'] },
 ]

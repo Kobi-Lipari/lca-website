@@ -15,7 +15,10 @@
 // member's number in the confirmation card, the sentence that refuses a
 // registration with no number on the profile and the link under it, the chip
 // in the hero, the number on each roster row and the Format line in the side
-// card. Data keys and props keep their names.
+// card. Data keys and props keep their names. Decision 111 later gave the
+// member number back its common name, the initials and "ID", so three of the
+// six (the card's label, the refusal's second sentence with its link, and the
+// roster's number) carry the initials in that name and nowhere else.
 //
 // The file sets newLook itself, through a getter on the mocked FEATURES, so
 // what the shipped switch holds changes none of its cases. The old initials
@@ -55,6 +58,9 @@ vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeo
 const { TournamentDetailPage } = await import('@/pages/TournamentDetailPage')
 
 const OLD = 'US' + 'CF'
+/** The member number's name, the one place the initials may appear. */
+const THE_ID = `${OLD} ID`
+const besidesTheId = (text: string) => text.replaceAll(THE_ID, '')
 const PAGE = join(process.cwd(), 'src/pages/TournamentDetailPage.tsx')
 const source = () => readFileSync(PAGE, 'utf8')
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
@@ -188,17 +194,17 @@ describe('the six places the page names US Chess', () => {
       await draw(true)
       expect(screen.getByText('US Chess rated')).toBeTruthy()
       expect(screen.getByText('4-round Swiss, US Chess-rated')).toBeTruthy()
-      expect(screen.getByText('US Chess ID 12345678')).toBeTruthy()
-      expect(everythingShown()).not.toContain(OLD)
+      expect(screen.getByText(`${THE_ID} 12345678`)).toBeTruthy()
+      expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
 
-    it(`${lookName(on)}, an unrated event keeps its own words and the roster's number says US Chess ID`, async () => {
+    it(`${lookName(on)}, an unrated event keeps its own words and the roster's number says its ID`, async () => {
       flags.newLook = on
       await draw(false)
       expect(screen.getByText('Unrated')).toBeTruthy()
       expect(screen.getByText('4-round Swiss, unrated')).toBeTruthy()
-      expect(screen.getByText('US Chess ID 12345678')).toBeTruthy()
-      expect(everythingShown()).not.toContain(OLD)
+      expect(screen.getByText(`${THE_ID} 12345678`)).toBeTruthy()
+      expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
 
     it(`${lookName(on)}, a member with no number on a rated event is refused in the new words, with the link under it`, async () => {
@@ -206,28 +212,29 @@ describe('the six places the page names US Chess', () => {
       await draw(true, member(null))
       fireEvent.click(screen.getByRole('button', { name: 'Register now' }))
       const link = await screen.findByRole('link', { name: /to your profile/ })
-      expect(link.textContent).toBe('Add US Chess ID to your profile →')
+      expect(link.textContent).toBe(`Add ${THE_ID} to your profile →`)
       expect(link.getAttribute('href')).toBe('/dashboard')
       expect(link.parentElement?.firstChild?.textContent).toBe(
-        'This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.',
+        `This is a US Chess-rated tournament. Add your ${THE_ID} to your profile before registering.`,
       )
-      expect(everythingShown()).not.toContain(OLD)
+      expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
 
-    it(`${lookName(on)}, a member with a number reads US Chess ID beside it in the confirmation card`, async () => {
+    it(`${lookName(on)}, a member with a number reads its ID's name beside it in the confirmation card`, async () => {
       flags.newLook = on
       await draw(true, member('87654321'))
       fireEvent.click(screen.getByRole('button', { name: 'Register now' }))
       await screen.findByRole('heading', { name: 'Confirm registration' })
-      const label = screen.getByText('US Chess ID')
+      const label = screen.getByText(THE_ID)
       expect(label.nextElementSibling?.textContent).toBe('87654321')
-      expect(everythingShown()).not.toContain(OLD)
+      expect(besidesTheId(everythingShown())).not.toContain(OLD)
     })
   }
 
-  it('leaves the old initials in no text of the page\'s source, while data keys and props keep their names', () => {
+  it('leaves the old initials in no text of the page\'s source but the member number\'s name, while data keys and props keep their names', () => {
     const text = source()
-    expect(text).not.toContain(OLD)
+    expect(besidesTheId(text)).not.toContain(OLD)
+    expect(text).toContain(`'This is a US Chess-rated tournament. Add your ${THE_ID} to your profile before registering.'`)
     expect(text).toContain('player.uscf_id')
     expect(text).toContain('member.uscf_id')
     expect(text).toContain('authMember?.uscf_id')

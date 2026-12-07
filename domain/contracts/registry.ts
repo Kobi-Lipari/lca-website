@@ -115,6 +115,7 @@ import {
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
   newsletterEventsResponseSchema,
+  newsletterPictureResponseSchema,
   newsletterScheduleRequestSchema,
   newsletterScheduleResponseSchema,
   newsletterSendRequestSchema,
@@ -140,6 +141,8 @@ import {
   walkInRequestSchema,
   walkInResponseSchema,
 } from './registration'
+import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
+import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { searchQuerySchema, searchResponseSchema } from './search'
 
 export const CONTRACT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
@@ -257,6 +260,10 @@ export const contracts = {
   },
   'admin/mail/newsletter/stop': {
     POST: { response: newsletterStopResponseSchema },
+  },
+  'admin/mail/newsletter/picture': {
+    // The body is the picture itself, a JPEG, so there is no request schema; the answer is its address and size.
+    POST: { response: newsletterPictureResponseSchema },
   },
   'admin/mail/newsletter/templates': {
     GET: { response: newsletterTemplatesResponseSchema },
@@ -383,6 +390,12 @@ export const contracts = {
   },
   'registrations/[id]': {
     PATCH: { request: updateRegistrationRequestSchema, response: updateRegistrationResponseSchema },
+  },
+  'feed-stale-report': {
+    POST: { request: feedStaleReportRequestSchema, response: feedStaleReportResponseSchema },
+  },
+  'instagram-posts': {
+    GET: { query: instagramPostsQuerySchema, response: instagramPostsResponseSchema },
   },
   search: {
     GET: { query: searchQuerySchema, response: searchResponseSchema },

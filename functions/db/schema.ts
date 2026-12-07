@@ -493,6 +493,12 @@ export const facebookFeedCache = sqliteTable('facebook_feed_cache', {
   cachedAt: text('cached_at'),
 })
 
+export const instagramFeedCache = sqliteTable('instagram_feed_cache', {
+  id: integer().primaryKey(),
+  postsJson: text('posts_json').default('[]').notNull(),
+  cachedAt: text('cached_at'),
+})
+
 export const boardSeatAssignments = sqliteTable('board_seat_assignments', {
   id: text().default(sql`(lower(hex(randomblob(8))))`).primaryKey(),
   seatId: text('seat_id').notNull().references(() => boardMembers.id, { onDelete: 'cascade' }),

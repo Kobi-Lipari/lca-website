@@ -7,18 +7,23 @@
 //   TSEXPORT.DBF  one record per section
 //   TDEXPORT.DBF  one record per player per section, with every round
 //
-// They're dBase III tables, the format US Chess's rating system has used
-// since the 1990s (the "2C" version, which adds colors and time control).
-//
-// US Chess's field-by-field spec is only published inside the TD/Affiliate
-// area, so the LAYOUT tables below are our best reconstruction from public
-// sources. Everything about the layout lives in those tables: if US Chess's
-// upload rejects a file, the fix is a change there, nothing else.
+// They are dBase III tables in US Chess's published "2C" upload format. The
+// field tables, result letters, scholastic levels and time control shorthand
+// live in domain/uschess/reportFormat.ts, so a correction to the format is a
+// change there; this file only fills the tables in and writes the bytes.
 
 import type { ApiRatingReport } from '@/lib/api'
+import {
+  HEADER_FIELDS, MAX_ROUNDS, REPORT_FORMAT, SECTION_FIELDS, detailFields, isScholasticLevel, roundCell,
+  roundFieldName, uschessTimeControl, type ScholasticLevel,
+} from '@domain/uschess/reportFormat'
+
+export { roundCell } from '@domain/uschess/reportFormat'
 
 // ── dBase III writer ─────────────────────────────────────────────────────────
 
+// The 2C layout uses only C and D fields; N is kept so the writer stays a
+// general dBase III writer.
 export type DbfType = 'C' | 'N' | 'D'
 export interface DbfField { name: string; type: DbfType; length: number; decimals?: number }
 export type DbfValue = string | number | null | undefined
@@ -80,8 +85,8 @@ export function writeDbf(fields: DbfField[], rows: Array<Record<string, DbfValue
   return out
 }
 
-/** Read a .dbf back (field list and rows as trimmed strings). For tests and for checking a file by eye. */
-export function readDbf(bytes: Uint8Array): { fields: DbfField[]; rows: Array<Record<string, string>> } {
+/** Read a .dbf back with every value exactly as stored, spaces and all. For byte tests. */
+export function readDbfRaw(bytes: Uint8Array): { fields: DbfField[]; rows: Array<Record<string, string>> } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const count = view.getUint32(4, true)
   const headerLength = view.getUint16(8, true)
@@ -99,7 +104,7 @@ export function readDbf(bytes: Uint8Array): { fields: DbfField[]; rows: Array<Re
     for (const f of fields) {
       let text = ''
       for (let c = 0; c < f.length; c++) text += String.fromCharCode(bytes[at + c])
-      row[f.name] = text.trim()
+      row[f.name] = text
       at += f.length
     }
     rows.push(row)
@@ -107,28 +112,55 @@ export function readDbf(bytes: Uint8Array): { fields: DbfField[]; rows: Array<Re
   return { fields, rows }
 }
 
+/** Read a .dbf back (field list and rows as trimmed strings). For tests and for checking a file by eye. */
+export function readDbf(bytes: Uint8Array): { fields: DbfField[]; rows: Array<Record<string, string>> } {
+  const { fields, rows } = readDbfRaw(bytes)
+  return {
+    fields,
+    rows: rows.map((row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v.trim()]))),
+  }
+}
+
 // ── What the director fills in once ──────────────────────────────────────────
 
 /** US Chess rating system for a section: Regular, Quick, Dual (both), Blitz. */
 export type RatingSystem = 'R' | 'Q' | 'D' | 'B'
-/** Who US Chess mails the crosstable to: Affiliate, TD, or Nobody. */
-export type SendCrosstable = 'A' | 'T' | 'N'
+
+/** The rating system in words, as the card shows it. */
+export const RATING_SYSTEM_WORDS: Record<RatingSystem, string> = {
+  R: 'Regular',
+  D: 'Dual (regular and quick)',
+  Q: 'Quick',
+  B: 'Blitz',
+}
+
+/** What the director sets for one section. */
+export interface SectionUploadSettings {
+  /** The section's time control, in US Chess shorthand once it can be read. */
+  timeControl: string
+  /** S_SCH_LVL: who played in the section. */
+  players: ScholasticLevel
+}
 
 export interface UploadSettings {
   affiliateId: string
   chiefTdId: string
   assistantTdId: string
+  /** Any further assistant TDs' USCF IDs, separated by commas. */
+  otherTdIds: string
   city: string
   state: string
   zip: string
-  scholastic: boolean
-  sections: Record<string, { ratingSystem: RatingSystem; sendCrosstable: SendCrosstable }>
+  sections: Record<string, SectionUploadSettings>
 }
+
+/** The name the files give for the program that made them (H_PROGRAM, 10 characters at most). */
+export const PROGRAM_NAME = 'LCA SITE'
 
 /**
  * The US Chess rating system a time control falls under. Total time is the
  * base minutes plus the increment or delay in seconds (each second counts
- * as a minute): over 65 is regular, 30–65 dual (regular and quick), over
+ * as a minute): over 65 is regular, 30 to 65 dual (regular and quick), over
  * 10 and under 30 quick, 10 or under blitz.
  */
 export function ratingSystemFor(timeControl: string | null | undefined): RatingSystem {
@@ -146,99 +178,118 @@ export function ratingSystemFor(timeControl: string | null | undefined): RatingS
   return 'B'
 }
 
+/** A section's rating system, read from the time control set for it. */
+export const sectionRatingSystem = (sec: SectionUploadSettings | undefined): RatingSystem =>
+  ratingSystemFor(uschessTimeControl(sec?.timeControl) ?? sec?.timeControl)
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+type ReportSection = ApiRatingReport['sections'][number]
+
+/** A section's time control before the director changes it: its own, else the event's, in shorthand when it can be read. */
+function defaultTimeControl(sec: ReportSection, report: ApiRatingReport): string {
+  const raw = (sec.timeControl ?? report.tournament.timeControl ?? '').trim()
+  return uschessTimeControl(raw) ?? raw
+}
+
+/**
+ * The details as saved on the event, with the gaps filled in. Settings
+ * saved before the 2C format (a scholastic tick for the event, a rating
+ * system and crosstable choice per section) still load: the tick becomes
+ * Scholastic for every section, and the rest is no longer asked.
+ */
 export function defaultSettings(report: ApiRatingReport): UploadSettings {
-  const saved = (report.upload?.settings ?? {}) as Partial<UploadSettings>
+  const raw = report.upload?.settings
+  const saved = isRecord(raw) ? raw : {}
+  const text = (key: string): string | undefined => (typeof saved[key] === 'string' ? saved[key] as string : undefined)
   const s = report.upload?.suggested
+  const savedSections = isRecord(saved.sections) ? saved.sections : {}
   const sections: UploadSettings['sections'] = {}
   for (const sec of report.sections) {
-    sections[sec.name] = saved.sections?.[sec.name] ?? { ratingSystem: ratingSystemFor(report.tournament.timeControl), sendCrosstable: 'A' }
+    const was = isRecord(savedSections[sec.name]) ? savedSections[sec.name] as Record<string, unknown> : {}
+    const gradeLimited = sec.gradeMin != null || sec.gradeMax != null
+    sections[sec.name] = {
+      timeControl: typeof was.timeControl === 'string' ? was.timeControl : defaultTimeControl(sec, report),
+      players: isScholasticLevel(was.players) ? was.players
+        : saved.scholastic === true || gradeLimited ? 'S' : 'N',
+    }
   }
   return {
-    affiliateId: saved.affiliateId ?? '',
-    chiefTdId: saved.chiefTdId || s?.chiefTdId || '',
-    assistantTdId: saved.assistantTdId ?? s?.assistantTdId ?? '',
-    city: saved.city || s?.city || '',
-    state: saved.state || s?.state || 'LA',
-    zip: saved.zip || s?.zip || '',
-    scholastic: saved.scholastic ?? false,
+    affiliateId: text('affiliateId') ?? '',
+    chiefTdId: text('chiefTdId') || s?.chiefTdId || '',
+    assistantTdId: text('assistantTdId') ?? s?.assistantTdId ?? '',
+    otherTdIds: text('otherTdIds') ?? s?.otherTdIds ?? '',
+    city: text('city') || s?.city || '',
+    state: text('state') || s?.state || 'LA',
+    zip: text('zip') || s?.zip || '',
     sections,
   }
 }
 
-/** What's missing before the files can be made. */
-export function settingsProblems(s: UploadSettings): string[] {
+/** The most rounds any player in the report has, or the event's own count if more. */
+export function reportRounds(report: ApiRatingReport): number {
+  let n = report.tournament.rounds
+  for (const sec of report.sections) for (const p of sec.players) for (const r of p.rounds) n = Math.max(n, r.round)
+  return n
+}
+
+const ID8 = /^\d{8}$/
+const splitIds = (text: string) => text.split(',').map((x) => x.trim()).filter((x) => x !== '')
+
+/** What stops the files being made, in plain words. */
+export function settingsProblems(s: UploadSettings, report: ApiRatingReport): string[] {
   const out: string[] = []
   if (!/^[A-Z]\d{7}$/i.test(s.affiliateId.trim())) out.push('Affiliate ID: a letter and 7 digits, like A1234567.')
-  if (!/^\d{8}$/.test(s.chiefTdId.trim())) out.push("Chief TD's US Chess ID: 8 digits.")
-  if (s.assistantTdId.trim() && !/^\d{8}$/.test(s.assistantTdId.trim())) out.push("Assistant TD's US Chess ID: 8 digits, or leave it blank.")
-  if (!s.city.trim()) out.push('City.')
-  if (!/^[A-Z]{2}$/i.test(s.state.trim())) out.push('State: two letters.')
-  if (s.zip.trim() && !/^\d{5}(-\d{4})?$/.test(s.zip.trim())) out.push('ZIP: 5 digits.')
+  if (!ID8.test(s.chiefTdId.trim())) out.push("Chief TD's USCF ID: 8 digits.")
+  if (s.assistantTdId.trim() && !ID8.test(s.assistantTdId.trim())) out.push("Assistant TD's USCF ID: 8 digits, or leave it blank.")
+  const others = s.otherTdIds.trim()
+  if (others && !(/^[\d,\s]*$/.test(others) && splitIds(others).every((id) => ID8.test(id)))) {
+    out.push("Other assistant TDs' USCF IDs: 8 digits each, separated by commas, or leave it blank.")
+  }
+  if (!s.city.trim()) out.push('City: fill it in.')
+  if (!/^[A-Z]{2}$/i.test(s.state.trim())) out.push('State: two letters, like LA.')
+  if (!/^\d{5}(-\d{4})?$/.test(s.zip.trim())) out.push('ZIP: 5 digits, like 70065.')
+  for (const sec of report.sections) {
+    const tc = (s.sections[sec.name]?.timeControl ?? '').trim()
+    if (!tc) {
+      out.push(`${sec.name}: the time control is blank. Write it like G/90;d5 (90 minutes each, with a 5 second delay).`)
+    } else if (!uschessTimeControl(tc)) {
+      out.push(`${sec.name}: the time control "${tc}" cannot be read. Write it like G/90;d5 (90 minutes each, with a 5 second delay) or G/60+30 (60 minutes each, plus 30 seconds a move).`)
+    }
+  }
+  const rounds = reportRounds(report)
+  if (rounds > MAX_ROUNDS) out.push(`This event has ${rounds} rounds. US Chess takes at most ${MAX_ROUNDS} rounds in one upload.`)
   return out
 }
 
-// ── The layout (best reconstruction; see the note at the top) ────────────────
-
-const MAX_ROUNDS = 20
-
-export const HEADER_LAYOUT: DbfField[] = [
-  { name: 'H_EVENT_ID', type: 'C', length: 12 }, // assigned by US Chess; blank on upload
-  { name: 'H_NAME', type: 'C', length: 35 },
-  { name: 'H_TOT_SECT', type: 'N', length: 2 },
-  { name: 'H_BEG_DATE', type: 'D', length: 8 },
-  { name: 'H_END_DATE', type: 'D', length: 8 },
-  { name: 'H_RECVD', type: 'D', length: 8 }, // filled in by US Chess
-  { name: 'H_AFF_ID', type: 'C', length: 8 },
-  { name: 'H_CITY', type: 'C', length: 21 },
-  { name: 'H_STATE', type: 'C', length: 2 },
-  { name: 'H_ZIPCODE', type: 'C', length: 10 },
-  { name: 'H_COUNTRY', type: 'C', length: 21 },
-  { name: 'H_SCHOLAST', type: 'C', length: 1 },
-  { name: 'H_CTD_ID', type: 'C', length: 8 },
-  { name: 'H_ATD_ID', type: 'C', length: 8 },
-]
-
-export const SECTION_LAYOUT: DbfField[] = [
-  { name: 'S_EVENT_ID', type: 'C', length: 12 },
-  { name: 'S_SEC_NUM', type: 'N', length: 2 },
-  { name: 'S_SEC_NAME', type: 'C', length: 30 },
-  { name: 'S_R_SYSTEM', type: 'C', length: 1 },
-  { name: 'S_CTD_ID', type: 'C', length: 8 },
-  { name: 'S_ATD_ID', type: 'C', length: 8 },
-  { name: 'S_TRN_TYPE', type: 'C', length: 1 }, // S = Swiss
-  { name: 'S_TOT_RNDS', type: 'N', length: 2 },
-  { name: 'S_LST_PAIR', type: 'N', length: 4 }, // highest pairing number
-  { name: 'S_BEG_DATE', type: 'D', length: 8 },
-  { name: 'S_END_DATE', type: 'D', length: 8 },
-  { name: 'S_TIME_CTL', type: 'C', length: 40 },
-  { name: 'S_SENDCROS', type: 'C', length: 1 },
-]
-
-/** Width of each D_RNDnn field and how a round is written into it. */
-const ROUND_WIDTH = 7
-export function roundCell(code: string, opponent: number | null, color: 'W' | 'B' | null): string {
-  // Result letter, the opponent's pairing number right-aligned, the color.
-  return `${code}${(opponent ? String(opponent) : '').padStart(ROUND_WIDTH - 2, ' ')}${color ?? ' '}`
-}
-
-export function detailLayout(rounds: number): DbfField[] {
-  const fields: DbfField[] = [
-    { name: 'D_EVENT_ID', type: 'C', length: 12 },
-    { name: 'D_SEC_NUM', type: 'N', length: 2 },
-    { name: 'D_PAIR_NUM', type: 'N', length: 4 },
-    { name: 'D_REC_SEQ', type: 'N', length: 1 },
-    { name: 'D_MEM_ID', type: 'C', length: 8 },
-    { name: 'D_NAME', type: 'C', length: 30 },
-    { name: 'D_STATE', type: 'C', length: 2 },
-    { name: 'D_RATING', type: 'N', length: 4 },
-  ]
-  for (let r = 1; r <= Math.min(rounds, MAX_ROUNDS); r++) {
-    fields.push({ name: `D_RND${String(r).padStart(2, '0')}`, type: 'C', length: ROUND_WIDTH })
+/**
+ * Things to check that do not stop the files being made: the server's
+ * warnings, then names the files have to shorten.
+ */
+export function uploadWarnings(report: ApiRatingReport): string[] {
+  const out = [...(report.warnings ?? [])]
+  const cut = (field: string) => HEADER_FIELDS.concat(SECTION_FIELDS).find((f) => f.name === field)?.length ?? 0
+  const name = ascii(report.tournament.name)
+  if (name.length > cut('H_NAME')) {
+    out.push(`The event name is longer than ${cut('H_NAME')} characters, so the files shorten it to "${name.slice(0, cut('H_NAME')).trim()}".`)
   }
-  return fields
+  for (const sec of report.sections) {
+    const sn = ascii(sec.name)
+    if (sn.length > cut('S_SEC_NAME')) {
+      out.push(`The section name "${sec.name}" is longer than ${cut('S_SEC_NAME')} characters, so the files shorten it to "${sn.slice(0, cut('S_SEC_NAME')).trim()}".`)
+    }
+  }
+  return out
 }
 
-/** "Jane Q. Smith" → "SMITH, JANE Q", the way US Chess lists names. */
+// ── The layout (domain/uschess/reportFormat.ts) ──────────────────────────────
+
+export const HEADER_LAYOUT: DbfField[] = HEADER_FIELDS.map((f) => ({ ...f }))
+export const SECTION_LAYOUT: DbfField[] = SECTION_FIELDS.map((f) => ({ ...f }))
+export const detailLayout = (rounds: number): DbfField[] => detailFields(rounds)
+
+/** "Jane Q. Smith" to "SMITH, JANE Q", the way US Chess lists names. */
 export function uschessName(fullName: string): string {
   const parts = ascii(fullName).replace(/[.]/g, '').trim().split(/\s+/)
   if (parts.length < 2) return parts.join(' ').toUpperCase()
@@ -251,61 +302,79 @@ const ymd = (d: string) => String(d ?? '').slice(0, 10).replace(/-/g, '')
 
 export interface UploadFiles { thexport: Uint8Array; tsexport: Uint8Array; tdexport: Uint8Array }
 
-export function buildUploadFiles(report: ApiRatingReport, s: UploadSettings): UploadFiles {
+/**
+ * The three files. Every value is written as text, left-justified and
+ * space-filled. The dBase header's date is `today`, so the same report,
+ * settings and date always give the same bytes.
+ */
+export function buildUploadFiles(report: ApiRatingReport, s: UploadSettings, today = new Date()): UploadFiles {
   const t = report.tournament
-  const rounds = Math.min(t.rounds, MAX_ROUNDS)
+  const rounds = reportRounds(report)
+  if (rounds > MAX_ROUNDS) {
+    throw new Error(`This event has ${rounds} rounds. US Chess takes at most ${MAX_ROUNDS} rounds in one upload.`)
+  }
   const up = (v: string) => v.trim().toUpperCase()
+  const begin = ymd(t.startDate)
+  const end = ymd(t.endDate || t.startDate)
 
   const header = writeDbf(HEADER_LAYOUT, [{
+    H_FORMAT: REPORT_FORMAT,
+    H_PROGRAM: PROGRAM_NAME,
     H_EVENT_ID: '',
     H_NAME: t.name,
-    H_TOT_SECT: report.sections.length,
-    H_BEG_DATE: ymd(t.startDate),
-    H_END_DATE: ymd(t.endDate || t.startDate),
-    H_RECVD: '',
+    H_TOT_SECT: String(report.sections.length),
+    H_BEG_DATE: begin,
+    H_END_DATE: end,
     H_AFF_ID: up(s.affiliateId),
     H_CITY: s.city.trim(),
     H_STATE: up(s.state),
     H_ZIPCODE: s.zip.trim(),
     H_COUNTRY: 'USA',
-    H_SCHOLAST: s.scholastic ? 'Y' : 'N',
+    H_SENDCROS: 'N',
     H_CTD_ID: s.chiefTdId.trim(),
     H_ATD_ID: s.assistantTdId.trim(),
-  }])
+    H_OTHER_TD: splitIds(s.otherTdIds).join(','),
+  }], today)
 
-  const sections = writeDbf(SECTION_LAYOUT, report.sections.map((sec, i) => ({
-    S_EVENT_ID: '',
-    S_SEC_NUM: i + 1,
-    S_SEC_NAME: sec.name,
-    S_R_SYSTEM: s.sections[sec.name]?.ratingSystem ?? 'R',
-    S_CTD_ID: s.chiefTdId.trim(),
-    S_ATD_ID: s.assistantTdId.trim(),
-    S_TRN_TYPE: 'S',
-    S_TOT_RNDS: rounds,
-    S_LST_PAIR: sec.players.reduce((m, p) => Math.max(m, p.pairingNum), 0),
-    S_BEG_DATE: ymd(t.startDate),
-    S_END_DATE: ymd(t.endDate || t.startDate),
-    S_TIME_CTL: t.timeControl ?? '',
-    S_SENDCROS: s.sections[sec.name]?.sendCrosstable ?? 'A',
-  })))
+  const sections = writeDbf(SECTION_LAYOUT, report.sections.map((sec, i) => {
+    const set = s.sections[sec.name]
+    const tc = uschessTimeControl(set?.timeControl) ?? (set?.timeControl ?? '').trim()
+    return {
+      S_EVENT_ID: '',
+      S_SEC_NUM: String(i + 1),
+      S_SEC_NAME: sec.name,
+      S_R_SYSTEM: ratingSystemFor(tc),
+      S_TIMECTL: tc,
+      S_CTD_ID: s.chiefTdId.trim(),
+      S_ATD_ID: s.assistantTdId.trim(),
+      S_TRN_TYPE: 'S', // Swiss
+      S_TOT_RNDS: String(rounds),
+      S_LST_PAIR: String(sec.players.reduce((m, p) => Math.max(m, p.pairingNum), 0)),
+      S_BEG_DATE: begin,
+      S_END_DATE: end,
+      S_SCH_LVL: set?.players ?? 'N',
+      // LCA runs no Grand Prix events.
+      S_GR_PRIX: 'N',
+      S_GP_PTS: '0',
+    }
+  }), today)
 
   const details = writeDbf(detailLayout(rounds), report.sections.flatMap((sec, i) => sec.players.map((p) => {
     const row: Record<string, DbfValue> = {
       D_EVENT_ID: '',
-      D_SEC_NUM: i + 1,
-      D_PAIR_NUM: p.pairingNum,
-      D_REC_SEQ: 1,
+      D_SEC_NUM: String(i + 1),
+      D_PAIR_NUM: String(p.pairingNum),
       D_MEM_ID: p.uscfId ?? '',
       D_NAME: uschessName(p.name),
       D_STATE: '',
-      D_RATING: p.preRating ?? '',
+      D_RATING: String(p.preRating ?? 0),
     }
     for (let r = 1; r <= rounds; r++) {
       const e = p.rounds.find((x) => x.round === r)
-      row[`D_RND${String(r).padStart(2, '0')}`] = e ? roundCell(e.code, e.opponentPairingNum, e.color) : roundCell('U', null, null)
+      row[roundFieldName(r)] = e ? roundCell(e.code, e.opponentPairingNum, e.color) : roundCell('U', null, null)
     }
     return row
-  })))
+  })), today)
 
   return { thexport: header, tsexport: sections, tdexport: details }
 }

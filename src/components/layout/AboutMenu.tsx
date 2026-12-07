@@ -2,7 +2,8 @@
 //
 // The new header's About menu (WS02): About ▾ in the row of sections, and
 // the panel it opens, with the association's seven pages from
-// src/lib/nav.ts and "LCA on Facebook ↗" below them. Board & regions, Bylaws
+// src/lib/nav.ts and "LCA on Facebook ↗" below them, with "LCA on Instagram ↗"
+// under it while the instagram switch is on. Board & regions, Bylaws
 // & rules and Minutes open the About page's tabs once newAbout is on, and
 // State champions its champions tab once newNews is on; until then each
 // opens today's page. Donate is always the menu's last row, above the
@@ -59,10 +60,10 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
   const panelRef = useRef<HTMLDivElement>(null)
   const menu = useNavMenu({ wrapper: wrapperRef, button: buttonRef, panel: panelRef })
   const { pathname } = useLocation()
-  const { rows, footer } = aboutMenu()
+  const { rows, footerRows } = aboutMenu()
   const entries = rows.map((id) => navEntry(id))
   const here = currentRow(pathname, entries)
-  const facebook = navEntry(footer)
+  const outside = footerRows.map((id) => navEntry(id))
 
   return (
     <div ref={wrapperRef} className="relative" onKeyDown={menu.onKeyDown} onBlur={menu.onBlur}>
@@ -127,15 +128,18 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
             ))}
           </ul>
           <div className="mt-1.5 border-t border-hairline pt-1.5">
-            <a
-              href={facebook.href ?? undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={menu.close}
-              className="flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium hover:bg-muted"
-            >
-              {facebook.label}
-            </a>
+            {outside.map((entry) => (
+              <a
+                key={entry.id}
+                href={entry.href ?? undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={menu.close}
+                className="flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium hover:bg-muted"
+              >
+                {entry.label}
+              </a>
+            ))}
           </div>
         </div>
       )}

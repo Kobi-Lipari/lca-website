@@ -1,0 +1,52 @@
+// src/areas/admin/newsletter/NewsletterCard.tsx
+//
+// The newsletter on My LCA, for everyone who may send it (an LCA admin, the President seat's holder and the Media
+// manager seat's holder): the open letter's line, as the Newsletter page's top says it, a link to the page, and the
+// saved templates by name with the weekday each last changed, each with Open, which opens the page with the template
+// chooser open. It only reads: GET /api/admin/mail/newsletter/issue and .../templates. A read that fails leaves the
+// line out; the link stays.
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Mail } from 'lucide-react'
+import { getNewsletterIssue } from '@/areas/admin/api'
+import { LetterStateLine, SavedTemplatesList } from './LetterState'
+import type { LetterStateSource } from './stateLine'
+
+export const NEWSLETTER_CARD_HEADING = 'Newsletter'
+export const NEWSLETTER_PAGE_LINK = 'Open the Newsletter page'
+
+export function NewsletterCard() {
+  const navigate = useNavigate()
+  const [read, setRead] = useState<LetterStateSource | null | 'failed'>(null)
+
+  useEffect(() => {
+    let gone = false
+    getNewsletterIssue('newsletter')
+      .then((answer) => {
+        if (!gone) setRead({ state: answer.state, later: answer.later ?? null })
+      })
+      .catch(() => {
+        if (!gone) setRead('failed')
+      })
+    return () => {
+      gone = true
+    }
+  }, [])
+
+  return (
+    <section aria-labelledby="newsletter-card-heading" data-slot="newsletter-card" className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
+      <h2 id="newsletter-card-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
+        <Mail className="size-5" aria-hidden="true" />
+        {NEWSLETTER_CARD_HEADING}
+      </h2>
+      {read !== null && read !== 'failed' && <LetterStateLine read={read} className="mt-3" />}
+      <Link
+        to="/admin/newsletter"
+        className="mt-3 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-3 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-focus"
+      >
+        {NEWSLETTER_PAGE_LINK}
+      </Link>
+      <SavedTemplatesList onOpen={() => navigate('/admin/newsletter?templates=open')} />
+    </section>
+  )
+}

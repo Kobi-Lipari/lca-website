@@ -42,7 +42,8 @@
 // - for someone signed in, today's role rows and the Admin row the person
 //   holds, as the My LCA menu has them, and last Log out, which signs the
 //   person out and goes to the home page, as the My LCA menu's does;
-// - LCA on Facebook, in a new tab, Contact and Website help;
+// - LCA on Facebook, and LCA on Instagram while the instagram switch is on,
+//   each in a new tab, Contact and Website help;
 // - the theme switch: the footer's Appearance control drawn again, on the
 //   sheet's light ground, with a label id of its own.
 //

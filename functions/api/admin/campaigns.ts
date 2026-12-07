@@ -156,10 +156,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   // Respond immediately; sending happens in the background so this request
-  // does not block on hundreds of sequential Resend calls. drainCampaign
-  // works to a deadline rather than to completion — anything it does not
-  // reach is finished by the cron sweep, which is also what rescues this
-  // campaign if the isolate running the waitUntil is evicted.
+  // does not wait on hundreds of sends to the mail service (MAIL_SENDER names
+  // it). drainCampaign works to a deadline rather than to completion: anything
+  // it does not reach is finished by the cron sweep, which is also what
+  // rescues this campaign if the isolate running the waitUntil is evicted.
   await recordAdminAction(context.env.DB, authResult.member, {
     action: 'group_email_sent',
     targetLabel: subject,

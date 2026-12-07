@@ -37,6 +37,12 @@ const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt'
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD = 'US' + 'CF'
+/**
+ * The member number's name. Decision 111 later gave the number back its common name, the initials and "ID", so the
+ * pages may hold the initials there and nowhere else; the record keeps the words it gave at the time.
+ */
+const THE_ID = `${OLD} ID`
+const besidesTheId = (text: string) => text.replaceAll(THE_ID, '')
 const OLD_INITIALS = new RegExp(`\\b${OLD}\\b`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|[A-Z]+_(?:CASES|LINE|COUNT|TEXT|AFTER|FILES|TESTS|MORE)\\b|[${String.fromCharCode(0x27e6, 0x27e7)}]`)
@@ -92,14 +98,14 @@ const BOX_COMMENT = '{/* The box the table scrolls in is a named region in the t
 const ROW = '<div className="flex justify-between gap-4">\n                    <dt className="text-muted-foreground">Format</dt>\n                    <dd className="text-right font-medium">'
 /** The page as this aside left it, by its sha256, as the page's test pins it. */
 const AS_LEFT_SHA256 = '962b8ad0684dc8f3c3256e9bfff024e162c095beb57a0509127d67853eb07080'
-/** The six wordings as the page now holds them. */
+/** The six wordings as the page now holds them, the member number named as decision 111 gives it. */
 const NEW_WORDS = [
-  '>US Chess ID</span>',
-  '\'This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.\'',
+  `>${THE_ID}</span>`,
+  `'This is a US Chess-rated tournament. Add your ${THE_ID} to your profile before registering.'`,
   '\'US Chess rated\'',
-  'US Chess ID {player.uscf_id}',
+  `${THE_ID} {player.uscf_id}`,
   '\', US Chess-rated\'',
-  'Add US Chess ID to your profile →',
+  `Add ${THE_ID} to your profile →`,
 ]
 /** The files whose cases moved in place, each with its count of cases, which this change keeps; the browser file once for each of its two cases. */
 const MOVED: ReadonlyArray<readonly [string, number]> = [[SWEEP, 20], [STEP32, 25], [STEP1, 33], [BROWSER, 18], [BROWSER, 18]]
@@ -206,7 +212,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: against the f
     ]) expect(words, piece).toContain(piece)
     const page = read(PAGE)
     for (const word of NEW_WORDS) expect(page.split(word), word).toHaveLength(2)
-    expect(page).not.toMatch(OLD_INITIALS)
+    expect(besidesTheId(page)).not.toMatch(OLD_INITIALS)
     for (const key of ['`uscf_id`', '`uscf_rating`', '`uscf_expiration`']) {
       expect(words, key).toContain(key)
       expect(page, key).toContain(key.slice(1, -1))
@@ -219,14 +225,14 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: against the f
     const manage = 'src/pages/TournamentManagePage.tsx'
     const family = 'src/areas/households/components/FamilyRegistrationPanel.tsx'
     for (const file of [membership, manage, family]) expect(words, file).toContain(`\`${file}\``)
-    expect(read(membership)).toContain('US Chess ID')
-    expect(read(membership)).toContain('Add your US Chess ID to your profile')
+    expect(read(membership)).toContain(THE_ID)
+    expect(read(membership)).toContain(`Add your ${THE_ID} to your profile`)
     expect(read(manage)).toContain('US Chess-rated events')
     expect(read(PAGE)).toContain('<FamilyRegistrationPanel')
     // The record named the panel as still printing the old initials; the change that made the US Chess search box's
     // words the default everywhere took them out of it, so it now prints US Chess.
-    expect(read(family)).not.toMatch(OLD_INITIALS)
-    expect(read(family)).toContain('a US Chess ID')
+    expect(besidesTheId(read(family))).not.toMatch(OLD_INITIALS)
+    expect(read(family)).toContain(`a ${THE_ID}`)
   })
 
   it('says what does not move and what ships with every switch off, and the page\'s test holds the base by its sha256', () => {
@@ -389,7 +395,7 @@ describe('REDESIGN_STATUS.md, WS09 aside on the public event page: plain languag
     const row = page.findIndex((l) => l.includes('<div className="flex justify-between gap-4">'))
     const wrote = [...page.slice(at - 3, at + 1), ...page.slice(box - 2, box + 1), page[row], page[row + 2], ...page.filter((l) => NEW_WORDS.some((w) => l.includes(w)))]
     expect(wrote).toHaveLength(15)
-    for (const text of [read(SELF), read(PAGE_TEST), read(EDGES_TEST), wrote.join('\n')]) {
+    for (const text of [read(SELF), read(PAGE_TEST), read(EDGES_TEST), besidesTheId(wrote.join('\n'))]) {
       for (const rule of [DASHES, TOOLS, BARE, OLD_INITIALS]) expect(text).not.toMatch(rule)
     }
   })

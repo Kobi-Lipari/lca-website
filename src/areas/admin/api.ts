@@ -520,6 +520,17 @@ export async function saveNewsletterIssue(payload: {
 }
 
 /**
+ * POST /api/admin/mail/newsletter/picture: a picture for the letter, the JPEG the page has made at most 600 pixels
+ * wide. Answers its address on the site's own storage and its size; a refusal throws ApiError with the server's words.
+ */
+export async function uploadLetterPicture(picture: Blob): Promise<{ src: string; width: number; height: number }> {
+  const headers = new Headers(await authHeaders())
+  headers.set('Content-Type', 'image/jpeg')
+  const response = await fetch('/api/admin/mail/newsletter/picture', { method: 'POST', headers, body: picture })
+  return handleResponse<{ src: string; width: number; height: number }>(response)
+}
+
+/**
  * Starts a new letter for a month, from a blank letter or one of LCA's starters by its id (STARTER_IDS in
  * domain/mail/letter.ts), a past letter, a past send or a saved template. The open letter is set aside, its words kept, when it holds any.
  * An announcement (the tournament kind) names its event and, for a partner listing, its club; a start from a past

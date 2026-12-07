@@ -114,7 +114,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (!player) return errorResponse('Player not found', 404)
 
     if (tournament.is_rated && !player.uscf_id) {
-      return errorResponse(`${player.full_name} needs a US Chess ID to enter a rated tournament. Add it on your profile.`, 400)
+      return errorResponse(`${player.full_name} needs a USCF ID to enter a rated tournament. Add it on your profile.`, 400)
     }
 
     const section = sections.find((s) => s.name === entry.section)
@@ -205,7 +205,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       })
     } catch (err) {
       console.error('Stripe session creation failed:', err)
-      return errorResponse('Could not start the payment process. Please try again in a moment.', 502)
+      // 424, not 502: on the live domain the host puts its own page in place of a 502, and these words would be lost (decision 84).
+      return errorResponse('Could not start the payment process. Please try again in a moment.', 424)
     }
   }
 

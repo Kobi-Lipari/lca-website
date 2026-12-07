@@ -21,7 +21,8 @@ import { centralDate, isEventFacts, isPast, storedFacts, type EventFacts } from 
 import { listFooterWords } from '../../../domain/mail/footer'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { tooManyTypedWords } from '../../../domain/mail/typedAddresses'
-import { renderNewsletter } from '../../../domain/mail/newsletterLayout'
+import { newsletterPlainText, renderNewsletter } from '../../../domain/mail/newsletterLayout'
+import { holdsPicture } from '../../../domain/mail/letterPictures'
 import { renderTournament } from '../../../domain/mail/tournamentLayout'
 import { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../email'
 import { renderEmail } from '../emailLayout'
@@ -135,7 +136,7 @@ const REQUEST_PATH_BATCH = 40
  * How many recipients one cron sweep sends.
  *
  * Much larger, because a scheduled invocation has real headroom and the
- * work is almost entirely waiting on Resend rather than burning CPU. At 150
+ * work is almost entirely waiting on the mail service rather than burning CPU. At 150
  * per five-minute run, a stalled send of any size the LCA actually has
  * finishes on the next sweep rather than trickling out over an hour.
  */
@@ -555,6 +556,11 @@ export interface ListMessage {
   headers: MailHeader[]
   /** The page, with the person's own footer under the message. */
   html: string
+  /**
+   * The plain part: only for a newsletter letter that holds a picture, where each picture is named by its alt text
+   * (newsletterPlainText); every other email goes as it always did, with no plain part.
+   */
+  text?: string
 }
 
 /**
@@ -574,11 +580,16 @@ export async function listMessage(
   const look = args.look
   const siteUrl = resolveSiteUrl(env)
   const base = { subject: args.subject, preheader: look?.preheader, bodyHtml: args.bodyHtml, footerHtml: parts.footerHtml }
+  const text =
+    look?.look === 'navy' && holdsPicture(args.bodyHtml)
+      ? newsletterPlainText({ month: look.month, bodyHtml: args.bodyHtml, footerHtml: parts.footerHtml, logo: look.logo === true })
+      : undefined
   return {
     from: sender.from,
     fromName: sender.name,
     replyTo: env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO,
     headers: parts.headers,
+    ...(text !== undefined ? { text } : {}),
     html:
       look?.look === 'tournament'
         ? renderTournament({ siteUrl, ...base, clubName: look.clubName, facts: look.facts })
@@ -1028,7 +1039,10 @@ async function sendRuled(
     try {
       if (recipient.contact_id === null) throw new Error('A list row names its contact.')
       const message = await listMessage(env, { listId, contactId: recipient.contact_id, subject: campaign.subject, bodyHtml: campaign.body_html, look: look ?? undefined })
-      mail = { kind: 'optional', listId, headers: message.headers, from: message.from, fromName: message.fromName, to: recipient.email, replyTo: message.replyTo, subject: campaign.subject, html: message.html, shape: 'campaign' }
+      mail = {
+        kind: 'optional', listId, headers: message.headers, from: message.from, fromName: message.fromName, to: recipient.email, replyTo: message.replyTo,
+        subject: campaign.subject, html: message.html, ...(message.text !== undefined ? { text: message.text } : {}), shape: 'campaign',
+      }
     } catch (err) {
       if (err instanceof MailLinkKeyMissing) return { kind: 'later', words: MAIL_KEY_MISSING_WORDS, endRun: false, untried: true }
       return { kind: 'never', words: NO_LINK_WORDS, endRun: false, untried: false }
