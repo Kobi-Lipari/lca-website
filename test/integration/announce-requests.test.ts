@@ -1941,6 +1941,18 @@ describe('GET ?mine=1: the events the caller runs, for Your tools on My LCA', ()
     expect((await (await getMine(rep)).json<AnnounceRequestMine>()).events).toEqual([])
   })
 
+  it('still finds the event that may be asked for when ten hidden drafts come first, and keeps at most ten', async () => {
+    const { rep, clubId } = await scene()
+    for (let i = 0; i < 10; i++) {
+      const draft = await tournament(clubId, { name: `Sample Draft ${i}`, date: `${YEAR}-02-0${(i % 9) + 1}`, end: null })
+      await env.DB.prepare('UPDATE tournaments SET is_visible = 0 WHERE id = ?').bind(draft).run()
+    }
+    const open = await tournament(clubId, { name: 'Sample Late Open', date: `${YEAR}-06-10`, end: null })
+    const events = (await (await getMine(rep)).json<AnnounceRequestMine>()).events
+    expect(events.map((e) => e.eventId)).toContain(open)
+    expect(events.length).toBeLessThanOrEqual(10)
+  })
+
   it('writes nothing', async () => {
     const { rep } = await scene()
     const before = await mailTables()

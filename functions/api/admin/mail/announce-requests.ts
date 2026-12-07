@@ -289,7 +289,8 @@ export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
  * The events the member runs and may be asked about now (GET ?mine=1): not yet over in Central time, a tournament of
  * the club they represent or one they direct, soonest first; each checked again with canManageTournament, so the list
  * never holds an event the event read would refuse them; kept when it may be asked for or already has a request. An
- * LCA admin sends rather than asks, so is answered none.
+ * LCA admin sends rather than asks, so is answered none. Three times MINE_MAX rows are read and the list stops at
+ * MINE_MAX kept, so hidden drafts dated first do not crowd out an event that may be asked for.
  */
 async function mineRead(db: D1Database, member: MemberRow, nowMs: number = Date.now()): Promise<AnnounceRequestMine> {
   if (member.role === 'lca_admin' || member.role === 'guest') return { mode: 'mine', events: [] }
@@ -302,10 +303,11 @@ async function mineRead(db: D1Database, member: MemberRow, nowMs: number = Date.
           AND COALESCE(t.end_date, t.date) >= ?3
         ORDER BY t.date ASC, t.id ASC LIMIT ?4`,
     )
-    .bind(clubId, member.id, today, MINE_MAX)
+    .bind(clubId, member.id, today, MINE_MAX * 3)
     .all<{ id: string; name: string; date: string }>()
   const events: AnnounceRequestMine['events'] = []
   for (const row of results ?? []) {
+    if (events.length >= MINE_MAX) break
     if (!(await canManageTournament(db, member, row.id))) continue
     const read = await eventRead(db, row.id, nowMs)
     if (!read.canAsk && read.state === 'none') continue
