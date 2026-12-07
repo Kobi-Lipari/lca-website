@@ -84,7 +84,8 @@ describe('the letter, with the Newsletter page\'s own parts', () => {
     await settle()
     const tools = screen.getByRole('toolbar', { name: 'Writing tools' })
     expect(within(tools).getByRole('button', { name: /Formatting/ })).toBeTruthy()
-    expect(within(tools).getByRole('button', { name: /Add an event or line/ })).toBeTruthy()
+    // Moved by the newsletter letter's pictures: while letterPictures is on, as it ships, the Add menu offers a picture too.
+    expect(within(tools).getByRole('button', { name: /^Add an event(, line or picture| or line)$/ })).toBeTruthy()
     expect(within(tools).getByRole('button', { name: /Bigger box/ })).toBeTruthy()
     fireEvent.change(screen.getByRole('textbox', { name: 'Subject' }), { target: { value: 'Sample note to the team' } })
     const band = document.querySelector('[data-slot="plain-band"]') as HTMLElement
