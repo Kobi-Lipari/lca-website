@@ -626,7 +626,7 @@ describe('the child\'s page', () => {
     api.getChildPage.mockResolvedValue(page(childOne({ first_name: 'Child', last_name: 'de One' })))
     api.updateChild.mockResolvedValue(CHILDREN)
     await onChildPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Edit name and US Chess ID' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit name and USCF ID' }))
     const group = screen.getByRole('group', { name: 'Name' })
     const first = within(group).getByLabelText('First name') as HTMLInputElement
     const last = within(group).getByLabelText('Last name') as HTMLInputElement
@@ -649,7 +649,7 @@ describe('the child\'s page', () => {
     api.getChildPage.mockResolvedValue(page(childOne({ full_name: 'One, Child', first_name: null, last_name: null })))
     frame('/family/c1')
     await screen.findByRole('heading', { level: 1, name: 'One, Child' })
-    fireEvent.click(screen.getByRole('button', { name: 'Edit name and US Chess ID' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit name and USCF ID' }))
     const group = screen.getByRole('group', { name: 'Name' })
     expect((within(group).getByLabelText('First name') as HTMLInputElement).value).toBe('Child')
     expect((within(group).getByLabelText('Last name') as HTMLInputElement).value).toBe('One')

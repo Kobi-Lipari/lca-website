@@ -152,6 +152,19 @@ describe('Finish your profile', () => {
     expect(screen.getByRole('alert').textContent).toBe('Enter your first name.')
   })
 
+  it('marks each box required with at most 100 characters, and refuses the two together when longer than 100', () => {
+    drawFinish()
+    for (const label of ['First name', 'Last name']) {
+      expect(nameBox('Your name', label).required, label).toBe(true)
+      expect(nameBox('Your name', label).maxLength, label).toBe(100)
+    }
+    fireEvent.change(nameBox('Your name', 'First name'), { target: { value: 'P'.repeat(60) } })
+    fireEvent.change(nameBox('Your name', 'Last name'), { target: { value: 'O'.repeat(60) } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }))
+    expect(screen.getByRole('alert').textContent).toBe('Your name can be at most 100 characters.')
+    expect(calls.updateMe).not.toHaveBeenCalled()
+  })
+
   it('keeps its one box with the switch off', async () => {
     flags.nameParts = false
     drawFinish()
