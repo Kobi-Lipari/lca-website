@@ -246,7 +246,7 @@ const SWITCHES = {
   regionEvents: true,
 
   /** Up to six photos with captions in the club editor (Cover and photos), with photo 1 as the club page's cover and share picture. Needs clubKeepers on. Off until checked on a preview with its own bucket; turned on with CLUB_PHOTOS_ON, in the same change. */
-  clubPhotos: true,
+  clubPhotos: false,
 
   /** A box on My Profile where a person who holds a seat listed on the Board page puts up or removes their own photo there (decision 19). Off until checked on a preview; turned on with BOARD_PHOTOS_SELF_ON, in the same change. */
   boardPhotosSelf: true,
@@ -280,10 +280,10 @@ const SWITCHES = {
   mailExtrasThousand: true,
 
   /** Tournament announcements on the Newsletter page (decision 96): a second kind of email beside the newsletter, started from an event, from LCA Tournaments. It needs mailPage on and, to do anything, the server's MAIL_TOURNAMENTS_ON in functions/utils/mail/switches.ts; on only while that is. Off until the pictures of the page are seen. */
-  mailTournaments: true,
+  mailTournaments: false,
 
   /** Asking LCA to announce an event (change F of the mail work): the Requests list on the Newsletter page, and the button and draft on the event pages (change G). Off until change G and its pictures; turned on with MAIL_ASK_ON in functions/utils/mail/switches.ts, in the same change. */
-  mailAsk: true,
+  mailAsk: false,
 
   /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. On, turned on in a change of its own with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, and turned off the same way, the two together. */
   mailTools: true,

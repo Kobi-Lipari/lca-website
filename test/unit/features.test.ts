@@ -165,10 +165,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(BOARD_PHOTOS)('%s exists, is a boolean and is off', (key) => {
+  it.each(BOARD_PHOTOS)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(ASK)('%s exists, is a boolean and is off', (key) => {
@@ -189,10 +189,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(false)
   })
 
-  it.each(GROUP_EMAIL_STOP)('%s exists, is a boolean and is off', (key) => {
+  it.each(GROUP_EMAIL_STOP)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(LETTER_PICTURES)('%s exists, is a boolean and is on', (key) => {
@@ -201,10 +201,10 @@ describe('feature switches', () => {
     expect(FEATURES[key]).toBe(true)
   })
 
-  it.each(NAME_PARTS)('%s exists, is a boolean and is off', (key) => {
+  it.each(NAME_PARTS)('%s exists, is a boolean and is on', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
-    expect(FEATURES[key]).toBe(false)
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(MEMBER_IMPORT)('%s exists, is a boolean and is on', (key) => {

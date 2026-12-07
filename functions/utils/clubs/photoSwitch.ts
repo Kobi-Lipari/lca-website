@@ -23,4 +23,4 @@
  * src/lib/features.ts, in the same change;
  * test/unit/club-photos-switch.test.ts holds the two equal.
  */
-export const CLUB_PHOTOS_ON = true
+export const CLUB_PHOTOS_ON = false

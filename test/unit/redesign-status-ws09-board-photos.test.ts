@@ -166,13 +166,13 @@ describe('REDESIGN_STATUS.md, the Board page photos: the block', () => {
 })
 
 describe('REDESIGN_STATUS.md, the Board page photos: the parts against the files', () => {
-  it('says what ships with the switch off, against the constant, the switch and the serve', () => {
+  it('says what the switch off does, against the constant, the switch and the serve, with both now on', () => {
     const ships = bullet(block, '- **What ships with the switch off.**')
     for (const piece of ['One header and nothing else', '`BOARD_PHOTOS_SELF_ON`', '`boardPhotosSelf`', 'is false', '404', '`X-Content-Type-Options: nosniff`', '`functions/api/officer-photos/[key].ts`']) {
       expect(ships, piece).toContain(piece)
     }
-    expect(read('functions/utils/boardPhotos.ts')).toContain('export const BOARD_PHOTOS_SELF_ON = false')
-    expect(read('src/lib/features.ts')).toMatch(/boardPhotosSelf: false,/)
+    expect(read('functions/utils/boardPhotos.ts')).toContain('export const BOARD_PHOTOS_SELF_ON = true')
+    expect(read('src/lib/features.ts')).toMatch(/boardPhotosSelf: true,/)
     expect(read('functions/api/officer-photos/[key].ts')).toContain("'X-Content-Type-Options': 'nosniff'")
     expect(read('functions/api/board/my-seats.ts')).toContain("if (!BOARD_PHOTOS_SELF_ON) return errorResponse('Not found', 404)")
   })
