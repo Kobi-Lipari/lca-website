@@ -349,6 +349,18 @@ const SWITCHES = {
    * the same change; test/unit/feed-stale-switch.test.ts holds the two equal.
    */
   feedStaleNote: true,
+
+  /**
+   * My LCA in tabs, whose set and order follow the person's roles: Overview
+   * first, with "Needs your attention" and the upcoming registrations; then a
+   * tab per role held (Admin, Board, My region, Tournaments, My club, Mail);
+   * then Profile, Membership, Registrations, Family for a parent, Security and
+   * Support. The open tab is in the address (?tab=membership), and the old
+   * anchors (#profile, #family and the rest) open the tab their part is on.
+   * Nothing inside the blocks changes. Site only: the server needs no switch.
+   * On; set it to false to bring back the one long page.
+   */
+  dashboardTabs: true,
 } as const
 
 /** The name of one switch. */
