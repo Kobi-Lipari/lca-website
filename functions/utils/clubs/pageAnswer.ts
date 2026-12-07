@@ -255,8 +255,9 @@ export async function clubPageAnswer(db: D1Database, club: PageClub): Promise<Cl
     places: placeRows,
     contact: { name: text(club.contact_name_public), goes_to: goesTo },
     suggestion: { goes_to: suggestionTo },
-    // Whether the page invites a member to Ask to be its named rep (WS09 step 31): while the club has no named rep,
-    // which is exactly while the suggestion does not go to the club's rep, so no query more is made. Never who.
+    // Whether the club still wants its first rep (WS09 step 31): true while it has none, which is exactly while the
+    // suggestion does not go to the club's rep, so no query more is made. Never who. A club may have as many reps as
+    // it needs (decision 114), so the page invites a member to ask either way, and this chooses the invitation's words.
     // Sent only while CLUB_PAGES_ON is set, read here at each call, so with it unset the keepers' preview is the
     // base's answer to the byte.
     ...(CLUB_PAGES_ON ? { rep_wanted: suggestionTo !== 'club_rep' } : {}),

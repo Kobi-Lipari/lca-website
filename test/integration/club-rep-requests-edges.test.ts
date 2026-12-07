@@ -16,7 +16,7 @@
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  REP_DECIDE_ALREADY, REP_DECIDE_FOR_KEEPERS, REP_DECIDE_NOT_THIS_CLUBS, REP_REQUESTS_CLOSED, REP_REQUEST_ALREADY, REP_REQUEST_FIELD_WORDS, REP_REQUEST_HAS_REP,
+  REP_DECIDE_ALREADY, REP_DECIDE_FOR_KEEPERS, REP_DECIDE_NOT_THIS_CLUBS, REP_REQUESTS_CLOSED, REP_REQUEST_ALREADY, REP_REQUEST_FIELD_WORDS, REP_REQUEST_IS_REP,
   REP_REQUEST_KEEPERS_BUSY, REP_REQUEST_LIMITS, REP_REQUEST_MEMBER_BUSY, REP_REQUEST_NO_CLUB, REP_CONNECTIONS,
 } from '../../domain/clubs/repRequest'
 import { onRequestPost as askPost } from '../../functions/api/clubs/[id]/rep-requests'
@@ -235,10 +235,10 @@ describe('the body of a request, and the order of the guards', () => {
     expect(none.status).toBe(404)
     expect(await none.json()).toEqual({ error: REP_REQUEST_NO_CLUB })
     const ruled = await club(null)
-    await person({ role: 'club_rep', clubId: ruled.id })
-    const has = await ask(ruled.id, (await person()).id)
+    const itsRep = await person({ role: 'club_rep', clubId: ruled.id })
+    const has = await ask(ruled.id, itsRep.id)
     expect(has.status).toBe(409)
-    expect(await has.json()).toEqual({ error: REP_REQUEST_HAS_REP })
+    expect(await has.json()).toEqual({ error: REP_REQUEST_IS_REP })
     const fresh = await ask((await club(null)).id, (await person()).id)
     expect(fresh.status).toBe(429)
     expect(await fresh.json()).toEqual({ error: REP_REQUEST_KEEPERS_BUSY })
@@ -269,7 +269,7 @@ describe('who may ask', () => {
     expect((await requestsOf(one.id)).map((r) => r.status)).toEqual(['declined', 'open'])
   }, SLOW)
 
-  it('only a club_rep with this club on their row is its named rep: a plain member on its roster does not stop a request', async () => {
+  it('only a club_rep with this club on their row is one of its reps: a plain member on its roster changes nothing, and a rep stops no one else asking', async () => {
     await onlyAdmin()
     const c = await club(null)
     await person({ clubId: c.id })
@@ -278,6 +278,7 @@ describe('who may ask', () => {
     expect((await ask(c.id, (await person()).id)).status).toBe(200)
     await person({ role: 'club_rep', clubId: c.id })
     expect((await (await invoke(pageGet, { params: { id: c.id } })).json<{ rep_wanted?: boolean }>()).rep_wanted).toBe(false)
+    expect((await ask(c.id, (await person()).id)).status).toBe(200)
   }, SLOW)
 })
 

@@ -41,12 +41,14 @@
 // pages Edit leads to exist only then. Who keeps a club is not shown to
 // anyone else (decision 12): with no keeper there is no band.
 //
-// While the club has no named rep (the answer's rep_wanted, sent only while
-// CLUB_PAGES_ON is set) and clubPagesOn() holds, one quiet line of its own
-// before the foot line invites a member to Ask to be its named rep (WS09
-// step 31, RepRequestLink.tsx); the sheet it opens gives the focus back to
-// it. With either off, or once the club has a rep, the page draws nothing of
-// it, and it never says who keeps the club.
+// While the answer carries rep_wanted (sent only while CLUB_PAGES_ON is set)
+// and clubPagesOn() holds, one quiet line of its own before the foot line
+// invites a member to Ask to be its named rep (WS09 step 31,
+// RepRequestLink.tsx), or, once the club has a rep (rep_wanted false), to be
+// one of its reps, since a club may have as many as it needs (decision 114);
+// the sheet it opens gives the focus back to it. With either off, or to a
+// person who is already the club's rep, the page draws nothing of it, and it
+// never says who keeps the club.
 import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Users } from 'lucide-react'
@@ -57,7 +59,7 @@ import { cn } from '@/lib/utils'
 import { clubPagesOn, keepersOn } from '@/areas/clubs/switches'
 import { placePoints } from '@/areas/clubs/clubMap'
 import {
-  CONTROL, CONTROLS_CLEAR_OF_BARS, SECTION_IDS, WORD_LINK, copyLink, drawnSections, keeperFor, pageAddress, pageLink, photoSrc, type Keeper, type Said,
+  CONTROL, CONTROLS_CLEAR_OF_BARS, SECTION_IDS, WORD_LINK, copyLink, drawnSections, keeperFor, pageAddress, repOfThisClub, pageLink, photoSrc, type Keeper, type Said,
 } from '@/areas/clubs/clubPage'
 import { AuthorLine } from '@/areas/clubs/components/AuthorLine'
 import { ClubAbout } from '@/areas/clubs/components/ClubAbout'
@@ -158,7 +160,7 @@ export function ClubPage({ address }: { address: string }) {
     // While the session's member is still loading there is no member, so no line; it appears once the member is there.
     const keeper = keepersOn() ? keeperFor(answer.club, { role, member, managedClubs }) : null
     // Drawn afresh for each club, so what the status said of one club is not said of the next.
-    return <ClubPageView key={answer.club.id} answer={answer} keeper={keeper} headingRef={heading} />
+    return <ClubPageView key={answer.club.id} answer={answer} keeper={keeper} headingRef={heading} itsRep={repOfThisClub(answer.club.id, { role, member })} />
   }
 
   // Before the club: one status from the first render, which says Loading and
@@ -190,11 +192,13 @@ export function ClubPage({ address }: { address: string }) {
 
 /** The page drawn from an answer. */
 export function ClubPageView({
-  answer, keeper, headingRef,
+  answer, keeper, headingRef, itsRep = false,
 }: {
   answer: ClubPageResponse
   keeper: Keeper | null
   headingRef?: Ref<HTMLHeadingElement>
+  /** Whether the person reading is one of this club's reps (repOfThisClub), who is not invited to ask. */
+  itsRep?: boolean
 }) {
   const people = answer.people ?? []
   // Only a photo at the server's own address is drawn, so Photos is never a block with nothing in it.
@@ -223,8 +227,10 @@ export function ClubPageView({
     returnTo.current = null
   }, [suggestFrom])
   const suggestLink = <SuggestUpdateLink onOpen={setSuggestFrom} />
-  // Ask to be its named rep (WS09 step 31): the invitation that opened the sheet, while it is open, so the focus goes back to it.
-  const askRep = clubPagesOn() && answer.rep_wanted === true
+  // Ask to be its named rep (WS09 step 31): offered whether or not the club has reps (decision 114), never to one of
+  // them. The invitation that opened the sheet is kept while it is open, so the focus goes back to it.
+  const askRep = clubPagesOn() && typeof answer.rep_wanted === 'boolean' && !itsRep
+  const hasReps = answer.rep_wanted === false
   const [repFrom, setRepFrom] = useState<HTMLElement | null>(null)
   const repReturnTo = useRef<HTMLElement | null>(null)
   const closeRep = () => {
@@ -280,11 +286,11 @@ export function ClubPageView({
           <ClubContact id={SECTION_IDS.contact} address={club.slug} region={club.region} goesTo={answer.contact.goes_to} suggest={suggestLink} />
         )}
         {answer.nearest.length > 0 && <NearbyClubs city={club.city} nearest={answer.nearest} />}
-        {askRep && <RepRequestLink onOpen={setRepFrom} />}
+        {askRep && <RepRequestLink onOpen={setRepFrom} hasReps={hasReps} />}
         <ClubFootLine name={club.name} city={club.city} address={link} said={said} onCopy={() => { void copyFromFoot() }} />
       </div>
       <ClubBar place={pins[0] ?? null} />
-      {askRep && <RepRequestHost from={repFrom} onClose={closeRep} clubName={club.name} address={club.slug} />}
+      {askRep && <RepRequestHost from={repFrom} onClose={closeRep} clubName={club.name} address={club.slug} hasReps={hasReps} />}
       <SuggestUpdateHost from={suggestFrom} onClose={closeSuggest} clubName={club.name} address={club.slug} goesTo={answer.suggestion.goes_to} region={club.region} />
     </div>
   )

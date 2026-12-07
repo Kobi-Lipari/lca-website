@@ -21,9 +21,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { ClubPageView } from '@/areas/clubs/components/ClubPage'
+import { repOfThisClub } from '@/areas/clubs/clubPage'
 import { RepRequestSheet } from '@/areas/clubs/components/RepRequestSheet'
 import {
-  REP_CONNECTIONS, REP_CONNECTION_QUESTION, REP_INVITE_LINK, REP_LOG_IN, REP_NOTE_LABEL, REP_NOT_NOW, REP_REQUEST_FIELD_WORDS, REP_REQUEST_HAS_REP, REP_REQUEST_SENT,
+  REP_CONNECTIONS, REP_CONNECTION_QUESTION, REP_INVITE_LINK, REP_INVITE_LINK_ONE_OF, REP_LOG_IN, REP_NOTE_LABEL, REP_NOT_NOW, REP_REQUEST_FIELD_WORDS, REP_REQUEST_IS_REP, REP_REQUEST_SENT,
   REP_SEND, REP_SIGNED_OUT_LINE,
 } from '@domain/clubs/repRequest'
 import type { ClubPageResponse } from '@domain/contracts'
@@ -154,11 +155,11 @@ describe('signed in', () => {
 
   it('says a refusal once in its one status, keeps what was chosen, and sends once at a time', async () => {
     drawSheet()
-    answers = [{ status: 409, body: { error: REP_REQUEST_HAS_REP } }]
+    answers = [{ status: 409, body: { error: REP_REQUEST_IS_REP } }]
     fireEvent.click(chip('I run it'))
     await act(async () => { fireEvent.click(within(dialog()).getByRole('button', { name: REP_SEND })) })
-    await waitFor(() => expect(within(dialog()).getAllByRole('status').map((s) => s.textContent)).toContain(REP_REQUEST_HAS_REP))
-    expect(within(dialog()).getAllByText(REP_REQUEST_HAS_REP)).toHaveLength(1)
+    await waitFor(() => expect(within(dialog()).getAllByRole('status').map((s) => s.textContent)).toContain(REP_REQUEST_IS_REP))
+    expect(within(dialog()).getAllByText(REP_REQUEST_IS_REP)).toHaveLength(1)
     expect(chip('I run it').getAttribute('aria-pressed')).toBe('true')
     answers = ['hold']
     const button = within(dialog()).getByRole('button', { name: REP_SEND })
@@ -190,18 +191,24 @@ describe('signed in', () => {
 })
 
 describe('the invitation on the club\'s page', () => {
-  const page = (answer: ClubPageResponse, auth: AuthContextValue = SIGNED_IN) =>
-    render(<AuthContext.Provider value={auth}><MemoryRouter><ClubPageView answer={answer} keeper={null} /></MemoryRouter></AuthContext.Provider>)
+  const page = (answer: ClubPageResponse, auth: AuthContextValue = SIGNED_IN, itsRep = false) =>
+    render(<AuthContext.Provider value={auth}><MemoryRouter><ClubPageView answer={answer} keeper={null} itsRep={itsRep} /></MemoryRouter></AuthContext.Provider>)
   const invite = () => screen.queryByRole('button', { name: REP_INVITE_LINK })
+  const inviteOneOf = () => screen.queryByRole('button', { name: REP_INVITE_LINK_ONE_OF })
 
-  it('is drawn only with clubPagesOn() and only while the club has no named rep', () => {
+  it('is drawn only with clubPagesOn(), with its words chosen by whether the club has a rep yet', () => {
     page({ ...bareAnswer(), rep_wanted: true })
     expect(invite()).toBeNull()
     cleanup()
+    page({ ...bareAnswer(), rep_wanted: false })
+    expect(inviteOneOf()).toBeNull()
+    cleanup()
     flags.newClubs = true
     flags.newLook = true
+    // A club with reps already invites a member to be one of them (decision 114), naming none of them.
     page({ ...bareAnswer(), rep_wanted: false })
     expect(invite()).toBeNull()
+    expect(inviteOneOf()!.closest('p')?.textContent).toBe('Is this your club? Ask to be one of its reps')
     cleanup()
     page(bareAnswer())
     expect(invite()).toBeNull()
@@ -212,6 +219,33 @@ describe('the invitation on the club\'s page', () => {
     // Its own line, before the foot line, and in no section.
     expect(invite()!.closest('section')).toBeNull()
     expect(invite()!.closest('[data-slot="rep-request-invite"]')?.nextElementSibling?.getAttribute('data-slot')).toBe('club-foot')
+  })
+
+  it('is drawn for a member who is not the club\'s rep, and never for one of its reps, whether or not the club has others', () => {
+    flags.newClubs = true
+    flags.newLook = true
+    page({ ...bareAnswer(), rep_wanted: false }, SIGNED_IN, false)
+    expect(inviteOneOf()).toBeTruthy()
+    cleanup()
+    page({ ...bareAnswer(), rep_wanted: false }, SIGNED_IN, true)
+    expect(inviteOneOf()).toBeNull()
+    expect(invite()).toBeNull()
+    expect(document.querySelector('[data-slot="rep-request-invite"]')).toBeNull()
+    // Who is one of its reps is read from the sign-in alone, whatever other reps the club has.
+    const id = bareAnswer().club.id
+    expect(repOfThisClub(id, { role: 'club_rep', member: { club_id: id } })).toBe(true)
+    expect(repOfThisClub(id, { role: 'club_rep', member: { club_id: 'example-other-club' } })).toBe(false)
+    expect(repOfThisClub(id, { role: 'member', member: { club_id: id } })).toBe(false)
+    expect(repOfThisClub(id, { role: 'club_rep', member: null })).toBe(false)
+  })
+
+  it('titles the sheet by the same rule: one of the club\'s reps once it has one', async () => {
+    flags.newClubs = true
+    flags.newLook = true
+    page({ ...bareAnswer(), rep_wanted: false }, SIGNED_OUT)
+    await act(async () => { fireEvent.click(inviteOneOf()!) })
+    const sheet = await screen.findByRole('dialog', { name: `Ask to be one of ${bareAnswer().club.name}'s reps` }, { timeout: 5000 })
+    expect(sheet).toBeTruthy()
   })
 
   it('fetches the sheet on first open, keeps the focus inside it, and gives the focus back to the invitation', async () => {

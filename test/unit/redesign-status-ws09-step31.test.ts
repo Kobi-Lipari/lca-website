@@ -101,6 +101,11 @@ const X_REVIEW_ADDED: Record<string, number> = {
   'test/unit/rep-request-words.test.ts': 1,
   'test/unit/rep-request-sheet.test.tsx': 1,
 }
+/** Cases added since by decision 114 (a club may have as many reps as it needs), counted in the files but not in the step's block. */
+const MANY_REPS_ADDED: Record<string, number> = {
+  'test/integration/club-rep-requests.test.ts': 2,
+  'test/unit/rep-request-sheet.test.tsx': 2,
+}
 const NEW_TESTS: Record<string, number> = {
   'test/integration/club-rep-requests.test.ts': 36,
   'test/integration/club-rep-requests-edges.test.ts': 51,
@@ -220,7 +225,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the block', () => {
     for (const file of [...NEW_FILES, ...Object.keys(NEW_TESTS), FIXTURE]) expect(existsSync(join(ROOT, file)), file).toBe(true)
     for (const [file, count] of Object.entries(NEW_TESTS)) {
       expect(writtenCount(files, file), file).toBe(count)
-      expect(casesIn(file), file).toBe(count + (X_REVIEW_ADDED[file] ?? 0))
+      expect(casesIn(file), file).toBe(count + (X_REVIEW_ADDED[file] ?? 0) + (MANY_REPS_ADDED[file] ?? 0))
     }
     expect(writtenCount(files, SELF)).toBe((read(SELF).match(/^\s*it\(/gm) ?? []).length)
     const grown = bullet(files, '  - Grown with no change:')
@@ -240,7 +245,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the block', () => {
 describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the parts against the files', () => {
   it('gives the request\'s guards in their order, with the limits\' figures and words as the endpoint and the rules hold them', () => {
     const request = bullet(block, '- **The request.**')
-    for (const name of ['REP_REQUESTS_CLOSED', 'REP_REQUEST_GUEST', 'REP_REQUEST_HAS_REP', 'REP_REQUEST_ALREADY', 'REP_REQUEST_MEMBER_BUSY', 'REP_REQUEST_KEEPERS_BUSY']) {
+    for (const name of ['REP_REQUESTS_CLOSED', 'REP_REQUEST_GUEST', 'REP_REQUEST_IS_REP', 'REP_REQUEST_ALREADY', 'REP_REQUEST_MEMBER_BUSY', 'REP_REQUEST_KEEPERS_BUSY']) {
       expect(request, name).toContain(`"${wordsOf(RULES, name)}"`)
     }
     for (const c of REP_CONNECTIONS) expect(request, c.key).toContain(`"${c.label}"`)
@@ -250,7 +255,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the parts against t
     const code = codeOf(PUBLIC)
     expect(code).toMatch(/REP_REQUESTS_AN_HOUR_FROM_ONE_MEMBER = 3\b/)
     expect(code).toMatch(/REP_REQUESTS_AN_HOUR_TO_ONE_KEEPER = 10\b/)
-    const order = ['if (!CLUB_PAGES_ON)', 'requireAuthedMember(request, env)', 'parseBody(request, repRequestSchema)', 'REP_REQUEST_MEMBER_ROUTE, {', 'clubNamedBy(env.DB, raw)', 'clubHasRep(env.DB', 'hasOpenRepRequest(env.DB', 'REP_REQUEST_KEEPER_ROUTE, {', 'saveRepRequest(env']
+    const order = ['if (!CLUB_PAGES_ON)', 'requireAuthedMember(request, env)', 'parseBody(request, repRequestSchema)', 'REP_REQUEST_MEMBER_ROUTE, {', 'clubNamedBy(env.DB, raw)', 'refuse(REP_REQUEST_IS_REP', 'hasOpenRepRequest(env.DB', 'REP_REQUEST_KEEPER_ROUTE, {', 'saveRepRequest(env']
     const at = order.map((piece) => code.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
