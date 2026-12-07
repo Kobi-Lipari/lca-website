@@ -12,6 +12,7 @@
 // everything, and the Media manager seat's holder on the server's answer, who sends the newsletter, the advertisements
 // and, since decision 110, a letter to chosen people to members picked by name. An LCA Observer who holds neither
 // reads why; anyone else goes to Admin.
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Inbox, Megaphone, Newspaper, Users } from 'lucide-react'
 
@@ -22,9 +23,14 @@ import { useMediaManagerAnswer } from '@/areas/admin/mediaManagerAnswer'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
-import { MAIL_TABS, TAB_WORDS, WRITE_NEWSLETTER_PATH, chosenPeopleRule, tabAsked, tabPath, writeCards, writeKindAsked, type MailSender, type MailTab, type WriteCard } from './mailTabs'
+import { MAIL_TABS, TAB_WORDS, WRITE_NEWSLETTER_PATH, chosenPeopleRule, tabAsked, tabPath, waitingCount, writeCards, writeKindAsked, type MailSender, type MailTab, type WriteCard } from './mailTabs'
 import { PEOPLE_LETTER_TITLE, PeopleLetter } from './PeopleLetter'
 import { SentTab } from './SentTab'
+import { RequestsList } from './RequestsList'
+import { getOpenAnnounceRequests } from '@/lib/api'
+
+/** Whether the Requests tab lists the club requests: mailAsk and the tab's own switch, both on. */
+const requestsOn = () => FEATURES.mailAsk && FEATURES.mailRequestsTab
 
 /** Why an LCA Observer who sends no email is not shown the page. */
 const EMAIL_PAGE_ONLY = 'The Email page is for LCA admins and the holders of the President and Media manager seats.'
@@ -36,7 +42,7 @@ const CARD_ICONS: Record<WriteCard['id'], typeof Newspaper> = {
 }
 
 /** The tab row: links kept in the address, each at least 44 pixels tall; the open one is marked in words for a screen reader and by its bar and weight on screen. */
-function TabRow({ open }: { open: MailTab }) {
+function TabRow({ open, waiting }: { open: MailTab; waiting: number }) {
   return (
     <nav aria-label="Email" className="border-b border-border">
       <ul className="-mb-px grid grid-cols-3 sm:flex sm:gap-2">
@@ -53,6 +59,12 @@ function TabRow({ open }: { open: MailTab }) {
                 )}
               >
                 {TAB_WORDS[tab]}
+                {tab === 'requests' && waiting > 0 && ' '}
+                {tab === 'requests' && waiting > 0 && (
+                  <span className="ml-1.5 rounded-full bg-brand-navy px-2 py-0.5 text-xs font-bold text-white">
+                    {waiting}<span className="sr-only"> waiting</span>
+                  </span>
+                )}
               </Link>
             </li>
           )
@@ -96,7 +108,22 @@ function subtitleFor(cards: WriteCard[]): string {
   return `Write ${list}, and see what was sent.`
 }
 
-function RequestsTab() {
+function RequestsTab({ onCount, mayCall }: { onCount: (count: number) => void; mayCall: boolean }) {
+  if (requestsOn()) {
+    return (
+      <section aria-labelledby="mail-requests-heading">
+        <h2 id="mail-requests-heading" tabIndex={-1} className="text-xl font-bold text-ink outline-none">Requests</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Club requests to announce an event, oldest first. Nothing goes out until it is sent from the advertisement.</p>
+        {mayCall ? (
+          <RequestsList onCount={onCount} />
+        ) : (
+          <p className="mt-4 text-sm text-ink">
+            <Link to="/account/security" className="inline-flex min-h-11 items-center font-medium underline outline-none focus-visible:ring-3 focus-visible:ring-focus">Set up two-factor sign-in</Link> to see the requests.
+          </p>
+        )}
+      </section>
+    )
+  }
   return (
     <section aria-labelledby="mail-requests-heading">
       <h2 id="mail-requests-heading" className="text-xl font-bold text-ink">Requests</h2>
@@ -126,6 +153,20 @@ export function MailPage() {
   // The letter to chosen people, on Write, for whoever may write one; anyone else sees Write's cards.
   const people = tab === 'write' && writeKindAsked(params.get('kind')) === 'people' && chosenPeopleRule(asThemselves ? 'everything' : 'newsletterOnly').write
   usePageTitle(people ? `Email · ${PEOPLE_LETTER_TITLE}` : `Email · ${TAB_WORDS[tab]}`)
+  // How many requests wait, for the tab's count: read once as the page opens while the tab lists them, and kept up
+  // to date by the tab itself.
+  const [waiting, setWaiting] = useState(0)
+  const onCount = useCallback((count: number) => setWaiting(count), [])
+  const letIn = asThemselves || answer.mediaManager
+  const mayCall = role === 'lca_admin' || (president ? presidentMayCall(assuranceLevel) : mediaManagerMayCall(answer.secondFactor))
+  const onRequestsTab = tab === 'requests'
+  useEffect(() => {
+    // On the Requests tab the list reads the requests itself and gives the count, so they are not read twice.
+    if (!requestsOn() || !letIn || !mayCall || onRequestsTab) return
+    let cancelled = false
+    getOpenAnnounceRequests().then((read) => { if (!cancelled) setWaiting(waitingCount(read.requests)) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [letIn, mayCall, onRequestsTab])
 
   if (!asThemselves && answer.asking) {
     return (
@@ -147,7 +188,6 @@ export function MailPage() {
   }
 
   const sender: MailSender = asThemselves ? 'everything' : 'newsletterOnly'
-  const mayCall = role === 'lca_admin' || (president ? presidentMayCall(assuranceLevel) : mediaManagerMayCall(answer.secondFactor))
 
   return (
     <div>
@@ -157,10 +197,10 @@ export function MailPage() {
         size="compact"
       />
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-        <TabRow open={tab} />
+        <TabRow open={tab} waiting={waiting} />
         <div className="pt-6">
           {tab === 'write' && (people ? <PeopleLetter sender={sender} mayCall={mayCall} /> : <WriteTab sender={sender} />)}
-          {tab === 'requests' && <RequestsTab />}
+          {tab === 'requests' && <RequestsTab onCount={onCount} mayCall={mayCall} />}
           {tab === 'sent' && <SentTab sender={sender} mayCall={mayCall} />}
         </div>
       </div>

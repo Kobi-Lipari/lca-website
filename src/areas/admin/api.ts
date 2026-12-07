@@ -600,7 +600,7 @@ export async function uploadLetterPicture(picture: Blob): Promise<{ src: string;
  * announcement or a template takes them from here, never from the copy.
  */
 export async function startNewsletterIssue(payload: {
-  from: 'blank' | 'monthly' | 'results-and-thanks' | 'short-notice' | 'club-tournament' | { issueId: string } | { campaignId: string } | { templateId: string }
+  from: 'blank' | 'monthly' | 'results-and-thanks' | 'short-notice' | 'club-tournament' | { issueId: string } | { campaignId: string } | { templateId: string } | { requestId: string; version: number }
   monthLabel: string
   event?: { kind: 'tournament' | 'listing'; id: string }
   clubId?: string

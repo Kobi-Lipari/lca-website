@@ -296,6 +296,8 @@ const SWITCHES = {
 
   /** Pictures in a newsletter letter: "A picture" in the letter's Add menu, to upload a JPEG, PNG or WebP file, shrunk to 600 pixels wide at most, with required words for people who cannot see it and an optional caption, and to replace or remove it. On since its own switch-on change, with MAIL_PICTURES_ON in functions/utils/mail/switches.ts; the two are turned off together as well. */
   letterPictures: true,
+  /** The Email page's Requests tab (PR D of the one Email page): the club requests to announce an event, oldest first, each started as a tournament advertisement or declined with one of the fixed reasons. Shown only while mailAsk is on as well; off until both are turned on together. */
+  mailRequestsTab: false,
 
   // Redesign, members (decision 103). On, turned on in a change of its own
   // that set MEMBER_IMPORT_ON in functions/utils/admin/switches.ts too; the

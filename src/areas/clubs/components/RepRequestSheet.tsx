@@ -1,13 +1,15 @@
 // src/areas/clubs/components/RepRequestSheet.tsx
 //
-// Ask to be its named rep (WS09 step 31): the sheet a member fills in on the
-// page of a club with no named rep. It is made as the Suggest an update
+// Ask to be its named rep (WS09 step 31): the sheet a member fills in on a
+// club's page, whether or not the club has reps already (a club may have as
+// many as it needs, decision 114). It is made as the Suggest an update
 // sheet is, from the site's own dialog (src/components/ui/dialog.tsx): below
 // 768 pixels it rises from the bottom of the window, and from 768 up it
 // stands in the middle. It is fetched the first time it is opened, from the
 // page's one invitation (RepRequestLink.tsx).
 //
-// Titled "Ask to be {Club}'s named rep". Signed out, it says one sentence,
+// Titled "Ask to be {Club}'s named rep", or "Ask to be one of {Club}'s reps"
+// once the club has one or more. Signed out, it says one sentence,
 // with "Log in to ask", a link to the login page that comes back to this
 // club's page, and "Not now", which shuts it. Signed in, "How are you
 // connected to the club?" offers the four answers as filter chips, each
@@ -61,11 +63,13 @@ function refusalWords(err: unknown): string {
   return own === '' || own === `Request failed (${err.status})` ? REP_REQUEST_NOT_SENT : own
 }
 
-export function RepRequestSheet({ open, onClose, clubName, address }: {
+export function RepRequestSheet({ open, onClose, clubName, address, hasReps = false }: {
   open: boolean
   /** Shuts the sheet; the page puts the focus back on the invitation. */
   onClose: () => void
   clubName: string
+  /** Whether the club has one or more reps already, for the title's words; never who. */
+  hasReps?: boolean
   /** The club's address part: its slug, or its id while it has none. */
   address: string
 }) {
@@ -139,7 +143,7 @@ export function RepRequestSheet({ open, onClose, clubName, address }: {
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
         <div className="relative flex items-start justify-between gap-3 border-b border-hairline px-4 pt-4 pb-3 sm:px-6">
-          <DialogTitle className="min-w-0 break-words text-xl leading-snug font-bold text-ink">{repRequestTitle(clubName)}</DialogTitle>
+          <DialogTitle className="min-w-0 break-words text-xl leading-snug font-bold text-ink">{repRequestTitle(clubName, hasReps)}</DialogTitle>
           <DialogClose aria-disabled={sending || undefined} className={cn(CONTROL, '-mr-2 shrink-0 border border-field bg-surface px-3 text-ink hover:bg-surface-2')}>
             Close
           </DialogClose>

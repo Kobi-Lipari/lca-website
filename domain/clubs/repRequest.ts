@@ -55,13 +55,18 @@ export function repRequestFieldError(part: RepRequestPart, value: string): strin
 
 // ── The club's page and the sheet ─────────────────────────────────
 
-/** The invitation's line on a club's page: its lead and its button. */
+/**
+ * The invitation's line on a club's page: its lead and its button. A club may have as many reps as it needs
+ * (decision 114): while it has none the button asks to be its named rep, and once it has one or more, to be one of
+ * its reps. Neither says who the reps are.
+ */
 export const REP_INVITE_LEAD = 'Is this your club?'
 export const REP_INVITE_LINK = 'Ask to be its named rep'
+export const REP_INVITE_LINK_ONE_OF = 'Ask to be one of its reps'
 
-/** The sheet's title. */
-export function repRequestTitle(clubName: string): string {
-  return `Ask to be ${clubName}'s named rep`
+/** The sheet's title, by the same rule as the invitation's button. */
+export function repRequestTitle(clubName: string, hasReps = false): string {
+  return hasReps ? `Ask to be one of ${clubName}'s reps` : `Ask to be ${clubName}'s named rep`
 }
 
 /** The one sentence the sheet says to a person who is signed out, and its two buttons. */
@@ -91,8 +96,8 @@ export const REP_REQUESTS_CLOSED = 'Rep requests cannot be sent from the site ye
 export const REP_REQUEST_GUEST = 'A guest account cannot ask to be a club\'s rep. Log in with a member account to ask.'
 /** The 404 for an address part that names no club: the words the club's page gives. */
 export const REP_REQUEST_NO_CLUB = 'Club not found'
-/** The 409 for a club that already has a named rep. */
-export const REP_REQUEST_HAS_REP = 'This club already has a named rep.'
+/** The 409 for a member who is already one of the club's reps (decision 114: a club may have many, so having one is no refusal). */
+export const REP_REQUEST_IS_REP = 'You are already one of this club\'s reps.'
 /** The 409 for a member who already has an open request for the club. */
 export const REP_REQUEST_ALREADY = 'You have already asked. LCA has your request.'
 /** The 429 for one member's hour; the limiter's own words say "from here", which is not so for a count by the member. */

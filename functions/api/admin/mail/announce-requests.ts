@@ -47,10 +47,13 @@
 // - DELETE { id }: a manager of the request's event withdraws an asked
 //   request. DELETE { id, reason }: one of LCA's senders declines an open
 //   request with one of DECLINE_REASONS, and the letter that carries it
-//   loses the link in the same batch. Signed in first, then one 404 for a
-//   request not found and one not the caller's to close.
+//   loses the link in the same batch; the person who asked is then emailed
+//   the reason and one Admin activity row is written
+//   (functions/utils/mail/announceDecline.ts, S3 of the letter page plan).
+//   Signed in first, then one 404 for a request not found and one not the
+//   caller's to close.
 // Every write binds the event the guard checked as well as the request's id.
-// Nothing here sends mail, writes an activity row or reads anyone's address.
+// Only a decline sends mail, writes an activity row or reads an address.
 import type { Env } from '../../../types'
 import {
   announceRequestAskSchema,
@@ -89,6 +92,7 @@ import { liveEvent, markedCount } from '../../../utils/mail/eventFacts'
 import { cleanedLetter, sendGap, starterLetter } from '../../../utils/mail/issues'
 import { listMailerStanding } from '../../../utils/mail/listMailers'
 import { pageNotFound } from '../../../utils/mail/newsletterAnswers'
+import { tellDeclined } from '../../../utils/mail/announceDecline'
 import { MAIL_ASK_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_TOURNAMENTS_ON } from '../../../utils/mail/switches'
 import { limit } from '../../../utils/rateLimit'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
@@ -396,6 +400,8 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
       db.prepare(`UPDATE newsletter_issues SET request_id = NULL WHERE request_id = ?1 AND campaign_id IS NULL`).bind(row.id),
     ])
     if (declined?.meta.changes !== 1) return errorResponse(CLOSED_WORDS, 409)
+    // The decline stands whatever the email does; a request closed meanwhile never reaches here, so it is told once.
+    await tellDeclined(context.env, context.request, authed.member, { requestId: row.id, eventId: row.event_id, reason: close.reason })
     const body: AnnounceRequestClosed = { id: row.id, status: 'declined', closedReason: close.reason }
     return jsonResponse(body)
   }

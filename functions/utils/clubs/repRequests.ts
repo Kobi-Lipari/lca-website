@@ -1,7 +1,8 @@
 // functions/utils/clubs/repRequests.ts
 //
 // Ask to be its named rep (WS09 step 31): a signed-in member's request to be
-// named a club's rep, saved as a row of club_rep_requests (migration 0066:
+// named one of a club's reps (a club may have as many as it needs, decision
+// 114), saved as a row of club_rep_requests (migration 0066:
 // the club, the member, the connection, the note, and the outcome once a
 // keeper decides) and emailed to the keepers who may decide it, by the
 // people functions/utils/clubs/routing.ts names, read through ./emails.ts:
@@ -32,7 +33,7 @@ import type { MemberRow } from '../../types'
 import { sendEmail, type EmailEnv } from '../email'
 import { isRegionalRepFor } from '../admin/permissions'
 import { resolveSiteUrl } from '../site'
-import { clubRepsOf, lcaAdmins, regionRepresentativesOf, repRequestKeeperEmail, repRequestLink, type Keeper, type RepRequestReason } from './emails'
+import { lcaAdmins, regionRepresentativesOf, repRequestKeeperEmail, repRequestLink, type Keeper, type RepRequestReason } from './emails'
 import { CLUB_PAGES_ON } from './pages'
 import {
   accountClubWords, adminsDecideRow, connectionWords, movesWords, nameQuestion, neverNamed, replacesWords, type RepConnection,
@@ -65,11 +66,6 @@ export interface RepRequestClub {
 export async function repRequestGoesTo(db: D1Database, club: RepRequestClub): Promise<string> {
   if (!club.region) return REP_REQUEST_ADMINS_KEY
   return (await regionRepresentativesOf(db, club.id)).length > 0 ? club.region : REP_REQUEST_ADMINS_KEY
-}
-
-/** Whether the club has a named rep, by the routing's own rule (clubRepsOf), the one the page's invitation reads. */
-export async function clubHasRep(db: D1Database, clubId: string): Promise<boolean> {
-  return (await clubRepsOf(db, clubId)).length > 0
 }
 
 /** Whether the member already has an open request for the club: read for the refusal's words alone. */

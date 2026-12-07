@@ -16,7 +16,7 @@ import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   REP_DECIDE_ALREADY, REP_DECIDE_CLOSED, REP_DECIDE_FOR_KEEPERS, REP_DECIDE_NOT_THIS_CLUBS, REP_DECIDE_OWN, REP_REQUESTS_CLOSED, REP_REQUEST_ALREADY,
-  REP_DIRECTORY_WORDS, REP_REQUEST_GUEST, REP_REQUEST_HAS_REP, REP_REQUEST_KEEPERS_BUSY, REP_REQUEST_MEMBER_BUSY, REP_REQUEST_NO_CLUB, REP_ROLE_CHANGED,
+  REP_DIRECTORY_WORDS, REP_REQUEST_GUEST, REP_REQUEST_IS_REP, REP_REQUEST_KEEPERS_BUSY, REP_REQUEST_MEMBER_BUSY, REP_REQUEST_NO_CLUB, REP_ROLE_CHANGED,
   adminsDecideWords, neverNamed,
 } from '../../domain/clubs/repRequest'
 import { onRequestPost as askPost } from '../../functions/api/clubs/[id]/rep-requests'
@@ -31,6 +31,7 @@ import { REP_REQUEST_KEEPER_SUBJECT, repDeclinedLine, repNamedSubject } from '..
 import { canManageClub } from '../../functions/utils/admin/permissions'
 import { MEMBER_DELETE_WORDS } from '../../domain/membership/memberDelete'
 import { getMemberById } from '../../functions/utils/admin/members'
+import { clubRepsOf } from '../../functions/utils/clubs/routing'
 import { CANT_SEND_NOW } from '../../functions/utils/rateLimit'
 import type { RepRequestRow, WorkspaceRegionResponse } from '../../domain/contracts'
 import { seedClub, seedMember } from './factories'
@@ -276,12 +277,23 @@ describe('asking: who may, and what is saved', () => {
     expect(emailOutbox[0].text).toContain('It came to you as an LCA admin.')
   }, SLOW)
 
-  it('refuses a club that has a named rep, an address that names no club, and a second open request, each in words with nothing saved', async () => {
-    const { club: c, member } = await scene()
+  it('takes a request for a club that has a rep already, since a club may have as many as it needs (decision 114)', async () => {
+    const { admin, club: c, keeper, member } = await scene()
     await person({ role: 'club_rep', clubId: c.id })
-    const has = await ask(c.id, member.id)
+    const asked = await ask(c.id, member.id)
+    expect(asked.status).toBe(200)
+    expect(await asked.json()).toEqual({ sent: true })
+    expect((await requestsOf(c.id)).map((r) => [r.member_id, r.status])).toEqual([[member.id, 'open']])
+    // It goes to the same keepers as ever, never to the club's own rep.
+    expect(emailOutbox.map((m) => m.to).sort()).toEqual([admin.email, keeper!.email].sort())
+  }, SLOW)
+
+  it('refuses a member who is already one of the club\'s reps, an address that names no club, and a second open request, each in words with nothing saved', async () => {
+    const { club: c } = await scene()
+    const itsRep = await person({ role: 'club_rep', clubId: c.id })
+    const has = await ask(c.id, itsRep.id)
     expect(has.status).toBe(409)
-    expect(await has.json()).toEqual({ error: REP_REQUEST_HAS_REP })
+    expect(await has.json()).toEqual({ error: REP_REQUEST_IS_REP })
     const none = await ask('example-no-such-club', (await person()).id)
     expect(none.status).toBe(404)
     expect(await none.json()).toEqual({ error: REP_REQUEST_NO_CLUB })
@@ -499,7 +511,7 @@ describe('naming', () => {
     expect(grown(before, await tableCounts()).sort()).toEqual(['admin_audit_log'])
   }, SLOW)
 
-  it('the page then names no one and drops the invitation, and the member keeps the club as its rep', async () => {
+  it('the page then names no one and asks for one of its reps, and the member keeps the club as its rep', async () => {
     const { admin, club: c, member } = await scene()
     expect(await pageWanted(c.id)).toBe(true)
     const pageBefore = await (await invoke(pageGet, { params: { id: c.id } })).json<Record<string, unknown>>()
@@ -512,9 +524,30 @@ describe('naming', () => {
     expect({ ...pageAfter, rep_wanted: true, suggestion: pageBefore.suggestion }).toEqual(pageBefore)
     const now = (await getMemberById(env.DB, member.id))!
     expect(await canManageClub(env.DB, now, c.id)).toBe(true)
-    // A later request for the club is refused: it has a named rep.
-    const late = await ask(c.id, (await person()).id)
-    expect(late.status).toBe(409)
+    // A later request for the club is taken all the same (decision 114), and the named member may not ask again.
+    expect((await ask(c.id, (await person()).id)).status).toBe(200)
+    const own = await ask(c.id, member.id)
+    expect(own.status).toBe(409)
+    expect(await own.json()).toEqual({ error: REP_REQUEST_IS_REP })
+  }, SLOW)
+
+  it('approving a second rep adds them and leaves the first as they were (decision 114)', async () => {
+    const { admin, club: c, keeper, member } = await scene()
+    const first = await person({ role: 'club_rep', clubId: c.id })
+    const row = await asked(c.id, member.id)
+    expect((await press(c.id, row.id, { decision: 'approve', role: 'member' }, keeper!.id)).status).toBe(200)
+    expect(await roleAndClub(member.id)).toEqual({ role: 'club_rep', club_id: c.id })
+    expect(await roleAndClub(first.id)).toEqual({ role: 'club_rep', club_id: c.id })
+    expect((await clubRepsOf(env.DB, c.id)).map((r) => r.id).sort()).toEqual([first.id, member.id].sort())
+    for (const id of [first.id, member.id]) expect(await canManageClub(env.DB, (await getMemberById(env.DB, id))!, c.id)).toBe(true)
+    // A third, approved by an admin, leaves both in place too.
+    const third = await person()
+    const next = await asked(c.id, third.id)
+    expect((await press(c.id, next.id, { decision: 'approve', role: 'member' }, admin.id)).status).toBe(200)
+    expect((await clubRepsOf(env.DB, c.id)).map((r) => r.id).sort()).toEqual([first.id, member.id, third.id].sort())
+    // The club's reps still may not decide: a rep is never a keeper of a request.
+    const fourth = await asked(c.id, (await person()).id)
+    expect((await press(c.id, fourth.id, { decision: 'decline' }, first.id)).status).toBe(403)
   }, SLOW)
 
   it('with CLUB_PAGES_ON unset the keepers\' preview carries no rep_wanted key, and is the public answer without it', async () => {

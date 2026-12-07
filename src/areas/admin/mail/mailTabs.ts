@@ -220,3 +220,8 @@ export function sentRows(
     : [...lists.newsletter.map((s) => fromList(s, 'newsletter')), ...lists.tournament.map((s) => fromList(s, 'tournament'))]
   return rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
 }
+
+/** How many club requests wait for a sender: those asked and not yet being written, as Your tools on My LCA counts them. */
+export function waitingCount(requests: ReadonlyArray<{ status: string }>): number {
+  return requests.filter((request) => request.status === 'asked').length
+}
