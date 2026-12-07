@@ -179,11 +179,12 @@ const ENTRIES = {
   // model's choice, the part of the new My LCA page that shows it. The three
   // role rows are today's More menu links, kept until the volunteer rail.
   myLca: { label: 'My LCA', kind: 'account', href: '/dashboard' },
-  family: { label: 'Family', kind: 'account', href: '/dashboard' },
+  // With dashboardTabs on, Family and My region's clubs open their own tabs of My LCA.
+  family: { label: 'Family', kind: 'account', href: '/dashboard', moves: { when: 'dashboardTabs', href: '/dashboard?tab=family' } },
   membershipCard: { label: 'Membership card', kind: 'account', href: '/dashboard/you', liveWith: 'newMembership' },
   workspace: { label: 'Workspace', kind: 'account', href: '/workspace', goneWith: 'myLcaRail' },
   boardInbox: { label: 'Board inbox', kind: 'account', href: '/board/inbox', goneWith: 'myLcaRail' },
-  myRegionClubs: { label: 'My region’s clubs', kind: 'account', href: '/dashboard', goneWith: 'myLcaRail' },
+  myRegionClubs: { label: 'My region’s clubs', kind: 'account', href: '/dashboard', goneWith: 'myLcaRail', moves: { when: 'dashboardTabs', href: '/dashboard?tab=region' } },
   admin: { label: 'Admin', kind: 'account', href: '/admin' },
   adminViewOnly: { label: 'Admin (view only)', kind: 'account', href: '/admin' },
   logOut: { label: 'Log out', kind: 'action', does: 'sign-out' },

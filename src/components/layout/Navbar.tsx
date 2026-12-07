@@ -128,7 +128,7 @@ function useAccountLinks(): NavLink[] {
   }
   // Regional representatives manage their region's clubs from the dashboard.
   if (role !== 'lca_admin' && managedClubs.length > 0) {
-    links.push({ label: 'My region\u2019s clubs', href: '/dashboard' })
+    links.push({ label: 'My region\u2019s clubs', href: FEATURES.dashboardTabs ? '/dashboard?tab=region' : '/dashboard' })
   }
   // With mailOnePage on, every one of these is a row of Your tools on My LCA,
   // which the header's own My LCA link opens.
