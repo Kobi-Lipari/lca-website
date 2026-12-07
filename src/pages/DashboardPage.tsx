@@ -1016,7 +1016,7 @@ function RegistrationsBlock({ registrations: upcomingRegistrations, heading = 'M
       ) : (
         <p className="mt-8 text-sm text-muted-foreground">
           No registrations yet.{' '}
-          <Link to="/tournaments" className="text-ink hover:underline">
+          <Link to="/tournaments" className="text-ink underline underline-offset-4">
             Browse tournaments
           </Link>
         </p>
@@ -1105,7 +1105,7 @@ function SupportBlock({ tickets }: { tickets: ApiSupportTicket[] }) {
       ) : (
         <div className="mt-6 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
           No support tickets yet. If you hit a problem or have a question,{' '}
-          <Link to="/support?new=1" className="font-medium text-ink hover:underline">
+          <Link to="/support?new=1" className="font-medium text-ink underline underline-offset-4">
             open a ticket
           </Link>{' '}
           and the LCA team will get back to you.
