@@ -11,9 +11,12 @@
 // INSERT, where nothing can come in between.
 //
 // A group (one player, or a family in one checkout) is all or nothing. The
-// first entry is written only if none of the players has an entry in this
-// tournament and the whole group still fits; every later entry is written
-// only if that first one was; each payment row only if its own entry was.
+// first entry is written only if every player has a member row, none of the
+// players has an entry in this tournament and the whole group still fits.
+// A member row can be missing only for a walk-in, whose guest row is
+// written earlier in the same batch and skipped when the same US Chess ID
+// is already entered. Every later entry is written only if that first one
+// was; each payment row only if its own entry was.
 // The statements go to D1's batch, which runs them as one transaction, and
 // the first one's meta.changes is 0 when nothing was written.
 //
@@ -35,8 +38,14 @@ export interface GuardedEntry {
 
 const byesText = (byeRounds: number[]) => (byeRounds.length > 0 ? JSON.stringify(byeRounds) : null)
 
-/** Seats are the entries neither withdrawn nor waiting; the group needs as many as it has players. */
-const GROUP_FITS = `NOT EXISTS (SELECT 1 FROM registrations
+/**
+ * Every player in the group has a member row (a walk-in's guest row is
+ * written earlier in the same batch, and only when it may be), none of them
+ * is entered yet, and the seats are there: seats are the entries neither
+ * withdrawn nor waiting, and the group needs as many as it has players.
+ */
+const GROUP_FITS = `(SELECT COUNT(*) FROM members WHERE id IN (SELECT value FROM json_each(?9))) = json_array_length(?9)
+         AND NOT EXISTS (SELECT 1 FROM registrations
                      WHERE tournament_id = ?2 AND member_id IN (SELECT value FROM json_each(?9)))
          AND (SELECT max_players IS NULL OR max_players - (
                 SELECT COUNT(*) FROM registrations
@@ -49,8 +58,9 @@ const FIRST_WRITTEN = 'EXISTS (SELECT 1 FROM registrations WHERE id = ?9)'
 /**
  * The statements for a group's entries and payment rows, for one D1 batch.
  * Statement 0 is the first entry: when its meta.changes is 0, nothing at all
- * was written and the caller answers as for a full event or a player already
- * entered.
+ * was written and the caller answers as for a full event, a player already
+ * entered, or a player with no member row (a walk-in's guest row that the
+ * batch did not write because that US Chess ID is already entered).
  */
 export function guardedEntryStatements(
   db: D1Database,

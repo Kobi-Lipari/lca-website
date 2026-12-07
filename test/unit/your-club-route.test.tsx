@@ -27,7 +27,9 @@ import type { AuthContextValue } from '@/contexts/AuthContext'
 // Each case may wait up to 5 seconds for a page's or the editor's file to load, so each case has 15 seconds.
 vi.setConfig({ testTimeout: 15000 })
 
-const flags = vi.hoisted(() => ({ clubKeepers: true, clubEmailHidden: true }))
+// clubPhotos is held off here, as these cases were written: Cover and photos, its own status and alert and its read of the
+// photos are in test/unit/club-editor-photos.test.tsx, with the switch on.
+const flags = vi.hoisted(() => ({ clubKeepers: true, clubEmailHidden: true, clubPhotos: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {

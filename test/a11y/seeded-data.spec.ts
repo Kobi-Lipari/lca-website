@@ -188,7 +188,7 @@ test.describe('role safety: nobody signs in against the fake service', () => {
 
   test('the Facebook feed endpoint has no token to use and says so', async ({ request }) => {
     const res = await request.get('/api/facebook-posts')
-    expect(res.status()).toBe(502)
+    expect(res.status()).toBe(424) // 424, not 502: the host puts its own page in place of a 502 (decision 84)
     expect(await res.json()).toEqual({ error: 'Facebook feed is not configured' })
   })
 })

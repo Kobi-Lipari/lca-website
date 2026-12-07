@@ -2,8 +2,8 @@
 //
 // The plain words a person reads after a group send they started: "Email all
 // entrants" on an event's page, and the email to everyone waiting for an
-// event's registration to open, which the activity log shows. Shared by the
-// server and the page, so both say the same.
+// event's registration to open, which the activity log shows; and what Group
+// email's Stop did. Shared by the server and the page, so both say the same.
 
 export interface GroupSendCounts {
   sent: number
@@ -57,3 +57,13 @@ export const ENTRANT_SEND_REFUSED_WORDS = {
 } as const
 
 export type EntrantSendRefusal = keyof typeof ENTRANT_SEND_REFUSED_WORDS
+
+/**
+ * What Group email's Stop did, as its status line says it: how many had been sent it before the stop, and how many
+ * were not ("Stopped. 12 people were sent it. 30 were not.").
+ */
+export function groupStopWords(counts: { stopped: number; sent: number }): string {
+  const got = counts.sent === 1 ? '1 person was sent it.' : `${counts.sent} people were sent it.`
+  const missed = counts.stopped === 1 ? '1 was not.' : `${counts.stopped} were not.`
+  return `Stopped. ${got} ${missed}`
+}

@@ -127,8 +127,8 @@ const stateLine = () => within(panel() as HTMLElement).getAllByRole('status')[0]
 const button = (name: string) => screen.queryByRole('button', { name }) as HTMLButtonElement | null
 
 describe('the switch', () => {
-  it('ships off', () => {
-    expect(REAL_FEATURES.mailAsk).toBe(false)
+  it('ships on', () => {
+    expect(REAL_FEATURES.mailAsk).toBe(true)
   })
 
   it('off, the panel draws nothing and asks the server nothing', async () => {

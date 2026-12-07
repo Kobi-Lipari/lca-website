@@ -86,10 +86,10 @@ describe('membership checkout role safety', () => {
 })
 
 describe('membership checkout when Stripe is down', () => {
-  it('answers 502 and records no payment', async () => {
+  it('answers 424 and records no payment', async () => {
     stripeBehavior.succeed = false
     const res = await invoke(membershipCheckout, { method: 'POST', as: await seedMember(), body: { tier: 'family' } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await paymentCount()).toBe(before)
   })
 })

@@ -96,7 +96,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
     if (result.kind === 'malformed') {
       console.error('scan: unusable model reply:', result.reason, '| starts:', JSON.stringify(result.sample))
-      return errorResponse("The scan didn't come back readable. Please try again.", 502)
+      // 424, not 502: on the live domain the host puts its own page in place of a 502 (decision 84).
+      return errorResponse("The scan didn't come back readable. Please try again.", 424)
     }
 
     console.error('scan: model service returned', result.status, '|', result.detail)
@@ -104,7 +105,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (result.status === 429 || result.status === 529) {
       return errorResponse('The scanner is busy. Please try again in a minute.', 503)
     }
-    return errorResponse('The scanner is unavailable right now. Please try again later.', 502)
+    return errorResponse('The scanner is unavailable right now. Please try again later.', 424)
   }
 
   return jsonResponse({

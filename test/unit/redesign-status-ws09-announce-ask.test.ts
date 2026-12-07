@@ -152,7 +152,7 @@ describe('REDESIGN_STATUS.md, Ask LCA to announce this: the figures against the 
     expect(files).toContain('an import, one drawn line and the comment above it')
   })
 
-  it('draws the panel on the page once, under the switch, and leaves the files it says are unchanged without it', () => {
+  it('draws the panel on the page once, under the switch, now on, and leaves the files it says are unchanged without it', () => {
     const page = read('src/pages/TournamentManagePage.tsx')
     expect(page.match(/<AnnounceAskPanel\b/g)).toHaveLength(1)
     expect(page).toContain("import { AnnounceAskPanel } from '@/areas/clubs/components/AnnounceAskPanel'")
@@ -164,9 +164,10 @@ describe('REDESIGN_STATUS.md, Ask LCA to announce this: the figures against the 
     expect(panel).toContain('role="status"')
     for (const call of ['askAnnounce', 'getAnnounceRequest', 'saveAnnounceRequest', 'withdrawAnnounceRequest']) expect(panel, call).toContain(call)
     expect(read('src/areas/clubs/components/ClubEventsList.tsx')).not.toContain('AnnounceAskPanel')
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailAsk: false,$/m)
+    // The switch is on since its switch-on change, with MAIL_ASK_ON, written once.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailAsk: true,$/m)
     const features = read('src/lib/features.ts')
-    expect(features).not.toMatch(/mailAsk: true/)
+    expect(features).not.toMatch(/mailAsk: false/)
     expect(block).not.toMatch(/ClubEventsList\.tsx`, an? (?:import|drawn)/)
   })
 

@@ -22,7 +22,8 @@
 //   tests and stops the newsletter and passes the guard on the send, which
 //   waits for Amazon SES, the session verified once and the seat read in one
 //   statement; and, since decision 110, reaches Group email's campaign
-//   methods too, held to members picked by name and their own letters
+//   methods too, held to members picked by name and their own letters, a
+//   stop of their own letter among them
 //   (test/integration/media-manager-chosen-people.test.ts holds the rest);
 // - (c) the second factor: a holder signed in without one, and a token whose
 //   claim is missing or is not exactly 'aal2', each let in as the rule ships
@@ -55,7 +56,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NEWSLETTER_LIST_ID } from '../../domain/mail/lists'
 import { onRequestGet as campaignsGet, onRequestPost as campaignsPost } from '../../functions/api/admin/campaigns'
 import { onRequestGet as campaignGet } from '../../functions/api/admin/campaigns/[id]'
+import { onRequestPost as campaignStopPost } from '../../functions/api/admin/campaigns/[id]/stop'
 import { onRequestPost as campaignTestPost } from '../../functions/api/admin/campaigns/test'
+import { NOT_SENDING_WORDS } from '../../functions/utils/admin/campaigns'
 import { SEAT_TEST_OWN_ONLY, SEAT_TYPED_REFUSED } from '../../functions/utils/admin/chosenPeople'
 import { onRequestGet as clubGet } from '../../functions/api/admin/clubs/[id]'
 import { onRequestGet as announcementGet, onRequestPost as announcementPost } from '../../functions/api/admin/announcement'
@@ -255,7 +258,7 @@ describe('(a) with MAIL_LISTS_ON unset', () => {
     expect(await traces()).toEqual(before)
   })
 
-  it('tells the seat holder they are not the media manager, and leaves today\'s four campaign methods refusing them as today', async () => {
+  it('tells the seat holder they are not the media manager, and leaves today\'s five campaign methods refusing them as today', async () => {
     flags.listsOn = false
     const seated = await holder()
     const told = await invoke(mediaManagerGet, { as: seated.id, path: '/api/me/media-manager' })
@@ -264,6 +267,7 @@ describe('(a) with MAIL_LISTS_ON unset', () => {
       [campaignsGet, {}], [campaignsPost, { method: 'POST', body: { subject: SAMPLE.subject, bodyHtml: SAMPLE.bodyHtml, filter: {} } }],
       [campaignGet, { params: { id: 'campaign-sample' } }],
       [campaignTestPost, { method: 'POST', body: { email: address('tester'), ...SAMPLE } }],
+      [campaignStopPost, { method: 'POST', params: { id: 'campaign-sample' } }],
     ] as const) {
       expect(await written(await invoke(handler, { ...options, as: seated.id }))).toEqual(answerOf(403, { error: 'Forbidden' }))
     }
@@ -319,7 +323,7 @@ describe('(b) with MAIL_LISTS_ON set, the media manager signed in with a second 
     expect(await told.json()).toEqual({ mediaManager: true, secondFactor: true })
   })
 
-  it('since decision 110 reads its own letter in the campaign methods, and is refused typed-in addresses and a test to another address, with nothing written or sent', async () => {
+  it('since decision 110 reads its own letter in the campaign methods, may ask to stop it, and is refused typed-in addresses and a test to another address, with nothing written or sent', async () => {
     const seated = await holder()
     const other = await member({ email: address('picked') })
     await env.DB.prepare(
@@ -336,7 +340,31 @@ describe('(b) with MAIL_LISTS_ON set, the media manager signed in with a second 
     }))).toEqual(answerOf(403, { error: SEAT_TYPED_REFUSED }))
     expect(await written(await invoke(campaignTestPost, { as: seated.id, method: 'POST', body: { email: 'typed.in@example.org', ...SAMPLE } })))
       .toEqual(answerOf(403, { error: SEAT_TEST_OWN_ONLY }))
+    // Group email's stop reaches the seat's own letter, which has finished, so it answers that nothing is sending.
+    expect(await written(await invoke(campaignStopPost, { as: seated.id, method: 'POST', params: { id: 'campaign-sample' } })))
+      .toEqual(answerOf(409, { error: NOT_SENDING_WORDS }))
     expect(await traces()).toEqual(before)
+  })
+
+  it('stops their own Group email that is going out, and is told another person\'s is not there', async () => {
+    const seated = await holder()
+    const reader = address('own-reader')
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status) VALUES ('campaign-own-sending', 'Sample own letter', '<p>Example.</p>', '{}', 1, ?, 'sending')`,
+      ).bind(seated.id),
+      env.DB.prepare(`INSERT INTO email_campaign_recipients (id, campaign_id, member_id, email) VALUES ('rcpt-own-sending', 'campaign-own-sending', NULL, ?)`).bind(reader),
+      env.DB.prepare(
+        `INSERT INTO email_campaigns (id, subject, body_html, filter_json, total_recipients, created_by, status) VALUES ('campaign-not-theirs', 'Sample other letter', '<p>Example.</p>', '{}', 0, NULL, 'sending')`,
+      ),
+    ])
+    const own = await invoke(campaignStopPost, { as: seated.id, method: 'POST', params: { id: 'campaign-own-sending' } })
+    expect(own.status).toBe(200)
+    expect(await own.json()).toEqual({ stopped: 1, sent: 0 })
+    expect(await written(await invoke(campaignStopPost, { as: seated.id, method: 'POST', params: { id: 'campaign-not-theirs' } })))
+      .toEqual(answerOf(404, { error: 'Campaign not found' }))
+    expect(await env.DB.prepare(`SELECT status FROM email_campaigns WHERE id = 'campaign-not-theirs'`).first()).toEqual({ status: 'sending' })
+    expect(emailOutbox.map((e) => e.to)).not.toContain(reader)
   })
 })
 

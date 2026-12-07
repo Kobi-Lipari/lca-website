@@ -42,7 +42,8 @@
 // - for someone signed in, today's role rows and the Admin row the person
 //   holds, as the My LCA menu has them, and last Log out, which signs the
 //   person out and goes to the home page, as the My LCA menu's does;
-// - LCA on Facebook, in a new tab, Contact and Website help;
+// - LCA on Facebook, and LCA on Instagram while the instagram switch is on,
+//   each in a new tab, Contact and Website help;
 // - the theme switch: the footer's Appearance control drawn again, on the
 //   sheet's light ground, with a label id of its own.
 //
@@ -66,6 +67,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog'
 import { focusIsHeld, joinSlotOf, logInFrom, personOf } from '@/components/layout/headerParts'
 import { useAuth } from '@/contexts/auth-context'
+import { mayLeavePage } from '@/lib/leaveGuard'
 import { navEntry, navLabel, navSheet, pathIsUnder, sectionFor, sheetRowLabel, type NavEntry, type SectionId, type SheetRow } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -159,6 +161,8 @@ export function MobileMenu({ open, onOpenChange, shape, id, returnFocus, onDonat
     })
 
   async function logOut() {
+    // A page with words not yet saved asks first; a person who stays keeps the page and the menu.
+    if (!mayLeavePage()) return
     close()
     await auth.signOut()
     navigate('/')

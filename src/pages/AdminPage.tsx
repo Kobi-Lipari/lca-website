@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
-  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserPlus, Users,
+  Award, Building2, Crown, Mail, Megaphone, MessageSquare, Newspaper, Plus, ShieldAlert, Trash2, Trophy, UserCheck, UserPlus, Users,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -28,10 +28,11 @@ import { useAuth } from '@/contexts/auth-context'
 import { AdminAnnouncementPanel } from '@/areas/admin/components/AdminAnnouncementPanel'
 import { AuditLogPanel } from '@/areas/admin/components/AuditLogPanel'
 import { BoardSeatsPanel } from '@/areas/admin/components/BoardSeatsPanel'
+import { BoardPageChecklist } from '@/areas/governance/components/BoardPageChecklist'
 import { ConfirmDialog } from '@/areas/admin/components/ConfirmDialog'
 import { MemberDeleteDialog } from '@/areas/admin/components/MemberDeleteDialog'
 import { MembersTable } from '@/areas/admin/components/MembersTable'
-import { useMembersPage } from '@/areas/admin/useMembersPage'
+import { useMembersPages } from '@/areas/admin/useMembersPages'
 import { useCompletedPages } from '@/areas/admin/useCompletedPages'
 import { clubPagesOn } from '@/areas/clubs/switches'
 import { PostsPanel } from '@/areas/admin/components/PostsPanel'
@@ -78,6 +79,7 @@ import { useViewOnly } from '@/hooks/useViewOnly'
 import { ChampionsPanel } from '@/areas/admin/components/ChampionsPanel'
 import { MembersExportMenu } from '@/areas/admin/components/MembersExportMenu'
 import { PastMembersImport } from '@/areas/admin/components/PastMembersImport'
+import { NameCheckPanel } from '@/areas/admin/components/NameCheckPanel'
 
 // ── Sections ─────────────────────────────────────────────────────────────────
 
@@ -297,7 +299,7 @@ function AdminSectionView({ section, mediaManager, noSecondFactor, writesPosts }
   const postsViewOnly = writesPosts ? false : undefined
   switch (section) {
     case 'members': return <MembersSection key="members" />
-    case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." /><ViewOnlyNote /><ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
+    case 'board-seats': return <><SectionHeading title="Board seats" description="Who holds each board seat, and for how long." /><ViewOnlyNote />{FEATURES.boardBios && <BoardPageChecklist />}<ViewOnlyFieldset><BoardSeatsPanel /></ViewOnlyFieldset></>
     case 'tournaments': return <TournamentsSection key="tournaments" />
     case 'clubs': return <ClubsSection key="clubs" />
     case 'champions': return <><SectionHeading title="State champions" description="The honor roll on the public State champions page." /><ViewOnlyNote /><ChampionsPanel /></>
@@ -326,8 +328,8 @@ function MembersSection() {
   const viewOnly = useViewOnly()
   const navigate = useNavigate()
 
-  // The rows a page at a time, with the counts for the heading (the paging plan's third part).
-  const list = useMembersPage()
+  // The rows in numbered pages of 50, with the counts for the heading and the page in the address.
+  const list = useMembersPages()
   const setMembers = list.update
   const [clubs, setClubs] = useState<ApiClubListItem[]>([])
   const [boardSeats, setBoardSeats] = useState<ApiAdminBoardSeat[]>([])
@@ -372,6 +374,10 @@ function MembersSection() {
   const [importOpen, setImportOpen] = useState(false)
   const [importRunning, setImportRunning] = useState(false)
   const importButton = useRef<HTMLButtonElement>(null)
+  // Admin's "Names to check" (nameParts): an LCA admin who is not view-only, as the server allows.
+  const canCheckNames = FEATURES.nameParts && !viewOnly && role === 'lca_admin'
+  const [namesOpen, setNamesOpen] = useState(false)
+  const namesButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -555,15 +561,29 @@ function MembersSection() {
         description={clubPagesOn()
           ? 'Edit roles and membership; log in as a member to see what they see.'
           : 'Edit roles, clubs, and membership; log in as a member to see what they see.'}
-        action={canImport ? (
+        action={canImport || canCheckNames ? (
           <div className="flex flex-wrap items-start gap-2">
-            <Button ref={importButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
-              <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Add past members
-            </Button>
+            {canCheckNames && (
+              <Button ref={namesButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={namesOpen} onClick={() => setNamesOpen((open) => !open)}>
+                <UserCheck className="mr-1.5 size-3.5" aria-hidden="true" /> Names to check
+              </Button>
+            )}
+            {canImport && (
+              <Button ref={importButton} type="button" variant="outline" size="sm" className="min-h-11" aria-expanded={importOpen} disabled={importRunning} onClick={() => setImportOpen((open) => !open)}>
+                <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> Add past members
+              </Button>
+            )}
             <MembersExportMenu />
           </div>
         ) : <MembersExportMenu />}
       />
+      {canCheckNames && namesOpen && (
+        <NameCheckPanel
+          onClose={() => { setNamesOpen(false); namesButton.current?.focus() }}
+          onSaved={(updated) => setMembers((prev) => prev.map((m) => (m.id === updated.id ? { ...m, full_name: updated.full_name } : m)))}
+          onSplit={() => list.reload()}
+        />
+      )}
       {canImport && importOpen && (
         <PastMembersImport
           onClose={() => { setImportOpen(false); importButton.current?.focus() }}

@@ -52,6 +52,7 @@ import type { FocusCarry } from './FootBar'
 import { OneLineField } from './FromSubjectRow'
 import { NEWSLETTER_KIND_WORDS, useKindWords, type KindWords } from './kindWords'
 import { PREHEADER_MAX } from './letterRules'
+import { countWords } from './countLine'
 
 /** The newsletter's count as GET /api/admin/mail/newsletter gives it: the addresses it goes to, and those left out. */
 export interface Reach {
@@ -67,9 +68,12 @@ export type ReachRead = Reach | null | 'failed'
 
 const count = (n: number) => n.toLocaleString('en-US')
 
-/** Who gets it, in words: "Active LCA members: 155", with no number while the count is not known. */
+/**
+ * Who gets it, in words: "155 people will get it", the number left once the people left out are taken off, as the bar
+ * counts it; "Active LCA members", the list it goes to, while the count is not known.
+ */
 function whoGetsIt(reach: ReachRead): string {
-  return reach !== null && reach !== 'failed' ? `Active LCA members: ${count(reach.willGet)}` : 'Active LCA members'
+  return reach !== null && reach !== 'failed' ? countWords(reach.willGet) : 'Active LCA members'
 }
 
 /**

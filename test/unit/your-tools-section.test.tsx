@@ -24,7 +24,9 @@ import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import { resolveRole } from '@/areas/admin/roles'
 
-const flags = vi.hoisted(() => ({ mailOnePage: true, clubKeepers: true }))
+// The section's place is drawn on the long page, with dashboardTabs off; with it on, Your tools is on the Overview
+// tab (test/unit/dashboard-tabs-page.test.tsx).
+const flags = vi.hoisted(() => ({ mailOnePage: true, clubKeepers: true, dashboardTabs: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
