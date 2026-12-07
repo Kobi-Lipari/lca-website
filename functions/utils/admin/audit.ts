@@ -28,6 +28,9 @@ export type AdminAction =
   | 'pairing_edit'
   | 'tournament_complete'
   | 'announcement_sent'
+  // One of LCA's senders declined a request to announce an event (S3 of the letter page plan): the event's name, the
+  // request's id, the reason and whether the email to the person who asked went, never that person or an address.
+  | 'announce_request_declined'
   // The email to everyone waiting for an event's registration to open, sent
   // when someone opens it: the event and the counts alone, never an address.
   | 'registration_open_emailed'
