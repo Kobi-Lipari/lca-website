@@ -18,7 +18,11 @@
 // addresses typed, and its group_email_scheduled activity row
 // (scheduleStatements in functions/utils/admin/campaignLater.ts). No send and
 // no recipient row is written, and nothing is sent: the scheduled-jobs worker
-// resolves the people again and sends it at its time.
+// resolves the people again and sends it at its time. A letter given a time
+// is refused 409 as a repeat by send now's own rule and words (the same
+// person's Group email with the same subject and words still going out, or
+// sent in the last 10 minutes), and also when that person already has the
+// same letter waiting (repeatSql in functions/utils/admin/campaignLater.ts).
 //
 // GET lists, first, every letter still waiting ('scheduled'), earliest time
 // first, whatever their number, so none is lost below older sends; a waiting
@@ -37,6 +41,7 @@ import { SEAT_TYPED_REFUSED, sendsAsSeatOnly } from '../../utils/admin/chosenPeo
 import {
   drainCampaign,
   PICKED_PEOPLE_ONLY,
+  SAME_EMAIL_MINUTES,
   SAME_GROUP_EMAIL_SENDING_WORDS,
   SAME_GROUP_EMAIL_WORDS,
   pickedFilterJson,
@@ -45,7 +50,7 @@ import {
   typedAddresses,
   type CampaignFilter,
 } from '../../utils/admin/campaigns'
-import { newScheduleId, scheduleStatements, staleScheduleSql } from '../../utils/admin/campaignLater'
+import { newScheduleId, repeatWords, scheduleStatements, staleScheduleSql } from '../../utils/admin/campaignLater'
 import { MAIL_LATER_ON } from '../../utils/mail/switches'
 import {
   errorResponse,
@@ -74,9 +79,6 @@ interface CreateCampaignBody {
 
 /** The contract's reading of sendAt alone, so a value that is not text is answered with the fields body, as parseBody answers one. */
 const SEND_AT_SCHEMA = createCampaignRequestSchema.pick({ sendAt: true })
-
-/** How long a second press of the same Group email by the same person is refused, beside while the first is sending. */
-const SAME_EMAIL_MINUTES = 10
 
 /** A time asked for while sending later is switched off: refused, nothing written. */
 export const LATER_SWITCHED_OFF = 'Sending later is turned off, so this email was not scheduled. Send it now instead.'
@@ -176,7 +178,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   if (sendAt !== null) {
     const scheduleId = newScheduleId()
-    await context.env.DB.batch(scheduleStatements(context.env.DB, {
+    const [written] = await context.env.DB.batch(scheduleStatements(context.env.DB, {
       id: scheduleId,
       subject: body.subject.trim(),
       bodyHtml: body.bodyHtml,
@@ -186,6 +188,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       sendAt,
       actor: authResult.member,
     }))
+    // Send now's "same email sent twice", with its words: the row is written only when it is not a repeat.
+    if (written?.meta.changes !== 1) {
+      return errorResponse((await repeatWords(context.env.DB, { by: authResult.member.id, subject: body.subject.trim(), bodyHtml: body.bodyHtml })) ?? SAME_GROUP_EMAIL_WORDS, 409)
+    }
     return jsonResponse({ scheduleId, totalRecipients: recipients.length, status: 'scheduled', sendAt }, 201)
   }
 

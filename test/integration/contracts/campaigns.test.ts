@@ -67,7 +67,9 @@ describe('GET and POST /api/admin/campaigns', () => {
     await flushWaitUntil()
 
     const sendAt = inMinutes(60)
-    const later = await invoke(campaignsPost, { as: admin, method: 'POST', body: { ...BODY, includeMemberIds: [picked], extraEmails: ['typed.sample@example.org'], sendAt } })
+    // Other words than the letter just sent, which a time may not repeat.
+    const laterBody = { ...BODY, bodyHtml: '<p>Example words for later.</p>' }
+    const later = await invoke(campaignsPost, { as: admin, method: 'POST', body: { ...laterBody, includeMemberIds: [picked], extraEmails: ['typed.sample@example.org'], sendAt } })
     expect(later.status).toBe(201)
     const kept = await expectContract(later, create.response)
     expect(kept).toEqual({ scheduleId: expect.any(String), totalRecipients: 2, status: 'scheduled', sendAt })
@@ -85,6 +87,7 @@ describe('GET and POST /api/admin/campaigns', () => {
       [{ ...BODY, includeMemberIds: [picked], sendAt: inMinutes(2) }, 400],
       [{ ...BODY, includeMemberIds: [picked], sendAt: 'tomorrow' }, 400],
       [{ ...BODY, onlySelected: false, includeMemberIds: [picked] }, 400],
+      [{ ...BODY, includeMemberIds: [picked], sendAt: inMinutes(60) }, 409],
     ] as const) {
       const refused = await invoke(campaignsPost, { as: admin, method: 'POST', body })
       expect(refused.status).toBe(status)

@@ -479,6 +479,9 @@ export const SAME_GROUP_EMAIL_WORDS = 'This email was just sent. Wait 10 minutes
 /** The same 409, when the same person's Group email with the same subject and words is still going out. */
 export const SAME_GROUP_EMAIL_SENDING_WORDS = 'This email is still going out. Wait for it to finish, or change it.'
 
+/** How long a second press of the same Group email by the same person is refused, beside while the first is sending. */
+export const SAME_EMAIL_MINUTES = 10
+
 /**
  * The 409 of a stop while the mail engine's rules are off: the old path does not mark a row before its send, so a stop
  * could not keep a row it had already taken from going.
