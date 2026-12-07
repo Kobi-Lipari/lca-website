@@ -11,6 +11,8 @@
 // but a guest is drawn each club's Manage → link, and a guest none. An LCA
 // admin is let in by the guard and is not drawn this card at all, so that
 // account is held on its own. Every name and club here is made up.
+//
+// With dashboardTabs on, the clubs in your region are on the My region tab, which the page is opened on.
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -76,12 +78,12 @@ async function dashboardOffers(account: string): Promise<boolean> {
   accountRole = account
   render(
     <AuthContext.Provider value={authFor(account)}>
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={['/dashboard?tab=region']}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
   )
-  await screen.findByRole('heading', { level: 2, name: 'Profile' }, { timeout: 5000 })
+  await screen.findByRole('tabpanel', {}, { timeout: 5000 })
   const offered = screen.queryAllByRole('link', { name: 'Open My region' }).length
   expect(offered === 0 || offered === 1).toBe(true)
   clubHrefs = Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '').filter((href) => href.startsWith('/admin/clubs/'))
