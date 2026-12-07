@@ -85,6 +85,7 @@ import {
   emailChoicesRequestSchema,
   emailChoicesResponseSchema,
   entrantSendLastResponseSchema,
+  groupEmailStopResponseSchema,
   newsletterRequestSchema,
   newsletterResponseSchema,
   newsletterStopResponseSchema,
@@ -95,7 +96,15 @@ import {
   unsubscribeLinkResponseSchema,
   unsubscribeResponseSchema,
 } from './mail'
-import { adminMembersQuerySchema, adminMembersResponseSchema, memberImportRequestSchema, memberImportResponseSchema } from './members'
+import {
+  adminMembersQuerySchema,
+  adminMembersResponseSchema,
+  memberImportRequestSchema,
+  memberImportResponseSchema,
+  nameChecksResponseSchema,
+  namesSplitRequestSchema,
+  namesSplitResponseSchema,
+} from './members'
 import { childPageResponseSchema, mediaManagerResponseSchema, payoutRequestRequestSchema, payoutRequestResponseSchema, tournamentCreationResponseSchema } from './me'
 import {
   newsletterIssueResponseSchema,
@@ -106,6 +115,7 @@ import {
   newsletterIssuesResponseSchema,
   newsletterIssueStartRequestSchema,
   newsletterEventsResponseSchema,
+  newsletterPictureResponseSchema,
   newsletterScheduleRequestSchema,
   newsletterScheduleResponseSchema,
   newsletterSendRequestSchema,
@@ -131,6 +141,8 @@ import {
   walkInRequestSchema,
   walkInResponseSchema,
 } from './registration'
+import { feedStaleReportRequestSchema, feedStaleReportResponseSchema } from './feedStale'
+import { instagramPostsQuerySchema, instagramPostsResponseSchema } from './instagram'
 import { searchQuerySchema, searchResponseSchema } from './search'
 
 export const CONTRACT_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
@@ -177,6 +189,9 @@ export const contracts = {
   'admin/posts/[id]/image': {
     POST: { response: adminPostImageResponseSchema },
     DELETE: { response: adminRemovedResponseSchema },
+  },
+  'admin/campaigns/[id]/stop': {
+    POST: { response: groupEmailStopResponseSchema },
   },
   'admin/club-reports/[reportId]': {
     POST: { request: clubRequestHandledRequestSchema, response: clubRequestHandledResponseSchema },
@@ -246,6 +261,10 @@ export const contracts = {
   'admin/mail/newsletter/stop': {
     POST: { response: newsletterStopResponseSchema },
   },
+  'admin/mail/newsletter/picture': {
+    // The body is the picture itself, a JPEG, so there is no request schema; the answer is its address and size.
+    POST: { response: newsletterPictureResponseSchema },
+  },
   'admin/mail/newsletter/templates': {
     GET: { response: newsletterTemplatesResponseSchema },
     POST: { request: newsletterTemplateSaveRequestSchema, response: newsletterTemplateSavedResponseSchema },
@@ -264,6 +283,10 @@ export const contracts = {
   },
   'admin/members/import': {
     POST: { request: memberImportRequestSchema, response: memberImportResponseSchema },
+  },
+  'admin/members/names': {
+    GET: { response: nameChecksResponseSchema },
+    POST: { request: namesSplitRequestSchema, response: namesSplitResponseSchema },
   },
   'admin/tournaments': {
     POST: { request: createTournamentRequestSchema, response: adminTournamentResponseSchema },
@@ -367,6 +390,12 @@ export const contracts = {
   },
   'registrations/[id]': {
     PATCH: { request: updateRegistrationRequestSchema, response: updateRegistrationResponseSchema },
+  },
+  'feed-stale-report': {
+    POST: { request: feedStaleReportRequestSchema, response: feedStaleReportResponseSchema },
+  },
+  'instagram-posts': {
+    GET: { query: instagramPostsQuerySchema, response: instagramPostsResponseSchema },
   },
   search: {
     GET: { query: searchQuerySchema, response: searchResponseSchema },

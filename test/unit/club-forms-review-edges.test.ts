@@ -58,7 +58,7 @@ describe('what the named member is told is not what the keeper is asked', () => 
     const mail = repNamedEmail({ siteUrl: 'https://example.org', clubName: 'Example Chess Club' })
     expect(REP_NAMED_CAN).toBe('As its rep you can edit the club\'s page, create its events and set their fees.')
     expect(mail.text).toContain(REP_NAMED_CAN)
-    for (const part of [mail.subject, mail.html, mail.text ?? '']) expect(part).not.toMatch(/directory|US Chess ID/i)
+    for (const part of [mail.subject, mail.html, mail.text ?? '']) expect(part).not.toMatch(/directory|USCF ID|US Chess ID/i)
     expect(REP_DIRECTORY_WORDS).toMatch(/member directory/)
   })
 })

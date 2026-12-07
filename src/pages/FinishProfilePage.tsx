@@ -80,7 +80,7 @@ export function FinishProfilePage() {
       return
     }
     if (uscfIdTyped && !uscfPlayer) {
-      setError('Select a US Chess record from the search results, or clear the US Chess ID box.')
+      setError('Select a US Chess record from the search results, or clear the USCF ID box.')
       return
     }
     setSaving(true)

@@ -7,7 +7,9 @@
 // all for a member without a seat, and the Dashboard never calls My
 // region's answer. The real Dashboard runs with fetch stubbed; every name
 // and club here is made up.
-import { cleanup, render, screen, within } from '@testing-library/react'
+//
+// With dashboardTabs on, the clubs in your region are on the My region tab, which the page is opened on.
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -70,14 +72,14 @@ function draw(withSeat: boolean) {
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={['/dashboard?tab=region']}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
 /** The Dashboard once its own answer has come. */
-const settled = () => screen.findByRole('heading', { level: 2, name: 'Profile' }, { timeout: 5000 })
+const settled = () => screen.findByRole('tabpanel', {}, { timeout: 5000 })
 const block = () => screen.queryByRole('heading', { level: 2, name: 'Clubs in your region' })?.parentElement ?? null
 const linksOf = (el: HTMLElement) => within(el).getAllByRole('link').map((a) => [a.textContent?.replace(/\s+/g, ' ').trim(), a.getAttribute('href')])
 
@@ -113,8 +115,9 @@ describe('the Dashboard\'s way into My region', () => {
     expect(linksOf(card)).toEqual([['Open My region', '/workspace/region'], ...BASE_LINKS])
     // No sentence with the switch on either: the link follows the heading.
     expect(card.textContent).toBe(BASE_TEXT.replace(' Clubs in your region', ' Clubs in your regionOpen My region'))
-    // The Dashboard links to the page and asks nothing of it.
-    expect(asked.filter((u) => u.includes('/api/workspace/region'))).toEqual([])
+    // The Dashboard links to the page; with dashboardTabs on it asks My region's answer once, for the
+    // My region tab's count of what waits for review, and nothing more.
+    await waitFor(() => expect(asked.filter((u) => u.includes('/api/workspace/region'))).toEqual(['/api/workspace/region']))
     flags.clubKeepers = false
   })
 })

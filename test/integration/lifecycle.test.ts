@@ -41,7 +41,8 @@ async function sendWebhook(payload: object, sign = true) {
 function checkoutCompletedEvent(metadata: Record<string, string>) {
   return {
     type: 'checkout.session.completed',
-    data: { object: { payment_intent: 'pi_test_1', metadata } },
+    // One payment intent for each payment, as Stripe's are unique.
+    data: { object: { payment_intent: `pi_test_${metadata.payment_id ?? 'none'}`, metadata } },
   }
 }
 

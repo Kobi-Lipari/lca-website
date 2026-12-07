@@ -78,7 +78,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   } else {
     count = rows.length
     csv = toCsv(
-      ['Name', 'Email', 'LCA membership', 'LCA expires', 'US Chess ID', 'US Chess expires'],
+      ['Name', 'Email', 'LCA membership', 'LCA expires', 'USCF ID', 'US Chess expires'],
       rows.map((r) => [
         r.full_name, r.email, r.membership_status, r.membership_expiry,
         r.uscf_id, r.uscf_expiration?.slice(0, 10) ?? null,

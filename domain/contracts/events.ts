@@ -762,7 +762,8 @@ const ratingCodeSchema = z.enum(['W', 'L', 'D', 'X', 'F', 'B', 'H', 'U'])
  * GET /api/admin/tournaments/[id]/rating-report (getRatingReport): the
  * US Chess rating report of a rated event. One section per section name,
  * archived sections included (history), listing only the players who
- * played a game; sections with no such player are left out.
+ * appear in a game; a section with no played game (a win, loss or draw
+ * over the board) is left out, with a warning when it had players.
  */
 export const ratingReportResponseSchema = z.strictObject({
   tournament: z.strictObject({
@@ -783,10 +784,16 @@ export const ratingReportResponseSchema = z.strictObject({
       city: z.string(),
       state: z.string(),
       zip: z.string(),
+      /** The USCF IDs of the directors after the first two, 8 digits each, separated by commas. */
+      otherTdIds: z.string(),
     }),
   }),
   sections: z.array(z.strictObject({
     name: z.string(),
+    /** The section's own time control, else the event's, as typed; null when neither is set. */
+    timeControl: z.string().nullable(),
+    gradeMin: z.number().int().nullable(),
+    gradeMax: z.number().int().nullable(),
     players: z.array(z.strictObject({
       pairingNum: z.number().int().min(1),
       name: z.string(),
@@ -801,7 +808,10 @@ export const ratingReportResponseSchema = z.strictObject({
       })),
     })),
   })),
+  /** What stops the report being sent to US Chess, in plain sentences. */
   validationErrors: z.array(z.string()),
+  /** What the director should check first, which does not stop the upload. */
+  warnings: z.array(z.string()),
 })
 
 /**

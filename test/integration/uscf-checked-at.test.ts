@@ -1,6 +1,6 @@
 // test/integration/uscf-checked-at.test.ts
 //
-// The rating's checked time (migration 0090): members.uscf_checked_at is the
+// The rating's checked time (migration 0091): members.uscf_checked_at is the
 // time a US Chess lookup last answered and orders the nightly queue, while
 // uscf_rating_updated_at, the dashboard's "Updated", moves only when a rating
 // was found.

@@ -1,8 +1,8 @@
-// test/unit/migration-0090-uscf-checked-at.test.ts
+// test/unit/migration-0091-uscf-checked-at.test.ts
 //
-// Migration 0090 on a real SQLite database, as on D1: migrations 0001 to
-// 0086 run first (0002's seeded members among them), then three members with
-// and without a rating's time, then 0090.
+// Migration 0091 on a real SQLite database, as on D1: migrations 0001 to
+// 0089 run first (0002's seeded members among them), then three members with
+// and without a rating's time, then 0091.
 // - it adds members.uscf_checked_at, the time a lookup last answered, which
 //   orders the rating queue;
 // - it fills it from uscf_rating_updated_at, so the queue's order is the same
@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyMigrations, migrationFiles, openMigratedDb } from './helpers/sqlite'
 
-const FILE = '0090_uscf_checked_at.sql'
+const FILE = '0091_uscf_checked_at.sql'
 
 function migrated() {
   const db = openMigratedDb({ files: migrationFiles().filter((f) => f < FILE) })
@@ -26,7 +26,7 @@ function migrated() {
   return { db, before }
 }
 
-describe('migration 0090, the rating\'s checked time', () => {
+describe('migration 0091, the rating\'s checked time', () => {
   it('adds uscf_checked_at to members and fills it from the rating\'s time, leaving a member never looked up empty', () => {
     const { db } = migrated()
     const rows = db.prepare("SELECT id, uscf_rating_updated_at, uscf_checked_at FROM members WHERE id LIKE 'm-%' ORDER BY id").all()

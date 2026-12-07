@@ -128,7 +128,7 @@ describe('walk-in guest, guards and body edges', () => {
     const rated = await seedTournament({ isRated: true })
     const refused = await addWalkIn(admin, rated, { fullName: 'Door Player', uscfId: '   ', section: 'Open' })
     expect(refused.status).toBe(400)
-    expect(await expectContract(refused, errorBodySchema)).toEqual({ error: 'A US Chess ID is required for walk-ins to rated tournaments.' })
+    expect(await expectContract(refused, errorBodySchema)).toEqual({ error: 'A USCF ID is required for walk-ins to rated tournaments.' })
   })
 
   it('one place under the cap is taken, then the event is full; a withdrawn entry does not count', async () => {
@@ -164,7 +164,7 @@ describe('walk-in guest, guards and body edges', () => {
     const before = await countOf('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', tournamentId)
     const res = await addWalkIn(admin, tournamentId, { fullName: 'Twice', uscfId: '30000003', section: 'U1200' })
     expect(res.status).toBe(409)
-    expect(await expectContract(res, errorBodySchema)).toEqual({ error: 'A player with this US Chess ID is already registered.' })
+    expect(await expectContract(res, errorBodySchema)).toEqual({ error: 'A player with this USCF ID is already registered.' })
     expect(await countOf('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', tournamentId)).toBe(before)
   })
 
@@ -182,7 +182,7 @@ describe('walk-in guest, guards and body edges', () => {
     expect(await countOf('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?', tournamentId)).toBe(0)
   })
 
-  it('refusals and field messages never say USCF', async () => {
+  it('refusals and field messages name the member number USCF ID, and use the initials nowhere else', async () => {
     const admin = await seedAdmin()
     const rated = await seedTournament({ isRated: true })
     const seen: string[] = []
@@ -197,8 +197,9 @@ describe('walk-in guest, guards and body edges', () => {
     const dup = await addWalkIn(admin, rated, { fullName: 'Door Player', section: 'Open', uscfId: '99999999' })
     expect(dup.status).toBe(409)
     seen.push(await messagesOf(dup))
-    expect(seen.join(' ')).toMatch(/US Chess/)
-    expect(seen.join(' ')).not.toMatch(/USCF/i)
+    // The member number keeps its common name, "USCF ID" (decision 111).
+    expect(seen.join(' ')).toMatch(/USCF ID/)
+    expect(seen.join(' ')).not.toMatch(/USCF(?! ID\b)/i)
   })
 
   it('an assigned director of another event and a rep of no club get 403 and nothing is written', async () => {

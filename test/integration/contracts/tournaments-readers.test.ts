@@ -786,12 +786,13 @@ describe('GET /api/admin/tournaments/[id]/rating-report, from the section rows',
     expect(body.tournament).toMatchObject({ startDate: '2026-11-02', endDate: '2026-11-02' })
   })
 
-  it('an event nobody played gives an empty report, not an error', async () => {
+  it('an event nobody played gives an empty report that says there is nothing to report yet', async () => {
     const admin = await seedAdmin()
     const tournamentId = await seedTournament({ isRated: true })
     const body = await report(admin, tournamentId)
     expect(body.sections).toEqual([])
-    expect(body.validationErrors).toEqual([])
+    expect(body.validationErrors).toEqual(['No section has a played game yet, so there is nothing to report to US Chess.'])
+    expect(body.warnings).toEqual([])
   })
 
   it('an unknown event is 404', async () => {
