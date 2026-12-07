@@ -156,7 +156,7 @@ const TEMPLATES: Record<string, () => { html: string }> = {
   newsletterHeldEmail: () => email.newsletterHeldEmail({ siteUrl: SITE, month: 'January 2027', due: 'Monday, January 4, 2027 at 9:00 AM', reason: 'Not sent: it has no subject.' }),
   // WS16 part 3, change F: the one email to a representative whose announcement was sent.
   announcementSentEmail: () => email.announcementSentEmail({ siteUrl: SITE, eventName: 'Sample Winter Open', eventUrl: `${SITE}/tournaments/sample`, count: 412, when: 'Saturday, January 9, 2027 at 7:00 PM' }),
-  // A letter to chosen people sent later (migration 0084): the one email to the person who scheduled a letter held.
+  // A letter to chosen people sent later (migration 0090): the one email to the person who scheduled a letter held.
   groupEmailHeldEmail: () => email.groupEmailHeldEmail({ siteUrl: SITE, subject: 'Sample chosen people letter', due: 'Tuesday, December 15, 2026 at 7:00 PM', reason: 'Not sent: sending later was turned off before its time.' }),
 }
 

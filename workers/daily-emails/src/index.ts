@@ -22,8 +22,8 @@
 // The queries themselves are ported unchanged.
 //
 // Under the mail engine's rules (engineRulesOn() in
-// functions/utils/mail/rules.ts, off until the newsletter is switched on)
-// the daily run changes in three ways. Its reminder phases run before the
+// functions/utils/mail/rules.ts, on since the newsletter was switched on and
+// whenever Amazon SES sends) the daily run changes in three ways. Its reminder phases run before the
 // rating lookups, so on the free plan the invocation's 50 outside calls go
 // to mail first. Each phase reads one do-not-send gate over all its rows
 // before its loop, and claims each row before its send with today's mark
@@ -201,7 +201,7 @@ async function scheduledLetter(env: Env, listId: string, name: string): Promise<
 }
 
 /**
- * A letter to chosen people sent later (Group email, migration 0084): each one whose time has come, held with the
+ * A letter to chosen people sent later (Group email, migration 0090): each one whose time has come, held with the
  * reason in words or made a send that is 'sending', by functions/utils/admin/campaignLater.ts. It sends none of it: the
  * campaign sweep, the next phase, always runs after it in this same run, its own phase even when this one throws, and
  * sends it within the sweep's budget. A cheap read first, so a run with nothing due writes nothing, not even its run

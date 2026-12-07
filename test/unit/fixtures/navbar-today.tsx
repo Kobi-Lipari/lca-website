@@ -57,7 +57,9 @@ const HYBRID_VISIBLE_LABELS = ['Tournaments', 'Clubs']
 const activeUnderline =
   'underline decoration-lca-gold decoration-2 underline-offset-[10px]'
 
-function isPathActive(pathname: string, href: string): boolean {
+function isPathActive(pathname: string, to: string): boolean {
+  // A link to a tab of a page (/dashboard?tab=region) is on that page's path.
+  const href = to.split('?')[0]
   return pathname === href || pathname.startsWith(href + '/')
 }
 
@@ -89,7 +91,7 @@ function useAccountLinks(): NavLink[] {
   }
   // Regional representatives manage their region's clubs from the dashboard.
   if (role !== 'lca_admin' && managedClubs.length > 0) {
-    links.push({ label: 'My region\u2019s clubs', href: '/dashboard' })
+    links.push({ label: 'My region\u2019s clubs', href: FEATURES.dashboardTabs ? '/dashboard?tab=region' : '/dashboard' })
   }
   return links
 }

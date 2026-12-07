@@ -108,7 +108,8 @@ import { TEST_CLUB_GONE_WORDS, TEST_NO_EVENT_WORDS } from '../../../../../domain
 import { ANNOUNCEMENT_SEND_WORDS } from '../../../../../domain/mail/sendLater'
 import { TOURNAMENT_FROM_PAGE_WORDS } from '../../../../../domain/mail/letterKinds'
 import { TOURNAMENTS_LIST_ID } from '../../../../../domain/mail/lists'
-import { EMAIL_MAX_BYTES, renderNewsletter } from '../../../../../domain/mail/newsletterLayout'
+import { EMAIL_MAX_BYTES, newsletterPlainText, renderNewsletter } from '../../../../../domain/mail/newsletterLayout'
+import { holdsPicture } from '../../../../../domain/mail/letterPictures'
 import { renderTournament } from '../../../../../domain/mail/tournamentLayout'
 import { newsletterTestRequestSchema, type NewsletterTestResponse } from '../../../../../domain/contracts/mail'
 import {
@@ -282,6 +283,11 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
   if (size > EMAIL_MAX_BYTES) return errorResponse(testTooLong(size - EMAIL_MAX_BYTES), 413)
 
   const subject = `[TEST] ${letter.subject}`
+  // A newsletter letter that holds a picture also carries the plain part the send gives it, each picture named by its alt text.
+  const text =
+    look.look === 'navy' && holdsPicture(letter.bodyHtml)
+      ? newsletterPlainText({ month: look.month, bodyHtml: letter.bodyHtml, footerHtml: parts.footerHtml, logo: look.logo === true })
+      : undefined
   const result = await deliver(context.env, {
     kind: 'test',
     listId,
@@ -292,6 +298,7 @@ async function testOfLetter(context: Parameters<PagesFunction<Env>>[0], authed: 
     replyTo: context.env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO,
     subject,
     html,
+    ...(text !== undefined ? { text } : {}),
     shape: 'campaign',
   })
   if (!result.ok) {

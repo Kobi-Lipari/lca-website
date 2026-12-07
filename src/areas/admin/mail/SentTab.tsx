@@ -21,7 +21,7 @@ const STATE: Record<SentRow['status'], { words: string; icon: typeof Clock; clas
   sending: { words: 'Sending', icon: Clock, className: 'bg-info-100 text-info-800' },
   completed: { words: 'Sent', icon: CheckCircle2, className: 'bg-ok-100 text-ok' },
   failed: { words: 'Failed', icon: XCircle, className: 'bg-bad-100 text-bad-700' },
-  // A letter to chosen people given a time (migration 0084): waiting, or held by the worker.
+  // A letter to chosen people given a time (migration 0090): waiting, or held by the worker.
   scheduled: { words: 'Scheduled', icon: Clock, className: 'bg-info-100 text-info-800' },
   held: { words: 'Not sent', icon: XCircle, className: 'bg-bad-100 text-bad-700' },
 }

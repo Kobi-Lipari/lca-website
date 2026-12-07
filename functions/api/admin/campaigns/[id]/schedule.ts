@@ -1,7 +1,7 @@
 // functions/api/admin/campaigns/[id]/schedule.ts
 //
 // PUT and DELETE /api/admin/campaigns/:id/schedule: a letter to chosen
-// people given a time by POST /api/admin/campaigns (migration 0084), by the
+// people given a time by POST /api/admin/campaigns (migration 0090), by the
 // id the POST answered with (scheduleId, a row of email_campaign_schedules),
 // its time changed or the letter stopped before it goes, for the people
 // requireListMailer admits, the guard of the POST that made it since decision

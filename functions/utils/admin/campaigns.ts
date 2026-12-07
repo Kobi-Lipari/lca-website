@@ -21,7 +21,8 @@ import { centralDate, isEventFacts, isPast, storedFacts, type EventFacts } from 
 import { listFooterWords } from '../../../domain/mail/footer'
 import { TOURNAMENTS_LIST_ID } from '../../../domain/mail/lists'
 import { tooManyTypedWords } from '../../../domain/mail/typedAddresses'
-import { renderNewsletter } from '../../../domain/mail/newsletterLayout'
+import { newsletterPlainText, renderNewsletter } from '../../../domain/mail/newsletterLayout'
+import { holdsPicture } from '../../../domain/mail/letterPictures'
 import { renderTournament } from '../../../domain/mail/tournamentLayout'
 import { DEFAULT_FROM, DEFAULT_REPLY_TO } from '../email'
 import { renderEmail } from '../emailLayout'
@@ -35,7 +36,6 @@ import { SEND_INTERVAL_MS, sizes } from '../mail/plan'
 import { engineRulesOn } from '../mail/rules'
 import { deliver, GATE_UNREAD_WORDS, type MailHeader, type OutgoingMail, type SendResult } from '../mail/send'
 import { MAIL_TOURNAMENTS_ON } from '../mail/switches'
-import { CLUB_PAGES_ON } from '../clubs/pages'
 import { resolveSiteUrl, type SiteEnv } from '../site'
 
 /**
@@ -73,93 +73,30 @@ export interface CampaignFilter {
  */
 export const PICKED_PEOPLE_ONLY = 'Group email sends only to people you add by name or by email address. To reach every member, send the LCA newsletter.'
 
-/**
- * Why resolveRecipients refuses a filter that names a club while the club pages are on (decision 19): it throws rather
- * than read the filter without the club, which would reach more people than were chosen.
- */
-export const BY_CLUB_REFUSED = 'Group email does not choose people by club. Choose by role or membership status, or add people by name.'
-
 export interface ResolvedRecipient {
   id: string
   email: string
   full_name: string
 }
 
-async function getAllMembers(db: D1Database): Promise<Array<ResolvedRecipient & { guardian_id: string | null }>> {
-  const { results } = await db
-    .prepare(`SELECT id, email, full_name, guardian_id FROM members ORDER BY full_name ASC`)
-    .all<ResolvedRecipient & { guardian_id: string | null }>()
-  return results ?? []
-}
-
 /**
- * Builds and runs the WHERE clause for a filter. AND across categories, OR
- * within each category.
- *
- * Leaving every category empty (the default, collapsed state of all three
- * filter dropdowns — same convention as the Tournaments/Clubs pages) means
- * "no restriction," i.e. everyone. `filter.all` is kept as an explicit
- * override for callers that want to say so directly, but the two paths
- * converge on the same result.
+ * One person for each address among the people picked by hand for Group email. A child's profile (family accounts)
+ * carries its parent's email, so picking a parent and two children would otherwise send the household three copies.
+ * Addresses are compared trimmed and in lower case, as the typed addresses are; for each address the row with no
+ * guardian (the parent's own) is kept, or else the first row read (the database's order, not the order picked);
+ * the kept rows stay in the order they were read. The send in functions/api/admin/campaigns.ts calls this once,
+ * before the typed addresses are checked against the result. Group email's page counts one entry per address the
+ * same way, so the number it shows is the number sent.
  */
-/**
- * One email per address. A child's profile (family accounts) carries its
- * parent's email, so a family of four would otherwise get four copies.
- * Keeps the first row for each address — ordering is by name, and the
- * parent's own row wins when both match.
- */
-function onePerAddress(rows: Array<ResolvedRecipient & { guardian_id?: string | null }>): ResolvedRecipient[] {
-  const sorted = [...rows].sort((a, b) => Number(!!a.guardian_id) - Number(!!b.guardian_id))
-  const seen = new Set<string>()
-  const kept = new Set<string>()
-  for (const r of sorted) {
+export function onePickedPerAddress(rows: Array<ResolvedRecipient & { guardian_id?: string | null }>): ResolvedRecipient[] {
+  const chosen = new Map<string, ResolvedRecipient & { guardian_id?: string | null }>()
+  for (const r of rows) {
     const key = r.email.trim().toLowerCase()
-    if (seen.has(key)) continue
-    seen.add(key)
-    kept.add(r.id)
+    const held = chosen.get(key)
+    if (!held || (held.guardian_id && !r.guardian_id)) chosen.set(key, r)
   }
+  const kept = new Set([...chosen.values()].map((r) => r.id))
   return rows.filter((r) => kept.has(r.id)).map(({ id, email, full_name }) => ({ id, email, full_name }))
-}
-
-export async function resolveRecipients(
-  db: D1Database,
-  filter: CampaignFilter,
-): Promise<ResolvedRecipient[]> {
-  return onePerAddress(await resolveRecipientRows(db, filter))
-}
-
-async function resolveRecipientRows(
-  db: D1Database,
-  filter: CampaignFilter,
-): Promise<Array<ResolvedRecipient & { guardian_id?: string | null }>> {
-  if (filter.all) return getAllMembers(db)
-
-  const clauses: string[] = []
-  const binds: unknown[] = []
-
-  if (filter.roles?.length) {
-    clauses.push(`role IN (${filter.roles.map(() => '?').join(', ')})`)
-    binds.push(...filter.roles)
-  }
-  if (filter.clubIds?.length) {
-    // With the club pages on a club is refused here, so nobody is chosen rather than more (decision 19).
-    if (CLUB_PAGES_ON) throw new Error(BY_CLUB_REFUSED)
-    clauses.push(`club_id IN (${filter.clubIds.map(() => '?').join(', ')})`)
-    binds.push(...filter.clubIds)
-  }
-  if (filter.membershipStatuses?.length) {
-    clauses.push(`membership_status IN (${filter.membershipStatuses.map(() => '?').join(', ')})`)
-    binds.push(...filter.membershipStatuses)
-  }
-
-  // No category selected on any axis — dropdowns all at their collapsed
-  // defaults — means unrestricted, matching how the Tournaments/Clubs
-  // filter dropdowns behave when left untouched.
-  if (clauses.length === 0) return getAllMembers(db)
-
-  const sql = `SELECT id, email, full_name, guardian_id FROM members WHERE ${clauses.join(' AND ')} ORDER BY full_name ASC`
-  const { results } = await db.prepare(sql).bind(...binds).all<ResolvedRecipient & { guardian_id: string | null }>()
-  return results ?? []
 }
 
 // ── Branded template ─────────────────────────────────────────────────────────
@@ -199,7 +136,7 @@ const REQUEST_PATH_BATCH = 40
  * How many recipients one cron sweep sends.
  *
  * Much larger, because a scheduled invocation has real headroom and the
- * work is almost entirely waiting on Resend rather than burning CPU. At 150
+ * work is almost entirely waiting on the mail service rather than burning CPU. At 150
  * per five-minute run, a stalled send of any size the LCA actually has
  * finishes on the next sweep rather than trickling out over an hour.
  */
@@ -217,6 +154,14 @@ const CLAIM_HELD_MS = 10 * 60_000
 
 /** Transient failures are retried by later sweeps, but not forever. */
 const MAX_ATTEMPTS = 3
+
+/**
+ * How long a Group email campaign may stay sending under the engine's rules: once it was made more than a day ago, the
+ * sweep fails what it has left (GAVE_UP_WORDS) and closes it, so a send that cannot get through stops being tried.
+ * This is the one bound on a stuck send under the rules: a later answer (a throttle, an account on hold) is about the
+ * whole account, not the row, so no row is failed for how many times it was put back.
+ */
+const GIVE_UP_AFTER_MS = 24 * 60 * 60_000
 
 /** Pacing between sends, stays comfortably under the mail service's rate limit; kept in ../mail/plan with the other group sends'. */
 export { SEND_INTERVAL_MS }
@@ -522,6 +467,27 @@ export const NO_LINK_WORDS = 'Not sent: no unsubscribe link could be made for th
  */
 export const STOPPED_WORDS = 'Not sent: the send was stopped.'
 
+/** On each row a Group email campaign still had to send when the sweep gave it up, a day after it was made. */
+export const GAVE_UP_WORDS = 'Not sent: it could not be sent within a day.'
+
+/**
+ * The 409 of POST /api/admin/campaigns for a second press: the same person sent a Group email with the same subject and
+ * words in the last 10 minutes, and it has finished, not failed for everyone.
+ */
+export const SAME_GROUP_EMAIL_WORDS = 'This email was just sent. Wait 10 minutes to send it again, or change it.'
+
+/** The same 409, when the same person's Group email with the same subject and words is still going out. */
+export const SAME_GROUP_EMAIL_SENDING_WORDS = 'This email is still going out. Wait for it to finish, or change it.'
+
+/**
+ * The 409 of a stop while the mail engine's rules are off: the old path does not mark a row before its send, so a stop
+ * could not keep a row it had already taken from going.
+ */
+export const STOP_NEEDS_RULES_WORDS = 'Group email cannot be stopped on this site while the new mail rules are off.'
+
+/** The 409 of a stop for a Group email campaign that is not sending. */
+export const NOT_SENDING_WORDS = 'This email is not sending now, so there is nothing to stop.'
+
 /**
  * The most addresses one Group email may be sent to by typing them in. The newsletter's Send and schedule pass their
  * own, NEWSLETTER_MAX_EXTRA_EMAILS in domain/mail/typedAddresses.ts.
@@ -549,23 +515,26 @@ export type PickedRecipient = ResolvedRecipient | { id: null; email: string; ful
 const PICKED_CHUNK = 90
 
 /**
- * The people a letter to chosen people goes to, resolved as Send has always resolved them (POST /api/admin/campaigns):
- * each member picked by hand who still has an account, by id, read in chunks; then each typed address (already through
+ * The people a letter to chosen people goes to, resolved as Send resolves them (POST /api/admin/campaigns): each member
+ * picked by hand who still has an account, by id, read in chunks, one for each address (onePickedPerAddress, so a
+ * family gets one copy); then each typed address (already through
  * typedAddresses), skipped when it already belongs to someone on the list, so nobody is emailed twice. The
  * scheduled-jobs worker resolves a letter given a time the same way, through this, when its time comes, so a member's
  * address is the one they hold then.
  */
 export async function pickedRecipients(db: D1Database, memberIds: readonly string[], extras: readonly string[]): Promise<PickedRecipient[]> {
-  let recipients: PickedRecipient[] = []
+  let rows: Array<ResolvedRecipient & { guardian_id: string | null }> = []
   const picked = [...new Set(memberIds)]
   for (let i = 0; i < picked.length; i += PICKED_CHUNK) {
     const chunk = picked.slice(i, i + PICKED_CHUNK)
     const { results } = await db
-      .prepare(`SELECT id, email, full_name FROM members WHERE id IN (${chunk.map(() => '?').join(', ')})`)
+      .prepare(`SELECT id, email, full_name, guardian_id FROM members WHERE id IN (${chunk.map(() => '?').join(', ')})`)
       .bind(...chunk)
-      .all<ResolvedRecipient>()
-    recipients = [...recipients, ...(results ?? [])]
+      .all<ResolvedRecipient & { guardian_id: string | null }>()
+    rows = [...rows, ...(results ?? [])]
   }
+  // One copy for each household: a child's profile carries its parent's address (onePickedPerAddress).
+  const recipients: PickedRecipient[] = onePickedPerAddress(rows)
   const onList = new Set(recipients.map((r) => r.email.trim().toLowerCase()))
   for (const email of extras) {
     if (onList.has(email)) continue
@@ -634,6 +603,11 @@ export interface ListMessage {
   headers: MailHeader[]
   /** The page, with the person's own footer under the message. */
   html: string
+  /**
+   * The plain part: only for a newsletter letter that holds a picture, where each picture is named by its alt text
+   * (newsletterPlainText); every other email goes as it always did, with no plain part.
+   */
+  text?: string
 }
 
 /**
@@ -653,11 +627,16 @@ export async function listMessage(
   const look = args.look
   const siteUrl = resolveSiteUrl(env)
   const base = { subject: args.subject, preheader: look?.preheader, bodyHtml: args.bodyHtml, footerHtml: parts.footerHtml }
+  const text =
+    look?.look === 'navy' && holdsPicture(args.bodyHtml)
+      ? newsletterPlainText({ month: look.month, bodyHtml: args.bodyHtml, footerHtml: parts.footerHtml, logo: look.logo === true })
+      : undefined
   return {
     from: sender.from,
     fromName: sender.name,
     replyTo: env.REPLY_TO_EMAIL ?? DEFAULT_REPLY_TO,
     headers: parts.headers,
+    ...(text !== undefined ? { text } : {}),
     html:
       look?.look === 'tournament'
         ? renderTournament({ siteUrl, ...base, clubName: look.clubName, facts: look.facts })
@@ -920,9 +899,9 @@ function putBack(db: D1Database, rows: ClaimedRecipient[], opts: PutBackOpts = {
 
 /**
  * The two statements that fail, with STOPPED_WORDS and counted in failed_count, the rows given that are still pending
- * and unmarked on a campaign whose send a stop has closed: a stopped newsletter's rows a run put back, so the send keeps
- * no pending row and its counts add up, while a row another run has marked is left to that run, as the stop leaves it.
- * On a campaign that is sending they change nothing.
+ * and unmarked on a campaign whose send a stop has closed: a stopped newsletter's or Group email's rows a run put back,
+ * so the send keeps no pending row and its counts add up, while a row another run has marked is left to that run, as
+ * the stop leaves it. On a campaign that is sending they change nothing.
  */
 function failStopped(db: D1Database, campaignId: string, rows: ClaimedRecipient[]): D1PreparedStatement[] {
   const ids = JSON.stringify(rows.map((r) => r.id))
@@ -938,34 +917,31 @@ function failStopped(db: D1Database, campaignId: string, rows: ClaimedRecipient[
 }
 
 /**
- * Puts claimed rows back, as putBack does: for Group email's campaigns in its one statement, as before; for a list
- * campaign in one batch with failStopped, so a row put back on a newsletter a stop has closed meanwhile is failed with
- * the stop's words rather than left pending for good, since no run reads a closed send again.
+ * Puts claimed rows back, as putBack does, in one batch with failStopped, so a row put back on a send a stop (or, for
+ * Group email, the sweep's give-up) has closed meanwhile is failed with the stop's words rather than left pending for
+ * good, since no run reads a closed send again. Group email's campaigns take the same batch as a list's since Group
+ * email has a stop of its own.
  */
 async function putBackRows(
   db: D1Database,
   campaignId: string,
-  listId: string | null,
   rows: ClaimedRecipient[],
   opts: PutBackOpts = {},
 ): Promise<void> {
-  if (listId == null) {
-    await putBack(db, rows, opts).run()
-    return
-  }
   await db.batch([putBack(db, rows, opts), ...failStopped(db, campaignId, rows)])
 }
 
 /**
- * The two statements that write off, with WRITTEN_OFF_WORDS and counted in failed_count, the rows of every list
- * campaign a stop has closed that are still marked sending once their claim has expired: the stop leaves a marked row
- * to its run, and when that run dies between the mark and the outcome no run reads the closed send again, so the sweep
- * does, as the write-off of a sending campaign does in runUnderRules. A row still under a live claim is left to its run.
+ * The two statements that write off, with WRITTEN_OFF_WORDS and counted in failed_count, the rows of every campaign a
+ * stop (or Group email's give-up) has closed that are still marked sending once their claim has expired: the stop
+ * leaves a marked row to its run, and when that run dies between the mark and the outcome no run reads the closed send
+ * again, so the sweep does, as the write-off of a sending campaign does in runUnderRules. A row still under a live claim
+ * is left to its run. Since Group email has a stop of its own this covers its campaigns as well as the lists'.
  */
 function writeOffClosed(db: D1Database): D1PreparedStatement[] {
   const stale = (row: string) =>
     `${row}status = 'pending' AND ${row}sending_at IS NOT NULL AND (${row}claimed_at IS NULL OR ${row}claimed_at <= datetime('now', ?1))`
-  const closed = `list_id IS NOT NULL AND status <> 'sending'`
+  const closed = `status <> 'sending'`
   return [
     db
       .prepare(
@@ -978,6 +954,96 @@ function writeOffClosed(db: D1Database): D1PreparedStatement[] {
       .prepare(`UPDATE email_campaign_recipients SET status = 'failed', error = ?2 WHERE ${stale('')} AND campaign_id IN (SELECT id FROM email_campaigns WHERE ${closed})`)
       .bind(CLAIM_TIMEOUT, WRITTEN_OFF_WORDS),
   ]
+}
+
+/** The Group email campaigns the sweep gives up: still sending, and made before the cutoff bound as ?1. */
+const GIVEN_UP = `list_id IS NULL AND status = 'sending' AND created_at < ?1`
+
+/** A time in created_at's form, "2026-12-04 18:00:00", in UTC as datetime('now') writes it. */
+function storedStamp(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ')
+}
+
+/**
+ * The three statements that give up every Group email campaign made more than a day ago that is still sending, as
+ * stopListCampaign stops a newsletter: its untried rows (pending, and not marked sending) are failed with GAVE_UP_WORDS
+ * and counted in failed_count, and the campaign is closed, 'failed' when nothing went and something failed, else
+ * 'completed'. The cutoff is worked out once and bound to all three, so the count, the rows and the close always name
+ * the same campaigns. A row already marked sending is left to its run, or to writeOffClosed once its claim has expired.
+ * A list campaign is never given up here. Once closed, a campaign no longer matches, so a second sweep changes nothing.
+ */
+function giveUpGroupEmail(db: D1Database, now: number = Date.now()): D1PreparedStatement[] {
+  const cutoff = storedStamp(now - GIVE_UP_AFTER_MS)
+  const untried = (row: string) => `${row}status = 'pending' AND ${row}sending_at IS NULL`
+  return [
+    db
+      .prepare(
+        `UPDATE email_campaigns
+            SET failed_count = failed_count + (SELECT COUNT(*) FROM email_campaign_recipients r WHERE r.campaign_id = email_campaigns.id AND ${untried('r.')})
+          WHERE ${GIVEN_UP}`,
+      )
+      .bind(cutoff),
+    db
+      .prepare(`UPDATE email_campaign_recipients SET status = 'failed', error = ?2 WHERE ${untried('')} AND campaign_id IN (SELECT id FROM email_campaigns WHERE ${GIVEN_UP})`)
+      .bind(cutoff, GAVE_UP_WORDS),
+    db
+      .prepare(
+        `UPDATE email_campaigns
+            SET status = CASE WHEN sent_count = 0 AND failed_count > 0 THEN 'failed' ELSE 'completed' END,
+                completed_at = datetime('now')
+          WHERE ${GIVEN_UP}`,
+      )
+      .bind(cutoff),
+  ]
+}
+
+/** What a stop of a Group email campaign did: the rows it kept from going, and how many had gone before it. */
+export interface GroupStopResult {
+  stopped: number
+  sent: number
+}
+
+/**
+ * Stops one Group email campaign that is sending, in one db.batch, as stopListCampaign (../mail/lists) stops a
+ * newsletter: its untried rows (pending, and not marked sending) are failed with STOPPED_WORDS and counted in
+ * failed_count, and the campaign is closed, 'failed' when nothing went and something failed, else 'completed', so the
+ * sweep passes over it. Every statement is keyed by the campaign's id, list_id IS NULL and status 'sending', so a list
+ * campaign or a closed one is never touched. A row already marked sending is left to its run, which records it; a run
+ * that holds rows it has not marked finds them failed and sends none of them, and a row it puts back is failed with the
+ * same words (putBackRows). Answers the rows stopped and the campaign's sent_count at the stop, or null when the
+ * campaign was not sending.
+ */
+export async function stopGroupCampaign(db: D1Database, campaignId: string): Promise<GroupStopResult | null> {
+  const sending = `id = ?1 AND list_id IS NULL AND status = 'sending'`
+  const results = await db.batch([
+    db
+      .prepare(
+        `UPDATE email_campaigns
+            SET failed_count = failed_count + (SELECT COUNT(*) FROM email_campaign_recipients r
+                                                WHERE r.campaign_id = email_campaigns.id AND r.status = 'pending' AND r.sending_at IS NULL)
+          WHERE ${sending}`,
+      )
+      .bind(campaignId),
+    db
+      .prepare(
+        `UPDATE email_campaign_recipients SET status = 'failed', error = ?2
+          WHERE status = 'pending' AND sending_at IS NULL
+            AND campaign_id IN (SELECT id FROM email_campaigns WHERE ${sending})`,
+      )
+      .bind(campaignId, STOPPED_WORDS),
+    db
+      .prepare(
+        `UPDATE email_campaigns
+            SET status = CASE WHEN sent_count = 0 AND failed_count > 0 THEN 'failed' ELSE 'completed' END,
+                completed_at = datetime('now')
+          WHERE ${sending}`,
+      )
+      .bind(campaignId),
+    db.prepare('SELECT sent_count FROM email_campaigns WHERE id = ?1').bind(campaignId),
+  ])
+  if (!results[2]?.meta.changes) return null
+  const sent = (results[3]?.results as Array<{ sent_count: number }> | undefined)?.[0]?.sent_count ?? 0
+  return { stopped: results[1]?.meta.changes ?? 0, sent }
 }
 
 /** The words on the next row a run would send, written without claiming it: how a list campaign that cannot go from here says why. */
@@ -1020,7 +1086,10 @@ async function sendRuled(
     try {
       if (recipient.contact_id === null) throw new Error('A list row names its contact.')
       const message = await listMessage(env, { listId, contactId: recipient.contact_id, subject: campaign.subject, bodyHtml: campaign.body_html, look: look ?? undefined })
-      mail = { kind: 'optional', listId, headers: message.headers, from: message.from, fromName: message.fromName, to: recipient.email, replyTo: message.replyTo, subject: campaign.subject, html: message.html, shape: 'campaign' }
+      mail = {
+        kind: 'optional', listId, headers: message.headers, from: message.from, fromName: message.fromName, to: recipient.email, replyTo: message.replyTo,
+        subject: campaign.subject, html: message.html, ...(message.text !== undefined ? { text: message.text } : {}), shape: 'campaign',
+      }
     } catch (err) {
       if (err instanceof MailLinkKeyMissing) return { kind: 'later', words: MAIL_KEY_MISSING_WORDS, endRun: false, untried: true }
       return { kind: 'never', words: NO_LINK_WORDS, endRun: false, untried: false }
@@ -1131,7 +1200,7 @@ async function runUnderRules(
       if (!(err instanceof GateUnread)) throw err
       // The list waits, untried: no list mail goes while the do-not-send list cannot be read.
       console.warn(GATE_UNREAD_LOG)
-      await putBackRows(db, campaignId, listId, claimed, { noted: claimed[0].id, words: GATE_UNREAD_WORDS })
+      await putBackRows(db, campaignId, claimed, { noted: claimed[0].id, words: GATE_UNREAD_WORDS })
       return finishRun(env, campaignId, sent, failed, false)
     }
     const listGate = gate
@@ -1152,7 +1221,7 @@ async function runUnderRules(
   const html = listId == null ? wrapBrandedEmail(env, campaign.subject, campaign.body_html) : ''
 
   if (!(await markSending(db, rows[0].id).run()).meta.changes) {
-    await putBackRows(db, campaignId, listId, rows)
+    await putBackRows(db, campaignId, rows)
     return finishRun(env, campaignId, sent, failed, false)
   }
 
@@ -1161,14 +1230,14 @@ async function runUnderRules(
     // Not reached before the deadline, or the claim has been held so long that another run could soon take it: this row,
     // marked by this run but not sent, and the rest go back, each attempt given back, and the run ends.
     if ((deadline !== undefined && Date.now() >= deadline) || Date.now() - claimedAt >= CLAIM_HELD_MS) {
-      await putBackRows(db, campaignId, listId, rows.slice(index), { own: recipient.id })
+      await putBackRows(db, campaignId, rows.slice(index), { own: recipient.id })
       return finishRun(env, campaignId, sent, failed, true)
     }
 
     const outcome = await sendRuled(env, campaign, recipient, html, gate, look)
 
     if (outcome.kind === 'later') {
-      await putBackRows(db, campaignId, listId, rows.slice(index), { kept: outcome.untried ? undefined : recipient.id, noted: recipient.id, words: outcome.words, own: recipient.id })
+      await putBackRows(db, campaignId, rows.slice(index), { kept: outcome.untried ? undefined : recipient.id, noted: recipient.id, words: outcome.words, own: recipient.id })
       return finishRun(env, campaignId, sent, failed, outcome.endRun)
     }
 
@@ -1185,7 +1254,7 @@ async function runUnderRules(
     if (next && !results[2]?.meta.changes) {
       // The next row did not take its mark, so a stop failed it or the member delete took it out: none of the rows after
       // this one is sent.
-      await putBackRows(db, campaignId, listId, rows.slice(index + 1))
+      await putBackRows(db, campaignId, rows.slice(index + 1))
       return finishRun(env, campaignId, sent, failed, false)
     }
   }
@@ -1285,15 +1354,17 @@ export async function sweepPendingCampaigns(
  * The sweep under the engine's rules, by the plan's sizes (../mail/plan): on the free plan 20 sends from the oldest
  * campaign that is sending, one campaign a run; on Workers Paid up to 300 across up to 20 campaigns, oldest first. An
  * answer every send would meet (a throttle, an account on hold, a key fault, the limit) ends the run, and the untried rows
- * wait in the pool for the next one. Its first query, one batch, also writes off a stopped newsletter's rows whose run
- * died after their mark (writeOffClosed), which count in the run's failed.
+ * wait in the pool for the next one. Its first query, one batch, also gives up each Group email campaign made more than a
+ * day ago that is still sending (giveUpGroupEmail), and writes off a stopped send's rows whose run died after their
+ * mark (writeOffClosed); the rows of both count in the run's failed, and the campaigns in its campaignsTouched.
  */
 async function sweepUnderRules(
   env: CampaignEnv,
   budget?: number,
 ): Promise<{ campaignsTouched: number; sent: number; failed: number }> {
   const { sweepBatch, sweepCampaigns } = sizes()
-  const [closedCampaigns, closedRows, sending, requests] = await env.DB.batch([
+  const [, givenUpRows, givenUpCampaigns, closedCampaigns, closedRows, sending, requests] = await env.DB.batch([
+    ...giveUpGroupEmail(env.DB),
     ...writeOffClosed(env.DB),
     env.DB.prepare(`SELECT id FROM email_campaigns WHERE status = 'sending' ORDER BY created_at ASC LIMIT ?`).bind(sweepCampaigns),
     // Change F: a stopped send whose last rows in flight were just written off closes its request here.
@@ -1302,9 +1373,9 @@ async function sweepUnderRules(
   await tellRequesters(env, requests)
   const results = (sending?.results ?? []) as Array<{ id: string }>
 
-  let campaignsTouched = closedCampaigns?.meta.changes ?? 0
+  let campaignsTouched = (givenUpCampaigns?.meta.changes ?? 0) + (closedCampaigns?.meta.changes ?? 0)
   let sent = 0
-  let failed = closedRows?.meta.changes ?? 0
+  let failed = (givenUpRows?.meta.changes ?? 0) + (closedRows?.meta.changes ?? 0)
   let left = budget ?? sweepBatch
 
   for (const { id } of results) {

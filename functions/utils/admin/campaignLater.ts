@@ -1,6 +1,6 @@
 // functions/utils/admin/campaignLater.ts
 //
-// A letter to chosen people sent later (Group email, migration 0084), the
+// A letter to chosen people sent later (Group email, migration 0090), the
 // stored side and the scheduled-jobs worker's half. The newsletter's letter
 // is sent later by functions/utils/mail/schedule.ts and later.ts; this reuses
 // their rules (domain/mail/sendLater.ts) for a letter that

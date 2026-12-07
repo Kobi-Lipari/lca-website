@@ -19,4 +19,4 @@
  * nothing changes. Turned on with boardPhotosSelf in src/lib/features.ts, in
  * the same change; test/unit/board-photos-switch.test.ts holds the two equal.
  */
-export const BOARD_PHOTOS_SELF_ON = false
+export const BOARD_PHOTOS_SELF_ON = true

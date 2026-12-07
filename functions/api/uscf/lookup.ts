@@ -10,7 +10,7 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   // US Chess ids are 8 digits. Checking the shape here means a typo comes
   // back as a clear 400 instead of an upstream round trip and a vague miss.
   if (!isValidUscfId(id)) {
-    return errorResponse('A valid 8-digit US Chess ID is required', 400)
+    return errorResponse('A valid 8-digit USCF ID is required', 400)
   }
 
   const { player, upstreamUnavailable } = await fetchUscfById(id as string)

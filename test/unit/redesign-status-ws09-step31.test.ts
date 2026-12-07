@@ -30,6 +30,8 @@ const TOOLS = new RegExp(`\\b(${['cla' + 'ude', 'anthr' + 'opic', 'chat' + 'gpt'
 const BARE = new RegExp(`\\b${'A' + 'I'}\\b`)
 /** US Chess's old initials, put together so that this file does not hold them. */
 const OLD_INITIALS = new RegExp(`\\b${'US' + 'CF'}\\b`)
+/** The same, but for the member number's name, the initials and "ID", which the code keeps (decision 111). */
+const OLD_INITIALS_BESIDES_THE_ID = new RegExp(`\\b${'US' + 'CF'}\\b(?! IDs?\\b)`)
 /** What a draft would hold before its figures were filled in. */
 const UNFILLED = new RegExp(`${'@' + '@'}|${'_' + '_'}|${'Z' + 'Z'}[A-Z]|\\{[A-Z_0-9]+\\}|${'T' + 'BD'}\\b|${'FIG' + 'URE'}|${'OWED' + '_LIST'}|${'CHECKS' + '_LINE'}|${'STEP31' + '_CASES'}|[A-Z]+_(?:${['WORDS', 'LINE', 'BYTES', 'SHA', 'CASES', 'RESULT', 'OWED'].join('|')})\\b`)
 /** The words that would make a person a he. */
@@ -359,8 +361,8 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the parts against t
     expect(pins).toContain('no earlier test file changes its count of cases')
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(125)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by the schedule of a letter to chosen people (migration 0084)
-    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(125)\')') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by the schedule of a letter to chosen people (migration 0084)
+    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(131)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts), then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090)
+    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(131)\')') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Group email's own stop, then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090)
     for (const file of ['test/unit/redesign-status-step30.test.ts', 'test/unit/club-routing-server-only.test.ts', 'test/unit/mail-worker-closure.test.ts']) expect(pins, file).toContain(`\`${file}\``)
   })
 
@@ -420,7 +422,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the Checks line, th
       expect(written, name).not.toMatch(rule)
       // The files' code calls .slice(), so the working words are read in their comments alone.
       const text = name === 'working words' ? files.split('\n').filter((l) => /^\s*(?:\/\/|\*)/.test(l)).join('\n') : files
-      if (name !== 'unfilled' && name !== 'he') expect(text, name).not.toMatch(rule)
+      if (name !== 'unfilled' && name !== 'he') expect(text, name).not.toMatch(name === 'old initials' ? OLD_INITIALS_BESIDES_THE_ID : rule)
     }
     expect(read(SELF)).not.toMatch(DASHES)
   })

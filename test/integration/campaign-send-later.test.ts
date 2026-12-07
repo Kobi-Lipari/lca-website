@@ -1,6 +1,6 @@
 // test/integration/campaign-send-later.test.ts
 //
-// A letter to chosen people sent later (Group email, migration 0084),
+// A letter to chosen people sent later (Group email, migration 0090),
 // through the real handlers, the five-minute worker's own run and the D1
 // database every integration test builds from the migrations:
 // - (a) POST /api/admin/campaigns with sendAt: one row of
@@ -18,8 +18,9 @@
 //   reason in words, nothing sent and its scheduler told, when the scheduler
 //   lost their seat or role or their account, when the person who typed its
 //   addresses did, when sending later was turned off, when it is more than
-//   6 hours late, or when nobody is left; and a start or a hold that lost to
-//   a write made after the read.
+//   6 hours late, or when nobody is left; a start or a hold that lost to
+//   a write made after the read; and a started letter stopped by Group
+//   email's own stop, as any send is.
 // MAIL_LATER_ON is read through a getter on the mocked switches module, set
 // before every case; the module's other constants are as shipped. Nothing
 // here reaches an outside service: the harness stands in for the mail
@@ -39,6 +40,7 @@ import {
   onRequestDelete as stopDelete,
   onRequestPut as changePut,
 } from '../../functions/api/admin/campaigns/[id]/schedule'
+import { onRequestPost as groupStop } from '../../functions/api/admin/campaigns/[id]/stop'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { CAMPAIGN_LATER_JOB, GONE_ACTOR, START_TRIES, sendDueCampaigns, stopCampaign } from '../../functions/utils/admin/campaignLater'
 import { STOPPED_WORDS, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
@@ -564,6 +566,24 @@ describe('(c) the five-minute run', () => {
     await worker.scheduled(FIVE_MINUTES, bindings)
     expect(mailTo(emails[0])).toHaveLength(1)
     expect(await runs()).toHaveLength(1)
+  })
+
+  it('a started letter is a Group email send like any other: its writer, or the seat holder who wrote it, may stop it before the sweep sends it', async () => {
+    const { picked, emails } = await people()
+    const media = await mediaManager()
+    const { id } = await scheduled(media, picked, [])
+    await moveTime(id, '-1 minutes')
+    // The phase makes the send; the sweep, the next phase of a run, has not taken it yet.
+    const report = await sendDueCampaigns(bindings)
+    const campaignId = report.started[0]?.campaignId as string
+    expect(await campaignRow(campaignId)).toMatchObject({ status: 'sending', list_id: null, created_by: media })
+    const stopped = await invoke(groupStop, { as: media, method: 'POST', params: { id: campaignId } })
+    expect(stopped.status).toBe(200)
+    expect(await stopped.json()).toMatchObject({ stopped: 2, sent: 0 })
+    await sweepPendingCampaigns(bindings)
+    await flushWaitUntil()
+    for (const to of emails) expect(mailTo(to), to).toEqual([])
+    expect((await campaignRow(campaignId)).status).not.toBe('sending')
   })
 
   it('two runs over one due letter make one send', async () => {

@@ -11,7 +11,9 @@
 // since the server refuses a guest the club's admin page; a member who holds
 // the same seat is drawn the links, the list's markup as it was. The real
 // Dashboard runs with fetch stubbed; every name and club here is made up.
-import { cleanup, render, screen, within } from '@testing-library/react'
+//
+// With dashboardTabs on, the clubs in your region are on the My region tab, which the page is opened on.
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -92,14 +94,14 @@ function draw(role: 'guest' | 'member') {
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={['/dashboard?tab=region']}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
 /** The Dashboard once its own answer has come. */
-const settled = () => screen.findByRole('heading', { level: 2, name: 'Profile' }, { timeout: 5000 })
+const settled = () => screen.findByRole('tabpanel', {}, { timeout: 5000 })
 const card = () => screen.getByRole('heading', { level: 2, name: 'Clubs in your region' }).parentElement as HTMLElement
 const linksOf = (el: HTMLElement) => within(el).getAllByRole('link').map((a) => [a.textContent?.replace(/\s+/g, ' ').trim(), a.getAttribute('href')])
 const regionLinks = () => screen.queryAllByRole('link').filter((a) => (a.getAttribute('href') ?? '').startsWith('/workspace/region'))
@@ -160,7 +162,9 @@ describe('the Dashboard\'s region card for a guest account that holds a regional
     expect(link.className.split(' ')).toContain('min-h-11')
     expect(linksOf(el)).toEqual([['Open My region', '/workspace/region'], ...CLUB_LINKS])
     expect(el.textContent).toBe(CARD_TEXT.replace(' Clubs in your region', ' Clubs in your regionOpen My region'))
-    expect(asked.filter((u) => u.includes('/api/workspace/region'))).toEqual([])
+    // With dashboardTabs on, a member who holds the seat is asked My region's answer once, for the My region
+    // tab's count of what waits for review; a guest, whom My region turns away, never is.
+    await waitFor(() => expect(asked.filter((u) => u.includes('/api/workspace/region'))).toEqual(['/api/workspace/region']))
   })
 
   it('with clubKeepers off, draws a guest\'s card as a member\'s less the Manage → links, with no Open My region', async () => {

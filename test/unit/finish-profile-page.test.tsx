@@ -102,14 +102,14 @@ afterEach(() => {
 /** Picks the made-up record through the real search box, by its ID, as a person would. */
 async function pickRecord() {
   fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'US Chess ID (optional)' }), { target: { value: '12345678' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'USCF ID (optional)' }), { target: { value: '12345678' } })
   await screen.findByText('Rating 1500 will be saved to your profile.', undefined, { timeout: 3000 })
 }
 
 /** Types an ID too short to look up, so the box holds an ID and no record is chosen. */
 function typeAnId() {
   fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'US Chess ID (optional)' }), { target: { value: '12' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'USCF ID (optional)' }), { target: { value: '12' } })
 }
 
 describe('arriving', () => {
@@ -126,10 +126,11 @@ describe('arriving', () => {
     expect(nameBox().maxLength).toBe(100)
   })
 
-  it('writes US Chess, never USCF', () => {
+  it('writes US Chess for the organization, and the initials only in the member number\'s name, USCF ID', () => {
     draw()
-    expect(document.body.textContent).not.toContain('USCF')
-    expect(document.body.textContent).toContain('US Chess ID')
+    expect(document.body.textContent?.replaceAll('USCF ID', '')).not.toContain('USCF')
+    expect(document.body.textContent).toContain('USCF ID')
+    expect(document.body.textContent).toContain('US Chess')
   })
 
   it('names the search box\'s inputs, for the name search and for the ID', () => {
@@ -137,8 +138,8 @@ describe('arriving', () => {
     expect(screen.getByRole('textbox', { name: 'Last name' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'First name (optional)' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'By ID' }))
-    expect(screen.getByRole('textbox', { name: 'US Chess ID (optional)' })).toBeTruthy()
-    expect((screen.getByRole('textbox', { name: 'US Chess ID (optional)' }) as HTMLInputElement).placeholder).toBe('12345678')
+    expect(screen.getByRole('textbox', { name: 'USCF ID (optional)' })).toBeTruthy()
+    expect((screen.getByRole('textbox', { name: 'USCF ID (optional)' }) as HTMLInputElement).placeholder).toBe('12345678')
   })
 
   it('says which search is chosen, By ID or By name, by aria-pressed and an underline, not by colour alone', () => {
@@ -160,11 +161,11 @@ describe('arriving', () => {
     uscf.answer = 'none'
     fireEvent.click(screen.getByRole('button', { name: 'Search US Chess' }))
     await screen.findByText(/No matching US Chess records found/)
-    expect(document.body.textContent).not.toContain('USCF')
+    expect(document.body.textContent?.replaceAll('USCF ID', '')).not.toContain('USCF')
     uscf.answer = 'down'
     fireEvent.click(screen.getByRole('button', { name: 'Search US Chess' }))
     await screen.findByText('The US Chess lookup service is currently unavailable.')
-    expect(document.body.textContent).not.toContain('USCF')
+    expect(document.body.textContent?.replaceAll('USCF ID', '')).not.toContain('USCF')
     expect(document.body.textContent).not.toMatch(/[\u2013\u2014]/)
   })
 })
@@ -253,7 +254,7 @@ describe('saving', () => {
     typeName('Player One')
     fireEvent.click(save())
     expect(screen.getByRole('alert').textContent).toBe(
-      'Select a US Chess record from the search results, or clear the US Chess ID box.',
+      'Select a US Chess record from the search results, or clear the USCF ID box.',
     )
     expect(calls.updateMe).not.toHaveBeenCalled()
   })

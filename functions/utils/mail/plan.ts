@@ -12,7 +12,7 @@
 // Group email's and the LCA newsletter's, for the request that starts a
 // campaign and for each run of the five-minute sweep.
 //
-// Since a letter to chosen people may be sent later (migration 0084), the
+// Since a letter to chosen people may be sent later (migration 0090), the
 // five-minute run has a phase before the sweep for those letters
 // (functions/utils/admin/campaignLater.ts). It sends none of a letter: it
 // makes the send and the sweep, which runs next in the same invocation,

@@ -24,7 +24,7 @@ const FILTERS: { value: string; label: string }[] = [
   { value: 'seat_assign,seat_end,seat_regions,seat_reactivate', label: 'Board seats' },
   { value: 'members_export', label: 'Member exports' },
   { value: 'document_add,document_edit,document_remove', label: 'Bylaws & minutes' },
-  { value: 'group_email_sent,group_email_stopped,newsletter_removed', label: 'Group email' },
+  { value: 'group_email_sent,group_email_stopped,group_email_send_stopped,newsletter_removed', label: 'Group email' },
   // Sending the newsletter later (mailLater): a time given, changed or taken away, and a letter not sent at its time.
   ...(FEATURES.mailLater ? [{ value: 'newsletter_scheduled,newsletter_time_changed,newsletter_unscheduled,newsletter_held', label: 'Scheduled newsletters' }] : []),
   // A letter to chosen people sent later (mailLater): a time given, changed or stopped, and a letter not sent at its time.
@@ -93,6 +93,7 @@ const ACTION_META: Record<
   officer_remove: { label: 'Removed officer', icon: UserMinus, className: 'bg-muted text-muted-foreground' },
   group_email_sent: { label: 'Sent group email', icon: Mail, className: 'bg-info-100 text-info-800' },
   group_email_stopped: { label: 'Stopped a newsletter', icon: Mail, className: 'bg-muted text-muted-foreground' },
+  group_email_send_stopped: { label: 'Stopped a group email', icon: Mail, className: 'bg-muted text-muted-foreground' },
   club_monthly_check_sent: { label: 'Sent the monthly check', icon: Mail, className: 'bg-info-100 text-info-800' },
   tournament_submitted: { label: 'Sent event for LCA review', icon: Mail, className: 'bg-info-100 text-info-800' },
   tournament_approved: { label: 'Approved and published event', icon: Globe, className: 'bg-ok-100 text-ok' },
@@ -176,6 +177,8 @@ function describeDetail(entry: ApiAuditEntry): string | null {
       return typeof parsed.title === 'string' ? parsed.title : null
     case 'group_email_sent':
       return `${parsed.recipients ?? 0} recipients`
+    case 'group_email_send_stopped':
+      return `${parsed.sent ?? 0} sent before the stop, ${parsed.stopped ?? 0} not sent`
     case 'club_monthly_check_sent':
       return `${parsed.sent ?? 0} sent, ${parsed.notSent ?? 0} not sent, ${parsed.notReached ?? 0} not reached`
     case 'ticket_delete':
@@ -213,6 +216,7 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'mail_address_cleared':
       return parsed.reason === 'bounce' ? 'Had bounced' : parsed.reason === 'admin' ? 'Had been stopped by an LCA admin' : null
     default:
+      if (entry.action === 'names_split') return splitWords(parsed)
       return entry.action === 'members_import' ? importWords(parsed) : null
   }
 }
@@ -429,6 +433,8 @@ const OWN_PHOTO_META: typeof ACTION_META = {
  */
 const IMPORT_META: typeof ACTION_META = {
   members_import: { label: 'Added past members', icon: UserPlus, className: 'bg-info-100 text-info-800' },
+  // A run of the split step of "Names to check" (nameParts): one line per run, with its counts and no name.
+  names_split: { label: 'Split member names', icon: UserCog, className: 'bg-info-100 text-info-800' },
 }
 
 /**
@@ -453,7 +459,16 @@ function emailDetail(entry: ApiAuditEntry): string | null {
   }
 }
 
-const IMPORT_FILTERS: { value: string; label: string }[] = FEATURES.memberImport ? [{ value: 'members_import', label: 'Added past members' }] : []
+const IMPORT_FILTERS: { value: string; label: string }[] = [
+  ...(FEATURES.memberImport ? [{ value: 'members_import', label: 'Added past members' }] : []),
+  ...(FEATURES.nameParts ? [{ value: 'names_split', label: 'Split member names' }] : []),
+]
+
+/** A run of the split step in words, from its counts: "300 split for sure, 40 to check". */
+function splitWords(parsed: Record<string, unknown>): string {
+  const n = (key: string) => (typeof parsed[key] === 'number' ? (parsed[key] as number) : 0)
+  return `${n('sure').toLocaleString('en-US')} split for sure, ${n('toCheck').toLocaleString('en-US')} to check`
+}
 
 /** A run of "Add past members" in words, from its counts: "Added 540, already had an account 200, not an address 20". */
 function importWords(parsed: Record<string, unknown>): string {

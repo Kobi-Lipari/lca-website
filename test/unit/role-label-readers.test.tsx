@@ -18,7 +18,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ standingDirectors: false }))
+// The tools card's heading is the long page's: with dashboardTabs on, these roles' links are on their own tabs
+// (test/unit/dashboard-tabs-page.test.tsx), so the Dashboard here is drawn with that switch off.
+const flags = vi.hoisted(() => ({ standingDirectors: false, dashboardTabs: false }))
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-labels' } } }) } },
 }))
@@ -27,7 +29,7 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'standingDirectors' ? flags.standingDirectors : Reflect.get(target, key)),
+      get: (target, key) => (key === 'standingDirectors' ? flags.standingDirectors : key === 'dashboardTabs' ? flags.dashboardTabs : Reflect.get(target, key)),
     }),
   }
 })

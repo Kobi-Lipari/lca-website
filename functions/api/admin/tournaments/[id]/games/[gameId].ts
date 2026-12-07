@@ -19,6 +19,8 @@ const VALID_RESULTS = [
   'bye', 'bye-half', 'pending',
 ]
 
+const BYES = ['bye', 'bye-half']
+
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
 export const onRequestPatch: PagesFunction<Env> = async (context) => {
@@ -39,9 +41,19 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
 
   const existing = await context.env.DB.prepare(
     'SELECT * FROM tournament_games WHERE id = ? AND tournament_id = ?',
-  ).bind(gameId, tournamentId).first()
+  ).bind(gameId, tournamentId).first<{ white_member_id: string | null; black_member_id: string | null }>()
 
   if (!existing) return errorResponse('Game not found', 404)
+
+  // A bye goes on a board with one player; any other result needs two. The
+  // rating report would otherwise send US Chess a round that cannot be.
+  const twoPlayers = !!existing.white_member_id && !!existing.black_member_id
+  if (twoPlayers && BYES.includes(body.result)) {
+    return errorResponse('A bye can only go on a board with one player.', 400)
+  }
+  if (!twoPlayers && !BYES.includes(body.result) && body.result !== 'pending') {
+    return errorResponse('This board has one player, so it can only take a bye.', 400)
+  }
 
   await context.env.DB.prepare(
     'UPDATE tournament_games SET result = ? WHERE id = ?',

@@ -2,7 +2,7 @@
 // test/unit/admin-email-scheduled.test.tsx
 //
 // Group email's sent list (src/pages/AdminEmailPage.tsx) with a letter to
-// chosen people sent later (migration 0084): a letter waiting for its time
+// chosen people sent later (migration 0090): a letter waiting for its time
 // reads "Scheduled" beside a clock mark, and a letter the worker held reads
 // "Not sent" beside its mark, whatever mailLater says, so neither is told by
 // color alone or reads as sending. With mailLater on, the first gives its

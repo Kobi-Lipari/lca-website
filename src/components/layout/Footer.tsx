@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
 import { LcaLogo } from '@/components/LcaLogo'
-import { FacebookIcon } from '@/components/ui/FacebookIcon'
+import { FacebookIcon, InstagramIcon } from '@/components/ui/SocialIcons'
 import lcaLogo from '@/assets/lca-logo.webp'
 import { FEATURES } from '@/lib/features'
 import { SiteFooter } from '@/components/layout/SiteFooter'
@@ -78,7 +78,7 @@ function TodaysFooter() {
             >
               <FacebookIcon className="size-6 shrink-0" />
               Follow us on Facebook
-            </a>
+            </a>{FEATURES.instagram && <TodaysInstagramButton />}
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/tournaments" className="rounded-lg border border-white/20 px-4 py-2 text-sm text-white/80 transition-colors hover:border-lca-gold hover:text-lca-gold">Find a tournament</Link>
@@ -122,6 +122,25 @@ function TodaysFooter() {
         </div>
       </div>
     </footer>
+  )
+}
+
+/**
+ * The Instagram button under today's footer's Facebook one, in its size and
+ * shape, drawn while the instagram switch is on. It is written here, below
+ * the footer, so that turning the switch on leaves every line above as it is.
+ */
+function TodaysInstagramButton() {
+  return (
+    <a
+      href="https://www.instagram.com/chesslouisiana/"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-3 flex w-fit items-center gap-2.5 rounded-full border border-white/20 py-2 pl-3 pr-5 text-sm font-medium text-white/85 transition-colors hover:border-white/70 hover:text-white"
+    >
+      <InstagramIcon className="size-6 shrink-0" />
+      Follow us on Instagram
+    </a>
   )
 }
 

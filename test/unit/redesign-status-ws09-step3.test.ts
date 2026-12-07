@@ -247,7 +247,7 @@ describe('REDESIGN_STATUS.md, WS09 step 3: the parts', () => {
     ]) expect(run, piece).toContain(piece)
     expect(read('migrations/0065_club_regions.sql')).toContain('-- drizzle/0010_club_regions.sql.')
     const readme = read('migrations/README.md').replace(/\s+/g, ' ')
-    // The README names the number the generator gives next (`0066` while this step is the latest): since 0084, what a file made without --number gets.
+    // The README names the number the generator gives next (`0066` while this step is the latest): since 0084 (now 0090), what a file made without --number gets.
     expect(readme).toContain(`A file made without \`--number\` gets \`${nextMigrationNumber(readdirSync(join(ROOT, 'migrations')))}\``)
     if (latestStep !== 3) return
     const journal = JSON.parse(read('drizzle/meta/_journal.json')) as { entries: Array<{ idx: number; tag: string; version: string; breakpoints: boolean }> }

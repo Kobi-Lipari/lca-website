@@ -20,6 +20,7 @@ import { loadSections, sectionWithRules } from '../utils/events/sectionsRepo'
 import { createRegistrationRequestSchema } from '../../domain/contracts/registration'
 import { formatDate } from '../../domain/format'
 import { markCheckoutStarted } from '../utils/payments/checkoutStarted'
+import { expireCheckoutsLater } from '../utils/payments/staleCheckouts'
 import { checkByeRequest } from '../utils/registration/byes'
 import {
   guardedEntryStatements,
@@ -96,7 +97,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // A rated tournament needs the player's US Chess ID
   if (tournament.is_rated && !authed.member.uscf_id) {
-    return errorResponse('A US Chess ID is required to enter a rated tournament.', 400)
+    return errorResponse('A USCF ID is required to enter a rated tournament.', 400)
   }
 
   const section = (await loadSections(db, tournament.id)).find((s) => s.name === body.section)
@@ -253,15 +254,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     })
   } catch (err) {
     console.error('Stripe session creation failed:', err)
+    // 424, not 502: on the live domain the host puts its own page in place of a 502, and these words would be lost (decision 84).
     return errorResponse(
       'Could not start the payment process. Please try again in a moment.',
-      502,
+      424,
     )
   }
 
   // When this writes nothing, the checkout made above is never handed out,
-  // so nobody can pay for an entry that does not exist.
-  if (!(await enter({ paymentStatus: 'pending', amount, stripeSessionId: session.id }))) return lostTheSeat()
+  // so nobody can pay for an entry that does not exist, and it is closed too.
+  if (!(await enter({ paymentStatus: 'pending', amount, stripeSessionId: session.id }))) {
+    expireCheckoutsLater(context, [session.id])
+    return lostTheSeat()
+  }
   await markCheckoutStarted(context.env.DB, [paymentId])
 
   const registration = await context.env.DB.prepare(

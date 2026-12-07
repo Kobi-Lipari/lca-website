@@ -50,6 +50,12 @@ export const sesSignatures: string[] = []
 /** Every Stripe Checkout Session "created" during the current test file. */
 export const stripeSessions: CreatedStripeSession[] = []
 
+/** The id of every Checkout Session the site asked Stripe to expire, in order, whatever the answer. */
+export const stripeExpireCalls: string[] = []
+
+/** The id of every Checkout Session whose lines the site read, in order, whatever the answer. */
+export const stripeLineItemReads: string[] = []
+
 /**
  * Resend behaviour knobs.
  *
@@ -131,7 +137,16 @@ export const stripeBehavior: {
   sessionPaymentStatus: 'paid' | 'unpaid' | 'no_payment_required'
   /** What a retrieved Checkout Session says about the page itself: still open, finished, or lapsed. */
   sessionStatus: 'open' | 'complete' | 'expired'
-} = { succeed: true, sessionPaymentStatus: 'paid', sessionStatus: 'complete' }
+  /**
+   * How a request to expire a session is answered: closed, refused as Stripe
+   * refuses a session that is no longer open (already paid or lapsed), a
+   * server error, or no answer at all (the request throws, as a network
+   * failure does).
+   */
+  expireAnswer: 'expired' | 'not_open' | 'error' | 'throw'
+  /** false answers a read of a session's lines with a 404, as for a session Stripe does not know. */
+  lineItemsReadable: boolean
+} = { succeed: true, sessionPaymentStatus: 'paid', sessionStatus: 'complete', expireAnswer: 'expired', lineItemsReadable: true }
 
 /**
  * Extra user_metadata for the stubbed Supabase user. Real accounts carry a
@@ -224,6 +239,8 @@ export function resetHarness(): void {
   emailOutbox.length = 0
   sesSignatures.length = 0
   stripeSessions.length = 0
+  stripeExpireCalls.length = 0
+  stripeLineItemReads.length = 0
   emailBehavior.succeed = true
   emailBehavior.status = 500
   emailBehavior.failFor = null
@@ -240,6 +257,8 @@ export function resetHarness(): void {
   stripeBehavior.succeed = true
   stripeBehavior.sessionPaymentStatus = 'paid'
   stripeBehavior.sessionStatus = 'complete'
+  stripeBehavior.expireAnswer = 'expired'
+  stripeBehavior.lineItemsReadable = true
   authBehavior.extraMetadata = {}
   uscfBehavior.reachable = true
   uscfBehavior.members = {}
@@ -436,11 +455,42 @@ export function installFetchInterceptor(): void {
 
     // Stripe: capture Checkout Session creation.
     if (url.hostname === 'api.stripe.com') {
+      // Expiring one session: POST /v1/checkout/sessions/{id}/expire, recorded whatever the answer.
+      const expiring = request.method === 'POST' ? /^\/v1\/checkout\/sessions\/([^/]+)\/expire$/.exec(url.pathname) : null
+      if (expiring) {
+        const id = decodeURIComponent(expiring[1])
+        stripeExpireCalls.push(id)
+        if (stripeBehavior.expireAnswer === 'throw') throw new TypeError('harness: simulated network failure')
+        if (!stripeBehavior.succeed || stripeBehavior.expireAnswer === 'error') {
+          return Response.json({ error: { message: 'harness: simulated Stripe outage' } }, { status: 500 })
+        }
+        if (stripeBehavior.expireAnswer === 'not_open') {
+          return Response.json(
+            { error: { type: 'invalid_request_error', message: 'Only Checkout Sessions with a status in ["open"] can be expired.' } },
+            { status: 400 },
+          )
+        }
+        return Response.json({ id, object: 'checkout.session', status: 'expired', url: null })
+      }
       if (!stripeBehavior.succeed) {
         return Response.json(
           { error: { message: 'harness: simulated Stripe outage' } },
           { status: 500 },
         )
+      }
+      // The lines of one session: GET /v1/checkout/sessions/{id}/line_items, as it was created here.
+      const lines = request.method === 'GET' ? /^\/v1\/checkout\/sessions\/([^/]+)\/line_items$/.exec(url.pathname) : null
+      if (lines) {
+        stripeLineItemReads.push(decodeURIComponent(lines[1]))
+        const made = stripeSessions.find((s) => s.id === decodeURIComponent(lines[1]))
+        if (!made || stripeBehavior.lineItemsReadable === false) {
+          return Response.json({ error: { message: 'harness: no such checkout session' } }, { status: 404 })
+        }
+        return Response.json({
+          object: 'list',
+          data: made.lineItems.map((line) => ({ object: 'item', description: line.name, amount_total: line.amountCents, quantity: 1 })),
+          has_more: false,
+        })
       }
       // Retrieving one session: GET /v1/checkout/sessions/{id}
       const PREFIX = '/v1/checkout/sessions/'

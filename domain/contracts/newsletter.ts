@@ -199,6 +199,16 @@ export const newsletterIssueSaveRequestSchema = z.looseObject({
 })
 
 /**
+ * POST /api/admin/mail/newsletter/picture's 200: a picture's address on the site's own storage, and its width and height
+ * in pixels as read from the file (domain/mail/letterPictures.ts).
+ */
+export const newsletterPictureResponseSchema = z.strictObject({
+  src: z.string(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+})
+
+/**
  * PUT /api/admin/mail/newsletter/issue's 200: the letter's id and its new version, when it was saved, and the stored
  * letter when the cleaner changed what the page sent, so the page can show what is kept; null when it is what was sent.
  */
@@ -517,6 +527,7 @@ export type NewsletterLetter = z.infer<typeof newsletterLetterSchema>
 export type NewsletterIssueResponse = z.infer<typeof newsletterIssueResponseSchema>
 export type NewsletterIssueSaveRequest = z.infer<typeof newsletterIssueSaveRequestSchema>
 export type NewsletterIssueSavedResponse = z.infer<typeof newsletterIssueSavedResponseSchema>
+export type NewsletterPictureResponse = z.infer<typeof newsletterPictureResponseSchema>
 export type NewsletterIssueRefused = z.infer<typeof newsletterIssueRefusedSchema>
 export type NewsletterIssueStartRequest = z.infer<typeof newsletterIssueStartRequestSchema>
 export type NewsletterEventsResponse = z.infer<typeof newsletterEventsResponseSchema>
