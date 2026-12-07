@@ -55,7 +55,7 @@ const modules = import.meta.glob('../../functions/api/admin/**/*.ts', { eager: t
  * newsletter page's three, its saved templates, its real Send and its schedule. The Send passes the same guard while
  * MAIL_PAGE_SEND_ON is set, as it ships, and answers 404 to everyone were it unset; the schedule likewise with
  * MAIL_LATER_ON. Since WS16 part 3, change F, the requests' handler: LCA's senders, the holder among them, read the
- * open requests and decline one there, and it answers 404 to everyone while MAIL_ASK_ON is unset, as it ships.
+ * open requests and decline one there, while MAIL_ASK_ON is set, as it ships, and it answers 404 to everyone were it unset.
  */
 const ALLOWED = [
   'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',

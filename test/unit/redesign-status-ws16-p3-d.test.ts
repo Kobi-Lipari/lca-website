@@ -195,11 +195,12 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change D: the claims, read from the c
     expect(read('workers/daily-emails/src/index.ts')).not.toContain('eventsToAnnounce')
   })
 
-  it('the switch stays off', () => {
-    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
+  it('the switch stayed off in this change, and is on now', () => {
+    // On since the pair's switch-on change; the block records it as it stood.
+    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = true$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON` stays false')
-    // The page's switch came with change E, and ships off.
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
+    // The page's switch came with change E, shipped off, and is on now with the server's.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: true,$/m)
   })
 
   it('keeps the handler count it gives', { timeout: 30_000 }, () => {

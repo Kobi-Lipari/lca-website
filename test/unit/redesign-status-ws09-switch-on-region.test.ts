@@ -347,7 +347,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of regionEvents: the pins', () => {
     const reads = /\bFEATURES\.regionEvents\)\.toBe\(|\bREGION_EVENTS_ON\)\.toBe\(true\)/
     expect(files.filter((f) => reads.test(read(f)))).toEqual([])
     const features = read('test/unit/features.test.ts')
-    expect(features).toContain('const WS09 = [\'newClubs\', \'clubPhotos\'] as const') // moved by club photos (WS09 step 36)
+    expect(features).toContain('const WS09 = [\'newClubs\'] as const') // moved by club photos (WS09 step 36), and again by its switch-on
     expect(features).toContain('// regionEvents has been turned on that way too, with REGION_EVENTS_ON.')
   })
 

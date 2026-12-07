@@ -79,10 +79,10 @@ const NAMES = { feature: 'nameParts', constant: 'NAME_PARTS_ON', file: 'function
 const NAMES_HANDLER = 'functions/api/admin/members/names.ts'
 
 describe('NAME_PARTS_ON follows nameParts', () => {
-  it('NAME_PARTS_ON equals FEATURES.nameParts, and both ship off', () => {
+  it('NAME_PARTS_ON equals FEATURES.nameParts, and both are on', () => {
     expect(typeof NAMES.value).toBe('boolean')
     expect(NAMES.value).toBe(FEATURES[NAMES.feature])
-    expect(NAMES.value).toBe(false)
+    expect(NAMES.value).toBe(true)
   })
 
   it('functions/utils/admin/switches.ts writes NAME_PARTS_ON as src/lib/features.ts writes nameParts', () => {

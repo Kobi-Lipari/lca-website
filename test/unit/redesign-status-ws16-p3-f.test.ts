@@ -133,11 +133,12 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change F: its place and its parts', (
 })
 
 describe('REDESIGN_STATUS.md, WS16 part 3, change F: the claims, read from the code', () => {
-  it('the switches are off, paired, and resting on LCA tournament email', () => {
-    expect(MAIL_ASK_ON).toBe(false)
-    expect(FEATURES.mailAsk).toBe(false)
-    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_ASK_ON = false$/m)
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailAsk: false,$/m)
+  it('the switches shipped off, paired, and resting on LCA tournament email; both are on now', () => {
+    // On since the pair's switch-on change, with MAIL_TOURNAMENTS_ON on as well.
+    expect(MAIL_ASK_ON).toBe(true)
+    expect(FEATURES.mailAsk).toBe(true)
+    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_ASK_ON = true$/m)
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailAsk: true,$/m)
     if (MAIL_ASK_ON) expect(MAIL_TOURNAMENTS_ON).toBe(true)
     for (const piece of ['`MAIL_ASK_ON`', '`mailAsk`', 'on only while `MAIL_TOURNAMENTS_ON` is', 'The switch count moves to 53']) expect(bullet('The switches.'), piece).toContain(piece)
     expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('expect(Object.keys(FEATURES)).toHaveLength(64)') // moved by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note
