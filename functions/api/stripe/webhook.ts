@@ -3,8 +3,15 @@ import type { Env } from '../../types'
 import { jsonResponse, errorResponse } from '../../utils/response'
 import { verifyStripeSignature } from '../../utils/stripe'
 import { activateMembershipPayment } from '../../utils/membership/membershipActivation'
-import { sendRegistrationConfirmations } from '../../utils/registration/registrationEmails'
 import { resolveSiteUrl } from '../../utils/site'
+import { settleFamilyCheckout, settleSingleCheckout } from '../../utils/payments/settleTournament'
+
+/**
+ * The answer to a delivery that could not be recorded yet: a payment row
+ * moved while it was being settled, or a family checkout's lines could not
+ * be read. Stripe delivers an event again after an answer that is not 2xx.
+ */
+export const NOT_RECORDED_YET = 'The payment could not be recorded yet. Please send it again.'
 
 /** Re-exported so the route keeps its published surface; the implementation
  *  now lives with the activation logic that uses it. */
@@ -24,6 +31,8 @@ interface StripeWebhookEvent {
       /** The Checkout Session id (cs_…). */
       id?: string
       payment_intent?: string | null
+      /** What the checkout charged, in cents. */
+      amount_total?: number | null
       metadata?: {
         payment_id?: string
         type?: string
@@ -63,61 +72,36 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return jsonResponse({ received: true })
     }
 
-    // Tournament entries: complete the payment and confirm the registration
+    // What the checkout charged, checked against what each row is due now
+    // (functions/utils/payments/settleTournament.ts). An event without it is
+    // settled as each row stands.
+    const chargedCents = typeof session.amount_total === 'number' && Number.isInteger(session.amount_total)
+      ? session.amount_total
+      : null
+
+    // Tournament entries: complete the payment and confirm the registration.
+    // Stripe retries delivery, and Pay now can make several checkouts for one
+    // payment, so a payment already recorded is left alone.
     if (type === 'tournament') {
       const registrationId = session.metadata?.registration_id
       if (paymentId && registrationId) {
-        const payment = await context.env.DB.prepare(
-          `SELECT status FROM payments WHERE id = ?`
-        ).bind(paymentId).first<{ status: string }>()
-
-        // Idempotency guard: Stripe retries delivery, and the retry-pay flow
-        // can produce multiple sessions for one payment
-        if (payment && payment.status !== 'completed') {
-          await context.env.DB.batch([
-            context.env.DB.prepare(
-              `UPDATE payments SET status = 'completed', stripe_payment_intent = ? WHERE id = ?`
-            ).bind(session.payment_intent ?? null, paymentId),
-            context.env.DB.prepare(
-              `UPDATE registrations SET payment_status = 'paid' WHERE id = ?`
-            ).bind(registrationId),
-          ])
-          // Inside the guard, so Stripe's retries don't send it twice.
-          await sendRegistrationConfirmations(
-            context.env, resolveSiteUrl(context.env, context.request), [registrationId],
-          )
-        }
+        const outcome = await settleSingleCheckout(context.env, resolveSiteUrl(context.env, context.request), {
+          paymentId, registrationId, paymentIntent: session.payment_intent ?? null, chargedCents,
+        })
+        if (outcome === 'retry') return errorResponse(NOT_RECORDED_YET, 503)
       }
       return jsonResponse({ received: true })
     }
 
     // Family / group entries: one checkout paid for several registrations.
-    // Every payment row from that checkout carries the session id; settle
-    // the ones not yet completed (Stripe retries, so this must be idempotent).
+    // Every payment row from that checkout carries the session id; each one
+    // not yet completed is settled, once (Stripe retries).
     if (type === 'tournament_batch') {
       if (session.id) {
-        // Which entries this delivery settles — read first, so a retry
-        // (where they're already settled) doesn't email anyone again.
-        const pending = await context.env.DB.prepare(
-          `SELECT reference_id FROM payments
-            WHERE stripe_session_id = ? AND type = 'tournament' AND status != 'completed'`
-        ).bind(session.id).all<{ reference_id: string }>()
-        await context.env.DB.batch([
-          context.env.DB.prepare(
-            `UPDATE registrations SET payment_status = 'paid'
-              WHERE id IN (SELECT reference_id FROM payments
-                            WHERE stripe_session_id = ? AND type = 'tournament' AND status != 'completed')`
-          ).bind(session.id),
-          context.env.DB.prepare(
-            `UPDATE payments SET status = 'completed', stripe_payment_intent = ?
-              WHERE stripe_session_id = ? AND type = 'tournament' AND status != 'completed'`
-          ).bind(session.payment_intent ?? null, session.id),
-        ])
-        await sendRegistrationConfirmations(
-          context.env,
-          resolveSiteUrl(context.env, context.request),
-          (pending.results ?? []).map((r) => r.reference_id),
-        )
+        const outcome = await settleFamilyCheckout(context.env, resolveSiteUrl(context.env, context.request), {
+          sessionId: session.id, paymentIntent: session.payment_intent ?? null, chargedCents,
+        })
+        if (outcome === 'retry') return errorResponse(NOT_RECORDED_YET, 503)
       }
       return jsonResponse({ received: true })
     }
@@ -142,3 +126,4 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   return jsonResponse({ received: true })
 }
+

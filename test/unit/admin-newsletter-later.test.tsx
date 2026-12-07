@@ -770,8 +770,8 @@ describe('the reviews\' mends', () => {
     laidOut(343, 900)
     on('GET', ISSUE_URL, { status: 200, body: letter(scheduledLater(sendAtIn(3 * 24 * 60))) })
     await thePage()
-    // 900 tall, less the box's top and the 84 pixels kept for the bar and the room above it.
-    expect((document.querySelector('[data-slot="letter-sheet"]') as HTMLElement).style.height).toBe('473px')
+    // 900 tall, less the box's top, the 84 pixels kept for the bar and the room above it, and one line's room, 31.
+    expect((document.querySelector('[data-slot="letter-sheet"]') as HTMLElement).style.height).toBe('442px')
   }, 30_000)
 
   it('lets that first height go under 320 where the window leaves less room', async () => {
@@ -779,7 +779,8 @@ describe('the reviews\' mends', () => {
     laidOut(547, 900)
     on('GET', ISSUE_URL, { status: 200, body: letter({ ...NO_LATER, heldReason: 'Not sent: it has no subject.' }) })
     await thePage()
-    expect((document.querySelector('[data-slot="letter-sheet"]') as HTMLElement).style.height).toBe('269px')
+    // 900 less 547, 84 and the line's 31 is 238, held to the least first height, 240.
+    expect((document.querySelector('[data-slot="letter-sheet"]') as HTMLElement).style.height).toBe('240px')
   }, 30_000)
 
   it('offers "Schedule it" on a letter started here, whose start gave no time', async () => {

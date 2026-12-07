@@ -61,6 +61,6 @@ describe('full member list columns', () => {
     const admin = await seedAdmin()
     await seedMember({ email: 'col@example.org', fullName: 'Col Umns', uscfId: '56781234' })
     const csv = await (await get(admin, 'type=full&who=all')).response.text()
-    expect(csv.replace('﻿', '').split('\r\n')[0]).toBe('Name,Email,LCA membership,LCA expires,US Chess ID,US Chess expires')
+    expect(csv.replace('﻿', '').split('\r\n')[0]).toBe('Name,Email,LCA membership,LCA expires,USCF ID,US Chess expires')
   })
 })

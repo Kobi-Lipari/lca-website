@@ -129,27 +129,27 @@ describe('POST /api/scan: the model call', () => {
     expect(body.scan.sheetNotes).toEqual(['This is a photo of a cat.'])
   })
 
-  it('returns 502 for a reply that is not a scan, and gives the scan back', async () => {
+  it('returns 424 for a reply that is not a scan, and gives the scan back', async () => {
     const member = await seedMember()
     anthropicBehavior.reply = 'I am unable to help with that.'
     const res = await scan(member)
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await usageToday(member)).toBe(0)
   })
 
-  it('returns 502 when the model service fails, and gives the scan back', async () => {
+  it('returns 424 when the model service fails, and gives the scan back', async () => {
     const member = await seedMember()
     anthropicBehavior.status = 500
     const res = await scan(member)
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await usageToday(member)).toBe(0)
   })
 
-  it('returns 502 on a network failure, and gives the scan back', async () => {
+  it('returns 424 on a network failure, and gives the scan back', async () => {
     const member = await seedMember()
     anthropicBehavior.throws = true
     const res = await scan(member)
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await usageToday(member)).toBe(0)
   })
 

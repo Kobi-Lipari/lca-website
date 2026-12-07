@@ -740,9 +740,13 @@ function WideBar({
  * that with the text spacing raised too, "Pick a template" at its own width never squeezes "See the email" to a word a
  * line past its edge (a 384 pixel phone at 20 pixels of text), and narrower than a 320 pixel phone's row at 16. The board's soft
  * white edge above the bar is not drawn: it would fade the words, and the edge of a control with the focus, just above
- * the bar. "See the email" has a border of no colour, as the site's own buttons have, so in forced colours it is framed
- * as its neighbour is, with a pixel less room at each side, so its words stand where they did. A press on either moves
- * no focus while the caret is in the letter or a field, as on the letter's tools: there a focus moved as the press
+ * the bar. "See the email" is never narrower than its longest word with its mark beside it: where raised text leaves
+ * less room than that beside "Pick a template" and the row is still 18rem or more, as a browser's least text size of 24
+ * pixels makes it on a 390 pixel phone (the words grow and the rem does not), it takes a row of its own, the row's width,
+ * so its words stay inside it, at least 50 pixels tall. "See the email" has a border of no color, as the site's own
+ * buttons have, so in forced colors it is framed as its neighbor is, in the system's color for a button, with a pixel
+ * less room at each side, so its words stand where they did. A press on either moves no focus while the caret is in the
+ * letter or a field, as on the letter's tools: there a focus moved as the press
  * begins would bring the new look's tab bar back under the bar, which lifts the bar before the press ends, so the press
  * would miss; the chooser and the sheet each take the focus as they open. With no field holding the caret the tab bar
  * is drawn already and the press is the browser's own, so what it opens takes the focus from the button pressed, with
@@ -800,7 +804,7 @@ function PhoneBar({ onSeeEmail, sheetOpen, onPick, chooserOpen, carry, send, onS
           if (isTextField(document.activeElement)) event.preventDefault()
         }}
         onClick={(event) => onSeeEmail(event.currentTarget)}
-        className="inline-flex min-h-[50px] min-w-0 flex-1 items-center @max-[18rem]:basis-full justify-center gap-2 rounded-lg border border-transparent bg-brand-navy px-[11px] text-base font-semibold leading-tight text-white outline-none focus-visible:ring-3 focus-visible:ring-focus focus-visible:ring-offset-2"
+        className="inline-flex min-h-[50px] min-w-min flex-1 items-center @max-[18rem]:basis-full justify-center gap-2 rounded-lg border border-transparent bg-brand-navy px-[11px] text-base font-semibold leading-tight text-white outline-none focus-visible:ring-3 focus-visible:ring-focus focus-visible:ring-offset-2 forced-colors:border-[ButtonText]"
       >
         <Eye className="size-[18px] flex-none" aria-hidden="true" />
         <span className="text-balance text-left">See the email</span>

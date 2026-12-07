@@ -91,7 +91,7 @@ function RegistrationModal({
           </div>
           {member.uscf_id && (
             <div className="flex justify-between">
-              <span className="text-muted-foreground">US Chess ID</span>
+              <span className="text-muted-foreground">USCF ID</span>
               <span className="font-medium">{member.uscf_id}</span>
             </div>
           )}
@@ -319,7 +319,7 @@ export function TournamentDetailPage() {
     // An account with no name yet finishes its profile first, so the placeholder never reaches the entry list.
     if (finishProfile.first()) return
     if (tournament?.is_rated && !authMember?.uscf_id) {
-      setRegisterError('This is a US Chess-rated tournament. Add your US Chess ID to your profile before registering.')
+      setRegisterError('This is a US Chess-rated tournament. Add your USCF ID to your profile before registering.')
       return
     }
     const section = tournament?.sections.find((s) => s.name === selectedSection)
@@ -777,7 +777,7 @@ export function TournamentDetailPage() {
                                 </p>
                                 {player.uscf_id && (
                                   <p className="text-xs text-muted-foreground">
-                                    US Chess ID {player.uscf_id}
+                                    USCF ID {player.uscf_id}
                                   </p>
                                 )}
                               </div>
@@ -964,7 +964,7 @@ export function TournamentDetailPage() {
                           {registerError}
                           {isRated && !authMember?.uscf_id && user && (
                             <Link to="/dashboard" className="mt-2 block font-medium underline">
-                              Add US Chess ID to your profile →
+                              Add USCF ID to your profile →
                             </Link>
                           )}
                         </div>

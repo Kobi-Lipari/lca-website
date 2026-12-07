@@ -144,7 +144,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     byId.set(p.uscf_id, [...(byId.get(p.uscf_id) ?? []), p.full_name])
   }
   for (const [id, names] of byId) {
-    if (names.length > 1) validationErrors.push(`US Chess ID ${id} is on more than one player: ${names.join(', ')}.`)
+    if (names.length > 1) validationErrors.push(`USCF ID ${id} is on more than one player: ${names.join(', ')}.`)
   }
 
   const sections = sectionNames.map((sectionName) => {
@@ -162,7 +162,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     for (const p of players) {
       if (!p.uscf_id) {
         validationErrors.push(
-          `${p.full_name} (${sectionName}) has no US Chess ID. The report cannot be submitted until one is added.`,
+          `${p.full_name} (${sectionName}) has no USCF ID. The report cannot be submitted until one is added.`,
         )
       } else if (!isValidUscfId(p.uscf_id)) {
         validationErrors.push(`${p.full_name} (${sectionName}): the USCF ID ${p.uscf_id} is not 8 digits. Correct it before uploading.`)

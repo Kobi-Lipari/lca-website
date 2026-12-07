@@ -199,7 +199,8 @@ describe('the navy email for the board\'s made-up issue', () => {
     const code = read('domain/mail/newsletterLayout.ts').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     expect(code).not.toMatch(/\bDate\b|Math\.random|\bcrypto\b|\bprocess\b|globalThis|\bfetch\b|\bIntl\b|\bwindow\b|\bdocument\b/)
     const imports = [...code.matchAll(/^import .* from '([^']+)'/gm)].map((m) => m[1]).sort()
-    expect(imports).toEqual(['./footer', './letter'])
+    // ./letterPictures since pictures in a letter: how wide a picture is drawn, and the plain part's words.
+    expect(imports).toEqual(['./footer', './letter', './letterPictures'])
   })
 })
 

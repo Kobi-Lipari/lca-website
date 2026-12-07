@@ -18,11 +18,13 @@ import { MobileAppBar } from '@/components/layout/MobileAppBar'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { Button } from '@/components/ui/button'
 import { FacebookIcon } from '@/components/ui/FacebookIcon'
+import { InstagramIcon } from '@/components/ui/SocialIcons'
 import { useAuth } from '@/contexts/auth-context'
 import { WORKSPACE_ROLES, canAccessAdmin, holdsPresidentSeat, isViewOnlyAdmin } from '@/areas/admin/roles'
 import { useMediaManager } from '@/areas/admin/useMediaManager'
 import { useTabletScreen, useWideScreen } from '@/hooks/useWideScreen'
 import { FEATURES } from '@/lib/features'
+import { mayLeavePage } from '@/lib/leaveGuard'
 import { chromeOn } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 import lcaLogo from '@/assets/lca-logo.webp'
@@ -67,7 +69,9 @@ const HYBRID_VISIBLE_LABELS = ['Tournaments', 'Clubs']
 const activeUnderline =
   'underline decoration-lca-gold decoration-2 underline-offset-[10px]'
 
-function isPathActive(pathname: string, href: string): boolean {
+function isPathActive(pathname: string, to: string): boolean {
+  // A link to a tab of a page (/dashboard?tab=region) is on that page's path.
+  const href = to.split('?')[0]
   return pathname === href || pathname.startsWith(href + '/')
 }
 
@@ -126,7 +130,7 @@ function useAccountLinks(): NavLink[] {
   }
   // Regional representatives manage their region's clubs from the dashboard.
   if (role !== 'lca_admin' && managedClubs.length > 0) {
-    links.push({ label: 'My region\u2019s clubs', href: '/dashboard' })
+    links.push({ label: 'My region\u2019s clubs', href: FEATURES.dashboardTabs ? '/dashboard?tab=region' : '/dashboard' })
   }
   // With mailOnePage on, every one of these is a row of Your tools on My LCA,
   // which the header's own My LCA link opens.
@@ -295,6 +299,8 @@ function TodaysHeader() {
   }
 
   async function handleSignOut() {
+    // A page with words not yet saved asks first; a person who stays keeps the page.
+    if (!mayLeavePage()) return
     await signOut()
     closeMobile()
     navigate('/')
@@ -343,6 +349,16 @@ function TodaysHeader() {
           >
             <FacebookIcon className="size-4" />
           </a>
+          {FEATURES.instagram && (
+            <a href="https://www.instagram.com/chesslouisiana/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Follow LCA on Instagram"
+              className="hidden h-8 w-8 items-center justify-center rounded-md text-white/70 transition-colors hover:text-white lg:flex"
+            >
+              <InstagramIcon className="size-4" />
+            </a>
+          )}
           {!loading && user ? (
             <>
               <Button asChild variant="outline" className="h-10 gap-2 border-white/40 bg-white/5 px-4 text-[15px] font-semibold text-white hover:bg-white/15 hover:text-white">
@@ -382,6 +398,12 @@ function TodaysHeader() {
                 <FacebookIcon className="size-4" />
                 Facebook
               </a>
+              {FEATURES.instagram && (
+                <a href="https://www.instagram.com/chesslouisiana/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-white/90 underline-offset-4 hover:text-white hover:underline" onClick={closeMobile}>
+                  <InstagramIcon className="size-4" />
+                  Instagram
+                </a>
+              )}
               {!loading && user ? (
                 <>
                   <Link to="/dashboard" className="flex items-center gap-2.5 rounded-md border border-white/20 bg-white/5 px-3 py-2.5 text-base font-semibold text-white hover:bg-white/10 hover:text-lca-gold" onClick={closeMobile}>

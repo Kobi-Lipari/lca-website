@@ -299,8 +299,11 @@ describe('the delete: onRequestDelete in the event endpoint', () => {
       "const existing = await context.env.DB.prepare( 'SELECT * FROM tournaments WHERE id = ?', ).bind(tournamentId).first<TournamentRow>()",
       "if (!existing) return errorResponse('Tournament not found', 404)",
       'const entries = rolesOn ? await entryCount(context.env.DB, tournamentId) : 0',
+      // The open checkouts of the event's unpaid entries, read before the deletes and closed after them.
+      'const checkouts = await eventCheckoutSessions(context.env.DB, tournamentId)',
       'let removed: D1Result | undefined',
       'for (const statement of EVENT_DELETES) removed = await context.env.DB.prepare(statement).bind(tournamentId).run()',
+      'expireUnneededCheckoutsLater(context, context.env.DB, checkouts, [])',
       "if (rolesOn && tookEvent(removed)) await recordDelete(context.env.DB, member, existing, entries, 'admin')",
       'return jsonResponse({ success: true })',
     ])

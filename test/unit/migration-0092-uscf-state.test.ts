@@ -1,6 +1,6 @@
-// test/unit/migration-0088-uscf-state.test.ts
+// test/unit/migration-0092-uscf-state.test.ts
 //
-// Migration 0088 (the player's US Chess state) on a real SQLite database
+// Migration 0092 (the player's US Chess state) on a real SQLite database
 // built from migrations/*.sql: members gains uscf_state, a nullable text
 // column, empty for every member there before it; every other value of
 // those members comes through as it was, and nothing else changes. Every
@@ -9,16 +9,16 @@ import { describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { applyMigrations, migrationFiles, openMigratedDb, userTables } from './helpers/sqlite'
 
-const before = migrationFiles().filter((f) => f < '0088')
-const the0088 = migrationFiles().filter((f) => f.startsWith('0088'))
+const before = migrationFiles().filter((f) => f < '0092')
+const the0092 = migrationFiles().filter((f) => f.startsWith('0092'))
 
 function columns(db: DatabaseSync, table: string): Array<{ name: string; type: string; notnull: number; dflt_value: unknown }> {
   return db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string; type: string; notnull: number; dflt_value: unknown }>
 }
 
-describe('migration 0088', () => {
+describe('migration 0092', () => {
   it('is one file, the player\'s US Chess state', () => {
-    expect(the0088).toEqual(['0088_uscf_state.sql'])
+    expect(the0092).toEqual(['0092_uscf_state.sql'])
   })
 
   it('adds members.uscf_state, nullable and empty, and keeps every member as it was', () => {
@@ -30,7 +30,7 @@ describe('migration 0088', () => {
     const tablesBefore = userTables(db)
     const otherColumns = columns(db, 'members')
 
-    applyMigrations(db, the0088)
+    applyMigrations(db, the0092)
 
     const after = columns(db, 'members')
     expect(after.slice(0, otherColumns.length)).toEqual(otherColumns)

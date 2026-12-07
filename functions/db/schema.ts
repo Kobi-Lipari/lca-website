@@ -493,6 +493,12 @@ export const facebookFeedCache = sqliteTable('facebook_feed_cache', {
   cachedAt: text('cached_at'),
 })
 
+export const instagramFeedCache = sqliteTable('instagram_feed_cache', {
+  id: integer().primaryKey(),
+  postsJson: text('posts_json').default('[]').notNull(),
+  cachedAt: text('cached_at'),
+})
+
 export const boardSeatAssignments = sqliteTable('board_seat_assignments', {
   id: text().default(sql`(lower(hex(randomblob(8))))`).primaryKey(),
   seatId: text('seat_id').notNull().references(() => boardMembers.id, { onDelete: 'cascade' }),
@@ -631,11 +637,20 @@ export const members = sqliteTable('members', {
   // A short bio for the Board page, shown beside the member's photo on each
   // seat they hold (it follows the person, as photo_url does).
   boardBio: text('board_bio'),
+  // The name in two parts (domain/members/nameParts.ts). full_name stays and
+  // is written from the parts whenever they are. Both are null until the
+  // name is split; a part may be '' for a person with one name.
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  // How the parts came to be: 'auto', 'check' or 'confirmed' (NAME_CHECKS),
+  // or null while the name is not split. Held to those by triggers.
+  nameCheck: text('name_check'),
   // The state US Chess holds for the player (two capital letters), written by
-  // the rating lookups for the rating report's D_STATE; null when unknown (0088).
+  // the rating lookups for the rating report's D_STATE; null when unknown (0092).
   uscfState: text('uscf_state'),
 },
 (table) => [
+  index('idx_members_name_check').on(table.nameCheck),
   index('idx_members_guardian_id').on(table.guardianId),
   index('idx_members_club_id').on(table.clubId),
   index('idx_members_role').on(table.role),

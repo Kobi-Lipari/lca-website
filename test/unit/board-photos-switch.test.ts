@@ -37,10 +37,10 @@ function constantWritten(path: string, name: string): boolean {
 const PAIR = { feature: 'boardPhotosSelf', constant: 'BOARD_PHOTOS_SELF_ON', file: 'functions/utils/boardPhotos.ts', value: BOARD_PHOTOS_SELF_ON } as const
 
 describe('BOARD_PHOTOS_SELF_ON follows boardPhotosSelf', () => {
-  it('BOARD_PHOTOS_SELF_ON equals FEATURES.boardPhotosSelf, and both ship off', () => {
+  it('BOARD_PHOTOS_SELF_ON equals FEATURES.boardPhotosSelf, and both are on', () => {
     expect(typeof PAIR.value).toBe('boolean')
     expect(PAIR.value).toBe(FEATURES[PAIR.feature])
-    expect(PAIR.value).toBe(false)
+    expect(PAIR.value).toBe(true)
   })
 
   it('functions/utils/boardPhotos.ts writes BOARD_PHOTOS_SELF_ON as src/lib/features.ts writes boardPhotosSelf', () => {
