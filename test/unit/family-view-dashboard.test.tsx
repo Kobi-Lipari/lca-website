@@ -65,7 +65,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-// With dashboardTabs on, the family card is on Family for a parent and on Profile for any other adult.
+// With dashboardTabs on, the family card is on Profile for everyone it shows for, a parent too (decision 112).
 function draw(entry = '/dashboard?tab=profile') {
   const auth = {
     user: { id: PERSON.id, email: PERSON.email }, member: PERSON, session: null, role: 'member', loading: false, memberLoading: false,
@@ -98,7 +98,7 @@ describe('the dashboard with the switch on', () => {
 
   it('puts Switch to at the top for a parent with children, Me marked, and a child added on the card joins it', async () => {
     children = [kid('c1', 'Child One')]
-    draw('/dashboard?tab=family')
+    draw('/dashboard?tab=profile#family')
     await settled()
     const nav = await screen.findByRole('navigation', { name: 'Switch to' })
     expect(within(nav).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
@@ -132,7 +132,7 @@ describe('the dashboard with the switch off', () => {
   it('keeps the card as before for a member who added children, with no Switch to', async () => {
     flags.familyView = false
     children = [kid('c1', 'Child One')]
-    draw('/dashboard?tab=family')
+    draw('/dashboard?tab=profile#family')
     await settled()
     const card = (await screen.findByRole('heading', { level: 2, name: 'My family' })).closest('#family') as HTMLElement
     await waitFor(() => expect(card.textContent).toContain('Child One'))

@@ -15,7 +15,9 @@ import type { LetterStateSource } from './stateLine'
 export const NEWSLETTER_CARD_HEADING = 'Newsletter'
 export const NEWSLETTER_PAGE_LINK = 'Open the Newsletter page'
 
-export function NewsletterCard() {
+/** `headingLevel` is 3 on My LCA's roles tab, where the card sits under its role's heading; 2 everywhere else. */
+export function NewsletterCard({ headingLevel = 2 }: { headingLevel?: 2 | 3 } = {}) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const navigate = useNavigate()
   const [read, setRead] = useState<LetterStateSource | null | 'failed'>(null)
 
@@ -35,10 +37,10 @@ export function NewsletterCard() {
 
   return (
     <section aria-labelledby="newsletter-card-heading" data-slot="newsletter-card" className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
-      <h2 id="newsletter-card-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
+      <Heading id="newsletter-card-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
         <Mail className="size-5" aria-hidden="true" />
         {NEWSLETTER_CARD_HEADING}
-      </h2>
+      </Heading>
       {read !== null && read !== 'failed' && <LetterStateLine read={read} className="mt-3" />}
       <Link
         to="/admin/newsletter"

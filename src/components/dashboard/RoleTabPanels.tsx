@@ -1,10 +1,11 @@
 // src/components/dashboard/RoleTabPanels.tsx
 //
 // The short parts My LCA's tabs add while dashboardTabs is on: Overview's
-// "Needs your attention" list, and the head of each role tab with that role's
-// links and what waits for it. The cards a tab holds besides (the newsletter
-// card, the Board photo box, the clubs in your region) are the long page's
-// own, drawn by src/pages/DashboardPage.tsx under these.
+// "Needs your attention" list, and on the roles tab (decision 112) a part
+// for each role, with that role's heading, its links and what waits for it.
+// The cards a part holds besides (the newsletter card, the Board photo box,
+// the clubs in your region) are the long page's own, drawn by
+// src/pages/DashboardPage.tsx under these.
 //
 // Each link here is one the long page's tools card, the navigation bar or
 // Admin already offers the same person, by the same check; none opens a page
@@ -18,27 +19,50 @@ import { photosOn } from '@/areas/clubs/switches'
 import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
 import { eventDateWords } from './yourTools'
-import { TAB_LABELS, searchForTab, type AttentionItem } from './dashboardTabs'
+import {
+  ROLE_SECTION_LABELS,
+  TAB_LABELS,
+  itemAddress,
+  placeOf,
+  roleSectionId,
+  type AttentionItem,
+  type RoleSection,
+} from './dashboardTabs'
 
 const LINK_BUTTON = 'min-h-11 min-w-11 px-4'
 
-/** A link to a tab of this page, keeping the address's other parameters. */
+/**
+ * One role's part of the roles tab: its heading, a level 2 heading under the
+ * page's one level 1, and an id a link can land on, clear of the header.
+ * The cards inside head themselves at level 3.
+ */
+export function RoleSectionFrame({ section, children }: { section: RoleSection; children: ReactNode }) {
+  const id = roleSectionId(section)
+  return (
+    <section id={id} aria-labelledby={`${id}-heading`} data-role-section={section} className="mb-12 scroll-mt-24 last:mb-0">
+      <h2 id={`${id}-heading`} className="mb-4 text-2xl font-bold text-ink">{ROLE_SECTION_LABELS[section]}</h2>
+      {children}
+    </section>
+  )
+}
+
+/** A link to a tab of this page, keeping the address's other parameters, at the item's role for one on the roles tab. */
 function TabLink({ item, children }: { item: AttentionItem; children: ReactNode }) {
   const { search } = useLocation()
   const className = 'inline-flex min-h-11 min-w-11 items-center font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2'
   if (item.href) return <Link to={item.href} className={className}>{children}</Link>
-  return <Link to={{ search: searchForTab(search, item.tab) }} className={className}>{children}</Link>
+  return <Link to={itemAddress(item, search)} className={className}>{children}</Link>
 }
 
 /** A list of what waits, each a link to where it is dealt with; `empty` when there is nothing. */
-function WaitingList({ items, empty, showTab }: { items: ReadonlyArray<AttentionItem>; empty: string; showTab?: boolean }) {
+function WaitingList({ items, empty, place }: { items: ReadonlyArray<AttentionItem>; empty: string; place?: (item: AttentionItem) => string }) {
   if (items.length === 0) return <p className="mt-3 text-sm text-muted-foreground">{empty}</p>
   return (
     <ul className="mt-3 divide-y rounded-lg border">
       {items.map((item) => (
         <li key={item.id} data-attention={item.id} className="flex flex-col gap-1 px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <TabLink item={item}>{item.words}</TabLink>
-          {showTab && <span className="text-sm text-muted-foreground">{TAB_LABELS[item.tab]} tab</span>}
+          {place && <span className="text-sm text-muted-foreground">{place(item)}</span>}
         </li>
       ))}
     </ul>
@@ -48,27 +72,27 @@ function WaitingList({ items, empty, showTab }: { items: ReadonlyArray<Attention
 function PanelCard({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
-      <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+      <h3 className="flex items-center gap-2 text-lg font-bold text-ink">
         {icon} {title}
-      </h2>
+      </h3>
       {children}
     </section>
   )
 }
 
-/** Overview's list of everything waiting, from every tab. */
-export function AttentionList({ items }: { items: ReadonlyArray<AttentionItem> }) {
+/** Overview's list of everything waiting, from every tab; `rolesLabel` is the roles tab's name for this person. */
+export function AttentionList({ items, rolesLabel = TAB_LABELS.roles }: { items: ReadonlyArray<AttentionItem>; rolesLabel?: string }) {
   return (
     <section id="attention" aria-labelledby="attention-heading" className="mb-8 scroll-mt-24 rounded-xl border bg-card p-6 shadow-sm">
       <h2 id="attention-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
         <Bell className="size-5 text-ink" aria-hidden="true" /> Needs your attention
       </h2>
-      <WaitingList items={items} empty="Nothing needs your attention right now." showTab />
+      <WaitingList items={items} empty="Nothing needs your attention right now." place={(item) => placeOf(item, rolesLabel)} />
     </section>
   )
 }
 
-/** The Admin tab's head: the way into Admin, and what waits for an LCA admin. */
+/** The Admin part's head: the way into Admin, and what waits for an LCA admin. */
 export function AdminTabHead({ viewOnly, items }: { viewOnly: boolean; items: ReadonlyArray<AttentionItem> }) {
   return (
     <PanelCard icon={<Shield className="size-5 text-ink" aria-hidden="true" />} title="Admin">
@@ -79,7 +103,7 @@ export function AdminTabHead({ viewOnly, items }: { viewOnly: boolean; items: Re
       </div>
       {!viewOnly && (
         <>
-          <h3 className="mt-6 font-semibold text-ink">Waiting for an admin</h3>
+          <h4 className="mt-6 font-semibold text-ink">Waiting for an admin</h4>
           <WaitingList items={items} empty="Nothing is waiting for an admin right now." />
         </>
       )}
@@ -94,7 +118,7 @@ export interface SeatLine {
   readonly started_at: string
 }
 
-/** The Board tab's head: the person's seats, the Board inbox and, for the President, Group email. */
+/** The Board part's head: the person's seats, the Board inbox and, for the President, Group email. */
 export function BoardTabHead({ seats, boardInbox, groupEmail }: { seats: ReadonlyArray<SeatLine>; boardInbox: boolean; groupEmail: boolean }) {
   return (
     <PanelCard icon={<Users className="size-5 text-ink" aria-hidden="true" />} title="Your Board seat">
@@ -128,7 +152,7 @@ export function BoardTabHead({ seats, boardInbox, groupEmail }: { seats: Readonl
   )
 }
 
-/** The My region tab's head: what waits for review in the region. The clubs follow it. */
+/** The My region part's head: what waits for review in the region. The clubs follow it. */
 export function RegionTabHead({ items, regionOpen }: { items: ReadonlyArray<AttentionItem>; regionOpen: boolean }) {
   return (
     <PanelCard icon={<Building2 className="size-5 text-ink" aria-hidden="true" />} title="Waiting for your review">
@@ -167,7 +191,7 @@ function useStandingCreates(standing: boolean): boolean {
   return standing && creates
 }
 
-/** The Tournaments tab: each event the person directs, the workspace, and New tournament for whoever may create. */
+/** The Tournaments part: each event the person directs, the workspace, and New tournament for whoever may create. */
 export function TournamentsTabHead({ events, standing }: { events: ReadonlyArray<DirectedEvent>; standing: boolean }) {
   const creates = useStandingCreates(standing)
   return (
@@ -200,7 +224,7 @@ export function TournamentsTabHead({ events, standing }: { events: ReadonlyArray
   )
 }
 
-/** The My club tab: the club page's editor, its photos there, the workspace and New tournament, as a club rep has them. */
+/** The My club part: the club page's editor, its photos there, the workspace and New tournament, as a club rep has them. */
 export function ClubTabHead({ clubId, creates }: { clubId: string; creates: boolean }) {
   return (
     <PanelCard icon={<Building2 className="size-5 text-ink" aria-hidden="true" />} title="Your club">
@@ -225,7 +249,7 @@ export function ClubTabHead({ clubId, creates }: { clubId: string; creates: bool
   )
 }
 
-/** The Mail tab's head, for the Media manager: Group email, News posts and banners, and what waits. The newsletter card follows it. */
+/** The Mail part's head, for the Media manager: Group email, News posts and banners, and what waits. The newsletter card follows it. */
 export function MailTabHead({ items }: { items: ReadonlyArray<AttentionItem> }) {
   return (
     <PanelCard icon={<Mail className="size-5 text-ink" aria-hidden="true" />} title="Mail">

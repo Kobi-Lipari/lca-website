@@ -351,12 +351,14 @@ const SWITCHES = {
   feedStaleNote: true,
 
   /**
-   * My LCA in tabs, whose set and order follow the person's roles: Overview
-   * first, with "Needs your attention" and the upcoming registrations; then a
-   * tab per role held (Admin, Board, My region, Tournaments, My club, Mail);
-   * then Profile, Membership, Registrations, Family for a parent, Security and
-   * Support. The open tab is in the address (?tab=membership), and the old
-   * anchors (#profile, #family and the rest) open the tab their part is on.
+   * My LCA in tabs, at most four since decision 112: Overview, with "Needs
+   * your attention", the membership card and the upcoming registrations; one
+   * tab for the roles held, with a part for each (Admin, Board, My region,
+   * Tournaments, My club, Mail), named for the role when there is one and
+   * "My roles" for more; Profile, with the family card; and Security &
+   * support. The open tab is in the address (?tab=profile), and the old tabs
+   * (?tab=membership, ?tab=region and the rest) and anchors (#profile,
+   * #family and the rest) open the tab that now holds their part.
    * Nothing inside the blocks changes. Site only: the server needs no switch.
    * On; set it to false to bring back the one long page.
    */
