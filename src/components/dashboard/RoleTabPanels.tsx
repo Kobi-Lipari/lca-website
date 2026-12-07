@@ -61,7 +61,7 @@ export function AttentionList({ items }: { items: ReadonlyArray<AttentionItem> }
   return (
     <section id="attention" aria-labelledby="attention-heading" className="mb-8 scroll-mt-24 rounded-xl border bg-card p-6 shadow-sm">
       <h2 id="attention-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
-        <Bell className="size-5 text-gold-ink" aria-hidden="true" /> Needs your attention
+        <Bell className="size-5 text-ink" aria-hidden="true" /> Needs your attention
       </h2>
       <WaitingList items={items} empty="Nothing needs your attention right now." showTab />
     </section>
@@ -71,7 +71,7 @@ export function AttentionList({ items }: { items: ReadonlyArray<AttentionItem> }
 /** The Admin tab's head: the way into Admin, and what waits for an LCA admin. */
 export function AdminTabHead({ viewOnly, items }: { viewOnly: boolean; items: ReadonlyArray<AttentionItem> }) {
   return (
-    <PanelCard icon={<Shield className="size-5 text-gold-ink" aria-hidden="true" />} title="Admin">
+    <PanelCard icon={<Shield className="size-5 text-ink" aria-hidden="true" />} title="Admin">
       <div className="mt-4 flex flex-wrap gap-3">
         <Button asChild className={`${LINK_BUTTON} bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90`}>
           <Link to="/admin">Admin Panel</Link>
@@ -97,7 +97,7 @@ export interface SeatLine {
 /** The Board tab's head: the person's seats, the Board inbox and, for the President, Group email. */
 export function BoardTabHead({ seats, boardInbox, groupEmail }: { seats: ReadonlyArray<SeatLine>; boardInbox: boolean; groupEmail: boolean }) {
   return (
-    <PanelCard icon={<Users className="size-5 text-gold-ink" aria-hidden="true" />} title="Your Board seat">
+    <PanelCard icon={<Users className="size-5 text-ink" aria-hidden="true" />} title="Your Board seat">
       {seats.length > 0 ? (
         <ul className="mt-3 space-y-1 text-sm">
           {seats.map((seat) => (
@@ -131,7 +131,7 @@ export function BoardTabHead({ seats, boardInbox, groupEmail }: { seats: Readonl
 /** The My region tab's head: what waits for review in the region. The clubs follow it. */
 export function RegionTabHead({ items, regionOpen }: { items: ReadonlyArray<AttentionItem>; regionOpen: boolean }) {
   return (
-    <PanelCard icon={<Building2 className="size-5 text-gold-ink" aria-hidden="true" />} title="Waiting for your review">
+    <PanelCard icon={<Building2 className="size-5 text-ink" aria-hidden="true" />} title="Waiting for your review">
       {regionOpen ? (
         <WaitingList items={items} empty="Nothing in your region is waiting for your review right now." />
       ) : (
@@ -171,7 +171,7 @@ function useStandingCreates(standing: boolean): boolean {
 export function TournamentsTabHead({ events, standing }: { events: ReadonlyArray<DirectedEvent>; standing: boolean }) {
   const creates = useStandingCreates(standing)
   return (
-    <PanelCard icon={<Trophy className="size-5 text-gold-ink" aria-hidden="true" />} title="Events you direct">
+    <PanelCard icon={<Trophy className="size-5 text-ink" aria-hidden="true" />} title="Events you direct">
       {events.length > 0 ? (
         <ul className="mt-3 divide-y rounded-lg border">
           {events.map((t) => (
@@ -203,7 +203,7 @@ export function TournamentsTabHead({ events, standing }: { events: ReadonlyArray
 /** The My club tab: the club page's editor, its photos there, the workspace and New tournament, as a club rep has them. */
 export function ClubTabHead({ clubId, creates }: { clubId: string; creates: boolean }) {
   return (
-    <PanelCard icon={<Building2 className="size-5 text-gold-ink" aria-hidden="true" />} title="Your club">
+    <PanelCard icon={<Building2 className="size-5 text-ink" aria-hidden="true" />} title="Your club">
       <p className="mt-3 text-sm text-muted-foreground">
         Changes you make to your club’s page go to your regional representative and an LCA admin for review.
         {photosOn() && ' Your club’s photos are edited on the same page.'}
@@ -228,7 +228,7 @@ export function ClubTabHead({ clubId, creates }: { clubId: string; creates: bool
 /** The Mail tab's head, for the Media manager: Group email, News posts and banners, and what waits. The newsletter card follows it. */
 export function MailTabHead({ items }: { items: ReadonlyArray<AttentionItem> }) {
   return (
-    <PanelCard icon={<Mail className="size-5 text-gold-ink" aria-hidden="true" />} title="Mail">
+    <PanelCard icon={<Mail className="size-5 text-ink" aria-hidden="true" />} title="Mail">
       <div className="mt-4 flex flex-wrap gap-3">
         <Button asChild variant="outline" className={LINK_BUTTON}>
           <Link to="/admin/email">Group email</Link>
