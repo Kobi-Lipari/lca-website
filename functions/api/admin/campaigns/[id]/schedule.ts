@@ -17,7 +17,9 @@
 //   set. The person becomes the one who scheduled it, as the newsletter's
 //   rule 23 has it. One group_email_time_changed activity row, written in the
 //   change's own batch only when the change changed the row; the same time
-//   again changes nothing and writes none. 200 { scheduleId, status,
+//   again changes nothing and writes none. A new time is refused 409 as the
+//   same email twice, by send now's rule and in its words (repeatWords in
+//   functions/utils/admin/campaignLater.ts). 200 { scheduleId, status,
 //   changed, schedule }.
 // - DELETE is "Stop it": the letter becomes 'stopped' and is never sent,
 //   with group_email_unscheduled written the same way, naming the time the
@@ -86,6 +88,7 @@ export const onRequestPut: PagesFunction<Env> = async (context) => {
   if ('notScheduled' in result) return errorResponse(CHANGE_NOT_SCHEDULED, 409)
   if ('closed' in result) return errorResponse(closedWords(result.closed, 'change'), 409)
   if ('lost' in result) return errorResponse(CHANGE_LOST, 409)
+  if ('repeat' in result) return errorResponse(result.repeat, 409)
   const changed = 'changed' in result
   const body: CampaignScheduleResponse = { scheduleId, status: 'scheduled', changed, schedule: changed ? result.changed : result.unchanged }
   return jsonResponse(body)

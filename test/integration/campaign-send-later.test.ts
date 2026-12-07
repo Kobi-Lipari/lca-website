@@ -43,7 +43,12 @@ import {
 import { onRequestPost as groupStop } from '../../functions/api/admin/campaigns/[id]/stop'
 import { onRequestDelete as memberDelete } from '../../functions/api/admin/members/[id]'
 import { CAMPAIGN_LATER_JOB, GONE_ACTOR, START_TRIES, sendDueCampaigns, stopCampaign } from '../../functions/utils/admin/campaignLater'
-import { STOPPED_WORDS, sweepPendingCampaigns } from '../../functions/utils/admin/campaigns'
+import {
+  SAME_GROUP_EMAIL_SENDING_WORDS,
+  SAME_GROUP_EMAIL_WORDS,
+  STOPPED_WORDS,
+  sweepPendingCampaigns,
+} from '../../functions/utils/admin/campaigns'
 import { SEAT_TYPED_REFUSED } from '../../functions/utils/admin/chosenPeople'
 import { MEDIA_MANAGER_SEAT } from '../../functions/utils/admin/mediaManager'
 import worker from '../../workers/daily-emails/src/index'
@@ -113,16 +118,20 @@ async function mediaManager(): Promise<string> {
   return id
 }
 
-/** A letter given a time through POST, answered 201. */
-async function scheduled(as: string, picked: string[], typed: string[], sendAt = inMinutes(60)) {
+let letters = 0
+/** A letter's words of its own, so two letters a case gives a time are never the same email twice (send now's rule). */
+const ownLetter = () => `${LETTER}<p>Sample letter ${++letters}.</p>`
+
+/** A letter given a time through POST, answered 201, with words of its own unless given. */
+async function scheduled(as: string, picked: string[], typed: string[], sendAt = inMinutes(60), bodyHtml = ownLetter()) {
   const res = await invoke(campaignsPost, {
     as,
     method: 'POST',
-    body: { subject: SUBJECT, bodyHtml: LETTER, onlySelected: true, includeMemberIds: picked, extraEmails: typed, sendAt },
+    body: { subject: SUBJECT, bodyHtml, onlySelected: true, includeMemberIds: picked, extraEmails: typed, sendAt },
   })
   expect(res.status).toBe(201)
   const body = await res.json<{ scheduleId: string; totalRecipients: number; status: string; sendAt: string }>()
-  return { id: body.scheduleId, sendAt, body }
+  return { id: body.scheduleId, sendAt, body, bodyHtml }
 }
 
 /** Moves a letter's time with SQL, as the clock would: `modifier` from now, such as '-1 minutes'. */
@@ -177,13 +186,13 @@ describe('(a) POST /api/admin/campaigns with sendAt', () => {
   it('writes the letter\'s row and one activity row, no send and no recipient row, and sends nothing', async () => {
     const { admin, picked, emails, typed } = await people()
     // The typed address of a picked member is counted once, as Send counts it.
-    const { id, sendAt, body } = await scheduled(admin, picked, [typed, emails[0].toUpperCase()])
+    const { id, sendAt, body, bodyHtml } = await scheduled(admin, picked, [typed, emails[0].toUpperCase()])
     expect(body).toEqual({ scheduleId: id, totalRecipients: 3, status: 'scheduled', sendAt })
     expect(id).toMatch(/^schedule-[0-9a-z]+-[0-9a-f]{8}$/)
 
     const row = await scheduleRow(id)
     expect(row).toMatchObject({
-      subject: SUBJECT, body_html: LETTER, status: 'waiting', send_at: sendAt, scheduled_by: admin, created_by: admin,
+      subject: SUBJECT, body_html: bodyHtml, status: 'waiting', send_at: sendAt, scheduled_by: admin, created_by: admin,
       held_reason: null, ended_at: null, campaign_id: null, total_recipients: 3,
     })
     expect(JSON.parse(String(row.member_ids))).toEqual(picked)
@@ -313,6 +322,48 @@ describe('(a) POST /api/admin/campaigns with sendAt', () => {
     expect(list.slice(3).every((c) => c.kind === 'campaign')).toBe(true)
   })
 
+  it('refuses a letter that repeats one just sent or one still waiting, in send now\'s words and status, and allows a different one', async () => {
+    const { admin, picked } = await people()
+    const post = (bodyHtml: string, sendAt?: string) =>
+      invoke(campaignsPost, { as: admin, method: 'POST', body: { subject: SUBJECT, bodyHtml, onlySelected: true, includeMemberIds: picked, ...(sendAt ? { sendAt } : {}) } })
+    // The same email sent now a moment ago, and finished.
+    const sentWords = ownLetter()
+    expect((await post(sentWords)).status).toBe(201)
+    await flushWaitUntil()
+    expect((await allCampaigns())[0]).toMatchObject({ status: 'completed' })
+    const again = await post(sentWords, inMinutes(60))
+    expect(again.status).toBe(409)
+    expect(await again.json()).toEqual({ error: SAME_GROUP_EMAIL_WORDS })
+
+    // The same letter given a time twice: the one waiting counts as the earlier send, at any time.
+    const waitingWords = ownLetter()
+    expect((await post(waitingWords, inMinutes(60))).status).toBe(201)
+    const twice = await post(waitingWords, inMinutes(90))
+    expect(twice.status).toBe(409)
+    expect(await twice.json()).toEqual({ error: SAME_GROUP_EMAIL_WORDS })
+
+    // A different email goes through, and another person may give the same letter a time.
+    expect((await post(ownLetter(), inMinutes(60))).status).toBe(201)
+    const other = await seedMember({ fullName: 'Player Nine', role: 'lca_admin' })
+    const theirs = await invoke(campaignsPost, { as: other, method: 'POST', body: { subject: SUBJECT, bodyHtml: waitingWords, onlySelected: true, includeMemberIds: picked, sendAt: inMinutes(60) } })
+    expect(theirs.status).toBe(201)
+    expect(await allSchedules()).toHaveLength(3)
+    expect(await auditOf('group_email_scheduled')).toHaveLength(3)
+  })
+
+  it('a double press of Schedule makes one waiting letter and one activity row; the second press is refused', async () => {
+    const { admin, picked } = await people()
+    const body = { subject: SUBJECT, bodyHtml: ownLetter(), onlySelected: true, includeMemberIds: picked, sendAt: inMinutes(60) }
+    const [first, second] = await Promise.all([
+      invoke(campaignsPost, { as: admin, method: 'POST', body }),
+      invoke(campaignsPost, { as: admin, method: 'POST', body }),
+    ])
+    expect([first.status, second.status].sort()).toEqual([201, 409])
+    expect(await (first.status === 409 ? first : second).json()).toEqual({ error: SAME_GROUP_EMAIL_WORDS })
+    expect(await allSchedules()).toHaveLength(1)
+    expect(await auditOf('group_email_scheduled')).toHaveLength(1)
+  })
+
   it('the President seat\'s holder may schedule one, as they may send one', async () => {
     const { picked } = await people()
     const president = await seedMember({ fullName: 'Player Eight', role: 'lca_observer' })
@@ -343,6 +394,23 @@ describe('(b) PUT and DELETE /api/admin/campaigns/:id/schedule', () => {
     expect(again.status).toBe(200)
     expect(await again.json()).toMatchObject({ changed: false, schedule: { sendAt: later } })
     expect(await auditOf('group_email_time_changed')).toHaveLength(1)
+  })
+
+  it('refuses a new time once the letter would repeat the same email sent since, in send now\'s words, changing nothing', async () => {
+    const { admin, picked } = await people()
+    const { id, sendAt, bodyHtml } = await scheduled(admin, picked, [])
+    // The writer sends the same email now, which is still going out.
+    const now = await invoke(campaignsPost, { as: admin, method: 'POST', body: { subject: SUBJECT, bodyHtml, onlySelected: true, includeMemberIds: picked } })
+    expect(now.status).toBe(201)
+    await env.DB.prepare(`UPDATE email_campaigns SET status = 'sending', completed_at = NULL`).run()
+    const res = await invoke(changePut, { as: admin, method: 'PUT', params: { id }, body: { sendAt: inMinutes(120) } })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: SAME_GROUP_EMAIL_SENDING_WORDS })
+    expect((await scheduleRow(id)).send_at).toBe(sendAt)
+    expect(await auditOf('group_email_time_changed')).toEqual([])
+    // A different letter's time still changes.
+    const other = await scheduled(admin, picked, [])
+    expect((await invoke(changePut, { as: admin, method: 'PUT', params: { id: other.id }, body: { sendAt: inMinutes(120) } })).status).toBe(200)
   })
 
   it('refuses a new time the rules refuse, and any while sending later is switched off, changing nothing', async () => {
@@ -545,7 +613,7 @@ describe('(c) the five-minute run', () => {
     expect(row.ended_at).not.toBeNull()
     const campaignId = String(row.campaign_id)
     expect(campaignId).toMatch(/^campaign-[0-9a-z]+-[0-9a-f]{8}$/)
-    expect(await campaignRow(campaignId)).toMatchObject({ subject: SUBJECT, body_html: LETTER, created_by: admin, status: 'completed', total_recipients: 2, sent_count: 2, failed_count: 0 })
+    expect(await campaignRow(campaignId)).toMatchObject({ subject: SUBJECT, body_html: due.bodyHtml, created_by: admin, status: 'completed', total_recipients: 2, sent_count: 2, failed_count: 0 })
     expect(JSON.parse(String((await campaignRow(campaignId)).filter_json))).toEqual({ excludedCount: 0, manuallyAddedCount: 1, onlySelected: true, typedInCount: 1 })
     expect((await rowsOf(campaignId)).map((r) => [r.email, r.member_id])).toEqual([[emails[0], picked[0]], [typed, null]].sort((a, b) => String(a[0]).localeCompare(String(b[0]))))
     expect(await scheduleRow(notYet.id)).toMatchObject({ status: 'waiting', campaign_id: null })
@@ -554,7 +622,9 @@ describe('(c) the five-minute run', () => {
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({ actor_id: admin, target_label: SUBJECT })
     expect(JSON.parse(sent[0].detail)).toMatchObject({ campaign_id: campaignId, schedule_id: due.id, recipients: 2, by: 'schedule' })
-    expect(await runs()).toEqual([expect.objectContaining({ job: CAMPAIGN_LATER_JOB, outcome: 'ok', detail: `Started 1 scheduled group email: "${SUBJECT}" to 2 people.` })])
+    expect(await runs()).toEqual([expect.objectContaining({ job: CAMPAIGN_LATER_JOB, outcome: 'ok', detail: 'Started 1 scheduled group email to 2 people.' })])
+    // Counts only: the run's record names no subject.
+    expect(JSON.stringify(await runs())).not.toContain(SUBJECT)
     expect(heldMail()).toEqual([])
 
     // Sent lists the send once, with the time it was given, and the letter still waiting; not the letter that went.
@@ -783,6 +853,36 @@ describe('(c) the five-minute run', () => {
     expect(fourth).toMatchObject({ held: [{ id: bad.id, cause: 'notStarted' }], failed: [] })
     await expectEnded(bad.id, 'held', CAMPAIGN_HELD_WORDS.notStarted, [emails[0]])
     expectTold(adminEmail, [], CAMPAIGN_HELD_WORDS.notStarted)
+  })
+
+  it('a hold whose telling throws stays final: reported held, not failed or tried again, its people counted as not told', async () => {
+    const { admin, adminEmail, picked, emails } = await people()
+    await seedMember({ fullName: 'Player Nine', role: 'lca_admin', email: address('other') })
+    const { id } = await scheduled(admin, picked, [])
+    await env.DB.prepare(`UPDATE members SET role = 'member' WHERE id = ?`).bind(admin).run()
+    await moveTime(id, '-1 minutes')
+    // The read of who else to tell, which comes after the hold took, throws.
+    const failingTell = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === 'prepare') {
+          return (sql: string) => {
+            if (sql.includes('ORDER BY lower(m.email), m.id')) throw new Error('Sample failure')
+            return target.prepare(sql)
+          }
+        }
+        const value = Reflect.get(target, prop)
+        return typeof value === 'function' ? value.bind(target) : value
+      },
+    })
+    const report = await sendDueCampaigns({ ...bindings, DB: failingTell })
+    expect(report).toMatchObject({ outcome: 'partial', held: [{ id, cause: 'schedulerMayNotSend' }], failed: [], sentCount: 0, failedCount: 1 })
+    expect(report.detail).toBe('1 held, not sent.')
+    await expectEnded(id, 'held', CAMPAIGN_HELD_WORDS.schedulerMayNotSend, emails)
+    expect(mailTo(adminEmail)).toEqual([])
+    expect(await scheduleRow(id)).toMatchObject({ start_tries: 0 })
+    // Final: the next run neither tries it again nor tells anyone.
+    await sendDueCampaigns(bindings)
+    expect(heldMail()).toEqual([])
   })
 
   it('holds a letter none of whose people is left', async () => {
