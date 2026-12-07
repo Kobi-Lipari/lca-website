@@ -46,6 +46,18 @@ describe('applyFlagOverrides', () => {
     expect(ALL_OFF.newLook).toBe(false)
   })
 
+  it('turns a switch written on off for a name after a minus, in the accessibility test build alone (decision 117)', () => {
+    const written = { ...ALL_OFF, newLook: true, themeHeritage: true, newNav: true }
+    const out = applyFlagOverrides(written, FLAG_OVERRIDE_MODE, '-newLook, -themeHeritage,-newNav')
+    expect(Object.values(out).every((v) => v === false)).toBe(true)
+    expect(applyFlagOverrides(written, FLAG_OVERRIDE_MODE, '-newNav,siteSearch')).toEqual({ ...written, newNav: false, siteSearch: true })
+    // The last word on a name wins, and the switches as written are not changed in place.
+    expect(applyFlagOverrides(written, FLAG_OVERRIDE_MODE, '-newLook,newLook').newLook).toBe(true)
+    expect(written.newLook).toBe(true)
+    for (const mode of ['production', 'development', 'test', '', undefined]) expect(applyFlagOverrides(written, mode, '-newLook')).toBe(written)
+    expect(() => applyFlagOverrides(written, FLAG_OVERRIDE_MODE, '-newLok')).toThrow(/"newLok", which is not a switch/)
+  })
+
   it('leaves the switches as written when the list is empty or missing', () => {
     expect(applyFlagOverrides(ALL_OFF, FLAG_OVERRIDE_MODE, '')).toBe(ALL_OFF)
     expect(applyFlagOverrides(ALL_OFF, FLAG_OVERRIDE_MODE, undefined)).toBe(ALL_OFF)

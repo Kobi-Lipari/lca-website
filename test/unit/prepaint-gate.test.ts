@@ -96,6 +96,20 @@ describe('newLookInBuild', () => {
   })
 })
 
+describe('a name after a minus in VITE_FLAGS (decision 117)', () => {
+  it('turns a switch written on off in the accessibility test build alone, as applyFlagOverrides does', () => {
+    for (const flags of ['-newLook', '-newLook,-themeHeritage,-newNav', 'newNav,-newLook', '-newNav', 'newLook,-newLook', '-newLook,newLook']) {
+      for (const mode of ['a11y', 'production']) {
+        const expected = applyFlagOverrides(FEATURES, mode, flags)
+        expect(newLookInBuild(FEATURES_SOURCE, mode, flags), `${mode} ${flags}`).toBe(expected.newLook)
+        expect(newNavInBuild(FEATURES_SOURCE, mode, flags), `${mode} ${flags}`).toBe(expected.newNav)
+      }
+    }
+    expect(newLookInBuild(FEATURES_SOURCE, 'a11y', '-newLook,-themeHeritage,-newNav')).toBe(false)
+    expect(newLookInBuild(FEATURES_SOURCE, 'production', '-newLook')).toBe(true)
+  })
+})
+
 describe('newNavInBuild', () => {
   it('reads the value written in src/lib/features.ts, which is on since decision 117', () => {
     expect(newNavInBuild(FEATURES_SOURCE, 'production', undefined)).toBe(true)

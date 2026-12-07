@@ -25,9 +25,14 @@ export function switchInBuild(name: BuildSwitch, featuresSource: string, mode: s
   if (written.length !== 1) {
     throw new Error(`src/lib/features.ts should set ${name} once, as true or false; found ${written.length} settings.`)
   }
-  if (written[0][1] === 'true') return true
-  if (mode !== FLAG_OVERRIDE_MODE) return false
-  return (flags ?? '').split(',').map((flag) => flag.trim()).includes(name)
+  let on = written[0][1] === 'true'
+  if (mode !== FLAG_OVERRIDE_MODE) return on
+  // As applyFlagOverrides reads the list: a name turns its switch on, a name after a minus turns it off.
+  for (const flag of (flags ?? '').split(',').map((f) => f.trim())) {
+    if (flag === name) on = true
+    else if (flag === `-${name}`) on = false
+  }
+  return on
 }
 
 /** Whether the newLook switch is on in this build. */

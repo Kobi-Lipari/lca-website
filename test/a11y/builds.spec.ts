@@ -6,10 +6,11 @@
 // - the server on each port serves its own dist folder: the switches inside
 //   the page are the ones its build was made with (in a11y-on the two looks,
 //   newLook and themeHeritage, and the five of the new chrome, newNav,
-//   siteSearch, eventStrip, eventStripLive and liveMarker; nothing in
-//   a11y-off), read from the feature module the site itself loaded, and every
-//   other switch is as the site ships it in both: off, but for the ones
-//   SHIPPED_ON names, which src/lib/features.ts ships on
+//   siteSearch, eventStrip, eventStripLive and liveMarker; in a11y-off the
+//   three decision 117 wrote on, newLook, themeHeritage and newNav, turned
+//   off again), read from the feature module the site itself loaded, and
+//   every other switch is as the site ships it in both: off, but for the
+//   ones SHIPPED_ON names, which src/lib/features.ts ships on
 // - /__fixtures/:name exists in both test builds, draws the base look for
 //   every name today, tells a visitor which names exist for an unknown one,
 //   and follows the plain-language rules: a weekday on the date, "7:00 PM",
@@ -28,7 +29,7 @@ import { A11Y_CLUBS_VARIANT, A11Y_VARIANTS, ROOT } from './global-setup'
 const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker']
 
 /** The switches src/lib/features.ts itself ships on, and so on in both builds, each since the change that turned it on. */
-const SHIPPED_ON = ['clubEmailHidden', 'mailLists', 'clubKeepers', 'mailPage', 'regionEvents', 'mailPageSend', 'mailSendWiden', 'mailLater', 'mailExtrasThousand', 'memberImport', 'familyView', 'mailTools', 'boardBios', 'letterPictures', 'groupEmailStop', 'nameParts', 'feedStaleNote', 'boardPhotosSelf', 'mailTournaments', 'mailAsk', 'clubPhotos', 'dashboardTabs']
+const SHIPPED_ON = ['clubEmailHidden', 'mailLists', 'clubKeepers', 'mailPage', 'regionEvents', 'mailPageSend', 'mailSendWiden', 'mailLater', 'mailExtrasThousand', 'memberImport', 'familyView', 'mailTools', 'boardBios', 'letterPictures', 'groupEmailStop', 'nameParts', 'feedStaleNote', 'boardPhotosSelf', 'mailTournaments', 'mailAsk', 'clubPhotos', 'dashboardTabs', 'newLook', 'themeHeritage', 'newNav']
 
 /** The switches the clubs build turns on: the a11y-on build's and newClubs, nothing else. */
 const CLUBS_SWITCHES_ON = [...SWITCHES_ON, 'newClubs']
@@ -58,10 +59,13 @@ test.describe('which build is served', () => {
     }, `/assets/${featuresFile[0]}`)
     expect(switches, 'the feature switches object').toBeDefined()
 
-    const on = variant.flags.split(',').filter(Boolean)
+    const flags = variant.flags.split(',').filter(Boolean)
+    const on = flags.filter((f) => !f.startsWith('-'))
+    const off = flags.filter((f) => f.startsWith('-')).map((f) => f.slice(1))
     expect(on).toEqual(testInfo.project.name === 'a11y-on' ? SWITCHES_ON : [])
+    expect(off).toEqual(testInfo.project.name === 'a11y-on' ? [] : ['newLook', 'themeHeritage', 'newNav'])
     for (const [name, value] of Object.entries(switches!)) {
-      expect(value, `${name} in ${testInfo.project.name}`).toBe(on.includes(name) || SHIPPED_ON.includes(name))
+      expect(value, `${name} in ${testInfo.project.name}`).toBe(!off.includes(name) && (on.includes(name) || SHIPPED_ON.includes(name)))
     }
     // The ones the project is named for, and the new chrome's.
     expect(switches!.newLook).toBe(testInfo.project.name === 'a11y-on')

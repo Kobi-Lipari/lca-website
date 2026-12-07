@@ -379,19 +379,23 @@ export const FLAG_OVERRIDE_MODE = 'a11y'
 /**
  * The switches as written above, with the names listed in `flags` turned on
  * when `mode` is the accessibility test build's mode. `flags` is a
- * comma-separated list of switch names, such as "newLook,themeHeritage". In
- * any other mode, or with no names, the answer is `base` itself, unchanged.
- * An unknown name is an error, so a typo in a test run fails loudly instead
- * of testing the wrong page.
+ * comma-separated list of switch names, such as "newLook,themeHeritage". A
+ * name written with a minus in front, such as "-newNav", turns that switch
+ * off instead, so the test build can still draw the site with a switch off
+ * once it is written on (decision 117). In any other mode, or with no names,
+ * the answer is `base` itself, unchanged. An unknown name is an error, so a
+ * typo in a test run fails loudly instead of testing the wrong page.
  */
 export function applyFlagOverrides(base: Features, mode: string | undefined, flags: string | undefined): Features {
   if (mode !== FLAG_OVERRIDE_MODE) return base
   const names = (flags ?? '').split(',').map((n) => n.trim()).filter(Boolean)
   if (names.length === 0) return base
   const out: Record<string, boolean> = { ...base }
-  for (const name of names) {
+  for (const flag of names) {
+    const off = flag.startsWith('-')
+    const name = off ? flag.substring(1) : flag
     if (!Object.prototype.hasOwnProperty.call(base, name)) throw new Error(`VITE_FLAGS names "${name}", which is not a switch in src/lib/features.ts.`)
-    out[name] = true
+    out[name] = !off
   }
   return out as Features
 }
