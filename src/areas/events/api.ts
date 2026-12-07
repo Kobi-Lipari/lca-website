@@ -12,7 +12,7 @@
 
 // Types only: a runtime import of the contracts would bring zod into the site
 // bundle, which npm run check:bundle refuses.
-import type { ClearinghouseResponse, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
+import type { ClearinghouseResponse, CompletedTournamentLine, SavedSection, Schedule, ScheduleRound, TournamentDetailResponse, TournamentListItem, TournamentManageResponse } from '@domain/contracts'
 import { authHeaders, handleResponse } from '@/lib/http'
 import type { ApiMyRegistration } from '@/areas/registration/api'
 import type { ApiTournamentPairing, ApiStanding, ApiTournamentGame } from '@/areas/live/api'
@@ -78,6 +78,9 @@ export interface ApiPrizeAward {
  */
 export type ApiTournamentListItem = TournamentListItem
 
+/** A completed event as the current list lines it: id, name, date, draft or not, club, and its creator for a manager. */
+export type ApiCompletedTournamentLine = CompletedTournamentLine
+
 /**
  * One round of the main schedule as every tournament answer gives it in
  * round_schedule (scheduleRoundSchema): the round number and the date and
@@ -138,10 +141,11 @@ export interface ApiNewsItem {
 
 /**
  * The tournament feed, LCA events and partner events together, to come (upcoming true) or all of them. The body as
- * the server sends it, read without a check of the status, as the pages that ask for it always have.
+ * the server sends it, read without a check of the status, as the pages that ask for it always have. With view 'home'
+ * the server sends only the rows the homepage can show.
  */
-export async function getClearinghouse(upcoming: boolean): Promise<ClearinghouseResponse> {
-  const response = await fetch(`/api/clearinghouse?upcoming=${upcoming}`)
+export async function getClearinghouse(upcoming: boolean, view?: 'home'): Promise<ClearinghouseResponse> {
+  const response = await fetch(`/api/clearinghouse?upcoming=${upcoming}${view ? `&view=${view}` : ''}`)
   return response.json()
 }
 
@@ -153,12 +157,11 @@ export async function getNews(): Promise<ApiNewsItem[]> {
 }
 
 /**
- * The tournament list. Signed out by default, as every page has read it:
- * the listed events alone. With signedIn the request carries the sign-in,
- * so the answer also holds the hidden drafts the person may manage and, on
- * the rows of the events they manage, the fields only managers get,
- * created_by among them (functions/api/tournaments.ts). Only the two
- * creation pages ask for it, and only behind standingDirectors.
+ * The whole tournament list, as every page read it before the paging plan's fourth part. Signed out by default: the
+ * listed events alone. With signedIn the request carries the sign-in, so the answer also holds the hidden drafts the
+ * person may manage and, on the rows of the events they manage, the fields only managers get, created_by among them
+ * (functions/api/tournaments.ts). No page reads it now: Admin and the Workspace read getCurrentTournaments, and the
+ * completed events by getTournamentsByIds.
  */
 export async function getTournaments(options: { signedIn?: boolean } = {}): Promise<ApiTournamentListItem[]> {
   const response = options.signedIn
@@ -167,6 +170,30 @@ export async function getTournaments(options: { signedIn?: boolean } = {}): Prom
   const data = await handleResponse<{ tournaments: ApiTournamentListItem[] }>(
     response,
   )
+  return data.tournaments
+}
+
+/**
+ * The events not completed, in full, and a line for each completed one, newest first (GET /api/tournaments
+ * ?status=current, the paging plan's fourth part): what Admin's and the Workspace's lists draw first, with the count of
+ * the completed ones. signedIn as getTournaments takes it.
+ */
+export async function getCurrentTournaments(options: { signedIn?: boolean } = {}): Promise<{
+  tournaments: ApiTournamentListItem[]
+  completed: ApiCompletedTournamentLine[]
+}> {
+  const response = options.signedIn
+    ? await fetch('/api/tournaments?status=current', { headers: await authHeaders() })
+    : await fetch('/api/tournaments?status=current')
+  const data = await handleResponse<{ tournaments: ApiTournamentListItem[]; completed?: ApiCompletedTournamentLine[] }>(response)
+  return { tournaments: data.tournaments, completed: data.completed ?? [] }
+}
+
+/** These events in full, newest first, as the list gives them to the reader (GET /api/tournaments?ids=, at most 50). */
+export async function getTournamentsByIds(ids: readonly string[], options: { signedIn?: boolean } = {}): Promise<ApiTournamentListItem[]> {
+  const url = `/api/tournaments?ids=${ids.map(encodeURIComponent).join(',')}`
+  const response = options.signedIn ? await fetch(url, { headers: await authHeaders() }) : await fetch(url)
+  const data = await handleResponse<{ tournaments: ApiTournamentListItem[] }>(response)
   return data.tournaments
 }
 
@@ -410,10 +437,22 @@ export interface ApiRatingReport {
       city: string
       state: string
       zip: string
+      /** The USCF IDs of the directors after the first two, separated by commas. */
+      otherTdIds: string
     }
   }
-  sections: Array<{ name: string; players: ApiRatingReportPlayer[] }>
+  sections: Array<{
+    name: string
+    /** The section's own time control, else the event's, as typed. */
+    timeControl: string | null
+    gradeMin: number | null
+    gradeMax: number | null
+    players: ApiRatingReportPlayer[]
+  }>
+  /** What stops the report being sent to US Chess. */
   validationErrors: string[]
+  /** What to check first, which does not stop it. */
+  warnings: string[]
 }
 
 export async function adminGetRatingReport(

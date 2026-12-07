@@ -7,14 +7,15 @@
 // said in words, and so is each refusal. It is not drawn for a member who
 // holds no seat, nor for one whose only seat the Board page does not list.
 // With the switch off it is drawn for nobody and the page asks nothing new.
-// The real Profile page runs with fetch stubbed; every name is made up.
+// The real Profile page runs with fetch stubbed, opened on its Board tab;
+// every name is made up.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ boardPhotosSelf: false }))
+const flags = vi.hoisted(() => ({ boardPhotosSelf: false, boardBios: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -60,12 +61,14 @@ function boardSeats(titles: string[], photo: string | null) {
 }
 
 let asked: Array<{ method: string; url: string; type: string | null }> = []
+let putBodies: unknown[] = []
 let seatList: unknown[] = []
 let postAnswer: { status: number; body: unknown } = { status: 200, body: { photoUrl: NEW_URL } }
 let deleteAnswer: { status: number; body: unknown } = { status: 200, body: { success: true } }
 
 beforeEach(() => {
   asked = []
+  putBodies = []
   seatList = boardSeats(['Sample Seat'], null)
   postAnswer = { status: 200, body: { photoUrl: NEW_URL } }
   deleteAnswer = { status: 200, body: { success: true } }
@@ -77,6 +80,10 @@ beforeEach(() => {
     const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
     if (path === '/api/board/my-seats' && method === 'POST') return reply(postAnswer.status, postAnswer.body)
     if (path === '/api/board/my-seats' && method === 'DELETE') return reply(deleteAnswer.status, deleteAnswer.body)
+    if (path === '/api/board/my-seats' && method === 'PUT') {
+      putBodies.push(JSON.parse(String(init?.body)))
+      return reply(200, { bio: (JSON.parse(String(init?.body)) as { bio: string | null }).bio })
+    }
     if (path === '/api/board/seats') return reply(200, { seats: seatList })
     if (path === '/api/me') return reply(200, { member: MEMBER, registrations: [], directedTournaments: [], children: [] })
     if (path === '/api/support') return reply(200, { tickets: [] })
@@ -88,6 +95,7 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   flags.boardPhotosSelf = false
+  flags.boardBios = false
 })
 
 function draw(withSeat: boolean) {
@@ -98,14 +106,15 @@ function draw(withSeat: boolean) {
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={['/dashboard?tab=board']}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
 
-const settled = () => screen.findByRole('heading', { level: 2, name: 'Profile' }, { timeout: 5000 })
+// With dashboardTabs on, the box is on the Board tab, which a seat holder has; anyone else is shown Overview.
+const settled = () => screen.findByRole('tabpanel', {}, { timeout: 5000 })
 const HEADING = 'Your photo on the Board page'
 const box = async () => (await screen.findByRole('region', { name: HEADING })) as HTMLElement
 const seatsAsked = () => asked.filter((a) => a.url.startsWith('/api/board/seats'))
@@ -269,5 +278,53 @@ describe('the Board page photo box, switch on', () => {
     expect((await within(card).findByRole('alert')).textContent).toBe('Your photo could not be removed. Try again.')
     expect(card.textContent).toContain('This is your photo on the Board page now.')
     await waitFor(() => expect(document.activeElement).toBe(within(card).getByRole('button', { name: 'Yes, remove it' })))
+  })
+})
+
+describe('Your bio on the Board page, beside the photo card, with boardBios on as well', () => {
+  beforeEach(() => {
+    flags.boardBios = true
+  })
+
+  const bioBox = async () => (await screen.findByRole('region', { name: 'Your bio on the Board page' })) as HTMLElement
+
+  it('shows the bio the seat list gives, and saves the new one trimmed with PUT', async () => {
+    flags.boardPhotosSelf = true
+    seatList = boardSeats(['Sample Seat'], null).map((s) => ({ ...s, holders: s.holders.map((h) => ({ ...h, bio: h.member_id === MEMBER.id ? 'Plays on Saturdays.' : null })) }))
+    draw(true)
+    const box = await bioBox()
+    const field = within(box).getByLabelText('A few lines about you') as HTMLTextAreaElement
+    await waitFor(() => expect(field.value).toBe('Plays on Saturdays.'))
+    fireEvent.change(field, { target: { value: '  Runs a club night.  ' } })
+    fireEvent.click(within(box).getByRole('button', { name: 'Save bio' }))
+    await waitFor(() => expect(within(box).getByRole('status').textContent).toBe('Your bio is saved. It shows on the Board page now.'))
+    expect(putBodies).toEqual([{ bio: 'Runs a club night.' }])
+  })
+
+  it('refuses a bio over the limit in words, and sends nothing', async () => {
+    flags.boardPhotosSelf = true
+    draw(true)
+    const box = await bioBox()
+    fireEvent.change(within(box).getByLabelText('A few lines about you'), { target: { value: 'x'.repeat(401) } })
+    fireEvent.click(within(box).getByRole('button', { name: 'Save bio' }))
+    expect((await within(box).findByRole('alert')).textContent).toBe('A bio can be up to 400 characters. Make it shorter and save again.')
+    expect(putBodies).toEqual([])
+  })
+
+  it('is not drawn with boardBios off, while the photo card is', async () => {
+    flags.boardPhotosSelf = true
+    flags.boardBios = false
+    draw(true)
+    await screen.findByRole('region', { name: HEADING })
+    expect(screen.queryByRole('region', { name: 'Your bio on the Board page' })).toBeNull()
+  })
+
+  it('is not drawn when the Board page lists no seat of the member\'s', async () => {
+    flags.boardPhotosSelf = true
+    seatList = boardSeats([], null)
+    draw(true)
+    await settled()
+    await waitFor(() => expect(seatsAsked().length).toBeGreaterThan(0))
+    expect(screen.queryByRole('region', { name: 'Your bio on the Board page' })).toBeNull()
   })
 })

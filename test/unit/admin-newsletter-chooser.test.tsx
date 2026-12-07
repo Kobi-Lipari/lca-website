@@ -1783,3 +1783,26 @@ describe('removing one of your last newsletters', () => {
     expect(within(dialog).getByText('This newsletter is still being sent, so it cannot be removed. Try again once it has gone.')).toBeTruthy()
   })
 })
+
+describe('where the newsletter stands, at the page\'s top (read only)', () => {
+  it('says the open letter is a draft with no time, in one line under the head', async () => {
+    await thePage()
+    const line = document.querySelector('[data-slot="letter-state"]') as HTMLElement
+    expect(line.textContent).toBe('Draft, not scheduled')
+    expect(screen.queryByRole('dialog', { name: 'Pick a template to start from' })).toBeNull()
+  })
+
+  it('opens the template chooser once when opened from My LCA\'s saved templates', async () => {
+    // The chooser is open as the letter is first drawn, so the page behind it is hidden from the reading order.
+    await act(async () => {
+      render(
+        <AuthContext.Provider value={ADMIN}>
+          <MemoryRouter initialEntries={['/admin/newsletter?templates=open']}>
+            <App />
+          </MemoryRouter>
+        </AuthContext.Provider>,
+      )
+    })
+    expect(await screen.findByRole('dialog', { name: 'Pick a template to start from' }, { timeout: 10_000 })).toBeTruthy()
+  })
+})

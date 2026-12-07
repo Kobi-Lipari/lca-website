@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Building2, Calendar, ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FacebookFeed } from '@/components/FacebookFeed'
+import { InstagramFeed } from '@/components/InstagramFeed'
 import { ResponsiveImage } from '@/components/ResponsiveImage'
 import { FEATURES } from '@/lib/features'
 import { getClubs, type ApiClubListItem } from '@/lib/api'
@@ -214,7 +215,7 @@ export function HomePage() {
     tournaments.find((t) => t.state === 'LA')
 
   useEffect(() => {
-    getClearinghouse(true)
+    getClearinghouse(true, 'home')
       .then((d) => setTournaments(louisianaFirst((d.tournaments ?? []).filter((t) => t.status !== 'completed'))))
       .catch(() => setTournaments([]))
       .finally(() => setLoadingTournaments(false))
@@ -342,6 +343,9 @@ export function HomePage() {
           </div>
         </div>
       </div>
+
+      {/* The Instagram section, while the instagram switch is on; it hides itself when there are no posts to show. */}
+      {FEATURES.instagram && <InstagramFeed limit={6} />}
 
       {member?.membership_status !== 'active' && (
       <div className="border-t-[3px] border-lca-gold bg-brand-navy px-6 py-10 text-center text-white">

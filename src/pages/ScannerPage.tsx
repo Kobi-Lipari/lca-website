@@ -279,7 +279,7 @@ function ScannerTool() {
               </p>
               <p className="text-xs text-muted-foreground">
                 {stage.step === 'reading'
-                  ? 'This usually takes 10–30 seconds.'
+                  ? 'This usually takes 10 to 30 seconds.'
                   : 'Matching every move against the rules of chess.'}
               </p>
             </div>
@@ -340,7 +340,8 @@ function scanError(err: unknown): Stage {
     }
     // The endpoint's own messages are written for members (daily limit,
     // busy, too large), so they are shown as they come.
-    const canRetry = err.status === 502 || err.status === 503
+    // The scanner answers 424 when the model service failed or its reply was unreadable (decision 84), and 503 when it is busy.
+    const canRetry = err.status === 424 || err.status === 503
     return { kind: 'error', message: err.message, canRetry }
   }
   return {

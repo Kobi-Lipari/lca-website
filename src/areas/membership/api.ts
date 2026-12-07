@@ -36,6 +36,11 @@ export interface ApiMember {
   guardian_id?: string | null
   /** US Chess membership expiry, from the nightly sync. */
   uscf_expiration?: string | null
+  /** The name in two parts; null until it is split. */
+  first_name?: string | null
+  last_name?: string | null
+  /** 'auto', 'check' or 'confirmed'; null until the name is split. */
+  name_check?: 'auto' | 'check' | 'confirmed' | null
   role: string
   club_id: string | null
   created_at: string
@@ -125,6 +130,9 @@ export interface ApiAdminMember
 
 export async function updateMe(body: {
   fullName?: string
+  /** The two parts, which win over fullName when sent. */
+  firstName?: string
+  lastName?: string
   uscfId?: string | null
 }): Promise<ApiMember> {
   const response = await fetch('/api/me', {
@@ -172,14 +180,51 @@ export async function adminGetMembers(): Promise<ApiAdminMember[]> {
   return data.members
 }
 
+/** One page of members as GET /api/admin/members answers it when asked for a page (the paging plan). */
+export interface ApiAdminMembersPage {
+  members: ApiAdminMember[]
+  total: number
+  all: number
+  unclaimed: number
+  nextOffset: number | null
+}
+
+/**
+ * Members found by the server (GET /api/admin/members with a search or a lookup): those whose name or email holds `q`
+ * (and their US Chess ID, unless `match` is 'name-email'), or whose email is one of `emails`, a page at a time. With
+ * neither, the members `filter` names: 'active', 'unclaimed' (no name yet) or 'all', the default. Matched with the same
+ * rules the pages used on the whole list.
+ */
+export async function adminFindMembers(find: {
+  filter?: 'active' | 'all' | 'unclaimed'
+  q?: string
+  emails?: readonly string[]
+  match?: 'all' | 'name-email'
+  limit?: number
+  offset?: number
+}): Promise<ApiAdminMembersPage> {
+  const params = new URLSearchParams()
+  if (find.filter) params.set('filter', find.filter)
+  if (find.q !== undefined) params.set('q', find.q)
+  if (find.emails) params.set('emails', find.emails.join(','))
+  if (find.match) params.set('match', find.match)
+  params.set('limit', String(find.limit ?? 50))
+  if (find.offset) params.set('offset', String(find.offset))
+  const response = await fetch(`/api/admin/members?${params}`, {
+    headers: await authHeaders(),
+  })
+  return handleResponse<ApiAdminMembersPage>(response)
+}
+
+/** Sets a member's name: one line, which the server splits, or the two parts, which it keeps as confirmed. */
 export async function adminUpdateMemberName(
   memberId: string,
-  fullName: string,
+  name: string | { firstName: string; lastName: string },
 ): Promise<ApiMember> {
   const response = await fetch(`/api/admin/members/${memberId}/name`, {
     method: 'PATCH',
     headers: await authHeaders(),
-    body: JSON.stringify({ fullName }),
+    body: JSON.stringify(typeof name === 'string' ? { fullName: name } : name),
   })
   const data = await handleResponse<{ member: ApiMember }>(response)
   return data.member

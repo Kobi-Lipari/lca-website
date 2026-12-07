@@ -9,14 +9,21 @@
 // they hold. The picture is cut square in the browser, as an LCA admin's
 // upload is, and its new address shows on the Board page at once. An LCA
 // admin can still replace or remove it from the Board page.
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+//
+// Below it, in a section of its own while boardBios is on, "Your bio on the Board page": the same
+// person writes the short bio shown beside their photo (PUT on
+// /api/board/my-seats), kept by the rule of domain/members/boardBio.ts, which
+// an LCA admin's edit on the Board page keeps too. An empty box takes it down.
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ApiError, getBoardSeats, removeMyBoardPhoto, uploadMyBoardPhoto } from '@/lib/api'
+import { ApiError, getBoardSeats, removeMyBoardPhoto, setMyBoardBio, uploadMyBoardPhoto } from '@/lib/api'
+import { BOARD_BIO_MAX, cleanBoardBio } from '@domain/members/boardBio'
+import { FEATURES } from '@/lib/features'
 import { cropToSquare } from '@/lib/resizeImage'
 import { OfficerPhoto } from './OfficerPhoto'
 
@@ -35,9 +42,15 @@ function problemWords(err: unknown, fallback: string): string {
   return fallback
 }
 
-export function BoardPhotoCard({ memberId, memberName }: { memberId: string; memberName: string }) {
+export function BoardPhotoCard({ memberId, memberName, onChanged }: {
+  memberId: string
+  memberName: string
+  /** Called after the photo or the bio is saved or taken down, so a reminder above can read the list again. */
+  onChanged?: () => void
+}) {
   const [seats, setSeats] = useState<string[] | null>(null)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [bio, setBio] = useState<string | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -58,7 +71,9 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
         if (cancelled) return
         const mine = all.filter((s) => (s.holders ?? []).some((h) => h.member_id === memberId))
         setSeats(mine.map((s) => s.role))
-        setPhotoUrl(mine.flatMap((s) => s.holders ?? []).find((h) => h.member_id === memberId)?.photo_url ?? null)
+        const me = mine.flatMap((s) => s.holders ?? []).find((h) => h.member_id === memberId)
+        setPhotoUrl(me?.photo_url ?? null)
+        setBio(me?.bio ?? null)
       })
       .catch(() => {
         if (!cancelled) setSeats([])
@@ -109,6 +124,7 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
       setFile(null)
       if (input.current) input.current.value = ''
       setStatus('Your new photo is up. It shows on the Board page now.')
+      onChanged?.()
     } catch (err) {
       setStatus('')
       setError(problemWords(err, 'Your photo could not be saved. Try again.'))
@@ -126,6 +142,7 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
       setPhotoUrl(null)
       setConfirming(false)
       setStatus('Your photo is removed. Your initials show on the Board page now.')
+      onChanged?.()
       // The Remove button has gone with the photo, so the file field takes the focus once it is enabled again.
       focusNext.current = input.current
     } catch (err) {
@@ -138,10 +155,11 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
   }
 
   return (
+    <>
     <section aria-labelledby="board-photo-heading" className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex items-center gap-2">
         <Camera aria-hidden className="size-5 text-ink" />
-        <h2 id="board-photo-heading" className="text-lg font-bold text-ink">Your photo on the Board page</h2>
+        <h2 id="board-photo-heading" className="scroll-mt-24 text-lg font-bold text-ink">Your photo on the Board page</h2>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
         It shows beside your name on the Board page for {seatList(seats)}.
@@ -226,6 +244,61 @@ export function BoardPhotoCard({ memberId, memberName }: { memberId: string; mem
         </div>
       )}
 
+      <p role="status" className={status ? 'mt-3 text-sm text-ink' : 'sr-only'}>{status}</p>
+      {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+    </section>
+    {FEATURES.boardBios && <BoardBioSection bio={bio} onSaved={(b) => { setBio(b); onChanged?.() }} />}
+    </>
+  )
+}
+
+/** "Your bio on the Board page": the seat holder's own short bio, saved with its own button. */
+function BoardBioSection({ bio, onSaved }: { bio: string | null; onSaved: (bio: string | null) => void }) {
+  const id = useId()
+  const [text, setText] = useState(bio ?? '')
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  // The card draws nothing until the seat list has come, and the bio with it,
+  // so the box starts from the bio as the Board page shows it.
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setStatus('')
+    const cleaned = cleanBoardBio(text)
+    if ('problem' in cleaned) {
+      setError(cleaned.problem)
+      return
+    }
+    setError(null)
+    setBusy(true)
+    try {
+      const saved = await setMyBoardBio(cleaned.bio)
+      onSaved(saved.bio)
+      setStatus(saved.bio ? 'Your bio is saved. It shows on the Board page now.' : 'Your bio is taken down.')
+    } catch (err) {
+      setError(problemWords(err, 'Your bio could not be saved. Try again.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section aria-labelledby={`${id}-heading`} className="mt-6 rounded-xl border bg-card p-6 shadow-sm">
+      <h2 id={`${id}-heading`} className="text-lg font-bold text-ink">Your bio on the Board page</h2>
+      <form onSubmit={save} className="mt-3 max-w-xl space-y-3">
+        <div className="space-y-2">
+          <Label htmlFor={`${id}-text`}>A few lines about you</Label>
+          <textarea id={`${id}-text`} value={text} rows={4} disabled={busy} aria-describedby={`${id}-hint`}
+            onChange={(e) => { setText(e.target.value); setError(null) }}
+            className="block w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground" />
+          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+            It shows beside your photo. Up to {BOARD_BIO_MAX} characters; {text.trim().length} so far. Leave it empty to take it down.
+          </p>
+        </div>
+        <Button type="submit" className="min-h-11 px-4" disabled={busy}>Save bio</Button>
+      </form>
       <p role="status" className={status ? 'mt-3 text-sm text-ink' : 'sr-only'}>{status}</p>
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     </section>

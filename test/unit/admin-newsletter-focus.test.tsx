@@ -5,7 +5,7 @@
 // answered by a stand-in for fetch. Each thing this half opens takes the
 // focus when it opens, closes on Escape and gives the focus back to the
 // control that opened it:
-// - the Add menu ("Add an event or line"), whose line, chosen, goes into
+// - the Add menu ("Add an event, line or picture" since pictures went on), whose line, chosen, goes into
 //   the letter, where the focus then is;
 // - the link's field, which refuses in words an address the email cannot
 //   keep, and puts a kept one in the letter;
@@ -169,12 +169,12 @@ const key = (target: Element, name: string, more: Record<string, unknown> = {}) 
 describe('the Add menu', () => {
   it('takes the focus to its first row when it opens, closes on Escape and gives the focus back', async () => {
     await thePage()
-    const add = screen.getByRole('button', { name: /Add an event or line/ })
+    const add = screen.getByRole('button', { name: /Add an event, line or picture/ })
     expect(add.getAttribute('aria-haspopup')).toBe('menu')
     fireEvent.click(add)
     const menu = screen.getByRole('menu', { name: 'Add' })
     expect(add.getAttribute('aria-expanded')).toBe('true')
-    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['An event', 'A line'])
+    expect(within(menu).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['An event', 'A line', 'A picture'])
     expect(focused().textContent).toBe('An event')
     key(focused(), 'ArrowDown')
     expect(focused().textContent).toBe('A line')
@@ -187,7 +187,7 @@ describe('the Add menu', () => {
   it('puts the line in the letter, where the focus then goes, and closes at a press elsewhere without moving the focus', async () => {
     const frames = holdFrames()
     await thePage()
-    const add = screen.getByRole('button', { name: /Add an event or line/ })
+    const add = screen.getByRole('button', { name: /Add an event, line or picture/ })
     fireEvent.click(add)
     fireEvent.pointerDown(document.body)
     expect(screen.queryByRole('menu')).toBeNull()
@@ -643,6 +643,43 @@ describe('the question before their letter takes the place of the person\'s word
     expect(editorOf().state.selection.from).toBe(caret)
   })
 
+  it('keeps the caret where it was on Try again, even where the browser puts it at the letter\'s start as the letter takes the focus', async () => {
+    on('PUT', ISSUE_URL, { status: 500, body: { error: 'Something went wrong' } }, { status: 200, body: { id: 'sample-letter-1', version: 4, savedAt: '2026-11-13 21:00:00', bodyHtml: null } })
+    await thePage()
+    await act(async () => {
+      editorOf().chain().focus('end').insertContent('<p>Mine</p>').run()
+    })
+    await settle(2300)
+    const savedLine = () => document.querySelector('[data-slot="saved-line"]') as HTMLElement
+    const caret = editorOf().state.selection.from
+    expect(caret).toBeGreaterThan(1)
+    // A browser that, as a box that can be typed in takes the focus, puts the caret at its start and says so a moment
+    // later; on a loaded machine the editor reads that more than 200 milliseconds after the focus, past its own guard
+    // against just this, and takes the caret at the start for the person's own. The clock is moved on as the focus is
+    // taken, for the next 50 milliseconds alone. Before the page gave the focus back through the editor, a plain focus
+    // of the letter's element, this read the caret as 1 every time, as one loaded run in twenty did.
+    const box = screen.getByRole('textbox', { name: 'The letter' })
+    const plainFocus = HTMLElement.prototype.focus
+    const realNow = Date.now.bind(Date)
+    const atStart = vi.spyOn(box, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
+      plainFocus.call(this, options)
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 300)
+      setTimeout(() => clock.mockRestore(), 50)
+      document.getSelection()?.collapse(this, 0)
+      // As a browser does, the word that the caret moved comes as a task of its own, never inside the focus itself.
+      setTimeout(() => document.dispatchEvent(new Event('selectionchange')), 0)
+    })
+    const again = within(savedLine()).getByRole('button', { name: 'Try again' })
+    act(() => again.focus())
+    key(again, 'Enter')
+    fireEvent.click(again)
+    await settle(100)
+    expect(atStart).toHaveBeenCalled()
+    expect(box.contains(focused())).toBe(true)
+    expect(editorOf().state.selection.from).toBe(caret)
+    atStart.mockRestore()
+  })
+
   it('closes alone on Escape while the letter fills the window, which stays, and gives the focus back to its button there', async () => {
     on('PUT', ISSUE_URL, { status: 409, body: { error: 'x', reason: 'changed', changedBy: 'Player Two', changedAt: '2026-11-13 20:17:00' } })
     await thePage()
@@ -677,7 +714,7 @@ describe('the controls a keyboard moves', () => {
     await thePage()
     const toolbar = screen.getByRole('toolbar', { name: 'Writing tools' })
     const tools = within(toolbar).getAllByRole('button')
-    expect(tools.map((t) => t.textContent)).toEqual(['Formatting', 'Add an event or line', 'Bigger box', 'Bold', 'Italic', 'Heading', 'List', 'Link', 'Undo'])
+    expect(tools.map((t) => t.textContent)).toEqual(['Formatting', 'Add an event, line or picture', 'Bigger box', 'Bold', 'Italic', 'Heading', 'List', 'Link', 'Undo'])
     expect(tools.filter((t) => t.tabIndex === 0)).toHaveLength(1)
     act(() => tools[0].focus())
     key(tools[0], 'ArrowRight')
@@ -902,7 +939,7 @@ describe('Formatting and Bigger box', () => {
     await thePage()
     const toolbar = screen.getByRole('toolbar', { name: 'Writing tools' })
     const names = within(toolbar).getAllByRole('button').map((b) => b.textContent)
-    expect(names.indexOf('Bigger box')).toBe(names.indexOf('Add an event or line') + 1)
+    expect(names.indexOf('Bigger box')).toBe(names.indexOf('Add an event, line or picture') + 1)
     const size = screen.getByRole('button', { name: 'Bigger box' })
     expect(size.className).toContain('h-11')
     expect(size.getAttribute('aria-pressed')).toBe('false')

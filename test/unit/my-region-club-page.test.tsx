@@ -27,7 +27,9 @@ import { clubSaveServer } from './helpers/clubSaveServer'
 // Each case may wait up to 5 seconds for the page's file, or the editor's, to load, so each case has 20 seconds.
 vi.setConfig({ testTimeout: 20000 })
 
-const flags = vi.hoisted(() => ({ clubKeepers: false }))
+// clubPhotos is held off here, as these cases were written: Cover and photos, its own status and alert and its read of the
+// photos are in test/unit/club-editor-photos.test.tsx, with the switch on.
+const flags = vi.hoisted(() => ({ clubKeepers: false, clubPhotos: false }))
 /** Whether the page's file was ever fetched, read by the cases with the switch off, which run first. */
 const loaded = vi.hoisted(() => ({ page: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
@@ -300,7 +302,7 @@ describe('a club in My region with clubKeepers on: the page', () => {
     // The answer names the public contact and an officer, neither of them a keeper, so the header names nobody.
     expect(header().textContent).not.toMatch(/kept by|Player Five/)
     expect(document.body.textContent).not.toMatch(/@/)
-    expect(document.title).toBe('Example Knights Club · My region | Louisiana Chess Association')
+    await waitFor(() => expect(document.title).toBe('Example Knights Club · My region | Louisiana Chess Association'))
   })
 
   it('the header\'s words for a club not checked for 90 days and a club never checked', async () => {

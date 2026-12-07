@@ -169,7 +169,8 @@ async function servedFromCacheOrError(env: Env, failureReason: string): Promise<
 
   // No cache to fall back on (e.g. very first request ever, or the cache
   // table is genuinely empty) — only now do we actually return an error.
-  return jsonError(failureReason, 502);
+  // 424, not 502: on the live domain the host puts its own page in place of a 502, and these words would be lost (decision 84).
+  return jsonError(failureReason, 424);
 }
 
 function clampLimit(raw: string | null): number {

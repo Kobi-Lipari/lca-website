@@ -279,7 +279,7 @@ describe('REDESIGN_STATUS.md, the twenty-eighth step of WS09: the parts against 
     const merge = bullet(block, '- **What the merge does.**')
     for (const piece of ['113 handler files', '54 of the 158 methods', '`PENDING_COUNT` still 104', '`deploy-worker.yml`']) expect(merge, piece).toContain(piece)
     expect(Number(/expect\(real\.filter\(\(r\) => r\.startsWith\('api\/'\)\)\.length\)\.toBe\((\d+)\)/.exec(read('test/unit/routes.test.ts'))?.[1])).toBeGreaterThanOrEqual(113)
-    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 92') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107)
+    expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 91') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part)
     expect(Object.keys(contracts['clubs/[id]/reports'])).toEqual(['POST'])
     expect(Object.keys(contracts['admin/clubs/[id]/reports/[reportId]'])).toEqual(['POST'])
     expect(PENDING_CONTRACTS.some((p) => String(p).includes('reports'))).toBe(false)
@@ -303,7 +303,7 @@ describe('REDESIGN_STATUS.md, the twenty-eighth step of WS09: the parts against 
     // Moved at WS09 step 31, whose two routes are the 116th and 117th: 115 before it.
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(124)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107)
+    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(130)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts), then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route
     for (const file of ['test/unit/redesign-status-step28.test.ts', 'test/unit/club-routing-server-only.test.ts']) expect(pins, file).toContain(`\`${file}\``)
     // The lines held by number stand where they stood.
     expect(read('src/pages/AdminClubPage.tsx').split('\n')[427]).toContain('color: clubTextColor(color),')

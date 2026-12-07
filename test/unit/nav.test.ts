@@ -41,6 +41,7 @@ import {
   ABOUT_FOOTER_ROW,
   ABOUT_ROWS,
   FACEBOOK_URL,
+  INSTAGRAM_URL,
   FOOTER_BRAND_ACTIONS,
   HIDE_TAB_BAR_ROUTES,
   LCA_EMAIL,
@@ -171,12 +172,17 @@ describe('entries: one label for each destination', () => {
     }
   })
 
-  it('sends the Facebook entry out in a new tab, the email out by a mail link, and every other entry to a page of the site', () => {
+  it('sends the Facebook and Instagram entries out in a new tab, the email out by a mail link, and every other entry to a page of the site', () => {
     const facebook = navEntry('facebook')
     expect([facebook.href, facebook.leavesSite, facebook.newTab]).toEqual([FACEBOOK_URL, true, true])
+    // LCA on Instagram, behind the instagram switch: the account, in a new tab, with the switch on or off.
+    for (const features of [ALL_OFF, ALL_ON]) {
+      const instagram = navEntry('instagram', features)
+      expect([instagram.href, instagram.leavesSite, instagram.newTab]).toEqual([INSTAGRAM_URL, true, true])
+    }
     const email = navEntry('email')
     expect([email.href, email.leavesSite, email.newTab]).toEqual([`mailto:${LCA_EMAIL}`, true, false])
-    for (const id of NAV_IDS.filter((i) => i !== 'facebook' && i !== 'email')) {
+    for (const id of NAV_IDS.filter((i) => i !== 'facebook' && i !== 'instagram' && i !== 'email')) {
       for (const features of [ALL_OFF, ALL_ON]) {
         const entry = navEntry(id, features)
         expect(entry.leavesSite || entry.newTab, id).toBe(false)
@@ -588,7 +594,8 @@ describe('the My LCA menu', () => {
         }
         const sheet = navSheet({ pathname: '/', signedIn: true, person }, features)
         expect([...sheet.roles, ...sheet.utilities].map(navLabel).join(' ')).not.toMatch(/Workspace/)
-        expect(sheet.roles).toEqual(adminRowFor(person.role) ? [adminRowFor(person.role)] : [])
+        // With mailOnePage on as well, as ALL_ON has it, the Admin row is a row of Your tools on My LCA instead.
+        expect(sheet.roles).toEqual(adminRowFor(person.role) && !features.mailOnePage ? [adminRowFor(person.role)] : [])
         expect(sheet.logOut).toEqual(['logOut'])
       }
       expect(searchPages(features).map(navLabel).join(' ')).not.toMatch(/Workspace/)

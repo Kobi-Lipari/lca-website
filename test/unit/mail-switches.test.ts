@@ -45,6 +45,10 @@
 // delivered list), has its server half there too, MAIL_TOOLS_ON, held to
 // mailTools the same four ways. It rests on no other mail switch.
 //
+// letterPictures, pictures in a newsletter letter, has its server half
+// there too, MAIL_PICTURES_ON, held to letterPictures the same four ways.
+// It rests on no other mail switch.
+//
 // MAIL_SENDER, the service that sends every email, follows no switch: it
 // changes only in a pull request of its own. It is held here as written
 // once, in its one line, and assigned in no other file of the server or
@@ -72,6 +76,7 @@ import {
   MAIL_PAGE_ON,
   MAIL_PAGE_SEND_ON,
   MAIL_SENDER,
+  MAIL_PICTURES_ON,
   MAIL_TOOLS_ON,
   MAIL_TOURNAMENTS_ON,
   WORKERS_PLAN,
@@ -114,6 +119,7 @@ const PAIRS = [
   { feature: 'mailLater', constant: 'MAIL_LATER_ON', file: FILE, value: MAIL_LATER_ON },
   { feature: 'mailAsk', constant: 'MAIL_ASK_ON', file: FILE, value: MAIL_ASK_ON },
   { feature: 'mailTools', constant: 'MAIL_TOOLS_ON', file: FILE, value: MAIL_TOOLS_ON },
+  { feature: 'letterPictures', constant: 'MAIL_PICTURES_ON', file: FILE, value: MAIL_PICTURES_ON },
 ] as const
 
 describe.each(PAIRS)('$constant follows $feature', (pair) => {
@@ -294,7 +300,7 @@ describe('MAIL_ASK_ON rests on MAIL_TOURNAMENTS_ON (WS16 part 3, change F)', () 
     return ask === 'true' && tournaments !== 'true' ? 'MAIL_ASK_ON is on while MAIL_TOURNAMENTS_ON is off' : null
   }
 
-  it('is on only while MAIL_TOURNAMENTS_ON is, as the module exports them and as the file writes them, and ships off with mailAsk', () => {
+  it('is on only while MAIL_TOURNAMENTS_ON is, as the module exports them and as the file writes them, and ships on with mailAsk', () => {
     if (MAIL_ASK_ON) expect(MAIL_TOURNAMENTS_ON).toBe(true)
     expect(askFault(read(FILE))).toBeNull()
     const at = (tournaments: boolean, ask: boolean) =>

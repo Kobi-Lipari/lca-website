@@ -161,7 +161,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on of the two wordings: against the fi
     for (const piece of ['gone for every holder of a regional seat', 'the card reads no switch', '`GET /api/board/my-seats`', 'by the decision', 'drawn only with `clubKeepers` on']) {
       expect(off, piece).toContain(piece)
     }
-    expect(read(DASHBOARD)).toContain('{role !== \'lca_admin\' && managedClubs.length > 0 && (')
+    expect(read(DASHBOARD)).toContain('{show(\'region\') && role !== \'lca_admin\' && managedClubs.length > 0 && (') // with dashboardTabs on, the card is on the My region tab
     expect(read('src/App.tsx')).toContain('<Route path="/workspace/region" element={FEATURES.clubKeepers ? <RoleProtectedRoute requireSeat><MyRegionPage /></RoleProtectedRoute> : <Navigate to="/dashboard" replace />} />')
   })
 })

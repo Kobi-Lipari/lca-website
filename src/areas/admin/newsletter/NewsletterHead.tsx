@@ -62,6 +62,9 @@ import { KIND_WORDS, useKindWords, type KindWords, type LetterKind } from './kin
 import { kindPath } from './announcement'
 import type { SaveLine } from './useIssue'
 
+/** The letter's element, which the editor marks with itself, so the saved line can give the focus back through it. */
+type LetterElement = HTMLElement & { editor?: { isDestroyed: boolean; view: { focus: () => void } } }
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
@@ -153,9 +156,11 @@ const SOFT = 'inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink/8 px-3.5
 /**
  * Help: the soft button from 1024 pixels up; under 1024 the board's small Help button, 44 square, white with a 1px
  * edge, the mark alone. The soft tint is a layer of its own, drawn from 1024 up only (HELP_TINT), so no rule of the
- * tint's for browsers that cannot mix colours ever sits beside the white on one element and beats it.
+ * tint's for browsers that cannot mix colors ever sits beside the white on one element and beats it. In forced
+ * colors, where the tint is not drawn, the soft button has an edge of the system's color for a button, so it is still
+ * framed as a button; nowhere else is that edge drawn.
  */
-const HELP_BUTTON = 'relative isolate inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus max-lg:w-11 max-lg:justify-center max-lg:border max-lg:border-border max-lg:bg-background max-lg:px-0'
+const HELP_BUTTON = 'relative isolate inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm font-semibold text-ink outline-none focus-visible:ring-3 focus-visible:ring-focus max-lg:w-11 max-lg:justify-center max-lg:border max-lg:border-border max-lg:bg-background max-lg:px-0 forced-colors:border forced-colors:border-[ButtonText]'
 const HELP_TINT = 'pointer-events-none absolute inset-0 -z-10 rounded-lg bg-ink/8 max-lg:hidden'
 
 /** A small words button beside the saved line, 44px tall. */
@@ -200,8 +205,13 @@ export function SavedLine({ line, onTryAgain, onShowTheirs, className }: SavedLi
           className={LINE_BUTTON}
           onClick={() => {
             onTryAgain()
-            // The button goes as the save does, so the focus goes back to the letter, whose editor keeps its caret.
-            document.querySelector<HTMLElement>('[role="textbox"][aria-label="The letter"]')?.focus()
+            // The button goes as the save does, so the focus goes back to the letter, its caret where it was. The editor
+            // focuses itself and writes its own caret into the page in the same step: a plain focus of its element lets
+            // the browser put the caret at the letter's start first, which the editor can read back before it puts its
+            // own one there again.
+            const letter = document.querySelector<LetterElement>('[role="textbox"][aria-label="The letter"]')
+            if (letter?.editor && !letter.editor.isDestroyed) letter.editor.view.focus()
+            else letter?.focus()
           }}
         >
           Try again
@@ -404,7 +414,8 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
                 aria-haspopup="dialog"
                 aria-expanded={sheetOpen}
                 onClick={(event) => onSeeEmail(event.currentTarget)}
-                className="inline-flex min-h-[50px] items-center gap-2 rounded-lg bg-brand-navy px-5 text-base font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus lg:hidden"
+                // Its edge is drawn in forced colors alone, where the navy ground is not, so it keeps its frame there.
+                className="inline-flex min-h-[50px] items-center gap-2 rounded-lg bg-brand-navy px-5 text-base font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-focus lg:hidden forced-colors:border forced-colors:border-[ButtonText]"
               >
                 <Eye className="size-[18px]" aria-hidden="true" />
                 See the email

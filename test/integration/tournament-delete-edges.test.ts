@@ -11,7 +11,14 @@
 //   same order, the caller's own member row aside, which the new handler
 //   reads once before requireAdmin reads it again (the verify item
 //   "requireAdmin after requireAuthedMember"). So nothing about the event is
-//   read before requireAdmin has answered.
+//   read before requireAdmin has answered. The new handler adds two reads,
+//   and only when the six deletes run (functions/utils/payments/staleCheckouts.ts):
+//   EVENT_CHECKOUTS_SQL, of the entries' open checkouts, just before the
+//   deletes, and, when there was one, UNNEEDED_CHECKOUTS_SQL, of which no
+//   entry still on the site needs, just after them, prepared as the delete
+//   hands the closing of them to waitUntil. The published event's entry has
+//   an open checkout, so both are seen. Every other statement, the deletes
+//   included, is today's in today's order.
 // - Set, an LCA admin's answers are still those, with the entries counted
 //   after the event is read and the row in the activity log after the six
 //   deletes. Every other caller who may not delete gets one answer, the same
@@ -45,6 +52,7 @@ import {
   seedAdmin, seedClub, seedDirector, seedMember, seedPresident, seedRegistration, seedTournament, seedTournamentDirector,
 } from './factories'
 import { invoke, resetHarness, type Aal } from './harness'
+import { EVENT_CHECKOUTS_SQL, UNNEEDED_CHECKOUTS_SQL } from '../../functions/utils/payments/staleCheckouts'
 
 const flags = vi.hoisted(() => ({ rolesOn: false }))
 vi.mock('../../functions/utils/events/creation', async (importOriginal) => {
@@ -90,6 +98,24 @@ const todayDelete = async (context: EventContext<Env, string, unknown>): Promise
 
 /** The statement both handlers prepare to read the caller's own member row. */
 const MEMBER_READ = 'SELECT * FROM members WHERE id = ?'
+/** The new handler's read of the entries' open checkouts, as traced keeps it. */
+const CHECKOUTS_READ = EVENT_CHECKOUTS_SQL.replace(/\s+/g, ' ').trim()
+/** Its read, after the deletes, of which of those checkouts no entry still on the site needs. */
+const UNNEEDED_READ = UNNEEDED_CHECKOUTS_SQL.replace(/\s+/g, ' ').trim()
+
+/**
+ * Today's statements with the checkout reads put in, when the six deletes run: the first just before them, and,
+ * when the event had an open checkout, the second just after them. What the new handler prepares.
+ */
+function withCheckoutsRead(statements: string[], open: boolean): string[] {
+  const at = statements.findIndex((s) => s.startsWith('DELETE FROM '))
+  if (at < 0) return statements
+  const after = statements.findIndex((s) => s === 'DELETE FROM tournaments WHERE id = ?') + 1
+  return [...statements.slice(0, at), CHECKOUTS_READ, ...statements.slice(at, after), ...(open ? [UNNEEDED_READ] : []), ...statements.slice(after)]
+}
+
+/** The kind of event whose entry has an open checkout. */
+const PUBLISHED = 'a published event with an entry, two directors, reminders and a game'
 /** The six deletes, in the order today's handler runs them. */
 const SIX_DELETES = [
   'delete registrations', 'delete tournament_games', 'delete tournament_directors',
@@ -101,6 +127,8 @@ function kindOf(sql: string): string {
   if (sql === MEMBER_READ) return 'member'
   if (sql === 'SELECT * FROM tournaments WHERE id = ?') return 'event'
   if (sql === 'SELECT COUNT(*) AS n FROM registrations WHERE tournament_id = ?') return 'entries'
+  if (sql === CHECKOUTS_READ) return 'checkouts'
+  if (sql === UNNEEDED_READ) return 'unneeded'
   if (/\bboard_seat_assignments\b/.test(sql)) return 'seat'
   const removal = /^DELETE FROM (\w+) WHERE (?:tournament_id|id) = \?$/.exec(sql)
   if (removal) return `delete ${removal[1]}`
@@ -140,19 +168,24 @@ const deleteRowsOf = async (tournamentId: string) => {
   return results.map((r) => ({ ...r, detail: JSON.parse(r.detail) as unknown }))
 }
 
-/** The rows the database holds under an event, table by table. */
-async function under(tournamentId: string) {
-  const of = (table: string, column = 'tournament_id') => count(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`, tournamentId)
-  return {
-    tournaments: await of('tournaments', 'id'),
-    registrations: await of('registrations'),
-    tournament_games: await of('tournament_games'),
-    tournament_directors: await of('tournament_directors'),
-    tournament_reminders: await of('tournament_reminders'),
-    tournament_attendee_reminders: await of('tournament_attendee_reminders'),
-    tournament_sections: await of('tournament_sections'),
-    tournament_schedules: await of('tournament_schedules'),
-  }
+/** The tables under an event, each with the column that names it, in the order the answer gives them. */
+const UNDER: ReadonlyArray<readonly [string, string]> = [
+  ['tournaments', 'id'],
+  ['registrations', 'tournament_id'],
+  ['tournament_games', 'tournament_id'],
+  ['tournament_directors', 'tournament_id'],
+  ['tournament_reminders', 'tournament_id'],
+  ['tournament_attendee_reminders', 'tournament_id'],
+  ['tournament_sections', 'tournament_id'],
+  ['tournament_schedules', 'tournament_id'],
+]
+
+/** The rows the database holds under an event, table by table: every count in one read. */
+async function under(tournamentId: string): Promise<Record<string, number>> {
+  const row = await env.DB.prepare(
+    `SELECT ${UNDER.map(([table, column]) => `(SELECT COUNT(*) FROM ${table} WHERE ${column} = ?1) AS ${table}`).join(', ')}`,
+  ).bind(tournamentId).first<Record<string, number>>()
+  return Object.fromEntries(UNDER.map(([table]) => [table, row?.[table] ?? 0]))
 }
 
 let seq = 0
@@ -234,7 +267,11 @@ async function seedKind(kind: Kind, caller: Caller): Promise<string> {
     return id
   }
   const id = await seedTournament({ clubId: caller.club ?? null })
-  await seedRegistration({ tournamentId: id, memberId: await seedMember() })
+  const player = await seedMember()
+  const entry = await seedRegistration({ tournamentId: id, memberId: player, paymentStatus: 'pending' })
+  // The entry's checkout, still open: the delete reads it before the deletes, and which no one still needs after them.
+  await env.DB.prepare("INSERT INTO payments (id, member_id, amount, type, reference_id, status, stripe_session_id) VALUES (?, ?, 25, 'tournament', ?, 'pending', ?)")
+    .bind(`pay-${entry}`, player, entry, `cs_example_pinned_${++seq}`).run()
   await seedTournamentDirector(id, await seedMember())
   await seedTournamentDirector(id, await seedMember())
   await addRowsUnder(id)
@@ -257,9 +294,10 @@ describe('with CREATION_ROLES_ON unset, the delete is today\'s, byte for byte', 
         expect(await wire(now.result.response), label).toEqual(await wire(today.result.response))
         expect(await under(b), label).toEqual(await under(a))
         expect(await logRows(), label).toBe(logBefore)
-        // The same statements in the same order, but for the one more read of the caller's own row.
+        // The same statements in the same order, but for the one more read of the caller's own row and the read of
+        // the entries' open checkouts just before the deletes.
         const others = (statements: string[]) => statements.filter((s) => s !== MEMBER_READ)
-        expect(others(now.statements), label).toEqual(others(today.statements))
+        expect(others(now.statements), label).toEqual(withCheckoutsRead(others(today.statements), kind === PUBLISHED))
         const reads = (statements: string[]) => statements.filter((s) => s === MEMBER_READ).length
         expect(reads(now.statements), label).toBe(reads(today.statements) === 0 ? 0 : reads(today.statements) + 1)
         // Nothing reads the seat, counts the entries or writes the log.
@@ -308,6 +346,8 @@ describe('with CREATION_ROLES_ON set, an LCA admin\'s delete answers as today an
         const expected = today.statements.filter((s) => s !== MEMBER_READ).map(kindOf)
         if (deleted) {
           expected.splice(expected.indexOf('event') + 1, 0, 'entries')
+          expected.splice(expected.indexOf('delete registrations'), 0, 'checkouts')
+          if (kind === PUBLISHED) expected.splice(expected.indexOf('delete tournaments') + 1, 0, 'unneeded')
           expected.push('log')
         }
         expect(now.statements.filter((s) => s !== MEMBER_READ).map(kindOf), label).toEqual(expected)

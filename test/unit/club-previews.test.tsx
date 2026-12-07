@@ -254,11 +254,13 @@ describe('the preview column in the editor', () => {
     // The search result and the share card both carry the new title.
     expect(within(column).getAllByText('Example Town Chess Club · Chess club in Example Town, Louisiana · Louisiana Chess Association')).toHaveLength(2)
     expect(within(column).getByText('Example Town Chess Club · Example Town')).toBeTruthy()
-    // The club still has the default gold, so its colour is not yet set; a colour picked counts at once.
-    expect(within(column).getByText('3 of 5 done')).toBeTruthy()
+    // The club still has the default gold, so its colour is not yet set; a colour picked counts at once. With clubPhotos on,
+    // the list has a sixth item, A photo, not yet done for a club with none.
+    expect(within(column).getByText('3 of 6 done')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Club color'), { target: { value: '#2e7d32' } })
-    expect(within(column).getByText('4 of 5 done')).toBeTruthy()
-    expect(fetched).toEqual([])
+    expect(within(column).getByText('4 of 6 done')).toBeTruthy()
+    // Typing asks the server nothing; the one request is the editor's read of the photos as it opens.
+    expect(fetched.filter((url) => url !== `/api/admin/clubs/${CLUB.id}/photos`)).toEqual([])
   })
 
   it('folds under one Preview button on a phone, which says whether it is open, keeps the focus, and is 44 pixels tall', async () => {

@@ -43,6 +43,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   flags.pagesOn = false
+  vi.useRealTimers()
 })
 
 const REGION = 'Bayou Region'
@@ -246,6 +247,10 @@ describe('GET ?find=: members by name, for a keeper', () => {
   })
 
   it('counts each keeper\'s finds by the hour and refuses the one past the limit in words; with no key to count with it refuses in words', async () => {
+    // The finds are counted by the hour on the clock (functions/utils/rateLimit.ts), so the case is held in the middle of
+    // one, Thursday, December 3, at 12:30 PM Central: a run that crossed the top of an hour would start a new count partway.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-03T18:30:00Z'))
     const { clubId, admin, rep } = await exampleClub()
     for (let i = 0; i < FINDS_AN_HOUR_FROM_ONE_MEMBER; i++) {
       const res = await invoke(officersGet, { as: admin, params: { id: clubId }, env: LIMITER, path: findPath(clubId, 'player') })

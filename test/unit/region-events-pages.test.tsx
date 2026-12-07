@@ -513,7 +513,7 @@ describe('the manage page shows the wait and the right buttons per person', () =
     const help = within(panel() as HTMLElement).getByRole('button', { name: 'Help' })
     expect(help.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('region', { name: 'Help' }).textContent).toContain('An LCA admin.')
-    expect(window.localStorage.getItem(WAIT_HELP_SHOWN_KEY)).toBe('shown')
+    await waitFor(() => expect(window.localStorage.getItem(WAIT_HELP_SHOWN_KEY)).toBe('shown'))
     cleanup()
     await openManage(REPRESENTATIVE, manageAnswer({}, { maySubmit: true, mayDecide: false }))
     expect(within(panel() as HTMLElement).getByRole('button', { name: 'Help' }).getAttribute('aria-expanded')).toBe('false')

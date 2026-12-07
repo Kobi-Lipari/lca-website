@@ -12,9 +12,10 @@
 // childPageResponseSchema in domain/contracts/me.ts.
 import type { Env } from '../../../types'
 import type { ChildPageEntry, ChildPageResponse } from '../../../../domain/contracts/me'
+import type { NameCheck } from '../../../../domain/members/nameParts'
 import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { listChildren } from '../../../utils/family'
-import { validateFullName } from '../../../utils/admin/members'
+import { nameToWrite, readName, withNameParts } from '../../../utils/admin/members'
 import { isValidUscfId, refreshUscfSoon } from '../../../utils/uscf'
 import { errorResponse, handleOptions, jsonResponse, parseJsonBody } from '../../../utils/response'
 import { isMissingTableOrColumn } from '../../../utils/clubs/migrationLag'
@@ -27,7 +28,10 @@ export const CHILD_CLUB_REFERENCES_UNCLEARED_LOG = 'child profile delete: the cl
 export const CHILD_PHOTOS_UNCLEARED_LOG = 'child profile delete: the club photos of migration 0077 could not be read; the delete goes on without them'
 
 interface EditChildBody {
+  /** The child's name as one line, which the server splits; or firstName and lastName, which win when sent. */
   fullName?: string
+  firstName?: string
+  lastName?: string
   uscfId?: string | null
 }
 
@@ -38,6 +42,16 @@ async function ownChild(db: D1Database, childId: string, guardianId: string) {
     .prepare('SELECT id, full_name, uscf_id FROM members WHERE id = ? AND guardian_id = ?')
     .bind(childId, guardianId)
     .first<{ id: string; full_name: string; uscf_id: string | null }>()
+}
+
+/** A child's name in two parts as stored, or none while migration 0087's columns are not there yet. */
+async function childParts(db: D1Database, childId: string): Promise<{ first_name: string | null; last_name: string | null; name_check: NameCheck | null }> {
+  const none = { first_name: null, last_name: null, name_check: null }
+  return withNameParts(
+    async () => (await db.prepare('SELECT first_name, last_name, name_check FROM members WHERE id = ?').bind(childId)
+      .first<{ first_name: string | null; last_name: string | null; name_check: NameCheck | null }>()) ?? none,
+    async () => none,
+  )
 }
 
 /** The answer as it is, with no-store set on it. */
@@ -105,28 +119,33 @@ export const onRequestPatch: PagesFunction<Env> = async (context) => {
   const body = await parseJsonBody<EditChildBody>(context.request)
   if (!body) return errorResponse('Invalid JSON body', 400)
 
-  let fullName = child.full_name
-  if (body.fullName !== undefined) {
-    const problem = validateFullName(body.fullName)
-    if (problem) return errorResponse(problem, 400)
-    fullName = body.fullName.trim()
-  }
+  // A name not sent, or the same line again, keeps the child's own, parts and all.
+  const read = readName(body)
+  if (read && 'error' in read) return errorResponse(read.error, 400)
+  const own = { ...child, ...(await childParts(context.env.DB, childId)) }
+  const name = read
+    ? nameToWrite(own, read.name)
+    : { fullName: own.full_name, firstName: own.first_name, lastName: own.last_name, nameCheck: own.name_check }
 
   let uscfId = child.uscf_id
   if (body.uscfId !== undefined) {
     uscfId = body.uscfId?.trim() || null
-    if (uscfId && !isValidUscfId(uscfId)) return errorResponse('A US Chess ID is 8 digits', 400)
+    if (uscfId && !isValidUscfId(uscfId)) return errorResponse('A USCF ID is 8 digits', 400)
     if (uscfId && uscfId !== child.uscf_id) {
       const taken = await context.env.DB.prepare(
         `SELECT 1 FROM members WHERE uscf_id = ? AND id != ? AND role != 'guest'`,
       ).bind(uscfId, childId).first()
-      if (taken) return errorResponse('That US Chess ID already belongs to another LCA account', 409)
+      if (taken) return errorResponse('That USCF ID already belongs to another LCA account', 409)
     }
   }
 
-  await context.env.DB.prepare('UPDATE members SET full_name = ?, uscf_id = ? WHERE id = ?')
-    .bind(fullName, uscfId, childId)
-    .run()
+  const db = context.env.DB
+  await withNameParts(
+    () => db.prepare('UPDATE members SET full_name = ?, first_name = ?, last_name = ?, name_check = ?, uscf_id = ? WHERE id = ?')
+      .bind(name.fullName, name.firstName, name.lastName, name.nameCheck, uscfId, childId)
+      .run(),
+    () => db.prepare('UPDATE members SET full_name = ?, uscf_id = ? WHERE id = ?').bind(name.fullName, uscfId, childId).run(),
+  )
   if (uscfId && uscfId !== child.uscf_id) await refreshUscfSoon(context.env.DB, childId, uscfId)
 
   return jsonResponse({ children: await listChildren(context.env.DB, authed.member.id) })

@@ -67,12 +67,12 @@ describe('POST /api/registrations, sent twice or sent into trouble', () => {
     expect(await regCount(tournamentId)).toBe(1)
   })
 
-  it('Stripe down is 502 and writes no entry and no payment, so the player can try again', async () => {
+  it('Stripe down is 424 and writes no entry and no payment, so the player can try again', async () => {
     const tournamentId = await seedTournament()
     const member = await seedMember()
     stripeBehavior.succeed = false
     const down = await invoke(registerPost, { method: 'POST', as: member, body: { tournamentId, section: 'Open' } })
-    expect(down.status).toBe(502)
+    expect(down.status).toBe(424)
     expect(Object.keys(await down.json())).toEqual(['error'])
     expect(await regCount(tournamentId)).toBe(0)
     expect(await payCount(member)).toBe(0)
@@ -228,12 +228,12 @@ describe('POST /api/registrations/batch, sent twice or refused half way', () => 
     expect([none.status, await errorOf(none)]).toEqual([404, 'Tournament not found'])
   })
 
-  it('Stripe down is 502 and writes nothing for any player', async () => {
+  it('Stripe down is 424 and writes nothing for any player', async () => {
     const tournamentId = await seedTournament()
     const { parent, children } = await household()
     stripeBehavior.succeed = false
     const res = await invoke(batchPost, { method: 'POST', as: parent, body: { tournamentId, entries: [{ section: 'Open' }, { memberId: children[0], section: 'U1200' }] } })
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(424)
     expect(await regCount(tournamentId)).toBe(0)
     expect(await payCount(parent)).toBe(0)
     expect(await payCount(children[0])).toBe(0)
@@ -303,7 +303,9 @@ describe('POST /api/registrations/batch, sent twice or refused half way', () => 
     const parent = await seedMember({ fullName: 'Pat Parent' })
     const res = await invoke(batchPost, { method: 'POST', as: parent, body: { tournamentId, entries: [{ section: 'Open', byeRounds: [1.5] }] } })
     expect(res.status).toBe(400)
-    expect(await errorOf(res)).toBe('Pat Parent: a requested bye round is not part of this tournament')
+    expect(await errorOf(res)).toBe('Pat Parent: each bye must be a whole round number.')
+    const notARound = await invoke(batchPost, { method: 'POST', as: parent, body: { tournamentId, entries: [{ section: 'Open', byeRounds: [5] }] } })
+    expect(await errorOf(notARound)).toBe('Pat Parent: a requested bye round is not part of this tournament')
     const over = await invoke(batchPost, { method: 'POST', as: parent, body: { tournamentId, entries: [{ section: 'Open', byeRounds: [1, 2, 3, 4] }] } })
     expect(await errorOf(over)).toBe('Pat Parent: at most 3 byes')
     expect(await regCount(tournamentId)).toBe(0)

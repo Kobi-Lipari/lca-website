@@ -65,7 +65,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function draw() {
+// With dashboardTabs on, the family card is on Family for a parent and on Profile for any other adult.
+function draw(entry = '/dashboard?tab=profile') {
   const auth = {
     user: { id: PERSON.id, email: PERSON.email }, member: PERSON, session: null, role: 'member', loading: false, memberLoading: false,
     seats: [], managedClubs: [], isBoardMember: false, assuranceLevel: 'aal1', mfaRequired: false, impersonating: null,
@@ -73,13 +74,13 @@ function draw() {
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
   )
 }
-const settled = () => screen.findByRole('heading', { level: 2, name: 'Profile' }, { timeout: 5000 })
+const settled = () => screen.findByRole('tabpanel', {}, { timeout: 5000 })
 
 describe('the dashboard with the switch on', () => {
   it('shows any adult account the family card and Add a child, with no family membership and no children, and no Switch to', async () => {
@@ -97,19 +98,19 @@ describe('the dashboard with the switch on', () => {
 
   it('puts Switch to at the top for a parent with children, Me marked, and a child added on the card joins it', async () => {
     children = [kid('c1', 'Child One')]
-    draw()
+    draw('/dashboard?tab=family')
     await settled()
     const nav = await screen.findByRole('navigation', { name: 'Switch to' })
     expect(within(nav).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
       ['Me', '/dashboard', 'page'],
       ['Child One', '/family/c1', null],
     ])
-    // The control comes before every card on the page.
-    const firstCard = screen.getByRole('heading', { level: 2, name: 'Profile' })
-    expect(nav.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-
+    // The control comes before every card on the page, and before the row of tabs.
     const card = (await screen.findByRole('heading', { level: 2, name: 'My family' })).closest('#family') as HTMLElement
-    fireEvent.click(within(card).getByRole('button', { name: /Add a child/ }))
+    expect(nav.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(nav.compareDocumentPosition(screen.getByRole('tablist', { name: 'My LCA' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    fireEvent.click(await within(card).findByRole('button', { name: /Add a child/ }))
     fireEvent.change(screen.getByLabelText("Child's full name"), { target: { value: 'Child Three' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Me', 'Child One', 'Child Three']))
@@ -131,7 +132,7 @@ describe('the dashboard with the switch off', () => {
   it('keeps the card as before for a member who added children, with no Switch to', async () => {
     flags.familyView = false
     children = [kid('c1', 'Child One')]
-    draw()
+    draw('/dashboard?tab=family')
     await settled()
     const card = (await screen.findByRole('heading', { level: 2, name: 'My family' })).closest('#family') as HTMLElement
     await waitFor(() => expect(card.textContent).toContain('Child One'))
