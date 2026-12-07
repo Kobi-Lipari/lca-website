@@ -122,7 +122,9 @@ describe('the tabs', () => {
     draw('admin', '/admin/mail?tab=requests')
     await settle()
     expect(screen.getByRole('link', { name: 'Requests' }).getAttribute('aria-current')).toBe('page')
-    expect(screen.getByText('No club has asked LCA to announce an event.')).toBeTruthy()
+    // With mailAsk on, the requests are with the tournament advertisement, and the tab links there.
+    expect(screen.getByText(/Club requests are with the tournament advertisement\./)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'See the requests' }).getAttribute('href')).toBe('/admin/mail/newsletter?kind=tournament')
     // Neither Write's cards nor Sent's calls.
     expect(screen.queryByRole('heading', { name: 'What are you sending?' })).toBeNull()
     expect(api.getCampaigns).not.toHaveBeenCalled()

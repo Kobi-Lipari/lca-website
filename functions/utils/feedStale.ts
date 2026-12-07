@@ -18,4 +18,4 @@
  * src/lib/features.ts, in the same change; test/unit/feed-stale-switch.test.ts
  * holds the two equal.
  */
-export const FEED_STALE_REPORT_ON = false
+export const FEED_STALE_REPORT_ON = true

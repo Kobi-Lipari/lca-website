@@ -22,10 +22,10 @@ function switchWritten(name: string): boolean {
 }
 
 describe('FEED_STALE_REPORT_ON follows feedStaleNote', () => {
-  it('FEED_STALE_REPORT_ON equals FEATURES.feedStaleNote, and both ship off', () => {
+  it('FEED_STALE_REPORT_ON equals FEATURES.feedStaleNote, and both are on', () => {
     expect(typeof FEED_STALE_REPORT_ON).toBe('boolean')
     expect(FEED_STALE_REPORT_ON).toBe(FEATURES.feedStaleNote)
-    expect(FEED_STALE_REPORT_ON).toBe(false)
+    expect(FEED_STALE_REPORT_ON).toBe(true)
   })
 
   it('functions/utils/feedStale.ts writes FEED_STALE_REPORT_ON once, as src/lib/features.ts writes feedStaleNote', () => {

@@ -263,8 +263,9 @@ describe('REDESIGN_STATUS.md, WS09 step 36: the figures against the files', () =
     expect(read('functions/api/admin/members/[id].ts')).toContain('UPDATE club_photos SET added_by = NULL WHERE added_by = ?')
     const deletes = bullet(block, '- **The deletes.**')
     for (const piece of ['one log line, naming no club and no member', '`added_by`', 'reads `club_photos` first with a read that changes nothing']) expect(deletes, piece).toContain(piece)
-    expect(read('functions/utils/clubs/photoSwitch.ts')).toContain('export const CLUB_PHOTOS_ON = false')
-    expect(FEATURES.clubPhotos).toBe(false)
+    // Both on since the pair's switch-on change.
+    expect(read('functions/utils/clubs/photoSwitch.ts')).toContain('export const CLUB_PHOTOS_ON = true')
+    expect(FEATURES.clubPhotos).toBe(true)
     expect(Object.keys(FEATURES)).toHaveLength(64) // the newsletter's mailExtrasThousand reached main first, and the mail stream's mailTournaments and mailAsk came in first with its pull requests 170 to 182, then Add past members' memberImport, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios' boardBios (#220), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note
     expect(read('src/areas/clubs/switches.ts')).toContain('return features.clubPhotos && features.clubKeepers')
     const switches = bullet(block, '- **The switches.**')

@@ -125,9 +125,10 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change E: its place and its parts', (
 })
 
 describe('REDESIGN_STATUS.md, WS16 part 3, change E: the claims, read from the code', () => {
-  it('both switches are off, the page\'s on only while the server\'s is, and the server\'s file is not touched', () => {
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
-    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
+  it('both switches were off, the page\'s on only while the server\'s is, and the server\'s file is not touched; both are on now', () => {
+    // On since the pair's switch-on change; the block records them as they shipped.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: true,$/m)
+    expect(read('functions/utils/mail/switches.ts')).toMatch(/^export const MAIL_TOURNAMENTS_ON = true$/m)
     expect(read('test/unit/mail-switches.test.ts')).toContain("'mailTournaments is on while MAIL_TOURNAMENTS_ON is off'")
     expect(read('test/unit/redesign-status-ws02-step2.test.ts')).toContain('expect(declared).toHaveLength(64)') // moved by change F's mailAsk, and by club photos (WS09 step 36), then by Add past members, then by the family view (decision 104), then by the mail tools (decision 107), then by the one mail page (part A), then by the Board page bios (boardBios), then by Group email's stop (groupEmailStop), then by the name parts, then by the newsletter letter's pictures (letterPictures), then by the instagram switch, then by the stale feed note
     const the = bullet('The switch.')

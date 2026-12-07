@@ -124,12 +124,13 @@ describe('REDESIGN_STATUS.md, WS16 part 3, change A: its place and its parts', (
 })
 
 describe('REDESIGN_STATUS.md, WS16 part 3, change A: the claims, read from the code', () => {
-  it('the switch ships off, written once, and the page switch is not added', () => {
-    expect(read(SWITCHES)).toMatch(/^export const MAIL_TOURNAMENTS_ON = false$/m)
+  it('the switch shipped off, written once, and the page switch is not added; both are on now', () => {
+    // On since the pair's switch-on change; the block records it as it shipped.
+    expect(read(SWITCHES)).toMatch(/^export const MAIL_TOURNAMENTS_ON = true$/m)
     expect(bullet('The switch.')).toContain('`MAIL_TOURNAMENTS_ON = false`')
     expect(bullet('The switch.')).toContain('the count of 49 switches does not move')
-    // The page's switch came with change E, and ships off.
-    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: false,$/m)
+    // The page's switch came with change E, shipped off, and is on now with the server's.
+    expect(read('src/lib/features.ts')).toMatch(/^ {2}mailTournaments: true,$/m)
     expect(block).toContain('ships off')
   })
 

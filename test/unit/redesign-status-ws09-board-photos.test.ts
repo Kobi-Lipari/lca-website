@@ -166,13 +166,13 @@ describe('REDESIGN_STATUS.md, the Board page photos: the block', () => {
 })
 
 describe('REDESIGN_STATUS.md, the Board page photos: the parts against the files', () => {
-  it('says what ships with the switch off, against the constant, the switch and the serve', () => {
+  it('says what the switch off does, against the constant, the switch and the serve, with both now on', () => {
     const ships = bullet(block, '- **What ships with the switch off.**')
     for (const piece of ['One header and nothing else', '`BOARD_PHOTOS_SELF_ON`', '`boardPhotosSelf`', 'is false', '404', '`X-Content-Type-Options: nosniff`', '`functions/api/officer-photos/[key].ts`']) {
       expect(ships, piece).toContain(piece)
     }
-    expect(read('functions/utils/boardPhotos.ts')).toContain('export const BOARD_PHOTOS_SELF_ON = false')
-    expect(read('src/lib/features.ts')).toMatch(/boardPhotosSelf: false,/)
+    expect(read('functions/utils/boardPhotos.ts')).toContain('export const BOARD_PHOTOS_SELF_ON = true')
+    expect(read('src/lib/features.ts')).toMatch(/boardPhotosSelf: true,/)
     expect(read('functions/api/officer-photos/[key].ts')).toContain("'X-Content-Type-Options': 'nosniff'")
     expect(read('functions/api/board/my-seats.ts')).toContain("if (!BOARD_PHOTOS_SELF_ON) return errorResponse('Not found', 404)")
   })
@@ -302,9 +302,9 @@ describe('REDESIGN_STATUS.md, the Board page photos: the Status and PR lines and
       'The admin upload checks the declared type only (WS09 board photos).',
     ])
     expect(bullet(block, '- **Follow-ups.**')).toContain('Three, in the lists below')
-    // The builds still do not turn it on: since the small mail change the spec says so in one line, and nothing else of it.
+    // The switch is on since its switch-on change, which added it to the spec's SHIPPED_ON, its one line there.
     expect(read('test/a11y/builds.spec.ts').match(/boardPhotosSelf/g)).toEqual(['boardPhotosSelf'])
-    expect(read('test/a11y/builds.spec.ts')).toContain('expect(switches!.boardPhotosSelf).toBe(false)')
+    expect(read('test/a11y/builds.spec.ts')).toMatch(/^const SHIPPED_ON = \[[^\]]*'boardPhotosSelf'[^\]]*\]$/m)
     // The Observers' two follow-ups, the people rework's four and the aside's two stay last, as their own record tests hold them.
     const all = entries(followUps)
     expect(all.at(-6)?.startsWith('- **A child\'s removal can still fail')).toBe(true)
