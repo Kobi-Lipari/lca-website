@@ -30,16 +30,16 @@ const primaryLinks: NavLink[] = [
   { label: 'Scholastic', href: '/scholastic' },
   { label: 'Clubs', href: '/clubs' },
   { label: 'News', href: '/news' },
-  { label: 'Scanner', href: '/scanner' },
+  { label: 'Membership', href: '/membership' },
 ]
 
-// The association's own pages, under "More". Membership is also reachable
-// from the Join LCA button and the dashboard, so it loses little here.
+// The association's own pages, under "More", with the scoresheet scanner,
+// which the footer links to as well (decision 113: Membership is in the bar).
 const moreLinks: NavLink[] = [
   // Opens straight on Board members; the governance pages carry their own
   // navigation (GovLayout) to About, Bylaws and Minutes from there.
   { label: 'Governance', href: '/governance/board', activeFor: ['/governance', '/about'] },
-  { label: 'Membership', href: '/membership' },
+  { label: 'Scanner', href: '/scanner' },
   // The honor roll: state and scholastic champions. The footer links here
   // too; the menu entry was asked for on Friday, October 23, 2026.
   { label: 'State champions', href: '/champions' },

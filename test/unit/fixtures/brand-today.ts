@@ -39,7 +39,7 @@ export const NAVBAR_TODAY = `
       <div class="hidden items-center gap-5 lg:flex">
         <a class="text-sm font-medium transition-colors text-white/90 hover:text-lca-gold" href="/scholastic" data-discover="true">Scholastic</a>
         <a class="text-sm font-medium transition-colors text-white/90 hover:text-lca-gold" href="/news" data-discover="true">News</a>
-        <a class="text-sm font-medium transition-colors text-white/90 hover:text-lca-gold" href="/scanner" data-discover="true">Scanner</a>
+        <a class="text-sm font-medium transition-colors text-white/90 hover:text-lca-gold" href="/membership" data-discover="true">Membership</a>
         <div class="relative">
           <button type="button" aria-haspopup="menu" aria-expanded="false" class="flex items-center gap-1 text-sm font-medium transition-colors text-white/90 hover:text-lca-gold">More<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down size-3 transition-transform" aria-hidden="true">
               <path d="m6 9 6 6 6-6">
