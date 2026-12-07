@@ -4,11 +4,15 @@
 //
 // Given `page` (useMembersPage), it draws the page the server read, with the
 // server's counts in the heading and "Show more" under the rows (the paging
-// plan's third part). Given a whole list alone, it filters and counts it here.
-import { useState } from 'react'
+// plan's third part). Given `page` from useMembersPages (Admin's Members tab),
+// it draws one numbered page of 50, with the count line and the page links of
+// src/components/Pager.tsx under the rows. Given a whole list alone, it filters
+// and counts it here.
+import { useEffect, useRef, useState } from 'react'
 import { Check, LogIn, Search, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Pager } from '@/components/Pager'
 import { Input } from '@/components/ui/input'
 import { MemberSeatsCell } from '@/areas/admin/components/MemberSeatsCell'
 import type {
@@ -21,6 +25,7 @@ import { MEMBER_ROLES, ROLE_LABELS, STANDING_DIRECTOR_LINE, type MemberRole } fr
 import { FEATURES } from '@/lib/features'
 import { needsProfile } from '@domain/members/pastMember'
 import { inMembersList, MEMBERS_PAGE, type MembersPage, type MembershipFilter } from '@/areas/admin/useMembersPage'
+import type { MembersPages } from '@/areas/admin/useMembersPages'
 import { cn } from '@/lib/utils'
 import { ADMIN_SCROLL } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
@@ -130,9 +135,15 @@ export function MembersTable({ members, admin, page }: {
   members: ApiAdminMember[]
   /** Pass to get the editable admin table; omit for a read-only lookup. */
   admin?: MembersTableAdminProps
-  /** The page the server read, its counts and "Show more"; omit to filter and count a whole list here. */
-  page?: MembersPage
+  /**
+   * The page the server read and its counts: with "Show more" (useMembersPage) or numbered (useMembersPages); omit to
+   * filter and count a whole list here.
+   */
+  page?: MembersPage | MembersPages
 }) {
+  // Numbered pages, or "Show more": one of the two, or neither for a whole list.
+  const numbered = page && 'pageCount' in page ? page : null
+  const growing = page && !('pageCount' in page) ? page : null
   const isAdmin = !!admin
   const canEdit = isAdmin && !admin!.viewOnly
   // With the club pages on (newClubs and newLook together, as clubPagesOn in src/areas/clubs/switches.ts reads them,
@@ -173,12 +184,19 @@ export function MembersTable({ members, admin, page }: {
 
   // After "Show more" reads the last page, its button is gone, so the focus moves to the first row it brought, once
   // that row is drawn. While more are left, the focus stays on the button.
-  const left = page?.left ?? 0
+  const left = growing?.left ?? 0
   async function showMore() {
-    if (!page || page.loadingMore) return
-    const { first, left: still } = await page.showMore()
+    if (!growing || growing.loadingMore) return
+    const { first, left: still } = await growing.showMore()
     if (first && still === 0) setTimeout(() => document.getElementById(`member-row-${first}`)?.focus())
   }
+
+  // A new numbered page starts at its first row, wherever the rows' box was scrolled to.
+  const box = useRef<HTMLDivElement>(null)
+  const shownPage = numbered?.pageNumber
+  useEffect(() => {
+    if (box.current) box.current.scrollTop = 0
+  }, [shownPage])
 
   // With standingDirectors on, the role select of a member who holds the
   // standing director role has the one line on what it allows beside it, as
@@ -238,7 +256,7 @@ export function MembersTable({ members, admin, page }: {
         </div>
       </div>
 
-      <div className={`${ADMIN_SCROLL} rounded-xl border`}>
+      <div ref={box} aria-busy={numbered?.loading || undefined} className={`${ADMIN_SCROLL} rounded-xl border`}>
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="sticky top-0 z-10 bg-muted">
             <tr className="border-b bg-muted">
@@ -267,9 +285,9 @@ export function MembersTable({ members, admin, page }: {
                 <tr
                   key={m.id}
                   // A row "Show more" brought can take the focus; the first page's rows are drawn as before.
-                  id={page?.more.has(m.id) ? `member-row-${m.id}` : undefined}
-                  tabIndex={page?.more.has(m.id) ? -1 : undefined}
-                  className={cn('border-b last:border-0', page?.more.has(m.id) && 'outline-none focus:ring-3 focus:ring-inset focus:ring-focus')}
+                  id={growing?.more.has(m.id) ? `member-row-${m.id}` : undefined}
+                  tabIndex={growing?.more.has(m.id) ? -1 : undefined}
+                  className={cn('border-b last:border-0', growing?.more.has(m.id) && 'outline-none focus:ring-3 focus:ring-inset focus:ring-focus')}
                 >
                   <td className="px-3 py-2.5 font-medium">
                     {canEdit ? (
@@ -407,7 +425,20 @@ export function MembersTable({ members, admin, page }: {
           </tbody>
         </table>
       </div>
-      {page && (left > 0 || page.moreError) && (
+      {numbered && (
+        <Pager
+          page={numbered.pageNumber}
+          count={numbered.pageCount}
+          size={numbered.pageSize}
+          total={shown}
+          noun="members"
+          one="member"
+          hrefFor={numbered.hrefFor}
+          label="Members pages"
+          busy={numbered.loading}
+        />
+      )}
+      {growing && (left > 0 || growing.moreError) && (
         <div data-slot="members-more" className="mt-3 flex flex-wrap items-center gap-3">
           {left > 0 && (
             <Button
@@ -415,13 +446,13 @@ export function MembersTable({ members, admin, page }: {
               variant="outline"
               className="min-h-11 min-w-11"
               // Held rather than disabled while loading, so the focus stays on the button.
-              aria-disabled={page.loadingMore || undefined}
+              aria-disabled={growing.loadingMore || undefined}
               onClick={() => void showMore()}
             >
-              {page.loadingMore ? 'Loading…' : `Show ${Math.min(MEMBERS_PAGE, left)} more (${left} left)`}
+              {growing.loadingMore ? 'Loading…' : `Show ${Math.min(MEMBERS_PAGE, left)} more (${left} left)`}
             </Button>
           )}
-          {page.moreError && <p role="alert" className="text-sm text-destructive">{page.moreError}</p>}
+          {growing.moreError && <p role="alert" className="text-sm text-destructive">{growing.moreError}</p>}
         </div>
       )}
     </div>
