@@ -39,3 +39,28 @@ export const askWords = {
   tryAgain: 'Try again',
   loading: 'Loading…',
 } as const
+
+/**
+ * The words of the asker's view of the one Email page (src/pages/AnnounceAskPage.tsx, only while mailOnePage is on,
+ * choices 5, 6 and 8 of the plan for one letter page): the same request as the panel, written beside the email members
+ * will get, with no test and no list, and one button that sends it to LCA to check.
+ */
+export const askPageWords = {
+  title: (eventName: string) => `Ask LCA to announce ${eventName}`,
+  titleNoName: 'Ask LCA to announce this event',
+  back: 'Back to the event',
+  intro: "Write the email you would like LCA to send about this event. What members will get is shown beside it, in the email's own look. LCA's senders check it, may change it, and send it; nothing goes out before that.",
+  introNarrow: "Write the email you would like LCA to send about this event. See the email shows what members will get. LCA's senders check it, may change it, and send it; nothing goes out before that.",
+  send: 'Send to LCA to check',
+  sending: 'Sending…',
+  askedLine: 'You sent this to LCA to check. You can change it or withdraw it until LCA starts on it.',
+  change: 'Change it',
+  saveChanges: 'Save the changes',
+  keep: 'Keep it as it was',
+  withdraw: 'Withdraw it',
+  seeEmail: 'See the email',
+  yourWords: 'Your email as LCA has it',
+  willGet: 'What members will get',
+  notFound: 'This event has no request you can see, or asking LCA is not open right now.',
+  toEvent: 'Open the event',
+} as const

@@ -48,6 +48,7 @@ import {
 } from '../../domain/mail/announceRequests'
 import { DECLINE_NOT_SENT_LOG, GONE_EVENT_NAME } from '../../functions/utils/mail/announceDecline'
 import { SUBJECT_MAX } from '../../domain/mail/letter'
+import { isEventFacts } from '../../domain/mail/eventFacts'
 import { TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { startSubject } from '../../domain/mail/letterSubject'
 import type { Env } from '../../functions/types'
@@ -820,7 +821,10 @@ describe('(f) GET with an event', () => {
       canAsk: true,
       whyNot: null,
       draft: { subject: `Sample Winter Open, ${weekday(DAY_ONE)}, Feb 6 to ${weekday(DAY_TWO)}, Feb 7, ${YEAR}`, bodyHtml: starterLetter('club-tournament') },
+      event: expect.objectContaining({ v: 1, kind: 'tournament', id: eventId, name: 'Sample Winter Open', startDate: `${YEAR}-02-06`, endDate: `${YEAR}-02-07` }),
     })
+    // The facts are the ones the email's look is drawn from, so the asker's preview is the email members get.
+    expect(isEventFacts(read.event)).toBe(true)
     for (const heading of STARTER_HEADINGS) expect(read.draft?.bodyHtml).toContain(heading)
     // One day long, with no end date.
     await env.DB.prepare('UPDATE tournaments SET end_date = NULL WHERE id = ?').bind(eventId).run()

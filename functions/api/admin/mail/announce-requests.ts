@@ -177,6 +177,7 @@ async function eventRead(db: D1Database, eventId: string, nowMs: number = Date.n
     canAsk: fault === null,
     whyNot: fault === null ? null : WHY_NOT[fault],
     draft,
+    event: facts === null ? null : { ...facts },
   }
 }
 

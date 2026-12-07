@@ -162,7 +162,10 @@ describe('REDESIGN_STATUS.md, Ask LCA to announce this: the figures against the 
     expect(panel).toContain("from '@/components/announce'")
     expect(panel).toContain("import { keepableAddress } from '@domain/mail/letterLink'")
     expect(panel).toContain('role="status"')
-    for (const call of ['askAnnounce', 'getAnnounceRequest', 'saveAnnounceRequest', 'withdrawAnnounceRequest']) expect(panel, call).toContain(call)
+    // The calls moved into the panel's hook, shared with the asker's view of the one Email page, which the panel calls.
+    expect(panel).toContain("import { useAskRequest } from '@/areas/clubs/useAskRequest'")
+    const hook = read('src/areas/clubs/useAskRequest.ts')
+    for (const call of ['askAnnounce', 'getAnnounceRequest', 'saveAnnounceRequest', 'withdrawAnnounceRequest']) expect(hook, call).toContain(call)
     expect(read('src/areas/clubs/components/ClubEventsList.tsx')).not.toContain('AnnounceAskPanel')
     // The switch is on since its switch-on change, with MAIL_ASK_ON, written once.
     expect(read('src/lib/features.ts')).toMatch(/^ {2}mailAsk: true,$/m)

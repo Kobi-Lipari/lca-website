@@ -90,6 +90,8 @@ export const announceRequestEventSchema = z.strictObject({
   whyNot: z.string().nullable(),
   /** With state none and canAsk: a draft made from the event's facts. */
   draft: z.strictObject({ subject: z.string(), bodyHtml: z.string() }).nullable(),
+  /** The event's facts as its row stands now, for the asker's preview of the email; null once the event is gone. */
+  event: z.record(z.string(), z.unknown()).nullable(),
 })
 
 /** One open request, as LCA's senders' list reads it. */
