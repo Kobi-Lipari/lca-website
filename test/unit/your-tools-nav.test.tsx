@@ -46,7 +46,7 @@ const TODAY = new Date(Date.UTC(2026, 9, 23, 12))
 const SIGNED_IN = navPersonas(TODAY).filter((p) => p.answers !== null)
 
 /** The More menu's own association links, which come before any account link. */
-const MORE = ['Governance', 'Membership', 'State champions', 'Support']
+const MORE = ['Governance', 'Scanner', 'State champions', 'Support']
 /** Every account link today's header can show, the two mail links included. */
 const TOOL_LINKS = [...TODAYS_ACCOUNT_LINKS, 'Group email', 'Newsletter']
 

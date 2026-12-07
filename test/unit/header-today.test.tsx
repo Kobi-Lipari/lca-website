@@ -217,7 +217,7 @@ describe('today\'s header against the copy of itself kept in test/unit/fixtures/
       )
       fireEvent.click(screen.getByRole('button', { name: 'More' }))
       const rows = screen.getAllByRole('menuitem').map((row) => row.textContent)
-      expect(rows, person.title).toEqual(['Governance', 'Membership', 'State champions', 'Support', ...person.links])
+      expect(rows, person.title).toEqual(['Governance', 'Scanner', 'State champions', 'Support', ...person.links])
       cleanup()
     }
   })
