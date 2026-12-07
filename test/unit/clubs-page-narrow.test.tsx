@@ -20,6 +20,12 @@ const api = vi.hoisted(() => ({ getClubs: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
 }))
+// newLook and newNav are on since decision 117; held off here, where the card is the one decision 4 changed. Under
+// newLook the club's name is the card's button (WS01 step 32), which other files read.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false } }
+})
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 // The map needs Google's script; the grid and the cards are what is read here.
 vi.mock('@/areas/clubs/components/LCAMap', () => ({ LCAMap: () => null }))

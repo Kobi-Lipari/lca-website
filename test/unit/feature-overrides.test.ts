@@ -19,6 +19,9 @@ import { applyFlagOverrides, FEATURES, FLAG_OVERRIDE_MODE, type Features } from 
 const ROOT = resolve(__dirname, '../..')
 const FLAGS = 'newLook,themeHeritage'
 
+/** Two switches written off in src/lib/features.ts, now that newLook, themeHeritage and newNav are on (decision 117). */
+const OFF_FLAGS = 'themeScholastic,siteSearch'
+
 /** Every switch off, so a switch that comes back on can only have come from the override. */
 const ALL_OFF = Object.fromEntries(Object.keys(FEATURES).map((k) => [k, false])) as unknown as Features
 
@@ -60,22 +63,22 @@ describe('FEATURES', () => {
   })
 
   it('ignores VITE_FLAGS outside the accessibility test build', async () => {
-    vi.stubEnv('VITE_FLAGS', FLAGS)
+    vi.stubEnv('VITE_FLAGS', OFF_FLAGS)
     vi.resetModules()
     const { FEATURES: loaded } = await import('@/lib/features')
     expect(import.meta.env.MODE).toBe('test')
-    expect(loaded.newLook).toBe(false)
-    expect(loaded.themeHeritage).toBe(false)
+    expect(loaded.themeScholastic).toBe(false)
+    expect(loaded.siteSearch).toBe(false)
   })
 
   it('reads VITE_FLAGS when the mode is a11y', async () => {
     vi.stubEnv('MODE', 'a11y')
-    vi.stubEnv('VITE_FLAGS', FLAGS)
+    vi.stubEnv('VITE_FLAGS', OFF_FLAGS)
     vi.resetModules()
     const { FEATURES: loaded } = await import('@/lib/features')
-    expect(loaded.newLook).toBe(true)
-    expect(loaded.themeHeritage).toBe(true)
-    expect(loaded.newNav).toBe(false)
+    expect(loaded.themeScholastic).toBe(true)
+    expect(loaded.siteSearch).toBe(true)
+    expect(loaded.homeSearch).toBe(false)
   })
 })
 

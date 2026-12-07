@@ -9,7 +9,12 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { APPEARANCE_KEY } from '@/lib/colorScheme'
-import { FEATURES } from '@/lib/features'
+
+// newLook and newNav are on since decision 117; held off here, so the footer is today's footer with newLook off.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false } }
+})
 
 const { AppearanceControl } = await import('@/components/AppearanceControl')
 const { Footer } = await import('@/components/layout/Footer')
@@ -23,8 +28,9 @@ afterEach(() => {
 })
 
 describe('newLook off', () => {
-  it('is the starting state of the switch', () => {
-    expect(FEATURES.newLook).toBe(false)
+  it('is held off here, though the site runs with it on since decision 117', async () => {
+    const real = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
+    expect(real.FEATURES.newLook).toBe(true)
   })
 
   it('the footer has no Appearance control and keeps its empty bottom line', () => {

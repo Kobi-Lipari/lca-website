@@ -8,7 +8,12 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FEATURES } from '@/lib/features'
+
+// newLook and newNav are on since decision 117; held off here, so this file keeps testing the look with newLook off.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false } }
+})
 
 const api = vi.hoisted(() => ({ getPosts: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
@@ -32,8 +37,9 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('the pinned post on /news, newLook off', () => {
-  it('is the starting state of the switch', () => {
-    expect(FEATURES.newLook).toBe(false)
+  it('is held off here, though the site runs with it on since decision 117', async () => {
+    const real = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
+    expect(real.FEATURES.newLook).toBe(true)
   })
 
   it('marks the pinned post with the pin icon alone, named "Pinned" for screen readers, and no visible word', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// StatusBadge's edges (WS01 step 26), with newLook off, the switch's
-// starting state.
+// StatusBadge's edges (WS01 step 26), with newLook held off, though it is
+// on since decision 117.
 //
 // - A status tag always shows words (acceptance criterion 5): children that
 //   draw nothing, an empty fragment among them, leave it its default words;
@@ -23,11 +23,16 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TOURNAMENT_STATUS } from '@/areas/events/tournamentStatus'
 import { StatusBadge, StatusDot } from '@/components/StatusBadge'
 import { BADGE_STATUSES, STATUS_LABELS } from '@/lib/badgeStatus'
-import { FEATURES } from '@/lib/features'
+
+// newLook and newNav are on since decision 117; held off here, so this file keeps testing the look with newLook off.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false } }
+})
 
 afterEach(cleanup)
 
@@ -58,8 +63,9 @@ function shownWords(el: Element): string {
 }
 
 describe('newLook off', () => {
-  it('is the starting state of the switch', () => {
-    expect(FEATURES.newLook).toBe(false)
+  it('is held off here, though the site runs with it on since decision 117', async () => {
+    const real = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
+    expect(real.FEATURES.newLook).toBe(true)
   })
 })
 

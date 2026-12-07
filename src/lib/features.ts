@@ -41,7 +41,7 @@ const SWITCHES = {
    * focus ring, and the new date, time and score formats. It also shows the
    * home page hero as one still picture, with no slideshow and no timer.
    */
-  newLook: false,
+  newLook: true,
 
   /**
    * The Heritage Club look on About, Board, Bylaws, Minutes, Annual meeting
@@ -50,7 +50,7 @@ const SWITCHES = {
    * them in the base look. The look itself shows only when newLook is on as
    * well.
    */
-  themeHeritage: false,
+  themeHeritage: true,
 
   /**
    * The Bright Scholastic look on the Scholastic pages. Off until the
@@ -64,7 +64,7 @@ const SWITCHES = {
    * footer, plus the tablet header and, on phones, the top bar, bottom tab
    * bar and menu sheet. One switch, so a phone is never left without a menu.
    */
-  newNav: false,
+  newNav: true,
 
   /**
    * The Search button in the header, its search panel (also opened with

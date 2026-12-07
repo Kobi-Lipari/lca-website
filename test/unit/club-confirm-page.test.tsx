@@ -23,7 +23,7 @@
 // and token here is made up.
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -199,7 +199,8 @@ describe('the confirm page with clubKeepers on', () => {
       const main = document.querySelector('main')!
       const links = [...main.querySelectorAll('a')]
       expect(links.map((a) => [a.textContent, a.getAttribute('href')]), words).toEqual([[label, href]])
-      expect(screen.queryByRole('link', { name: 'Log in' }), words).toBeNull()
+      // The page's own Log in link; with the new navigation on (decision 117), the tab bar's Account tab is the chrome's.
+      expect(within(main).queryByRole('link', { name: 'Log in' }), words).toBeNull()
       cleanup()
     }
   })

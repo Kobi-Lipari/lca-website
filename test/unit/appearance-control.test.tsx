@@ -20,9 +20,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APPEARANCE_KEY, THEME_COLOR_ATTRIBUTE, THEME_COLOR_DARK, THEME_COLOR_LIGHT } from '@/lib/colorScheme'
 
+// newNav is on since decision 117; held off here, so the footer is today's footer under newLook.
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, newLook: true } }
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: true, newNav: false } }
 })
 
 const { AppearanceControl } = await import('@/components/AppearanceControl')

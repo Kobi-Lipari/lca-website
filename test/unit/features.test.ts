@@ -36,10 +36,7 @@ import { describe, expect, it } from 'vitest'
 import { FEATURES } from '@/lib/features'
 
 const PHASE_0 = [
-  'newLook',
-  'themeHeritage',
   'themeScholastic',
-  'newNav',
   'siteSearch',
   'homeSearch',
   'eventStrip',
@@ -131,11 +128,23 @@ const FAMILY_VIEW = ['familyView'] as const
  */
 const NAME_PARTS = ['nameParts'] as const
 
+/**
+ * The finished WS01 and WS02 looks (decision 117): the new base look, the heritage look on its six pages and the new
+ * navigation. On, taken out of PHASE_0 in the same change; site only, with no server constant.
+ */
+const LOOK_AND_NAV = ['newLook', 'themeHeritage', 'newNav'] as const
+
 describe('feature switches', () => {
   it.each(PHASE_0)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(LOOK_AND_NAV)('%s exists, is a boolean and is on', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(true)
   })
 
   it.each(WS08)('%s exists, is a boolean and is off', (key) => {
@@ -248,7 +257,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV]))
   })
 
   it('runs in node, the default test environment', () => {

@@ -62,6 +62,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // On since decision 117; held off here, so the header and the footer are today's chrome.
+      newNav: false,
       get newLook() {
         return flags.newLook
       },

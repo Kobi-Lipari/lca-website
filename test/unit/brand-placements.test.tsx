@@ -44,6 +44,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // On since decision 117; held off here, so the header and the footer are today's chrome under either look.
+      newNav: false,
       get newLook() {
         return flags.newLook
       },
@@ -105,9 +107,9 @@ afterEach(() => {
 })
 
 describe('newLook off: today\'s markup, to the attribute', () => {
-  it('is the starting state of the switch', async () => {
+  it('is held off here, though the site runs with it on since decision 117', async () => {
     const real = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
-    expect(real.FEATURES.newLook).toBe(false)
+    expect(real.FEATURES.newLook).toBe(true)
   })
 
   it.each(Object.keys(PLACES) as Place[])('the %s draws today\'s markup', (place) => {

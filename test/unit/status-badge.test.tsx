@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// StatusBadge and StatusDot (WS01 step 26), with newLook off, the switch's
-// starting state (the dot under the new look is status-dot-newlook.test.tsx).
+// StatusBadge and StatusDot (WS01 step 26), with newLook held off (on since
+// decision 117; the dot under the new look is status-dot-newlook.test.tsx).
 //
 // - Every status shows its words: each of the eight statuses draws the tile's
 //   tag with its default words when no children are given, the children when
@@ -20,10 +20,15 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StatusBadge, StatusDot, type BadgeSurface, type BadgeTone } from '@/components/StatusBadge'
 import { BADGE_STATUSES, STATUS_LABELS } from '@/lib/badgeStatus'
-import { FEATURES } from '@/lib/features'
+
+// newLook and newNav are on since decision 117; held off here, so this file keeps testing the look with newLook off.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false } }
+})
 
 afterEach(cleanup)
 
@@ -63,8 +68,9 @@ const TODAY: Record<BadgeSurface, Record<BadgeTone, string>> = {
 }
 
 describe('newLook off', () => {
-  it('is the starting state of the switch', () => {
-    expect(FEATURES.newLook).toBe(false)
+  it('is held off here, though the site runs with it on since decision 117', async () => {
+    const real = await vi.importActual<typeof import('@/lib/features')>('@/lib/features')
+    expect(real.FEATURES.newLook).toBe(true)
   })
 })
 

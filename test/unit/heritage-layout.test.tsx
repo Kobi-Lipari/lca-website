@@ -47,6 +47,10 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // Both on since decision 117; held off here, so the header and the footer are today's chrome, and a page
+      // drawn on its own is drawn as with themeHeritage off. The layout is drawn by itself where a test needs it.
+      newNav: false,
+      themeHeritage: false,
       get newLook() {
         return flags.newLook
       },
