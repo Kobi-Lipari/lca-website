@@ -246,10 +246,10 @@ const SWITCHES = {
   regionEvents: true,
 
   /** Up to six photos with captions in the club editor (Cover and photos), with photo 1 as the club page's cover and share picture. Needs clubKeepers on. Off until checked on a preview with its own bucket; turned on with CLUB_PHOTOS_ON, in the same change. */
-  clubPhotos: false,
+  clubPhotos: true,
 
   /** A box on My Profile where a person who holds a seat listed on the Board page puts up or removes their own photo there (decision 19). Off until checked on a preview; turned on with BOARD_PHOTOS_SELF_ON, in the same change. */
-  boardPhotosSelf: false,
+  boardPhotosSelf: true,
 
   /** The Board page's photos and short bios: the first officer in a seat featured with a large photo and their bio, the other officers as square photos and the representatives in rows, each role first in bold capitals; an LCA admin's box for each bio, and with boardPhotosSelf on a seat holder's own on My Profile. On since the owner's yes on Friday, December 4, 2026; turned on with BOARD_BIOS_ON, in the same change. */
   boardBios: true,
@@ -280,10 +280,10 @@ const SWITCHES = {
   mailExtrasThousand: true,
 
   /** Tournament announcements on the Newsletter page (decision 96): a second kind of email beside the newsletter, started from an event, from LCA Tournaments. It needs mailPage on and, to do anything, the server's MAIL_TOURNAMENTS_ON in functions/utils/mail/switches.ts; on only while that is. Off until the pictures of the page are seen. */
-  mailTournaments: false,
+  mailTournaments: true,
 
   /** Asking LCA to announce an event (change F of the mail work): the Requests list on the Newsletter page, and the button and draft on the event pages (change G). Off until change G and its pictures; turned on with MAIL_ASK_ON in functions/utils/mail/switches.ts, in the same change. */
-  mailAsk: false,
+  mailAsk: true,
 
   /** The mail tools of checkpoint N (decision 107): the holder of the Media manager seat writes and publishes News posts and site banners in Admin, and every LCA admin's or seat holder's creation, publishing and deletion of a post or banner is in Admin activity; and, on Group email, the Not delivered list. On, turned on in a change of its own with MAIL_TOOLS_ON in functions/utils/mail/switches.ts, and turned off the same way, the two together. */
   mailTools: true,
@@ -292,7 +292,7 @@ const SWITCHES = {
   mailOnePage: false,
 
   /** "Stop sending" on a Group email in Send history while it is still going out, with a count of who got it and who did not. Off until the page has been looked at on a preview; the server's stop answers either way. */
-  groupEmailStop: false,
+  groupEmailStop: true,
 
   /** Pictures in a newsletter letter: "A picture" in the letter's Add menu, to upload a JPEG, PNG or WebP file, shrunk to 600 pixels wide at most, with required words for people who cannot see it and an optional caption, and to replace or remove it. On since its own switch-on change, with MAIL_PICTURES_ON in functions/utils/mail/switches.ts; the two are turned off together as well. */
   letterPictures: true,
@@ -323,7 +323,7 @@ const SWITCHES = {
    * functions/utils/admin/switches.ts; test/unit/admin-switches.test.ts holds
    * the two equal. The parts are stored whatever it says.
    */
-  nameParts: false,
+  nameParts: true,
 
   /**
    * LCA's Instagram account beside its Facebook page: an
@@ -348,7 +348,7 @@ const SWITCHES = {
    * turned on with FEED_STALE_REPORT_ON in functions/utils/feedStale.ts, in
    * the same change; test/unit/feed-stale-switch.test.ts holds the two equal.
    */
-  feedStaleNote: false,
+  feedStaleNote: true,
 } as const
 
 /** The name of one switch. */

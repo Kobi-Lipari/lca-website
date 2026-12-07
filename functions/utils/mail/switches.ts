@@ -72,7 +72,7 @@ export const MAIL_PAGE_SEND_ON = true
 export const MAIL_LATER_ON = true
 
 /** Set: LCA tournament email on the server, ?kind=tournament on the Newsletter page's endpoints, the email choices page and the worker's later phase; off until the page (WS16 part 3, change E) and its pictures; test/unit/mail-switches.test.ts. */
-export const MAIL_TOURNAMENTS_ON = false
+export const MAIL_TOURNAMENTS_ON = true
 
 /**
  * Set: asking LCA to announce an event (WS16 part 3, change F, decision 96 (5)): every method of
@@ -81,7 +81,7 @@ export const MAIL_TOURNAMENTS_ON = false
  * change, and only while MAIL_TOURNAMENTS_ON is set; test/unit/mail-switches.test.ts holds the two equal and holds it
  * to MAIL_TOURNAMENTS_ON.
  */
-export const MAIL_ASK_ON = false
+export const MAIL_ASK_ON = true
 
 /**
  * Set: the mail tools of checkpoint N (decision 107) on the server: the five News post and site banner handler files

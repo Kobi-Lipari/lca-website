@@ -24,4 +24,4 @@ export const MEMBER_IMPORT_ON = true
  * switch. Turned on with nameParts in src/lib/features.ts, in the same change; test/unit/admin-switches.test.ts holds
  * the two equal.
  */
-export const NAME_PARTS_ON = false
+export const NAME_PARTS_ON = true
