@@ -160,8 +160,9 @@ const INSIDE: Record<string, { hooks: string[]; rules: number }> = {
   // The join card; the rule under the band.
   meeting: { hooks: ['h1 display', 'div card'], rules: 1 },
   // The upcoming championship's card, two reigning cards and the table's frame; rules under the band, before the reigning and before all champions.
-  // One upcoming card, one reigning card (the state title), then the state and scholastic lists; four rules: under the band, before reigning, before each list.
-  champions: { hooks: ['h1 display', 'a card', 'div card', 'ol table', 'ol table'], rules: 4 },
+  // One upcoming card, one reigning card (the state title), then the state and scholastic lists, one frame for each decade of each;
+  // three rules since decision 119 made the two lists tabs: under the band, before reigning and before the tabs.
+  champions: { hooks: ['h1 display', 'a card', 'div card', 'ol table', 'ol table'], rules: 3 },
 }
 
 /** The page's markup inside the layout with what the layout adds taken back out. */

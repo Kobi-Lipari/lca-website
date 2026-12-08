@@ -130,7 +130,7 @@ const parts = (item: Element) => [...item.children].map((c) => c.textContent)
 describe('a champion\'s entry', () => {
   it('writes a chess title in its short form before the name, with its full words for a screen reader, and not beside the year it was recorded with', async () => {
     await draw(MANY)
-    const heading = screen.getByRole('heading', { level: 3, name: 'FIDE Master Player Four' })
+    const heading = screen.getByRole('heading', { level: 4, name: 'FIDE Master Player Four' })
     expect(entry('state-player-four').contains(heading)).toBe(true)
     const short = heading.firstElementChild!
     expect(short.tagName).toBe('ABBR')
@@ -145,11 +145,13 @@ describe('a champion\'s entry', () => {
     expect(items.map(parts)).toEqual([['2026'], ['2024'], ['2023']])
     expect(seen(entry('state-player-four'))).not.toContain('FIDE Master')
     // A champion with no title is drawn by name alone.
-    expect(screen.getByRole('heading', { level: 3, name: 'Player Nine' }).children).toHaveLength(0)
+    expect(screen.getByRole('heading', { level: 4, name: 'Player Nine' }).children).toHaveLength(0)
   })
 
   it('keeps a note that is not a title with its own year, and marks a shared win Co-champion, each win one item that wraps as a piece', async () => {
     await draw(MANY)
+    // The scholastic list is the second tab (decision 119).
+    await act(async () => screen.getByRole('tab', { name: 'Scholastic champions' }).click())
     const five = winsOf('scholastic-player-five').items
     expect(five.map(parts)).toEqual([['2019', 'K-12'], ['2013', 'K-6', 'tiebreaks over Player Six']])
     const seven = winsOf('scholastic-player-seven').items
@@ -167,7 +169,7 @@ describe('a champion\'s entry', () => {
     // The text column: the name, its summary, then the wins under them.
     const column = list.parentElement!
     expect([...column.classList]).toEqual(['min-w-0', 'flex-1'])
-    expect([...column.children].map((c) => [c.tagName, c.textContent])).toEqual([['H3', 'Player Nine'], ['P', 'Latest title in 1972, first in 1955, 9 titles in all'], ['UL', NINE_YEARS.join('')]])
+    expect([...column.children].map((c) => [c.tagName, c.textContent])).toEqual([['H4', 'Player Nine'], ['P', 'Latest title in 1972, first in 1955, 9 titles in all'], ['UL', NINE_YEARS.join('')]])
     // No step at any width: no class in the entry starts with a breakpoint's name.
     expect(entry('state-player-nine').outerHTML).not.toMatch(/\b(?:sm|md|lg|xl|2xl):/)
   })
@@ -195,7 +197,7 @@ describe('the reigning champion\'s card', () => {
     expect([note.tagName, note.textContent]).toEqual(['P', 'Won with 2½ of 3.'])
     expect([...note.classList]).toEqual(['mt-1', 'text-sm', 'text-muted-foreground'])
     // The champion with the title, no longer reigning, keeps it in the list.
-    expect(screen.getByRole('heading', { level: 3, name: 'FIDE Master Player Four' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 4, name: 'FIDE Master Player Four' })).toBeTruthy()
   })
 
   it('draws a champion with no title and no note by name alone', async () => {
@@ -213,7 +215,7 @@ describe('inside the heritage layout, under the new look', () => {
     await draw(MANY, true)
     const scope = document.querySelector<HTMLElement>('[data-layout="heritage"]')!
     expect(scope.getAttribute('data-theme')).toBe('heritage')
-    const heading = within(scope).getByRole('heading', { level: 3, name: 'FIDE Master Player Four' })
+    const heading = within(scope).getByRole('heading', { level: 4, name: 'FIDE Master Player Four' })
     expect(seen(heading)).toBe('FM Player Four')
     const inside = ['state-player-four', 'state-player-nine', 'scholastic-player-five'].map((anchor) => entry(anchor).outerHTML)
     for (const html of inside) expect(html).not.toContain('data-heritage')
@@ -221,5 +223,34 @@ describe('inside the heritage layout, under the new look', () => {
     flags.newLook = false
     await draw(MANY)
     expect(['state-player-four', 'state-player-nine', 'scholastic-player-five'].map((anchor) => entry(anchor).outerHTML)).toEqual(inside)
+  })
+})
+
+describe('the two lists as tabs, by decade (decision 119)', () => {
+  it('shows the state list first and the scholastic list on its tab, one panel at a time', async () => {
+    await draw(MANY)
+    const state = screen.getByRole('tab', { name: 'State champions' })
+    const scholastic = screen.getByRole('tab', { name: 'Scholastic champions' })
+    expect(state.getAttribute('aria-selected')).toBe('true')
+    expect(scholastic.getAttribute('aria-selected')).toBe('false')
+    expect(document.getElementById('state-champions')!.hidden).toBe(false)
+    expect(document.getElementById('scholastic-champions')!.hidden).toBe(true)
+    await act(async () => scholastic.click())
+    expect(scholastic.getAttribute('aria-selected')).toBe('true')
+    expect(document.getElementById('state-champions')!.hidden).toBe(true)
+    expect(document.getElementById('scholastic-champions')!.hidden).toBe(false)
+  })
+
+  it('groups each list by the decade of the latest win, newest first, with a row of decades to jump to', async () => {
+    await draw(MANY)
+    const panel = document.getElementById('state-champions')!
+    expect([...panel.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['2020s', '1970s'])
+    const decades = within(panel).getByRole('navigation', { name: 'State champions by decade' })
+    expect(within(decades).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#state-2020s', '#state-1970s'])
+  })
+
+  it('says a single title by its year alone, with no line that repeats it', async () => {
+    await draw(PLAIN)
+    expect(seen(entry('state-player-one'))).toBe('Player One2026')
   })
 })
