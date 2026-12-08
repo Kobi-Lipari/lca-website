@@ -339,11 +339,34 @@ export function SavedLineNotice({ line }: { line: SaveLine }) {
 
 /** A link of the head a finger can press on a tablet and a phone: 44 pixels tall and wide there, its line kept as it was. */
 const CRUMB_LINK =
-  'rounded-sm font-medium text-ink underline decoration-ink/40 underline-offset-3 outline-none hover:decoration-ink focus-visible:ring-3 focus-visible:ring-focus max-lg:-my-2.5 max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center'
+  'rounded-sm font-medium text-white underline decoration-white/50 underline-offset-3 outline-none hover:decoration-white focus-visible:ring-3 focus-visible:ring-focus max-lg:-my-2.5 max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center'
 
 export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail, sheetOpen = false, phone = false, seeRef, onHelp, helpOpen = false, helpRef, scheduled = false, later, kinds, titleRef }: NewsletterHeadProps) {
   const words = useKindWords()
   return (
+    <>
+    {/*
+      The Admin panel's heading band (decision 119): the brand navy with its gold rule, the crumb and the title in white,
+      as PageHero draws Admin's own. While the letter fills the window it is put away with the crumb and the title.
+    */}
+    {!bigger && (
+      <section data-slot="newsletter-hero" className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
+        <div className="mx-auto max-w-[1198px] px-4 pt-6 pb-7 sm:px-6 sm:pt-8 sm:pb-8">
+          <nav aria-label="Breadcrumb">
+            <p className="flex items-center gap-2 text-sm text-white/70">
+              <Link to="/admin" className={CRUMB_LINK}>
+                Admin
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page" className="font-semibold text-white">{words.heading}</span>
+            </p>
+          </nav>
+          <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="mt-1.5 text-3xl font-bold tracking-tight text-white outline-none sm:text-4xl">
+            {words.heading}
+          </h1>
+        </div>
+      </section>
+    )}
     <div className={cn('border-b border-border bg-background', bigger && 'flex-none px-5 py-2')}>
       {/*
         Help and Admin sections keep the top right however long the saved line's words run beside the title. While the
@@ -357,23 +380,7 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
         }
       >
         <div className={cn('min-w-0', bigger && 'flex-1')}>
-          {!bigger && (
-            <nav aria-label="Breadcrumb">
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Link to="/admin" className={CRUMB_LINK}>
-                  Admin
-                </Link>
-                <span aria-hidden="true">/</span>
-                <span aria-current="page" className="font-semibold text-ink">{words.heading}</span>
-              </p>
-            </nav>
-          )}
-          <div className={bigger ? 'flex flex-wrap items-center gap-x-4 gap-y-1' : 'mt-1.5 flex flex-wrap items-baseline gap-x-[18px] gap-y-1'}>
-            {!bigger && (
-              <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="text-[30px] font-bold leading-tight tracking-[-0.015em] text-ink outline-none max-md:text-[26px]">
-                {words.heading}
-              </h1>
-            )}
+          <div className={bigger ? 'flex flex-wrap items-center gap-x-4 gap-y-1' : 'flex min-h-11 flex-wrap items-center gap-x-[18px] gap-y-1'}>
             {month !== undefined && state !== undefined && <MonthState month={month} state={state} scheduled={scheduled} className={bigger ? undefined : 'max-md:basis-full'} />}
             {saved && <SavedLine {...saved} className={bigger ? undefined : '-ml-1 max-md:ml-0 max-md:basis-full'} />}
             {later}
@@ -425,20 +432,22 @@ export function NewsletterHead({ month, state, saved, bigger = false, onSeeEmail
         )}
       </div>
     </div>
+    </>
   )
 }
 
 
 /** A kind's link, 44 pixels tall, the one on show marked as the current page and drawn as the chosen one, not by colour alone. */
-const KIND_LINK = 'inline-flex min-h-11 items-center rounded-lg border px-3.5 text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-focus'
-const KIND_SHOWN = 'border-ink bg-brand-navy text-white'
-const KIND_OTHER = 'border-muted-foreground bg-background text-ink underline-offset-3 hover:underline'
+// The Admin panel's own section links (decision 119): the one on show on the brand navy, the other quiet until hovered.
+const KIND_LINK = 'inline-flex min-h-11 items-center rounded-md px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-focus'
+const KIND_SHOWN = 'bg-brand-navy font-medium text-white'
+const KIND_OTHER = 'text-muted-foreground hover:bg-muted hover:text-foreground'
 
 /** The two kinds of email the page writes, as links in the head, wrapping on a narrow window. */
 function KindLinks({ current }: { current: LetterKind }) {
   return (
-    <nav aria-label="Kind of email" className="mt-2">
-      <ul className="flex flex-wrap gap-2">
+    <nav aria-label="Kind of email" className="mt-1">
+      <ul className="flex flex-wrap gap-1">
         {(['newsletter', 'tournament'] as const).map((kind) => (
           <li key={kind}>
             <Link to={kindPath(kind)} aria-current={kind === current ? 'page' : undefined} className={cn(KIND_LINK, kind === current ? KIND_SHOWN : KIND_OTHER)}>

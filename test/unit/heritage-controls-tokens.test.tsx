@@ -14,9 +14,10 @@
 //   look, in dark mode and on a printed page. A control inside a base scope
 //   nested in heritage does too. The only properties that differ are ones no
 //   control reads (the sidebar's and heritage's own baize and claret).
-// - The rest of the heritage page keeps its look: a card, a list's box, a
-//   ground with only one of the muted pair's classes, and the layout's own
-//   scope element take heritage's paper, surfaces, lines and muted words.
+// - The rest of the heritage page takes the scope's own tokens: a card, a
+//   list's box, a ground with only one of the muted pair's classes, and the
+//   layout's own scope element. Since decision 119 softened the look those
+//   are the base look's white grounds, surfaces, lines and muted words.
 // - The rule that puts the base look back on the controls follows the base
 //   look and the shadcn variables, so it cannot drift: its light values are
 //   the base light block's, its worked-out variables are the shadcn rule's
@@ -206,7 +207,7 @@ describe('a control ends up with the same colours inside heritage as inside base
   })
 })
 
-describe('the rest of a heritage page keeps the heritage look', () => {
+describe('the rest of a heritage page takes the scope\'s tokens, the base look\'s since decision 119', () => {
   const ELEMENTS: ReadonlyArray<[string, string]> = [
     ['a card with the card hook', '<div data-heritage="card" class="bg-card" data-probe></div>'],
     ['the box of an empty list', '<div class="rounded-xl border bg-card" data-probe><p class="text-muted-foreground"></p></div>'],
@@ -214,23 +215,23 @@ describe('the rest of a heritage page keeps the heritage look', () => {
     ['a label', '<label data-probe></label>'],
   ]
 
-  it.each(ELEMENTS)('light: %s takes heritage\'s paper, surfaces, lines and muted words', (_name, markup) => {
+  it.each(ELEMENTS)('light: %s takes the base look\'s white grounds, surfaces, lines and muted words', (_name, markup) => {
     const el = probe(LIGHT, `<div data-theme="heritage">${markup}</div>`)
     const tokens = tokensOf(el, LIGHT)
     expect(Object.fromEntries(['--background', '--card', '--muted', '--muted-foreground', '--border', '--input', '--gold-ink'].map((n) => [n, tokens.get(n)]))).toEqual({
-      '--background': '#f7f3e8',
-      '--card': '#fffdf8',
-      '--muted': '#ece4d0',
-      '--muted-foreground': '#5e5a52',
-      '--border': '#d8cdb4',
-      '--input': '#857d6b',
-      '--gold-ink': '#705718',
+      '--background': '#fff',
+      '--card': '#fff',
+      '--muted': '#f7f8fa',
+      '--muted-foreground': '#5b6478',
+      '--border': '#e5e7ed',
+      '--input': '#7c8496',
+      '--gold-ink': '#866a1e',
     })
   })
 
-  it('the layout\'s own scope element draws the paper ground, and in dark mode the dark look\'s ground', () => {
+  it('the layout\'s own scope element draws the site\'s white ground, and in dark mode the dark look\'s ground', () => {
     const markup = '<div data-theme="heritage" data-layout="heritage" class="bg-ground text-foreground" data-probe></div>'
-    expect(tokensOf(probe(LIGHT, markup), LIGHT).get('--ground')).toBe('#f7f3e8')
+    expect(tokensOf(probe(LIGHT, markup), LIGHT).get('--ground')).toBe('#fff')
     expect(tokensOf(probe(DARK, markup), DARK).get('--ground')).toBe('#0b1220')
     expect(tokensOf(probe(DARK, '<div data-theme="" data-probe></div>'), DARK).get('--ground')).toBe('#0b1220')
   })
@@ -275,9 +276,13 @@ describe('the rule that puts the base look back on the controls cannot drift fro
     for (const name of worked) expect(light.decls.get(name), name).toBe(shadcn[0].decls.get(name))
   })
 
-  it('puts back every token heritage sets to a value of its own, and nothing heritage leaves alone', () => {
+  it('puts back every token heritage sets, and since decision 119 heritage sets each to the base look\'s own value', () => {
     const changed = [...heritageLight.decls.keys()].filter((name) => baseLight.decls.has(name) && heritageLight.decls.get(name) !== baseLight.decls.get(name))
-    expect([...tokens].sort()).toEqual([...changed].sort())
+    expect(changed).toEqual([])
+    for (const name of tokens) {
+      expect(heritageLight.decls.has(name), name).toBe(true)
+      expect(heritageLight.decls.get(name), name).toBe(baseLight.decls.get(name))
+    }
     // Heritage's own colours, which base has none of, are not a control's.
     expect([...heritageLight.decls.keys()].filter((name) => !baseLight.decls.has(name)).sort()).toEqual(['--baize', '--claret'])
   })

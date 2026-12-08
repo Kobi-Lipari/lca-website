@@ -12,7 +12,7 @@
 // to anyone it did not open to before.
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Bell, Building2, Mail, Shield, Trophy, Users } from 'lucide-react'
+import { Bell, Building2, CheckCircle2, Mail, Shield, Trophy, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getTournamentCreation } from '@/areas/membership/api'
 import { photosOn } from '@/areas/clubs/switches'
@@ -30,6 +30,13 @@ import {
 } from './dashboardTabs'
 
 const LINK_BUTTON = 'min-h-11 min-w-11 px-4'
+
+/**
+ * Each card's one main action: the gold button. Every other action on the
+ * card is an outlined button, so a row of cards reads the same way across
+ * the tab, one primary each (decision 119).
+ */
+const PRIMARY = `${LINK_BUTTON} bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90`
 
 /**
  * One role's part of the roles tab: its heading, a level 2 heading under the
@@ -82,6 +89,17 @@ function PanelCard({ icon, title, children }: { icon: ReactNode; title: string; 
 
 /** Overview's list of everything waiting, from every tab; `rolesLabel` is the roles tab's name for this person. */
 export function AttentionList({ items, rolesLabel = TAB_LABELS.roles }: { items: ReadonlyArray<AttentionItem>; rolesLabel?: string }) {
+  // With nothing waiting, one short line rather than an empty card (decision 119); the heading stays for a screen reader.
+  if (items.length === 0) {
+    return (
+      <section id="attention" aria-labelledby="attention-heading" className="mb-8 scroll-mt-24">
+        <h2 id="attention-heading" className="sr-only">Needs your attention</h2>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <CheckCircle2 className="size-4 text-ink" aria-hidden="true" /> Nothing needs your attention right now.
+        </p>
+      </section>
+    )
+  }
   return (
     <section id="attention" aria-labelledby="attention-heading" className="mb-8 scroll-mt-24 rounded-xl border bg-card p-6 shadow-sm">
       <h2 id="attention-heading" className="flex items-center gap-2 text-lg font-bold text-ink">
@@ -95,9 +113,9 @@ export function AttentionList({ items, rolesLabel = TAB_LABELS.roles }: { items:
 /** The Admin part's head: the way into Admin, and what waits for an LCA admin. */
 export function AdminTabHead({ viewOnly, items }: { viewOnly: boolean; items: ReadonlyArray<AttentionItem> }) {
   return (
-    <PanelCard icon={<Shield className="size-5 text-ink" aria-hidden="true" />} title="Admin">
+    <PanelCard icon={<Shield className="size-5 text-ink" aria-hidden="true" />} title="Your admin tools">
       <div className="mt-4 flex flex-wrap gap-3">
-        <Button asChild className={`${LINK_BUTTON} bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90`}>
+        <Button asChild className={PRIMARY}>
           <Link to="/admin">Admin Panel</Link>
         </Button>
       </div>
@@ -137,12 +155,12 @@ export function BoardTabHead({ seats, boardInbox, groupEmail }: { seats: Readonl
       {(boardInbox || groupEmail) && (
         <div className="mt-4 flex flex-wrap gap-3">
           {boardInbox && (
-            <Button asChild variant="outline" className={LINK_BUTTON}>
+            <Button asChild className={PRIMARY}>
               <Link to="/board/inbox">Board inbox</Link>
             </Button>
           )}
           {groupEmail && (
-            <Button asChild variant="outline" className={LINK_BUTTON}>
+            <Button asChild variant={boardInbox ? 'outline' : undefined} className={boardInbox ? LINK_BUTTON : PRIMARY}>
               <Link to="/admin/email">Group email</Link>
             </Button>
           )}
@@ -211,11 +229,11 @@ export function TournamentsTabHead({ events, standing }: { events: ReadonlyArray
         <p className="mt-3 text-sm text-muted-foreground">No events to direct right now.</p>
       )}
       <div className="mt-4 flex flex-wrap gap-3">
-        <Button asChild variant="outline" className={LINK_BUTTON}>
+        <Button asChild className={PRIMARY}>
           <Link to="/workspace">Open workspace</Link>
         </Button>
         {creates && (
-          <Button asChild className={`${LINK_BUTTON} bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90`}>
+          <Button asChild variant="outline" className={LINK_BUTTON}>
             <Link to="/workspace?tab=events">New tournament</Link>
           </Button>
         )}
@@ -233,7 +251,7 @@ export function ClubTabHead({ clubId, creates }: { clubId: string; creates: bool
         {photosOn() && ' Your club’s photos are edited on the same page.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
-        <Button asChild className={`${LINK_BUTTON} bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90`}>
+        <Button asChild className={PRIMARY}>
           <Link to={`/admin/clubs/${clubId}`}>Edit club page</Link>
         </Button>
         <Button asChild variant="outline" className={LINK_BUTTON}>
@@ -252,9 +270,9 @@ export function ClubTabHead({ clubId, creates }: { clubId: string; creates: bool
 /** The Mail part's head, for the Media manager: Group email, News posts and banners, and what waits. The newsletter card follows it. */
 export function MailTabHead({ items }: { items: ReadonlyArray<AttentionItem> }) {
   return (
-    <PanelCard icon={<Mail className="size-5 text-ink" aria-hidden="true" />} title="Mail">
+    <PanelCard icon={<Mail className="size-5 text-ink" aria-hidden="true" />} title="Your mail tools">
       <div className="mt-4 flex flex-wrap gap-3">
-        <Button asChild variant="outline" className={LINK_BUTTON}>
+        <Button asChild className={PRIMARY}>
           <Link to="/admin/email">Group email</Link>
         </Button>
         {FEATURES.mailTools && (

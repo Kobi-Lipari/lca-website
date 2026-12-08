@@ -577,19 +577,14 @@ describe('the words the status map writes, on a muted panel or in a menu (step 2
     expect([...failing].map(([k, where]) => `${k}, ${where.length} place(s), such as ${where[0]}`).sort()).toEqual([])
   })
 
-  it('heritage: the ok and bad words read below 4.5:1 on the inset ground, the gap recorded for step 31 to settle before the heritage look is turned on', () => {
-    // Heritage restyles grounds and gold-ink only, so its words stay the
-    // base look's: --ok #047857 and --bad #c0362c read 4.33:1 and 4.36:1 on
-    // the inset #ece4d0 (and the Facebook link blue 4.14:1), though they
-    // reach 4.5:1 on its paper and card. No file a heritage page loads puts
-    // them on a muted panel today (the test above). Settling it, with a
-    // darker ok and bad for heritage or a lighter inset, is the call; once
-    // it is made this test fails, and the heritage rows above can take every
-    // file again.
+  it('heritage: since decision 119 gave it the base look\'s inset, the ok and bad words reach 4.5:1 on it, closing the gap recorded at step 31', () => {
+    // Heritage's inset was #ece4d0, where --ok #047857 and --bad #c0362c
+    // read 4.33:1 and 4.36:1. The softened look takes the base look's
+    // #f7f8fa, so the words reach 4.5:1 on every heritage ground.
     const h = LOOKS.heritage
-    expect(get(h, '--surface-2')).toBe('#ece4d0')
-    expect(contrast(get(h, '--ok'), get(h, '--surface-2'))).toBeLessThan(4.5)
-    expect(contrast(get(h, '--bad'), get(h, '--surface-2'))).toBeLessThan(4.5)
+    expect(get(h, '--surface-2')).toBe('#f7f8fa')
+    expect(contrast(get(h, '--ok'), get(h, '--surface-2'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(get(h, '--bad'), get(h, '--surface-2'))).toBeGreaterThanOrEqual(4.5)
     for (const ground of ['--ground', '--surface']) {
       expect(contrast(get(h, '--ok'), get(h, ground)), ground).toBeGreaterThanOrEqual(4.5)
       expect(contrast(get(h, '--bad'), get(h, ground)), ground).toBeGreaterThanOrEqual(4.5)
@@ -1067,7 +1062,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect(has('src/components/PageHero.tsx', 'text-gold-on-dark-badge', 0.15)).toBe(true)
     // The light gold of a pill is drawn on a dark ground every time: the navy, or the home page hero's photo.
     const pills = pairs.filter((p) => p.words === 'text-gold-on-dark-badge')
-    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/pages/ContactPage.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx']))
+    // Decision 119 adds a Board photo's stand-in: the initials in the pill's light gold on the brand navy.
+    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/pages/ContactPage.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
     for (const p of pills) expect(p.dark !== null || !p.open, p.where).toBe(true)
     expect(pills.filter((p) => p.dark === 'photo').map((p) => p.where.split(':')[0])).toEqual(['src/pages/HomePage.tsx'])
   })
@@ -1086,9 +1082,9 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect([...failing].map(([k, where]) => `${k}, ${where.length} place(s), such as ${where[0]}`).sort()).toEqual([])
   })
 
-  it('in heritage, the files the heritage pages load hold their gold: the champions\' label and icons, the board\'s icons and link', () => {
+  it('in heritage, the files the heritage pages load hold their gold: the champions\' label and icons, the board\'s icons and link, and its photo stand-in', () => {
     const inHeritage = pairs.filter((p) => heritageFiles.has(p.where.split(':')[0]))
-    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/components/PageHero.tsx']))
+    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/components/PageHero.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
     for (const [look, tokens] of Object.entries(LOOKS).filter(([look]) => look.startsWith('heritage'))) {
       for (const pair of inHeritage) for (const [base, r] of goldRatios(pair, tokens)) expect(r, `${look} ${pair.where} ${pair.words} over ${base}`).toBeGreaterThanOrEqual(pair.icon ? 3 : 4.5)
     }

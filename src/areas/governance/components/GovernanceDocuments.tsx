@@ -1,5 +1,5 @@
 // src/areas/governance/components/GovernanceDocuments.tsx
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Plus, Trash2, Upload, FileText, Pencil, ChevronDown } from 'lucide-react'
 import { DocRow } from '@/areas/governance/components/GovLayout'
 import { ThemeScope } from '@/components/ThemeScope'
@@ -19,6 +19,7 @@ import {
 import { ACCEPTED_UPLOAD_TYPES, stripDocumentExtension } from '@/lib/documentUpload'
 import { GOLD_BUTTON as GOLD } from '@/lib/brand'
 import { formatDate } from '@/lib/format'
+import { previewSnippet } from '@/areas/governance/previewText'
 
 /**
  * The editor is admin-only, and TipTap is not small.
@@ -63,12 +64,14 @@ function BaseLook({ children }: { children: ReactNode }) {
 
 const emptyForm = { title: '', content: '', doc_date: '', year: '' }
 
-function stripHtml(html: string): string {
-  const div = document.createElement('div')
-  div.innerHTML = html
-  return (div.textContent || div.innerText || '').trim()
-}
-
+/**
+ * One document. On Minutes (the accordion) the title is the one control and
+ * opens the whole document under it, its chevron turning; closed, it shows
+ * the first lines as plain words. On Bylaws (the preview) the title is a
+ * plain heading, the first lines show in full contrast as plain words, and
+ * Read more is the one control that opens the document; no chevron, so
+ * nothing else on the card does the same thing (decision 119).
+ */
 function DocumentCard({
   doc,
   isAdmin,
@@ -84,27 +87,37 @@ function DocumentCard({
 }) {
   const [expanded, setExpanded] = useState(false)
   const hook = useHeritageHook()
-  const plainText = doc.content ? stripHtml(doc.content) : ''
-  const snippet = plainText.length > 220 ? plainText.slice(0, 220).trim() + '…' : plainText
+  const bodyId = `governance-doc-${doc.id}`
+  const snippet = doc.content ? previewSnippet(doc.content) : ''
+  const date = doc.doc_date && <p className="text-xs text-muted-foreground">{formatDate(doc.doc_date, { year: true })}</p>
 
   return (
     <div data-heritage={hook('card')} className="rounded-xl border bg-card shadow-sm overflow-hidden">
       {/* The open and close button and an admin's Edit and Delete sit side by side, so no button holds another. */}
       <div className="flex w-full items-start justify-between gap-2 px-4 pt-3 pb-2">
-        <button
-          type="button"
-          onClick={() => setExpanded((e) => !e)}
-          className="min-w-0 flex-1 text-left"
-        >
-          <div className="flex items-center gap-2">
+        {layout === 'accordion' ? (
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            aria-expanded={expanded}
+            aria-controls={bodyId}
+            className="min-w-0 flex-1 text-left"
+          >
+            <div className="flex items-center gap-2">
+              <h4 className="font-semibold text-ink">{doc.title}</h4>
+              <ChevronDown aria-hidden className={`size-4 flex-shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`} />
+            </div>
+            {date}
+            {!expanded && snippet && (
+              <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{snippet}</p>
+            )}
+          </button>
+        ) : (
+          <div className="min-w-0 flex-1">
             <h4 className="font-semibold text-ink">{doc.title}</h4>
-            <ChevronDown className={`size-4 flex-shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`} />
+            {date}
           </div>
-          {doc.doc_date && <p className="text-xs text-muted-foreground">{formatDate(doc.doc_date, { year: true })}</p>}
-          {layout === 'accordion' && !expanded && snippet && (
-            <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{snippet}</p>
-          )}
-        </button>
+        )}
         {isAdmin && (
           <div className="flex flex-shrink-0 items-center gap-1">
             <button type="button" onClick={onEdit} aria-label={`Edit ${doc.title}`} className="inline-flex min-h-11 min-w-11 items-center justify-center p-1 text-muted-foreground hover:text-ink">
@@ -118,28 +131,24 @@ function DocumentCard({
       </div>
 
       {layout === 'accordion' ? (
-        expanded && (
-          <div className="px-4 pb-4 pt-1">
-            {doc.content ? (
-              <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: doc.content }} />
-            ) : (
-              <div className="flex items-center gap-2 text-sm">
-                <FileText className="size-3.5 text-muted-foreground" />
-                <DocRow title="" filename={doc.filename} file_url={doc.file_url} />
-              </div>
-            )}
-          </div>
-        )
+        <div id={bodyId} hidden={!expanded} className="px-4 pb-4 pt-1">
+          {expanded && (doc.content ? (
+            <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: doc.content }} />
+          ) : (
+            <div className="flex items-center gap-2 text-sm">
+              <FileText className="size-3.5 text-muted-foreground" />
+              <DocRow title="" filename={doc.filename} file_url={doc.file_url} />
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="px-4 pb-4 pt-1">
           {doc.content ? (
-            <div className="relative">
-              <div
-                className={`prose prose-sm max-w-none ${!expanded ? 'max-h-40 overflow-hidden' : ''}`}
-                dangerouslySetInnerHTML={{ __html: doc.content }}
-              />
-              {!expanded && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card to-transparent" />
+            <div id={bodyId}>
+              {expanded ? (
+                <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: doc.content }} />
+              ) : (
+                <p className="text-sm leading-relaxed text-foreground line-clamp-4">{snippet}</p>
               )}
             </div>
           ) : (
@@ -152,9 +161,12 @@ function DocumentCard({
             <button
               type="button"
               onClick={() => setExpanded((e) => !e)}
+              aria-expanded={expanded}
+              aria-controls={bodyId}
               className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-2"
             >
               {expanded ? 'Show less' : 'Read more'}
+              <span className="sr-only">: {doc.title}</span>
             </button>
           )}
         </div>
@@ -168,11 +180,14 @@ export function GovernanceDocuments({
   title,
   isAdmin,
   layout = 'accordion',
+  onCount,
 }: {
   category: ApiGovernanceDocument['category']
   title: string
   isAdmin: boolean
   layout?: 'accordion' | 'preview'
+  /** Told how many documents the list holds once it has loaded, and again whenever that changes. */
+  onCount?: (count: number) => void
 }) {
   const [docs, setDocs] = useState<ApiGovernanceDocument[]>([])
   const [loading, setLoading] = useState(true)
@@ -272,6 +287,10 @@ export function GovernanceDocuments({
     setDocs((prev) => prev.filter((d) => d.id !== id))
     if (editingId === id) cancelForm()
   }
+
+  useEffect(() => {
+    if (!loading) onCount?.(docs.length)
+  }, [loading, docs.length, onCount])
 
   if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>
 
@@ -379,4 +398,70 @@ export function GovernanceDocuments({
       </div>
     </div>
   )
+}
+
+/** One list of documents on a page that holds several. */
+export interface GovernanceSection {
+  category: ApiGovernanceDocument['category']
+  title: string
+}
+
+/**
+ * Several lists of documents on one page, in the order given, except that a
+ * list with no documents never opens the page above one that has some
+ * (decision 119). For a visitor an empty list is left out whenever another
+ * list has documents; an admin, who may add to it, still sees it, after the
+ * filled lists. When every list is empty each shows its own "No documents
+ * yet." The lists load together, under one "Loading…", so they never jump
+ * into their places. `between` is drawn between two lists that both show.
+ */
+export function GovernanceSections({
+  sections,
+  isAdmin,
+  layout,
+  between,
+}: {
+  sections: readonly GovernanceSection[]
+  isAdmin: boolean
+  layout?: 'accordion' | 'preview'
+  between?: ReactNode
+}) {
+  const [counts, setCounts] = useState<Partial<Record<string, number>>>({})
+  const report = useCallback((category: string, count: number) => {
+    setCounts((prev) => (prev[category] === count ? prev : { ...prev, [category]: count }))
+  }, [])
+  const loaded = sections.every((section) => counts[section.category] !== undefined)
+  const anyFilled = sections.some((section) => (counts[section.category] ?? 0) > 0)
+  const filled = (section: GovernanceSection) => (counts[section.category] ?? 0) > 0
+  const ordered = loaded ? [...sections.filter(filled), ...sections.filter((section) => !filled(section))] : sections
+  const shown = (section: GovernanceSection) => !loaded || filled(section) || isAdmin || !anyFilled
+
+  const visible = ordered.filter(shown)
+  return (
+    <>
+      {!loaded && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {ordered.map((section) => {
+        const at = visible.indexOf(section)
+        return (
+          <Fragment key={section.category}>
+            {loaded && at > 0 && between}
+            <div hidden={!loaded || !shown(section)}>
+              <SectionCounter section={section} isAdmin={isAdmin} layout={layout} report={report} />
+            </div>
+          </Fragment>
+        )
+      })}
+    </>
+  )
+}
+
+/** One list, telling GovernanceSections its count under its own category. */
+function SectionCounter({ section, isAdmin, layout, report }: {
+  section: GovernanceSection
+  isAdmin: boolean
+  layout?: 'accordion' | 'preview'
+  report: (category: string, count: number) => void
+}) {
+  const onCount = useCallback((count: number) => report(section.category, count), [report, section.category])
+  return <GovernanceDocuments category={section.category} title={section.title} isAdmin={isAdmin} layout={layout} onCount={onCount} />
 }

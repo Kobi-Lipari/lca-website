@@ -3,10 +3,10 @@
 // The heritage look's two ornaments (WS01 step 31): ThickThinRule
 // (src/components/ThickThinRule.tsx) and Seal (src/components/Seal.tsx).
 //
-// - The rule is the board's 6px box, a 3px line over a 1px one, or the
-//   reverse to close a section; in the look's ink on a light ground, which
-//   follows the look and turns light in dark mode, and in brand gold on a
-//   navy band. It is decoration, hidden from screen readers.
+// - The rule, since decision 119 softened the look, is one thin line of
+//   brand gold, 1px, on a light ground and on a navy band alike, at a
+//   section's start and its end; the double navy rule it was is gone. It is
+//   decoration, hidden from screen readers.
 // - The seal is the decided board's with its outer ring alone: a navy disc
 //   inside one thin ring of brand gold, the gold only as the seal's line,
 //   with the rook drawn by LcaMark inside the seal's own SVG, so the path
@@ -30,7 +30,7 @@ const classesOf = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/)
 const ROOK = source('public/favicon.svg').match(/<path[^>]* d="([^"]+)"/)![1]
 
 describe('ThickThinRule', () => {
-  it('opens a section on a light ground: a 6px box, 3px on top and 1px below, in the look\'s ink, hidden from screen readers', () => {
+  it('is one thin line of brand gold, 1px, hidden from screen readers', () => {
     const { container } = render(<ThickThinRule />)
     const rule = container.firstElementChild!
     expect(container.children).toHaveLength(1)
@@ -38,18 +38,17 @@ describe('ThickThinRule', () => {
     expect(rule.getAttribute('aria-hidden')).toBe('true')
     expect(rule.getAttribute('data-slot')).toBe('thick-thin-rule')
     expect(rule.childNodes).toHaveLength(0)
-    expect(classesOf(rule)).toEqual(expect.arrayContaining(['h-1.5', 'border-t-[3px]', 'border-b', 'border-ink']))
-    expect(classesOf(rule).filter((c) => /lca-gold|brand-navy/.test(c))).toEqual([])
+    expect(classesOf(rule)).toEqual(expect.arrayContaining(['h-px', 'w-full', 'bg-lca-gold']))
+    // No double rule and no navy: neither border of the old 6px box is drawn.
+    expect(classesOf(rule).filter((c) => /^border|h-1\.5|ink|brand-navy/.test(c))).toEqual([])
   })
 
-  it('closes a section the other way round, and on a navy band is brand gold', () => {
-    const close = render(<ThickThinRule edge="close" />).container.firstElementChild!
-    expect(classesOf(close)).toEqual(expect.arrayContaining(['border-t', 'border-b-[3px]', 'border-ink']))
-    expect(classesOf(close)).not.toContain('border-t-[3px]')
+  it('draws the same thin gold line to close a section and on a navy band', () => {
+    const open = classesOf(render(<ThickThinRule />).container.firstElementChild!)
     cleanup()
-    const navy = render(<ThickThinRule on="navy" />).container.firstElementChild!
-    expect(classesOf(navy)).toEqual(expect.arrayContaining(['border-t-[3px]', 'border-b', 'border-lca-gold']))
-    expect(classesOf(navy)).not.toContain('border-ink')
+    expect(classesOf(render(<ThickThinRule edge="close" />).container.firstElementChild!)).toEqual(open)
+    cleanup()
+    expect(classesOf(render(<ThickThinRule on="navy" />).container.firstElementChild!)).toEqual(open)
   })
 
   it('takes a class for its place, such as its margin', () => {

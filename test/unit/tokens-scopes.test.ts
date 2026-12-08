@@ -30,12 +30,12 @@ describe('scopes', () => {
     }
   })
 
-  it('heritage restyles the paper, the muted text, the borders and the gold ink among the semantic tokens, and leaves ink, status and the focus ring on base', () => {
+  it('heritage, softened by decision 119, restyles none of the semantic tokens: its grounds, muted text, borders and gold ink are the base look\'s', () => {
     const base = rootTokens(rules, LIGHT)
     const heritage = scopeTokens(rules, LIGHT, 'heritage')
     const semantic = [...base.keys()].filter((k) => !SHADCN.test(k))
     const changed = semantic.filter((k) => heritage.get(k) !== base.get(k)).sort()
-    expect(changed).toEqual(['--field', '--gold-ink', '--ground', '--hairline', '--ink-muted', '--raised', '--surface', '--surface-2'])
+    expect(changed).toEqual([])
   })
 
   it('live is dark in a light and in a dark mode alike, and the two give the same tokens', () => {
@@ -48,6 +48,6 @@ describe('scopes', () => {
     const base = rootTokens(rules, LIGHT)
     expect(base.get('--gold')).toBe('#c8a94a')
     expect(base.get('--gold-ink')).not.toBe(base.get('--gold'))
-    expect(scopeTokens(rules, LIGHT, 'heritage').get('--gold-ink')).toBe('#705718')
+    expect(scopeTokens(rules, LIGHT, 'heritage').get('--gold-ink')).toBe(base.get('--gold-ink'))
   })
 })

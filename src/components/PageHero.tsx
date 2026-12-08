@@ -20,13 +20,14 @@
 //
 // Inside HeritageLayout (src/contexts/heritage-layout.ts) the title takes the
 // heritage look's display hook (data-heritage="display"), and under the new
-// look a hero with no aside of its own shows the seal on the right from 640px
-// up. Everywhere else the hero draws exactly what it drew before.
+// look the hero carries a small "Since 1915" mark over the title, a short
+// gold line and the words, the one touch of history the softened look keeps
+// in the hero (decision 119). Everywhere else the hero draws exactly what it
+// drew before.
 
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { Seal } from '@/components/Seal'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { cn } from '@/lib/utils'
 
@@ -59,7 +60,7 @@ export function PageHero({
   className,
 }: PageHeroProps) {
   const hook = useHeritageHook()
-  const seal = useHeritageOrnaments() && !aside
+  const since = useHeritageOrnaments()
   return (
     <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', className)}>
       <div
@@ -92,13 +93,19 @@ export function PageHero({
         <div
           className={cn(
             (backTo && !eyebrow) && 'mt-4',
-            (aside || seal) && cn(
+            aside && cn(
               'flex flex-col gap-4 sm:flex-row sm:justify-between',
               asideAlign === 'end' ? 'sm:items-end' : 'sm:items-start',
             ),
           )}
         >
           <div className="min-w-0">
+            {since && (
+              <p data-slot="since-1915" className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
+                <span aria-hidden="true" className="h-px w-6 bg-lca-gold" />
+                Since 1915
+              </p>
+            )}
             {badges ? (
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <h1 data-heritage={hook('display')} className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
@@ -117,7 +124,6 @@ export function PageHero({
             )}
           </div>
           {aside && <div className="flex-shrink-0">{aside}</div>}
-          {seal && <Seal className="hidden sm:block" />}
         </div>
 
         {children && (

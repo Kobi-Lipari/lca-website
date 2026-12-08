@@ -43,7 +43,7 @@ const FIXTURES = ['base', 'heritage', 'scholastic', 'live'] as const
 /** Each look's surface (src/index.css) on a11y-on; with newLook off every fixture is today's white. */
 const SURFACE: Record<string, string> = {
   base: 'rgb(255, 255, 255)',
-  heritage: 'rgb(255, 253, 248)',
+  heritage: 'rgb(255, 255, 255)', // the base look's since decision 119
   scholastic: 'rgb(255, 255, 255)',
   live: 'rgb(14, 21, 38)',
   'base in dark mode': 'rgb(17, 26, 44)',

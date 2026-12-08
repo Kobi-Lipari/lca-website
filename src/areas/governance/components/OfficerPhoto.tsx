@@ -16,6 +16,14 @@ import { cn } from '@/lib/utils'
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?'
 
+/**
+ * The stand-in for a photo not yet put up: the brand's navy, which stays navy
+ * in dark mode, with the initials in the light gold made for dark grounds and the
+ * same thin gold ring a photo has, so a missing photo reads as part of the
+ * page rather than an empty box (decision 119).
+ */
+const PLACEHOLDER = 'flex items-center justify-center bg-brand-navy font-semibold tracking-wide text-gold-on-dark-badge ring-2 ring-lca-gold/40'
+
 export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
   name: string
   photoUrl?: string | null
@@ -31,7 +39,7 @@ export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
   }
   return (
     <span aria-hidden style={style}
-      className={cn('flex flex-shrink-0 items-center justify-center rounded-full bg-ink/10 text-sm font-semibold text-ink', className)}>
+      className={cn(PLACEHOLDER, 'flex-shrink-0 rounded-full text-sm', className)}>
       {initials(name)}
     </span>
   )
@@ -40,7 +48,7 @@ export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
 /**
  * The photo filling a box whose width and shape the caller's className sets
  * (aspect-square, aspect-[4/5]), cut to fit and kept to its upper part, or the
- * initials, large, until there is a photo. The name is beside it in words, so
+ * initials in gold on navy until there is a photo. The name is beside it in words, so
  * the picture says nothing more to a screen reader.
  */
 export function OfficerPortrait({ name, photoUrl, className, eager = false }: {
@@ -57,8 +65,7 @@ export function OfficerPortrait({ name, photoUrl, className, eager = false }: {
     )
   }
   return (
-    <span aria-hidden
-      className={cn('flex items-center justify-center bg-ink/10 text-4xl font-semibold text-ink', className)}>
+    <span aria-hidden className={cn(PLACEHOLDER, 'text-2xl', className)}>
       {initials(name)}
     </span>
   )

@@ -1,11 +1,17 @@
 // src/pages/BylawsPage.tsx
 import { GovLayout } from '@/areas/governance/components/GovLayout'
-import { GovernanceDocuments } from '@/areas/governance/components/GovernanceDocuments'
+import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { canEditGovernance } from '@/areas/admin/roles'
+
+const BYLAWS_SECTIONS: readonly GovernanceSection[] = [
+  { category: 'amendments', title: 'Proposed amendments' },
+  { category: 'bylaws', title: 'Bylaws documents' },
+  { category: 'rules', title: 'Rules & policy documents' },
+]
 
 export function BylawsPage() {
   usePageTitle('Bylaws & Rules')
@@ -21,13 +27,15 @@ export function BylawsPage() {
       subtitle="The LCA constitution, amendments, and tournament rules"
     >
       <div className="space-y-8">
-        <GovernanceDocuments category="amendments" title="Proposed amendments" isAdmin={isAdmin} layout="preview" />
-        {ornaments && <ThickThinRule />}
-        <GovernanceDocuments category="bylaws" title="Bylaws documents" isAdmin={isAdmin} layout="preview" />
-        {ornaments && <ThickThinRule />}
         {/* RulesPage was retired; its document category lives on here so the
-            board can still publish rules/policy documents when they exist. */}
-        <GovernanceDocuments category="rules" title="Rules & policy documents" isAdmin={isAdmin} layout="preview" />
+            board can still publish rules/policy documents when they exist.
+            An empty list never opens the page above a filled one (decision 119). */}
+        <GovernanceSections
+          sections={BYLAWS_SECTIONS}
+          isAdmin={isAdmin}
+          layout="preview"
+          between={ornaments ? <ThickThinRule /> : null}
+        />
         {ornaments && <ThickThinRule />}
 
         <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
