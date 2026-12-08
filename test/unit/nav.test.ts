@@ -444,7 +444,7 @@ describe('the footer and the trust line', () => {
     expect(columns(ALL_OFF)).toEqual([
       ['Play', ['Tournaments', 'Scholastic', 'State Champions', 'Scoresheet Scanner']],
       ['Community', ['Clubs', 'Club map', 'List or update your club', 'News', 'LCA on Facebook ↗']],
-      ['Governance', ['About LCA', 'Governance', 'Annual Meeting']],
+      ['Governance', ['About LCA', 'Board & Regions', 'Bylaws & Rules', 'Minutes', 'Annual Meeting']],
       // Donate is the brand block's button alone since the chrome design review that followed decision 118.
       ['Contact', [LCA_EMAIL, 'Contact', 'Membership Help', 'Website Help']],
     ])
@@ -456,11 +456,12 @@ describe('the footer and the trust line', () => {
     expect(labels(FOOTER_BRAND_ACTIONS)).toEqual(['Join LCA', 'Donate'])
   })
 
-  it('keeps no link in the trust line, the Governance column holding the governance pages\' one way in (decisions 118 and 121)', () => {
+  it('keeps no link in the trust line, the Governance column holding the governance pages (decisions 118 and 121)', () => {
     expect(TRUST_LINE_LINKS).toEqual([])
     const about = footerColumns(ALL_OFF).find((c) => c.title === 'Governance')!.links
-    expect(about).toEqual(expect.arrayContaining(['aboutLca', 'governance']))
-    expect(about).not.toEqual(expect.arrayContaining(['bylawsRules']))
+    // The column lists the real pages, and no Governance link under its own title (decision 121).
+    expect(about).toEqual(['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'])
+    expect(about).not.toContain('governance')
     // No link twice in the footer's columns and its brand block.
     for (const features of [ALL_OFF, ALL_ON]) {
       const all = [...footerColumns(features).flatMap((c) => c.links), ...FOOTER_BRAND_ACTIONS, ...TRUST_LINE_LINKS]
@@ -577,7 +578,7 @@ describe('the About menu and Donate', () => {
     for (const features of [ALL_OFF, withOn('newAbout', 'newNews')]) {
       expect(['aboutLca', 'annualMeeting', 'contact'].map((id) => navEntry(id as NavId, features).href)).toEqual(['/about', '/meeting', '/contact'])
       const about = footerColumns(features)[2].links.map((id) => navEntry(id, features).href)
-      expect(about).toEqual(['/about', navEntry('governance', features).href, '/meeting'])
+      expect(about).toEqual(['/about', ...at(features).slice(0, 3), '/meeting'])
       expect(footerColumns(features)[0].links.map((id) => navEntry(id, features).href)).toContain(at(features)[3])
     }
   })

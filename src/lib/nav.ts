@@ -735,7 +735,7 @@ export interface FooterColumn {
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'calendar', 'results'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
-  { title: 'Governance', links: ['aboutLca', 'governance', 'annualMeeting'] },
+  { title: 'Governance', links: ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
   { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp'] },
 ]
 

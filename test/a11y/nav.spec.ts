@@ -2985,7 +2985,7 @@ const EMAIL = 'LouisianaChess@gmail.com'
 const FOOTER_COLUMNS = [
   ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State Champions', '/champions'], ['Scoresheet Scanner', '/scanner']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['News', '/news'], FACEBOOK_ROW]],
-  ['Governance', [['About LCA', '/about'], ['Governance', '/governance/board'], ['Annual Meeting', '/meeting']]],
+  ['Governance', [['About LCA', '/about'], ['Board & Regions', '/governance/board'], ['Bylaws & Rules', '/governance/bylaws'], ['Minutes', '/governance/minutes'], ['Annual Meeting', '/meeting']]],
   ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership Help', '/contact?subject=membership'], ['Website Help', '/support']]],
 ] as const
 /** The brand block's two buttons for a visitor signed out: the join slot, Join LCA, and Donate. */
@@ -3005,7 +3005,6 @@ const APPEARANCE_BUTTONS = ['System', 'Light', 'Dark'] as const
  * words are the label, and no link with those words goes anywhere else.
  */
 const ONE_LABEL = [
-  ['Governance', '/governance/board'],
   ['State Champions', '/champions'],
   ['Scholastic', '/scholastic'],
   ['Contact', '/contact'],
@@ -3409,16 +3408,15 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         await expect(menuSheet(page)).toHaveCount(0)
       }
     }
-    // How many links each part draws to each of the four pages, in ONE_LABEL's order: the tab bar draws none of them,
+    // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
     // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in its About level
-    // (decision 118), the footer's Governance in its Governance column alone, the other governance pages being the
-    // governance page's own side navigation (decision 121).
+    // (decision 118), the footer's governance pages in its Governance column alone (decision 121).
     const drawnTo: Record<string, readonly number[]> = {
-      'the footer at 390': [1, 1, 1, 1],
-      'the tab bar at 390': [0, 0, 0, 0],
-      'the sheet at 390, at its top and on its About level': [1, 1, 1, 1],
-      'the footer at 1280': [1, 1, 1, 1],
-      'the header at 1280, its About menu open': [1, 1, 1, 1],
+      'the footer at 390': [1, 1, 1],
+      'the tab bar at 390': [0, 0, 0],
+      'the sheet at 390, at its top and on its About level': [1, 1, 1],
+      'the footer at 1280': [1, 1, 1],
+      'the header at 1280, its About menu open': [1, 1, 1],
     }
     expect(Object.keys(places)).toEqual(Object.keys(drawnTo))
     for (const [where, links] of Object.entries(places)) {
@@ -3653,16 +3651,20 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     const drawn = await footerAsDrawn(page)
     const links = [...drawn.brand, ...drawn.columns.flatMap((c) => c.links), ...drawn.trust.links]
     const to = (words: string) => links.filter((l) => l.words === words).map((l) => l.href)
-    expect(to('Governance')).toEqual(['/governance/board'])
-    // The one Governance link, in its column: the other governance pages are the governance page's own side navigation (decision 121), and the trust line has held no link since the chrome design review that followed decision 118.
-    for (const gone of ['Board & Regions', 'Bylaws & Rules', 'Minutes']) expect(to(gone), gone).toEqual([])
+    expect(to('Board & Regions')).toEqual(['/governance/board'])
+    // Once each, in the Governance column, which holds no link called Governance (decision 121): the trust line has held no link since the chrome design review that followed decision 118.
+    expect(to('Bylaws & Rules'), 'the column\'s').toEqual(['/governance/bylaws'])
+    expect(to('Minutes'), 'the column\'s').toEqual(['/governance/minutes'])
+    expect(to('Governance'), 'no link under its own title').toEqual([])
     expect(drawn.trust.links, 'no link in the trust line').toEqual([])
     expect(to('State Champions')).toEqual(['/champions'])
     for (const words of FOOTER_WAITING) expect(to(words), `${words}, waiting for its switch`).toEqual([])
     expect(links.filter((l) => (NOT_BUILT as readonly (string | null)[]).includes(l.href)), 'no link to a page that is not built').toEqual([])
     // Each followed from the footer reaches its page, with its own heading.
     const pages = [
-      [SITE.footerColumn, 'Governance', '/governance/board', 'Board & regional leadership'],
+      [SITE.footerColumn, 'Board & Regions', '/governance/board', 'Board & regional leadership'],
+      [SITE.footerColumn, 'Bylaws & Rules', '/governance/bylaws', 'Bylaws & Rules'],
+      [SITE.footerColumn, 'Minutes', '/governance/minutes', 'Meeting minutes'],
       [SITE.footerColumn, 'State Champions', '/champions', 'State Champions'],
     ] as const
     for (const [part, words, path, heading] of pages) {

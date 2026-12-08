@@ -245,20 +245,23 @@ describe('the four columns and every link an entry by id', () => {
     expect(byWords.get('State Champions')).toBe('/champions')
     expect(byWords.get('Club map')).toBe('/clubs#map')
     expect(byWords.get('List or update your club')).toBe('/contact?subject=club')
-    expect(byWords.get('Governance')).toBe('/governance/board')
-    for (const gone of ['Board & Regions', 'Bylaws & Rules', 'Minutes']) expect(byWords.has(gone), gone).toBe(false)
+    expect(byWords.get('Board & Regions')).toBe('/governance/board')
+    expect(byWords.get('Bylaws & Rules')).toBe('/governance/bylaws')
+    expect(byWords.get('Minutes')).toBe('/governance/minutes')
+    // No Governance link under the column's own title (decision 121).
+    expect(byWords.has('Governance')).toBe(false)
     expect(byWords.get('LouisianaChess@gmail.com')).toBe('mailto:LouisianaChess@gmail.com')
     expect(byWords.get('Membership Help')).toBe('/contact?subject=membership')
     expect(byWords.get('Website Help')).toBe('/support')
     for (const later of ['Calendar', 'Results', 'Suggest a club']) expect(byWords.has(later), later).toBe(false)
   })
 
-  it('with newAbout on: Governance opens the About page\'s Board & Regions tab, once, in the Governance column, and the trust line holds no link', () => {
+  it('with newAbout on: Board & Regions, Bylaws & Rules and Minutes open the About page\'s tabs, each once, in the Governance column, and the trust line holds no link', () => {
     flags.newAbout = true
     draw()
     const about = columns()[2]
     const trust = within(footer()).getByRole('list', { name: 'About this site' })
-    for (const [words, href] of [['Governance', '/about/board']] as const) {
+    for (const [words, href] of [['Board & Regions', '/about/board'], ['Bylaws & Rules', '/about/bylaws'], ['Minutes', '/about/minutes']] as const) {
       expect(within(about).getByRole('link', { name: words }).getAttribute('href'), words).toBe(href)
       expect(within(footer()).getAllByRole('link', { name: words }), words).toHaveLength(1)
     }
@@ -266,14 +269,14 @@ describe('the four columns and every link an entry by id', () => {
     expect(within(footer()).getByRole('link', { name: 'State Champions' }).getAttribute('href')).toBe('/champions')
   })
 
-  it('with newNews on: State Champions opens /about/champions and Results joins Play; Governance stays at today\'s address', () => {
+  it('with newNews on: State Champions opens /about/champions and Results joins Play; the governance links stay at today\'s addresses', () => {
     flags.newNews = true
     draw()
     const play = columns()[0]
     expect(within(play).getByRole('link', { name: 'State Champions' }).getAttribute('href')).toBe('/about/champions')
     expect(within(play).getByRole('link', { name: 'Results' }).getAttribute('href')).toBe('/results')
     expect(within(play).queryByRole('link', { name: 'Calendar' })).toBeNull()
-    expect(within(footer()).getAllByRole('link', { name: 'Governance' }).map((a) => a.getAttribute('href'))).toEqual(['/governance/board'])
+    expect(within(footer()).getAllByRole('link', { name: 'Minutes' }).map((a) => a.getAttribute('href'))).toEqual(['/governance/minutes'])
   })
 
   it('with newTournaments, newNews and newClubs on: Calendar and Results join Play, and Suggest a club joins Community, each where the model puts it', () => {
@@ -332,12 +335,12 @@ describe('the four columns and every link an entry by id', () => {
 // ── One label per destination ──────────────────────────────────────────────
 
 describe('one label per destination', () => {
-  it('Governance, State Champions, Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet', async () => {
+  it('State Champions, Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet, and the governance pages read as their entries say: Governance in the menus, the pages themselves in the footer', async () => {
     const auth = visitor()
     const words = (root: Element) => [...root.querySelectorAll('a, button')].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
     // A control's own words, then at most what follows them in a span of its own: the "You are here" a current row carries, or a section's note.
     const holds = (all: string[], label: string) => all.some((w) => w === label || (w.startsWith(label) && /^[ A-Z]/.test(w.slice(label.length))))
-    const IDS = ['governance', 'stateChampions', 'scholastic', 'contact'] as const
+    const IDS = ['stateChampions', 'scholastic', 'contact'] as const
     // The header, its About menu open, and the footer, on a page the About menu holds.
     render(
       <AuthContext.Provider value={auth}>
@@ -369,6 +372,10 @@ describe('one label per destination', () => {
       expect(holds(inHeader, label), `header: ${label}`).toBe(true)
       expect(holds(inSheet, label), `sheet: ${label}`).toBe(true)
     }
+    // Governance is the menus' one row; the footer's column lists the pages it opens (decision 121).
+    expect(holds(inHeader, navLabel('governance')), 'header: Governance').toBe(true)
+    expect(holds(inSheet, navLabel('governance')), 'sheet: Governance').toBe(true)
+    for (const id of ['boardRegions', 'bylawsRules', 'minutes'] as const) expect(inFooter, `footer: ${navLabel(id)}`).toContain(navLabel(id))
   })
 })
 

@@ -854,7 +854,7 @@ export function DashboardPage() {
       case 'admin':
         return (
           <>
-            <AdminTabHead viewOnly={role !== 'lca_admin'} items={itemsIn('admin')} />
+            <AdminTabHead viewOnly={role !== 'lca_admin'} items={itemsIn('admin')} boardInbox={isBoardMember && !has('board')} />
             {newsletterSection === 'admin' && newsletterCard}
           </>
         )

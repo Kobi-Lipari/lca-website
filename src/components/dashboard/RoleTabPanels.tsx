@@ -110,14 +110,24 @@ export function AttentionList({ items, rolesLabel = TAB_LABELS.roles }: { items:
   )
 }
 
-/** The Admin part's head: the way into Admin, and what waits for an LCA admin. */
-export function AdminTabHead({ viewOnly, items }: { viewOnly: boolean; items: ReadonlyArray<AttentionItem> }) {
+/**
+ * The Admin part's head: the way into Admin, and what waits for an LCA admin.
+ * boardInbox adds the Board inbox for an admin or an observer with no seat,
+ * who has no Board part to hold it, since the header's My LCA menu is one
+ * link now (decision 121) and the inbox was one of its rows.
+ */
+export function AdminTabHead({ viewOnly, items, boardInbox = false }: { viewOnly: boolean; items: ReadonlyArray<AttentionItem>; boardInbox?: boolean }) {
   return (
     <PanelCard icon={<Shield className="size-5 text-ink" aria-hidden="true" />} title="Your admin tools">
       <div className="mt-4 flex flex-wrap gap-3">
         <Button asChild className={PRIMARY}>
           <Link to="/admin">Admin Panel</Link>
         </Button>
+        {boardInbox && (
+          <Button asChild variant="outline" className={LINK_BUTTON}>
+            <Link to="/board/inbox">Board inbox</Link>
+          </Button>
+        )}
       </div>
       {!viewOnly && (
         <>
