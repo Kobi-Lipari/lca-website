@@ -58,10 +58,10 @@ To change the schema:
    `0076`, the club photos `0077`, a sent newsletter hidden from the page's
    list `0078`, the entrant sends `0079`, the kept mail `0081`, the
    newsletter's logo `0086`, a member's first and last name `0087`, the
-   Instagram feed's copy `0089`, the rating's checked time `0091`; `0092` is next),
-   adds a header and writes it here as `0092_club_notes.sql`.
-   Commit it
-   together with the new snapshot in `drizzle/meta`.
+   Instagram feed's copy `0089`, a letter to chosen people sent later
+   `0090`, the rating's checked time `0091`; `0092` is next), adds a header
+   and writes it here as `0092_club_notes.sql`. Commit it together with the new snapshot in
+   `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
 To give the file a number of its own, add `--number` and four digits
@@ -101,9 +101,12 @@ December 4, 2026. The members work took `0087`, a member's first and last
 name, with `--number` and `--custom`, the number its lead gave the same day.
 `0089`, the Instagram feed's copy for the home page's Instagram section, was
 made with `--number`, the number the lead gave the same day; `0088` is left
-for other open work. The mail work took `0091`, the rating's checked time, with
-`--number`, the number its lead gave on Monday, December 7, 2026; `0090` is
-held for the chosen people's send later.
+for other open work. The mail work took `0090`, a letter to chosen people
+sent later, with `--number` on Monday, December 7, 2026; it was first made
+as `0084`, which other work had taken by the time it merged. The mail work took
+`0091`, the rating's checked time, with `--number`, the number its lead gave
+the same day. A file made without `--number` gets `0092`, the highest prefix
+here plus one.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That

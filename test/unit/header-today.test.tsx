@@ -129,8 +129,8 @@ interface Drawn {
 
 /** Today's rule for the page a visitor is on: the link's address or under it, and Governance's under /governance and /about too. */
 function isCurrent(path: string, to: string): boolean {
-  // A link to a tab of a page (/dashboard?tab=region, with dashboardTabs on) is on that page's path.
-  const href = to.split('?')[0]
+  // A link to a tab of a page (/dashboard?tab=roles#region-clubs, with dashboardTabs on) is on that page's path.
+  const href = to.split(/[?#]/)[0]
   const under = (address: string) => path === address || path.startsWith(`${address}/`)
   return under(href) || (href === '/governance/board' && (under('/governance') || under('/about')))
 }
@@ -198,7 +198,7 @@ describe('today\'s header against the copy of itself kept in test/unit/fixtures/
     expect(marked('/governance/minutes')).toEqual(['Governance /governance/board page', 'Governance /governance/board page'])
     expect(marked('/champions')).toEqual(['State champions /champions page', 'State champions /champions page'])
     // On /dashboard, the regional representative's My region's clubs, never Profile.
-    expect(marked('/dashboard', PEOPLE[3])).toEqual(['My region’s clubs /dashboard?tab=region page', 'My region’s clubs /dashboard?tab=region page'])
+    expect(marked('/dashboard', PEOPLE[3])).toEqual(['My region’s clubs /dashboard?tab=roles#region-clubs page', 'My region’s clubs /dashboard?tab=roles#region-clubs page'])
     expect(marked('/dashboard', PEOPLE[1])).toEqual([])
     expect(marked('/board/inbox', PEOPLE[1])).toEqual(['Board inbox /board/inbox page', 'Board inbox /board/inbox page'])
     // Log in and Join LCA are not sections, on their own pages either.
@@ -217,7 +217,7 @@ describe('today\'s header against the copy of itself kept in test/unit/fixtures/
       )
       fireEvent.click(screen.getByRole('button', { name: 'More' }))
       const rows = screen.getAllByRole('menuitem').map((row) => row.textContent)
-      expect(rows, person.title).toEqual(['Governance', 'Membership', 'State champions', 'Support', ...person.links])
+      expect(rows, person.title).toEqual(['Governance', 'Scanner', 'State champions', 'Support', ...person.links])
       cleanup()
     }
   })

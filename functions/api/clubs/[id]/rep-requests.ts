@@ -1,7 +1,9 @@
 // functions/api/clubs/[id]/rep-requests.ts
 //
 // POST /api/clubs/:address/rep-requests: Ask to be its named rep (WS09 step
-// 31), what a signed-in member sends from a club's page with no named rep.
+// 31), what a signed-in member sends from a club's page. A club may have as
+// many reps as it needs (decision 114), so a club that has reps already is
+// asked all the same.
 // The address part is read as the club's page reads it (clubNamedBy: a
 // current slug, an old slug, then an id). The row is saved in
 // club_rep_requests and emailed to the club's region's representatives and
@@ -17,8 +19,8 @@
 //      domain/clubs/repRequest.ts): 400 with the field's words;
 //   4. three requests an hour from one member, counted by the member's id:
 //      429, or 503 with no signing secret;
-//   5. the club: 404 when the address names none, 409 when it already has a
-//      named rep (clubHasRep, by the routing's own rule);
+//   5. the club: 404 when the address names none, 409 when the member is
+//      already one of its reps (their role club_rep and their club this one);
 //   6. an open request of this member for this club: 409;
 //   7. ten requests an hour to each set of keepers a request writes to, from
 //      everyone together: every request writes to the LCA admins, and also to
@@ -41,10 +43,10 @@ import { isResponse, requireAuthedMember } from '../../../utils/auth'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
 import { CLUB_PAGES_ON } from '../../../utils/clubs/pages'
 import { clubNamedBy } from '../../../utils/clubs/pageAnswer'
-import { REP_REQUEST_ADMINS_KEY, clubHasRep, hasOpenRepRequest, repRequestGoesTo, saveRepRequest } from '../../../utils/clubs/repRequests'
+import { REP_REQUEST_ADMINS_KEY, hasOpenRepRequest, repRequestGoesTo, saveRepRequest } from '../../../utils/clubs/repRequests'
 import { limit } from '../../../utils/rateLimit'
 import {
-  REP_REQUESTS_CLOSED, REP_REQUEST_ALREADY, REP_REQUEST_GUEST, REP_REQUEST_HAS_REP, REP_REQUEST_KEEPERS_BUSY, REP_REQUEST_MEMBER_BUSY, REP_REQUEST_NO_CLUB,
+  REP_REQUESTS_CLOSED, REP_REQUEST_ALREADY, REP_REQUEST_GUEST, REP_REQUEST_IS_REP, REP_REQUEST_KEEPERS_BUSY, REP_REQUEST_MEMBER_BUSY, REP_REQUEST_NO_CLUB,
 } from '../../../../domain/clubs/repRequest'
 import { repRequestSchema, type RepRequestResponse } from '../../../../domain/contracts/clubRepRequests'
 
@@ -87,7 +89,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const raw = typeof context.params.id === 'string' ? context.params.id : ''
   const club = await clubNamedBy(env.DB, raw)
   if (!club) return refuse(REP_REQUEST_NO_CLUB, 404)
-  if (await clubHasRep(env.DB, club.id)) return refuse(REP_REQUEST_HAS_REP, 409)
+  if (member.role === 'club_rep' && member.club_id === club.id) return refuse(REP_REQUEST_IS_REP, 409)
   if (await hasOpenRepRequest(env.DB, club.id, member.id)) return refuse(REP_REQUEST_ALREADY, 409)
 
   // The keepers' own counts, from everyone together: each set the emails go to stands in for the place, the region's

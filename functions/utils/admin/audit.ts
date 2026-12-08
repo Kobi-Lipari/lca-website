@@ -28,6 +28,9 @@ export type AdminAction =
   | 'pairing_edit'
   | 'tournament_complete'
   | 'announcement_sent'
+  // One of LCA's senders declined a request to announce an event (S3 of the letter page plan): the event's name, the
+  // request's id, the reason and whether the email to the person who asked went, never that person or an address.
+  | 'announce_request_declined'
   // The email to everyone waiting for an event's registration to open, sent
   // when someone opens it: the event and the counts alone, never an address.
   | 'registration_open_emailed'
@@ -122,6 +125,21 @@ export type AdminAction =
   | 'newsletter_time_changed'
   | 'newsletter_unscheduled'
   | 'newsletter_held'
+  // A letter to chosen people sent later (Group email, migration 0090): a
+  // time given by POST /api/admin/campaigns, a time changed, and "Stop it",
+  // each with the letter's schedule_id and the time in UTC (and, but for the
+  // stop, as the Central day and time). A send made at its time is
+  // group_email_sent in the scheduler's name, with by 'schedule'. The
+  // worker's hold, group_email_held, is "not sent" in the scheduler's name,
+  // or with no actor and the label "a deleted member" when that account is
+  // gone, with its reason. The schedule, the change, the stop, the start and
+  // the hold each write theirs
+  // in their own batch, only when the write changed the row
+  // (functions/utils/admin/campaignLater.ts).
+  | 'group_email_scheduled'
+  | 'group_email_time_changed'
+  | 'group_email_unscheduled'
+  | 'group_email_held'
   // A past newsletter taken off the newsletter page's "Your last newsletters"
   // for everyone (removeLastIssue in functions/utils/mail/issues.ts): its
   // list, ids and month, and removed 'deleted' for a letter never sent or

@@ -1,14 +1,15 @@
 // test/a11y/dashboard-tabs.spec.ts
 //
-// My LCA in tabs (dashboardTabs, shipped on) on a computer's width and a
-// phone's, in both test builds: axe finds nothing at WCAG 2.2 AA on the
-// page; the row is a tab list named "My LCA" whose tabs each control their
-// panel; one tab is in the Tab order, the arrow keys, Home and End move
-// along the row and open the tab with a focus ring showing; every tab is at
-// least 44 pixels each way; the open tab is in the address; and at 390
-// pixels the row scrolls sideways inside itself with the open tab in view,
-// while the page never scrolls sideways. An old anchor (#profile) opens its
-// tab.
+// My LCA in tabs (dashboardTabs, shipped on), at most four since decision
+// 112, on a computer's width and a phone's, in both test builds: axe finds
+// nothing at WCAG 2.2 AA on the page; the row is a tab list named "My LCA"
+// whose tabs each control their panel; one tab is in the Tab order, the
+// arrow keys, Home and End move along the row and open the tab with a focus
+// ring showing; every tab is at least 44 pixels each way; the open tab is in
+// the address; the roles tab holds a part for each role, each under its own
+// heading, and an old role tab's address (?tab=admin) lands on its part; and
+// at 390 pixels the open tab is in view while the page never scrolls
+// sideways. An old anchor (#profile) opens its tab.
 //
 // The person is the made-up "everything" account of
 // test/unit/fixtures/navPersonas.ts (an LCA admin with a seat and children),
@@ -71,12 +72,14 @@ for (const width of [1280, 390]) {
       const { visit, list } = await open(page, baseURL!, 'everything')
       const tabs = list.getByRole('tab')
       await expect(tabs.first()).toHaveAccessibleName('Overview')
-      expect(await tabs.count()).toBeGreaterThanOrEqual(8)
+      expect(await tabs.evaluateAll((els) => els.map((el) => el.firstChild?.textContent))).toEqual(['Overview', 'My roles', 'Profile', 'Security & support'])
       await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
       const panelId = await tabs.first().getAttribute('aria-controls')
       await expect(page.locator(`[role="tabpanel"]#${panelId}`)).toBeVisible()
       await expect(page.getByRole('tabpanel', { name: 'Overview' })).toBeVisible()
       await expect(page.getByRole('heading', { level: 2, name: 'Needs your attention' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 2, name: 'LCA membership' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 2, name: 'Upcoming registrations' })).toBeVisible()
 
       for (const box of await sizes(page)) {
         expect(box.height, box.name).toBeGreaterThanOrEqual(44)
@@ -99,15 +102,15 @@ for (const width of [1280, 390]) {
       const second = tabs.nth(1)
       await expect(second).toBeFocused()
       await expect(second).toHaveAttribute('aria-selected', 'true')
-      await expect(page).toHaveURL(/\/dashboard\?tab=admin$/)
+      await expect(page).toHaveURL(/\/dashboard\?tab=roles$/)
       // The focus ring shows for a key press.
       expect(await second.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
 
       await page.keyboard.press('End')
       const last = tabs.last()
       await expect(last).toBeFocused()
-      await expect(last).toHaveAccessibleName(/^Support/)
-      await expect(page).toHaveURL(/\?tab=support$/)
+      await expect(last).toHaveAccessibleName(/^Security & support/)
+      await expect(page).toHaveURL(/\?tab=security$/)
       await expect(page.getByRole('heading', { level: 2, name: 'My Support Tickets' })).toBeVisible()
       // The open tab is in view, on a phone too, where the row scrolls sideways inside itself.
       const inView = await last.evaluate((el) => {
@@ -126,17 +129,18 @@ for (const width of [1280, 390]) {
       await expect(page).toHaveURL(/\/dashboard$/)
 
       // Back after a click returns to the tab before it.
-      await page.getByRole('tab', { name: /^Membership/ }).click()
-      await expect(page).toHaveURL(/\?tab=membership$/)
+      await page.getByRole('tab', { name: /^Profile/ }).click()
+      await expect(page).toHaveURL(/\?tab=profile$/)
       await page.goBack()
       await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
     })
 
     test('opens a refreshed or shared tab, and the old #profile anchor opens Profile, clean under axe', async ({ page, baseURL }) => {
       await open(page, baseURL!, 'active-member', '/dashboard?tab=security')
-      await expect(page.getByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('tab', { name: /^Security & support/ })).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('heading', { level: 2, name: 'My Support Tickets' })).toBeVisible()
       await page.reload()
-      await expect(page.getByRole('tab', { name: 'Security' })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 })
+      await expect(page.getByRole('tab', { name: /^Security & support/ })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 })
 
       await page.goto('/dashboard#profile')
       await expect(page.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 })
@@ -145,15 +149,29 @@ for (const width of [1280, 390]) {
       expect(await axeFaults(page)).toEqual([])
     })
 
+    test('opens an old role tab\'s address on the roles tab at that role, each part under its heading, clean under axe', async ({ page, baseURL }) => {
+      const { list } = await open(page, baseURL!, 'everything', '/dashboard?tab=board')
+      await expect(list.getByRole('tab', { name: /^My roles/ })).toHaveAttribute('aria-selected', 'true')
+      const panel = page.getByRole('tabpanel', { name: /^My roles/ })
+      await expect(panel.getByRole('heading', { level: 2 })).toHaveText(['Admin', 'Board'])
+      await expect(page.locator('#role-board')).toBeInViewport()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      expect(await axeFaults(page)).toEqual([])
+    })
+
     if (width === 390) {
-      test('scrolls the row sideways inside itself on a phone, never the page', async ({ page, baseURL }) => {
+      test('keeps the row inside itself on a phone, never scrolling the page sideways', async ({ page, baseURL }) => {
         const { list } = await open(page, baseURL!, 'everything')
         const row = page.locator('[data-slot="dashboard-tabs"]')
-        const { scroll, client } = await row.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }))
-        expect(scroll).toBeGreaterThan(client)
         expect(await row.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto')
         await list.getByRole('tab').last().click()
         await expect(list.getByRole('tab').last()).toHaveAttribute('aria-selected', 'true')
+        const inView = await list.getByRole('tab').last().evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          return box.left >= 0 && box.right <= window.innerWidth + 0.5
+        })
+        expect(inView).toBe(true)
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
       })
     }

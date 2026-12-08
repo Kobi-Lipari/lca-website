@@ -46,7 +46,7 @@ const TODAY = new Date(Date.UTC(2026, 9, 23, 12))
 const SIGNED_IN = navPersonas(TODAY).filter((p) => p.answers !== null)
 
 /** The More menu's own association links, which come before any account link. */
-const MORE = ['Governance', 'Membership', 'State champions', 'Support']
+const MORE = ['Governance', 'Scanner', 'State champions', 'Support']
 /** Every account link today's header can show, the two mail links included. */
 const TOOL_LINKS = [...TODAYS_ACCOUNT_LINKS, 'Group email', 'Newsletter']
 
@@ -126,8 +126,8 @@ describe('today\'s header with mailOnePage off', () => {
     expect(menu.filter((l) => (TODAYS_ACCOUNT_LINKS as readonly string[]).includes(l))).toEqual([...person.todaysRoleLinks])
     expect(menu).not.toContain('My LCA')
     expect(dashboard.bar).toEqual(['Profile /dashboard'])
-    // Today's My region's clubs link goes to My LCA as well, to its My region tab with dashboardTabs on.
-    const region = person.todaysRoleLinks.includes('My region\u2019s clubs') ? ['My region\u2019s clubs /dashboard?tab=region'] : []
+    // Today's My region's clubs link goes to My LCA as well, to the clubs card on its roles tab with dashboardTabs on.
+    const region = person.todaysRoleLinks.includes('My region\u2019s clubs') ? ['My region\u2019s clubs /dashboard?tab=roles#region-clubs'] : []
     expect(dashboard.drawer).toEqual([...region, 'Profile /dashboard'])
   })
 })

@@ -163,7 +163,7 @@ describe('the contract of GET /api/me/children/:id', () => {
   const answer = {
     child: {
       id: 'child-1', full_name: 'Child One', uscf_id: null, uscf_rating: null, uscf_expiration: null,
-      membership_status: 'none', membership_expiry: null, membership_type: null,
+      membership_status: 'none', membership_expiry: null, membership_type: null, first_name: 'Child', last_name: 'One',
     },
     registrations: [entry()],
   }

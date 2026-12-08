@@ -42,16 +42,16 @@ const primaryLinks: NavLink[] = [
   { label: 'Scholastic', href: '/scholastic' },
   { label: 'Clubs', href: '/clubs' },
   { label: 'News', href: '/news' },
-  { label: 'Scanner', href: '/scanner' },
+  { label: 'Membership', href: '/membership' },
 ]
 
-// The association's own pages, under "More". Membership is also reachable
-// from the Join LCA button and the dashboard, so it loses little here.
+// The association's own pages, under "More", with the scoresheet scanner,
+// which the footer links to as well (decision 113: Membership is in the bar).
 const moreLinks: NavLink[] = [
   // Opens straight on Board members; the governance pages carry their own
   // navigation (GovLayout) to About, Bylaws and Minutes from there.
   { label: 'Governance', href: '/governance/board', activeFor: ['/governance', '/about'] },
-  { label: 'Membership', href: '/membership' },
+  { label: 'Scanner', href: '/scanner' },
   // The honor roll: state and scholastic champions. The footer links here
   // too; the menu entry was asked for on Friday, October 23, 2026.
   { label: 'State champions', href: '/champions' },
@@ -70,8 +70,8 @@ const activeUnderline =
   'underline decoration-lca-gold decoration-2 underline-offset-[10px]'
 
 function isPathActive(pathname: string, to: string): boolean {
-  // A link to a tab of a page (/dashboard?tab=region) is on that page's path.
-  const href = to.split('?')[0]
+  // A link to a tab of a page (/dashboard?tab=roles#region-clubs) is on that page's path.
+  const href = to.split(/[?#]/)[0]
   return pathname === href || pathname.startsWith(href + '/')
 }
 
@@ -130,7 +130,7 @@ function useAccountLinks(): NavLink[] {
   }
   // Regional representatives manage their region's clubs from the dashboard.
   if (role !== 'lca_admin' && managedClubs.length > 0) {
-    links.push({ label: 'My region\u2019s clubs', href: FEATURES.dashboardTabs ? '/dashboard?tab=region' : '/dashboard' })
+    links.push({ label: 'My region\u2019s clubs', href: FEATURES.dashboardTabs ? '/dashboard?tab=roles#region-clubs' : '/dashboard' })
   }
   // With mailOnePage on, every one of these is a row of Your tools on My LCA,
   // which the header's own My LCA link opens.

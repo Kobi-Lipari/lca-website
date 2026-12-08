@@ -33,6 +33,7 @@ import {
   CLOSED_WORDS,
   DECLINE_REASONS,
   DECLINE_REASON_WORDS,
+  DECLINED_FOOTER,
   EMPTY_DRAFT_WORDS,
   LISTING_ASK_WORDS,
   NO_EVENT_ASK_WORDS,
@@ -42,7 +43,10 @@ import {
   STARTED_WORDS,
   WHY_NOT,
   askRefusalWords,
+  declinedLine,
+  declinedSubject,
 } from '../../domain/mail/announceRequests'
+import { DECLINE_NOT_SENT_LOG, GONE_EVENT_NAME } from '../../functions/utils/mail/announceDecline'
 import { SUBJECT_MAX } from '../../domain/mail/letter'
 import { TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { startSubject } from '../../domain/mail/letterSubject'
@@ -1783,5 +1787,110 @@ describe('(m) the words', () => {
     }
     // Each refusal of a write says plainly that nothing was saved (or that the words were not saved).
     for (const words of refusals) expect(words, words).toMatch(/Nothing was saved\.|were not saved\./)
+  })
+})
+
+describe('the decline email (S3 of the letter page plan)', () => {
+  const declineRows = async (requestId: string) =>
+    (await env.DB.prepare(`SELECT actor_id, action, target_member_id, target_label, detail FROM admin_audit_log WHERE action = 'announce_request_declined' AND detail LIKE ?1`)
+      .bind(`%${requestId}%`).all<Row>()).results
+  const declineMail = (to: string) => emailOutbox.filter((e) => e.to === to && e.subject.startsWith('LCA will not announce'))
+
+  it('emails the person who asked once, from the site\'s address, with the reason in the words the event page shows, and writes one activity row', async () => {
+    const { rep, repAddress, admin, eventId } = await scene()
+    const row = await asked(rep, eventId)
+    const res = await close(admin, { id: row.id, reason: DECLINE_REASONS[2] })
+    expect(res.status).toBe(200)
+    const mail = declineMail(repAddress)
+    expect(mail).toHaveLength(1)
+    expect(mail[0].subject).toBe(declinedSubject('Sample Winter Open'))
+    expect(mail[0].subject).toBe('LCA will not announce Sample Winter Open')
+    expect(mail[0].from).not.toMatch(/newsletter|tournaments/i)
+    for (const words of [declinedLine('Sample Winter Open'), DECLINE_REASONS[2], DECLINED_FOOTER]) {
+      expect(mail[0].text, words).toContain(words)
+    }
+    expect(mail[0].html).toContain('The event&#39;s details need fixing first.')
+    // The reason in the email is the reason the event page reads, word for word.
+    const page = await (await getEvent(rep, eventId)).json<AnnounceRequestEvent>()
+    expect(page.closedReason).toBe(DECLINE_REASONS[2])
+    expect(mail[0].text).toContain(page.closedReason!)
+    // One row: the event, the request and the reason, never the person who asked or an address.
+    const rows = await declineRows(String(row.id))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ actor_id: admin, target_member_id: null, target_label: 'Sample Winter Open' })
+    expect(JSON.parse(String(rows[0].detail))).toEqual({ requestId: row.id, eventId, reason: DECLINE_REASONS[2], emailed: true })
+    expect(JSON.stringify(rows[0])).not.toContain(repAddress)
+    expect(JSON.stringify(rows[0])).not.toContain(rep)
+  })
+
+  it('sends no second email when the request is declined again, closed already', async () => {
+    const { rep, repAddress, admin, eventId } = await scene()
+    const row = await asked(rep, eventId)
+    expect((await close(admin, { id: row.id, reason: DECLINE_REASONS[0] })).status).toBe(200)
+    expect((await close(admin, { id: row.id, reason: DECLINE_REASONS[0] })).status).toBe(409)
+    expect(declineMail(repAddress)).toHaveLength(1)
+    expect(await declineRows(String(row.id))).toHaveLength(1)
+  })
+
+  it('sends no email when the account of the person who asked is gone, and still writes the row', async () => {
+    const { rep, repAddress, admin, eventId } = await scene()
+    const row = await asked(rep, eventId)
+    await env.DB.prepare('UPDATE announce_requests SET requested_by = NULL WHERE id = ?1').bind(row.id).run()
+    const before = emailOutbox.length
+    const res = await close(admin, { id: row.id, reason: DECLINE_REASONS[3] })
+    expect(res.status).toBe(200)
+    expect(emailOutbox.length).toBe(before)
+    expect(declineMail(repAddress)).toHaveLength(0)
+    const rows = await declineRows(String(row.id))
+    expect(rows).toHaveLength(1)
+    expect(JSON.parse(String(rows[0].detail))).toMatchObject({ reason: DECLINE_REASONS[3], emailed: false })
+  })
+
+  it('keeps the decline when the email does not go, logging fixed words with no address, and says so in the row', async () => {
+    const { rep, repAddress, admin, eventId } = await scene()
+    const row = await asked(rep, eventId)
+    // The service refuses the asker's address alone.
+    emailBehavior.succeed = false
+    emailBehavior.failFor = [repAddress]
+    emailBehavior.status = 422
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = await close(admin, { id: row.id, reason: DECLINE_REASONS[1] })
+    expect(res.status).toBe(200)
+    expect(await res.json<AnnounceRequestClosed>()).toEqual({ id: row.id, status: 'declined', closedReason: DECLINE_REASONS[1] })
+    expect(await requestRow(String(row.id))).toMatchObject({ status: 'declined', closed_reason: DECLINE_REASONS[1] })
+    expect(warn.mock.calls.map((c) => String(c[0]))).toContain(DECLINE_NOT_SENT_LOG)
+    for (const call of warn.mock.calls) expect(String(call[0])).not.toContain(repAddress)
+    expect(JSON.parse(String((await declineRows(String(row.id)))[0].detail))).toMatchObject({ emailed: false })
+    warn.mockRestore()
+  })
+
+  it('names an event that is gone in plain words', async () => {
+    const { rep, repAddress, admin, eventId } = await scene()
+    const row = await asked(rep, eventId)
+    await env.DB.prepare('DELETE FROM tournaments WHERE id = ?1').bind(eventId).run()
+    expect((await close(admin, { id: row.id, reason: DECLINE_REASONS[3] })).status).toBe(200)
+    const mail = declineMail(repAddress)
+    expect(mail).toHaveLength(1)
+    expect(mail[0].subject).toBe(`LCA will not announce ${GONE_EVENT_NAME}`)
+    expect((await declineRows(String(row.id)))[0]).toMatchObject({ target_label: GONE_EVENT_NAME })
+  })
+
+  it('sends nothing and writes nothing while the switches are off, the 404 coming first', async () => {
+    const { rep, repAddress, admin, eventId } = await scene()
+    const row = await asked(rep, eventId)
+    flags.askOn = false
+    const res = await close(admin, { id: row.id, reason: DECLINE_REASONS[0] })
+    expect(res.status).toBe(404)
+    expect(declineMail(repAddress)).toHaveLength(0)
+    expect(await declineRows(String(row.id))).toHaveLength(0)
+    expect(await requestRow(String(row.id))).toMatchObject({ status: 'asked' })
+  })
+
+  it('sends no email when a manager withdraws their own request', async () => {
+    const { rep, repAddress, eventId } = await scene()
+    const row = await asked(rep, eventId)
+    expect((await close(rep, { id: row.id })).status).toBe(200)
+    expect(declineMail(repAddress)).toHaveLength(0)
+    expect(await declineRows(String(row.id))).toHaveLength(0)
   })
 })

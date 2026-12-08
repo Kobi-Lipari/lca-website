@@ -89,7 +89,9 @@ const quoted = (text: string) => [...text.matchAll(/`([^`\n]+)`/g)].map((m) => m
 
 const NOTICE = 'functions/utils/events/publishedReview.ts'
 const SAVE = 'functions/api/admin/tournaments/[id].ts'
-const LAYOUT = 'functions/utils/emailLayout.ts'
+// Moved by the email layout's move to domain/mail/emailLayout.ts: the record names functions/utils/emailLayout.ts, which
+// re-exports it unchanged, and the helpers are read where they are now written.
+const LAYOUT = 'domain/mail/emailLayout.ts'
 const EMAIL = 'functions/utils/email.ts'
 const CREATION = 'functions/utils/events/creation.ts'
 const parse = (path: string) =>

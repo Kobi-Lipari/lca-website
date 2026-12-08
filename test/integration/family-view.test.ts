@@ -118,6 +118,9 @@ describe('GET /api/me/children/:id with the switch on', () => {
       membership_status: 'none',
       membership_expiry: null,
       membership_type: null,
+      // The name in two parts, as the one line added was split.
+      first_name: 'Child',
+      last_name: 'One',
     })
     expect(page.registrations.map((r) => r.id).sort()).toEqual([oneWinter, oneSpring].sort())
     const winterEntry = page.registrations.find((r) => r.id === oneWinter)!

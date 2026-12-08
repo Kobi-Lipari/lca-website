@@ -101,6 +101,11 @@ const X_REVIEW_ADDED: Record<string, number> = {
   'test/unit/rep-request-words.test.ts': 1,
   'test/unit/rep-request-sheet.test.tsx': 1,
 }
+/** Cases added since by decision 114 (a club may have as many reps as it needs), counted in the files but not in the step's block. */
+const MANY_REPS_ADDED: Record<string, number> = {
+  'test/integration/club-rep-requests.test.ts': 2,
+  'test/unit/rep-request-sheet.test.tsx': 2,
+}
 const NEW_TESTS: Record<string, number> = {
   'test/integration/club-rep-requests.test.ts': 36,
   'test/integration/club-rep-requests-edges.test.ts': 51,
@@ -220,7 +225,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the block', () => {
     for (const file of [...NEW_FILES, ...Object.keys(NEW_TESTS), FIXTURE]) expect(existsSync(join(ROOT, file)), file).toBe(true)
     for (const [file, count] of Object.entries(NEW_TESTS)) {
       expect(writtenCount(files, file), file).toBe(count)
-      expect(casesIn(file), file).toBe(count + (X_REVIEW_ADDED[file] ?? 0))
+      expect(casesIn(file), file).toBe(count + (X_REVIEW_ADDED[file] ?? 0) + (MANY_REPS_ADDED[file] ?? 0))
     }
     expect(writtenCount(files, SELF)).toBe((read(SELF).match(/^\s*it\(/gm) ?? []).length)
     const grown = bullet(files, '  - Grown with no change:')
@@ -240,7 +245,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the block', () => {
 describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the parts against the files', () => {
   it('gives the request\'s guards in their order, with the limits\' figures and words as the endpoint and the rules hold them', () => {
     const request = bullet(block, '- **The request.**')
-    for (const name of ['REP_REQUESTS_CLOSED', 'REP_REQUEST_GUEST', 'REP_REQUEST_HAS_REP', 'REP_REQUEST_ALREADY', 'REP_REQUEST_MEMBER_BUSY', 'REP_REQUEST_KEEPERS_BUSY']) {
+    for (const name of ['REP_REQUESTS_CLOSED', 'REP_REQUEST_GUEST', 'REP_REQUEST_IS_REP', 'REP_REQUEST_ALREADY', 'REP_REQUEST_MEMBER_BUSY', 'REP_REQUEST_KEEPERS_BUSY']) {
       expect(request, name).toContain(`"${wordsOf(RULES, name)}"`)
     }
     for (const c of REP_CONNECTIONS) expect(request, c.key).toContain(`"${c.label}"`)
@@ -250,7 +255,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the parts against t
     const code = codeOf(PUBLIC)
     expect(code).toMatch(/REP_REQUESTS_AN_HOUR_FROM_ONE_MEMBER = 3\b/)
     expect(code).toMatch(/REP_REQUESTS_AN_HOUR_TO_ONE_KEEPER = 10\b/)
-    const order = ['if (!CLUB_PAGES_ON)', 'requireAuthedMember(request, env)', 'parseBody(request, repRequestSchema)', 'REP_REQUEST_MEMBER_ROUTE, {', 'clubNamedBy(env.DB, raw)', 'clubHasRep(env.DB', 'hasOpenRepRequest(env.DB', 'REP_REQUEST_KEEPER_ROUTE, {', 'saveRepRequest(env']
+    const order = ['if (!CLUB_PAGES_ON)', 'requireAuthedMember(request, env)', 'parseBody(request, repRequestSchema)', 'REP_REQUEST_MEMBER_ROUTE, {', 'clubNamedBy(env.DB, raw)', 'refuse(REP_REQUEST_IS_REP', 'hasOpenRepRequest(env.DB', 'REP_REQUEST_KEEPER_ROUTE, {', 'saveRepRequest(env']
     const at = order.map((piece) => code.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -328,7 +333,7 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the parts against t
     for (const piece of ['117 handler files', '58 of the 162 methods', '`PENDING_COUNT` still 104', '`deploy-worker.yml`']) expect(merge, piece).toContain(piece)
     expect(Number(/expect\(real\.filter\(\(r\) => r\.startsWith\('api\/'\)\)\.length\)\.toBe\((\d+)\)/.exec(read('test/unit/routes.test.ts'))?.[1])).toBeGreaterThanOrEqual(117)
     if (latest) {
-      expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 91') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part)
+      expect(read('test/unit/contracts-pending.ts')).toContain('export const PENDING_COUNT = 89') // moved to 93 by the mail tools' eleven News post and site banner contracts (decision 107), then by the Group email preview's removal (decision 107), then to 91 by the members list's contract (the paging plan's first part), then by Group email's two contracts (a letter to chosen people sent later)
       expect(Object.values(contracts).reduce((n, route) => n + Object.keys(route).length, 0)).toBe(58)
     }
     expect(Object.keys(contracts['clubs/[id]/rep-requests'])).toEqual(['POST'])
@@ -361,8 +366,8 @@ describe('REDESIGN_STATUS.md, the thirty-first step of WS09: the parts against t
     expect(pins).toContain('no earlier test file changes its count of cases')
     // Moved when the newsletter's Send joined main: its route is the 118th, 117 before it.
     // Moved when sending later joined: its route is the 119th, 118 before it.
-    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(130)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts), then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route
-    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(130)\')') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Group email's own stop, then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route
+    expect(read(MOVED[0])).toContain('expect(real.filter((r) => r.startsWith(\'api/\')).length).toBe(132)') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Names to check (nameParts), then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090), then by the letter pickers' names-only member search
+    for (const file of MOVED.slice(1, 7)) expect(read(file), file).toContain('expect(read(\'test/unit/routes.test.ts\')).toContain(\'expect(real.filter((r) => r.startsWith(\\\'api/\\\')).length).toBe(132)\')') // moved by club photos (WS09 step 36), then by Add past members (decision 103), then by the Not delivered list's two handler files (decision 107), then by the Group email preview's removal (decision 107), then by Group email's own stop, then by Group email's own stop, then by the newsletter letter's pictures, two handler files, then by the Instagram section's route, then by the stale feed report's route, then by the schedule of a letter to chosen people (migration 0090), then by the letter pickers' names-only member search
     for (const file of ['test/unit/redesign-status-step30.test.ts', 'test/unit/club-routing-server-only.test.ts', 'test/unit/mail-worker-closure.test.ts']) expect(pins, file).toContain(`\`${file}\``)
   })
 

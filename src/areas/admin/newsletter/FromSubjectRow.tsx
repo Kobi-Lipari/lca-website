@@ -42,6 +42,9 @@
 //   are 16 pixels at every width, as the site's own fields' are, since a
 //   phone's browser zooms the page in when a field of smaller words takes
 //   the focus.
+// - With `noFrom`, as on the Email page's letter to chosen people, which goes
+//   from the site's own address with no From to choose or show, the row is
+//   the Subject alone, the letter's whole width.
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type InputHTMLAttributes, type Ref } from 'react'
 import { Pencil } from 'lucide-react'
@@ -242,9 +245,11 @@ export interface FromSubjectRowProps {
   announcement?: { clubName: string | null; known?: boolean }
   /** The Subject cannot be changed for now, as while "Take the new details" is at work. */
   readOnly?: boolean
+  /** No From: the row is the Subject alone. */
+  noFrom?: boolean
 }
 
-export function FromSubjectRow({ subject, onSubjectChange, stacked = false, announcement, readOnly = false }: FromSubjectRowProps) {
+export function FromSubjectRow({ subject, onSubjectChange, stacked = false, announcement, readOnly = false, noFrom = false }: FromSubjectRowProps) {
   const [counting, setCounting] = useState(false)
   // From 1024 pixels up the field of one line, under it the field that wraps: the line the site's header turns on.
   const wide = useWideScreen()
@@ -295,11 +300,11 @@ export function FromSubjectRow({ subject, onSubjectChange, stacked = false, anno
   return (
     <div
       role="group"
-      aria-label="Who it is from and its subject"
+      aria-label={noFrom ? 'Subject' : 'Who it is from and its subject'}
       // The bottom room is the count's line: the count is drawn in it, under the Subject, and the tools start below it.
-      className={cn('grid gap-2 pb-[18px]', stacked ? 'mx-auto w-full max-w-[1200px]' : 'lg:@3xl:grid-cols-[max-content_minmax(0,1fr)]')}
+      className={cn('grid gap-2 pb-[18px]', stacked ? 'mx-auto w-full max-w-[1200px]' : !noFrom && 'lg:@3xl:grid-cols-[max-content_minmax(0,1fr)]')}
     >
-      {announcement ? (
+      {noFrom ? null : announcement ? (
         // An announcement's sender and its club, read only, with where replies go under them (change E).
         <div className="grid min-w-0 gap-1" data-slot="from-announcement">
           <p className={cn(BOX, 'max-md:min-h-[52px]')}>

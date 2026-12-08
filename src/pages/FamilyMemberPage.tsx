@@ -40,6 +40,7 @@ import {
   type ApiChild, type ApiChildPage, type ApiChildPageEntry,
 } from '@/lib/api'
 import { FEATURES } from '@/lib/features'
+import { partsOf } from '@domain/members/nameParts'
 import { cn } from '@/lib/utils'
 
 /** The read of the child; a page read is kept with the account it was read for. */
@@ -351,9 +352,12 @@ function EditChild({ child, onSaved, onChildrenChanged }: {
 }) {
   const [open, setOpen] = useState(false)
   const [fullName, setFullName] = useState(child.full_name)
+  // With nameParts on, the name is asked for in two parts.
+  const [firstName, setFirstName] = useState(partsOf(child).first)
+  const [lastName, setLastName] = useState(partsOf(child).last)
   const [uscfId, setUscfId] = useState(child.uscf_id ?? '')
   const [saving, setSaving] = useState(false)
-  const [problem, setProblem] = useState<{ words: string; fields: ReadonlyArray<'name' | 'id'> } | null>(null)
+  const [problem, setProblem] = useState<{ words: string; fields: ReadonlyArray<'name' | 'first' | 'last' | 'id'> } | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const nameBox = useRef<HTMLInputElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -364,6 +368,8 @@ function EditChild({ child, onSaved, onChildrenChanged }: {
 
   function start() {
     setFullName(child.full_name)
+    setFirstName(partsOf(child).first)
+    setLastName(partsOf(child).last)
     setUscfId(child.uscf_id ?? '')
     setProblem(null)
     setSaved(null)
@@ -377,26 +383,31 @@ function EditChild({ child, onSaved, onChildrenChanged }: {
   }
 
   /** Marks a box the problem is about, and ties the problem's words to it. */
-  const fieldProblem = (field: 'name' | 'id') => (problem?.fields.includes(field)
+  const fieldProblem = (field: 'name' | 'first' | 'last' | 'id') => (problem?.fields.includes(field)
     ? { 'aria-invalid': true as const, 'aria-describedby': PROBLEM_ID }
     : {})
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!fullName.trim()) { setProblem({ words: 'Enter a name.', fields: ['name'] }); return }
+    if (FEATURES.nameParts) {
+      if (!firstName.trim()) { setProblem({ words: 'Enter a first name.', fields: ['first'] }); return }
+      if (!lastName.trim()) { setProblem({ words: 'Enter a last name.', fields: ['last'] }); return }
+    } else if (!fullName.trim()) { setProblem({ words: 'Enter a name.', fields: ['name'] }); return }
     const idProblem = usChessIdProblem(uscfId)
     if (idProblem) { setProblem({ words: idProblem, fields: ['id'] }); return }
     setSaving(true)
     setProblem(null)
     try {
-      const children = await updateChild(child.id, { fullName: fullName.trim(), uscfId: uscfId.trim() || null })
+      const name = FEATURES.nameParts ? { firstName: firstName.trim(), lastName: lastName.trim() } : { fullName: fullName.trim() }
+      const children = await updateChild(child.id, { ...name, uscfId: uscfId.trim() || null })
       onChildrenChanged(children)
       await onSaved()
       setSaved('Saved.')
       close()
     } catch (err) {
       const status = err instanceof ApiError ? err.status : null
-      setProblem({ words: editRefusedWords(status), fields: status === 409 ? ['id'] : status === 400 ? ['name', 'id'] : [] })
+      const named: ReadonlyArray<'name' | 'first' | 'last'> = FEATURES.nameParts ? ['first', 'last'] : ['name']
+      setProblem({ words: editRefusedWords(status), fields: status === 409 ? ['id'] : status === 400 ? [...named, 'id'] : [] })
     } finally {
       setSaving(false)
     }
@@ -411,11 +422,27 @@ function EditChild({ child, onSaved, onChildrenChanged }: {
         </Button>
       ) : (
         <form onSubmit={save} noValidate className="mt-2 grid max-w-xl gap-4 rounded-xl border bg-card p-6 shadow-sm">
-          <div className="space-y-1.5">
-            <Label htmlFor="family-child-name">Full name</Label>
-            <Input ref={nameBox} id="family-child-name" className="min-h-11" maxLength={100} autoComplete="off" value={fullName}
-              {...fieldProblem('name')} onChange={(e) => setFullName(e.target.value)} />
-          </div>
+          {FEATURES.nameParts ? (
+            <fieldset className="grid gap-4 sm:grid-cols-2">
+              <legend className="mb-1.5 text-sm font-medium text-ink sm:col-span-2">Name</legend>
+              <div className="space-y-1.5">
+                <Label htmlFor="family-child-first-name">First name</Label>
+                <Input ref={nameBox} id="family-child-first-name" className="min-h-11" maxLength={100} autoComplete="off" value={firstName}
+                  {...fieldProblem('first')} onChange={(e) => setFirstName(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="family-child-last-name">Last name</Label>
+                <Input id="family-child-last-name" className="min-h-11" maxLength={100} autoComplete="off" value={lastName}
+                  {...fieldProblem('last')} onChange={(e) => setLastName(e.target.value)} />
+              </div>
+            </fieldset>
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="family-child-name">Full name</Label>
+              <Input ref={nameBox} id="family-child-name" className="min-h-11" maxLength={100} autoComplete="off" value={fullName}
+                {...fieldProblem('name')} onChange={(e) => setFullName(e.target.value)} />
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="family-child-uschess">USCF ID (optional)</Label>
             <Input id="family-child-uschess" className="min-h-11" inputMode="numeric" autoComplete="off" value={uscfId}

@@ -222,8 +222,15 @@
     {
       "idx": 31,
       "version": "6",
-      "when": 1796681152290,
-      "tag": "0031_uscf_checked_at",
+      "when": 1796680887149,
+      "tag": "0031_campaign_send_later",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1796687338864,
+      "tag": "0032_uscf_checked_at",
       "breakpoints": true
     }
   ]

@@ -30,6 +30,14 @@
 // a file of its own (functions/utils/admin/auditId.ts). Since WS09 steps 15
 // and 29 the worker runs the clubs' monthly check and the 14 days, and takes in the
 // eleven files CLUB_FILES names, and only those, still with no package.
+// Since a letter to chosen people may be sent later, the five-minute run
+// holds or starts each one whose time has come
+// (functions/utils/admin/campaignLater.ts), which reaches only files the
+// worker already takes in, and none of the audit log's helpers.
+// Moved by the Email page's letter to chosen people: the email layout itself
+// now lives in domain/mail/emailLayout.ts, so the site can preview it, and
+// functions/utils/emailLayout.ts re-exports it unchanged; the worker takes in
+// both, and the layout still imports nothing.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import ts from 'typescript'
@@ -98,6 +106,12 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
     for (const file of [ENTRY, 'functions/utils/email.ts', 'functions/utils/admin/campaigns.ts', 'functions/utils/emailLayout.ts']) expect([...files], file).toContain(file)
   })
 
+  it('take in the email layout from domain/, where it moved for the letter to chosen people\'s preview, through its one-line re-export', () => {
+    expect([...files]).toContain('domain/mail/emailLayout.ts')
+    expect(specifiersOf('functions/utils/emailLayout.ts')).toEqual(['../../domain/mail/emailLayout'])
+    expect(specifiersOf('domain/mail/emailLayout.ts')).toEqual([])
+  })
+
   it('hold the seam\'s seven files and the addresses, each a file of the tree', () => {
     for (const file of [...SEAM, ADDRESSES]) {
       expect(existsSync(join(ROOT, file)), file).toBe(true)
@@ -127,6 +141,8 @@ describe('the daily-emails worker\'s imports, with the seam', () => {
       'functions/utils/admin/auditId.ts', 'domain/mail/sendLater.ts',
       // WS16 part 3, change F: the close of a representative's request and its one email, which every closing batch runs.
       'functions/utils/mail/announceClose.ts',
+      // A letter to chosen people sent later (migration 0090): its phase, which holds or starts each one whose time has come.
+      'functions/utils/admin/campaignLater.ts',
     ]
     for (const file of later) expect([...files], file).toContain(file)
     for (const file of ['functions/utils/mail/newsletterAnswers.ts', 'functions/utils/admin/audit.ts', 'functions/utils/response.ts']) expect([...files], file).not.toContain(file)

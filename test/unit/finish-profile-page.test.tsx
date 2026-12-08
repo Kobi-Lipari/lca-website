@@ -19,7 +19,10 @@ vi.mock('@/lib/features', async (importOriginal) => {
   return {
     ...real,
     FEATURES: new Proxy(real.FEATURES, {
-      get: (target, key) => (key === 'memberImport' ? flags.memberImport : Reflect.get(target, key)),
+      // nameParts is held off here: these cases are the page's one Full Name box. With it on, the page asks for First
+      // name and Last name, and those cases are in test/unit/name-parts-forms.test.tsx.
+      get: (target, key) =>
+        key === 'memberImport' ? flags.memberImport : key === 'nameParts' ? false : Reflect.get(target, key),
     }),
   }
 })
