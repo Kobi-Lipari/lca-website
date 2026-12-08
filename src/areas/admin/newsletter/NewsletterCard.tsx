@@ -45,7 +45,7 @@ export function NewsletterCard({ headingLevel = 2 }: { headingLevel?: 2 | 3 } = 
       {read !== null && read !== 'failed' && <LetterStateLine read={read} className="mt-3" />}
       {/* The card's one main action, a gold button as on every card beside it on My LCA (decision 119). */}
       <div className="mt-4">
-        <Button asChild variant="gold" className="min-h-11 min-w-11 px-4">
+        <Button asChild className="min-h-11 min-w-11 bg-lca-gold px-4 font-semibold text-brand-navy hover:bg-lca-gold/90">
           <Link to="/admin/newsletter">{NEWSLETTER_PAGE_LINK}</Link>
         </Button>
       </div>

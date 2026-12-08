@@ -133,7 +133,7 @@ describe('Switch to in the heading band', () => {
   const auth = { user: { id: 'm1' }, member: { id: 'm1' }, role: 'member', loading: false, memberLoading: false, impersonating: null } as unknown as AuthContextValue
   const CHILDREN = [{ id: 'c1', full_name: 'Child One' }, { id: 'c2', full_name: 'Child Two' }]
 
-  it('is a small row, the label beside the links, white on the navy, with Me marked', () => {
+  it('is a small row, the label beside the links, on the navy, Me marked in gold', () => {
     render(
       <AuthContext.Provider value={auth}>
         <MemoryRouter><SwitchTo children={CHILDREN} current="me" tone="hero" /></MemoryRouter>
@@ -143,7 +143,7 @@ describe('Switch to in the heading band', () => {
     expect(nav.className).toContain('flex')
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => [l.textContent, l.getAttribute('aria-current')])).toEqual([['Me', 'page'], ['Child One', null], ['Child Two', null]])
-    expect(links[0].className).toContain('bg-white')
+    expect(links[0].className).toContain('bg-lca-gold')
     expect(links[0].className).toContain('text-brand-navy')
     expect(links[1].className).toContain('text-white')
     for (const link of links) expect(link.className).toContain('min-h-11')

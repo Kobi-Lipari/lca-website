@@ -36,7 +36,7 @@ export function SwitchTo({ children, current, className, tone = 'page' }: {
     'inline-flex min-h-11 items-center rounded-full border text-sm font-semibold',
     hero ? 'px-3.5' : 'px-4',
     hero
-      ? on ? 'border-white bg-white text-brand-navy underline decoration-2 underline-offset-4' : 'border-white/40 text-white hover:border-white'
+      ? on ? 'border-lca-gold bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4' : 'border-white/40 text-white hover:border-white'
       : on ? 'border-brand-navy bg-brand-navy text-white underline decoration-2 underline-offset-4' : 'border-border bg-card text-ink hover:border-ink/40',
   )
 

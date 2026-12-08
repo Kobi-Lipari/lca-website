@@ -18,7 +18,6 @@ import { getTournamentCreation } from '@/areas/membership/api'
 import { photosOn } from '@/areas/clubs/switches'
 import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
-import { GOLD_BUTTON } from '@/lib/brand'
 import { eventDateWords } from './yourTools'
 import {
   ROLE_SECTION_LABELS,
@@ -37,7 +36,7 @@ const LINK_BUTTON = 'min-h-11 min-w-11 px-4'
  * card is an outlined button, so a row of cards reads the same way across
  * the tab, one primary each (decision 119).
  */
-const PRIMARY = `${LINK_BUTTON} ${GOLD_BUTTON}`
+const PRIMARY = `${LINK_BUTTON} bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90`
 
 /**
  * One role's part of the roles tab: its heading, a level 2 heading under the
