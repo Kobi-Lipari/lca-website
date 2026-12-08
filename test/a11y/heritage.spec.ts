@@ -1,31 +1,34 @@
 // test/a11y/heritage.spec.ts
 //
-// The heritage look on its six pages in the browser (WS01 step 31). With
-// themeHeritage on (a11y-on, where newLook is on too) HeritageLayout draws
-// /about, /governance/board, /governance/bylaws, /governance/minutes,
-// /meeting and /champions inside a heritage scope; with it off (a11y-off)
-// the six are drawn as they always were.
+// The heritage look on its six pages in the browser (WS01 step 31),
+// softened by decision 119. With themeHeritage on (a11y-on, where newLook
+// is on too) HeritageLayout draws /about, /governance/board,
+// /governance/bylaws, /governance/minutes, /meeting and /champions inside a
+// heritage scope; with it off (a11y-off) the six are drawn as they always
+// were. Since decision 119 the scope takes the base look's tokens and the
+// site's own sans face, and the look keeps two touches of history: a small
+// Since 1915 mark over the title in the navy hero, and thin gold rules
+// between sections. The serif faces, the cream ground, the double navy
+// rules and the seal are gone.
 //
 // - The home page's network log, on both builds: while / loads and settles
-//   nothing asks for the heritage stylesheet or its four font files. So that
-//   this means something, /about asks for the stylesheet and the display
-//   face on a11y-on, and for neither on a11y-off.
+//   nothing asks for the heritage stylesheet or a serif font file. So that
+//   this means something, /about asks for the stylesheet on a11y-on and not
+//   on a11y-off, and for no serif font file on either.
 // - The layout shift on /about and /governance/bylaws, at 390 by 844 and
 //   1280 by 800 pixels, light and dark on a11y-on (light on a11y-off, the
 //   pages as they are today, for comparison), counted from the start of the
 //   navigation by an observer in place before the page's scripts run. On
-//   a11y-on the heading enters the page in the display face, so the
-//   stylesheet was in place before the look's content painted. The faces
-//   are held back until the page and its documents are drawn, so the shift
-//   of their swap is counted apart from the shift of the page's own arrival
+//   a11y-on the heading enters the page with the stylesheet in place, in the
+//   site's sans face, so nothing swaps faces later; the page's own arrival
 //   (the page taking the place of the site's loading line, which every page
-//   loaded on demand has). Both are printed; the swap stays under 0.1.
+//   loaded on demand has) is printed, and nothing moves after it.
 // - The stylesheet held back keeps the page's loading line up, for three
-//   seconds at most: held longer, the page is drawn in the base type and
-//   takes the look's type when the file arrives. One that fails once is
-//   asked for afresh and the page still first paints in the look's type;
-//   one that cannot be loaded at all lets the page draw in the base type
-//   after one fresh try.
+//   seconds at most: held longer, the page is drawn without it and takes the
+//   scope's face tokens when the file arrives, in the same face, so nothing
+//   moves. One that fails once is asked for afresh and the page still first
+//   paints with it; one that cannot be loaded at all lets the page draw
+//   without it after one fresh try.
 // - Controls look the same inside heritage and base (AC13): each Button,
 //   the text field, every status tag and pill, the dots, the chips and the
 //   date blocks, a focused Button and field with their ring and a Button
@@ -35,31 +38,31 @@
 //   Button given a colour one step off is caught.
 // - On each of the six pages (AC12): the page sits in the heritage scope, a
 //   div inside the site's one main, with the header and the footer outside
-//   it; nothing in the scope takes the base look's accent face, and the
-//   display face is only on the hooked heading. With themeHeritage off no
-//   scope, hook, rule or seal is drawn. The base scope inside the heritage
-//   fixture draws the base look's controls.
-// - The paper ground runs down to the footer on a short page.
+//   it; nothing in the scope takes the base look's accent face or a serif,
+//   and the hooked heading is in the site's sans. With themeHeritage off no
+//   scope, hook, rule or mark is drawn, and never a seal. The base scope
+//   inside the heritage fixture draws the base look's controls.
+// - The ground runs down to the footer on a short page.
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing on
 //   /about, /governance/minutes and /champions, light and dark, at 1280 and
 //   390 pixels. Nothing goes in known-violations.json.
 // - Moving inside the site, from the home page to each of the six and from
 //   page to page, through the router with no input event first, with the
-//   page's code, its faces and its data (documents, board and champions)
-//   held back in turn: as the page arrives, nothing in the header or the
-//   page moves, and on a11y-on the layout's loading box stands while the
-//   code is held; where the page's loading state fills the window (About,
-//   Annual meeting, Bylaws) nothing in view moves at all, under 0.1 at 390
-//   by 844 and 1280 by 800 on both builds, while on the other three the
-//   footer follows the page's short loading line, as it does on a11y-off.
-//   The faces' swap stays under 0.1; it and the data's arrival are printed.
+//   page's code and its data (documents, board and champions) held back in
+//   turn: as the page arrives, nothing in the header or the page moves, and
+//   on a11y-on the layout's loading box stands while the code is held; where
+//   the page's loading state fills the window (About, Annual meeting,
+//   Bylaws) nothing in view moves at all, under 0.1 at 390 by 844 and 1280
+//   by 800 on both builds, while on the other three the footer follows the
+//   page's short loading line, as it does on a11y-off. The data's arrival
+//   is printed.
 // - The ornaments and the cards as drawn on a11y-on, light and dark: each
-//   thick-thin rule is a 6px box, 3px solid on top and 1px solid below, in
-//   the look's ink, which keeps 3:1 on the look's ground in dark mode too;
-//   the one seal is 64px, a navy disc with one thin gold ring and the white
-//   rook in its middle, on the navy band, and is not drawn on a phone; every
-//   hooked card and table frame, and the About page's logo frame, has 2px
-//   corners; the heading's face is the value of --font-display itself.
+//   rule is one 1px line of brand gold, on the site's own ground; the one
+//   Since 1915 mark sits in the navy band over the title, at every width,
+//   its gold line hidden from screen readers; no seal is drawn; no hooked
+//   card, table frame or the About page's logo frame takes the old 2px
+//   corners; the heading's face is the site's sans, which --font-display
+//   now names.
 // - The header and the footer draw on each of the six pages exactly as on
 //   the home page, light and dark, and the footer's navy ground is painted
 //   as it is there: the layout's ground, cast down as a shadow, never shows
@@ -86,12 +89,10 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** The look's stylesheet as the build names it, with or without the query of a fresh try. */
 const HERITAGE_CSS = /\/assets\/heritage-[\w-]+\.css(?:\?.*)?$/
-/** Its four font files: the display face's two and the text face's two. */
-const HERITAGE_FONTS = /\/assets\/(?:libre-caslon-display|source-serif-4)-[\w-]+\.woff2?(?:\?.*)?$/
-/** The display face's file, as a browser that reads woff2 asks for it. */
-const CASLON = /\/assets\/libre-caslon-display-[\w-]+\.woff2(?:\?.*)?$/
-/** How a computed family in the display face begins: --font-display, Caslon first. */
-const DISPLAY_FAMILY = '"Libre Caslon Display"'
+/** The serif files the look drew before decision 119; no page asks for them now. */
+const SERIF_FONTS = /\/assets\/(?:libre-caslon-display|source-serif-4)-[\w-]+\.woff2?(?:\?.*)?$/
+/** How a computed family in the site's own sans face begins, which the heritage scope's face tokens name since decision 119. */
+const SITE_FAMILY = '"Geist Variable"'
 const LOADING = 'Loading…'
 /** The longest the layout holds a page for its stylesheet, in milliseconds (HOLD_AT_MOST_MS in src/lib/scopeStylesheets.ts). */
 const HOLD_MS = 3000
@@ -179,7 +180,7 @@ const total = (shifts: { value: number }[]) => shifts.reduce((sum, s) => sum + s
 // ── The home page's network log (AC11) ───────────────────────────────────────
 
 test.describe('what the home page asks for', () => {
-  test('/ asks for no heritage stylesheet and no heritage font file while it loads and settles', async ({ page, external }, testInfo) => {
+  test('/ asks for no heritage stylesheet and no serif font file while it loads and settles', async ({ page, external }, testInfo) => {
     const asked: string[] = []
     page.on('request', (request) => asked.push(local(request.url())))
     await page.goto('/')
@@ -189,7 +190,7 @@ test.describe('what the home page asks for', () => {
     await page.evaluate(() => document.fonts.ready)
     // Whatever the page asks for while it sits a moment longer counts too.
     await page.waitForTimeout(1000)
-    const heritage = asked.filter((u) => HERITAGE_CSS.test(u) || HERITAGE_FONTS.test(u))
+    const heritage = asked.filter((u) => HERITAGE_CSS.test(u) || SERIF_FONTS.test(u))
     console.log(`/ on ${testInfo.project.name}: ${asked.length} requests, ${heritage.length} of them for the heritage look`)
     expect(asked.length).toBeGreaterThan(5)
     expect(heritage).toEqual([])
@@ -200,47 +201,30 @@ test.describe('what the home page asks for', () => {
     expect(external).toEqual([])
   })
 
-  test('/about asks for the stylesheet and the display face on a11y-on, and for neither on a11y-off', async ({ page, external }, testInfo) => {
+  test('/about asks for the stylesheet on a11y-on and not on a11y-off, and for no serif font file on either', async ({ page, external }, testInfo) => {
     const asked: string[] = []
     page.on('request', (request) => asked.push(local(request.url())))
     await openDrawn(page, '/about', content(page, pageAt('/about')))
     await page.evaluate(() => document.fonts.ready)
     const css = asked.filter((u) => HERITAGE_CSS.test(u))
-    const fonts = asked.filter((u) => HERITAGE_FONTS.test(u))
-    console.log(`/about on ${testInfo.project.name}: the stylesheet ${css.join(', ') || 'not asked for'}; font files ${fonts.join(', ') || 'none'}`)
-    if (testInfo.project.name === ON) {
-      expect(css.length).toBeGreaterThan(0)
-      expect(fonts.some((u) => CASLON.test(u))).toBe(true)
-    } else {
-      expect(css).toEqual([])
-      expect(fonts).toEqual([])
-    }
+    const fonts = asked.filter((u) => SERIF_FONTS.test(u))
+    console.log(`/about on ${testInfo.project.name}: the stylesheet ${css.join(', ') || 'not asked for'}; serif font files ${fonts.join(', ') || 'none'}`)
+    if (testInfo.project.name === ON) expect(css.length).toBeGreaterThan(0)
+    else expect(css).toEqual([])
+    // Since decision 119 the look names no face of its own.
+    expect(fonts).toEqual([])
+    expect(await page.evaluate(() => [...document.fonts].filter((face) => /Caslon|Source Serif/.test(face.family)).length)).toBe(0)
     expect(external).toEqual([])
   })
 })
 
 // ── The layout shift (AC11) ──────────────────────────────────────────────────
 
-/** Holds the heritage font files back until release is called; lists what was asked for. */
-async function holdFonts(page: Page) {
-  let release!: () => void
-  const held = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  const asked: string[] = []
-  await page.route(HERITAGE_FONTS, async (route) => {
-    asked.push(local(route.request().url()))
-    await held
-    await route.fallback()
-  })
-  return { asked, release }
-}
-
 /**
- * Opens a heritage page with its faces held back, so never waiting for the
- * network to go quiet, and waits until it is drawn: its heading, its data
- * and no list still loading. A page whose data did not come is loaded once
- * more, as openDrawn does; the observer starts again with it.
+ * Opens a heritage page, never waiting for the network to go quiet, and
+ * waits until it is drawn: its heading, its data and no list still loading.
+ * A page whose data did not come is loaded once more, as openDrawn does;
+ * the observer starts again with it.
  */
 async function openHeld(page: Page, p: HeritagePage) {
   for (let load = 1; load <= 2; load++) {
@@ -260,47 +244,38 @@ test.describe('the layout shift on two heritage pages', () => {
   for (const route of ['/about', '/governance/bylaws']) {
     for (const [width, height] of [[390, 844], [1280, 800]] as const) {
       for (const scheme of ['light', 'dark'] as const) {
-        test(`${route} at ${width} by ${height}, ${scheme}: counted from the start of the navigation, the faces' swap apart from the page's arrival; on a11y-on the heading enters in the display face and the swap stays under 0.1`, async ({ page, external }, testInfo) => {
+        test(`${route} at ${width} by ${height}, ${scheme}: counted from the start of the navigation; on a11y-on the heading enters with the stylesheet in place, in the site's sans, and nothing moves once the page is drawn`, async ({ page, external }, testInfo) => {
           const on = testInfo.project.name === ON
           test.skip(!on && scheme === 'dark', 'a11y-off has no dark mode; its light run is the page as it is today, for comparison')
           await page.setViewportSize({ width, height })
           await page.emulateMedia({ colorScheme: scheme })
           await page.addInitScript(watch)
-          const fonts = await holdFonts(page)
+          const serif: string[] = []
+          page.on('request', (request) => {
+            if (SERIF_FONTS.test(local(request.url()))) serif.push(local(request.url()))
+          })
           await openHeld(page, pageAt(route))
           // The page's own arrival and its data's are counted up to here.
           await page.waitForTimeout(300)
           await frames(page)
           const drawnAt = await page.evaluate(() => performance.now())
-          if (on) expect(await page.evaluate(() => document.fonts.check('36px "Libre Caslon Display"')), 'the display face is still held back').toBe(false)
-          fonts.release()
           await page.evaluate(() => document.fonts.ready)
-          if (on) await expect.poll(() => page.evaluate(() => document.fonts.check('36px "Libre Caslon Display"'))).toBe(true)
           await frames(page)
           await page.waitForTimeout(500)
           const seen = await watched(page)
-          const georgia = await page.evaluate(() => {
-            const context = document.createElement('canvas').getContext('2d')!
-            const width = (font: string) => {
-              context.font = font
-              return context.measureText('The Louisiana Chess Association, 1915').width
-            }
-            return width('20px Georgia, monospace') !== width('20px monospace')
-          })
           const arrival = total(seen.shifts.filter((s) => s.at <= drawnAt))
-          const swap = total(seen.shifts.filter((s) => s.at > drawnAt))
-          console.log(`layout shift on ${route} at ${width} by ${height}, ${scheme} (${testInfo.project.name}), ${georgia ? 'Georgia installed' : 'no Georgia on this computer'}: the page's arrival ${arrival.toFixed(4)}, the faces' swap ${swap.toFixed(4)} (from the start of the navigation ${(arrival + swap).toFixed(4)}); held font files ${fonts.asked.join(', ') || 'none'}`)
-          await testInfo.attach('layout-shift.json', { body: JSON.stringify({ route, width, height, scheme, georgia, drawnAt, arrival, swap, seen, fonts: fonts.asked }, null, 2), contentType: 'application/json' })
+          const after = total(seen.shifts.filter((s) => s.at > drawnAt))
+          console.log(`layout shift on ${route} at ${width} by ${height}, ${scheme} (${testInfo.project.name}): the page's arrival ${arrival.toFixed(4)}, after it was drawn ${after.toFixed(4)} (from the start of the navigation ${(arrival + after).toFixed(4)})`)
+          await testInfo.attach('layout-shift.json', { body: JSON.stringify({ route, width, height, scheme, drawnAt, arrival, after, seen }, null, 2), contentType: 'application/json' })
           if (on) {
-            // The stylesheet was in place when the heading entered the page, so it painted first in the display face, at its size.
-            expect(seen.heading).toMatchObject({ hook: 'display', size: '36px', sheet: true })
-            expect(seen.heading!.family.startsWith(DISPLAY_FAMILY), seen.heading!.family).toBe(true)
-            expect(fonts.asked.some((u) => CASLON.test(u)), 'the display face was asked for and held').toBe(true)
+            // The stylesheet was in place when the heading entered the page, which painted first in the site's sans.
+            expect(seen.heading).toMatchObject({ hook: 'display', sheet: true })
+            expect(seen.heading!.family.startsWith(SITE_FAMILY), seen.heading!.family).toBe(true)
           } else {
             expect(seen.heading).toMatchObject({ hook: null, sheet: false })
-            expect(fonts.asked).toEqual([])
           }
-          expect(swap).toBeLessThan(0.1)
+          expect(serif, 'no serif font file is asked for').toEqual([])
+          expect(after).toBeLessThan(0.1)
           expect(external).toEqual([])
         })
       }
@@ -311,7 +286,7 @@ test.describe('the layout shift on two heritage pages', () => {
 // ── The stylesheet on its way (AC11) ─────────────────────────────────────────
 
 test.describe('the heritage stylesheet on its way', () => {
-  test('a11y-on: held back, the page waits with its loading line, then its heading first paints in the display face', async ({ page, external }, testInfo) => {
+  test('a11y-on: held back, the page waits with its loading line, then its heading first paints with the stylesheet in place, in the site\'s sans', async ({ page, external }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the heritage look is drawn on a11y-on')
     await page.addInitScript(watch)
     let release!: () => void
@@ -333,11 +308,11 @@ test.describe('the heritage stylesheet on its way', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'About LCA' })).toBeVisible()
     const { heading } = await watched(page)
     expect(heading).toMatchObject({ hook: 'display', sheet: true })
-    expect(heading!.family.startsWith(DISPLAY_FAMILY), heading!.family).toBe(true)
+    expect(heading!.family.startsWith(SITE_FAMILY), heading!.family).toBe(true)
     expect(external).toEqual([])
   })
 
-  test('a11y-on: held back longer than the layout waits, the page is drawn in the base type after three seconds, and takes the look\'s type when the file arrives', async ({ page, external }, testInfo) => {
+  test('a11y-on: held back longer than the layout waits, the page is drawn without it after three seconds, and takes the scope\'s face tokens when the file arrives, in the same face', async ({ page, external }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the heritage look is drawn on a11y-on')
     await page.addInitScript(watch)
     let release!: () => void
@@ -360,11 +335,14 @@ test.describe('the heritage stylesheet on its way', () => {
     // Not before the layout's wait had run out, which began after the navigation did; with its hook, in the base type, and no stylesheet yet.
     expect(first!.at).toBeGreaterThanOrEqual(HOLD_MS)
     expect(first).toMatchObject({ hook: 'display', sheet: false })
-    expect(first!.family.startsWith(DISPLAY_FAMILY), first!.family).toBe(false)
+    expect(first!.family.startsWith(SITE_FAMILY), first!.family).toBe(true)
     await expect(page.getByRole('heading', { level: 2, name: 'Who we are' })).toBeVisible()
-    // The file arrives, and the heading takes the display face.
+    const scopeFace = () => page.locator('[data-layout="heritage"]').evaluate((el) => getComputedStyle(el).getPropertyValue('--font-display').trim())
+    expect(await scopeFace(), 'the scope has no face token before its file').toBe('')
+    // The file arrives: the scope takes its face tokens, which name the site's sans, so the heading keeps its face.
     release()
-    await expect.poll(() => heading.evaluate((h) => getComputedStyle(h).fontFamily)).toMatch(/^"Libre Caslon Display"/)
+    await expect.poll(scopeFace).toMatch(/Geist Variable/)
+    expect((await heading.evaluate((h) => getComputedStyle(h).fontFamily)).startsWith(SITE_FAMILY)).toBe(true)
     expect(asked).toHaveLength(1)
     expect(external).toEqual([])
   })
@@ -386,7 +364,7 @@ test.describe('the heritage stylesheet on its way', () => {
     expect(asked[1].url).toBe(`${asked[0].url}?retry=1`)
     const { heading } = await watched(page)
     expect(heading).toMatchObject({ hook: 'display', sheet: true })
-    expect(heading!.family.startsWith(DISPLAY_FAMILY), heading!.family).toBe(true)
+    expect(heading!.family.startsWith(SITE_FAMILY), heading!.family).toBe(true)
     // The fresh link took the place of the one that failed.
     const links = await page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
       .map((link) => new URL(link.href))
@@ -396,7 +374,7 @@ test.describe('the heritage stylesheet on its way', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on: when it cannot be loaded at all, the page is drawn in the base type after one fresh try, and it is not asked for a third time at once', async ({ page, external }, testInfo) => {
+  test('a11y-on: when it cannot be loaded at all, the page is drawn without it after one fresh try, and it is not asked for a third time at once', async ({ page, external }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the heritage look is drawn on a11y-on')
     await page.addInitScript(watch)
     const errors: string[] = []
@@ -414,7 +392,7 @@ test.describe('the heritage stylesheet on its way', () => {
     expect(asked[1]).toBe(`${asked[0]}?retry=1`)
     const { heading } = await watched(page)
     expect(heading).toMatchObject({ hook: 'display', sheet: false })
-    expect(heading!.family.startsWith(DISPLAY_FAMILY), heading!.family).toBe(false)
+    expect(heading!.family.startsWith(SITE_FAMILY), heading!.family).toBe(true)
     expect(await page.evaluate(() => document.querySelectorAll('link[rel="stylesheet"][href*="/assets/heritage-"]').length)).toBe(0)
     expect(errors).toEqual([])
     expect(external).toEqual([])
@@ -625,13 +603,13 @@ test.describe('controls inside heritage and base, shot in the same run', () => {
 
 // ── The six pages in the scope (AC12) ────────────────────────────────────────
 
-/** How a heritage page is drawn: the scopes, the landmarks, the faces inside the heritage scope, and the hooks, rules and seals. */
+/** How a heritage page is drawn: the scopes, the landmarks, the faces inside the heritage scope, and the hooks, rules, marks and seals. */
 function readPage(site: SiteSelectors) {
   const describe = (el: Element) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 40)}"`
   const scope = document.querySelector('[data-layout="heritage"]')
   const own = scope ? [...scope.querySelectorAll('*')].filter((el) => el.closest('[data-theme]') === scope) : []
   const family = (el: Element) => getComputedStyle(el).fontFamily
-  const display = own.filter((el) => family(el).startsWith('"Libre Caslon Display"'))
+  const serif = own.filter((el) => /Caslon|Source Serif|Georgia|serif$/.test(family(el)) && !/sans-serif$/.test(family(el)))
   const heading = document.querySelector('main h1')
   const main = document.querySelector('main')
   return {
@@ -645,37 +623,33 @@ function readPage(site: SiteSelectors) {
     headingHook: heading?.getAttribute('data-heritage') ?? null,
     headingFamily: heading ? family(heading) : '',
     accent: own.filter((el) => /Instrument Serif/i.test(family(el))).map(describe),
-    displayElsewhere: display
-      .filter((el) => !el.closest(':is(h1, h2)[data-heritage~="display"], [data-heritage~="figure"]') || el.closest('button, input, select, textarea, label, a, [role="button"], [role="link"]'))
-      .map(describe),
-    displayCount: display.length,
+    serif: serif.map(describe),
     hooks: [...document.querySelectorAll('[data-heritage]')].map((el) => el.getAttribute('data-heritage')),
     rules: document.querySelectorAll('[data-slot="thick-thin-rule"]').length,
     seals: document.querySelectorAll('[data-slot="seal"]').length,
-    sealsShown: [...document.querySelectorAll('[data-slot="seal"]')].filter((el) => el.getBoundingClientRect().width > 0).length,
+    marks: document.querySelectorAll('[data-slot="since-1915"]').length,
   }
 }
 
 test.describe('the six pages in the heritage scope', () => {
   for (const p of PAGES) {
-    test(`${p.route}: in the heritage scope inside the site's one main on a11y-on, with no accent face and the display face on its heading alone; with themeHeritage off, as it always was`, async ({ page, external }, testInfo) => {
+    test(`${p.route}: in the heritage scope inside the site's one main on a11y-on, in the site's sans with no accent face or serif, one Since 1915 mark and no seal; with themeHeritage off, as it always was`, async ({ page, external }, testInfo) => {
       await openDrawn(page, p.route, content(page, p))
       await expect(page.locator('main').getByText(LOADING, { exact: true })).toHaveCount(0)
       await page.evaluate(() => document.fonts.ready)
       const r = await page.evaluate(readPage, SITE)
       if (testInfo.project.name === OFF) {
-        expect({ themes: r.themes, hooks: r.hooks, rules: r.rules, seals: r.seals }).toEqual({ themes: [], hooks: [], rules: 0, seals: 0 })
+        expect({ themes: r.themes, hooks: r.hooks, rules: r.rules, seals: r.seals, marks: r.marks }).toEqual({ themes: [], hooks: [], rules: 0, seals: 0, marks: 0 })
       } else {
         expect(r.themes).toEqual(['heritage'])
         expect([r.scopeTag, r.mains, r.inMain]).toEqual(['DIV', 1, true])
         expect([r.headerOutside, r.footerOutside], 'the header and the footer keep the base look').toEqual([true, true])
         expect([r.headingInScope, r.headingHook]).toEqual([true, 'display'])
-        expect(r.headingFamily.startsWith(DISPLAY_FAMILY), r.headingFamily).toBe(true)
+        expect(r.headingFamily.startsWith(SITE_FAMILY), r.headingFamily).toBe(true)
         expect(r.accent, 'the base look\'s accent face').toEqual([])
-        expect(r.displayElsewhere, 'the display face on anything but a hooked heading or figure').toEqual([])
-        expect(r.displayCount).toBeGreaterThan(0)
+        expect(r.serif, 'a serif face in the scope (decision 119)').toEqual([])
         expect(r.rules).toBeGreaterThan(0)
-        expect([r.seals, r.sealsShown], 'one seal, shown from 640 pixels').toEqual([1, 1])
+        expect([r.seals, r.marks], 'no seal, and one Since 1915 mark (decision 119)').toEqual([0, 1])
       }
       expect(external).toEqual([])
     })
@@ -717,7 +691,8 @@ test.describe('the six pages in the heritage scope', () => {
       }
     })
     expect([inner.theme, inner.around]).toEqual(['', 'heritage'])
-    expect([inner.card, inner.aroundGround]).toEqual(['rgb(255, 255, 255)', 'rgb(247, 243, 232)'])
+    // The heritage ground is the base look's white since decision 119.
+    expect([inner.card, inner.aroundGround]).toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)'])
     expect(inner.button).toEqual(base.button)
     expect(inner.field).toEqual(base.field)
     expect(inner.heritageFaces).toBe(0)
@@ -726,7 +701,7 @@ test.describe('the six pages in the heritage scope', () => {
   })
 })
 
-// ── The paper ground on a short page ─────────────────────────────────────────
+// ── The ground on a short page ───────────────────────────────────────────────
 
 /** The colours at points of a screenshot, decoded by the browser itself. */
 async function coloursAt(page: Page, png: Buffer, points: (readonly [number, number])[]): Promise<string[]> {
@@ -743,7 +718,7 @@ async function coloursAt(page: Page, png: Buffer, points: (readonly [number, num
   }, { b64: png.toString('base64'), points })
 }
 
-test.describe('the paper ground on a short page', () => {
+test.describe('the ground on a short page', () => {
   for (const scheme of ['light', 'dark'] as const) {
     test(`a11y-on, ${scheme}: on /governance/minutes with no documents the ground runs down to the footer, at 1280 by 800, 390 by 844 and 1280 by 1600`, async ({ page, external }, testInfo) => {
       test.skip(testInfo.project.name !== ON, 'the heritage look is drawn on a11y-on')
@@ -883,7 +858,7 @@ test.describe('moving inside the site to a heritage page', () => {
     ['/governance/minutes', '/champions'],
   ] as const
   for (const [from, to] of MOVES) {
-    test(`${from} to ${to} at 390 by 844 and 1280 by 800, its code, faces and data held back: nothing in the header or the page moves as it arrives, and where the page's loading state fills the window nothing in view moves at all`, async ({ page, external }, testInfo) => {
+    test(`${from} to ${to} at 390 by 844 and 1280 by 800, its code and data held back: nothing in the header or the page moves as it arrives, and where the page's loading state fills the window nothing in view moves at all`, async ({ page, external }, testInfo) => {
       const on = testInfo.project.name === ON
       const report: string[] = []
       for (const [width, height] of [[390, 844], [1280, 800]] as const) {
@@ -895,7 +870,6 @@ test.describe('moving inside the site to a heritage page', () => {
         await frames(page)
         await countShifts(page)
         const releaseData = await hold(page, PAGE_DATA)
-        const releaseFaces = await hold(page, HERITAGE_FONTS)
         const releaseCode = await hold(page, PAGE_CODE)
         const movedAt = await page.evaluate(() => performance.now())
         await moveTo(page, to)
@@ -906,11 +880,10 @@ test.describe('moving inside the site to a heritage page', () => {
         await releaseCode()
         const target = pageAt(to)
         await expect(page.getByRole('heading', { level: 1, name: target.heading })).toBeVisible({ timeout: DRAWN_TIMEOUT })
-        // The page's own arrival is counted up to here; its faces and its data are still held.
+        // The page's own arrival is counted up to here; its data is still held.
         await page.waitForTimeout(300)
         await frames(page)
         const drawnAt = await page.evaluate(() => performance.now())
-        await releaseFaces()
         await page.evaluate(() => document.fonts.ready)
         await page.waitForTimeout(300)
         await frames(page)
@@ -927,12 +900,12 @@ test.describe('moving inside the site to a heritage page', () => {
         const data = total(shifts.filter((s) => s.at > swappedAt))
         const moved = arriving.flatMap((s) => s.moved)
         const areas = [...new Set(moved.map((m) => m.area))].sort()
-        report.push(`moving from ${from} to ${to} at ${width} by ${height} (${testInfo.project.name}): the page's arrival ${arrival.toFixed(4)}${areas.length ? ` (${areas.join(', ')} moved)` : ''}, the faces' swap ${swap.toFixed(4)}, its data's arrival ${data.toFixed(4)}`)
+        report.push(`moving from ${from} to ${to} at ${width} by ${height} (${testInfo.project.name}): the page's arrival ${arrival.toFixed(4)}${areas.length ? ` (${areas.join(', ')} moved)` : ''}, before its data ${swap.toFixed(4)}, its data's arrival ${data.toFixed(4)}`)
         expect(shifts.filter((s) => s.input), 'a shift that came just after an input').toEqual([])
         // Neither the header nor anything of the page moves as it arrives; the footer follows the page's loading state.
         expect(moved.filter((m) => m.area !== 'footer' && m.area !== 'gone').map((m) => `${m.area}: ${m.what}`), `${width} by ${height}: what moved as the page arrived`).toEqual([])
         if (FILLS_THE_WINDOW.includes(to)) expect(arrival, `the page's arrival at ${width} by ${height}`).toBeLessThan(0.1)
-        expect(swap, `the faces' swap at ${width} by ${height}`).toBeLessThan(0.1)
+        expect(swap, `anything that moved before the data came, at ${width} by ${height}`).toBeLessThan(0.1)
         if (on) expect(await page.locator('[data-layout="heritage"]').count()).toBe(1)
       }
       console.log(report.join('\n'))
@@ -943,27 +916,9 @@ test.describe('moving inside the site to a heritage page', () => {
 
 // ── The ornaments and the cards as drawn ─────────────────────────────────────
 
-/** A colour's relative luminance, from the rgb() a browser computes. */
-function luminanceOf(colour: string): number {
-  const [r, g, b] = (colour.match(/\d+(?:\.\d+)?/g) ?? []).slice(0, 3).map(Number).map((c) => {
-    const s = c / 255
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-const contrastOf = (a: string, b: string) => {
-  const [x, y] = [luminanceOf(a), luminanceOf(b)].sort((p, q) => q - p)
-  return (x + 0.05) / (y + 0.05)
-}
-
-/** The rules, the seal and the hooked boxes of a heritage page, as the browser draws them, with the look's ink. */
+/** The rules, the Since 1915 mark, any seal and the hooked boxes of a heritage page, as the browser draws them. */
 function readOrnaments() {
   const scope = document.querySelector('[data-layout="heritage"]')!
-  const probe = document.createElement('span')
-  probe.style.color = 'var(--ink)'
-  scope.append(probe)
-  const ink = getComputedStyle(probe).color
-  probe.remove()
   const groundOf = (el: Element | null): string => {
     for (let at = el; at; at = at.parentElement) {
       const ground = getComputedStyle(at).backgroundColor
@@ -975,50 +930,52 @@ function readOrnaments() {
     const s = getComputedStyle(el)
     return {
       height: s.height,
-      top: `${s.borderTopWidth} ${s.borderTopStyle}`,
-      bottom: `${s.borderBottomWidth} ${s.borderBottomStyle}`,
-      sides: `${s.borderLeftWidth} ${s.borderRightWidth}`,
-      colours: [s.borderTopColor, s.borderBottomColor],
+      borders: `${s.borderTopWidth} ${s.borderBottomWidth} ${s.borderLeftWidth} ${s.borderRightWidth}`,
+      colour: s.backgroundColor,
+      hidden: el.getAttribute('aria-hidden'),
       ground: groundOf(el.parentElement),
       width: el.getBoundingClientRect().width,
       moving: `${s.animationName} ${s.transitionProperty === 'all' ? s.transitionDuration : '0s'}`,
     }
   })
-  const seals = [...scope.querySelectorAll<SVGSVGElement>('svg[data-slot="seal"]')].map((svg) => {
-    const box = svg.getBoundingClientRect()
-    const circles = [...svg.querySelectorAll('circle')].map((c) => getComputedStyle(c))
-    const mark = svg.querySelector('svg[data-slot="lca-mark"]')!
-    const markBox = mark.getBoundingClientRect()
+  const heading = scope.querySelector('h1')
+  const marks = [...scope.querySelectorAll('[data-slot="since-1915"]')].map((el) => {
+    const line = el.querySelector('span')!
+    const box = el.getBoundingClientRect()
     return {
-      display: getComputedStyle(svg).display,
-      box: [Math.round(box.width), Math.round(box.height)],
-      band: groundOf(svg.parentElement),
-      disc: circles[0]?.fill,
-      rings: circles.slice(1).map((c) => `${c.stroke} on ${c.fill}`),
-      mark: getComputedStyle(mark.querySelector('path')!).fill,
-      offCentre: box.width ? Math.max(Math.abs(markBox.x + markBox.width / 2 - (box.x + box.width / 2)), Math.abs(markBox.y + markBox.height / 2 - (box.y + box.height / 2))) : null,
-      share: box.width ? markBox.width / box.width : null,
+      words: (el.textContent ?? '').trim(),
+      shown: box.width > 0 && box.height > 0 && getComputedStyle(el).display !== 'none',
+      band: groundOf(el.parentElement),
+      inBand: el.closest('section') === heading?.closest('section'),
+      overTitle: heading !== null && box.bottom <= heading.getBoundingClientRect().top + 1,
+      line: { colour: getComputedStyle(line).backgroundColor, height: getComputedStyle(line).height, hidden: line.getAttribute('aria-hidden') },
     }
   })
   const corners = [...scope.querySelectorAll('[data-heritage~="card"], [data-heritage~="table"], [data-slot="lca-logo-mat"]')].map((el) => {
     const s = getComputedStyle(el)
     return `${el.tagName.toLowerCase()} ${s.borderTopLeftRadius} ${s.borderTopRightRadius} ${s.borderBottomRightRadius} ${s.borderBottomLeftRadius}`
   })
-  const heading = scope.querySelector('h1')
   const display = getComputedStyle(scope).getPropertyValue('--font-display')
   const family = (value: string) => value.replace(/'/g, '"').replace(/\s*,\s*/g, ', ').trim()
-  return { ink, ground: groundOf(scope), rules, seals, corners, headingFamily: heading ? family(getComputedStyle(heading).fontFamily) : '', displayToken: family(display) }
+  return {
+    ground: groundOf(scope),
+    rules,
+    marks,
+    seals: scope.querySelectorAll('[data-slot="seal"]').length,
+    corners,
+    headingFamily: heading ? family(getComputedStyle(heading).fontFamily) : '',
+    displayToken: family(display),
+  }
 }
 
 const NAVY = 'rgb(26, 39, 68)'
 const GOLD = 'rgb(200, 169, 74)'
-const WHITE = 'rgb(255, 255, 255)'
-const INK = { light: NAVY, dark: 'rgb(232, 236, 244)' } as const
-const PAPER = { light: 'rgb(247, 243, 232)', dark: 'rgb(11, 18, 32)' } as const
+/** The ground the scope paints since decision 119: the base look's white, and the dark look's ground in dark mode. */
+const GROUND_OF_LOOK = { light: 'rgb(255, 255, 255)', dark: 'rgb(11, 18, 32)' } as const
 
 test.describe('the ornaments and the cards as drawn', () => {
   for (const scheme of ['light', 'dark'] as const) {
-    test(`a11y-on, ${scheme}: on each of the six pages every rule is the board's 6px box in the look's ink, the seal is navy, gold and white and holds the rook in its middle, and every hooked box has 2px corners`, async ({ page, external }, testInfo) => {
+    test(`a11y-on, ${scheme}: on each of the six pages every rule is one 1px line of brand gold, one Since 1915 mark sits over the title in the navy band, no seal is drawn, no hooked box takes 2px corners, and the heading is in the site's sans`, async ({ page, external }, testInfo) => {
       test.skip(testInfo.project.name !== ON, 'the ornaments are drawn on a11y-on')
       await page.emulateMedia({ colorScheme: scheme })
       for (const p of PAGES) {
@@ -1026,50 +983,36 @@ test.describe('the ornaments and the cards as drawn', () => {
         await expect(page.locator('main').getByText(LOADING, { exact: true })).toHaveCount(0)
         const drawn = await page.evaluate(readOrnaments)
         const where = `${p.route}, ${scheme}`
-        expect(drawn.ink, where).toBe(INK[scheme])
-        expect(drawn.ground, where).toBe(PAPER[scheme])
+        expect(drawn.ground, where).toBe(GROUND_OF_LOOK[scheme])
         expect(drawn.rules.length, where).toBeGreaterThan(0)
         for (const rule of drawn.rules) {
-          expect({ height: rule.height, top: rule.top, bottom: rule.bottom, sides: rule.sides }, where).toEqual({ height: '6px', top: '3px solid', bottom: '1px solid', sides: '0px 0px' })
-          expect(rule.colours, where).toEqual([INK[scheme], INK[scheme]])
-          // On the look's own ground, where it shows in dark mode too.
-          expect(rule.ground, where).toBe(PAPER[scheme])
-          expect(contrastOf(rule.colours[0], rule.ground), where).toBeGreaterThanOrEqual(3)
+          expect({ height: rule.height, borders: rule.borders, colour: rule.colour, hidden: rule.hidden }, where).toEqual({ height: '1px', borders: '0px 0px 0px 0px', colour: GOLD, hidden: 'true' })
+          expect(rule.ground, where).toBe(GROUND_OF_LOOK[scheme])
           expect(rule.width, where).toBeGreaterThan(100)
           expect(rule.moving, where).toBe('none 0s')
         }
-        expect(drawn.seals, where).toHaveLength(1)
-        const [seal] = drawn.seals
-        expect({ display: seal.display, box: seal.box, band: seal.band, disc: seal.disc, rings: seal.rings, mark: seal.mark }, where).toEqual({
-          display: 'block',
-          box: [64, 64],
-          band: NAVY,
-          disc: NAVY,
-          rings: [`${GOLD} on none`],
-          mark: WHITE,
-        })
-        expect(seal.offCentre!, `${where}: the rook in the seal's middle`).toBeLessThanOrEqual(1.5)
-        expect(seal.share!, `${where}: the rook a third of the seal`).toBeGreaterThan(0.28)
-        expect(seal.share!, where).toBeLessThan(0.36)
+        expect(drawn.seals, `${where}: no seal`).toBe(0)
+        expect(drawn.marks, where).toEqual([{ words: 'Since 1915', shown: true, band: NAVY, inBand: true, overTitle: true, line: { colour: GOLD, height: '1px', hidden: 'true' } }])
         expect(drawn.corners.length, where).toBeGreaterThan(0)
-        for (const corner of drawn.corners) expect(corner, where).toMatch(/^\w+ 2px 2px 2px 2px$/)
-        // The heading's face is --font-display itself, Caslon first, not a family written anywhere else.
-        expect(drawn.displayToken, where).toMatch(/^"Libre Caslon Display", /)
-        expect(drawn.headingFamily, where).toBe(drawn.displayToken)
+        for (const corner of drawn.corners) expect(corner, where).not.toMatch(/^\w+ 2px 2px 2px 2px$/)
+        // The heading's face is --font-display, which names the site's sans since decision 119.
+        expect(drawn.displayToken, where).toMatch(/^"Geist Variable", /)
+        expect(drawn.headingFamily.startsWith(SITE_FAMILY), where).toBe(true)
       }
       expect(external).toEqual([])
     })
   }
 
-  test('a11y-on, 390 by 844: the seal is not drawn on a phone, and the rules are', async ({ page, external }, testInfo) => {
+  test('a11y-on, 390 by 844: on a phone the Since 1915 mark and the rules are drawn, and no seal', async ({ page, external }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the ornaments are drawn on a11y-on')
     await page.setViewportSize({ width: 390, height: 844 })
     for (const p of PAGES) {
       await openDrawn(page, p.route, content(page, p))
       const drawn = await page.evaluate(readOrnaments)
-      expect(drawn.seals.map((s) => [s.display, ...s.box]), p.route).toEqual([['none', 0, 0]])
+      expect(drawn.seals, p.route).toBe(0)
+      expect(drawn.marks.map((m) => [m.words, m.shown, m.overTitle]), p.route).toEqual([['Since 1915', true, true]])
       expect(drawn.rules.length, p.route).toBeGreaterThan(0)
-      for (const rule of drawn.rules) expect([rule.height, rule.top, rule.bottom], p.route).toEqual(['6px', '3px solid', '1px solid'])
+      for (const rule of drawn.rules) expect([rule.height, rule.colour], p.route).toEqual(['1px', GOLD])
     }
     expect(external).toEqual([])
   })
