@@ -740,16 +740,18 @@ describe('the gold guard on the tree', () => {
     const ink = uses.filter((u) => u.utility === GOLD_INK)
     // 54 brand gold classes in 22 files: 52 on navy or a dark ground, and the 2 the reading cannot place, in the allowlist.
     // WS02 step 8's new footer adds the 54th, its headings' one class, on the footer's navy (bg-(--color-brand-navy),
-    // which the guard reads as navy since that step); WS01's 53 in 21 files are as they were.
-    expect(gold).toHaveLength(54)
-    expect(new Set(gold.map((u) => u.file)).size).toBe(22)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(52)
+    // which the guard reads as navy since that step); WS01's 53 in 21 files are as they were. Decision 119 takes the
+    // gold icon out of four heroes (Membership, Log in, Create account and My profile), one in each file: 50 in 18, 48 on navy.
+    expect(gold).toHaveLength(50)
+    expect(new Set(gold.map((u) => u.file)).size).toBe(18)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(48)
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104).
     expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
-    // Every text-gold-ink is on a light ground: the 82 step 25 wrote, and the word beside the News page's pin under the new look.
-    expect(ink.length).toBe(83)
+    // Every text-gold-ink is on a light ground: the 82 step 25 wrote, and the word beside the News page's pin under the new look,
+    // and, with decision 119, the homepage's Facebook icon in the gold of its two neighbours.
+    expect(ink.length).toBe(84)
     expect(ink.filter((u) => u.ground !== 'light')).toEqual([])
     expect(result.plan.kept.filter((k) => k.by === 'allowlist')).toHaveLength(GOLD_ALLOWLIST.reduce((n, e) => n + e.count, 0))
   })
@@ -1222,13 +1224,13 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'a style colour of LCA.gold on the home page',
       { file: 'src/pages/HomePage.tsx', from: '<Trophy className="size-3.5 text-gold-ink" />', to: '<Trophy className="size-3.5" style={{ color: LCA.gold }} />' },
-      'src/pages/HomePage.tsx:260 ', // moved by the Instagram section's import (instagram switch)
+      'src/pages/HomePage.tsx:266 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119
       'can be brand gold, as text on a light ground',
     ],
     [
       'the same trophy given brand gold through its color prop',
       { file: 'src/pages/HomePage.tsx', from: '<Trophy className="size-3.5 text-gold-ink" />', to: '<Trophy className="size-3.5" color={LCA.gold} />' },
-      'src/pages/HomePage.tsx:260 ', // moved by the Instagram section's import (instagram switch)
+      'src/pages/HomePage.tsx:266 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119
       'can be brand gold, as text on a light ground',
     ],
     [

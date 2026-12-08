@@ -16,6 +16,7 @@ import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { FEATURES } from '@/lib/features'
 import { ArrowRight, Link2, MessageSquareText, PlayCircle } from 'lucide-react'
 import { formatDate as formatSiteDate } from '@/lib/format'
+import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
 
@@ -122,9 +123,9 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
     )
     return (
       <>
-        <div className="flex items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
+        <div className={PREVIEW_HEAD}>
           <div className="flex items-center gap-2">
-            <FacebookIcon className="size-3.5 text-[#1877F2]" />
+            <FacebookIcon className="size-3.5 text-gold-ink" />
             <span className="text-[13px] font-semibold text-foreground">Facebook</span>
           </div>
           {FEATURES.feedStaleNote && savedAt && posts && posts.length > 0 ? (
@@ -156,12 +157,10 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
                   href={post.permalinkUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start justify-between gap-2 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/30"
+                  className={PREVIEW_ROW}
                 >
-                  <div className="min-w-0">
-                    <p className="line-clamp-2 text-[13px] font-medium text-foreground">{postText(post)}</p>
-                    <p className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</p>
-                  </div>
+                  <p className="line-clamp-2 text-[13px] font-medium text-foreground">{postText(post)}</p>
+                  <p className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</p>
                 </a>
               ))
             )}
