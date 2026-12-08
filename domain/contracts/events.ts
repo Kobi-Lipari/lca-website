@@ -798,6 +798,8 @@ export const ratingReportResponseSchema = z.strictObject({
       pairingNum: z.number().int().min(1),
       name: z.string(),
       uscfId: z.string().nullable(),
+      /** The player's state as US Chess holds it (two letters), or null when it is not known. */
+      state: z.string().nullable(),
       preRating: z.number().nullable(),
       score: z.number().min(0),
       rounds: z.array(z.strictObject({

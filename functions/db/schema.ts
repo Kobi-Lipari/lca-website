@@ -648,6 +648,9 @@ export const members = sqliteTable('members', {
   // How the parts came to be: 'auto', 'check' or 'confirmed' (NAME_CHECKS),
   // or null while the name is not split. Held to those by triggers.
   nameCheck: text('name_check'),
+  // The state US Chess holds for the player (two capital letters), written by
+  // the rating lookups for the rating report's D_STATE; null when unknown (0092).
+  uscfState: text('uscf_state'),
 },
 (table) => [
   index('idx_members_name_check').on(table.nameCheck),

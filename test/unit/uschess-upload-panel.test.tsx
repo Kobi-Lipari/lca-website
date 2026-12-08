@@ -25,15 +25,15 @@ const report = (over: Partial<ApiRatingReport> = {}): ApiRatingReport => ({
     {
       name: 'Open', timeControl: 'G/90;d5', gradeMin: null, gradeMax: null,
       players: [
-        { pairingNum: 1, name: 'Player One', uscfId: '12345678', preRating: 1500, score: 1, rounds: [{ round: 1, code: 'W', opponentPairingNum: 2, color: 'W' }] },
-        { pairingNum: 2, name: 'Player Two', uscfId: '23456789', preRating: 1400, score: 0, rounds: [{ round: 1, code: 'L', opponentPairingNum: 1, color: 'B' }] },
+        { pairingNum: 1, name: 'Player One', uscfId: '12345678', state: null, preRating: 1500, score: 1, rounds: [{ round: 1, code: 'W', opponentPairingNum: 2, color: 'W' }] },
+        { pairingNum: 2, name: 'Player Two', uscfId: '23456789', state: null, preRating: 1400, score: 0, rounds: [{ round: 1, code: 'L', opponentPairingNum: 1, color: 'B' }] },
       ],
     },
     {
       name: 'K-5', timeControl: 'G/20;d5', gradeMin: 0, gradeMax: 5,
       players: [
-        { pairingNum: 1, name: 'Player Three', uscfId: '34567890', preRating: null, score: 1, rounds: [{ round: 1, code: 'W', opponentPairingNum: 2, color: 'B' }] },
-        { pairingNum: 2, name: 'Player Four', uscfId: '45678901', preRating: null, score: 0, rounds: [{ round: 1, code: 'L', opponentPairingNum: 1, color: 'W' }] },
+        { pairingNum: 1, name: 'Player Three', uscfId: '34567890', state: null, preRating: null, score: 1, rounds: [{ round: 1, code: 'W', opponentPairingNum: 2, color: 'B' }] },
+        { pairingNum: 2, name: 'Player Four', uscfId: '45678901', state: null, preRating: null, score: 0, rounds: [{ round: 1, code: 'L', opponentPairingNum: 1, color: 'W' }] },
       ],
     },
   ],

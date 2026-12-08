@@ -23,6 +23,8 @@ interface PlayerRow {
   uscf_id: string | null
   uscf_rating: number | null
   uscf_expiration: string | null
+  /** The state US Chess holds for the player (nightly check), two letters or null. */
+  uscf_state: string | null
   section: string
 }
 
@@ -70,7 +72,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
 
   const rosterRes = await context.env.DB.prepare(
-    `SELECT r.member_id, r.section, m.full_name, m.uscf_id, m.uscf_expiration,
+    `SELECT r.member_id, r.section, m.full_name, m.uscf_id, m.uscf_expiration, m.uscf_state,
             COALESCE(r.rating_at_entry, m.uscf_rating) AS uscf_rating
      FROM registrations r
      JOIN members m ON m.id = r.member_id
@@ -220,6 +222,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         pairingNum: pairingNum.get(p.member_id)!,
         name: p.full_name,
         uscfId: p.uscf_id,
+        // The player's own state, as US Chess holds it; never the event's.
+        state: p.uscf_state,
         preRating: p.uscf_rating,
         score,
         rounds,

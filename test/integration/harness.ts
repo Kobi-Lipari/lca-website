@@ -167,7 +167,7 @@ export const authBehavior: { extraMetadata: Record<string, unknown> } = { extraM
  */
 export const uscfBehavior: {
   reachable: boolean
-  members: Record<string, { ratings: unknown[]; lastChangedDate?: string }>
+  members: Record<string, { ratings: unknown[]; lastChangedDate?: string; expirationDate?: string; stateRep?: string; jurisdiction?: string }>
 } = { reachable: true, members: {} }
 
 /**

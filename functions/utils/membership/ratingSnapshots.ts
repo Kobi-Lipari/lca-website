@@ -129,12 +129,13 @@ export async function snapshotMemberRatings(
 
     // The denormalised current rating the profile and directory read. Written
     // every pass, not only on change, so uscf_rating_updated_at stays honest
-    // about when it was last verified.
+    // about when it was last verified. The state the rating report writes
+    // for the player goes with it, as found: null replaces an old state.
     const primary = detail.ratings.find((r) => r.system === PRIMARY_SYSTEM)
     writes.push(
       db
-        .prepare(`UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = ?, uscf_checked_at = ?, uscf_expiration = ? WHERE id = ?`)
-        .bind(primary?.rating ?? null, now, now, detail.expirationDate ?? null, member.id),
+        .prepare(`UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = ?, uscf_checked_at = ?, uscf_expiration = ?, uscf_state = ? WHERE id = ?`)
+        .bind(primary?.rating ?? null, now, now, detail.expirationDate ?? null, detail.state, member.id),
     )
   }
 

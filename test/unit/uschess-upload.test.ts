@@ -18,17 +18,17 @@ const report: ApiRatingReport = {
     gradeMin: null,
     gradeMax: null,
     players: [
-      { pairingNum: 1, name: 'Plàyer Óne', uscfId: '12345678', preRating: 1900, score: 2.5, rounds: [
+      { pairingNum: 1, name: 'Plàyer Óne', uscfId: '12345678', state: 'LA', preRating: 1900, score: 2.5, rounds: [
         { round: 1, code: 'W', opponentPairingNum: 3, color: 'W' },
         { round: 2, code: 'D', opponentPairingNum: 2, color: 'B' },
         { round: 3, code: 'B', opponentPairingNum: null, color: null },
       ] },
-      { pairingNum: 2, name: 'Player Two Jr.', uscfId: '23456789', preRating: 1500, score: 1.5, rounds: [
+      { pairingNum: 2, name: 'Player Two Jr.', uscfId: '23456789', state: 'TX', preRating: 1500, score: 1.5, rounds: [
         { round: 1, code: 'H', opponentPairingNum: null, color: null },
         { round: 2, code: 'D', opponentPairingNum: 1, color: 'W' },
         { round: 3, code: 'X', opponentPairingNum: 3, color: null },
       ] },
-      { pairingNum: 3, name: 'Player Three', uscfId: '34567890', preRating: null, score: 0, rounds: [
+      { pairingNum: 3, name: 'Player Three', uscfId: '34567890', state: null, preRating: null, score: 0, rounds: [
         { round: 1, code: 'L', opponentPairingNum: 1, color: 'B' },
         { round: 2, code: 'U', opponentPairingNum: null, color: null },
         { round: 3, code: 'F', opponentPairingNum: 2, color: null },
@@ -45,7 +45,7 @@ const withSettings = (saved: unknown): ApiRatingReport => ({ ...report, upload: 
 /** A report of one section with two players who drew every round, `rounds` long. */
 function longReport(rounds: number): ApiRatingReport {
   const player = (pairingNum: number, opp: number): ApiRatingReportPlayer => ({
-    pairingNum, name: `Player ${pairingNum}`, uscfId: `1000000${pairingNum}`, preRating: 1200, score: rounds / 2,
+    pairingNum, name: `Player ${pairingNum}`, uscfId: `1000000${pairingNum}`, state: null, preRating: 1200, score: rounds / 2,
     rounds: Array.from({ length: rounds }, (_, r) => ({ round: r + 1, code: 'D' as const, opponentPairingNum: opp, color: (r % 2 === 0) === (pairingNum === 1) ? 'W' as const : 'B' as const })),
   })
   return { ...report, tournament: { ...report.tournament, rounds }, sections: [{ ...report.sections[0], players: [player(1, 2), player(2, 1)] }] }
@@ -158,6 +158,13 @@ describe('the player file (TDEXPORT)', () => {
         expect(value.slice(1), `${name} ${value}`).toBe('   0  ')
       }
     }
+  })
+
+  it('writes each player\'s own state, and leaves it blank when there is none', () => {
+    expect(raw.rows.map((r) => r.D_STATE)).toEqual(['LA', 'TX', '  '])
+    // Never the event's state from the settings.
+    const elsewhere = readDbfRaw(buildUploadFiles(report, { ...settings, state: 'MS' }, TODAY).tdexport)
+    expect(elsewhere.rows.map((r) => r.D_STATE)).toEqual(['LA', 'TX', '  '])
   })
 
   it('writes a two-digit pairing number left-justified', () => {
