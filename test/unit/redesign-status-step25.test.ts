@@ -88,9 +88,15 @@ describe('REDESIGN_STATUS.md, step 25: the AC2 row', () => {
     // The row is step 25's record, closed history, and keeps its figure. Since then the brand gold classes added are
     // the new footer's (WS02 step 8), its column headings on its navy, and the Menu sheet's tiles design's two
     // (decision 118), its band's Association and the account card's Join LCA or Renew on the band's navy, each of
-    // which the guard places there; the rest is as step 25 left it.
-    const since = gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx' || u.file === 'src/components/layout/MobileMenu.tsx')
+    // which the guard places there; and the event page's band (WS05, behind newEventPage), five on its navy: the back
+    // link's hover and the date, place, time and entries icons; the rest is as step 25 left it.
+    const since = gold.filter((u) => /layout\/(SiteFooter|MobileMenu)\.tsx$|event\/EventHeader\.tsx$/.test(u.file))
     expect(since.map((u) => `${u.file} ${u.ground}`)).toEqual([
+      'src/areas/events/components/event/EventHeader.tsx navy',
+      'src/areas/events/components/event/EventHeader.tsx navy',
+      'src/areas/events/components/event/EventHeader.tsx navy',
+      'src/areas/events/components/event/EventHeader.tsx navy',
+      'src/areas/events/components/event/EventHeader.tsx navy',
       'src/components/layout/MobileMenu.tsx navy',
       'src/components/layout/MobileMenu.tsx navy',
       'src/components/layout/SiteFooter.tsx navy',

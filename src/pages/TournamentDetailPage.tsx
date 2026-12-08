@@ -36,6 +36,10 @@ import { FamilyRegistrationPanel } from '@/areas/households/components/FamilyReg
 import { useFamilyView } from '@/areas/households/familyView'
 import { PreviewBanner } from '@/areas/events/components/PreviewBanner'
 import { formatDate, formatTime } from '@/lib/format'
+import { EventBand, EventSubNav, StageNotice, type SubNavItem } from '@/areas/events/components/event/EventHeader'
+import { ScheduleList, SectionsGrid, VenueTravel } from '@/areas/events/components/event/EventBlocks'
+import { EventFactsCard } from '@/areas/events/components/event/EventFactsCard'
+import { eventStage, feeLadder } from '@domain/events/eventPage'
 
 const statusConfig: Record<TournamentStatus, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/20 text-lca-gold' },
@@ -467,9 +471,42 @@ export function TournamentDetailPage() {
   const customDetails = tournament.custom_details ?? []
   const maxByes = tournament.rounds - 1
   const hasPairings = pairings.length > 0
+  // The unified page's stage, from the dates and the registration switch.
+  const stage = eventStage({
+    date: tournament.date,
+    endDate: tournament.end_date,
+    status: tournament.status,
+    registrationStatus: regStatus,
+    registrationOpensAt: tournament.registration_opens_at ?? null,
+    registrationClosesAt: tournament.registration_closes_at || tournament.registration_deadline || null,
+  }, nowMs)
 
   // Withdrawn players are excluded from public display and counts
   const activeRoster = roster.filter((p) => !p.withdrawn_at)
+  const enteredBySection: Record<string, number> = {}
+  for (const player of activeRoster) enteredBySection[player.section] = (enteredBySection[player.section] ?? 0) + 1
+  const closesText = tournament.registration_closes_at || tournament.registration_deadline
+  const stageNote: React.ReactNode = ({
+    before: tournament.registration_opens_at
+      ? <>Registration opens {formatCloseTime(tournament.registration_opens_at)}.</>
+      : <>Registration has not opened yet. Check back soon.</>,
+    open: closesText
+      ? <>Registration is open and closes {formatCloseTime(closesText)}.</>
+      : <>Registration is open.</>,
+    closed: <>Online registration has closed. Ask the director if you still want to play.</>,
+    live: <>This event is under way.{hasPairings && <> <Link className="font-medium underline underline-offset-4" to={`/tournaments/${tournament.id}/pairings`}>See pairings</Link>.</>}</>,
+    finished: <>This event is over.{hasPairings && <> <Link className="font-medium underline underline-offset-4" to={`/tournaments/${tournament.id}/pairings`}>See the results</Link>.</>}</>,
+  } as Record<typeof stage, React.ReactNode>)[stage]
+  const subNav: SubNavItem[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'sections', label: 'Sections and prizes' },
+    ...((tournament.schedules ?? []).some((sc) => sc.rounds.length > 0) ? [{ id: 'schedule', label: 'Schedule' }] : []),
+    { id: 'whos-coming', label: "Who's coming" },
+    { id: 'venue', label: 'Venue and travel' },
+    ...(customDetails.length > 0 ? [{ id: 'good-to-know', label: 'Good to know' }] : []),
+    { id: 'pairings', label: 'Pairings', to: hasPairings ? `/tournaments/${tournament.id}/pairings` : undefined, disabled: !hasPairings },
+    { id: 'standings', label: 'Standings', to: hasPairings ? `/tournaments/${tournament.id}/pairings` : undefined, disabled: !hasPairings },
+  ]
   const isFull = !!tournament.max_players && activeRoster.length >= tournament.max_players
   // Priced as checkout prices it: the section's own prices where it has
   // them, else the tournament's early and late lines. Everyone pays the same
@@ -535,6 +572,18 @@ export function TournamentDetailPage() {
       <PreviewBanner tournamentId={tournament.id} visible={tournament.is_visible} />
 
       {/* ── Hero ── */}
+      {FEATURES.newEventPage ? (
+        <>
+          <EventBand
+            name={tournament.name} date={tournament.date} endDate={tournament.end_date} location={tournament.location}
+            rounds={tournament.rounds} timeControl={tournament.time_control} isRated={isRated}
+            isStateChampionship={!!tournament.is_state_championship} stage={stage} nowMs={nowMs}
+            entered={activeRoster.length} limit={tournament.max_players ?? null}
+            hasPairings={hasPairings} tournamentId={tournament.id}
+          />
+          <EventSubNav items={subNav} />
+        </>
+      ) : (
       <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
         <div className="mx-auto max-w-6xl px-6 py-10">
           <Link
@@ -628,6 +677,7 @@ export function TournamentDetailPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ── Body ── */}
       <section className="mx-auto max-w-6xl px-6 py-10">
@@ -639,6 +689,22 @@ export function TournamentDetailPage() {
           {/* ── Main column ── */}
           <div className="space-y-8 lg:col-span-2">
 
+            {FEATURES.newEventPage ? (
+              <>
+                <section id="overview" aria-label="Overview" className="scroll-mt-32 space-y-4">
+                  <StageNotice stage={stage}>{stageNote}</StageNotice>
+                  {tournament.description && <p className="text-muted-foreground">{tournament.description}</p>}
+                </section>
+                <SectionsGrid
+                  sections={tournament.sections}
+                  entered={enteredBySection}
+                  feeNow={(sec) => priceFor(sec.name).amount}
+                  prizeLabel={prizeFundLabel}
+                />
+                <ScheduleList schedules={tournament.schedules ?? []} timeControl={tournament.time_control} />
+              </>
+            ) : (
+              <>
             {/* About */}
             {(tournament.description || tournament.venue) && (
               <div>
@@ -712,6 +778,9 @@ export function TournamentDetailPage() {
               </div>
             </div>
 
+              </>
+            )}
+
             {/* My registration — bye rounds */}
             {myRegistration && (
               <div className="rounded-xl border border-ink/20 bg-ink/5 p-6">
@@ -740,7 +809,7 @@ export function TournamentDetailPage() {
             )}
 
             {/* Registered players — by section, sorted by name */}
-            <div>
+            <div id="whos-coming" className="scroll-mt-32">
               <h2 className="text-xl font-bold text-ink">
                 Registered players
                 {activeRoster.length > 0 && (
@@ -796,9 +865,11 @@ export function TournamentDetailPage() {
               )}
             </div>
 
+            {FEATURES.newEventPage && <VenueTravel venue={tournament.venue} location={tournament.location} />}
+
             {/* Custom details */}
             {customDetails.length > 0 && (
-              <div className="space-y-6">
+              <div id="good-to-know" className="scroll-mt-32 space-y-6">
                 {customDetails.map((cd, i) => (
                   <div key={i}>
                     <h2 className="text-xl font-bold text-ink">{cd.title}</h2>
@@ -810,7 +881,16 @@ export function TournamentDetailPage() {
           </div>
 
           {/* ── Sidebar ── */}
-          <div className="h-fit space-y-4 lg:sticky lg:top-20">
+          <div className={cn('h-fit space-y-4 lg:sticky lg:top-20', FEATURES.newEventPage && 'order-first lg:order-none')}>
+
+            {FEATURES.newEventPage && (
+              <EventFactsCard
+                date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
+                organizer={tournament.organizer ?? null}
+                fees={feeLadder(tournament.sections, tournament, nowMs)}
+                over={stage === 'live' || stage === 'finished'}
+              />
+            )}
 
             {/* Registration card */}
             <div className="overflow-hidden rounded-xl border shadow-sm">

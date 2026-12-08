@@ -744,19 +744,21 @@ describe('the gold guard on the tree', () => {
     // design (decision 118) adds two, its band's "Association" and the account card's Join LCA or Renew, both on the
     // band's navy. Decision 119 takes the gold icon out of four heroes (Membership, Log in, Create account and My LCA),
     // one in each file: 52 in 19, 50 on navy.
-    expect(gold).toHaveLength(52)
-    expect(new Set(gold.map((u) => u.file)).size).toBe(19)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(50)
+    // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
+    expect(gold).toHaveLength(57)
+    expect(new Set(gold.map((u) => u.file)).size).toBe(20)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(55)
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy', 'navy'])
-    // The event page's one moved a line down when the family view's import was added above it (decision 104).
-    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
+    // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05).
+    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:45'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, the word beside the News page's pin under the new look,
     // since decision 118 the Menu sheet's three section icons (a tile that opens a level, a tile that is a link and a
     // level's heading) and the tab bar's current tab's icon, less one since decision 119 changed the marks of the
     // homepage's Facebook column, the contact page and the News page.
-    expect(ink.length).toBe(86)
+    // The event page (WS05, behind newEventPage) adds one on its light venue card, its map pin (its directions link takes no gold hover): 87.
+    expect(ink.length).toBe(87)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -1161,8 +1163,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
 
   it('without the allowlist, exactly its two uses fail, each at its own line, and nothing else', () => {
     const problems = goldGuard(ROOT, { allowlist: [] }).problems
-    // The event page's use moved a line down with the family view's import (decision 104).
-    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
+    // The event page's use moved a line down with the family view's import (decision 104), and four more with the event page's imports (WS05).
+    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:45'])
     for (const p of problems) expect(p).toContain('A person decides')
     // Each entry takes exactly its own use: without one of them, only that use fails.
     for (const [i, e] of GOLD_ALLOWLIST.entries()) {
