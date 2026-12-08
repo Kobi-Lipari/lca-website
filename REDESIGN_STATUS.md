@@ -3029,12 +3029,24 @@ The WS01 follow-ups handed to WS02, each by its heading in WS01's Follow-ups, wi
 
 ## WS03: Homepage
 
-**Status:** not started. **Branch:** none. **PR:** none.
+**Status:** in progress: first pass, behind `newHome`. **Branch:** the one of the open pull request. **PR:** open, not merged.
 
 - Decisions: none yet.
-- Deviations from the brief: none yet.
+- Deviations from the brief: see the first pass below.
 - Follow-ups: none yet.
 - Verify items resolved: none yet.
+
+### First pass (behind `newHome`)
+
+### Step 1: hero ladder, bands and the new page (behind `newHome`)
+- **Built.** `domain/events/homeHero.ts` picks the hero from the events the page already reads, by the Central calendar: event day, last call (14 days), register (30), announced (60), nearby (14, partner or LCA), quiet and clubs (the doors sit in the hero). Partner events never take a registration rung and out-of-state events never take the hero. `src/components/home/` holds `HomeHero`, `DoorsBand` (an accordion on phones) and `DoorsHero` (the same doors as outlined panels on the hero's navy, in the quiet and clubs rungs), `UpcomingList`, `NewsBand` (three posts with weekdays beside the compact Facebook feed), `ChampionsBand` (behind `homeChampions`; no seal, since decision 119 put it away, hidden when the newest title is over 13 months old), `MembershipBand` (four prices, Join LCA; hidden for an active member and while the record loads, as decision 119 does today) and `NewHome`. `HomePage` draws `NewHome` only with `newHome` and `newLook` both on; today's page is unchanged otherwise. Every switch stays off.
+- **Deviations from the brief.** No `/api/home` yet: the page reads `/api/clearinghouse`, `/api/posts` and `/api/champions` and picks the hero in the browser with the same pure module, so the server endpoint, its contract and the first-paint preload are still to do. Skipped, as asked: the search band and the this-week strip (`homeWeek` stays off). Not built because their data does not exist on main: the Live rung (`homeLive`), the Featured rung (`homeFeatured`) and the Results rung (`homeResults`; no `event_results` table), and the recap card (`homeRecap`). `DateBlock` has no end date yet; a multi-day event shows its first day in the tile and both days with weekdays in the words. `HeroSlideshow` is not deleted in this pass.
+- **Checks.** Unit tests `test/unit/homeHero.test.ts` (10) and `test/unit/home-rows.test.ts` (4), with `area-boundaries` and `no-rotation` still passing; `tsc` on the app config and `eslint` on the files changed found nothing. Browser specs not run: with `newHome` off the page is unchanged.
+
+### Step 2: the colour, ground and motion rules
+- **Built.** The new home components now follow the colour, ground and motion rules the ratchets hold. The doors on the hero's navy are their own component, `DoorsHero`, with no light card inside the navy band; `DoorsBand` keeps the light band. The white veils behind the door panels and the membership prices are gone (an outline on the navy does the work). `data-ground="dark"` is gone from the hero and the membership band, whose `bg-brand-navy` already takes the gold ring. The hero's tags are outlined words on the navy (`HeroTag`), so `StatusBadge` is drawn only on light grounds, where the gold guard places it. The loading rows no longer pulse: they are still, and nothing in `src` pulses, pings or bounces. The champions band draws no seal, which decision 119 put away.
+- **Records moved, with their reason.** The new components are the only change: `test/unit/base-components-scope.test.ts` lists the hero and the upcoming rows for `DateBlock`, the upcoming rows for the status tag, and the hero and the membership band for the gold Button; `test/unit/contrast.test.ts` lists the hero's eyebrow among the pills on navy; `test/unit/goldText.test.ts` counts 35 badge and pill uses (the hero's eyebrow is the sixth pill), lists the four status tags of the upcoming rows among the places told their ground by `on` (each `on="light"` on a light ground), names the hero's pill by its line, and moves two planted-change lines in `HomePage.tsx` down six, for the `newHome` switch above today's page. No allowlist gained an entry and no rule was loosened.
+- **Checks.** `test/unit/goldText.test.ts`, `contrast`, `base-components-scope`, `semantic-map`, `semantic-map-grounds`, `raw-colours`, `status-badge`, `homeHero`, `home-rows` and the status-record tests pass; `tsc` and `eslint` on the files changed.
 
 ## WS04: Event discovery and sharing
 

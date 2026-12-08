@@ -798,12 +798,13 @@ describe('the gold guard on the tree', () => {
     // newsletter letter's "In this issue" label on its cream strip (src/areas/admin/newsletter/InThisIssue.tsx), on light.
     // Decision 119 adds a pill, a Board photo's stand-in with the initials in the pill's light gold on the brand navy,
     // and takes the contact page's pill away: 5 pills.
-    expect(result.badgeUses).toHaveLength(34)
+    // WS03 step 2 adds the new homepage hero's eyebrow, a pill's light gold on the navy hero: 6 pills.
+    expect(result.badgeUses).toHaveLength(35)
     expect(of('ink', 'light')).toHaveLength(19)
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:77', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:85'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:77', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:85', 'src/components/home/HomeHero.tsx:62'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -836,6 +837,8 @@ describe('the gold guard on the tree', () => {
     expect(clubEvents).toBeGreaterThan(0)
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
+      // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
+      ...[27, 28, 29, 30].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
@@ -1229,13 +1232,13 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'a style colour of LCA.gold on the home page',
       { file: 'src/pages/HomePage.tsx', from: '<Trophy className="size-3.5 text-gold-ink" />', to: '<Trophy className="size-3.5" style={{ color: LCA.gold }} />' },
-      'src/pages/HomePage.tsx:266 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119
+      'src/pages/HomePage.tsx:272 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119, then by the newHome switch above today's page (WS03 step 2)
       'can be brand gold, as text on a light ground',
     ],
     [
       'the same trophy given brand gold through its color prop',
       { file: 'src/pages/HomePage.tsx', from: '<Trophy className="size-3.5 text-gold-ink" />', to: '<Trophy className="size-3.5" color={LCA.gold} />' },
-      'src/pages/HomePage.tsx:266 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119
+      'src/pages/HomePage.tsx:272 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119, then by the newHome switch above today's page (WS03 step 2)
       'can be brand gold, as text on a light ground',
     ],
     [
