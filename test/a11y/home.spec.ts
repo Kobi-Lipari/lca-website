@@ -239,7 +239,8 @@ test.describe('reduced motion', () => {
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
     await page.evaluate(() => document.fonts.ready)
     const find = hero.getByRole('link', { name: 'Find a tournament' })
-    const join = hero.getByRole('link', { name: 'Join LCA' })
+    // The hero's second button, Find a club since decision 119.
+    const join = hero.getByRole('link', { name: 'Find a club' })
     await find.hover()
     await join.hover()
     await page.keyboard.press('Tab')

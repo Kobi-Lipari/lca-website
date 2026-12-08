@@ -233,8 +233,9 @@ describe('REDESIGN_STATUS.md, step 26: the step block', () => {
     expect(allowlist.filter((e) => WS02_FILES.includes(e.file)).map((e) => `${e.class} ${e.count}`).sort()).toEqual(['bg-[#f3eedc] 1', 'bg-[#fbfaf6] 1', 'border-t-[#866a1e] 1', 'text-[#705718] 1', 'text-[#866a1e] 1'])
     const ws01 = allowlist.filter((e) => !WS02_FILES.includes(e.file))
     const uses = ws01.reduce((n, e) => n + e.count, 0)
-    expect([ws01.length, uses]).toEqual([35, 49])
-    expect(verify).toContain(`from 43 entries and 57 uses to ${ws01.length} and ${uses}`)
+    // Decision 119 retired one entry and one use since, the homepage's Facebook mark in Facebook's blue.
+    expect([ws01.length + 1, uses + 1]).toEqual([35, 49])
+    expect(verify).toContain(`from 43 entries and 57 uses to ${ws01.length + 1} and ${uses + 1}`)
     const badge = loadMap(STATUS_MAP).keep.filter((k) => k.file === 'src/components/StatusBadge.tsx')
     expect(badge).toHaveLength(14)
     for (const k of badge) expect(k.contains, k.class).toBeDefined()

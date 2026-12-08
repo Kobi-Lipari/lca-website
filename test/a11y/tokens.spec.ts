@@ -358,7 +358,8 @@ test.describe('newLook on: Appearance', () => {
   test('the homepage hero and a club page hero, marked data-ground="dark" in step 23, give their links the gold ring', async ({ page }, testInfo) => {
     only(testInfo, ON)
     await page.emulateMedia({ colorScheme: 'light' })
-    for (const [route, name] of [['/', 'Join LCA'], ['/clubs/fx-club-north', 'All clubs']] as const) {
+    // The homepage hero's second link is Find a club since decision 119.
+    for (const [route, name] of [['/', 'Find a club'], ['/clubs/fx-club-north', 'All clubs']] as const) {
       const ground = page.locator('[data-ground="dark"]')
       // The club page draws its hero only once its data request answers; a page that drew its error instead is loaded once more.
       await openDrawn(page, route, [ground])
