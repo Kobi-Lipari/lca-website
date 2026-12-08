@@ -37,7 +37,7 @@
 // mocked FEATURES, so both sides are drawn from the same code. A club's page
 // is drawn with clubEmailHidden off, where the address is the contact link in
 // the club's colour, and once with it on, where the address is not drawn and
-// the page offers "Contact this club through LCA" twice, to /contact, in no
+// the page offers "Ask LCA about this club" twice, to /contact, in no
 // colour a club picked; the file sets clubEmailHidden itself, so what the
 // shipped switch holds changes none of its cases.
 import { readFileSync } from 'node:fs'
@@ -309,7 +309,7 @@ describe('a club\'s page, where an officer\'s role, a news date and the contact 
     expect(screen.queryByRole('link', { name: 'capital-club@example.org' })).toBeNull()
     expect(document.body.textContent).not.toContain('capital-club@example.org')
     expect(document.querySelectorAll('a[href^="mailto:"]')).toHaveLength(0)
-    const forms = screen.getAllByRole('link', { name: 'Contact this club through LCA' })
+    const forms = screen.getAllByRole('link', { name: 'Ask LCA about this club' })
     expect(forms).toHaveLength(2)
     for (const form of forms) {
       expect(form.getAttribute('href')).toBe('/contact')
