@@ -69,6 +69,8 @@ export interface UscfMemberDetail {
   lastChangedDate: string | null
   expirationDate: string | null
   status: string | null
+  /** The player's state for the rating report: two capital letters, or null (uscfStateOf). */
+  state: string | null
 }
 
 export interface UscfLookupResult {
@@ -98,6 +100,21 @@ interface ApiMember {
   expirationDate?: string
   status?: string
   ratings?: ApiRating[]
+}
+
+/**
+ * The player's state as the rating report writes it (D_STATE): two letters,
+ * capitalized, from stateRep (the state the member represents), else from
+ * jurisdiction, else null. Anything that is not two letters is not a state
+ * code and is passed over.
+ */
+export function uscfStateOf(m: { stateRep?: unknown; jurisdiction?: unknown } | null | undefined): string | null {
+  for (const value of [m?.stateRep, m?.jurisdiction]) {
+    if (typeof value !== 'string') continue
+    const code = value.trim().toUpperCase()
+    if (/^[A-Z]{2}$/.test(code)) return code
+  }
+  return null
 }
 
 export function isRatingCacheStale(updatedAt: string | null): boolean {
@@ -167,24 +184,31 @@ async function getJson<T>(url: string, timeoutMs: number): Promise<
   }
 }
 
-export async function fetchUscfById(
+/** The member record as the API gives it, or why there is none. */
+async function fetchMember(
   uscfId: string,
-): Promise<{ player: UscfPlayer | null; upstreamUnavailable: boolean }> {
+): Promise<{ member: (ApiMember & { lastChangedDate?: string }) | null; upstreamUnavailable: boolean }> {
   const id = uscfId.trim()
   // Reject malformed ids before spending a network call on them.
-  if (!isValidUscfId(id)) return { player: null, upstreamUnavailable: false }
+  if (!isValidUscfId(id)) return { member: null, upstreamUnavailable: false }
 
-  const result = await getJson<ApiMember>(`${API_BASE}/members/${id}`, 8000)
+  const result = await getJson<ApiMember & { lastChangedDate?: string }>(`${API_BASE}/members/${id}`, 8000)
 
   if (!result.ok) {
     // Not found → a definite "this id doesn't exist", so report it as such.
-    return { player: null, upstreamUnavailable: !result.notFound }
+    return { member: null, upstreamUnavailable: !result.notFound }
   }
   if (!result.data?.id) {
-    return { player: null, upstreamUnavailable: false }
+    return { member: null, upstreamUnavailable: false }
   }
+  return { member: result.data, upstreamUnavailable: false }
+}
 
-  return { player: toPlayer(result.data), upstreamUnavailable: false }
+export async function fetchUscfById(
+  uscfId: string,
+): Promise<{ player: UscfPlayer | null; upstreamUnavailable: boolean }> {
+  const { member, upstreamUnavailable } = await fetchMember(uscfId)
+  return { player: member ? toPlayer(member) : null, upstreamUnavailable }
 }
 
 /**
@@ -196,17 +220,9 @@ export async function fetchUscfById(
 export async function fetchUscfMemberDetail(
   uscfId: string,
 ): Promise<{ detail: UscfMemberDetail | null; upstreamUnavailable: boolean }> {
-  const id = uscfId.trim()
-  if (!isValidUscfId(id)) return { detail: null, upstreamUnavailable: false }
+  const { member: m, upstreamUnavailable } = await fetchMember(uscfId)
+  if (!m) return { detail: null, upstreamUnavailable }
 
-  const result = await getJson<ApiMember & { lastChangedDate?: string }>(
-    `${API_BASE}/members/${id}`,
-    8000,
-  )
-  if (!result.ok) return { detail: null, upstreamUnavailable: !result.notFound }
-  if (!result.data?.id) return { detail: null, upstreamUnavailable: false }
-
-  const m = result.data
   const firstName = normalizeName(m.firstName)
   const lastName = normalizeName(m.lastName)
 
@@ -226,6 +242,7 @@ export async function fetchUscfMemberDetail(
       lastChangedDate: m.lastChangedDate ?? null,
       expirationDate: m.expirationDate ?? null,
       status: m.status ?? null,
+      state: uscfStateOf(m),
     },
     upstreamUnavailable: false,
   }
@@ -273,19 +290,24 @@ export async function refreshMemberUscfRating(
   memberId: string,
   uscfId: string,
 ): Promise<number | null> {
-  const { player, upstreamUnavailable } = await fetchUscfById(uscfId)
+  const { member, upstreamUnavailable } = await fetchMember(uscfId)
 
   // Don't overwrite a good stored rating with null just because US Chess was
   // briefly unreachable — leave the cached value and retry on the next pass.
   if (upstreamUnavailable) return null
 
+  const player = member ? toPlayer(member) : null
+  // A found player's rating is confirmed now; a lookup that found no one is
+  // only checked, so the dashboard's "Updated" keeps the last confirmed time.
   const now = new Date().toISOString()
+  // The state is written as found, null included: an ID that changed, or
+  // that US Chess no longer knows, must not keep the old player's state.
   await db
     .prepare(
-      `UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = ?,
-              uscf_expiration = COALESCE(?, uscf_expiration) WHERE id = ?`,
+      `UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = CASE WHEN ? THEN ? ELSE uscf_rating_updated_at END,
+              uscf_checked_at = ?, uscf_expiration = COALESCE(?, uscf_expiration), uscf_state = ? WHERE id = ?`,
     )
-    .bind(player?.rating ?? null, now, player?.expirationDate ?? null, memberId)
+    .bind(player?.rating ?? null, player ? 1 : 0, now, now, player?.expirationDate ?? null, uscfStateOf(member), memberId)
     .run()
   return player?.rating ?? null
 }

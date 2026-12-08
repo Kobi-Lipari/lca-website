@@ -803,13 +803,13 @@ describe('the gold guard on the tree', () => {
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:47', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:85'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:77', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:85'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
     // The filter dropdowns: each branch on the ground its on names, wherever the component is drawn today.
     const use = (file: string, line: number) => result.badgeUses.find((b) => b.use.file === file && b.use.line === line)!
-    for (const [file, navy, light] of [['src/components/FilterDropdown.tsx', 47, 50], ['src/components/MultiSelectDropdown.tsx', 59, 62]] as const) {
+    for (const [file, navy, light] of [['src/components/FilterDropdown.tsx', 77, 80], ['src/components/MultiSelectDropdown.tsx', 59, 62]] as const) {
       expect(use(file, navy).ground, file).toBe('navy')
       expect(use(file, light).ground, file).toBe('light')
       expect(use(file, light).why, file).toContain('when its on says it sits on a light ground')
@@ -842,7 +842,10 @@ describe('the gold guard on the tree', () => {
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/ScholasticPage.tsx:65 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out
-      'src/pages/TournamentsPage.tsx:558 <FilterDropdown> on=navy -> navy',
+      // The State, When and Type filters in the hero (decision 116 put When and Type beside State).
+      'src/pages/TournamentsPage.tsx:571 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:583 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:592 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1243,8 +1246,9 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     ],
     [
       'the tournaments filter drawn on its navy hero without on="navy"',
-      { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n', to: '' },
-      'src/pages/TournamentsPage.tsx:558 ',
+      // The State filter, the first of the three in the hero since decision 116.
+      { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n              align="left"\n              value={query.state}', to: '              align="left"\n              value={query.state}' },
+      'src/pages/TournamentsPage.tsx:571 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [

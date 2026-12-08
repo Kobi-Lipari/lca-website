@@ -403,9 +403,9 @@ describe('REDESIGN_STATUS.md, the notes from the preview: files, pins and what t
       'leaves it for Log in', 'goes to About, or to Menu at 1023', '`squeezed={false}` dropped', 'from six to five', 'from seven stops to six', 'the row\'s steps from two to one',
       'stay at 74, 104, 154 and 183', 'No record test\'s pin moves',
     ]) expect(pins, words).toContain(words)
-    // The stored page's new values are the fixture's, at the lines the section gives.
+    // The stored page's entries are at the lines the section gives; their values moved again since, when decision 119 made the Champions lists tabs.
     const fixture = code('test/unit/fixtures/heritage-pages-today.ts').split('\n')
-    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 10430, sha256: '8a8410b37bc482e79cc639dd818a4afdcb76e35af74be5063683c0361be337dc' }")
+    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 11095, sha256: 'bd158a2ed859e692d50694b8956577338cf59490cba33075028b435c8f3e3966' }")
   })
 
   it('says the build, the lint and the browser run as done here or owed to the gate, with the baseline\'s sha256, and gives the pull request\'s text', () => {

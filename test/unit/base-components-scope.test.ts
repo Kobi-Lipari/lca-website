@@ -94,7 +94,8 @@ describe('the new components are drawn on the fixture page only', () => {
 
   it('no caller gives StatusDot a label yet, so its one page caller shows its state\'s words', () => {
     expect(drawnIn(/<StatusDot\b[^>]*\blabel=/)).toEqual([])
-    expect(drawnIn(/<StatusDot\b/)).toEqual(['src/pages/TournamentsPage.tsx', FIXTURE].sort())
+    // The Tournaments page's list is the Calendar view's AgendaList since the List view went (decision 116).
+    expect(drawnIn(/<StatusDot\b/)).toEqual(['src/areas/events/components/AgendaList.tsx', FIXTURE].sort())
     // HomePage drew a StatusDot of its own, not the shared one (see Follow-ups, "HomePage's own StatusDot (step 26)").
     // Decision 119 takes the dots out of the homepage's preview rows, so it draws neither.
     expect(text.get('src/pages/HomePage.tsx')).not.toMatch(/\bStatusDot\b/)

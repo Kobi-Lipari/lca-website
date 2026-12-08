@@ -228,9 +228,11 @@ describe('today\'s callers draw what they drew, with newLook off', () => {
     const scholastic = read('src/pages/ScholasticPage.tsx')
     expect(scholastic).toContain("const status = TOURNAMENT_STATUS[t.status ?? 'upcoming'] ?? TOURNAMENT_STATUS.upcoming")
     expect(scholastic.match(/<StatusBadge\b[^>]*>/g)).toEqual(['<StatusBadge tone={status.tone} on="light">'])
-    const tournaments = read('src/pages/TournamentsPage.tsx')
-    expect(tournaments.match(/<StatusDot\b[^>]*>/g)).toEqual(['<StatusDot regStatus={t.registration_status} />'])
+    // The Tournaments page's list is the Calendar view's AgendaList since the List view went (decision 116).
+    const tournaments = read('src/areas/events/components/AgendaList.tsx')
+    expect(tournaments.replace(/\s+/g, ' ').match(/<StatusDot\b[^>]*>/g)).toEqual(['<StatusDot regStatus={t.registration_status} className="col-start-2 row-start-2 mt-1.5 justify-self-start sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0.5" />'])
     expect(tournaments).not.toMatch(/<StatusBadge\b/)
+    expect(read('src/pages/TournamentsPage.tsx')).not.toMatch(/<StatusDot\b|<StatusBadge\b/)
   })
 
   it('StatusDot with newLook off still draws no words, only the dot and its title, for every registration status the database allows', () => {

@@ -15,7 +15,7 @@
 //   look's ground in the spec is the token the stylesheet gives it, both
 //   widths and the suite's tags are read, nothing is turned off or left out,
 //   and it holds the 52 tests and 104 cells the records give it.
-// - test/a11y/known-violations.json keeps exactly today's nine findings with
+// - test/a11y/known-violations.json keeps exactly today's seven findings (nine until decision 119) with
 //   every switch off, and none for the build with the switches on.
 // - Every rule src/index.css gives step 32 waits for the new look.
 // - The records against the tree: Checkpoint D lists the 24 switches
@@ -194,12 +194,11 @@ describe('the AC1 matrix reads what the criterion names', () => {
 })
 
 describe('test/a11y/known-violations.json after the sweep', () => {
-  it('keeps exactly the nine findings today\'s site has with every switch off, adds none, and lists none for the build with the switches on', () => {
+  it('keeps exactly the seven findings today\'s site has with every switch off, adds none, and lists none for the build with the switches on', () => {
     const known = JSON.parse(read('test/a11y/known-violations.json')) as { violations: Array<Record<string, string>> }
     expect(known.violations.map((v) => [v.project, v.route, v.rule, v.selector, v.impact])).toEqual([
-      ['a11y-off', '/', 'color-contrast', '.gap-2.text-sm.flex > .text-muted-foreground', 'serious'],
-      ['a11y-off', '/', 'color-contrast', '.justify-between.py-3[href$="fx-t-quads"] > .min-w-0 > .text-\\[11px\\].text-muted-foreground', 'serious'],
-      ['a11y-off', '/', 'color-contrast', 'a[href$="fx-club-north"] > .min-w-0 > .text-\\[11px\\].text-muted-foreground', 'serious'],
+      // Nine until decision 119's one row style took the lists' grey lines out; the banner's line has a new selector since its button changed.
+      ['a11y-off', '/', 'color-contrast', '.border-lca-gold\\/30 > .gap-2.flex.items-center > span', 'serious'],
       ['a11y-off', '/', 'target-size', '.w-5', 'serious'],
       ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 1"]', 'serious'],
       ['a11y-off', '/', 'target-size', 'button[aria-label="Slide 2"]', 'serious'],

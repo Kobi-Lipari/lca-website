@@ -328,7 +328,9 @@ describe('REDESIGN_STATUS.md, step 32: the step block', () => {
     expect(read('src/pages/TournamentDetailPage.tsx').match(/aria-pressed=\{isSel\}/g)).toHaveLength(2)
     expect(read('src/areas/households/components/FamilyRegistrationPanel.tsx')).toContain('aria-pressed={on}')
     const list = read('src/pages/TournamentsPage.tsx')
-    for (const attr of ['aria-pressed={timeTab === tab}', 'aria-pressed={viewMode === \'list\'}', 'aria-pressed={viewMode === \'calendar\'}', 'aria-current={isSel ? \'true\' : undefined}']) expect(list, attr).toContain(attr)
+    // Decision 116 took out the List view and the Upcoming and Past tabs: the views are Calendar and Map, past
+    // tournaments a choice of the When menu (FilterDropdown's options, below), and the current row the agenda's.
+    for (const attr of ['aria-pressed={query.view === \'calendar\'}', 'aria-pressed={query.view === \'map\'}']) expect(list, attr).toContain(attr)
     expect(list.match(/aria-pressed=\{isSelected\(\{ kind: '[a-z-]+'(, clubId)? \}\)\}/g)).toHaveLength(4)
     const calendar = read('src/areas/events/components/MiniCalendar.tsx')
     expect(calendar).toContain('aria-pressed={isSelected}')
@@ -342,9 +344,9 @@ describe('REDESIGN_STATUS.md, step 32: the step block', () => {
     expect(switches).not.toContain('There is no ungated fix')
   })
 
-  it('accounts for the known list: nine entries left, all of them today\'s site with every switch off', () => {
+  it('accounts for the known list: seven entries left, all of them today\'s site with every switch off', () => {
     const known = JSON.parse(read('test/a11y/known-violations.json')) as { comment: string; violations: Array<{ project: string; route: string; rule: string }> }
-    expect(known.violations).toHaveLength(9)
+    expect(known.violations).toHaveLength(7) // nine until decision 119's one row style took the lists' grey lines out
     expect(known.violations.every((v) => v.project === 'a11y-off' && v.route === '/')).toBe(true)
     expect(known.comment).toContain('step 32')
     const list = bullet('- **The known-violations list.**', HEADING)

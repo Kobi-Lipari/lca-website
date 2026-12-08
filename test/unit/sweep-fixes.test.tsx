@@ -26,12 +26,13 @@
 // set is picked by their look alone now say it to a screen reader, each
 // with its class string as it was: with aria-pressed, the bye rounds of the
 // tournament page's registration card, of a player's own entry and of the
-// family panel, and on /tournaments the Upcoming and Past tabs, the List and
-// Calendar views, the calendar's days, the state filter's options and the
-// organizer column's rows (drawn when clubTournaments is on); with
-// aria-current, the row of /tournaments whose details are shown beside the
-// list, in either view, and today's date in the calendar. The state filter's
-// button says whether its menu is open, with aria-expanded.
+// family panel, and on /tournaments the When menu's choices (Past tournaments
+// took the place of the Upcoming and Past tabs, decision 116), the Calendar
+// and Map views (the List view is gone), the calendar's days, the state
+// filter's options and the organizer column's rows (drawn when
+// clubTournaments is on); with aria-current, the row of /tournaments whose
+// details are shown beside the list, and today's date in the calendar. The
+// state filter's button says whether its menu is open, with aria-expanded.
 // The switches are flipped inside this one file, through getters on the
 // mocked FEATURES, so both sides are drawn from the same code. A club's page
 // is drawn with clubEmailHidden off, where the address is the contact link in
@@ -425,7 +426,7 @@ describe('the bye rounds on the tournament page say which are picked, with the s
   })
 })
 
-describe('the Upcoming and Past tabs on /tournaments say which list is shown, with the switch off and on', () => {
+describe('the When menu on /tournaments says which list is shown, past tournaments included, with the switch off and on', () => {
   for (const on of [false, true]) {
     it(on ? 'under the new look' : 'with newLook off', async () => {
       flags.newLook = on
@@ -436,14 +437,20 @@ describe('the Upcoming and Past tabs on /tournaments say which list is shown, wi
           <MemoryRouter initialEntries={['/tournaments']}><TournamentsPage /></MemoryRouter>
         </AuthContext.Provider>,
       )
-      const tab = (name: string) => screen.getByRole('button', { name })
-      await waitFor(() => expect(tab('upcoming').getAttribute('aria-pressed')).toBe('true'))
-      expect(tab('past').getAttribute('aria-pressed')).toBe('false')
-      // With the 44 pixel box and the underline the member pages' target change gave it.
-      expect(tab('upcoming').className).toBe('inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 py-0.5 text-xs font-semibold capitalize transition-colors bg-brand-navy text-white underline decoration-2 underline-offset-4')
-      fireEvent.click(tab('past'))
-      await waitFor(() => expect(tab('past').getAttribute('aria-pressed')).toBe('true'))
-      expect(tab('upcoming').getAttribute('aria-pressed')).toBe('false')
+      // Past tournaments took the place of the Upcoming and Past tabs (decision 116).
+      const when = await screen.findByRole('button', { name: 'When: Any date' })
+      expect(when.getAttribute('aria-expanded')).toBe('false')
+      fireEvent.click(when)
+      const option = (name: string) => screen.getByRole('button', { name })
+      expect(option('Any date').getAttribute('aria-pressed')).toBe('true')
+      expect(option('Past tournaments').getAttribute('aria-pressed')).toBe('false')
+      // With the 44 pixel box the member pages' target change gave the menu's options.
+      expect(option('Past tournaments').className).toBe('flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50 text-muted-foreground')
+      fireEvent.click(option('Past tournaments'))
+      await screen.findByRole('heading', { name: 'Past tournaments' })
+      fireEvent.click(screen.getByRole('button', { name: 'When: Past tournaments' }))
+      expect(option('Past tournaments').getAttribute('aria-pressed')).toBe('true')
+      expect(option('Any date').getAttribute('aria-pressed')).toBe('false')
     })
   }
 })
@@ -472,46 +479,50 @@ async function renderTournaments() {
       <MemoryRouter initialEntries={['/tournaments']}><TournamentsPage /></MemoryRouter>
     </AuthContext.Provider>,
   )
-  await screen.findByRole('button', { name: /^Fixture Bayou Open/ })
+  await screen.findByRole('button', { name: /Fixture Bayou Open/ })
   return view
 }
 
 /**
- * The classes of a view button and of a row in the list, as they were before
- * the step; a view button has since gained min-h-11 (the member pages' target
- * change), and the chosen one an underline.
+ * The classes of a view button and of a row in the list. A view button has
+ * gained min-h-11 (the member pages' target change) and the chosen one an
+ * underline since the step; the row is the Calendar view's, the List view
+ * being gone (decision 116), laid out for the wider left column.
  */
-const VIEW = 'flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors'
-const ROW = 'flex w-full items-center justify-between border-b border-border px-3 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/30'
+const VIEW = 'flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors sm:px-3'
+const ROW = 'grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3.5 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/30'
 
 describe('the other buttons on /tournaments that show which is picked say it, with the switch off and on, their look as before', () => {
   for (const on of [false, true]) {
     const label = on ? 'under the new look' : 'with newLook off'
 
-    it(`the List and Calendar views, ${label}`, async () => {
+    it(`the Calendar and Map views, ${label}`, async () => {
       flags.newLook = on
       await renderTournaments()
       const view = (name: string) => screen.getByRole('button', { name })
-      expect([view('List').getAttribute('aria-pressed'), view('Calendar').getAttribute('aria-pressed')]).toEqual(['true', 'false'])
-      expect(view('List').className).toBe(`${VIEW} bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4`)
-      expect(view('Calendar').className).toBe(`${VIEW} text-white/70 hover:text-white`)
-      fireEvent.click(view('Calendar'))
-      await waitFor(() => expect(view('Calendar').getAttribute('aria-pressed')).toBe('true'))
-      expect(view('List').getAttribute('aria-pressed')).toBe('false')
+      // Calendar is the default view; Map the other (decision 116).
+      expect([view('Calendar').getAttribute('aria-pressed'), view('Map').getAttribute('aria-pressed')]).toEqual(['true', 'false'])
       expect(view('Calendar').className).toBe(`${VIEW} bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4`)
+      expect(view('Map').className).toBe(`${VIEW} text-white/70 hover:text-white`)
+      fireEvent.click(view('Map'))
+      await waitFor(() => expect(view('Map').getAttribute('aria-pressed')).toBe('true'))
+      expect(view('Calendar').getAttribute('aria-pressed')).toBe('false')
+      expect(view('Map').className).toBe(`${VIEW} bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4`)
+      expect(screen.queryByRole('button', { name: 'List' })).toBeNull()
     })
 
     it(`the list's rows: the one whose details are shown beside the list is the current one, ${label}`, async () => {
       flags.newLook = on
       await renderTournaments()
-      const rows = () => ['Fixture Bayou Open', 'Fixture Capital Quads', 'Fixture Delta Swiss'].map((name) => screen.getByRole('button', { name: new RegExp(`^${name}`) }))
+      const rows = () => ['Fixture Bayou Open', 'Fixture Capital Quads', 'Fixture Delta Swiss'].map((name) => screen.getByRole('button', { name: new RegExp(name) }))
+      // The first by date is shown until one is picked.
       expect(rows().map((r) => r.getAttribute('aria-current'))).toEqual(['true', null, null])
-      expect(rows()[0].className).toBe(`${ROW} border-l-2 border-l-lca-gold pl-[10px]`)
+      expect(rows()[0].className).toBe(`${ROW} border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[14px]`)
       expect(rows()[1].className).toBe(ROW)
       fireEvent.click(rows()[1])
       await waitFor(() => expect(rows()[1].getAttribute('aria-current')).toBe('true'))
       expect(rows().map((r) => r.getAttribute('aria-current'))).toEqual([null, 'true', null])
-      expect(rows()[1].className).toBe(`${ROW} border-l-2 border-l-lca-gold pl-[10px]`)
+      expect(rows()[1].className).toBe(`${ROW} border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[14px]`)
       // The details beside the list are the current row's.
       expect(screen.getByRole('link', { name: 'Fixture Capital Quads' })).toBeTruthy()
     })
@@ -519,7 +530,7 @@ describe('the other buttons on /tournaments that show which is picked say it, wi
     it(`the calendar's days, today's date and the agenda's rows, ${label}`, async () => {
       flags.newLook = on
       await renderTournaments()
-      fireEvent.click(screen.getByRole('button', { name: 'Calendar' }))
+      // The Calendar view is the default (decision 116), opening on the month of the first event, this one.
       const now = new Date()
       const heading = await screen.findByRole('heading', { name: `${now.toLocaleDateString('en-US', { month: 'long' })} ${now.getFullYear()}` })
       const calendar = heading.closest('.rounded-xl') as HTMLElement
@@ -531,17 +542,22 @@ describe('the other buttons on /tournaments that show which is picked say it, wi
       fireEvent.click(day(12))
       await waitFor(() => expect(day(12).getAttribute('aria-pressed')).toBe('true'))
       expect([4, 20].map((n) => day(n).getAttribute('aria-pressed'))).toEqual(['false', 'false'])
-      expect(day(12).className).toBe('mx-auto flex size-6 items-center justify-center rounded-full text-[10px] transition-colors bg-brand-navy font-semibold text-white')
+      // A 44 pixel target with its circle inside (decision 116); the circle navy while the day is picked.
+      expect(day(12).className).toBe('group mx-auto flex size-11 items-center justify-center rounded-full disabled:cursor-default')
+      expect((day(12).firstElementChild as HTMLElement).className).toBe('flex size-8 items-center justify-center rounded-full text-xs tabular-nums transition-colors bg-brand-navy font-semibold text-white')
+      // The day narrows the list to its events, and the details follow it.
+      const agenda = () => screen.getAllByRole('button', { name: /Fixture (Bayou Open|Capital Quads|Delta Swiss)/ })
+      await waitFor(() => expect(agenda()).toHaveLength(1))
+      expect(agenda()[0].getAttribute('aria-current')).toBe('true')
       // A second click lets the day go, as before.
       fireEvent.click(day(12))
       await waitFor(() => expect(day(12).getAttribute('aria-pressed')).toBe('false'))
-      // The agenda beside the calendar: no row is current until one is picked.
-      const agenda = () => screen.getAllByRole('button', { name: /Fixture (Bayou Open|Capital Quads|Delta Swiss)/ })
-      expect(agenda().map((r) => r.getAttribute('aria-current'))).toEqual([null, null, null])
+      // The agenda beside the calendar: the first by date is current until another is picked.
+      expect(agenda().map((r) => r.getAttribute('aria-current'))).toEqual(['true', null, null])
       fireEvent.click(agenda()[2])
       await waitFor(() => expect(agenda()[2].getAttribute('aria-current')).toBe('true'))
       expect(agenda().map((r) => r.getAttribute('aria-current'))).toEqual([null, null, 'true'])
-      expect(agenda()[2].className).toBe('flex w-full items-start gap-3 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-muted/30 border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[10px]')
+      expect(agenda()[2].className).toBe(`${ROW} border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[14px]`)
     })
 
     it(`the state filter: its button says whether its menu is open, and the state it is set to is pressed, ${label}`, async () => {

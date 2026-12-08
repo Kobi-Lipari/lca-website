@@ -630,6 +630,9 @@ export const members = sqliteTable('members', {
   createdAt: text('created_at').default(sql`(datetime('now'))`).notNull(),
   uscfRating: integer('uscf_rating'),
   uscfRatingUpdatedAt: text('uscf_rating_updated_at'),
+  // When the US Chess lookup last answered for this member, found or not: the nightly pass's queue order. A not-found
+  // answer writes this alone, so uscf_rating_updated_at is the time a rating was last confirmed (migration 0091).
+  uscfCheckedAt: text('uscf_checked_at'),
   membershipType: text('membership_type').default(sql`(NULL)`),
   guardianId: text('guardian_id').default(sql`(NULL)`),
   uscfExpiration: text('uscf_expiration'),
@@ -645,6 +648,9 @@ export const members = sqliteTable('members', {
   // How the parts came to be: 'auto', 'check' or 'confirmed' (NAME_CHECKS),
   // or null while the name is not split. Held to those by triggers.
   nameCheck: text('name_check'),
+  // The state US Chess holds for the player (two capital letters), written by
+  // the rating lookups for the rating report's D_STATE; null when unknown (0092).
+  uscfState: text('uscf_state'),
 },
 (table) => [
   index('idx_members_name_check').on(table.nameCheck),

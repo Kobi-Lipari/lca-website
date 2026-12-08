@@ -442,7 +442,7 @@ describe('(g) the daily run on the free plan\'s budget', () => {
     // The members already on file with a US Chess ID, migration 0002's among them, count as looked up today, so the
     // run's 20 lookups go to this case's members, each of whom the ratings service knows, and the count is the same
     // whatever ran before.
-    await env.DB.prepare(`UPDATE members SET uscf_rating_updated_at = datetime('now') WHERE uscf_id IS NOT NULL`).run()
+    await env.DB.prepare(`UPDATE members SET uscf_rating_updated_at = datetime('now'), uscf_checked_at = datetime('now') WHERE uscf_id IS NOT NULL`).run()
     const open = await seedTournament({ registrationStatus: 'open', date: dayFromToday(30) })
     for (let i = 0; i < 60; i++) {
       const address = `due${i}@example.org`

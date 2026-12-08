@@ -27,7 +27,8 @@
 //   its header held at the top, and a box the keyboard moves to from below is
 //   scrolled out from under the header rather than left hidden there (WCAG
 //   2.4.11, Focus Not Obscured); StatusDot says its words under the new look,
-//   here and in the /tournaments list, and is today's dot with newLook off.
+//   here and in the /tournaments list, and is today's dot with newLook off,
+//   where the /tournaments list shows its Open pill instead (decision 116).
 //
 // Reads only; the chips' clicks change only the page in the browser.
 import AxeBuilder from '@axe-core/playwright'
@@ -403,8 +404,9 @@ test.describe('StatusDot', () => {
       expect(findings(results)).toEqual([])
       expect(results.passes.map((p) => p.id)).toContain('color-contrast')
     } else {
+      // Today's look: the list is the Calendar view's since decision 116, whose Open pill says it in a word.
       await expect(row.locator('[data-slot="status-dot"]')).toHaveCount(0)
-      await expect(row.locator('span[title="Registration open"]')).toHaveCount(1)
+      await expect(row.getByText('Open', { exact: true })).toBeVisible()
       await expect(row).not.toContainText('Registration open')
     }
   })

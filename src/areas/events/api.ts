@@ -413,6 +413,8 @@ export interface ApiRatingReportPlayer {
   pairingNum: number
   name: string
   uscfId: string | null
+  /** The player's state as US Chess holds it (two letters), or null when it is not known. */
+  state: string | null
   preRating: number | null
   score: number
   rounds: ApiRatingReportRound[]
