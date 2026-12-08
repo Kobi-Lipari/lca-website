@@ -67,9 +67,12 @@ const IMPORTERS: Record<string, 'GOLD' | 'GOLD_BUTTON'> = {
   'src/pages/AnnualMeetingPage.tsx': 'GOLD_BUTTON',
   'src/pages/BoardInboxPage.tsx': 'GOLD',
   'src/pages/BoardPage.tsx': 'GOLD',
+  // The contact and support pages' gold actions read it since decision 119.
+  'src/pages/ContactPage.tsx': 'GOLD_BUTTON',
   'src/pages/NewsPostPage.tsx': 'GOLD',
   'src/pages/ScannerPage.tsx': 'GOLD_BUTTON',
   'src/pages/ScholasticPage.tsx': 'GOLD',
+  'src/pages/SupportPage.tsx': 'GOLD_BUTTON',
   'src/pages/WorkspacePage.tsx': 'GOLD',
 }
 
@@ -140,8 +143,8 @@ describe('the gold variant in every size', () => {
   })
 })
 
-describe('GOLD_BUTTON\'s eighteen importers render as before', () => {
-  it('are the same eighteen files, and only button.tsx imports it besides', () => {
+describe('GOLD_BUTTON\'s twenty importers render as before', () => {
+  it('are the same twenty files, and only button.tsx imports it besides', () => {
     const importers = tsxFiles(ROOT).filter((file) => /\bGOLD_BUTTON\b/.test(read(file)) && file !== 'src/lib/brand.ts')
     expect(importers.sort()).toEqual([...Object.keys(IMPORTERS), 'src/components/ui/button.tsx'].sort())
   })

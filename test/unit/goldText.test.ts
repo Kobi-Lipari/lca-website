@@ -750,8 +750,9 @@ describe('the gold guard on the tree', () => {
     expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, and the word beside the News page's pin under the new look,
-    // and, with decision 119, the homepage's Facebook icon in the gold of its two neighbours.
-    expect(ink.length).toBe(84)
+    // and, with decision 119, the homepage's Facebook icon in the gold of its two neighbours, less the contact page's
+    // map pin, which went with its State row.
+    expect(ink.length).toBe(83)
     expect(ink.filter((u) => u.ground !== 'light')).toEqual([])
     expect(result.plan.kept.filter((k) => k.by === 'allowlist')).toHaveLength(GOLD_ALLOWLIST.reduce((n, e) => n + e.count, 0))
   })
@@ -785,12 +786,13 @@ describe('the gold guard on the tree', () => {
     const of = (gold: 'ink' | 'pill', ground: Ground) => result.badgeUses.filter((b) => tokenGold(b.use.utility) === gold && b.ground === ground).map((b) => `${b.use.file}:${b.use.line}`)
     // 28 dark gold words and the club badge's, and 5 pills; WS16 part two's page step 4 adds the 29th word, the
     // newsletter letter's "In this issue" label on its cream strip (src/areas/admin/newsletter/InThisIssue.tsx), on light.
-    expect(result.badgeUses).toHaveLength(34)
+    // Decision 119 takes the contact page's pill away: 4 pills.
+    expect(result.badgeUses).toHaveLength(33)
     expect(of('ink', 'light')).toHaveLength(19)
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/components/FilterDropdown.tsx:47', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:84', 'src/pages/ContactPage.tsx:93'])
+    expect(of('pill', 'navy')).toEqual(['src/components/FilterDropdown.tsx:47', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:84'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -1211,8 +1213,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'brand gold as a hex text class on the contact page',
       { file: 'src/pages/ContactPage.tsx', from: '<Mail className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />', to: `<Mail className="mt-0.5 size-5 flex-shrink-0 ${HEX_GOLD}" />` },
-      // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects.
-      'src/pages/ContactPage.tsx:158 ',
+      // Line 126 until WS02 step 8 added 32 lines above it for the footer's subjects, then 158 until decision 119.
+      'src/pages/ContactPage.tsx:154 ',
       'is brand gold as text on a light ground',
     ],
     [
