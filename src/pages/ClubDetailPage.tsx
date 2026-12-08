@@ -16,7 +16,7 @@ import { clubColorTint, clubTextColor, clubTextOnDark } from '@/areas/clubs/club
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCAMap } from '@/areas/clubs/components/LCAMap'
-import { LCA } from '@/lib/brand'
+import { ACTION_SIZE, GOLD_BUTTON, LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
 
@@ -184,13 +184,14 @@ export function ClubDetailPage() {
             <MapPin className="size-4 flex-shrink-0 text-lca-gold" />
             {club.city}, LA
           </span>
-          {club.meeting_schedule && (
+          {/* Under the new look the strip names the city only: when, where and how to reach the club are said once, in Visit us (decision 119). */}
+          {!FEATURES.newLook && club.meeting_schedule && (
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="size-4 flex-shrink-0 text-lca-gold" />
               {club.meeting_schedule}
             </span>
           )}
-          {(emailHidden || club.contact_email) && (
+          {!FEATURES.newLook && (emailHidden || club.contact_email) && (
             <span className="inline-flex items-center gap-1.5">
               <Mail className="size-4 flex-shrink-0 text-lca-gold" />
               {emailHidden ? (
@@ -214,13 +215,13 @@ export function ClubDetailPage() {
           <div className="space-y-8 lg:col-span-2">
 
             {/* About */}
-            {(club.description || club.location) && (
+            {(club.description || (!FEATURES.newLook && club.location)) && (
               <div>
                 <h2 className="text-xl font-bold text-ink">About</h2>
                 {club.description && (
                   <p className="mt-3 text-muted-foreground">{club.description}</p>
                 )}
-                {club.location && (
+                {!FEATURES.newLook && club.location && (
                   <p className="mt-2 text-sm text-muted-foreground">
                     <span className="font-medium text-ink">Meeting location:</span>{' '}
                     {club.location}
@@ -312,7 +313,8 @@ export function ClubDetailPage() {
           </div>
 
           {/* ── Sidebar ── */}
-          <div className="h-fit space-y-4 lg:sticky lg:top-20">
+          {/* Under the new look it comes first under the hero on a phone and a tablet, so when and where come before the rest. */}
+          <div className={FEATURES.newLook ? 'order-first h-fit space-y-4 lg:order-none lg:sticky lg:top-20' : 'h-fit space-y-4 lg:sticky lg:top-20'}>
             <div className="overflow-hidden rounded-xl border shadow-sm">
               <div
                 className="px-5 py-4 text-white"
@@ -358,13 +360,20 @@ export function ClubDetailPage() {
                 <p className="mt-4 text-xs text-muted-foreground">
                   New players are always welcome. No membership required to attend your first meeting.
                 </p>
-                <Button
-                  asChild
-                  className="mt-4 w-full font-semibold"
-                  style={{ backgroundColor: color, color: buttonText }}
-                >
-                  <Link to="/membership">Join LCA</Link>
-                </Button>
+                {/* Under the new look the site's gold primary action, as everywhere else, in every look and in dark mode (decision 119). */}
+                {FEATURES.newLook ? (
+                  <Button asChild className={cn('mt-4 w-full', ACTION_SIZE, GOLD_BUTTON)}>
+                    <Link to="/membership">Join LCA</Link>
+                  </Button>
+                ) : (
+                  <Button
+                    asChild
+                    className="mt-4 w-full font-semibold"
+                    style={{ backgroundColor: color, color: buttonText }}
+                  >
+                    <Link to="/membership">Join LCA</Link>
+                  </Button>
+                )}
                 {/* Map goes LAST: the -mx-5/-mb-5 bleed means anything after it
                     renders on top of the map (the overlap bug in the screenshots). */}
                 <div className="mt-5 -mx-5 -mb-5 overflow-hidden">

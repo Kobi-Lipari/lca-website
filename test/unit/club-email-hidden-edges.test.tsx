@@ -17,7 +17,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClubDetail } from '@/lib/api'
 
-const flags = vi.hoisted(() => ({ clubEmailHidden: false }))
+// newLook held off unless a test turns it on: the strip under the club's name names the
+// meeting time and the contact line only with it off; under the new look they are said
+// once, in Visit us (decision 119).
+const flags = vi.hoisted(() => ({ clubEmailHidden: false, newLook: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -26,6 +29,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       ...real.FEATURES,
       get clubEmailHidden() {
         return flags.clubEmailHidden
+      },
+      get newLook() {
+        return flags.newLook
       },
     },
   }
@@ -77,6 +83,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   flags.clubEmailHidden = false
+  flags.newLook = false
 })
 
 describe('today\'s club page with clubEmailHidden off and an answer with no contact_email key', () => {

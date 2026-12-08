@@ -767,12 +767,12 @@ describe('the gold guard on the tree', () => {
       // checkpoint T's review, whose move to the club's id's address sits above it.
       'src/pages/AdminClubPage.tsx:428 the style colour color: clubTextColor(color) -> light',
       // Lines 239, 293 and 335 until the Phase 0 trim, whose switch import, its
-      // reading and the contact link's branches above them move them to 248, 302 and 349.
-      'src/pages/ClubDetailPage.tsx:248 the style colour color: textColor -> light',
-      'src/pages/ClubDetailPage.tsx:302 the style colour color: textColor -> light',
-      'src/pages/ClubDetailPage.tsx:349 the style colour color: textColor -> light',
-      // Line 74 until WS02 step 8, whose one import line among the page's imports moves it to 75.
-      'src/pages/ClubsPage.tsx:75 the style colour color: clubTextColor(club.color) -> light',
+      // reading and the contact link's branches above them move them to 248, 302 and 349, and decision 119's comments to 249, 303 and 351.
+      'src/pages/ClubDetailPage.tsx:249 the style colour color: textColor -> light',
+      'src/pages/ClubDetailPage.tsx:303 the style colour color: textColor -> light',
+      'src/pages/ClubDetailPage.tsx:351 the style colour color: textColor -> light',
+      // Line 74 until WS02 step 8, whose one import line among the page's imports moves it to 75, and decision 119's fallback for a logo that fails to load to 78.
+      'src/pages/ClubsPage.tsx:78 the style colour color: clubTextColor(club.color) -> light',
     ])
     // The five places a club's colour is words, which were brand gold for a club that had not picked a colour.
     expect(read('src/pages/ClubDetailPage.tsx').match(/style=\{\{ color: textColor \}\}/g)).toHaveLength(3)
@@ -1200,7 +1200,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'a club\'s initials put back in the club\'s colour, without clubTextColor',
       { file: 'src/pages/ClubsPage.tsx', from: 'style={{ color: clubTextColor(club.color) }}', to: 'style={{ color }}' },
       // Line 74 until WS02 step 8 added one import line above it.
-      'src/pages/ClubsPage.tsx:75 ',
+      'src/pages/ClubsPage.tsx:78 ', // 75 until decision 119 let a logo that fails to load show the initials,
       'can be brand gold, as text on a light ground',
     ],
     [

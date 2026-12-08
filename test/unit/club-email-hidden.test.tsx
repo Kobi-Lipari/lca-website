@@ -13,7 +13,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiClubDetail } from '@/lib/api'
 
-const flags = vi.hoisted(() => ({ clubEmailHidden: false }))
+// newLook held off unless a test turns it on: the strip under the club's name names the
+// meeting time and the contact line only with it off; under the new look they are said
+// once, in Visit us (decision 119).
+const flags = vi.hoisted(() => ({ clubEmailHidden: false, newLook: false }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -22,6 +25,9 @@ vi.mock('@/lib/features', async (importOriginal) => {
       ...real.FEATURES,
       get clubEmailHidden() {
         return flags.clubEmailHidden
+      },
+      get newLook() {
+        return flags.newLook
       },
     },
   }
@@ -79,6 +85,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   flags.clubEmailHidden = false
+  flags.newLook = false
 })
 
 describe('today\'s club page with clubEmailHidden off', () => {
@@ -140,5 +147,29 @@ describe('today\'s club page with clubEmailHidden on', () => {
     expect(screen.getByText('Avery Fixture')).toBeTruthy()
     expect(screen.getByText('President')).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/@example\.org/)
+  })
+})
+
+describe('today\'s club page under the new look (decision 119)', () => {
+  it('says the contact line once, in Visit us, and none in the strip, with the switch on or off', async () => {
+    flags.newLook = true
+    flags.clubEmailHidden = true
+    await renderClubPage({})
+    expect(within(hero()).queryByRole('link', { name: LINK })).toBeNull()
+    expect(screen.getAllByRole('link', { name: LINK })).toHaveLength(1)
+    expect(within(visitUs()).getByRole('link', { name: LINK }).getAttribute('href')).toBe('/contact')
+    cleanup()
+    flags.clubEmailHidden = false
+    await renderClubPage({})
+    expect(within(hero()).queryByText(ADDRESS)).toBeNull()
+    expect(within(visitUs()).getByRole('link', { name: ADDRESS }).getAttribute('href')).toBe(`mailto:${ADDRESS}`)
+  })
+
+  it('draws Join LCA as the gold primary action, not in the club\'s colour', async () => {
+    flags.newLook = true
+    await renderClubPage({})
+    const join = within(visitUs()).getByRole('link', { name: 'Join LCA' })
+    expect(join.getAttribute('style')).toBeNull()
+    for (const c of ['bg-lca-gold', 'text-brand-navy', 'h-11']) expect(join.className.split(' ')).toContain(c)
   })
 })
