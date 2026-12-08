@@ -213,8 +213,12 @@ function MemberCard({
 // One entry per person: each holder of a shared seat has their own, with the
 // seat's role. The first officer with someone in the seat is featured, with
 // a large photo and their short bio; the other officers and the regional
-// representatives follow in the same grid of square photos, each with the
-// same role label and the same room for a bio, so no seat looks lesser.
+// representatives follow as cards of one size in the same grid, a small
+// square photo beside the words, so no seat looks lesser. A person with no
+// photo yet shows their initials in gold on navy at the photo's size, and an
+// open seat the rook in a dashed square of that size. The grid is one column
+// on a phone and two from a small tablet up, and when the count is odd the
+// last card runs the full width, so no row is left with a gap (decision 119).
 // Every entry names its role first, in bold capitals above the name, so the
 // office reads before the person; it is set apart by its place, its weight
 // and its capitals, never by colour alone. An open seat keeps its role and a
@@ -241,8 +245,15 @@ function peopleOf(seat: ApiBoardSeat): BoardPerson[] {
 
 const contactHrefOf = (seat: ApiBoardSeat) => (seat.slug ? `/contact?to=${encodeURIComponent(seat.slug)}` : '/contact')
 
-/** The grid of people, the same for the officers after the featured one and for the representatives. */
-const PEOPLE_GRID = 'grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4'
+/**
+ * The grid of people, the same for the officers after the featured one and
+ * for the representatives: cards of one height in each row, and an odd last
+ * card across the whole row.
+ */
+const PEOPLE_GRID = 'grid gap-4 sm:grid-cols-2 sm:[&>li:last-child:nth-child(odd)]:col-span-2'
+
+/** The photo's box on a card, the same for a photo, the initials and an open seat. */
+const TILE_PHOTO = 'size-20 flex-shrink-0 rounded-md sm:size-24'
 
 /** The role over each name: bold capitals in the ink colour. */
 const ROLE = 'text-[0.8125rem] font-bold uppercase leading-snug tracking-wide text-ink'
@@ -262,10 +273,17 @@ function PersonLinks({ person }: { person: BoardPerson }) {
 
 function FeaturedOfficer({ person }: { person: BoardPerson }) {
   const hook = useHeritageHook()
+  // With no photo yet the initials take a smaller square, not a tall empty frame.
+  const portrait = person.photoUrl
+    ? 'aspect-[4/5] w-full max-w-[16rem] rounded-md sm:max-w-none'
+    : 'aspect-square w-32 rounded-md sm:w-40'
   return (
     <article data-heritage={hook('card')}
-      className="grid gap-5 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-center sm:gap-7 sm:p-5">
-      <OfficerPortrait eager name={person.name ?? ''} photoUrl={person.photoUrl} className="aspect-[4/5] w-full max-w-[16rem] rounded-md sm:max-w-none" />
+      className={cn(
+        'grid gap-5 rounded-xl border bg-card p-4 shadow-sm sm:items-center sm:gap-7 sm:p-5',
+        person.photoUrl ? 'sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]' : 'sm:grid-cols-[auto_minmax(0,1fr)]',
+      )}>
+      <OfficerPortrait eager name={person.name ?? ''} photoUrl={person.photoUrl} className={portrait} />
       <div className="min-w-0">
         <p className={ROLE}>{person.seat.role}</p>
         <p className="mt-1 text-2xl font-semibold leading-tight text-ink sm:text-3xl">{person.name}</p>
@@ -281,22 +299,24 @@ function FeaturedOfficer({ person }: { person: BoardPerson }) {
 }
 
 function OfficerTile({ person }: { person: BoardPerson }) {
+  const hook = useHeritageHook()
   return (
-    <li className="min-w-0">
+    <li data-heritage={hook('card')} className="flex min-w-0 items-start gap-4 rounded-xl border bg-card p-4 shadow-sm">
       {person.name ? (
-        <OfficerPortrait name={person.name} photoUrl={person.photoUrl} className="aspect-square w-full rounded-md" />
+        <OfficerPortrait name={person.name} photoUrl={person.photoUrl} className={TILE_PHOTO} />
       ) : (
-        <div className="flex aspect-square w-full flex-col items-center justify-center gap-1.5 rounded-md border-2 border-dashed border-border text-muted-foreground">
-          <Castle aria-hidden className="size-7" />
-          <span className="text-xs">Open seat</span>
-        </div>
+        <span aria-hidden className={cn(TILE_PHOTO, 'flex items-center justify-center border-2 border-dashed border-border text-muted-foreground')}>
+          <Castle className="size-7" />
+        </span>
       )}
-      <p className={cn(ROLE, 'mt-3')}>{person.seat.role}</p>
-      <p className={cn('mt-0.5 text-base font-medium text-ink', !person.name && 'italic text-muted-foreground')}>
-        {person.name ?? 'This seat is currently open'}
-      </p>
-      {person.bio && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{person.bio}</p>}
-      <PersonLinks person={person} />
+      <div className="min-w-0 flex-1">
+        <p className={ROLE}>{person.seat.role}</p>
+        <p className={cn('mt-0.5 text-base font-medium text-ink', !person.name && 'italic text-muted-foreground')}>
+          {person.name ?? 'This seat is currently open'}
+        </p>
+        {person.bio && <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{person.bio}</p>}
+        <PersonLinks person={person} />
+      </div>
     </li>
   )
 }
