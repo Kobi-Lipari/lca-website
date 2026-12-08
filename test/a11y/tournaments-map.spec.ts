@@ -9,8 +9,8 @@
 // - the map has a heading, each town with events is a button named for its
 //   town and count, at least 44 by 44 pixels, and the same events are listed
 //   by town below it;
-// - a pin's popover opens from the keyboard with the focus on its first
-//   event, Escape closes it and gives the focus back to the pin, and the pin
+// - a pin's popover opens from the keyboard, the map zoomed in on its town,
+//   with the focus on its first event, Escape closes it and gives the focus back to the pin, and the pin
 //   shows a ring when the keyboard reaches it;
 // - axe finds nothing in the map's own parts (the map with its popover open,
 //   and the list by town), in the light look and, on a11y-on, in dark mode.
@@ -88,8 +88,11 @@ test('a pin\'s popover opens from the keyboard, picks an event for the details, 
   const ring = await monroe.evaluate((el) => { const s = getComputedStyle(el); return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) } })
   expect(ring.style).not.toBe('none')
   expect(ring.width).toBeGreaterThanOrEqual(2)
+  const before = Number(await map(page).getAttribute('data-view-k'))
   await page.keyboard.press('Enter')
   const dialog = page.getByRole('dialog', { name: 'Tournaments in Monroe, LA' })
+  // Enter zooms in on the town, as a click does, before its list opens.
+  expect(Number(await map(page).getAttribute('data-view-k'))).toBeGreaterThan(before)
   await expect(dialog).toBeVisible()
   await expect(monroe).toHaveAttribute('aria-expanded', 'true')
   const first = dialog.getByRole('button', { name: /Fixture Saturday Quads/ })

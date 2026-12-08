@@ -11,6 +11,9 @@
 // - pins too close to tell apart join the bigger town's mark, every mark at
 //   least the spacing from every other, and zooming in splits them;
 // - fitting a box into the frame, and the frame kept inside the map;
+// - a town's pin zooms in on its town, never out; a stack's pin zooms to fit
+//   its towns so they come apart, and says when they cannot even at the
+//   closest zoom;
 // - no name on the map touches another name, a pin or the frame's edge;
 // - the shipped outlines and towns: every town inside the map, Louisiana's
 //   towns inside Louisiana's frame, and all of it small (under 60 KB gzipped).
@@ -24,7 +27,7 @@ import { GULF_PATHS, STATE_FRAMES } from '@/areas/events/map/gulfMapData'
 import { MAP_SIZE, project } from '@/areas/events/map/gulfProjection'
 import {
   SPACING, TARGET, boxOf, clampView, clusterPins, findTown, fitBox, locateTournament, markName, pinsFor, placeMapNames, townKey,
-  zoomAbout, zoomLimits, type MapView, type ScreenBox,
+  townZoom, zoomAbout, zoomLimits, zoomToStack, zoomToTown, type MapView, type ScreenBox,
 } from '@/areas/events/map/mapPlaces'
 import { TOWNS } from '@/areas/events/map/mapTowns'
 
@@ -177,6 +180,58 @@ describe('the view', () => {
     const before = [(200 + 400) / 0.5, (100 + 300) / 0.5]
     expect((200 - v.tx) / v.k).toBeCloseTo(before[0], 6)
     expect((100 - v.ty) / v.k).toBeCloseTo(before[1], 6)
+  })
+})
+
+describe('zooming in on a pin', () => {
+  const W = 800
+  const H = 520
+  const crowd = pinsFor([
+    event('New Orleans', 'LA'), event('New Orleans', 'LA'), event('Metairie', 'LA'), event('Kenner', 'LA'),
+    event('Arabi', 'LA'), event('Chalmette', 'LA'), event('Baton Rouge', 'LA'),
+  ]).pins
+  const wide = fitBox(STATE_FRAMES.LA, W, H)
+  const stackOf = (view: MapView, town: string) => clusterPins(crowd, view, SPACING).find((m) => m.pins.some((p) => p.town.name === town))!
+
+  it('zooms a town\'s pin in to the town zoom with the town centered across, and never zooms out', () => {
+    const baton = crowd.find((p) => p.town.name === 'Baton Rouge')!
+    const near = zoomToTown(wide, baton.town, W, H)
+    expect(near.k).toBeCloseTo(townZoom(W, H))
+    expect(near.k).toBeGreaterThan(wide.k)
+    expect(near.k * baton.town.x + near.tx).toBeCloseTo(W / 2)
+    expect(near.k * baton.town.y + near.ty).toBeCloseTo(H * 0.4)
+    // Already closer than the town zoom: the zoom stays, only the town is brought to the middle.
+    const closer = { ...near, k: zoomLimits(W, H).max }
+    expect(zoomToTown(closer, baton.town, W, H).k).toBe(closer.k)
+  })
+
+  it('zooms a stack\'s pin to fit just its towns, where each comes apart into its own pin', () => {
+    const stack = stackOf(wide, 'Metairie')
+    expect(stack.pins.map((p) => p.town.name).sort()).toEqual(['Arabi', 'Chalmette', 'Kenner', 'Metairie', 'New Orleans'])
+    const { view, splits } = zoomToStack(stack, crowd, wide, W, H, SPACING)
+    expect(splits).toBe(true)
+    expect(view.k).toBeGreaterThan(wide.k)
+    // Every one of its towns is inside the frame.
+    for (const p of stack.pins) {
+      const sx = view.k * p.town.x + view.tx
+      const sy = view.k * p.town.y + view.ty
+      expect(sx).toBeGreaterThanOrEqual(0)
+      expect(sx).toBeLessThanOrEqual(W)
+      expect(sy).toBeGreaterThanOrEqual(0)
+      expect(sy).toBeLessThanOrEqual(H)
+    }
+    const after = clusterPins(crowd, view, SPACING).filter((m) => m.pins.some((p) => stack.pins.includes(p)))
+    expect(after.length).toBeGreaterThan(1)
+  })
+
+  it('says when a stack cannot come apart even at the closest zoom', () => {
+    const closest = { ...wide, k: zoomLimits(W, H).max }
+    const two = pinsFor([event('Arabi', 'LA'), event('Chalmette', 'LA')]).pins
+    const stack = clusterPins(two, closest, SPACING)
+    expect(stack).toHaveLength(1)
+    const { view, splits } = zoomToStack(stack[0], two, closest, W, H, SPACING)
+    expect(splits).toBe(false)
+    expect(view.k).toBe(closest.k)
   })
 })
 

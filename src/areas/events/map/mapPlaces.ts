@@ -246,8 +246,10 @@ export function unionBox(a: Box | null, b: Box | null): Box | null {
 /** The zoom that fills the frame with the map (nothing outside the map shows), and the closest zoom. */
 export function zoomLimits(width: number, height: number): { min: number; max: number } {
   const min = Math.max(width / MAP_SIZE.width, height / MAP_SIZE.height)
-  // At the closest zoom the frame's longer side spans about 100 kilometers (250 map units).
-  return { min, max: Math.max(min * 2, Math.max(width, height) / 250) }
+  // At the closest zoom the frame's longer side spans about 100 kilometers (250 map units), or less on a
+  // small frame such as a phone's: never under 2.8 pixels a map unit, so towns about 7 kilometers apart
+  // (New Orleans and its suburbs) still come apart into pins of their own there.
+  return { min, max: Math.max(min * 2, Math.max(width, height) / 250, 2.8) }
 }
 
 /** The view moved, if it must be, so the frame shows only the map, at a zoom inside the limits. */
@@ -282,6 +284,47 @@ export function zoomAbout(view: MapView, factor: number, px: number, py: number,
   const mx = (px - view.tx) / view.k
   const my = (py - view.ty) / view.k
   return clampView({ k, tx: px - k * mx, ty: py - k * my }, width, height)
+}
+
+// ── Zooming in on a pin ───────────────────────────────────────────────────────
+
+/**
+ * The zoom a town's pin brings the map to: the frame's longer side spans about
+ * 160 kilometers (400 map units), inside the zoom limits.
+ */
+export function townZoom(width: number, height: number): number {
+  const { min, max } = zoomLimits(width, height)
+  return Math.min(max, Math.max(min, Math.max(width, height) / 400))
+}
+
+/**
+ * The view a town's pin moves to before its list opens: the town at the town
+ * zoom, centered across and a little above the middle so the list has room
+ * below it. A view already closer than that keeps its zoom; it never zooms out.
+ */
+export function zoomToTown(view: MapView, town: { x: number; y: number }, width: number, height: number): MapView {
+  const k = Math.max(view.k, townZoom(width, height))
+  return clampView({ k, tx: width / 2 - k * town.x, ty: height * 0.4 - k * town.y }, width, height)
+}
+
+/**
+ * The view a stack's pin (nearby towns joined into one mark) moves to: its
+ * towns framed with `padding` pixels to spare, never further out than the view
+ * already is, and whether its towns come apart there into more than one mark.
+ * They do not only when they sit too close to tell apart even at the closest
+ * zoom; the page then opens their joined list instead.
+ */
+export function zoomToStack(
+  mark: PinMark, pins: TownPin[], view: MapView, width: number, height: number, spacing: number, padding = 64,
+): { view: MapView; splits: boolean } {
+  const box = boxOf(mark.pins.map((p) => p.town))!
+  const k = Math.max(view.k, fitBox(box, width, height, padding, 0).k)
+  const cx = (box[0] + box[2]) / 2
+  const cy = (box[1] + box[3]) / 2
+  const target = clampView({ k, tx: width / 2 - k * cx, ty: height / 2 - k * cy }, width, height)
+  const keys = new Set(mark.pins.map((p) => p.key))
+  const after = clusterPins(pins, target, spacing).filter((m) => m.pins.some((p) => keys.has(p.key)))
+  return { view: target, splits: after.length > 1 }
 }
 
 // ── City names ────────────────────────────────────────────────────────────────

@@ -16,7 +16,12 @@
 //   name), each of which picks that event for the details; Escape closes it
 //   and gives the focus back to the pin; the events are listed by town below
 //   the map, those whose town is not known under "Not shown on the map", and
-//   with nothing matching the map says so and offers to clear the filters.
+//   with nothing matching the map says so and offers to clear the filters;
+// - pressing a town's pin zooms in on the town (never out) and then opens its
+//   list; pressing a stack zooms to fit its towns, opens nothing, and gives
+//   the focus to the biggest town's own pin; a stack that cannot come apart
+//   even at the closest zoom opens its joined list; Enter on a pin does what
+//   a click does.
 // Every name is made up.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
@@ -298,5 +303,84 @@ describe('the map\'s pins', () => {
     fireEvent.click(button('Clear filters'))
     expect(onClearFilters).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('heading', { name: 'By town' })).toBeNull()
+  })
+})
+
+// ── Pressing a pin zooms in ───────────────────────────────────────────────────
+
+/** Towns a few miles apart around New Orleans, one stack on the map of Louisiana, and Baton Rouge on its own. */
+const CROWD: UnifiedTournament[] = [
+  lca('n1', 'Fixture Crescent Open', '2026-12-12', 'New Orleans, LA'),
+  partner('n2', 'Fixture Levee Blitz', '2027-01-09', 'New Orleans', 'LA'),
+  partner('m1', 'Fixture Lakeside Swiss', '2026-12-13', 'Metairie', 'LA'),
+  partner('k1', 'Fixture Airline Quads', '2026-12-14', 'Kenner', 'LA'),
+  lca('c', 'Fixture Capital Quads', '2026-12-19', 'Baton Rouge, LA'),
+]
+
+const mapFrame = () => screen.getByRole('group', { name: 'Tournament map' })
+const zoom = () => Number(mapFrame().getAttribute('data-view-k'))
+const pinNames = () => within(mapFrame()).getAllByRole('button').filter((b) => b.hasAttribute('data-pin')).map((b) => b.getAttribute('aria-label'))
+
+describe('pressing a pin', () => {
+  it('zooms a stack to fit just its towns, each then its own pin, opening no popover and focusing the biggest town\'s pin', async () => {
+    drawMap(CROWD)
+    const stack = button('New Orleans, LA and 2 nearby towns, 4 tournaments')
+    const before = zoom()
+    fireEvent.click(stack)
+    expect(zoom()).toBeGreaterThan(before)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(pinNames()).toEqual([
+      'Baton Rouge, LA, 1 tournament', 'Kenner, LA, 1 tournament', 'Metairie, LA, 1 tournament', 'New Orleans, LA, 2 tournaments',
+    ])
+    await waitFor(() => expect(document.activeElement).toBe(button('New Orleans, LA, 2 tournaments')))
+    expect(screen.getByText('Zoomed in on New Orleans, LA and 2 nearby towns')).toBeTruthy()
+  })
+
+  it('zooms in on a town\'s pin and then opens its list', async () => {
+    drawMap(CROWD)
+    const before = zoom()
+    fireEvent.click(button('Baton Rouge, LA, 1 tournament'))
+    expect(zoom()).toBeGreaterThan(before)
+    const dialog = screen.getByRole('dialog', { name: 'Tournaments in Baton Rouge, LA' })
+    expect(within(dialog).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Sat, Dec 19Fixture Capital QuadsLCA hosted'])
+    await waitFor(() => expect(document.activeElement?.textContent).toContain('Fixture Capital Quads'))
+  })
+
+  it('never zooms out when the map is already closer than a town\'s zoom', () => {
+    drawMap(CROWD)
+    const zoomIn = button('Zoom in')
+    while (!zoomIn.hasAttribute('disabled')) fireEvent.click(zoomIn)
+    const closest = zoom()
+    // At the closest zoom, the pins outside the frame are still in the document; press New Orleans.
+    fireEvent.click(button('New Orleans, LA, 2 tournaments'))
+    expect(zoom()).toBe(closest)
+    expect(screen.getByRole('dialog', { name: 'Tournaments in New Orleans, LA' })).toBeTruthy()
+  })
+
+  it('opens the joined list of a stack that cannot come apart even at the closest zoom', () => {
+    drawMap([partner('a1', 'Fixture Bayou Rapid', '2026-12-12', 'Arabi', 'LA'), partner('h1', 'Fixture Parish Open', '2026-12-13', 'Chalmette', 'LA')])
+    fireEvent.click(button('Arabi, LA and 1 nearby town, 2 tournaments'))
+    const dialog = screen.getByRole('dialog', { name: 'Tournaments in Arabi, LA and nearby' })
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('does the same from the keyboard: Enter on a stack splits it and focuses a pin, Enter on that pin opens its list, Escape gives the focus back', async () => {
+    drawMap(CROWD)
+    const stack = button('New Orleans, LA and 2 nearby towns, 4 tournaments')
+    stack.focus()
+    // A button's Enter and Space press it: the browser sends the click, as here.
+    fireEvent.keyDown(stack, { key: 'Enter' })
+    fireEvent.click(stack)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const metairie = button('Metairie, LA, 1 tournament')
+    await waitFor(() => expect(document.activeElement).toBe(button('New Orleans, LA, 2 tournaments')))
+    metairie.focus()
+    fireEvent.keyDown(metairie, { key: ' ' })
+    fireEvent.click(metairie)
+    const dialog = screen.getByRole('dialog', { name: 'Tournaments in Metairie, LA' })
+    await waitFor(() => expect(document.activeElement?.textContent).toContain('Fixture Lakeside Swiss'))
+    fireEvent.keyDown(within(dialog).getByRole('button', { name: /Fixture Lakeside Swiss/ }), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(button('Metairie, LA, 1 tournament')))
   })
 })

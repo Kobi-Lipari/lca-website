@@ -19,10 +19,14 @@
 //     legend says which is which. Pins too close to tell apart at the zoom
 //     are joined into one, shown as a stack (mapPlaces.ts, clusterPins).
 // Each pin is a button named for its town and count ("New Orleans, LA, 7
-// tournaments"). Pressing it opens a popover listing the town's events, date
-// with weekday and name; each selects that event in the details beside the
-// map. Escape or the close button closes it and gives the focus back to the
-// pin. Below the map the same events are listed by town, so everything on
+// tournaments"). Pressing a town's pin zooms in on the town (never out, when
+// the map is already closer) and opens a popover listing the town's events,
+// date with weekday and name; each selects that event in the details beside
+// the map. Escape or the close button closes it and gives the focus back to
+// the pin. Pressing a stack zooms to fit just its towns, so they come apart
+// into their own pins, and gives the focus to the biggest town's pin; a stack
+// too close to come apart even at the closest zoom opens its joined list. A
+// town's events share its one point: the map knows towns, not venues. Below the map the same events are listed by town, so everything on
 // the map can be reached without it, and the events whose town is not in the
 // table are listed under "Not shown on the map", never dropped.
 //
@@ -41,7 +45,7 @@ import { GULF_PATHS, STATE_FRAMES } from '@/areas/events/map/gulfMapData'
 import { MAP_SIZE } from '@/areas/events/map/gulfProjection'
 import {
   PIN_SIZE, SPACING, STACK_SIZE, TARGET, boxOf, clampView, clusterPins, fitBox, markName, pinsFor, placeMapNames, plural, townLabel,
-  unionBox, zoomAbout, zoomLimits, type Box, type MapView, type PinMark,
+  unionBox, zoomAbout, zoomLimits, zoomToStack, zoomToTown, type Box, type MapView, type PinMark,
 } from '@/areas/events/map/mapPlaces'
 import { cn } from '@/lib/utils'
 
@@ -282,6 +286,53 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
     return () => document.removeEventListener('pointerdown', onDown)
   }, [openKey])
 
+  // A pin's list opened with an eased zoom fades in as the move ends, so it appears beside its pin.
+  const [lateReveal, setLateReveal] = useState(false)
+  // After a stack comes apart, the town whose pin takes the focus.
+  const focusTown = useRef<string | null>(null)
+  // What a stack's zoom did, for a screen reader.
+  const [zoomNote, setZoomNote] = useState('')
+
+  /** A pin pressed, by a click, Enter or Space: zoom in on it, then list its town's events, or split the stack. */
+  const pressMark = (m: PinMark) => {
+    if (m.key === openKey) {
+      setOpenTown(null)
+      return
+    }
+    const v = viewRef.current
+    const same = (a: MapView, b: MapView) => Math.abs(a.k - b.k) < 1e-6 && Math.abs(a.tx - b.tx) < 0.5 && Math.abs(a.ty - b.ty) < 0.5
+    if (m.pins.length > 1) {
+      const { view: target, splits } = zoomToStack(m, pins, v, width, height, SPACING)
+      if (splits) {
+        setOpenTown(null)
+        focusTown.current = m.anchor.key
+        setZoomNote(`Zoomed in on ${townLabel(m.anchor)} and ${plural(m.pins.length - 1, 'nearby town', 'nearby towns')}`)
+        moveTo(target)
+        return
+      }
+      // Too close to come apart at the closest zoom: their joined list.
+      const moves = !same(target, v)
+      if (moves) moveTo(target)
+      setLateReveal(moves && !lessMotion())
+      setOpenTown(m.anchor.key)
+      return
+    }
+    const target = zoomToTown(v, m.anchor.town, width, height)
+    const moves = !same(target, v)
+    if (moves) moveTo(target)
+    setLateReveal(moves && !lessMotion())
+    setOpenTown(m.anchor.key)
+  }
+
+  // Once a stack has come apart, the focus goes to its biggest town's own pin.
+  useEffect(() => {
+    const town = focusTown.current
+    if (!town) return
+    focusTown.current = null
+    const mark = marks.find((x) => x.pins.some((p) => p.key === town))
+    if (mark) pinRefs.current.get(mark.key)?.focus({ preventScroll: true })
+  }, [marks])
+
   const choose = (t: UnifiedTournament) => {
     onSelect(t)
     // On a narrow screen the details sit below the map, and the page brings them into view.
@@ -395,6 +446,9 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
   const transition = eased ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none'
   /** A thing drawn at a screen point, moved there by a transform so a move can be eased. */
   const at = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)`, transition })
+  // The late fade: after the move's ease (340 milliseconds), none for less motion.
+  const reveal = 'animate-in fade-in-0 motion-reduce:animate-none'
+  const revealTiming = { animationDelay: '260ms', animationDuration: '160ms', animationFillMode: 'both' as const }
   const line = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const }
 
   // Where the open popover sits: above its pin when there is room, else below, never past the frame's edges.
@@ -434,8 +488,9 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
           style={{ backgroundColor: colors.water, cursor: dragging ? 'grabbing' : 'grab' }}
         >
           <p id={hintId} className="sr-only">
-            Drag or use the arrow keys to move the map, and the zoom buttons or plus and minus to zoom. Each pin is a button that lists its town&apos;s tournaments. The same tournaments are listed by town below the map.
+            Drag or use the arrow keys to move the map, and the zoom buttons or plus and minus to zoom. Each pin is a button: pressing it zooms in on its town and lists the town&apos;s tournaments, and pressing a pin for several nearby towns zooms in until each town has its own pin. The same tournaments are listed by town below the map.
           </p>
+          <p className="sr-only" aria-live="polite">{zoomNote}</p>
           <svg width={width} height={height} className="absolute inset-0 block" aria-hidden="true" focusable="false">
             <g style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.k})`, transformOrigin: '0 0', transition }}>
               <rect x={-MAP_SIZE.width} y={-MAP_SIZE.height} width={MAP_SIZE.width * 3} height={MAP_SIZE.height * 3} fill={colors.water} />
@@ -499,7 +554,7 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
                   aria-haspopup="dialog"
                   data-pin={m.anchor.town.key}
                   data-lca={m.lca ? 'true' : 'false'}
-                  onClick={() => setOpenTown(open ? null : m.anchor.key)}
+                  onClick={() => pressMark(m)}
                   onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpenTown(null) } }}
                   onFocus={() => showMark(m)}
                   className={cn(
@@ -514,8 +569,9 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
                   // The caret: a turned square in the popover's colour, drawn over its edge, pointing at the pin.
                   <span
                     aria-hidden="true"
-                    className={cn('absolute z-40 size-3 rotate-45 border-border bg-popover', popoverAbove ? 'border-b border-r' : 'border-l border-t')}
+                    className={cn('absolute z-40 size-3 rotate-45 border-border bg-popover', popoverAbove ? 'border-b border-r' : 'border-l border-t', lateReveal && reveal)}
                     style={{
+                      ...(lateReveal ? revealTiming : {}),
                       left: Math.min(Math.max(m.sx, popoverLeft + 16), popoverLeft + popoverWidth - 16) - 6,
                       top: popoverAbove ? m.sy - 32 - 6.5 : m.sy + 32 - 5.5,
                     }}
@@ -533,8 +589,9 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
                         closePopover(true)
                       }
                     }}
-                    className="absolute z-30 flex flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
+                    className={cn('absolute z-30 flex flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl', lateReveal && reveal)}
                     style={{
+                      ...(lateReveal ? revealTiming : {}),
                       left: popoverLeft,
                       width: popoverWidth,
                       maxHeight: Math.max(160, Math.min(360, popoverRoom)),
@@ -592,6 +649,7 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
           <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-col gap-1.5 rounded-lg border border-border bg-card/95 px-3 py-2 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm" aria-hidden="true">
             <span className="flex items-center gap-2"><PinFace lca count={null} stack={false} small /> LCA hosted</span>
             <span className="flex items-center gap-2"><PinFace lca={false} count={null} stack={false} small /> Other organizers</span>
+            <span className="text-[10.5px]">Press a pin to zoom in</span>
           </div>
 
           {/* The wheel, unarmed: how to zoom with it. */}
