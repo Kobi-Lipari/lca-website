@@ -162,8 +162,8 @@ const INSIDE: Record<string, { hooks: string[]; rules: number; opens: boolean }>
   bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 1, opens: false },
   // The two documents' cards; one rule, between the two lists (none under the band since decision 119).
   minutes: { hooks: ['h1 display', 'div card', 'div card'], rules: 1, opens: false },
-  // The join card; the rule under the band.
-  meeting: { hooks: ['h1 display', 'div card'], rules: 1, opens: true },
+  // The join card; no rule since decision 119 took the one under the band out, the hero's gold line being the one.
+  meeting: { hooks: ['h1 display', 'div card'], rules: 0, opens: false },
   // The upcoming championship's card, two reigning cards and the table's frame; rules under the band, before the reigning and before all champions.
   // One upcoming card, one reigning card (the state title), then the state and scholastic lists, one frame for each decade of each;
   // three rules since decision 119 made the two lists tabs: under the band, before reigning and before the tabs.
@@ -223,11 +223,13 @@ describe('inside HeritageLayout', () => {
     }
     const order = [...scope.querySelectorAll('*')]
     const at = (el: Element) => order.indexOf(el)
-    expect(at(rules[0])).toBeGreaterThan(at(band))
-    // Nothing a reader reads stands between the heading band and the first rule, where a rule opens the page.
-    const between = order.filter((el) => at(el) > at(band) && at(el) < at(rules[0]) && !band.contains(el) && /^(H\d|P|LI|TABLE|A|BUTTON)$/.test(el.tagName))
-    if (INSIDE[name].opens) expect(between).toEqual([])
-    else expect(between.length, 'the governance pages open with their sidebar, no rule').toBeGreaterThan(0)
+    if (rules.length > 0) {
+      expect(at(rules[0])).toBeGreaterThan(at(band))
+      // Nothing a reader reads stands between the heading band and the first rule, where a rule opens the page.
+      const between = order.filter((el) => at(el) > at(band) && at(el) < at(rules[0]) && !band.contains(el) && /^(H\d|P|LI|TABLE|A|BUTTON)$/.test(el.tagName))
+      if (INSIDE[name].opens) expect(between).toEqual([])
+      else expect(between.length, 'the page opens with its content, no rule (decision 119)').toBeGreaterThan(0)
+    }
     // Since decision 119 no seal: one Since 1915 mark in the heading band, over the title, its gold line hidden from screen readers.
     expect(scope.querySelectorAll('[data-slot="seal"]')).toHaveLength(0)
     const marks = [...scope.querySelectorAll('[data-slot="since-1915"]')]

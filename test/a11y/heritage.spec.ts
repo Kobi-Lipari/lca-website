@@ -631,6 +631,14 @@ function readPage(site: SiteSelectors) {
   }
 }
 
+/** The pages that draw no rule at all: the annual meeting's one rule opened its content under the hero until decision 119 left the hero's gold line the one there. */
+const NO_RULES = new Set(['/meeting'])
+/** A page's rules: none on a page NO_RULES names, at least one on any other. */
+function expectRules(count: number, route: string, where: string) {
+  if (NO_RULES.has(route)) expect(count, `${where}: no rule (decision 119)`).toBe(0)
+  else expect(count, where).toBeGreaterThan(0)
+}
+
 test.describe('the six pages in the heritage scope', () => {
   for (const p of PAGES) {
     test(`${p.route}: in the heritage scope inside the site's one main on a11y-on, in the site's sans with no accent face or serif, one Since 1915 mark and no seal; with themeHeritage off, as it always was`, async ({ page, external }, testInfo) => {
@@ -648,7 +656,7 @@ test.describe('the six pages in the heritage scope', () => {
         expect(r.headingFamily.startsWith(SITE_FAMILY), r.headingFamily).toBe(true)
         expect(r.accent, 'the base look\'s accent face').toEqual([])
         expect(r.serif, 'a serif face in the scope (decision 119)').toEqual([])
-        expect(r.rules).toBeGreaterThan(0)
+        expectRules(r.rules, p.route, p.route)
         expect([r.seals, r.marks], 'no seal, and one Since 1915 mark (decision 119)').toEqual([0, 1])
       }
       expect(external).toEqual([])
@@ -984,7 +992,7 @@ test.describe('the ornaments and the cards as drawn', () => {
         const drawn = await page.evaluate(readOrnaments)
         const where = `${p.route}, ${scheme}`
         expect(drawn.ground, where).toBe(GROUND_OF_LOOK[scheme])
-        expect(drawn.rules.length, where).toBeGreaterThan(0)
+        expectRules(drawn.rules.length, p.route, where)
         for (const rule of drawn.rules) {
           expect({ height: rule.height, borders: rule.borders, colour: rule.colour, hidden: rule.hidden }, where).toEqual({ height: '1px', borders: '0px 0px 0px 0px', colour: GOLD, hidden: 'true' })
           expect(rule.ground, where).toBe(GROUND_OF_LOOK[scheme])
@@ -1011,7 +1019,7 @@ test.describe('the ornaments and the cards as drawn', () => {
       const drawn = await page.evaluate(readOrnaments)
       expect(drawn.seals, p.route).toBe(0)
       expect(drawn.marks.map((m) => [m.words, m.shown, m.overTitle]), p.route).toEqual([['Since 1915', true, true]])
-      expect(drawn.rules.length, p.route).toBeGreaterThan(0)
+      expectRules(drawn.rules.length, p.route, p.route)
       for (const rule of drawn.rules) expect([rule.height, rule.colour], p.route).toEqual(['1px', GOLD])
     }
     expect(external).toEqual([])
