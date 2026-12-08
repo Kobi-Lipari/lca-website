@@ -298,9 +298,10 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
         .map((node) => ({ words: words(node), box: node.getBoundingClientRect() }))
         .filter(({ box: b }) => b.left < box.left - 0.5 || b.right > box.right + 0.5)
         .map(({ words: w, box: b }) => `${w}: ${Math.round(b.left)} to ${Math.round(b.right)}`)
+      // Each button's words, read from the words themselves, since Log in's icon has a box of its own beside them.
       const buttons = [...el.querySelectorAll('[data-slot="menu-sheet-buttons"] > *')].map((node) => {
         const b = node.getBoundingClientRect()
-        return { words: words(node), lines: lines(node), fits: node.scrollWidth <= Math.ceil(b.width) }
+        return { words: words(node), lines: lines(node.querySelector(':scope > span') ?? node), fits: node.scrollWidth <= Math.ceil(b.width) }
       })
       // Every control's box, the close control's and the scroll region's apart, at 44 by 44 pixels or more.
       const small = [...el.querySelectorAll('a, button')]
@@ -397,7 +398,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
     const before = await page.evaluate(() => window.scrollY)
     expect(before).toBe(300)
     const { sheet } = await openSheet(page)
-    await sheet.getByRole('button', { name: NEW_NAMES.about }).click()
+    // At its top the drawer's band, tiles and More card run well past its foot.
     const list = sheet.getByRole('region', { name: SHEET_LIST })
     const scroll = () => list.evaluate((el) => ({ top: el.scrollTop, room: el.scrollHeight - el.clientHeight, page: window.scrollY }))
     expect((await scroll()).room, 'the list is longer than the drawer').toBeGreaterThan(50)
