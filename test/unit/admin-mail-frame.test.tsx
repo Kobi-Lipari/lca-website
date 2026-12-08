@@ -58,3 +58,10 @@ describe('the page\'s ground', () => {
     expect(page).not.toContain('bg-lca-gold/20')
   })
 })
+
+describe('Group email\'s columns', () => {
+  it('draws two columns only with mailLists off', () => {
+    const page = readFileSync(join(process.cwd(), 'src/pages/AdminEmailPage.tsx'), 'utf8')
+    expect(page).toContain("!FEATURES.mailLists && !forMediaManager && !noSecondFactor && (embedded ? 'xl:grid-cols-[1.3fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr]')")
+  })
+})
