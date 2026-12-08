@@ -859,7 +859,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       }
     }
     expect(found).toEqual([
-      'src/areas/events/components/AgendaList.tsx:88 text-status-open',
+      'src/areas/events/components/AgendaList.tsx:131 text-status-open',
       'src/components/StatusBadge.tsx:59 text-status-open',
       'src/components/StatusBadge.tsx:60 text-status-soon',
       'src/components/StatusBadge.tsx:61 text-status-full',
@@ -1369,7 +1369,7 @@ describe('the LCA pill on /tournaments in dark mode (step 25)', () => {
   // text-gold-ink-badge they are brand gold in dark mode and reach 4.5:1 on
   // every ground the page can give, and stay the dark gold of the light look
   // on a light device.
-  const pill = goldPairs().filter((p) => p.where.startsWith('src/pages/TournamentsPage.tsx:649 '))
+  const pill = goldPairs().filter((p) => p.where.startsWith('src/pages/TournamentsPage.tsx:632 ')) // line 632 since decision 116
 
   it('is the pill the pages draw: badge words on 18 per cent gold over the banner\'s 10 per cent, with the page under it', () => {
     expect(pill).toHaveLength(1)

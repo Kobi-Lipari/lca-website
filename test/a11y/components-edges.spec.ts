@@ -31,11 +31,11 @@
 //   on the tint bg-lca-gold/20 falls back to, with newLook off, and changes
 //   nothing under the new look.
 // - A screen reader hears each date block's words once.
-// - In the /tournaments list the dot of an event whose registration is not
-//   open yet says so under the new look, and is today's titled dot with
-//   newLook off; under the new look the dot's words reach 4.5:1 on a
-//   selected row's tint (a club's colour or the LCA gold at 5 per cent), in
-//   light and dark mode.
+// - In the /tournaments list (the Calendar view's since decision 116) the dot
+//   of an event whose registration is not open yet says so under the new
+//   look, and with newLook off the row marks only an open event, with its
+//   Open pill; under the new look the dot's words reach 4.5:1 on a selected
+//   row's tint (the LCA gold at 5 per cent), in light and dark mode.
 //
 // On a11y-off the two closed badges are left out of the axe runs, for the
 // reason components.spec.ts gives (today's muted pair, 4.35:1; see
@@ -441,7 +441,7 @@ test.describe('the date blocks for a screen reader', () => {
 test.describe('StatusDot in the /tournaments list, registration not open yet', () => {
   test.use({ colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
 
-  test('says Opening soon under the new look, and is today\'s titled dot with newLook off', async ({ page }, testInfo) => {
+  test('says Opening soon under the new look, and shows nothing for it with newLook off', async ({ page }, testInfo) => {
     await page.goto('/tournaments')
     const row = page.getByRole('button', { name: /Fixture Winter Swiss/ }).first()
     await expect(row).toBeVisible()
@@ -450,9 +450,11 @@ test.describe('StatusDot in the /tournaments list, registration not open yet', (
       await expect(page.getByRole('button', { name: /Fixture Winter Swiss.*Opening soon/ }).first()).toBeVisible()
       await expect(row.locator('[title]')).toHaveCount(0)
     } else {
+      // Today's look: the list is the Calendar view's since decision 116, which marks only an open event, with its Open pill.
       await expect(row.locator('[data-slot="status-dot"]')).toHaveCount(0)
-      await expect(row.locator('span[title="Opening soon"]')).toHaveCount(1)
+      await expect(row.locator('[title]')).toHaveCount(0)
       await expect(row).not.toContainText('Opening soon')
+      await expect(row.getByText('Open', { exact: true })).toHaveCount(0)
     }
   })
 })
@@ -461,15 +463,15 @@ test.describe('StatusDot\'s words on a selected row of the /tournaments list', (
   test.use({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
 
   for (const scheme of ['light', 'dark'] as const) {
-    test(`reach 4.5:1 on the row's club tint when it is selected, in ${scheme} mode`, async ({ page }, testInfo) => {
+    test(`reach 4.5:1 on the row's tint when it is selected, in ${scheme} mode`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== ON, 'the dot has words only under the new look')
       await page.emulateMedia({ colorScheme: scheme })
       await page.goto('/tournaments')
-      // A club's event (its colour) and an LCA event (the LCA gold), each selected in turn.
+      // A club's event and an LCA event, each selected in turn: the selected row takes the gold tint (decision 116).
       for (const name of ['Fixture Saturday Quads', 'Fixture Fall Open']) {
         const row = page.getByRole('button', { name: new RegExp(name) }).first()
         await row.click()
-        await expect.poll(() => row.evaluate((el) => (el as HTMLElement).style.backgroundColor)).not.toBe('')
+        await expect(row).toHaveAttribute('aria-current', 'true')
         const dot = row.locator('[data-slot="status-dot"]')
         await expect(dot).toHaveText('Registration open')
         const results = await new AxeBuilder({ page }).include(`[data-slot="status-dot"]`).withRules(['color-contrast']).analyze()

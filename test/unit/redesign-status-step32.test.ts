@@ -328,7 +328,9 @@ describe('REDESIGN_STATUS.md, step 32: the step block', () => {
     expect(read('src/pages/TournamentDetailPage.tsx').match(/aria-pressed=\{isSel\}/g)).toHaveLength(2)
     expect(read('src/areas/households/components/FamilyRegistrationPanel.tsx')).toContain('aria-pressed={on}')
     const list = read('src/pages/TournamentsPage.tsx')
-    for (const attr of ['aria-pressed={timeTab === tab}', 'aria-pressed={viewMode === \'list\'}', 'aria-pressed={viewMode === \'calendar\'}', 'aria-current={isSel ? \'true\' : undefined}']) expect(list, attr).toContain(attr)
+    // Decision 116 took out the List view and the Upcoming and Past tabs: the views are Calendar and Map, past
+    // tournaments a choice of the When menu (FilterDropdown's options, below), and the current row the agenda's.
+    for (const attr of ['aria-pressed={query.view === \'calendar\'}', 'aria-pressed={query.view === \'map\'}']) expect(list, attr).toContain(attr)
     expect(list.match(/aria-pressed=\{isSelected\(\{ kind: '[a-z-]+'(, clubId)? \}\)\}/g)).toHaveLength(4)
     const calendar = read('src/areas/events/components/MiniCalendar.tsx')
     expect(calendar).toContain('aria-pressed={isSelected}')

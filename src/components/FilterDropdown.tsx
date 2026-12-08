@@ -5,14 +5,32 @@
 // label (one button showing the current value, expandable to change
 // it — replaces the messy pill rows). `on` picks the surface: 'navy' for
 // hero bars, 'light' for light filter bars.
+//
+// For the Tournaments page's When and Type filters (decision 116) it also
+// takes, all optional: a line above an option (dividerBefore), switches that
+// go with any option, drawn after a line with a box that is ticked when on
+// (toggles), the words its button shows in place of the option's label
+// (display), a name for a screen reader that says what it filters (label:
+// "When: Any date"), an icon before the words, and which edge the menu lines
+// up with. Escape closes the menu and gives the focus back to its button.
 
-import { useEffect, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface FilterOption<T extends string> {
   value: T
   label: string
+  /** A line above this option, setting it apart from the ones before it. */
+  dividerBefore?: boolean
+}
+
+/** A switch in the menu that goes with whichever option is chosen. */
+export interface FilterToggle {
+  key: string
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
 }
 
 export function FilterDropdown<T extends string>({
@@ -21,17 +39,29 @@ export function FilterDropdown<T extends string>({
   onChange,
   on = 'light',
   className,
+  toggles,
+  display,
+  label,
+  icon,
+  align = 'right',
 }: {
   value: T
   options: FilterOption<T>[]
   onChange: (v: T) => void
   on?: 'navy' | 'light'
   className?: string
+  toggles?: FilterToggle[]
+  display?: string
+  label?: string
+  icon?: ReactNode
+  align?: 'left' | 'right'
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  const isActive = value !== options[0]?.value
+  const trigger = useRef<HTMLButtonElement>(null)
+  const isActive = value !== options[0]?.value || (toggles ?? []).some((t) => t.checked)
   const current = options.find((o) => o.value === value)
+  const words = display ?? current?.label ?? 'Choose'
 
   useEffect(() => {
     function handle(e: MouseEvent) {
@@ -51,27 +81,44 @@ export function FilterDropdown<T extends string>({
       : 'border-border bg-background text-muted-foreground hover:border-ink/40 hover:text-foreground'
 
   return (
-    <div ref={ref} className={cn('relative', className)}>
+    <div
+      ref={ref}
+      className={cn('relative', className)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation()
+          setOpen(false)
+          trigger.current?.focus()
+        }
+      }}
+    >
       <button
+        ref={trigger}
         type="button"
         aria-expanded={open}
+        aria-label={label ? `${label}: ${words}` : undefined}
         onClick={() => setOpen((o) => !o)}
         className={cn(
           'flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors',
           triggerClass,
         )}
       >
-        {current?.label ?? 'Choose'}
+        {icon}
+        {words}
         <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 max-h-72 min-w-[170px] overflow-y-auto rounded-lg border border-border bg-popover shadow-md">
-          {options.map((opt) => (
+        <div className={cn(
+          'absolute top-full z-50 mt-1 max-h-72 min-w-[170px] overflow-y-auto rounded-lg border border-border bg-popover shadow-md',
+          align === 'left' ? 'left-0' : 'right-0',
+        )}>
+          {options.map((opt) => [
+            opt.dividerBefore && <div key={`${opt.value}-line`} role="separator" className="my-1 h-px bg-border" />,
             <button
               key={opt.value}
               type="button"
               aria-pressed={opt.value === value}
-              onClick={() => { onChange(opt.value); setOpen(false) }}
+              onClick={() => { onChange(opt.value); setOpen(false); trigger.current?.focus() }}
               className={cn(
                 'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50',
                 opt.value === value ? 'bg-lca-gold/8 font-medium text-ink' : 'text-muted-foreground',
@@ -82,6 +129,27 @@ export function FilterDropdown<T extends string>({
                 opt.value === value ? 'border-lca-gold bg-lca-gold' : 'border-border',
               )} />
               {opt.label}
+            </button>,
+          ])}
+          {toggles && toggles.length > 0 && <div role="separator" className="my-1 h-px bg-border" />}
+          {toggles?.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={t.checked}
+              onClick={() => t.onChange(!t.checked)}
+              className={cn(
+                'flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-muted/50',
+                t.checked ? 'bg-lca-gold/8 font-medium text-ink' : 'text-muted-foreground',
+              )}
+            >
+              <span className={cn(
+                'flex size-3 flex-shrink-0 items-center justify-center rounded-[3px] border',
+                t.checked ? 'border-lca-gold bg-lca-gold text-brand-navy' : 'border-border',
+              )}>
+                {t.checked && <Check className="size-2.5" strokeWidth={3} />}
+              </span>
+              {t.label}
             </button>
           ))}
         </div>

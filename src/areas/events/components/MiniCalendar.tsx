@@ -11,13 +11,15 @@ interface MiniCalendarProps {
   month: number // 0-indexed
   eventDays: Set<number>
   selectedDay: number | null
+  /** The day of the event shown in the details, ringed in gold (decision 116). */
+  markedDay?: number | null
   onPrev: () => void
   onNext: () => void
   onSelectDay: (day: number) => void
 }
 
 export function MiniCalendar({
-  year, month, eventDays, selectedDay, onPrev, onNext, onSelectDay,
+  year, month, eventDays, selectedDay, markedDay = null, onPrev, onNext, onSelectDay,
 }: MiniCalendarProps) {
   const today = new Date()
   const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month
@@ -30,7 +32,7 @@ export function MiniCalendar({
   ]
 
   return (
-    <div className="rounded-xl border border-border bg-card p-3">
+    <div className="rounded-xl border border-border bg-card p-3 sm:p-4">
       <div className="mb-2 flex items-center justify-between">
         <button
           type="button"
@@ -40,7 +42,7 @@ export function MiniCalendar({
         >
           <ChevronLeft className="size-3.5 text-muted-foreground" />
         </button>
-        <h3 className="text-xs font-semibold text-ink">
+        <h3 className="text-sm font-semibold text-ink">
           {MONTH_NAMES[month]} {year}
         </h3>
         <button
@@ -52,9 +54,9 @@ export function MiniCalendar({
           <ChevronRight className="size-3.5 text-muted-foreground" />
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-y-1">
+      <div className="grid grid-cols-7">
         {['S','M','T','W','T','F','S'].map((d, i) => (
-          <div key={i} className="text-center text-[9px] font-medium text-muted-foreground">
+          <div key={i} className="pb-1 text-center text-[10px] font-medium text-muted-foreground">
             {d}
           </div>
         ))}
@@ -63,6 +65,7 @@ export function MiniCalendar({
           const hasEvent = eventDays.has(day)
           const isToday = isCurrentMonth && today.getDate() === day
           const isSelected = selectedDay === day
+          const isMarked = markedDay === day
           return (
             <button
               key={day}
@@ -71,15 +74,22 @@ export function MiniCalendar({
               aria-current={isToday ? 'date' : undefined}
               disabled={!hasEvent}
               onClick={() => onSelectDay(day)}
-              className={cn(
-                'mx-auto flex size-6 items-center justify-center rounded-full text-[10px] transition-colors',
-                !hasEvent && 'cursor-default text-muted-foreground/50',
-                hasEvent && !isSelected && 'font-medium text-ink bg-lca-gold/25 hover:bg-lca-gold/40',
-                isSelected && 'bg-brand-navy font-semibold text-white',
-                isToday && !isSelected && 'ring-1 ring-lca-gold',
-              )}
+              // The calendar is the Tournaments page's first view (decision 116): each day is a
+              // 44 pixel target, its visible circle a smaller one inside it.
+              className="group mx-auto flex size-11 items-center justify-center rounded-full disabled:cursor-default"
             >
-              {day}
+              <span
+                className={cn(
+                  'flex size-8 items-center justify-center rounded-full text-xs tabular-nums transition-colors',
+                  !hasEvent && 'text-muted-foreground/50',
+                  hasEvent && !isSelected && 'font-medium text-ink bg-lca-gold/25 group-hover:bg-lca-gold/40',
+                  isSelected && 'bg-brand-navy font-semibold text-white',
+                  isToday && !isSelected && 'ring-1 ring-lca-gold',
+                  isMarked && !isSelected && 'ring-2 ring-lca-gold ring-offset-1 ring-offset-card',
+                )}
+              >
+                {day}
+              </span>
             </button>
           )
         })}
