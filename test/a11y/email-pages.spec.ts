@@ -17,7 +17,7 @@
 // the browser, since the test server cannot read the planted session. Nothing reaches a database or another host.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { NEW_NAMES, menuSheet, siteHeader } from './chrome'
+import { NEW_NAMES, ifNew, menuSheet, siteHeader } from './chrome'
 import { A11Y_EMAIL_VARIANT } from './global-setup'
 import { signInAs, waitForMemberAnswers } from './signedIn'
 import { expect, test } from './support'
@@ -160,6 +160,9 @@ async function expectTabs(page: Page, open: 'Write' | 'Requests' | 'Sent') {
   }
 }
 
+/** The email build is made with the chrome switches of a11y-on, so it draws the chrome that build draws, which the chrome helper's table names. */
+const CHROME_BUILD = 'a11y-on'
+
 /**
  * "My LCA" for everyone signed in: the new header's button from 1024 pixels up; below that the header gives the Menu
  * sheet, whose My LCA link goes to the dashboard. The sheet is closed again, so the page is read as it was.
@@ -221,9 +224,9 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(visit.apiErrors).toEqual([])
       })
 
-      test('LCA admin: My LCA is in the header, and Your tools takes the place of the tools card, with an Email row', async ({ page, baseURL, external }) => {
+      test('LCA admin: My LCA is in the header, and Your tools takes the place of the tools card, with an Email row', async ({ page, baseURL, external }, testInfo) => {
         const visit = await open(page, baseURL!, ADMIN, 'admin', '/dashboard')
-        await expectMyLcaInHeader(page, width)
+        await ifNew(testInfo, 'header', width, 'My LCA in the new header', () => expectMyLcaInHeader(page, width), CHROME_BUILD)
         const tools = page.getByRole('region', { name: 'Your tools' })
         await expect(tools).toBeVisible({ timeout: 15_000 })
         await expect(page.getByRole('heading', { level: 2, name: 'Your tools' })).toBeVisible()
@@ -250,7 +253,7 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(visit.apiErrors).toEqual([])
       })
 
-      test('Media manager: Sent and My LCA, with My LCA in the header and an Email row in Your tools', async ({ page, baseURL, external }) => {
+      test('Media manager: Sent and My LCA, with My LCA in the header and an Email row in Your tools', async ({ page, baseURL, external }, testInfo) => {
         const visit = await open(page, baseURL!, MEDIA_MANAGER, 'media-manager', '/admin/mail?tab=sent')
         await expect(page.getByRole('heading', { level: 2, name: 'Sent' })).toBeVisible({ timeout: 15_000 })
         await expectTabs(page, 'Sent')
@@ -258,16 +261,16 @@ for (const scheme of ['light', 'dark'] as const) {
 
         await page.goto('/dashboard')
         await waitForMemberAnswers(visit)
-        await expectMyLcaInHeader(page, width)
+        await ifNew(testInfo, 'header', width, 'My LCA in the new header', () => expectMyLcaInHeader(page, width), CHROME_BUILD)
         const tools = page.getByRole('region', { name: 'Your tools' })
         await expect(tools).toBeVisible({ timeout: 15_000 })
         await expect(tools.locator('[data-tool="email"]').getByRole('link', { name: 'Email', exact: true })).toBeVisible()
         await mustBeSound(page, visit, external)
       })
 
-      test('Club rep: Your tools has a row for each event with its announcement state, and no Email row', async ({ page, baseURL, external }) => {
+      test('Club rep: Your tools has a row for each event with its announcement state, and no Email row', async ({ page, baseURL, external }, testInfo) => {
         const visit = await open(page, baseURL!, CLUB_REP, 'club-rep', '/dashboard')
-        await expectMyLcaInHeader(page, width)
+        await ifNew(testInfo, 'header', width, 'My LCA in the new header', () => expectMyLcaInHeader(page, width), CHROME_BUILD)
         const tools = page.getByRole('region', { name: 'Your tools' })
         await expect(tools).toBeVisible({ timeout: 15_000 })
         const open_ = tools.locator('[data-tool="ask-fx-t-open"]')
