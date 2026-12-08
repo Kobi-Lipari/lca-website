@@ -256,8 +256,8 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
 
   const choose = (t: UnifiedTournament) => {
     onSelect(t)
-    // On a narrow screen the details sit below the map, and the page brings them into view.
-    if (width < 640) setOpenTown(null)
+    // Below 1024 pixels the details sit below the map, and the page brings them into view.
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) setOpenTown(null)
   }
 
   /** A pin brought into the frame when a keyboard reaches it off the edge. */

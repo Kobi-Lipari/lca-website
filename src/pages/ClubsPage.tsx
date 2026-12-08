@@ -437,7 +437,7 @@ export function ClubsPage() {
             {/* Map: on top for phones, on the right and pinned in place on desktop. */}
             <div ref={mapWrapRef} {...(chrome ? { id: 'map' } : {})} className="scroll-mt-20 lg:order-2">
               <div className="lg:sticky lg:top-20">
-                <div className="h-[320px] sm:h-[400px] lg:h-[calc(100vh-7rem)] lg:max-h-[720px] lg:min-h-[480px]">
+                <div className="h-[460px] sm:h-[480px] lg:h-[calc(100vh-7rem)] lg:max-h-[720px] lg:min-h-[480px]">
                   <Suspense fallback={<div className="h-full rounded-xl border border-border bg-muted/30" aria-hidden="true" />}>
                     <ClubSvgMap
                       clubs={displayedClubs}
