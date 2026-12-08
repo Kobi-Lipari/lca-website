@@ -18,11 +18,11 @@ const initials = (name: string) =>
 
 /**
  * The stand-in for a photo not yet put up: the brand's navy, which stays navy
- * in dark mode, with the initials in gold (about 7 to 1 on the navy) and the
+ * in dark mode, with the initials in the light gold made for dark grounds and the
  * same thin gold ring a photo has, so a missing photo reads as part of the
  * page rather than an empty box (decision 119).
  */
-const PLACEHOLDER = 'flex items-center justify-center bg-brand-navy font-semibold tracking-wide text-lca-gold ring-2 ring-lca-gold/40'
+const PLACEHOLDER = 'flex items-center justify-center bg-brand-navy font-semibold tracking-wide text-gold-on-dark-badge ring-2 ring-lca-gold/40'
 
 export function OfficerPhoto({ name, photoUrl, size = 56, className }: {
   name: string

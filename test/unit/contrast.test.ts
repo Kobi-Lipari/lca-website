@@ -1067,7 +1067,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect(has('src/components/PageHero.tsx', 'text-gold-on-dark-badge', 0.15)).toBe(true)
     // The light gold of a pill is drawn on a dark ground every time: the navy, or the home page hero's photo.
     const pills = pairs.filter((p) => p.words === 'text-gold-on-dark-badge')
-    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/pages/ContactPage.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx']))
+    // Decision 119 adds a Board photo's stand-in: the initials in the pill's light gold on the brand navy.
+    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/pages/ContactPage.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
     for (const p of pills) expect(p.dark !== null || !p.open, p.where).toBe(true)
     expect(pills.filter((p) => p.dark === 'photo').map((p) => p.where.split(':')[0])).toEqual(['src/pages/HomePage.tsx'])
   })
@@ -1086,9 +1087,9 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect([...failing].map(([k, where]) => `${k}, ${where.length} place(s), such as ${where[0]}`).sort()).toEqual([])
   })
 
-  it('in heritage, the files the heritage pages load hold their gold: the champions\' label and icons, the board\'s icons and link', () => {
+  it('in heritage, the files the heritage pages load hold their gold: the champions\' label and icons, the board\'s icons and link, and its photo stand-in', () => {
     const inHeritage = pairs.filter((p) => heritageFiles.has(p.where.split(':')[0]))
-    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/components/PageHero.tsx']))
+    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/components/PageHero.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
     for (const [look, tokens] of Object.entries(LOOKS).filter(([look]) => look.startsWith('heritage'))) {
       for (const pair of inHeritage) for (const [base, r] of goldRatios(pair, tokens)) expect(r, `${look} ${pair.where} ${pair.words} over ${base}`).toBeGreaterThanOrEqual(pair.icon ? 3 : 4.5)
     }
@@ -1283,14 +1284,12 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
 
   it('finds every use the guard keeps: brand gold on the navy header, footer and heroes, and the allowlist\'s two strings', () => {
     expect(gold).toBe('#c8a94a')
-    // The 56 the guard counts: 54 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
+    // The 54 the guard counts: 52 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
     // footer adds the 54th in a 22nd file, its headings on the brand navy through its variable, which this
-    // reader reads as the navy since that step; WS01's 53 in 21 files are as they were. Decision 119's
-    // photo stand-in on the Board page adds the 55th and 56th in a 23rd file, OfficerPhoto.tsx: the
-    // initials in gold on the brand navy, in the small round photo and in the square one.
-    expect(kept).toHaveLength(56)
+    // reader reads as the navy since that step; WS01's 53 in 21 files are as they were.
+    expect(kept).toHaveLength(54)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(23)
+    expect(files.size).toBe(22)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.
