@@ -51,7 +51,7 @@ export function UpcomingList({ rows, loading }: { rows: UnifiedTournament[]; loa
         </div>
         <div className="mt-5 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface">
           {loading ? (
-            Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="h-[7.25rem] animate-pulse bg-muted/40 motion-reduce:animate-none" />)
+            Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="h-[7.25rem] bg-muted/40" />)
           ) : rows.length === 0 ? (
             <p className="px-5 py-8 text-sm text-ink-muted">No other tournaments are listed right now. <Link to="/clubs" className="font-medium text-ink underline underline-offset-4">Find a club</Link> to play in the meantime.</p>
           ) : (

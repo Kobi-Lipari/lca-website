@@ -21,7 +21,7 @@ export function NewsBand({ posts, loading }: { posts: ApiPost[]; loading: boolea
           </div>
           <div className="mt-5 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface">
             {loading ? (
-              Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="h-[5.5rem] animate-pulse bg-muted/40 motion-reduce:animate-none" />)
+              Array.from({ length: 3 }, (_, i) => <div key={i} aria-hidden="true" className="h-[5.5rem] bg-muted/40" />)
             ) : posts.length === 0 ? (
               <p className="px-5 py-8 text-sm text-ink-muted">No news yet. New posts from LCA will appear here.</p>
             ) : (

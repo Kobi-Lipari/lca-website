@@ -1,13 +1,11 @@
 // src/components/home/ChampionsBand.tsx
 //
 // The current champions: the newest state title and the newest scholastic
-// title, each with its year, in the Heritage accent (a gold rule and the
-// seal, in the base look: no heritage fonts load on this page). Names are
-// plain text. Hidden when the newest title is more than 13 months old, and
+// title, each with its year, under the thin gold rule (no heritage fonts load
+// on this page, and no seal: decision 119 put it away). Names are plain text. Hidden when the newest title is more than 13 months old, and
 // when there is nothing to show, so the band never draws an empty frame.
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { Seal } from '@/components/Seal'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { championsFresh, currentChampions } from '@/components/home/homeRows'
 import type { ApiChampion } from '@/areas/events/api'
@@ -25,8 +23,7 @@ export function ChampionsBand({ rows, now }: { rows: readonly ApiChampion[]; now
         </div>
         <ul className="mt-5 grid gap-4 sm:grid-cols-2">
           {current.map((c) => (
-            <li key={c.id} className="flex items-center gap-4 rounded-xl border border-hairline bg-surface p-5">
-              <Seal className="size-14 flex-none" />
+            <li key={c.id} className="rounded-xl border border-hairline bg-surface p-5">
               <div className="min-w-0">
                 <p className="text-sm text-ink-muted">{c.year} {c.title}</p>
                 <p className="text-lg font-semibold text-ink">{c.champion}</p>

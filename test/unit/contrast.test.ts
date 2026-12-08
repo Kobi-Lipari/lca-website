@@ -1063,7 +1063,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     // The light gold of a pill is drawn on a dark ground every time: the navy, or the home page hero's photo.
     const pills = pairs.filter((p) => p.words === 'text-gold-on-dark-badge')
     // Decision 119 adds a Board photo's stand-in, the initials in the pill's light gold on the brand navy, and takes the contact page's pill away.
-    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
+    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx', 'src/components/home/HomeHero.tsx']))
+    // WS03 step 2 adds the new homepage hero's eyebrow, in the pill's light gold on the brand navy.
     for (const p of pills) expect(p.dark !== null || !p.open, p.where).toBe(true)
     expect(pills.filter((p) => p.dark === 'photo').map((p) => p.where.split(':')[0])).toEqual(['src/pages/HomePage.tsx'])
   })

@@ -5,12 +5,12 @@
 // rung has exactly one primary action. A partner event never gets a Register
 // button or a count. In the quiet and clubs rungs the three doors sit inside
 // the hero and the doors band below is left out.
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DateBlock } from '@/components/DateBlock'
-import { StatusBadge } from '@/components/StatusBadge'
-import { DoorsBand } from '@/components/home/DoorsBand'
+import { DoorsHero as Doors } from '@/components/home/DoorsHero'
 import { eventDates, eventLink, placeLine, spotsLine } from '@/components/home/eventWords'
 import type { HeroPick } from '@domain/events/homeHero'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
@@ -24,6 +24,15 @@ const shell = 'border-b-[3px] border-lca-gold bg-brand-navy px-4 py-10 text-whit
 
 export function HomeHeroSkeleton() {
   return <div aria-hidden="true" className={cn(shell, HERO_MIN_HEIGHT)} data-slot="home-hero-skeleton" />
+}
+
+/** A tag on the navy ground: words in an outline, never colour alone. */
+function HeroTag({ gold = false, children }: { gold?: boolean; children: ReactNode }) {
+  return (
+    <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-medium', gold ? 'border-lca-gold text-white' : 'border-white/40 text-white')}>
+      {children}
+    </span>
+  )
 }
 
 const EYEBROW: Record<string, string> = {
@@ -51,10 +60,10 @@ function EventHero({ pick }: { pick: HeroPick<UnifiedTournament> }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-semibold uppercase tracking-wider text-gold-on-dark-badge">{eyebrow}</p>
-          {pick.mode === 'eventDay' && <StatusBadge tone="emerald">Today</StatusBadge>}
-          {!partner && pick.registration === 'full' && <StatusBadge tone="muted">Event full</StatusBadge>}
-          {!partner && pick.registration === 'closed' && pick.mode !== 'eventDay' && <StatusBadge tone="muted">Registration closed</StatusBadge>}
-          <StatusBadge tone={partner ? 'blue' : 'gold'}>{partner ? 'Partner event' : 'LCA event'}</StatusBadge>
+          {pick.mode === 'eventDay' && <HeroTag gold>Today</HeroTag>}
+          {!partner && pick.registration === 'full' && <HeroTag>Event full</HeroTag>}
+          {!partner && pick.registration === 'closed' && pick.mode !== 'eventDay' && <HeroTag>Registration closed</HeroTag>}
+          <HeroTag gold={!partner}>{partner ? 'Partner event' : 'LCA event'}</HeroTag>
         </div>
         <h1 className="mt-3 text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{e.name}</h1>
         <p className="mt-2 text-base text-white/80">{eventDates(e)}{place ? ` · ${place}` : ''}</p>
@@ -90,7 +99,7 @@ function DoorsHero({ mode }: { mode: 'quiet' | 'clubs' }) {
           <Link to={quiet ? '/tournaments' : '/clubs'}>{quiet ? 'See upcoming tournaments' : 'Find a club'}</Link>
         </Button>
       </div>
-      <DoorsBand variant="hero" />
+      <Doors />
     </div>
   )
 }
@@ -98,7 +107,7 @@ function DoorsHero({ mode }: { mode: 'quiet' | 'clubs' }) {
 export function HomeHero({ pick }: { pick: HeroPick<UnifiedTournament> }) {
   const doorsInHero = pick.mode === 'quiet' || pick.mode === 'clubs'
   return (
-    <section aria-label="Next at LCA" data-ground="dark" data-hero-mode={pick.mode} className={shell}>
+    <section aria-label="Next at LCA" data-hero-mode={pick.mode} className={shell}>
       {doorsInHero ? <DoorsHero mode={pick.mode as 'quiet' | 'clubs'} /> : <EventHero pick={pick} />}
     </section>
   )
