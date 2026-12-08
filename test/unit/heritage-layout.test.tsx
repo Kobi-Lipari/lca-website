@@ -153,8 +153,8 @@ const INSIDE: Record<string, { hooks: string[]; rules: number }> = {
   about: { hooks: ['h1 display'], rules: 2 },
   // The featured officer's card alone (with boardBios on the other officers and the representatives are grid photos with no box); rules under the band, between officers and representatives, and before the closing note.
   board: { hooks: ['h1 display', 'article card'], rules: 3 },
-  // The bylaws document's card and the two empty lists' boxes; rules under the band, between the three lists and before the rules.
-  bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 4 },
+  // The bylaws document's card and the two empty lists' boxes, which a visitor no longer sees beside a filled list (decision 119), so no rule parts them; rules under the band and before the rules.
+  bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 2 },
   // The two documents' cards; rules under the band and between the two lists.
   minutes: { hooks: ['h1 display', 'div card', 'div card'], rules: 2 },
   // The join card; the rule under the band.
