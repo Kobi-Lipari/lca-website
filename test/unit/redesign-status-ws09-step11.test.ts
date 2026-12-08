@@ -188,7 +188,7 @@ describe('REDESIGN_STATUS.md, WS09 step 11: the parts', () => {
     const dashboard = codeOf(DASHBOARD)
     // The switch-on on main's tree offers a guest account no Open My region.
     // With mailOnePage on, the way in is a row of Your tools instead (part A of the one mail page).
-    expect(dashboard).toContain('{FEATURES.clubKeepers && !FEATURES.mailOnePage && authMember?.role !== \'guest\' && (\n                  <Button asChild variant="outline" className="mt-3 min-h-11 px-4">\n                    <Link to="/workspace/region">Open My region</Link>')
+    expect(dashboard).toContain('{FEATURES.clubKeepers && !FEATURES.mailOnePage && authMember?.role !== \'guest\' && (\n        <Button asChild variant="outline" className="mt-3 min-h-11 px-4">\n          <Link to="/workspace/region">Open My region</Link>')
     // decision 10 of Tuesday, November 17, 2026 removed the sentence from the dashboard.
     expect(read(DASHBOARD)).not.toContain('As regional representative you can update these clubs\' pages and news.')
   })

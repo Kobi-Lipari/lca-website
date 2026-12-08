@@ -40,10 +40,12 @@ export interface ChangeTimeProps {
   onClose: () => void
   /** Where the focus goes as it closes: the button that opened it while it is drawn. */
   returnTo: () => HTMLElement | null
+  /** Its own title and description, for a letter of another kind; the newsletter's when left out. */
+  words?: { title: string; description: string }
 }
 
 /** "Change the day or time": the letter's time in the boxes, and one button that says what it does. */
-export function ChangeTime({ asking, who, minDay, posting, error, onSave, onClose, returnTo }: ChangeTimeProps) {
+export function ChangeTime({ asking, who, minDay, posting, error, onSave, onClose, returnTo, words }: ChangeTimeProps) {
   const open = asking !== null
   const [day, setDay] = useState(asking?.day ?? '')
   const [time, setTime] = useState(asking?.time ?? '')
@@ -95,9 +97,9 @@ export function ChangeTime({ asking, who, minDay, posting, error, onSave, onClos
             }}
             className="my-auto w-[min(28rem,100%)] rounded-xl border border-border bg-background p-5 text-ink shadow-xl outline-none"
           >
-            <DialogPrimitive.Title className="text-lg font-bold">Change the day or time</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="text-lg font-bold">{words?.title ?? 'Change the day or time'}</DialogPrimitive.Title>
             <DialogPrimitive.Description className="mt-2 text-[15px] text-ink [overflow-wrap:anywhere]">
-              It goes to {who}. To change who gets it, choose “Do not send it”, then schedule it again.
+              {words?.description ?? <>It goes to {who}. To change who gets it, choose “Do not send it”, then schedule it again.</>}
             </DialogPrimitive.Description>
             <ScheduleFields
               day={day}

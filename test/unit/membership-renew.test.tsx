@@ -282,7 +282,7 @@ describe('the membership page for a visitor who is not signed in', () => {
     // Read from the page as it stood before the choice was added; only K-12 is spelled with a hyphen now.
     expect(cards.map((li) => li.textContent)).toEqual([
       `Most PopularLCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin Now`,
-      `LCA Scholastic MembershipPut up for decision-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin Now`,
+      `LCA Scholastic MembershipFor K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin Now`,
       `LCA Family MembershipCovers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.$${P.family}per yearJoin Now`,
       `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin Now`,
     ])
@@ -306,7 +306,7 @@ describe('the membership page for a visitor who is not signed in', () => {
 
   it('writes K-12 with a plain hyphen and US Chess in full, with no dash anywhere on the page', () => {
     renderPage({ user: false, who: null })
-    expect(screen.getByText(/^Put up for decision-12 students\./)).toBeTruthy()
+    expect(screen.getByText(/^For K-12 students\./)).toBeTruthy()
     expect(screen.getByText(/connected with USCF ID,/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(DASHES)
     expect(document.body.textContent).not.toMatch(/\bUSCF\b(?! ID\b)/)
@@ -824,7 +824,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     const line = screen.getByText(WAIT)
     // Said in words in the page's plain ink, straight under the button, and given to a screen reader as the button's description.
     expect(line.tagName).toBe('P')
-    expect(line.className.split(' ')).toEqual(expect.arrayContaining(['text-sm', 'text-ink']))
+    expect(line.className.split(' ')).toEqual(expect.arrayContaining(['text-base', 'text-ink']))
     expect(line.getAttribute('role')).toBeNull()
     expect(checkoutButton().nextElementSibling).toBe(line)
     expect(checkoutButton().getAttribute('aria-describedby')).toBe(line.id)
@@ -943,7 +943,7 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     expectChosen(SENIOR)
   })
 
-  it('is a real checkbox with its label tied to it by htmlFor, in the price line\'s ink, drawn as the radios are and with no ring of its own, so it takes the focus outline every control gets', () => {
+  it('is a real checkbox in a gold edged panel that is its label, tied by htmlFor as well, in the price line\'s ink at base size, with no ring of its own, so it takes the focus outline every control gets (decision 115)', () => {
     renderPage({ user: true, who: member('active', '2027-10-24', 'senior') })
     const b = box()
     expect(b.tagName).toBe('INPUT')
@@ -953,19 +953,24 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     expect(b.id).not.toBe('')
     const tied = [...document.querySelectorAll('label')].filter((l) => l.htmlFor === b.id)
     expect(tied).toHaveLength(1)
-    expect(tied[0].textContent).toBe(BOX.senior)
-    expect(tied[0].contains(b)).toBe(false)
-    expect([...b.labels!]).toEqual([tied[0]])
-    // The line round the box and its label is in the price line's ink.
-    const line = b.parentElement!
-    expect(line.contains(tied[0])).toBe(true)
-    for (const c of ['text-sm', 'text-ink']) {
-      expect(described()[0].className.split(' '), c).toContain(c)
-      expect(line.className.split(' '), c).toContain(c)
+    const panel = tied[0]
+    expect(panel.textContent).toBe(BOX.senior)
+    // The whole panel is the box's label, so a tap anywhere on it toggles the box.
+    expect(panel.contains(b)).toBe(true)
+    expect([...b.labels!]).toEqual([panel])
+    expect(panel.parentElement!.contains(cardOf(SENIOR))).toBe(true)
+    const classes = panel.className.split(' ')
+    // In the cards' style, with the chosen card's gold edge, the price line's ink at base size, and at least 56 pixels tall.
+    for (const c of ['rounded-xl', 'border-2', 'border-lca-gold', 'bg-card', 'shadow-sm', 'text-base', 'text-ink', 'min-h-14', 'cursor-pointer']) {
+      expect(classes, c).toContain(c)
     }
-    // The tick is in the ink, as the radios' is, and no class draws a ring, an outline or gold.
-    expect(b.className.split(' ')).toEqual(['mt-0.5', ...radio(ADULT).className.split(' ')])
-    expect(`${b.className} ${tied[0].className} ${line.className}`).not.toMatch(/\b(?:focus|ring|outline)|gold/)
+    expect(classes).not.toContain('text-sm')
+    for (const c of ['text-base', 'text-ink']) expect(described()[0].className.split(' '), c).toContain(c)
+    // The box is 24 pixels, the radios 20, both ticked in the ink; no class on the box draws a ring, an outline or gold.
+    expect(b.className.split(' ')).toEqual(['size-6', 'shrink-0', 'accent-ink'])
+    expect(radio(ADULT).className.split(' ')).toEqual(['size-5', 'shrink-0', 'accent-ink'])
+    expect(b.className).not.toMatch(/\b(?:focus|ring|outline)|gold/)
+    expect(panel.className).not.toMatch(/\b(?:focus|ring|outline)/)
     // With no outline of its own, the box takes the outline every control
     // without one gets, as the radios do. With newLook off, as on the live
     // site, that is the browser's own focus outline in the base layer's
@@ -974,6 +979,48 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     const css = read('src/index.css')
     expect(css).toMatch(/@layer base \{\s*\* \{\s*@apply border-border outline-ring\/50;/)
     expect(css).toMatch(/:root\[data-look="new"\] :focus-visible \{\s*outline: 2px solid var\(--focus\);/)
+  })
+
+  it('a tap on the panel\'s words toggles the box, and the button waits until it is ticked (decision 115)', () => {
+    renderPage({ user: true, who: member('active', '2027-10-24', 'adult') })
+    fireEvent.click(radio(SCHOLASTIC))
+    expect(checkoutButton().disabled).toBe(true)
+    fireEvent.click(screen.getByText(BOX.scholastic!))
+    expect(box().checked).toBe(true)
+    expect(checkoutButton().disabled).toBe(false)
+    fireEvent.click(screen.getByText(BOX.scholastic!))
+    expect(box().checked).toBe(false)
+    expect(checkoutButton().disabled).toBe(true)
+    expect(api.createMembershipCheckout).not.toHaveBeenCalled()
+  })
+
+  it('draws the panel for Scholastic and Senior only, on a phone straight under the chosen card and from lg in a row of its own under the four, without taking the focus (decision 115)', () => {
+    renderPage({ user: true, who: member('active', '2027-10-24', 'adult') })
+    const orderOf = (el: Element) => el.className.split(' ').filter((c) => /^order-\d$/.test(c))
+    for (const [tier, i] of [[ADULT, 0], [SCHOLASTIC, 1], [FAMILY, 2], [SENIOR, 3]] as const) {
+      fireEvent.click(radio(tier))
+      expect(orderOf(cardOf(tier)), tier.id).toEqual([`order-${i * 2 + 1}`])
+      expect(cardOf(tier).className.split(' ')).toContain('lg:order-none')
+      const boxes = screen.queryAllByRole('checkbox')
+      if (!BOX[tier.id]) {
+        expect(boxes, tier.id).toHaveLength(0)
+        continue
+      }
+      expect(boxes, tier.id).toHaveLength(1)
+      const panel = box().closest('label')!
+      expect(orderOf(panel), tier.id).toEqual([`order-${i * 2 + 2}`])
+      expect(panel.className.split(' ')).toEqual(expect.arrayContaining(['lg:order-last', 'lg:col-span-4']))
+      expect(document.activeElement).not.toBe(box())
+    }
+  })
+
+  it('makes the checkout button at least 44 pixels tall at base size, full width on a phone, and the lines under it base size (decision 115)', () => {
+    renderPage({ user: true, who: member('active', '2027-10-24', 'senior') })
+    const classes = checkoutButton().className.split(' ')
+    for (const c of ['h-12', 'w-full', 'sm:w-auto', 'text-base']) expect(classes, c).toContain(c)
+    for (const line of [screen.getByText(WAIT), screen.getByText('Renewing now adds a year on top of the time you have left.')]) {
+      expect(line.className.split(' ')).toContain('text-base')
+    }
   })
 
   it('reads in order: the cards, the box, the button, the line under it, then the word on renewing early for an active member', () => {

@@ -296,6 +296,11 @@ export function keeperFor(club: Pick<ClubPageResponse['club'], 'id' | 'slug' | '
   return null
 }
 
+/** Whether the person reading is one of the club's reps: a club_rep whose club is this one. A club may have many (decision 114). */
+export function repOfThisClub(clubId: string, auth: Pick<KeeperAuth, 'role' | 'member'>): boolean {
+  return auth.role === 'club_rep' && !!auth.member && auth.member.club_id === clubId
+}
+
 /** The keeper line's words before Edit. */
 export function keeperWords(keeper: Keeper): string {
   if (keeper.kind === 'rep') return 'This is your club\'s page'

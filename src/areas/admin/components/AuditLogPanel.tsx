@@ -27,6 +27,8 @@ const FILTERS: { value: string; label: string }[] = [
   { value: 'group_email_sent,group_email_stopped,group_email_send_stopped,newsletter_removed', label: 'Group email' },
   // Sending the newsletter later (mailLater): a time given, changed or taken away, and a letter not sent at its time.
   ...(FEATURES.mailLater ? [{ value: 'newsletter_scheduled,newsletter_time_changed,newsletter_unscheduled,newsletter_held', label: 'Scheduled newsletters' }] : []),
+  // A letter to chosen people sent later (mailLater): a time given, changed or stopped, and a letter not sent at its time.
+  ...(FEATURES.mailLater ? [{ value: 'group_email_scheduled,group_email_time_changed,group_email_unscheduled,group_email_held', label: 'Scheduled group email' }] : []),
   // News posts and site banners (mailTools): each created, published or turned on, and deleted.
   ...(FEATURES.mailTools ? [{ value: 'post_create,post_publish,post_delete,banner_create,banner_publish,banner_delete', label: 'News posts and banners' }, { value: 'mail_address_cleared', label: 'Not delivered' }] : []),
   { value: 'ticket_delete', label: 'Deleted tickets' },
@@ -110,6 +112,10 @@ const ACTION_META: Record<
   newsletter_unscheduled: { label: 'Chose not to send the newsletter', icon: Clock, className: 'bg-muted text-muted-foreground' },
   newsletter_held: { label: 'Newsletter not sent', icon: Clock, className: 'bg-bad-100 text-bad-800' },
   newsletter_removed: { label: 'Removed a past newsletter', icon: Trash2, className: 'bg-muted text-muted-foreground' },
+  group_email_scheduled: { label: 'Scheduled a group email', icon: Clock, className: 'bg-info-100 text-info-800' },
+  group_email_time_changed: { label: "Changed a group email's time", icon: Clock, className: 'bg-info-100 text-info-800' },
+  group_email_unscheduled: { label: 'Stopped a scheduled group email', icon: Clock, className: 'bg-muted text-muted-foreground' },
+  group_email_held: { label: 'Group email not sent', icon: Clock, className: 'bg-bad-100 text-bad-800' },
   post_create: { label: 'Created a news post', icon: Newspaper, className: 'bg-info-100 text-info-800' },
   post_publish: { label: 'Published a news post', icon: Globe, className: 'bg-ok-100 text-ok' },
   post_delete: { label: 'Deleted a news post', icon: Trash2, className: 'bg-bad-100 text-bad-800' },
@@ -185,21 +191,25 @@ function describeDetail(entry: ApiAuditEntry): string | null {
     case 'document_edit':
     case 'document_remove':
       return typeof parsed.category === 'string' ? parsed.category : null
-    case 'newsletter_scheduled': {
+    case 'newsletter_scheduled':
+    case 'group_email_scheduled': {
       const when = laterWhen(parsed)
       return when ? `For ${when}` : null
     }
-    case 'newsletter_time_changed': {
+    case 'newsletter_time_changed':
+    case 'group_email_time_changed': {
       const when = laterWhen(parsed)
       const was = typeof parsed.from === 'string' ? sendAtWords(parsed.from)?.when : undefined
       if (!when) return null
       return was ? `From ${was} to ${when}` : `To ${when}`
     }
-    case 'newsletter_unscheduled': {
-      const when = laterWhen(parsed)
+    case 'newsletter_unscheduled':
+    case 'group_email_unscheduled': {
+      const when = laterWhen(parsed) ?? sendAtWhen(parsed)
       return when ? `Was set for ${when}` : null
     }
     case 'newsletter_held':
+    case 'group_email_held':
       return typeof parsed.reason === 'string' ? parsed.reason : null
     case 'newsletter_removed':
       return parsed.removed === 'deleted' ? 'A letter never sent, deleted' : 'Taken off the list of last newsletters; the send is kept'
@@ -322,7 +332,7 @@ export function AuditLogPanel() {
               className: 'bg-muted text-muted-foreground',
             }
             const Icon = meta.icon
-            const detail = describeDetail(entry) ?? memberDetail(entry) ?? emailDetail(entry)
+            const detail = describeDetail(entry) ?? memberDetail(entry) ?? emailDetail(entry) ?? requestDetail(entry)
 
             return (
               <div
@@ -368,7 +378,7 @@ export function AuditLogPanel() {
  * are today's.
  */
 function actionMeta(action: string): (typeof ACTION_META)[string] | undefined {
-  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action]
+  const meta = ACTION_META[action] ?? MEMBER_ACTION_META[action] ?? OWN_PHOTO_META[action] ?? IMPORT_META[action] ?? EMAIL_META[action] ?? REQUEST_META[action]
   if (!meta || !(FEATURES.newClubs && FEATURES.newLook)) return meta
   if (action === 'officer_add') return { ...meta, label: 'Added a person who runs a club' }
   if (action === 'officer_remove') return { ...meta, label: 'Removed a person who runs a club' }
@@ -449,6 +459,24 @@ function emailDetail(entry: ApiAuditEntry): string | null {
   }
 }
 
+/** A request to announce an event that one of LCA's senders declined (S3 of the letter page plan), kept apart so the rows above keep their lines. */
+const REQUEST_META: typeof ACTION_META = {
+  announce_request_declined: { label: 'Declined an announcement request', icon: Mail, className: 'bg-muted text-muted-foreground' },
+}
+
+/** A declined request's reason, and whether the person who asked was emailed. */
+function requestDetail(entry: ApiAuditEntry): string | null {
+  if (entry.action !== 'announce_request_declined') return null
+  try {
+    const parsed = JSON.parse(entry.detail ?? '{}') as Record<string, unknown>
+    const reason = typeof parsed.reason === 'string' ? parsed.reason : null
+    const told = parsed.emailed === true ? 'The person who asked was emailed.' : 'The person who asked was not emailed.'
+    return reason === null ? told : `${reason} ${told}`
+  } catch {
+    return null
+  }
+}
+
 const IMPORT_FILTERS: { value: string; label: string }[] = [
   ...(FEATURES.memberImport ? [{ value: 'members_import', label: 'Added past members' }] : []),
   ...(FEATURES.nameParts ? [{ value: 'names_split', label: 'Split member names' }] : []),
@@ -487,4 +515,9 @@ export function AuditActionLabel({ action }: { action: string }) {
 function sendCounts(parsed: Record<string, unknown>): { sent: number; failed: number; left: number } {
   const n = (v: unknown) => (typeof v === 'number' && v > 0 ? v : 0)
   return { sent: n(parsed.sent), failed: n(parsed.failed), left: n(parsed.left) }
+}
+
+/** A stopped group email's time, which its row keeps in UTC alone (send_at's form), in words: "Tuesday, December 15, 2026 at 7:00 PM", or null. */
+function sendAtWhen(parsed: Record<string, unknown>): string | null {
+  return typeof parsed.sendAt === 'string' ? (sendAtWords(parsed.sendAt)?.when ?? null) : null
 }

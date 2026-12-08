@@ -65,7 +65,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-// With dashboardTabs on, the family card is on Family for a parent and on Profile for any other adult.
+// With dashboardTabs on, the family card is on Profile for everyone it shows for, a parent too (decision 112).
 function draw(entry = '/dashboard?tab=profile') {
   const auth = {
     user: { id: PERSON.id, email: PERSON.email }, member: PERSON, session: null, role: 'member', loading: false, memberLoading: false,
@@ -98,7 +98,7 @@ describe('the dashboard with the switch on', () => {
 
   it('puts Switch to at the top for a parent with children, Me marked, and a child added on the card joins it', async () => {
     children = [kid('c1', 'Child One')]
-    draw('/dashboard?tab=family')
+    draw('/dashboard?tab=profile#family')
     await settled()
     const nav = await screen.findByRole('navigation', { name: 'Switch to' })
     expect(within(nav).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
@@ -111,10 +111,13 @@ describe('the dashboard with the switch on', () => {
     expect(nav.compareDocumentPosition(screen.getByRole('tablist', { name: 'My LCA' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     fireEvent.click(await within(card).findByRole('button', { name: /Add a child/ }))
-    fireEvent.change(screen.getByLabelText("Child's full name"), { target: { value: 'Child Three' } })
+    // With nameParts on, the card asks for the child's name in two parts.
+    const childName = within(card).getByRole('group', { name: "Child's name" })
+    fireEvent.change(within(childName).getByLabelText('First name'), { target: { value: 'Child' } })
+    fireEvent.change(within(childName).getByLabelText('Last name'), { target: { value: 'Three' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Me', 'Child One', 'Child Three']))
-    expect(posted).toEqual([{ fullName: 'Child Three', uscfId: null }])
+    expect(posted).toEqual([{ firstName: 'Child', lastName: 'Three', uscfId: null }])
   })
 })
 
@@ -132,7 +135,7 @@ describe('the dashboard with the switch off', () => {
   it('keeps the card as before for a member who added children, with no Switch to', async () => {
     flags.familyView = false
     children = [kid('c1', 'Child One')]
-    draw('/dashboard?tab=family')
+    draw('/dashboard?tab=profile#family')
     await settled()
     const card = (await screen.findByRole('heading', { level: 2, name: 'My family' })).closest('#family') as HTMLElement
     await waitFor(() => expect(card.textContent).toContain('Child One'))

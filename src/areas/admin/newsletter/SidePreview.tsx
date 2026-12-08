@@ -78,6 +78,11 @@
 // Tournaments". Facts that do not pass draw no email: the frame's place says
 // so in words. Every link of it, the registration box's and the Register
 // button among them, is made inert as the newsletter's are.
+//
+// For a letter of another kind, as the Email page's letter to chosen people
+// (src/areas/admin/mail/PeopleLetter.tsx), the page gives `render`, the email
+// that letter is sent as, and a `title` of its own for the column and the
+// sheet; it is drawn in the same frames with the same copy and the same rules.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react'
@@ -143,6 +148,12 @@ const UNUSABLE_TAKE = 'Take the new details.'
 const UNUSABLE_START = 'Start a new announcement from the event.'
 /** Said in the email's place while an announcement's club and event could not be read. */
 export const UNREAD_PREVIEW = 'The email is shown once the letter is read again.'
+
+/** A letter of another kind's email, for this site's address: given, it is drawn in place of the newsletter's. */
+export type RenderEmail = (letter: PreviewLetter, siteUrl: string) => string
+
+/** The column's and the sheet's heading, the newsletter's and the announcement's. */
+const MEMBERS_WILL_GET = 'What members will get'
 
 /** The sender's name in the mail app's top: the kind's own, never an address. */
 const NEWSLETTER_SENDER = 'Louisiana Chess Association'
@@ -283,6 +294,10 @@ export interface SidePreviewProps {
   children?: ReactNode
   /** A club tournament announcement (change E): the preview draws its own look; left out, the newsletter's. */
   look?: TournamentLook
+  /** A letter of another kind: its email, drawn in place of the newsletter's. */
+  render?: RenderEmail
+  /** The column's heading, "What members will get" when left out. */
+  title?: string
 }
 
 const SEGMENT = 'min-h-11 px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-focus'
@@ -294,12 +309,13 @@ export const QUIET_BUTTON = 'inline-flex min-h-11 items-center gap-1.5 rounded-l
  * club tournament announcement (`look`), renderTournament's from its checked facts, with LCA tournament email's footer,
  * or null when the facts cannot be drawn.
  */
-function useFrameEmail(letter: PreviewLetter, look?: TournamentLook): string | null {
+function useFrameEmail(letter: PreviewLetter, look?: TournamentLook, render?: RenderEmail): string | null {
   const event = look?.event ?? null
   const clubName = look?.clubName ?? null
   const tournament = look !== undefined
   return useMemo(() => {
     const siteUrl = window.location.origin
+    if (render) return forTheFrame(render(letter, siteUrl))
     const subject = letter.subject.trim()
     const preheader = letter.preheader.trim()
     if (tournament) {
@@ -308,7 +324,7 @@ function useFrameEmail(letter: PreviewLetter, look?: TournamentLook): string | n
     }
     const logo = letter.logo !== false ? { logo: true } : {}
     return forTheFrame(renderNewsletter({ siteUrl, month: letter.monthLabel.trim(), subject, preheader, bodyHtml: letter.bodyHtml, footerHtml: SAMPLE_FOOTER, ...logo }))
-  }, [letter.monthLabel, letter.subject, letter.preheader, letter.bodyHtml, letter.logo, tournament, event, clubName])
+  }, [letter, tournament, event, clubName, render])
 }
 
 /** In the email's place, when an announcement's facts cannot be drawn: why, in words, at the page's own size, and what to do now. */
@@ -320,7 +336,7 @@ function NoEmail({ changed = false, unread = false }: { changed?: boolean; unrea
   )
 }
 
-export function SidePreview({ letter, view, onView, hidden, onHidden, children, look }: SidePreviewProps) {
+export function SidePreview({ letter, view, onView, hidden, onHidden, children, look, render, title = MEMBERS_WILL_GET }: SidePreviewProps) {
   const hideRef = useRef<HTMLButtonElement>(null)
   const showRef = useRef<HTMLButtonElement>(null)
   const wasHidden = useRef(hidden)
@@ -330,7 +346,7 @@ export function SidePreview({ letter, view, onView, hidden, onHidden, children, 
     wasHidden.current = hidden
   }, [hidden])
 
-  const email = useFrameEmail(letter, look)
+  const email = useFrameEmail(letter, look, render)
   const { width, scale } = VIEWS[view]
   return (
     <>
@@ -343,7 +359,7 @@ export function SidePreview({ letter, view, onView, hidden, onHidden, children, 
         </div>
       )}
       {/* Put away, the column keeps its frames, so the email they hold is loaded when it is shown again. */}
-      <SideColumn hidden={hidden} hideRef={hideRef} view={view} onView={onView} onHide={() => onHidden(true)} subject={letter.subject.trim()} width={width} scale={scale} email={email} sender={look ? TOURNAMENT_SENDER : undefined} changed={look?.factsChanged} unread={look?.unread}>
+      <SideColumn title={title} hidden={hidden} hideRef={hideRef} view={view} onView={onView} onHide={() => onHidden(true)} subject={letter.subject.trim()} width={width} scale={scale} email={email} sender={look ? TOURNAMENT_SENDER : undefined} changed={look?.factsChanged} unread={look?.unread}>
         {children}
       </SideColumn>
     </>
@@ -351,6 +367,7 @@ export function SidePreview({ letter, view, onView, hidden, onHidden, children, 
 }
 
 interface SideColumnProps {
+  title: string
   hidden: boolean
   hideRef: RefObject<HTMLButtonElement | null>
   view: PreviewView
@@ -371,10 +388,10 @@ interface SideColumnProps {
 }
 
 /** The column itself: its heading, Phone and Computer, Hide, the email in its frames, and the count under it. */
-function SideColumn({ hidden, hideRef, view, onView, onHide, subject, width, scale, email, sender, changed, unread, children }: SideColumnProps) {
+function SideColumn({ title, hidden, hideRef, view, onView, onHide, subject, width, scale, email, sender, changed, unread, children }: SideColumnProps) {
   return (
     <aside hidden={hidden} aria-labelledby="newsletter-preview-heading" className="flex min-h-0 flex-1 flex-col" data-slot="side-preview">
-      <h2 id="newsletter-preview-heading" className="text-[17px] font-bold leading-tight text-ink">What members will get</h2>
+      <h2 id="newsletter-preview-heading" className="text-[17px] font-bold leading-tight text-ink">{title}</h2>
       <div className="mb-3 mt-2.5 flex items-center justify-between gap-2.5">
         <div role="group" aria-label="Show the email on" className="inline-flex overflow-hidden rounded-[10px] border border-muted-foreground bg-background">
           {(['phone', 'computer'] as const).map((each) => (
@@ -439,6 +456,10 @@ export interface EmailSheetProps {
   sends?: ReactNode
   /** A club tournament announcement (change E): the sheet draws its own look, as the side preview does. */
   look?: TournamentLook
+  /** A letter of another kind: its email, as the side preview draws it. */
+  render?: RenderEmail
+  /** The sheet's heading, "What members will get" when left out. */
+  title?: string
 }
 
 /** The sheet's foot: "Back to writing", with the row of sends above it when the page gives one. */
@@ -461,7 +482,7 @@ function isShiftTab(event: { key: string; shiftKey: boolean; altKey: boolean; ct
  * the email's frame and to "Back to writing" and round again; Shift and Tab goes round the other way, from the frame or
  * from the sheet itself to "Back to writing", and never reaches the page behind.
  */
-export function EmailSheet({ open, onOpenChange, letter, notice, returnFocus, sends, look }: EmailSheetProps) {
+export function EmailSheet({ open, onOpenChange, letter, notice, returnFocus, sends, look, render, title = MEMBERS_WILL_GET }: EmailSheetProps) {
   const sheet = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLButtonElement>(null)
   // While the sheet is open, the site's root is inert: none of the page's controls can take the focus, whatever key is
@@ -530,7 +551,7 @@ export function EmailSheet({ open, onOpenChange, letter, notice, returnFocus, se
           }}
           className="fixed inset-x-0 bottom-0 top-[min(100px,12dvh)] z-[80] mx-auto flex max-w-[860px] flex-col overflow-hidden rounded-t-[18px] bg-background text-ink shadow-[0_-10px_30px_rgba(16,24,43,0.25)] outline-none"
         >
-          <SheetInside letter={letter} notice={notice} backRef={back} sends={sends} look={look} />
+          <SheetInside letter={letter} notice={notice} backRef={back} sends={sends} look={look} render={render} title={title} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -544,8 +565,8 @@ const SHEET_WAIT_MS = 1000
  * What the sheet holds, drawn afresh each time it opens: it stays clear until the frame on show has loaded the email, so
  * the person never meets an empty frame, and the focus, already on the sheet, is not moved by it.
  */
-function SheetInside({ letter, notice, backRef, sends, look }: { letter: PreviewLetter; notice?: ReactNode; backRef: RefObject<HTMLButtonElement | null>; sends?: ReactNode; look?: TournamentLook }) {
-  const email = useFrameEmail(letter, look)
+function SheetInside({ letter, notice, backRef, sends, look, render, title }: { letter: PreviewLetter; notice?: ReactNode; backRef: RefObject<HTMLButtonElement | null>; sends?: ReactNode; look?: TournamentLook; render?: RenderEmail; title: string }) {
+  const email = useFrameEmail(letter, look, render)
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const wait = window.setTimeout(() => setReady(true), SHEET_WAIT_MS)
@@ -557,7 +578,7 @@ function SheetInside({ letter, notice, backRef, sends, look }: { letter: Preview
         <i className="block h-[5px] w-10 rounded-full bg-muted-foreground/40" />
       </div>
       <div className="flex-none border-b border-border px-[18px] pb-3 pt-1.5">
-        <DialogPrimitive.Title className="text-[19px] font-bold leading-tight text-ink">What members will get</DialogPrimitive.Title>
+        <DialogPrimitive.Title className="text-[19px] font-bold leading-tight text-ink">{title}</DialogPrimitive.Title>
         {notice}
       </div>
       <div className="flex min-h-0 flex-1 flex-col">

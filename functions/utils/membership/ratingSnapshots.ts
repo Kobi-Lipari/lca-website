@@ -50,11 +50,14 @@ interface LastReading {
  * honest, whereas a null written into the history would be indistinguishable
  * later from a real unrating.
  *
- * With stampUnanswered, a lookup that answered and found nothing (a not-found
- * answer, an answer with no id, or an ID in the wrong form, which costs no
- * outside call) writes the checked time alone, in the same batch, so that
- * member goes to the back of the queue rather than holding a place at its
- * head on every run; the rating and the expiry on file are not written. The
+ * Every lookup that answered writes uscf_checked_at, the queue's order, so
+ * the member goes to the back of the queue. With stampUnanswered, a lookup that
+ * answered and found nothing (a not-found answer, an answer with no id, or an
+ * ID in the wrong form, which costs no outside call) writes uscf_checked_at
+ * alone, in the same batch, so that member does not hold a place at the
+ * queue's head on every run; the rating, its time and the expiry on file are
+ * not written, so the dashboard's "Updated" never shows a time nothing was
+ * confirmed (migration 0091). The
  * daily run asks for it under the mail engine's rules, when the run's outside
  * calls are shared with its reminders. An unreachable service stamps no one.
  */
@@ -66,7 +69,7 @@ export async function snapshotMemberRatings(
     .prepare(
       `SELECT id, uscf_id FROM members
         WHERE uscf_id IS NOT NULL AND uscf_id != ''
-        ORDER BY uscf_rating_updated_at IS NOT NULL, uscf_rating_updated_at
+        ORDER BY uscf_checked_at IS NOT NULL, uscf_checked_at
         LIMIT ?`,
     )
     .bind(opts.limit ?? 500)
@@ -109,7 +112,7 @@ export async function snapshotMemberRatings(
       continue
     }
     if (!detail) {
-      if (opts.stampUnanswered) writes.push(db.prepare('UPDATE members SET uscf_rating_updated_at = ? WHERE id = ?').bind(now, member.id))
+      if (opts.stampUnanswered) writes.push(db.prepare('UPDATE members SET uscf_checked_at = ? WHERE id = ?').bind(now, member.id))
       continue
     }
 
@@ -131,8 +134,8 @@ export async function snapshotMemberRatings(
     const primary = detail.ratings.find((r) => r.system === PRIMARY_SYSTEM)
     writes.push(
       db
-        .prepare(`UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = ?, uscf_expiration = ?, uscf_state = ? WHERE id = ?`)
-        .bind(primary?.rating ?? null, now, detail.expirationDate ?? null, detail.state, member.id),
+        .prepare(`UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = ?, uscf_checked_at = ?, uscf_expiration = ?, uscf_state = ? WHERE id = ?`)
+        .bind(primary?.rating ?? null, now, now, detail.expirationDate ?? null, detail.state, member.id),
     )
   }
 

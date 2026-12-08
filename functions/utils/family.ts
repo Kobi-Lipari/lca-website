@@ -17,20 +17,43 @@ export interface ChildRow {
   membership_type: string | null
   created_at: string
   uscf_expiration: string | null
+  /** The name in two parts (migration 0087), or null while it is not split or the columns are not there yet. */
+  first_name: string | null
+  last_name: string | null
+}
+
+/**
+ * A child as the parent's pages read it, picked from the whole row: the row is read with `*` so that a database the
+ * first and last name columns of migration 0087 have not reached yet answers it the same, with the parts null.
+ */
+function childRowOf(row: Record<string, unknown>): ChildRow {
+  const text = (key: string) => (typeof row[key] === 'string' ? (row[key] as string) : null)
+  return {
+    id: String(row.id),
+    full_name: String(row.full_name),
+    uscf_id: text('uscf_id'),
+    uscf_rating: typeof row.uscf_rating === 'number' ? row.uscf_rating : null,
+    membership_status: String(row.membership_status),
+    membership_expiry: text('membership_expiry'),
+    membership_type: text('membership_type'),
+    created_at: String(row.created_at),
+    uscf_expiration: text('uscf_expiration'),
+    first_name: text('first_name'),
+    last_name: text('last_name'),
+  }
 }
 
 export async function listChildren(db: D1Database, guardianId: string): Promise<ChildRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT id, full_name, uscf_id, uscf_rating, membership_status, membership_expiry,
-              membership_type, created_at, uscf_expiration
+      `SELECT *
          FROM members
         WHERE guardian_id = ?
         ORDER BY created_at ASC, rowid ASC`,
     )
     .bind(guardianId)
-    .all<ChildRow>()
-  return results ?? []
+    .all<Record<string, unknown>>()
+  return (results ?? []).map(childRowOf)
 }
 
 /** The acting member may act for `memberId`: it is them, or their child. */

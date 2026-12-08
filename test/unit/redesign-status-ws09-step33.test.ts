@@ -194,7 +194,7 @@ describe('REDESIGN_STATUS.md, the thirty-third step of WS09: the block', () => {
     expect(writtenCount(files, SELF)).toBe(casesIn(SELF))
     const grown = bullet(files, '  - Grown with no change:')
     for (const piece of ['48 tests, 29 on the base and the two new specs\' 13 and 6', '`test/unit/chrome-reads.test.ts` goes from 56 to 58', '`test/unit/app-routes.test.tsx` goes from 46 to 47', 'from 43 to 44', '117 handler files', '`test/unit/domain-boundaries.test.ts` does not move']) expect(grown, piece).toContain(piece)
-    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(48)') // 45 since Add past members (decision 103), 46 since decision 104's child's page, 48 since the one Email page (mailOnePage)
+    expect(read('test/unit/app-routes.test.tsx')).toContain('expect(pages.length).toBe(48)') // 45 since Add past members (decision 103), 46 since decision 104's child's page, 48 since the one Email page (mailOnePage), 47 since its letter to chosen people moved onto Write, 48 since its asker's view
     const beyond = bullet(files, '  - Files beyond the step\'s list:')
     for (const file of UNTOUCHED) {
       expect(beyond, file).toContain(`\`${file}\``)

@@ -90,9 +90,10 @@ export const clubPageResponseSchema = z.strictObject({
    */
   suggestion: z.strictObject({ goes_to: z.enum(SUGGESTION_GOES_TO) }),
   /**
-   * Whether the page invites a member to Ask to be its named rep (WS09 step 31): true while the club has no named rep.
+   * Whether the club still wants its first rep (WS09 step 31): true while it has none. A club may have as many reps as
+   * it needs (decision 114), so the page invites a member to ask either way, and this chooses the invitation's words.
    * It says no more than suggestion.goes_to already does, and never who; the page draws the invitation only with
-   * clubPagesOn(), and the request it opens is refused while CLUB_PAGES_ON is unset.
+   * clubPagesOn(), never to one of the club's reps, and the request it opens is refused while CLUB_PAGES_ON is unset.
    */
   rep_wanted: z.boolean().optional(),
   /**

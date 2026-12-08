@@ -171,10 +171,10 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: against the files'
     expect(bullet(block, '- **What the merge carries.**')).toContain('the guest\'s plain rows of clubs on the same card, which are behind no switch and ship with every switch off, so they need the yes')
     const dashboard = read(DASHBOARD)
     // With mailOnePage on, the way in is a row of Your tools instead (part A of the one mail page).
-    expect(dashboard).toContain('{FEATURES.clubKeepers && !FEATURES.mailOnePage && authMember?.role !== \'guest\' && (\n                  <Button asChild variant="outline" className="mt-3 min-h-11 px-4">\n                    <Link to="/workspace/region">Open My region</Link>')
-    expect(dashboard).toContain('{show(\'region\') && role !== \'lca_admin\' && managedClubs.length > 0 && (') // with dashboardTabs on, the card is on the My region tab
+    expect(dashboard).toContain('{FEATURES.clubKeepers && !FEATURES.mailOnePage && authMember?.role !== \'guest\' && (\n        <Button asChild variant="outline" className="mt-3 min-h-11 px-4">\n          <Link to="/workspace/region">Open My region</Link>')
+    expect(dashboard).toContain('const regionClubsCard = role !== \'lca_admin\' && managedClubs.length > 0 && (') // with dashboardTabs on, the card is in the My region part of the roles tab (decision 112)
     // A guest's club is a plain row, behind no switch: the link's classes less its hover and transition.
-    expect(dashboard).toContain('{managedClubs.map((c) =>\n                    authMember?.role === \'guest\' ? (\n                      <li\n                        key={c.id}\n                        className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm"\n                      >')
+    expect(dashboard).toContain('{managedClubs.map((c) =>\n          authMember?.role === \'guest\' ? (\n            <li\n              key={c.id}\n              className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-sm"\n            >')
     expect(read(GUARD)).toContain('  if (accountRole === \'guest\') return false\n  return seats.some((seat) => seat.category === \'regional_rep\')')
     expect(read(REGION)).toContain('if (member.role === \'guest\') return errorResponse(REGION_FOR_SEATS, 403)')
     expect(card).toContain(`\`${GUEST_TEST}\` (${casesIn(GUEST_TEST)})`)
@@ -289,7 +289,7 @@ describe('REDESIGN_STATUS.md, WS09 switch-on on main\'s tree: plain language', (
 
   it('keeps a dash, a tool\'s name, the two letters on their own and the old initials out of this file, the guest\'s test and the dashboard\'s lines this step wrote', () => {
     const dashboard = read(DASHBOARD)
-    const card = between(dashboard, '{/* Regional representatives manage every club in their region.', '<Button asChild variant="outline" className="mt-3 min-h-11 px-4">')
+    const card = between(dashboard, '// Regional representatives manage every club in their region.', '<Button asChild variant="outline" className="mt-3 min-h-11 px-4">')
     expect(card).toContain('authMember?.role !== \'guest\'')
     for (const text of [read(SELF), read(GUEST_TEST), read(AGREE_TEST), read(SEAT_TEST), card]) {
       for (const rule of [DASHES, TOOLS, BARE, OLD_INITIALS]) expect(text).not.toMatch(rule)

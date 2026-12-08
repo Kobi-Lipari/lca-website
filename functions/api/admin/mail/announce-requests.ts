@@ -29,7 +29,12 @@
 //   draft; a withdrawn or declined request's reason; whether a request may
 //   be opened and why not; and, when one may, a draft made from the event's
 //   facts (the event's subject and the "Club tournament announcement"
-//   starter's headings).
+//   starter's headings), and the event's facts as its row stands now, for
+//   the asker's preview of the email.
+// - GET ?mine=1 (requireAuthedMember): the events not yet over that the
+//   caller runs as their club's representative or as a director, each with
+//   its request's state, for Your tools on My LCA (part D of the one Email
+//   page); none for an LCA admin.
 // - GET with no event (requireListMailer): the open requests, oldest first,
 //   at most 100, one statement; with ?id=, one of them with its words. The
 //   event is a LEFT JOIN, so a request whose event is gone or over still
@@ -47,16 +52,21 @@
 // - DELETE { id }: a manager of the request's event withdraws an asked
 //   request. DELETE { id, reason }: one of LCA's senders declines an open
 //   request with one of DECLINE_REASONS, and the letter that carries it
-//   loses the link in the same batch. Signed in first, then one 404 for a
-//   request not found and one not the caller's to close.
+//   loses the link in the same batch; the person who asked is then emailed
+//   the reason and one Admin activity row is written
+//   (functions/utils/mail/announceDecline.ts, S3 of the letter page plan).
+//   Signed in first, then one 404 for a request not found and one not the
+//   caller's to close.
 // Every write binds the event the guard checked as well as the request's id.
-// Nothing here sends mail, writes an activity row or reads anyone's address.
-import type { Env } from '../../../types'
+// Only a decline sends mail, writes an activity row or reads an address.
+import type { Env, MemberRow } from '../../../types'
 import {
   announceRequestAskSchema,
   announceRequestCloseSchema,
   announceRequestSaveSchema,
+  MINE_MAX,
   type AnnounceRequestClosed,
+  type AnnounceRequestMine,
   type AnnounceRequestEvent,
   type AnnounceRequestOne,
   type AnnounceRequestOpen,
@@ -89,6 +99,7 @@ import { liveEvent, markedCount } from '../../../utils/mail/eventFacts'
 import { cleanedLetter, sendGap, starterLetter } from '../../../utils/mail/issues'
 import { listMailerStanding } from '../../../utils/mail/listMailers'
 import { pageNotFound } from '../../../utils/mail/newsletterAnswers'
+import { tellDeclined } from '../../../utils/mail/announceDecline'
 import { MAIL_ASK_ON, MAIL_LISTS_ON, MAIL_PAGE_ON, MAIL_TOURNAMENTS_ON } from '../../../utils/mail/switches'
 import { limit } from '../../../utils/rateLimit'
 import { errorResponse, handleOptions, jsonResponse, parseBody } from '../../../utils/response'
@@ -173,6 +184,7 @@ async function eventRead(db: D1Database, eventId: string, nowMs: number = Date.n
     canAsk: fault === null,
     whyNot: fault === null ? null : WHY_NOT[fault],
     draft,
+    event: facts === null ? null : { ...facts },
   }
 }
 
@@ -273,11 +285,56 @@ const isOneOpen = (err: unknown) => err instanceof Error && /UNIQUE constraint f
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
 
+/**
+ * The events the member runs and may be asked about now (GET ?mine=1): not yet over in Central time, a tournament of
+ * the club they represent or one they direct, soonest first; each checked again with canManageTournament, so the list
+ * never holds an event the event read would refuse them; kept when it may be asked for or already has a request. An
+ * LCA admin sends rather than asks, so is answered none. Three times MINE_MAX rows are read and the list stops at
+ * MINE_MAX kept, so hidden drafts dated first do not crowd out an event that may be asked for.
+ */
+async function mineRead(db: D1Database, member: MemberRow, nowMs: number = Date.now()): Promise<AnnounceRequestMine> {
+  if (member.role === 'lca_admin' || member.role === 'guest') return { mode: 'mine', events: [] }
+  const today = centralDate(nowMs)
+  const clubId = member.role === 'club_rep' ? member.club_id : null
+  const { results } = await db
+    .prepare(
+      `SELECT t.id, t.name, t.date FROM tournaments t
+        WHERE ((?1 IS NOT NULL AND t.club_id = ?1) OR t.id IN (SELECT tournament_id FROM tournament_directors WHERE member_id = ?2))
+          AND COALESCE(t.end_date, t.date) >= ?3
+        ORDER BY t.date ASC, t.id ASC LIMIT ?4`,
+    )
+    .bind(clubId, member.id, today, MINE_MAX * 3)
+    .all<{ id: string; name: string; date: string }>()
+  const events: AnnounceRequestMine['events'] = []
+  for (const row of results ?? []) {
+    if (events.length >= MINE_MAX) break
+    if (!(await canManageTournament(db, member, row.id))) continue
+    const read = await eventRead(db, row.id, nowMs)
+    if (!read.canAsk && read.state === 'none') continue
+    events.push({
+      eventId: row.id,
+      eventName: row.name,
+      startDate: row.date,
+      state: read.state,
+      askedAt: read.request?.askedAt ?? null,
+      sentCount: read.sentCount,
+      sentAt: read.sentAt,
+      canAsk: read.canAsk,
+    })
+  }
+  return { mode: 'mine', events }
+}
+
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!switchedOn()) return pageNotFound()
   const eventId = eventOf(context.request)
   if (eventId instanceof Response) return eventId
   const db = context.env.DB
+  if (eventId === null && new URL(context.request.url).searchParams.get('mine') === '1') {
+    const authed = await requireAuthedMember(context.request, context.env)
+    if (isResponse(authed)) return authed
+    return jsonResponse(await mineRead(db, authed.member))
+  }
   if (eventId !== null) {
     const authed = await requireTournamentManager(context.request, context.env, eventId)
     if (isResponse(authed)) return authed
@@ -396,6 +453,8 @@ export const onRequestDelete: PagesFunction<Env> = async (context) => {
       db.prepare(`UPDATE newsletter_issues SET request_id = NULL WHERE request_id = ?1 AND campaign_id IS NULL`).bind(row.id),
     ])
     if (declined?.meta.changes !== 1) return errorResponse(CLOSED_WORDS, 409)
+    // The decline stands whatever the email does; a request closed meanwhile never reaches here, so it is told once.
+    await tellDeclined(context.env, context.request, authed.member, { requestId: row.id, eventId: row.event_id, reason: close.reason })
     const body: AnnounceRequestClosed = { id: row.id, status: 'declined', closedReason: close.reason }
     return jsonResponse(body)
   }

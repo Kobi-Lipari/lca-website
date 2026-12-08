@@ -12,6 +12,7 @@ import { WORKSPACE_ROLES, canAccessAdmin, type MemberRole } from '@/areas/admin/
 import { FEATURES, type Features } from '@/lib/features'
 import { formatDate } from '@/lib/format'
 import { adminRowFor, navLabel } from '@/lib/nav'
+import { requestStateWords, type RequestState } from '@domain/mail/announceRequests'
 
 /** What the rows need to know about the person signed in. */
 export interface ToolsHolder {
@@ -140,6 +141,49 @@ export function yourToolsRows(holder: ToolsHolder, features: Features = FEATURES
     }
   }
 
-  // The asker's rows, "Ask LCA to announce" one per event a club rep or organizer can announce, come with part D.
+  // The asker's rows, "Ask LCA to announce" one per event a club rep or organizer can announce, are askerRows below:
+  // they need the server's answer, so My LCA adds them once it has it.
   return rows
+}
+
+/** One event the person runs, as the server's read of their requests gives it (GET announce-requests?mine=1). */
+export interface AskableEvent {
+  readonly eventId: string
+  readonly eventName: string
+  /** The first day, "YYYY-MM-DD". */
+  readonly startDate: string
+  readonly state: RequestState
+  readonly askedAt: string | null
+  readonly sentCount: number | null
+  readonly sentAt: string | null
+  readonly canAsk: boolean
+}
+
+/**
+ * Whether My LCA asks the server for the person's events to announce: while mailOnePage and mailAsk are on, for a club
+ * rep of a club or a director of an event, and never an LCA admin, who sends rather than asks.
+ */
+export function mayAsk(holder: ToolsHolder, features: Features = FEATURES): boolean {
+  if (!features.mailOnePage || !features.mailAsk || holder.role === 'lca_admin') return false
+  return (holder.role === 'club_rep' && !!holder.clubId) || holder.directedTournaments.length > 0
+}
+
+/** Where an event's asker row goes: the asker's view of the one Email page. */
+export const askHref = (eventId: string) => `/admin/tournaments/${encodeURIComponent(eventId)}/announce`
+
+/**
+ * The asker's rows of Your tools (part D of the one mail page, choice 8): one for each event the person runs that may
+ * be announced or already has a request, in the server's order, each with the request's state in the words the event
+ * pages use ("Asked on Mon, Dec 7, 2026", "Being written", "Sent to 412 people on ..."), or, before any request, the
+ * event's date and what the row is for. Only while mailOnePage and mailAsk are on.
+ */
+export function askerRows(events: readonly AskableEvent[], features: Features = FEATURES, today: Date = new Date()): ToolRow[] {
+  if (!features.mailOnePage || !features.mailAsk) return []
+  return events
+    .filter((e) => e.canAsk || e.state !== 'none')
+    .map((e) => {
+      const state = requestStateWords({ state: e.state, askedAt: e.askedAt, sentCount: e.sentCount, sentAt: e.sentAt })
+      const line = state ? `${state}.`.replace(/\.\.$/, '.') : `${eventDateWords(e.startDate, today)}. Write the email you would like LCA to send about it.`
+      return { id: `ask-${e.eventId}`, name: `Ask LCA to announce ${e.eventName}`, line, href: askHref(e.eventId) }
+    })
 }

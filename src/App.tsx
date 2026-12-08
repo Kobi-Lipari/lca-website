@@ -3,6 +3,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { KeepQuery } from '@/areas/admin/mail/KeepQuery'
+import { WRITE_PEOPLE_PATH } from '@/areas/admin/mail/mailTabs'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute'
 import { ADMIN_PANEL_ROLES, WORKSPACE_ROLES } from '@/areas/admin/roles'
@@ -23,7 +24,6 @@ const AdminClubPage = lazy(() => import('@/pages/AdminClubPage').then(m => ({ de
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })))
 const AdminNewsletterPage = lazy(() => import('@/pages/AdminNewsletterPage').then(m => ({ default: m.AdminNewsletterPage })))
 const AdminMailPage = lazy(() => import('@/pages/AdminMailPage').then(m => ({ default: m.AdminMailPage })))
-const MailPeoplePage = lazy(() => import('@/pages/AdminEmailPage').then(m => ({ default: m.AdminEmailPeoplePage })))
 const BoardInboxPage = lazy(() => import('@/pages/BoardInboxPage').then(m => ({ default: m.BoardInboxPage })))
 const BoardPage = lazy(() => import('@/pages/BoardPage').then(m => ({ default: m.BoardPage })))
 const ChampionsPage = lazy(() => import('@/pages/ChampionsPage').then(m => ({ default: m.ChampionsPage })))
@@ -58,6 +58,7 @@ const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => (
 const SupportPage = lazy(() => import('@/pages/SupportPage').then(m => ({ default: m.SupportPage })))
 const TournamentDetailPage = lazy(() => import('@/pages/TournamentDetailPage').then(m => ({ default: m.TournamentDetailPage })))
 const TournamentManagePage = lazy(() => import('@/pages/TournamentManagePage').then(m => ({ default: m.TournamentManagePage })))
+const AnnounceAskPage = lazy(() => import('@/pages/AnnounceAskPage').then(m => ({ default: m.AnnounceAskPage })))
 const TournamentPairingsPage = lazy(() => import('@/pages/TournamentPairingsPage').then(m => ({ default: m.TournamentPairingsPage })))
 const TournamentPrintPage = lazy(() => import('@/pages/TournamentPrintPage').then(m => ({ default: m.TournamentPrintPage })))
 const WorkspacePage = lazy(() => import('@/pages/WorkspacePage').then(m => ({ default: m.WorkspacePage })))
@@ -288,20 +289,27 @@ function App() {
               <Route path="/admin/newsletter" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminNewsletterPage /></RoleProtectedRoute>} />
             )}
             {/* The one Email page (decisions 109 and 110), only with mailOnePage on: the page and its tabs at /admin/mail,
-                today's newsletter page and today's letter to chosen people under it, where Write's cards open them, and
-                the newsletter's old address sent on to its new one with its query (Admin's own section sends /admin/email
-                to the page). The route lets in whom /admin/newsletter lets in; each page says who it is for. */}
+                with the letter to chosen people on its Write tab; today's newsletter page under it, where Write's cards
+                open it; the letter to chosen people's first address sent on to the Write tab; and the newsletter's old
+                address sent on to its new one with its query (Admin's own section sends /admin/email to the page). The
+                route lets in whom /admin/newsletter lets in; each page says who it is for. */}
             {FEATURES.mailOnePage && (
               <>
                 <Route path="/admin/mail" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminMailPage /></RoleProtectedRoute>} />
                 {FEATURES.mailPage && <Route path="/admin/mail/newsletter" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminNewsletterPage /></RoleProtectedRoute>} />}
-                <Route path="/admin/mail/people" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><MailPeoplePage /></RoleProtectedRoute>} />
+                <Route path="/admin/mail/people" element={<Navigate to={WRITE_PEOPLE_PATH} replace />} />
                 {FEATURES.mailPage && <Route path="/admin/newsletter" element={<KeepQuery to="/admin/mail/newsletter" />} />}
               </>
             )}
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />
             <Route path="/admin/clubs/:id" element={<RoleProtectedRoute requireClubMatch><AdminClubPage /></RoleProtectedRoute>} />
             <Route path="/admin/tournaments/:id" element={<RoleProtectedRoute roles={['lca_admin', 'lca_observer', 'lca_officer', 'club_rep', 'tournament_director']} allowDirectors requireTournamentAccess><TournamentManagePage /></RoleProtectedRoute>} />
+            {/* The asker's view of the one Email page (decision 109), only with mailOnePage and mailAsk on: whoever may manage
+                the event writes the email they would like LCA to send, beside the email members will get. The route lets
+                in whom the event's manage page lets in; the server decides who may see the request. */}
+            {FEATURES.mailOnePage && FEATURES.mailAsk && (
+              <Route path="/admin/tournaments/:id/announce" element={<RoleProtectedRoute roles={['lca_admin', 'lca_observer', 'lca_officer', 'club_rep', 'tournament_director']} allowDirectors requireTournamentAccess><AnnounceAskPage /></RoleProtectedRoute>} />
+            )}
             {/* ── Accessibility test build only (see ScopeFixturePage above) ── */}
             {import.meta.env.MODE === 'a11y' && ScopeFixturePage && (
               <Route path="/__fixtures/:name" element={<ScopeFixturePage />} />

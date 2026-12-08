@@ -90,6 +90,8 @@ export const announceRequestEventSchema = z.strictObject({
   whyNot: z.string().nullable(),
   /** With state none and canAsk: a draft made from the event's facts. */
   draft: z.strictObject({ subject: z.string(), bodyHtml: z.string() }).nullable(),
+  /** The event's facts as its row stands now, for the asker's preview of the email; null once the event is gone. */
+  event: z.record(z.string(), z.unknown()).nullable(),
 })
 
 /** One open request, as LCA's senders' list reads it. */
@@ -125,8 +127,33 @@ export const announceRequestOneSchema = z.strictObject({
   request: listedRequestSchema.extend({ bodyHtml: z.string() }),
 })
 
+/** The most events GET ?mine=1 answers. */
+export const MINE_MAX = 10
+
+/** One event the caller runs, with its request's state, as Your tools on My LCA lists it (part D of the one Email page). */
+const mineEventSchema = z.strictObject({
+  eventId: idSchema,
+  eventName: z.string(),
+  /** The first day, "YYYY-MM-DD". */
+  startDate: z.string(),
+  state: z.enum(REQUEST_STATES),
+  askedAt: storedTimestampSchema.nullable(),
+  sentCount: z.number().int().nonnegative().nullable(),
+  sentAt: storedTimestampSchema.nullable(),
+  canAsk: z.boolean(),
+})
+
+/**
+ * GET ?mine=1: the events not yet over that the caller runs as their club's representative or as a director, soonest
+ * first, at most MINE_MAX, each one they may manage and that may be announced or already has a request.
+ */
+export const announceRequestMineSchema = z.strictObject({
+  mode: z.literal('mine'),
+  events: z.array(mineEventSchema).max(MINE_MAX),
+})
+
 /** GET's answer, keyed by mode. */
-export const announceRequestReadSchema = z.discriminatedUnion('mode', [announceRequestEventSchema, announceRequestOpenSchema, announceRequestOneSchema])
+export const announceRequestReadSchema = z.discriminatedUnion('mode', [announceRequestEventSchema, announceRequestOpenSchema, announceRequestOneSchema, announceRequestMineSchema])
 
 /** DELETE's answer: the request is closed, withdrawn or declined. */
 export const announceRequestClosedSchema = z.strictObject({
@@ -141,6 +168,7 @@ export type AnnounceRequestClose = z.infer<typeof announceRequestCloseSchema>
 export type AnnounceRequestEvent = z.infer<typeof announceRequestEventSchema>
 export type AnnounceRequestOpen = z.infer<typeof announceRequestOpenSchema>
 export type AnnounceRequestOne = z.infer<typeof announceRequestOneSchema>
+export type AnnounceRequestMine = z.infer<typeof announceRequestMineSchema>
 export type AnnounceRequestRead = z.infer<typeof announceRequestReadSchema>
 export type AnnounceRequestClosed = z.infer<typeof announceRequestClosedSchema>
 export type ListedAnnounceRequest = z.infer<typeof listedRequestSchema>

@@ -226,9 +226,10 @@ const IMPORTERS: string[] = ['functions/api/clubs/confirm/[token].ts', 'function
 
 /**
  * The mail stream's, since sending the newsletter later: the five-minute run records a run that found a letter due, and
- * the phase's report is a RunReport.
+ * the phase's report is a RunReport. Since a letter to chosen people may be sent later (migration 0090), its phase's
+ * report is one too.
  */
-const LATER_IMPORTERS: string[] = ['functions/utils/mail/later.ts', 'workers/daily-emails/src/index.ts']
+const LATER_IMPORTERS: string[] = ['functions/utils/admin/campaignLater.ts', 'functions/utils/mail/later.ts', 'workers/daily-emails/src/index.ts']
 
 /** Every code file under the folders the site, the functions and the workers are built from. */
 function codeFiles(): string[] {

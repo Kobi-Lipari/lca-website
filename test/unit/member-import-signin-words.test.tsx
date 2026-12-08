@@ -74,7 +74,9 @@ describe('RegisterPage, an address that already has an account', () => {
         <RegisterPage />
       </MemoryRouter>,
     )
-    field('name', 'Player One')
+    // With nameParts on, the page asks for the name in two parts.
+    field('firstName', 'Player')
+    field('lastName', 'One')
     field('email', ADDRESS)
     field('password', 'a-long-made-up-password')
     field('confirmPassword', 'a-long-made-up-password')

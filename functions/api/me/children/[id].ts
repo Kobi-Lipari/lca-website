@@ -68,15 +68,24 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (isResponse(authed)) return noStore(authed)
 
   const childId = context.params.id as string
-  const child = await context.env.DB.prepare(
-    `SELECT id, full_name, uscf_id, uscf_rating, uscf_expiration,
-            membership_status, membership_expiry, membership_type
-       FROM members
-      WHERE id = ? AND guardian_id = ?`,
-  )
+  // The whole row, picked below: a database the name columns of migration 0087 have not reached answers it the same.
+  const row = await context.env.DB.prepare('SELECT * FROM members WHERE id = ? AND guardian_id = ?')
     .bind(childId, authed.member.id)
-    .first<ChildPageResponse['child']>()
-  if (!child) return noStore(errorResponse('Not found', 404))
+    .first<Record<string, unknown>>()
+  if (!row) return noStore(errorResponse('Not found', 404))
+  const text = (key: string) => (typeof row[key] === 'string' ? (row[key] as string) : null)
+  const child: ChildPageResponse['child'] = {
+    id: String(row.id),
+    full_name: String(row.full_name),
+    uscf_id: text('uscf_id'),
+    uscf_rating: typeof row.uscf_rating === 'number' ? row.uscf_rating : null,
+    uscf_expiration: text('uscf_expiration'),
+    membership_status: String(row.membership_status),
+    membership_expiry: text('membership_expiry'),
+    membership_type: text('membership_type'),
+    first_name: text('first_name'),
+    last_name: text('last_name'),
+  }
 
   // Named columns only: no email, no guardian, nobody else's entry.
   const { results } = await context.env.DB.prepare(
@@ -102,6 +111,8 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
       membership_status: child.membership_status,
       membership_expiry: child.membership_expiry,
       membership_type: child.membership_type,
+      first_name: child.first_name,
+      last_name: child.last_name,
     },
     registrations: results ?? [],
   }

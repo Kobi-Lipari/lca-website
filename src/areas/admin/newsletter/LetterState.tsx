@@ -23,8 +23,9 @@ export function LetterStateLine({ read, className }: { read: LetterStateSource |
 const OPEN_BUTTON =
   'inline-flex min-h-11 items-center rounded-md border border-muted-foreground bg-background px-3 text-[14.5px] font-semibold text-ink outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-focus'
 
-/** The saved templates, newest first, each with Open, which opens the chooser where it is used. */
-export function SavedTemplatesList({ onOpen }: { onOpen: () => void }) {
+/** The saved templates, newest first, each with Open, which opens the chooser where it is used. Its heading takes the card's level: 3 on My LCA's roles tab, under the role's heading; 2 everywhere else. */
+export function SavedTemplatesList({ onOpen, headingLevel = 2 }: { onOpen: () => void; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const [templates, setTemplates] = useState<ApiNewsletterTemplate[] | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -44,7 +45,7 @@ export function SavedTemplatesList({ onOpen }: { onOpen: () => void }) {
 
   return (
     <section aria-labelledby="saved-templates-heading" data-slot="saved-templates" className="mt-6">
-      <h2 id="saved-templates-heading" className="text-[17px] font-bold text-ink">{TEMPLATES_HEADING}</h2>
+      <Heading id="saved-templates-heading" className="text-[17px] font-bold text-ink">{TEMPLATES_HEADING}</Heading>
       {failed ? (
         <p className="mt-2 text-[15px] text-ink">{TEMPLATES_NOT_READ}</p>
       ) : templates === null ? null : templates.length === 0 ? (

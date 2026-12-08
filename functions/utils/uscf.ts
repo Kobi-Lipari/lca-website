@@ -297,15 +297,17 @@ export async function refreshMemberUscfRating(
   if (upstreamUnavailable) return null
 
   const player = member ? toPlayer(member) : null
+  // A found player's rating is confirmed now; a lookup that found no one is
+  // only checked, so the dashboard's "Updated" keeps the last confirmed time.
   const now = new Date().toISOString()
   // The state is written as found, null included: an ID that changed, or
   // that US Chess no longer knows, must not keep the old player's state.
   await db
     .prepare(
-      `UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = ?,
-              uscf_expiration = COALESCE(?, uscf_expiration), uscf_state = ? WHERE id = ?`,
+      `UPDATE members SET uscf_rating = ?, uscf_rating_updated_at = CASE WHEN ? THEN ? ELSE uscf_rating_updated_at END,
+              uscf_checked_at = ?, uscf_expiration = COALESCE(?, uscf_expiration), uscf_state = ? WHERE id = ?`,
     )
-    .bind(player?.rating ?? null, now, player?.expirationDate ?? null, uscfStateOf(member), memberId)
+    .bind(player?.rating ?? null, player ? 1 : 0, now, now, player?.expirationDate ?? null, uscfStateOf(member), memberId)
     .run()
   return player?.rating ?? null
 }

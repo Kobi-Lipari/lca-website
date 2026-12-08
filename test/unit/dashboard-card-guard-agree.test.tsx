@@ -12,7 +12,7 @@
 // admin is let in by the guard and is not drawn this card at all, so that
 // account is held on its own. Every name and club here is made up.
 //
-// With dashboardTabs on, the clubs in your region are on the My region tab, which the page is opened on.
+// With dashboardTabs on, the clubs in your region are in the My region part of the roles tab, which the page is opened on, under a level 3 heading.
 import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -78,7 +78,7 @@ async function dashboardOffers(account: string): Promise<boolean> {
   accountRole = account
   render(
     <AuthContext.Provider value={authFor(account)}>
-      <MemoryRouter initialEntries={['/dashboard?tab=region']}>
+      <MemoryRouter initialEntries={['/dashboard?tab=roles#role-region']}>
         <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
