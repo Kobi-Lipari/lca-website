@@ -800,7 +800,7 @@ function ClubsSection() {
         title="Clubs"
         description={`${clubs.length} clubs. Club reps can edit their own club; renaming, region and deleting stay with admins.`}
         action={!showNew && !viewOnly && (
-          <Button type="button" size="sm" className={GOLD} onClick={() => setShowNew(true)}>
+          <Button type="button" size="sm" className={cn('min-h-11', GOLD)} onClick={() => setShowNew(true)}>
             <Plus className="mr-1.5 size-3.5" /> New club
           </Button>
         )}
@@ -813,15 +813,15 @@ function ClubsSection() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="nc-name">Name</Label>
-              <Input id="nc-name" required value={newClub.name} onChange={(e) => setNewClub((p) => ({ ...p, name: e.target.value }))} />
+              <Input id="nc-name" className="h-11" required value={newClub.name} onChange={(e) => setNewClub((p) => ({ ...p, name: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nc-city">City</Label>
-              <Input id="nc-city" required value={newClub.city} onChange={(e) => setNewClub((p) => ({ ...p, city: e.target.value }))} />
+              <Input id="nc-city" className="h-11" required value={newClub.city} onChange={(e) => setNewClub((p) => ({ ...p, city: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="nc-region">Region</Label>
-              <select id="nc-region" className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+              <select id="nc-region" className="min-h-11 w-full rounded-md border bg-background px-3 py-2 text-sm"
                 value={newClub.region} onChange={(e) => setNewClub((p) => ({ ...p, region: e.target.value }))}>
                 <option value="">Select a region…</option>
                 {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -834,16 +834,16 @@ function ClubsSection() {
               : "You'll add the description, meeting details, logo and officers on the next screen."}
           </p>
           <div className="mt-4 flex gap-2">
-            <Button type="submit" className={GOLD} disabled={creating}>{creating ? 'Creating…' : 'Create club'}</Button>
-            <Button type="button" variant="outline" onClick={() => setShowNew(false)}>Cancel</Button>
+            <Button type="submit" className={cn('min-h-11', GOLD)} disabled={creating}>{creating ? 'Creating…' : 'Create club'}</Button>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowNew(false)}>Cancel</Button>
           </div>
         </form>
       )}
 
       {loading ? <p className="text-muted-foreground" role="status">Loading…</p> : (
         <>
-          <Input type="search" placeholder="Search clubs by name or city…" value={search}
-            onChange={(e) => setSearch(e.target.value)} className="mb-4 h-9 max-w-sm text-sm" />
+          <Input type="search" placeholder="Search clubs by name or city…" aria-label="Search clubs by name or city" value={search}
+            onChange={(e) => setSearch(e.target.value)} className="mb-4 h-11 max-w-sm text-sm" />
           <ul className={`${ADMIN_SCROLL} divide-y rounded-xl border bg-card shadow-sm`}>
             {visible.map((club) => (
               <li key={club.id} className="flex items-center gap-3 px-4 py-3">
@@ -854,13 +854,14 @@ function ClubsSection() {
                     {club.city}{club.region ? ` · ${club.region}` : ''}{club.meeting_schedule ? ` · ${club.meeting_schedule}` : ''}
                   </p>
                 </div>
-                <Button asChild size="sm" variant="outline" className="h-8">
-                  <Link to={`/admin/clubs/${club.id}`}>{viewOnly ? 'View' : 'Edit'}</Link>
+                <Button asChild size="sm" variant="outline" className="min-h-11">
+                  {/* Named for its club, so a list of links read out says which club each opens. */}
+                  <Link to={`/admin/clubs/${club.id}`} aria-label={`${viewOnly ? 'View' : 'Edit'} ${club.name}`}>{viewOnly ? 'View' : 'Edit'}</Link>
                 </Button>
                 {!viewOnly && (
-                  <button type="button" onClick={() => handleDelete(club)} title={`Delete ${club.name}`}
-                    className="p-1 text-muted-foreground transition-colors hover:text-destructive">
-                    <Trash2 className="size-4" />
+                  <button type="button" onClick={() => handleDelete(club)} title={`Delete ${club.name}`} aria-label={`Delete ${club.name}`}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-destructive">
+                    <Trash2 className="size-4" aria-hidden="true" />
                   </button>
                 )}
               </li>

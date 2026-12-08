@@ -76,7 +76,7 @@ describe('the completed events, read on demand', () => {
     await screen.findByRole('button', { name: 'Hide 120 completed' })
     expect(load).toHaveBeenCalledTimes(1)
     expect(load.mock.calls[0][0]).toEqual(LINES.slice(0, 50).map((l) => l.id))
-    expect(screen.getAllByRole('link', { name: 'Open' })).toHaveLength(50)
+    expect(screen.getAllByRole('link', { name: /^Open / })).toHaveLength(50)
     expect(screen.getAllByText(/^Sample Past Open/)[0].textContent).toBe('Sample Past Open 001')
     expect(document.activeElement).toBe(toggle)
     // Hidden and shown again, nothing more is read.
@@ -101,7 +101,7 @@ describe('the completed events, read on demand', () => {
     expect(screen.getByRole('button', { name: 'Show 20 more (20 left)' })).toBe(more)
     expect(document.activeElement).toBe(more)
     fireEvent.click(more)
-    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Open' })).toHaveLength(120))
+    await waitFor(() => expect(screen.getAllByRole('link', { name: /^Open / })).toHaveLength(120))
     expect(screen.queryByRole('button', { name: /^Show \d+ more/ })).toBeNull()
     await waitFor(() => expect(document.activeElement?.id).toBe('completed-row-done-101'))
   })
@@ -114,7 +114,7 @@ describe('the completed events, read on demand', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show 120 completed' }))
     await screen.findByRole('button', { name: 'Hide 120 completed' })
     expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getAllByRole('link', { name: 'Open' })).toHaveLength(50)
+    expect(screen.getAllByRole('link', { name: /^Open / })).toHaveLength(50)
   })
 
   it('offers every completed event as a starting point for New tournament, and reads the one chosen', async () => {
@@ -171,7 +171,7 @@ describe('the completed events when the list or a row changes', () => {
     await screen.findByRole('button', { name: 'Show 20 more (20 left)' })
     expect(load.mock.calls[1][0]).toEqual(LINES.slice(50, 100).map((l) => l.id))
     expect(screen.queryByText('Sample Past Open 010')).toBeNull()
-    expect(screen.getAllByRole('link', { name: 'Open' })).toHaveLength(99)
+    expect(screen.getAllByRole('link', { name: /^Open / })).toHaveLength(99)
   })
 
   it('keeps a change made to a row while the next page is on its way', async () => {
@@ -184,7 +184,7 @@ describe('the completed events when the list or a row changes', () => {
     await screen.findByRole('button', { name: 'Loading…' })
     fireEvent.click(screen.getByRole('button', { name: 'Sample club change' }))
     await act(async () => answer())
-    expect(screen.getAllByRole('link', { name: 'Open' })).toHaveLength(100)
+    expect(screen.getAllByRole('link', { name: /^Open / })).toHaveLength(100)
     expect(screen.getByText(/Sample Moved Club/)).toBeTruthy()
   })
 

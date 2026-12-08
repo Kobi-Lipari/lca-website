@@ -23,7 +23,15 @@ import { formatDate } from '@/lib/format'
 const STATUS: Record<string, { label: string; className: string }> = {
   upcoming: { label: 'Upcoming', className: 'bg-lca-gold/15 text-gold-ink-badge border border-lca-gold/40' },
   active: { label: 'Active', className: 'bg-ok-100 text-ok' },
-  completed: { label: 'Done', className: 'bg-muted text-muted-foreground border border-border' },
+  completed: { label: 'Done', className: 'bg-muted text-ink border border-border' },
+}
+
+/**
+ * Who a row's controls are for: the event's name and its date with the weekday, since an event held every year keeps
+ * its name and the completed list holds each year's.
+ */
+function rowName(t: ApiTournamentListItem): string {
+  return `${t.name}, ${formatDate(t.date, { year: true })}`
 }
 
 export function TournamentList({
@@ -115,8 +123,11 @@ export function TournamentList({
               </span>
             )}
             <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-medium', sc.className)}>{sc.label}</span>
-            <Button asChild size="sm" className={cn('h-7 text-xs', t.status === 'completed' ? '' : GOLD)} variant={t.status === 'completed' ? 'outline' : 'default'}>
-              <Link to={`/admin/tournaments/${t.id}`}>{t.status === 'completed' ? 'Open' : 'Manage'}</Link>
+            <Button asChild size="sm" className={cn('min-h-11 text-xs', t.status === 'completed' ? '' : GOLD)} variant={t.status === 'completed' ? 'outline' : 'default'}>
+              {/* Named for its event, so a list of links read out says which event each opens. */}
+              <Link to={`/admin/tournaments/${t.id}`} aria-label={`${t.status === 'completed' ? 'Open' : 'Manage'} ${rowName(t)}`}>
+                {t.status === 'completed' ? 'Open' : 'Manage'}
+              </Link>
             </Button>
           </div>
         </div>
@@ -126,7 +137,8 @@ export function TournamentList({
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 Club
                 <select
-                  className="max-w-[200px] rounded-md border bg-background px-2 py-1 text-xs text-foreground"
+                  className="min-h-11 max-w-[200px] rounded-md border bg-background px-2 py-1 text-xs text-foreground"
+                  aria-label={`Club for ${rowName(t)}`}
                   value={t.club_id ?? ''}
                   disabled={savingId === t.id}
                   onChange={(e) => onClubChange(t, e.target.value || null)}
@@ -137,9 +149,9 @@ export function TournamentList({
               </label>
             )}
             {canAssignDirectors(t) && (
-              <button type="button" onClick={() => setDirectorsFor(t)}
-                className="ml-auto flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground">
-                <Users className="size-3" /> Directors
+              <button type="button" onClick={() => setDirectorsFor(t)} aria-label={`Directors for ${rowName(t)}`}
+                className="ml-auto flex min-h-11 items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground">
+                <Users className="size-3" aria-hidden="true" /> Directors
               </button>
             )}
           </div>
@@ -159,7 +171,7 @@ export function TournamentList({
           Tournaments · {current.length} current
         </h2>
         {canCreate && (
-          <Button type="button" className={GOLD} size="sm" onClick={() => setShowCreate(true)}>
+          <Button type="button" className={cn('min-h-11', GOLD)} size="sm" onClick={() => setShowCreate(true)}>
             <Plus className="mr-1.5 size-3.5" /> New tournament
           </Button>
         )}
@@ -184,9 +196,9 @@ export function TournamentList({
 
           {completedCount > 0 && (
             <div className="pt-3">
-              <button type="button" id={pages ? 'completed-toggle' : undefined} onClick={() => void toggleCompleted()}
+              <button type="button" id={pages ? 'completed-toggle' : undefined} onClick={() => void toggleCompleted()} aria-expanded={showCompleted}
                 aria-disabled={(pages?.loading && !showCompleted) || undefined}
-                className={cn('text-sm font-medium text-ink hover:underline', pages && 'min-h-11')}>
+                className="min-h-11 text-sm font-medium text-ink hover:underline">
                 {pages?.loading && !showCompleted ? 'Loading…' : `${showCompleted ? 'Hide' : 'Show'} ${completedCount} completed`}
               </button>
               {showCompleted && <div className={`${ADMIN_SCROLL} mt-3 space-y-3 pr-1`}>{completed.map(row)}</div>}

@@ -64,11 +64,11 @@ function SeatRegions({ seat, clubsByRegion, busy, onChange }: {
               aria-pressed={on}
               onClick={() => toggle(r)}
               className={cn(
-                'rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:opacity-60',
+                'inline-flex min-h-11 items-center rounded-full border px-2.5 py-0.5 text-xs transition-colors disabled:opacity-60',
                 on ? 'border-brand-navy bg-brand-navy text-white' : 'text-muted-foreground hover:border-ink/40',
               )}
             >
-              {r} <span className={on ? 'text-white/70' : 'text-muted-foreground/70'}>· {clubsByRegion.get(r) ?? 0}</span>
+              {r} <span className={on ? 'text-white/80' : 'text-muted-foreground'}>· {clubsByRegion.get(r) ?? 0}</span>
             </button>
           )
         })}
@@ -119,12 +119,12 @@ function SeatRow({
               </span>
             )}
             {!seat.is_active && (
-              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-ink">
                 retired
               </span>
             )}
             {seat.is_listed === 0 && (
-              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+              <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-ink">
                 not shown publicly
               </span>
             )}
@@ -142,10 +142,10 @@ function SeatRow({
                     type="button"
                     disabled={busy}
                     onClick={() => onRemove(seat.id, h.member_id)}
-                    className="text-muted-foreground hover:text-destructive"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"
                     aria-label={`Remove ${h.member_name} from ${seat.role}`}
                   >
-                    <UserMinus className="size-3.5" />
+                    <UserMinus className="size-3.5" aria-hidden="true" />
                   </button>
                 </li>
               ))}
@@ -173,6 +173,7 @@ function SeatRow({
               type="button"
               variant="outline"
               size="sm"
+              className="min-h-11"
               disabled={busy}
               onClick={() => onReactivate(seat.id)}
               aria-label={`Bring back ${seat.role}`}
@@ -181,11 +182,20 @@ function SeatRow({
               <RotateCcw className="mr-1.5 size-3.5" /> Bring back
             </Button>
           )}
-          <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setPicking((p) => !p)}>
-            <UserPlus className="mr-1.5 size-3.5" /> {addLabel}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            disabled={busy}
+            aria-expanded={picking}
+            aria-label={addLabel === 'Add holder' ? `Add holder for ${seat.role}` : addLabel === 'Replace' ? `Replace holder of ${seat.role}` : `Assign ${seat.role}`}
+            onClick={() => setPicking((p) => !p)}
+          >
+            <UserPlus className="mr-1.5 size-3.5" aria-hidden="true" /> {addLabel}
           </Button>
           {holders.length > 1 && (
-            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => onVacate(seat.id)}>
+            <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={busy} aria-label={`Vacate all of ${seat.role}`} onClick={() => onVacate(seat.id)}>
               Vacate all
             </Button>
           )}
@@ -204,8 +214,9 @@ function SeatRow({
       {picking && (
         <div className="mt-3 rounded-lg border bg-muted/30 p-3">
           <Input
-            className="h-8 text-sm"
+            className="h-11 text-sm"
             autoFocus
+            aria-label={`Search members by name or email, to hold ${seat.role}`}
             placeholder="Search members by name or email"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -228,7 +239,7 @@ function SeatRow({
                   setPicking(false)
                   setQuery('')
                 }}
-                className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-background"
+                className="flex min-h-11 w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-background"
               >
                 <span className="font-medium text-ink">{m.full_name}</span>
                 <span className="text-xs text-muted-foreground">{m.email}</span>
@@ -248,7 +259,9 @@ function SeatRow({
           <button
             type="button"
             onClick={() => setShowHistory((s) => !s)}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            aria-expanded={showHistory}
+            aria-label={`${history.length} ${history.length === 1 ? 'term' : 'terms'} on record for ${seat.role}`}
+            className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           >
             <History className="size-3" />
             {history.length} {history.length === 1 ? 'term' : 'terms'} on record
