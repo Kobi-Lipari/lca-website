@@ -63,8 +63,10 @@ const uses: GoldInkUse[] = tsxFiles(ROOT).flatMap((file) => {
 
 describe('every gold-ink mark on a light ground sits beside words (step 25)', () => {
   it('finds the uses: the icons step 25 moved, and the word "Pinned" beside the News page\'s pin', () => {
-    // 82 classes were rewritten, 2 of them in commented-out code, which draws nothing: 80 icons are drawn, and the word.
-    expect(uses.filter((u) => u.icon)).toHaveLength(80)
+    // 82 classes were rewritten, 2 of them in commented-out code, which draws nothing: 80 icons were drawn, and the word.
+    // Decision 119 takes the contact page's map pin away with its State row, and gives the Facebook mark the gold
+    // ink on the homepage and the News page in place of News's building: 79.
+    expect(uses.filter((u) => u.icon)).toHaveLength(79)
     expect(uses.filter((u) => !u.icon).map((u) => u.where)).toEqual([expect.stringMatching(/^src\/pages\/NewsPage\.tsx:\d+ <span>$/)])
     const word = uses.find((u) => !u.icon)!.node
     expect(hasWords(word)).toBe(true)

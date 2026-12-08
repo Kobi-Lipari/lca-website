@@ -454,7 +454,6 @@ describe('every pair the status map writes reaches its ratio in every look (step
     expect(has('src/areas/admin/components/AdminAnnouncementPanel.tsx', 'text-info-banner', 'var(--info-banner)')).toBe(true)
     // Words on the page or a card, with no ground of their own in the file.
     expect(pairs.some((p) => p.words === 'text-ok-700' && p.open)).toBe(true)
-    expect(pairs.some((p) => p.words === 'text-facebook-link')).toBe(true)
   })
 
   it.each(Object.entries(LOOKS))('%s: words reach 4.5:1 and an icon\'s fill 3:1, on the page and on a card where the ground is open', (_look, tokens) => {
@@ -1056,7 +1055,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
 
   it('finds the pairs: gold-ink icons on the light grounds, the badges\' words on their tints, the pills on navy', () => {
     const icons = pairs.filter((p) => p.words === 'text-gold-ink' && p.icon)
-    expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(80)
+    // 80 until decision 119 took the contact page's map pin away with its State row.
+    expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(79)
     // Gold-ink words: the word beside the News page's pin, under the new look.
     expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual(['src/pages/NewsPage.tsx'])
     const has = (file: string, words: string, tint: number) =>

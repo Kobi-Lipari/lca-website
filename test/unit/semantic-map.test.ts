@@ -605,7 +605,7 @@ describe('the status map: every class it writes gives exactly the colour it repl
   })
 
   it('checks every form the TSX files use, variants and opacity modifiers included', () => {
-    for (const form of ['text-ok', 'bg-ok-50', 'hover:bg-bad-50', 'border-brand-navy', 'border-brand-navy/30', 'hover:border-ink/40', 'focus:border-ink/50', 'bg-ink/[0.03]', 'bg-info-banner/15', 'accent-ink', 'ring-ink', 'fill-bad-500', 'text-facebook-link', 'bg-status-open-tint']) {
+    for (const form of ['text-ok', 'bg-ok-50', 'hover:bg-bad-50', 'border-brand-navy', 'border-brand-navy/30', 'hover:border-ink/40', 'focus:border-ink/50', 'bg-ink/[0.03]', 'bg-info-banner/15', 'accent-ink', 'ring-ink', 'fill-bad-500', 'bg-status-open-tint']) {
       expect(forms, form).toContain(form)
     }
     expect(cases.length).toBeGreaterThan(70)
