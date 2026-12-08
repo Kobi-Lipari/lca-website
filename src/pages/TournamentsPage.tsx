@@ -645,7 +645,7 @@ export function TournamentsPage() {
           <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1" aria-label="Active filters" role="group">
             <p role="status" className="sr-only">{activeLoading ? '' : `Showing ${filtered.length} ${filtered.length === 1 ? 'tournament' : 'tournaments'}`}</p>
             {chips.map((chip) => (
-              <span key={chip.key} className="inline-flex min-h-8 items-center rounded-full border border-white/30 bg-white/10 pl-3 text-xs font-medium text-white">
+              <span key={chip.key} className="inline-flex min-h-8 items-center rounded-full border border-white/40 pl-3 text-xs font-medium text-white">
                 {chip.label}
                 <button
                   type="button"

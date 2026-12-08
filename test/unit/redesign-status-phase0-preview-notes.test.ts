@@ -124,13 +124,15 @@ const CHANGED = [
 const UNCHANGED = ['test/unit/heritage-layout.test.tsx', 'test/unit/goldText.test.ts']
 
 describe('REDESIGN_STATUS.md, the notes from the preview: where the section stands and what it opens with', () => {
-  it('is one section, straight after the News posts\' links and fields\' section, the last of the file, with no subsection and no table of its own', () => {
+  it('is one section, straight after the News posts\' links and fields\' section, the last of the file but for decision 120 section, with no subsection and no table of its own', () => {
     expect(status.split(`\n${HEADING}\n`)).toHaveLength(2)
     const fields = status.indexOf(`\n${FIELDS}\n`)
     expect(fields).toBeGreaterThan(0)
     expect(at).toBeGreaterThan(fields)
     expect(status.slice(fields + FIELDS.length + 2, at)).not.toMatch(/\n## /)
-    expect(next).toBe(-1)
+    // The last of the file but for decision 120's section, which comes after it.
+    expect(next < 0 || status.slice(next).startsWith('\n## Decision 120:')).toBe(true)
+    if (next >= 0) expect(status.indexOf('\n## ', next + 1)).toBe(-1)
     expect(lines.filter((l) => l.startsWith('#'))).toEqual([HEADING])
     expect(lines.filter((l) => l.startsWith('|'))).toEqual([])
   })
