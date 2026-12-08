@@ -3,8 +3,9 @@
 // The two things of WS09 step 14 a person draws, through the site's own
 // routes in src/App.tsx:
 // - the page a Still accurate link in the monthly check opens,
-//   /clubs/confirm/:token: with clubKeepers off the address draws what it
-//   draws today and no call is made; with it on, the club's name and town,
+//   /clubs/confirm/:token: with clubKeepers off the address draws what any
+//   unknown address draws and no call is made (nothing in the main area with
+//   the chrome off, the Page not found page with it on); with it on, the club's name and town,
 //   how it meets in the listing's own words (or the email's sentence for
 //   none) and one Still accurate button, then "Thanks. {Club} is marked as
 //   checked for {month}." with the month in words, and each other state in
@@ -23,7 +24,7 @@
 // and token here is made up.
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -33,7 +34,8 @@ import type { WorkspaceRegionResponse } from '@domain/contracts'
 // Each case may wait up to 5 seconds for a page's file to load, so each case has 15 seconds.
 vi.setConfig({ testTimeout: 15000 })
 
-const flags = vi.hoisted(() => ({ clubKeepers: false }))
+// newNav and newLook stand at what src/lib/features.ts ships them at, both on, unless a case sets them.
+const flags = vi.hoisted(() => ({ clubKeepers: false, newNav: true, newLook: true }))
 const loaded = vi.hoisted(() => ({ page: false }))
 /** What the stand-in sign-in client answers: no session, or one whose profile load never ends. */
 const signIn = vi.hoisted(() => ({ session: null as null | { access_token: string; user: { id: string; email: string } } }))
@@ -103,6 +105,8 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  flags.newNav = true
+  flags.newLook = true
 })
 
 /** A visitor, or a signed-in person, as the fixed context the site's routes read. */
@@ -129,11 +133,20 @@ const statusText = () => screen.getAllByRole('status').map((s) => s.textContent)
 const linkCalls = () => asked.filter((a) => a.call.includes('/api/clubs/confirm/'))
 
 describe('the confirm page with clubKeepers off', () => {
-  it('draws what the address draws today: no page file, no call and nothing in the main area', async () => {
+  it('draws what any unknown address draws: with the chrome off nothing in the main area, with it on the Page not found page; no page file and no call either way', async () => {
     flags.clubKeepers = false
+    flags.newNav = false
+    flags.newLook = false
     open()
     await act(async () => {})
     expect(document.querySelector('main')?.textContent).toBe('')
+    cleanup()
+    flags.newNav = true
+    flags.newLook = true
+    open()
+    const main = document.querySelector('main')!
+    expect(await within(main).findByRole('heading', { level: 1, name: 'Page not found' }, { timeout: 5000 })).toBeTruthy()
+    expect(within(main).queryByRole('button', { name: 'Still accurate' })).toBeNull()
     expect(linkCalls()).toEqual([])
     expect(loaded.page).toBe(false)
   })
@@ -199,7 +212,8 @@ describe('the confirm page with clubKeepers on', () => {
       const main = document.querySelector('main')!
       const links = [...main.querySelectorAll('a')]
       expect(links.map((a) => [a.textContent, a.getAttribute('href')]), words).toEqual([[label, href]])
-      expect(screen.queryByRole('link', { name: 'Log in' }), words).toBeNull()
+      // The page's own Log in link; with the new navigation on (decision 117), the tab bar's Account tab is the chrome's.
+      expect(within(main).queryByRole('link', { name: 'Log in' }), words).toBeNull()
       cleanup()
     }
   })

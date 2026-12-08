@@ -34,10 +34,11 @@
 //   desktop form closes it, with the focus on the brand link, since that form
 //   has no Menu button to come back to.
 //
-// Donate is in neither form's row, at any width, as chosen on
-// Monday, November 16, 2026 (decision 68): in the desktop form it is the
-// About menu's last row, and in the tablet form, which has no About menu,
-// the first of the drawer's buttons. It opens the donation dialog until the
+// Donate is in neither form's row, at any width, as chosen on Monday,
+// November 16, 2026 (decision 68): in the desktop form it is the About
+// menu's last group, Support LCA, so the row fits its window at any text
+// size, and in the tablet form, which has no About menu, the first row of
+// the drawer's More card. It opens the donation dialog until the
 // Give page exists behind newMembership, then goes to /give. The dialog's
 // code is fetched the first time it opens, and the sheet's the first time
 // Menu is pressed, rather than with the header, which every page loads,

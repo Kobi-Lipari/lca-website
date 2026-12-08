@@ -13,7 +13,10 @@
 //   main, and no other file of the site writes that id
 // - once a page is there, the main holds the same markup with the chrome on
 //   and off, so the frame adds nothing inside it, and with the chrome off
-//   the frame is today's on every one of those pages
+//   the frame is today's on every one of those pages; an address with no
+//   page holds nothing in the main with the chrome off, as before, and the
+//   Page not found page with it on (the chrome design review that followed
+//   decision 118)
 // - the switches are read as the page is drawn: the same App, drawn again
 //   after they change, draws the skip link and the main's id or takes them
 //   away
@@ -84,13 +87,17 @@ const tree = (path: string): ReactElement => (
   </AuthContext.Provider>
 )
 
-/** The whole site at an address, once its page is there (or, at an address with no page, once the frame is drawn). */
+/**
+ * The whole site at an address, once its page is there (or, at an address with no page, once the frame is drawn).
+ * With the chrome on an address with no page draws the Page not found page, so that is waited for.
+ */
 async function site(path: string, heading: string | null) {
   let view!: ReturnType<typeof render>
   await act(async () => {
     view = render(tree(path))
   })
-  if (heading) await screen.findByRole('heading', { level: 1, name: heading })
+  const awaited = heading ?? (flags.newNav && flags.newLook ? NOT_FOUND : null)
+  if (awaited) await screen.findByRole('heading', { level: 1, name: awaited })
   await act(async () => new Promise((r) => setTimeout(r, 20)))
   return view
 }
@@ -98,6 +105,9 @@ async function site(path: string, heading: string | null) {
 /** What Tab reaches, in the order of the page. */
 const tabStops = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')].filter((el) => el.tabIndex >= 0 && !el.hasAttribute('disabled'))
+
+/** What an address with no page draws with the chrome on. */
+const NOT_FOUND = 'Page not found'
 
 /** The frame's own main: the main that is a child of the frame's root. */
 const frameMain = (container: HTMLElement) => container.firstElementChild!.querySelector<HTMLElement>(':scope > main')!
@@ -139,7 +149,7 @@ describe('with the chrome on, on every kind of page', () => {
     expect(main.id).toBe('main-content')
     expect(skips[0].getAttribute('href')).toBe(`#${main.id}`)
     expect(main.hasAttribute('tabindex')).toBe(false)
-    if (heading) expect(main.querySelector('h1')?.textContent).toBe(heading)
+    expect(main.querySelector('h1')?.textContent).toBe(heading ?? NOT_FOUND)
     if (heritage) expect(main.querySelector('[data-theme="heritage"] h1')?.textContent).toBe(heading)
     // No loading line is left once the page is there.
     expect(screen.queryByRole('status')).toBeNull()
@@ -161,7 +171,12 @@ describe('the frame adds nothing inside the main', () => {
     const on = await site(path, heading)
     const onMain = frameMain(on.container)
     expect(onMain.outerHTML.startsWith('<main class="flex-1" id="main-content">')).toBe(true)
-    expect(onMain.innerHTML).toBe(inside)
+    if (heading) expect(onMain.innerHTML).toBe(inside)
+    else {
+      // An address with no page: nothing with the chrome off, as before; the Page not found page with it on.
+      expect(inside).toBe('')
+      expect(onMain.querySelector('h1')?.textContent).toBe(NOT_FOUND)
+    }
   })
 })
 

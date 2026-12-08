@@ -18,8 +18,9 @@
 //   ways and the page Log in hands /login; the words the browser specs
 //   write out held to the model here;
 // - the Menu tab: a button that says it opens a dialog, reading Menu, and
-//   Close with aria-expanded and aria-controls while the sheet is open, a
-//   press on it then closing the sheet;
+//   still Menu while the sheet is open (decision 118), drawn then as the one
+//   current tab, its icon in the gold-ink token, with aria-expanded and
+//   aria-controls, a press on it then closing the sheet;
 // - where the dock hides, drawing nothing: the three pages that hide the
 //   tab bar in any letters' case and with a trailing slash, from 768
 //   pixels up, in the reflow fallback, and while the on-screen keyboard
@@ -33,7 +34,7 @@
 //   bar beside the tab bar, with no Menu button and the current section's
 //   name on a page the Menu tab stands for; the Menu tab opening the sheet
 //   the app bar draws, above the dock, Esc, the close control and a press
-//   on Close each closing it with the focus back on the Menu tab; the
+//   on the Menu tab each closing it with the focus back on the Menu tab; the
 //   sheet's Donate, and a sheet or a donation form whose code fails, giving
 //   the focus back there too; the app bar's Menu button back wherever the
 //   dock hides, the bar not sticky and writing no --header-h in the reflow
@@ -318,7 +319,7 @@ describe('the tab bar', () => {
     expect(tabs().map((tab) => tab.getAttribute('href'))).toEqual(['/tournaments', '/clubs', '/login', null])
   })
 
-  it('reuses the Tournaments and Clubs entries, reads Log in or My LCA in the third place with the same icon, and gives the Menu tab its words while the sheet is open, the words the browser specs write out', () => {
+  it('reuses the Tournaments and Clubs entries, reads Log in or My LCA in the third place with the same icon, and gives the Menu tab no other words while the sheet is open, the words the browser specs write out', () => {
     expect(navTabs(false).map((tab) => [tab.id, tab.entry, tab.icon])).toEqual([
       ['tournaments', 'tournaments', 'trophy'],
       ['clubs', 'clubs', 'users'],
@@ -326,7 +327,7 @@ describe('the tab bar', () => {
       ['menu', 'menu', 'menu'],
     ])
     expect(navTabs(true)[2]).toEqual({ id: 'account', entry: 'myLca', icon: 'user' })
-    expect(navTabs(false)[3].whileOpen).toBe('Close')
+    expect(navTabs(false)[3]).toEqual({ id: 'menu', entry: 'menu', icon: 'menu' })
     expect(['tournaments', 'clubs', 'logIn', 'myLca', 'menu'].map((id) => navLabel(id as Parameters<typeof navLabel>[0]))).toEqual(['Tournaments', 'Clubs', 'Log in', 'My LCA', 'Menu'])
   })
 
@@ -440,15 +441,23 @@ describe('the Menu tab', () => {
     expect(menu.querySelector('svg')!.getAttribute('class')).toContain('lucide-menu')
   })
 
-  it('opens the sheet, then reads Close with the close icon, expanded and naming the sheet, and a press on Close closes it and opens nothing', () => {
+  it('opens the sheet, then still reads Menu, drawn as the one current tab, expanded and naming the sheet, and a press on it closes the sheet and opens nothing (decision 118)', () => {
     draw('/clubs')
+    const markOf = (tab: HTMLElement) => tab.querySelector('[data-slot="tab-mark"]') !== null
+    expect(tabs().filter(markOf).map(nameOf)).toEqual(['Clubs'])
     fireEvent.click(menuTab())
     expect(sheetState()).toBe('open')
     const menu = menuTab()
-    expect(nameOf(menu)).toBe('Close')
+    expect(nameOf(menu)).toBe('Menu')
     expect(menu.getAttribute('aria-expanded')).toBe('true')
     expect(menu.getAttribute('aria-controls')).toMatch(/\S/)
-    expect(menu.querySelector('svg')!.getAttribute('class')).toContain('lucide-x')
+    expect(menu.querySelector('svg')!.getAttribute('class')).toContain('lucide-menu')
+    // Drawn as current: its bar, its bold label and its icon in the gold-ink token; the page's own tab keeps aria-current alone.
+    expect(tabs().filter(markOf).map(nameOf)).toEqual(['Menu'])
+    expect(menu.className.split(/\s+/)).toContain('font-bold')
+    expect(menu.querySelector('svg')!.getAttribute('class')!.split(/\s+/)).toContain('text-gold-ink')
+    expect(tabs().filter((t) => t.getAttribute('aria-current') === 'page').map(nameOf)).toEqual(['Clubs'])
+    expect(document.body.textContent).not.toContain('Close')
     fireEvent.click(menu)
     expect(sheetState()).toBe('shut')
     expect(nameOf(menuTab())).toBe('Menu')
@@ -892,14 +901,14 @@ describe('the app bar beside the tab bar', () => {
 })
 
 describe('the Menu tab and the sheet the app bar draws', () => {
-  it('opens the sheet over the window above the dock, the tab reading Close and naming it, the focus on Close menu; Esc closes it with the focus back on the Menu tab', async () => {
+  it('opens the sheet over the window above the dock, the tab reading Menu and naming it, the focus on Close menu; Esc closes it with the focus back on the Menu tab', async () => {
     drawBars('/clubs')
     const tab = pressMenuTab()
     const sheet = await screen.findByRole('dialog', { name: 'Menu' })
     expect(sheet.getAttribute('data-shape')).toBe('full')
     expect(sheet.className.split(/\s+/)).toEqual(expect.arrayContaining(['inset-x-0', 'top-0', 'bottom-[var(--bottom-chrome-h,0px)]']))
     expect(document.querySelector('[data-slot="menu-sheet-scrim"]')!.className.split(/\s+/)).toContain('bottom-[var(--bottom-chrome-h,0px)]')
-    expect(nameOf(tab)).toBe('Close')
+    expect(nameOf(tab)).toBe('Menu')
     expect(tab.getAttribute('aria-expanded')).toBe('true')
     expect(tab.getAttribute('aria-controls')).toBe(sheet.id)
     // The current tab stays the page's own.
@@ -913,7 +922,7 @@ describe('the Menu tab and the sheet the app bar draws', () => {
     expect(tab.hasAttribute('aria-controls')).toBe(false)
   })
 
-  it('closes on its close control and on a press on the Close tab, each time with the focus back on the Menu tab', async () => {
+  it('closes on its close control and on a press on the Menu tab, each time with the focus back on the Menu tab', async () => {
     drawBars('/clubs')
     let tab = pressMenuTab()
     const sheet = await screen.findByRole('dialog', { name: 'Menu' })
@@ -1003,7 +1012,8 @@ describe('the one sheet as the window crosses a line', () => {
     resize({ width: 390, height: 844 })
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Menu' }).getAttribute('data-shape')).toBe('full'))
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
-    expect(nameOf(menuTab())).toBe('Close')
+    expect(nameOf(menuTab())).toBe('Menu')
+    expect(menuTab().getAttribute('aria-expanded')).toBe('true')
     resize({ width: 1023, height: 844 })
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Menu' }).getAttribute('data-shape')).toBe('drawer'))
     resize({ width: 1024, height: 844 })

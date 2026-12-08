@@ -454,7 +454,6 @@ describe('every pair the status map writes reaches its ratio in every look (step
     expect(has('src/areas/admin/components/AdminAnnouncementPanel.tsx', 'text-info-banner', 'var(--info-banner)')).toBe(true)
     // Words on the page or a card, with no ground of their own in the file.
     expect(pairs.some((p) => p.words === 'text-ok-700' && p.open)).toBe(true)
-    expect(pairs.some((p) => p.words === 'text-facebook-link')).toBe(true)
   })
 
   it.each(Object.entries(LOOKS))('%s: words reach 4.5:1 and an icon\'s fill 3:1, on the page and on a card where the ground is open', (_look, tokens) => {
@@ -577,19 +576,14 @@ describe('the words the status map writes, on a muted panel or in a menu (step 2
     expect([...failing].map(([k, where]) => `${k}, ${where.length} place(s), such as ${where[0]}`).sort()).toEqual([])
   })
 
-  it('heritage: the ok and bad words read below 4.5:1 on the inset ground, the gap recorded for step 31 to settle before the heritage look is turned on', () => {
-    // Heritage restyles grounds and gold-ink only, so its words stay the
-    // base look's: --ok #047857 and --bad #c0362c read 4.33:1 and 4.36:1 on
-    // the inset #ece4d0 (and the Facebook link blue 4.14:1), though they
-    // reach 4.5:1 on its paper and card. No file a heritage page loads puts
-    // them on a muted panel today (the test above). Settling it, with a
-    // darker ok and bad for heritage or a lighter inset, is the call; once
-    // it is made this test fails, and the heritage rows above can take every
-    // file again.
+  it('heritage: since decision 119 gave it the base look\'s inset, the ok and bad words reach 4.5:1 on it, closing the gap recorded at step 31', () => {
+    // Heritage's inset was #ece4d0, where --ok #047857 and --bad #c0362c
+    // read 4.33:1 and 4.36:1. The softened look takes the base look's
+    // #f7f8fa, so the words reach 4.5:1 on every heritage ground.
     const h = LOOKS.heritage
-    expect(get(h, '--surface-2')).toBe('#ece4d0')
-    expect(contrast(get(h, '--ok'), get(h, '--surface-2'))).toBeLessThan(4.5)
-    expect(contrast(get(h, '--bad'), get(h, '--surface-2'))).toBeLessThan(4.5)
+    expect(get(h, '--surface-2')).toBe('#f7f8fa')
+    expect(contrast(get(h, '--ok'), get(h, '--surface-2'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(get(h, '--bad'), get(h, '--surface-2'))).toBeGreaterThanOrEqual(4.5)
     for (const ground of ['--ground', '--surface']) {
       expect(contrast(get(h, '--ok'), get(h, ground)), ground).toBeGreaterThanOrEqual(4.5)
       expect(contrast(get(h, '--bad'), get(h, ground)), ground).toBeGreaterThanOrEqual(4.5)
@@ -1056,7 +1050,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
 
   it('finds the pairs: gold-ink icons on the light grounds, the badges\' words on their tints, the pills on navy', () => {
     const icons = pairs.filter((p) => p.words === 'text-gold-ink' && p.icon)
-    expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(80)
+    // 80 until decision 119 took the contact page's map pin away with its State row.
+    expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(79)
     // Gold-ink words: the word beside the News page's pin, under the new look.
     expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual(['src/pages/NewsPage.tsx'])
     const has = (file: string, words: string, tint: number) =>
@@ -1067,7 +1062,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect(has('src/components/PageHero.tsx', 'text-gold-on-dark-badge', 0.15)).toBe(true)
     // The light gold of a pill is drawn on a dark ground every time: the navy, or the home page hero's photo.
     const pills = pairs.filter((p) => p.words === 'text-gold-on-dark-badge')
-    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/pages/ContactPage.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx']))
+    // Decision 119 adds a Board photo's stand-in, the initials in the pill's light gold on the brand navy, and takes the contact page's pill away.
+    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
     for (const p of pills) expect(p.dark !== null || !p.open, p.where).toBe(true)
     expect(pills.filter((p) => p.dark === 'photo').map((p) => p.where.split(':')[0])).toEqual(['src/pages/HomePage.tsx'])
   })
@@ -1086,9 +1082,9 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect([...failing].map(([k, where]) => `${k}, ${where.length} place(s), such as ${where[0]}`).sort()).toEqual([])
   })
 
-  it('in heritage, the files the heritage pages load hold their gold: the champions\' label and icons, the board\'s icons and link', () => {
+  it('in heritage, the files the heritage pages load hold their gold: the champions\' label and icons, the board\'s icons and link, and its photo stand-in', () => {
     const inHeritage = pairs.filter((p) => heritageFiles.has(p.where.split(':')[0]))
-    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/components/PageHero.tsx']))
+    expect(new Set(inHeritage.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/pages/AnnualMeetingPage.tsx', 'src/pages/BoardPage.tsx', 'src/pages/ChampionsPage.tsx', 'src/components/PageHero.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
     for (const [look, tokens] of Object.entries(LOOKS).filter(([look]) => look.startsWith('heritage'))) {
       for (const pair of inHeritage) for (const [base, r] of goldRatios(pair, tokens)) expect(r, `${look} ${pair.where} ${pair.words} over ${base}`).toBeGreaterThanOrEqual(pair.icon ? 3 : 4.5)
     }
@@ -1283,13 +1279,16 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
 
   it('finds every use the guard keeps: brand gold on the navy header, footer and heroes, and the allowlist\'s two strings', () => {
     expect(gold).toBe('#c8a94a')
-    // The 54 the guard counts: 52 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
+    // The guard counted 54: 52 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
     // footer adds the 54th in a 22nd file, its headings on the brand navy through its variable, which this
-    // reader reads as the navy since that step; WS01's 53 in 21 files are as they were.
-    expect(kept).toHaveLength(54)
+    // reader reads as the navy since that step; WS01's 53 in 21 files are as they were. The Menu sheet's tiles
+    // design (decision 118) adds two in a 23rd file, its band's Association and the account card's Join LCA or
+    // Renew, on the band's navy through the same variable. Decision 119 takes the gold icon out of the heroes of
+    // Membership, Log in, Create account and My LCA, one use in each of four files, which leaves 52 in 19.
+    expect(kept).toHaveLength(52)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(22)
-    for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
+    expect(files.size).toBe(19)
+    for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.
     expect(kept.some((k) => k.words === `hover:${BRAND_GOLD_TEXT}`)).toBe(true)

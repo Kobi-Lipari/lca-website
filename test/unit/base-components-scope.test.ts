@@ -13,9 +13,10 @@
 // - Only the fixture page draws StatusBadge's status path, only the fixture
 //   page, the new header of WS02 step 5, the Menu sheet of WS02 step 6, the
 //   new footer of WS02 step 8 and the fee notice of WS08 step 10 draw the
-//   Button's gold variant (with the two email choice pages of WS16 step 5
-//   and Admin's member delete window of decision 95), and no caller gives
-//   StatusDot a label.
+//   Button's gold variant (with the two email choice pages of WS16 step 5,
+//   Admin's member delete window of decision 95 and the Page not found
+//   page the chrome design review that followed decision 118 asked for),
+//   and no caller gives StatusDot a label.
 // - ADMIN_SCROLL, which ScrollPanel generalises, keeps its value and its
 //   ten uses in nine admin files, none of which moves to the panel yet (that
 //   is WS06's and WS08's, as REDESIGN_STATUS.md records).
@@ -80,23 +81,24 @@ describe('the new components are drawn on the fixture page only', () => {
     expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, FIXTURE].sort())
   })
 
-  it('only the fixture page, the new header, the Menu sheet, the new footer, the fee notice, the two email choice pages and the member delete window draw the gold Button', () => {
+  it('only the fixture page, the new header, the Menu sheet, the new footer, the fee notice, the two email choice pages, the member delete window and the Page not found page draw the gold Button', () => {
     // WS02 step 5's header draws Join LCA and Renew as the gold Button, its first place off the fixture page, WS02 step 6's sheet does the same,
     // and so does WS02 step 8's new footer, in its brand block, and WS08 step 10's fee notice, for G1's ask for a payout account.
     // WS16 step 5's two pages a member's link opens draw their one action, Unsubscribe and Save my choices, as the gold Button too.
     // Admin's member delete window (decision 95) draws its one action, Delete member, as the gold Button.
+    // The Page not found page, drawn only with the chrome on, draws Home as the gold Button (the chrome design review that followed decision 118).
     expect(drawnIn(/\bvariant=(?:"gold"|'gold'|\{\s*['"]gold['"]\s*\})/)).toEqual(
-      ['src/areas/admin/components/FeeNotice.tsx', 'src/areas/admin/components/MemberDeleteDialog.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/SiteHeader.tsx', 'src/pages/EmailPreferencesPage.tsx', 'src/pages/EmailUnsubscribePage.tsx', FIXTURE].sort(),
+      ['src/areas/admin/components/FeeNotice.tsx', 'src/areas/admin/components/MemberDeleteDialog.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/SiteHeader.tsx', 'src/pages/EmailPreferencesPage.tsx', 'src/pages/EmailUnsubscribePage.tsx', 'src/pages/NotFoundPage.tsx', FIXTURE].sort(),
     )
   })
 
   it('no caller gives StatusDot a label yet, so its one page caller shows its state\'s words', () => {
     expect(drawnIn(/<StatusDot\b[^>]*\blabel=/)).toEqual([])
     // The Tournaments page's list is the Calendar view's AgendaList since the List view went (decision 116).
-    expect(drawnIn(/<StatusDot\b/)).toEqual(['src/areas/events/components/AgendaList.tsx', 'src/pages/HomePage.tsx', FIXTURE].sort())
-    // HomePage draws a StatusDot of its own, not the shared one (see Follow-ups, "HomePage's own StatusDot (step 26)").
-    expect(text.get('src/pages/HomePage.tsx')).toMatch(/^function StatusDot\(/m)
-    expect(text.get('src/pages/HomePage.tsx')).not.toMatch(/import \{[^}]*\bStatusDot\b[^}]*\} from/)
+    expect(drawnIn(/<StatusDot\b/)).toEqual(['src/areas/events/components/AgendaList.tsx', FIXTURE].sort())
+    // HomePage drew a StatusDot of its own, not the shared one (see Follow-ups, "HomePage's own StatusDot (step 26)").
+    // Decision 119 takes the dots out of the homepage's preview rows, so it draws neither.
+    expect(text.get('src/pages/HomePage.tsx')).not.toMatch(/\bStatusDot\b/)
   })
 
   it('the fixture page is loaded only by the accessibility test build\'s route', () => {

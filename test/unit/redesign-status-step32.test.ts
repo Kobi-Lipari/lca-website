@@ -344,9 +344,9 @@ describe('REDESIGN_STATUS.md, step 32: the step block', () => {
     expect(switches).not.toContain('There is no ungated fix')
   })
 
-  it('accounts for the known list: nine entries left, all of them today\'s site with every switch off', () => {
+  it('accounts for the known list: seven entries left, all of them today\'s site with every switch off', () => {
     const known = JSON.parse(read('test/a11y/known-violations.json')) as { comment: string; violations: Array<{ project: string; route: string; rule: string }> }
-    expect(known.violations).toHaveLength(9)
+    expect(known.violations).toHaveLength(7) // nine until decision 119's one row style took the lists' grey lines out
     expect(known.violations.every((v) => v.project === 'a11y-off' && v.route === '/')).toBe(true)
     expect(known.comment).toContain('step 32')
     const list = bullet('- **The known-violations list.**', HEADING)

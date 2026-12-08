@@ -3,10 +3,13 @@ import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, CreditCard, Shield, Trophy, Users } from 'lucide-react'
 
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/auth-context'
 import { createMembershipCheckout, type ApiMember } from '@/lib/api'
+import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
+import { FEATURES } from '@/lib/features'
 import { formatDate } from '@/lib/format'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { FAMILY_MEMBERSHIP_CHILDREN } from '@/lib/family'
@@ -78,25 +81,25 @@ const tiers: MembershipTier[] = [
 const benefits: MembershipBenefit[] = [
   {
     icon: Trophy,
-    title: 'LCA Tournament Entry',
+    title: 'LCA tournament entry',
     description:
       'Eligible to enter LCA run tournaments across Louisiana.',
   },
   {
     icon: Users,
-    title: 'Member Profile',
+    title: 'Member profile',
     description:
       'Your official LCA profile connected with USCF ID, rating tracking, and tournament history.',
   },
   {
     icon: Shield,
-    title: 'Voting Rights',
+    title: 'Voting rights',
     description:
       'Regular members can vote in LCA board elections and on association bylaws.',
   },
   {
     icon: CreditCard,
-    title: 'Online Registration',
+    title: 'Online registration',
     description:
       'Register and pay for tournaments online with your member account.',
   },
@@ -240,9 +243,10 @@ function TierBenefitList({ items, className }: { items: string[]; className?: st
  */
 function JoinNowLink() {
   return (
-    <Button asChild className={cn('mt-6 w-full', goldButtonClass)}>
+    <Button asChild className={cn('mt-6 w-full', ACTION_SIZE, goldButtonClass)}>
       <Link to="/register" state={{ from: '/membership' }}>
-        Join Now
+        {/* With newLook off the words stay as test/a11y/baseline.json records them. */}
+        {FEATURES.newLook ? 'Join now' : 'Join Now'}
       </Link>
     </Button>
   )
@@ -337,7 +341,8 @@ function TierChoice({ member }: { member: ApiMember | null }) {
           </p>
         )}
         {/* One column on a phone, four in a row from lg. The box sits in the same grid: on a phone it is drawn straight under the chosen card (ORDER below), so it is in view where the member just tapped; from lg it takes a row of its own under the four. */}
-        <div className="mt-6 grid gap-4 lg:grid-cols-4">
+        {/* From lg each card shares the grid's rows (subgrid), so the names, words and prices line up across the four (decision 119). */}
+        <div className="mt-6 grid gap-4 lg:grid-cols-4 lg:gap-y-0">
           {tiers.map((tier, index) => {
             const isChosen = tier.id === chosen.id
             const items = tierBenefits[tier.id]
@@ -345,13 +350,13 @@ function TierChoice({ member }: { member: ApiMember | null }) {
               <div
                 key={tier.id}
                 className={cn(
-                  'flex flex-col rounded-xl border bg-card shadow-sm lg:order-none',
+                  'flex flex-col rounded-xl border bg-card shadow-sm lg:order-none lg:row-span-5 lg:grid lg:grid-rows-subgrid',
                   CARD_ORDER[index],
                   isChosen ? 'border-lca-gold ring-2 ring-lca-gold/30' : 'hover:border-ink/30',
                 )}
               >
                 {/* The whole card is the radio's label. The spaces between its parts keep the radio's spoken name in words, as the card reads. */}
-                <label className="flex flex-1 cursor-pointer flex-col p-5 sm:p-6">
+                <label className="flex flex-1 cursor-pointer flex-col p-5 sm:p-6 lg:row-span-4 lg:grid lg:grid-rows-subgrid">
                   <span className="mb-3 flex h-7 items-center gap-3">
                     <input
                       type="radio"
@@ -396,7 +401,7 @@ function TierChoice({ member }: { member: ApiMember | null }) {
             <label
               htmlFor={boxId}
               className={cn(
-                'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-lca-gold bg-card px-5 py-4 text-base font-medium text-ink shadow-sm lg:order-last lg:col-span-4',
+                'flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-lca-gold bg-card px-5 py-4 text-base font-medium text-ink shadow-sm lg:order-last lg:col-span-4 lg:mt-4',
                 BOX_ORDER[tiers.indexOf(chosen)],
               )}
             >
@@ -416,7 +421,7 @@ function TierChoice({ member }: { member: ApiMember | null }) {
         {error && <p role="alert" className="mb-2 text-base text-destructive">{error}</p>}
         <Button
           type="button"
-          className={cn('h-12 w-full px-6 text-base sm:w-auto', goldButtonClass)}
+          className={cn('w-full sm:w-auto', ACTION_SIZE, 'text-base', goldButtonClass)}
           disabled={loading || !ready}
           aria-describedby={ready ? undefined : waitId}
           onClick={handleCheckout}
@@ -446,22 +451,10 @@ export function MembershipPage() {
 
   return (
     <div>
-      <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="flex items-center gap-3">
-            <Users className="size-8 text-lca-gold sm:size-10" />
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                LCA Membership
-              </h1>
-              <p className="mt-2 max-w-2xl text-white/80">
-                Join the Louisiana Chess Association and support chess across the
-                state.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="LCA membership"
+        subtitle="Join the Louisiana Chess Association and support chess across the state."
+      />
 
       {member && member.membership_status !== 'active' && (
         <section className="border-b bg-muted/40">
@@ -498,25 +491,29 @@ export function MembershipPage() {
       <section className="bg-muted/30">
         <div className="mx-auto max-w-6xl px-6 py-8">
           <h2 className="text-2xl font-bold text-ink">
-            Membership Tiers
+            Membership tiers
           </h2>
           {user ? (
             <TierChoice member={member} />
           ) : (
-            <ul className="mt-8 grid gap-3 lg:grid-cols-4">
+            /* From lg each card shares the list's rows (subgrid), so the names, words, prices and buttons line up across the four (decision 119). */
+            <ul className="mt-8 grid gap-3 lg:grid-cols-4 lg:gap-y-0">
               {tiers.map((tier) => (
                 <li
                   key={tier.id}
                   className={cn(
-                    'flex flex-col rounded-xl border bg-card p-6 shadow-sm',
+                    'flex flex-col rounded-xl border bg-card p-6 shadow-sm lg:row-span-6 lg:grid lg:grid-rows-subgrid',
                     tier.highlighted && 'border-lca-gold ring-2 ring-lca-gold/30',
                   )}
                 >
-                  {tier.highlighted && (
-                    <span className="mb-3 w-fit rounded-full bg-lca-gold/20 px-2.5 py-0.5 text-xs font-medium text-ink">
-                      Most Popular
-                    </span>
-                  )}
+                  {/* The mark's row is on every card, empty but for Adult's, so the rows below it line up. */}
+                  <div>
+                    {tier.highlighted && (
+                      <span className="mb-3 inline-block rounded-full bg-lca-gold/20 px-2.5 py-0.5 text-xs font-medium text-ink">
+                        Most popular
+                      </span>
+                    )}
+                  </div>
 
                   <h3 className="text-xl font-bold text-ink">{tier.name}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">
@@ -543,7 +540,7 @@ export function MembershipPage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-6 py-8">
-        <h2 className="text-2xl font-bold text-ink">Member Benefits</h2>
+        <h2 className="text-2xl font-bold text-ink">Member benefits</h2>
         <p className="mt-1 text-muted-foreground">
           Every membership tier includes access to the LCA community and
           platform.
@@ -570,7 +567,7 @@ export function MembershipPage() {
       <section className="mx-auto max-w-6xl px-6 py-8">
         <div className="rounded-xl border bg-card p-6 sm:p-8">
           <h2 className="text-xl font-bold text-ink">
-            How Membership Works
+            How membership works
           </h2>
           <ol className="mt-4 space-y-4 text-sm text-muted-foreground">
             <li className="flex gap-3">

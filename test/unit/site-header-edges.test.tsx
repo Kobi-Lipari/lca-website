@@ -14,7 +14,8 @@
 //   menu's current row and its "You are here";
 // - an address that only starts like a section's or a row's, as /aboutus
 //   or /contacts, marks nothing; a query, a hash or a trailing slash change
-//   nothing; Donate, as the About menu's last row, is never "You are here";
+//   nothing; Donate, as the About menu's last row, is never "You are here",
+//   and the About menu marks Website help on /support;
 // - the Join slot by the member's status alone, whatever the end date says,
 //   following the member as it arrives and the session as it ends;
 // - Log in on /login with no page handed to it hands none on, never /login
@@ -371,8 +372,8 @@ describe('the row\'s classes in every state it is drawn in (AC4)', () => {
     // The row outside the panels keeps its rules with a panel open.
     expect(rowFaults(header(), inPanel)).toEqual([])
     cleanup()
-    // Off the About pages no row is current, so the About menu holds no hex at all.
-    for (const path of ['/', '/tournaments', '/support']) {
+    // Off the pages the About menu opens no row is current, so it holds no hex at all.
+    for (const path of ['/', '/tournaments', '/dashboard']) {
       draw(path)
       const button = bar().getByRole('button', { name: 'About' })
       fireEvent.click(button)
@@ -467,6 +468,13 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
     expect(where()).toBe('/give from nothing')
     expect(about.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('marks Website help on /support, the Get in touch group\'s second row (the chrome design review that followed decision 118)', () => {
+    draw('/support')
+    const about = bar().getByRole('button', { name: 'About' })
+    fireEvent.click(about)
+    expect([...panelOf(about)!.querySelectorAll('[aria-current="page"]')].map((el) => el.querySelector('span')!.textContent)).toEqual(['Website help'])
   })
 })
 

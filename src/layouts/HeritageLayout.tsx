@@ -10,10 +10,11 @@
 //
 // The look. The pages are drawn in the Heritage Club look through ThemeScope,
 // as a box: a div inside the <main> that src/App.tsx puts round every route,
-// never a second main landmark. The box paints the look's paper ground
-// (bg-ground, the ground token itself) and its ink, and casts its ground
-// downward as a shadow, which the footer, drawn after it, covers; so on a
-// page shorter than the window the paper runs down to the footer, and a
+// never a second main landmark. The box paints the look's ground (bg-ground,
+// the ground token itself, the site's own white since decision 119 softened
+// the look) and its ink, and casts its ground downward as a shadow, which
+// the footer, drawn after it, covers; so on a page shorter than the window
+// the ground runs down to the footer, and a
 // shadow adds nothing to the page's height or its scrolling. The header and
 // the footer sit outside the box, in the base look. The colours, like every
 // rule of the look, wait for the newLook switch: with themeHeritage on and
@@ -39,7 +40,7 @@
 // The hooks. The layout tells the parts inside it that they are in the
 // layout (src/contexts/heritage-layout.ts), so PageHero, GovLayout,
 // GovernanceDocuments and the pages put on the hooks the stylesheet styles,
-// and under the new look the thick-thin rules and the seal, and none of
+// and under the new look the thin gold rules and the Since 1915 mark, and none of
 // them does anywhere else.
 
 import { Suspense } from 'react'

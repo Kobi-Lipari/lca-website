@@ -1,16 +1,32 @@
 // src/areas/governance/components/GovLayout.tsx
 import { Link, useLocation } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
-import { ThickThinRule } from '@/components/ThickThinRule'
-import { useHeritageOrnaments, useInHeritageLayout } from '@/contexts/heritage-layout'
+import { useInHeritageLayout } from '@/contexts/heritage-layout'
+import { chromeOn, navLabel } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
-const GOV_LINKS = [
-  { label: 'About LCA',        href: '/about' },
-  { label: 'Board members',    href: '/governance/board' },
-  { label: 'Bylaws & rules',   href: '/governance/bylaws' },
-  { label: 'Meeting minutes',  href: '/governance/minutes' },
-]
+/**
+ * The governance links, named as the header and footer name them, so one
+ * page never goes by two names: with the new navigation on, the About menu's
+ * own labels (Board & regions, Minutes) from src/lib/nav.ts; with it off,
+ * today's header and footer labels (decision 119).
+ */
+function govLinks() {
+  if (!chromeOn()) {
+    return [
+      { label: 'About LCA',        href: '/about' },
+      { label: 'Board members',    href: '/governance/board' },
+      { label: 'Bylaws & rules',   href: '/governance/bylaws' },
+      { label: 'Meeting minutes',  href: '/governance/minutes' },
+    ]
+  }
+  return [
+    { label: navLabel('aboutLca'),     href: '/about' },
+    { label: navLabel('boardRegions'), href: '/governance/board' },
+    { label: navLabel('bylawsRules'),  href: '/governance/bylaws' },
+    { label: navLabel('minutes'),      href: '/governance/minutes' },
+  ]
+}
 
 export function GovSidebar() {
   const { pathname } = useLocation()
@@ -21,7 +37,7 @@ export function GovSidebar() {
           <p className="text-[10px] font-semibold uppercase tracking-widest text-white/60">Governance</p>
         </div>
         <nav className="py-1">
-          {GOV_LINKS.map((link) => (
+          {govLinks().map((link) => (
             <Link
               key={link.href}
               to={link.href}
@@ -52,7 +68,7 @@ function GovTabs() {
   return (
     <nav aria-label="Governance" className="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
       <div className="flex w-max gap-2">
-        {GOV_LINKS.map((link) => (
+        {govLinks().map((link) => (
           <Link
             key={link.href}
             to={link.href}
@@ -83,15 +99,14 @@ export function GovLayout({
 }) {
   // Inside HeritageLayout its column is a plain element, since the site's
   // own <main> (src/App.tsx) already holds the page and a page has one main
-  // landmark, and under the new look a thick-thin rule opens the page under
-  // its heading band. Elsewhere the column stays the main it has been.
+  // landmark. Elsewhere the column stays the main it has been. No rule opens
+  // the page under its heading band: the hero's gold line is the one
+  // (decision 119).
   const Column = useInHeritageLayout() ? 'div' : 'main'
-  const ornaments = useHeritageOrnaments()
   return (
     <div>
       <PageHero title={title} subtitle={subtitle} />
       <section className="mx-auto max-w-6xl px-6 py-10">
-        {ornaments && <ThickThinRule className="mb-8" />}
         <div className="flex gap-8">
           <GovSidebar />
           <Column className="min-w-0 flex-1">

@@ -53,6 +53,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // On since decision 117; held off here, so the header and the footer are today's chrome.
+      newNav: false,
       get newLook() {
         return flags.newLook
       },
@@ -513,7 +515,7 @@ describe('what the helper finds of the phone\'s dock (WS02 step 7)', () => {
     expect(all(dock(page))[0].compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
   })
 
-  it('finds the Menu tab by menuTab, Menu while the sheet is shut and Close while it is open, when the open sheet hides it from a role locator', async () => {
+  it('finds the Menu tab by menuTab, Menu whether the sheet is shut or open (decision 118), when the open sheet hides it from a role locator', async () => {
     drawDock()
     const [tab] = all(menuTab(page))
     expect(all(menuTab(page))).toHaveLength(1)
@@ -521,7 +523,8 @@ describe('what the helper finds of the phone\'s dock (WS02 step 7)', () => {
     fireEvent.click(tab)
     await screen.findByRole('dialog', { name: NEW_NAMES.menu })
     expect(all(menuTab(page))).toEqual([tab])
-    expect(tab.textContent).toBe('Close')
+    expect(tab.textContent).toBe(NEW_NAMES.menu)
+    expect(tab.getAttribute('aria-expanded')).toBe('true')
     // A role locator finds no tab bar while the sheet is open: what is behind it is hidden from assistive technology.
     expect(screen.queryAllByRole('navigation', { name: 'Main' })).toEqual([])
   })

@@ -1,11 +1,16 @@
 // src/pages/MinutesPage.tsx
 import { GovLayout } from '@/areas/governance/components/GovLayout'
-import { GovernanceDocuments } from '@/areas/governance/components/GovernanceDocuments'
+import { GovernanceSections, type GovernanceSection } from '@/areas/governance/components/GovernanceDocuments'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useAuth } from '@/contexts/auth-context'
 import { useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { canEditGovernance } from '@/areas/admin/roles'
+
+const MINUTES_SECTIONS: readonly GovernanceSection[] = [
+  { category: 'minutes', title: 'Meeting minutes' },
+  { category: 'treasurer', title: "Treasurer's reports" },
+]
 
 export function MinutesPage() {
   usePageTitle('Meeting Minutes')
@@ -17,9 +22,8 @@ export function MinutesPage() {
   return (
     <GovLayout title="Meeting minutes" subtitle="Board meeting records and treasurer's reports">
       <div className="space-y-8">
-        <GovernanceDocuments category="minutes" title="Meeting minutes" isAdmin={canEdit} />
-        {ornaments && <ThickThinRule />}
-        <GovernanceDocuments category="treasurer" title="Treasurer's reports" isAdmin={canEdit} />
+        {/* An empty list never opens the page above a filled one (decision 119). */}
+        <GovernanceSections sections={MINUTES_SECTIONS} isAdmin={canEdit} between={ornaments ? <ThickThinRule /> : null} />
       </div>
     </GovLayout>
   )

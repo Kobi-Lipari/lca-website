@@ -254,10 +254,12 @@ describe('each page under one section', () => {
           expect(sectionFor(pathOf(href)), `${row.entry} at ${href}`).toBe(owner)
         }
       }
-      // The About menu ends with Donate (decision 68), which has no page until
-      // newMembership is on, and whose page is not About's then either.
-      expect(aboutMenu().rows).toEqual([...ABOUT_ROWS, 'donate'])
+      // The About menu holds every page of the About section, Website help, which no section owns, and Donate, its
+      // Support LCA group's one row (decision 68), which has no page until newMembership is on, and whose page is not
+      // About's then either.
+      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'websiteHelp', 'donate'].sort())
       for (const id of ABOUT_ROWS) expect(sectionFor(pathOf(navEntry(id, features).href!)), id).toBe('about')
+      expect(sectionFor(pathOf(navEntry('websiteHelp', features).href!))).toBeNull()
       // Donate's page, once it has one, is Membership's.
       const give = navEntry('donate', features).href
       if (give !== null) expect(sectionFor(give)).toBe('membership')
@@ -299,10 +301,11 @@ describe('no row opens a page src/App.tsx lacks', () => {
     expect(early, `the a11y-on build opens ${early.join(', ')}, which src/App.tsx has no route for: leave the switch out of that build until its pages exist`).toEqual([])
     const needs = (Object.entries(SWITCH_NEEDS) as Array<[FeatureName, readonly string[]]>).flatMap(([name, paths]) => (switchOn(name, on) ? paths : []))
     expect(needs.filter((path) => !APP_ROUTES.has(path))).toEqual([])
-    // The a11y-off build reads the switches as written, so its chrome is the site's.
+    // The a11y-off build turns off again the three switches decision 117 wrote on, and reads every other one as
+    // written, so its chrome is off while the site's is on.
     const off = applyFlagOverrides(FEATURES, 'a11y', variant('a11y-off').flags)
-    expect(off).toEqual(FEATURES)
-    expect(chromeOn(off)).toBe(chromeOn(FEATURES))
+    expect(off).toEqual({ ...FEATURES, newLook: false, themeHeritage: false, newNav: false })
+    expect([chromeOn(off), chromeOn(FEATURES)]).toEqual([false, true])
   })
 })
 
@@ -316,9 +319,9 @@ describe('the word Workspace once myLcaRail is on', () => {
       ...headerUtilities({ signedIn, joinSlot: 'renew' }).map(navLabel),
       ...aboutMenu().rows.map(navLabel),
       navLabel(aboutMenu().footer),
-      ...navTabs(signedIn).flatMap((tab) => [navLabel(tab.entry), tab.whileOpen ?? '']),
-      ...sheet.sections.flatMap((s) => [navLabel(s.section), s.note ?? '', ...s.rows.map(sheetRowLabel)]),
-      ...[...sheet.utilities, ...sheet.roles, ...sheet.links, ...sheet.controls].map(navLabel),
+      ...navTabs(signedIn).map((tab) => navLabel(tab.entry)),
+      ...sheet.sections.flatMap((s) => [navLabel(s.section), s.title, s.note, ...s.rows.map(sheetRowLabel)]),
+      ...[...sheet.utilities, ...sheet.join, ...sheet.roles, ...sheet.more, ...sheet.controls, ...sheet.logOut].map(navLabel),
       ...footerColumns(features).flatMap((c) => [c.title, ...c.links.map(navLabel)]),
       ...FOOTER_BRAND_ACTIONS.map(navLabel),
       ...TRUST_LINE_LINKS.map(navLabel),
@@ -346,16 +349,18 @@ describe('the word Workspace once myLcaRail is on', () => {
 describe('the sheet\'s About rows', () => {
   it('open where the About menu, the footer and the trust line open them, with newAbout and newNews each off and on', () => {
     for (const features of [ALL_OFF, withOn('newAbout'), withOn('newNews'), withOn('newAbout', 'newNews')]) {
-      // The menu's seven page rows; its last, Donate, is among the sheet's buttons instead.
-      const menu = aboutMenu().rows.filter((id) => id !== 'donate').map((id) => navEntry(id, features).href)
+      // The menu's page rows but Contact and Website help, and its Donate, which are rows of the sheet's More card
+      // instead; the menu groups them in its own order, so the two are read as sets.
+      const menu = aboutMenu().rows.filter((id) => id !== 'contact' && id !== 'websiteHelp' && id !== 'donate').map((id) => navEntry(id, features).href)
       for (const pathname of ['/', '/governance/minutes', '/about/minutes']) {
         const about = navSheet({ pathname, signedIn: false }, features).sections.find((s) => s.section === 'about')!
-        expect(about.rows.map((r) => navEntry(r.entry, features).href)).toEqual(menu)
-        expect(about.rows.map(sheetRowLabel)).toEqual(labelsOf(ABOUT_ROWS))
+        expect(about.rows.map((r) => navEntry(r.entry, features).href).sort()).toEqual([...menu].sort())
+        // About LCA is the level's own page, so it reads "All of About LCA" there (decision 118).
+        expect(about.rows.map(sheetRowLabel)).toEqual([`All of ${navLabel('aboutLca')}`, ...labelsOf(ABOUT_ROWS.slice(1).filter((id) => id !== 'contact'))])
         expect(about.current, pathname).toBe(pathname !== '/')
       }
       for (const id of [...footerColumns(features).flatMap((c) => c.links), ...TRUST_LINE_LINKS]) {
-        if ((ABOUT_ROWS as readonly NavId[]).includes(id)) expect(menu, id).toContain(navEntry(id, features).href)
+        if ((ABOUT_ROWS as readonly NavId[]).includes(id) && id !== 'contact') expect(menu, id).toContain(navEntry(id, features).href)
       }
     }
   })

@@ -379,16 +379,14 @@ describe('the new look: newLook on', () => {
     for (const name of STATUS_TOKENS) expect(schol.get(name), name).toBe(base.get(name))
   })
 
-  it('heritage is Looks-1: paper, card, inset, hairline, field border and --gold-ink #705718, nothing else restyled', () => {
+  it('heritage, softened by decision 119, takes the base look\'s grounds, card, inset, hairline, field border and gold ink, and restyles nothing else', () => {
     const heritage = scopeTokens(rules, LIGHT, 'heritage')
-    expect(heritage.get('--ground')).toBe('#f7f3e8')
-    expect(heritage.get('--surface')).toBe('#fffdf8')
-    expect(heritage.get('--surface-2')).toBe('#ece4d0')
-    expect(heritage.get('--ink')).toBe('#1a2744')
-    expect(heritage.get('--ink-muted')).toBe('#5e5a52')
-    expect(heritage.get('--hairline')).toBe('#d8cdb4')
-    expect(heritage.get('--field')).toBe('#857d6b')
-    expect(heritage.get('--gold-ink')).toBe('#705718')
+    for (const name of ['--ground', '--surface', '--surface-2', '--raised', '--ink', '--ink-muted', '--hairline', '--field', '--gold-ink']) {
+      expect(heritage.get(name), name).toBe(base.get(name))
+    }
+    expect(heritage.get('--ground')).toBe('#fff')
+    expect(heritage.get('--surface-2')).toBe('#f7f8fa')
+    expect(heritage.get('--gold-ink')).toBe('#866a1e')
     expect(heritage.get('--baize')).toBe('#2d5a45')
     expect(heritage.get('--claret')).toBe('#8a2b38')
     expect(base.get('--gold-ink')).toBe('#866a1e')
@@ -726,9 +724,9 @@ describe('the gold words tokens (step 25)', () => {
       ['base inside a scope', '#c8a94a', '#c8a94a'],
       ['printed from a dark device', '#705718', '#705718'],
     ])
-    // On the light looks that is the Looks-3 soon tag's words, and heritage's own gold ink.
+    // On the light looks that is the Looks-3 soon tag's words, heritage's too since decision 119 gave it the base look's tokens.
     for (const [look, t] of LOOKS.filter(([look]) => ['base', 'scholastic'].includes(look))) expect(t.get('--gold-ink-badge'), look).toBe(t.get('--status-soon'))
-    expect(scopeTokens(rules, LIGHT, 'heritage').get('--gold-ink-badge')).toBe(scopeTokens(rules, LIGHT, 'heritage').get('--gold-ink'))
+    expect(scopeTokens(rules, LIGHT, 'heritage').get('--gold-ink-badge')).toBe(scopeTokens(rules, LIGHT, 'heritage').get('--status-soon'))
   })
 
   it('--gold-on-dark-badge is #f0d07a in every look and mode, printed too, and only the plain :root sets it', () => {

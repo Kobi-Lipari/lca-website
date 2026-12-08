@@ -62,7 +62,8 @@ const EXPECTED_ON: Record<string, { ground: string; ink: string; field: string; 
   base: { ground: '#fff', ink: '#1a2744', field: '#7c8496', goldInk: '#866a1e', bg: 'rgb(255, 255, 255)', button: 'rgb(26, 39, 68)' },
   live: { ground: '#070b14', ink: '#f3f5f9', field: '#5f6d89', goldInk: '#c8a94a', bg: 'rgb(7, 11, 20)', button: 'rgb(243, 245, 249)' },
   scholastic: { ground: '#fffaf1', ink: '#1a2744', field: '#7c8496', goldInk: '#866a1e', bg: 'rgb(255, 250, 241)', button: 'rgb(26, 39, 68)' },
-  heritage: { ground: '#f7f3e8', ink: '#1a2744', field: '#857d6b', goldInk: '#705718', bg: 'rgb(247, 243, 232)', button: 'rgb(26, 39, 68)' },
+  // Heritage takes the base look's tokens since decision 119.
+  heritage: { ground: '#fff', ink: '#1a2744', field: '#7c8496', goldInk: '#866a1e', bg: 'rgb(255, 255, 255)', button: 'rgb(26, 39, 68)' },
 }
 
 /** Waits for two frames, so a style change has been laid out and painted. */
@@ -163,8 +164,9 @@ test.describe('a change of look on the fixture container', () => {
         const got = seen[scope].colours
         expect({ ground: got.ground, ink: got.ink, field: got.field, goldInk: got.goldInk, bg: got.bg, button: got.button }, scope).toEqual(want)
       }
-      // Each look draws a ground of its own.
-      expect(new Set(SWITCHES.map(({ scope }) => seen[scope].colours.bg)).size).toBe(4)
+      // Each look draws a ground of its own, but heritage, which since decision 119 draws the base look's white.
+      expect(new Set(SWITCHES.map(({ scope }) => seen[scope].colours.bg)).size).toBe(3)
+      expect(seen.heritage.colours.bg).toBe(seen.base.colours.bg)
       expect(seen.live.colours.inputBorder).not.toBe(seen.base.colours.inputBorder)
     } else {
       // newLook off: the scopes have no tokens of their own, so nothing changes colour.

@@ -126,7 +126,8 @@ describe('the classes the dark spot run credits to a later step', () => {
     expect(allowlist.filter((e) => WS02_FILES.includes(e.file)).map((e) => e.class).sort()).toEqual(['bg-[#f3eedc]', 'bg-[#fbfaf6]', 'border-t-[#866a1e]', 'text-[#705718]', 'text-[#866a1e]'])
     expect(allowlist.filter((e) => /\[#/.test(e.class) && !WS02_FILES.includes(e.file)).map((e) => e.class).sort()).toEqual([
       'bg-[#1e4d7b]', 'bg-[#1e4d7b]', 'bg-[#9b1c1c]', 'bg-[#9b1c1c]', 'bg-[#f2efe6]', 'bg-[#f2efe6]',
-      'hover:bg-[#1877F2]', 'hover:border-[#1877F2]', 'hover:text-[#1877F2]', 'text-[#1877F2]',
+      // text-[#1877F2] left with decision 119, when the homepage's Facebook mark took its neighbours' gold.
+      'hover:bg-[#1877F2]', 'hover:border-[#1877F2]', 'hover:text-[#1877F2]',
     ])
     for (const e of allowlist) expect(credited(e.class), `${e.file} ${e.class}`).toBe(false)
     expect(allowlist.some((e) => /step 2[6-9]|step 3\d/.test(e.reason))).toBe(false)

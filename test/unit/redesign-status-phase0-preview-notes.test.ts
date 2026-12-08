@@ -223,10 +223,12 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
     expect(circles[1]).toContain('strokeWidth="1.25"')
     expect(circles[1]).toContain('stroke-lca-gold')
     expect(src).toContain('translate(32.3 32) scale(0.34)')
-    expect(code('src/components/PageHero.tsx')).toContain('<Seal className="hidden sm:block" />')
+    // Decision 119 softened the heritage look: the hero draws a small Since 1915 mark in place of the seal, which is kept as code.
+    expect(code('src/components/PageHero.tsx')).not.toContain('<Seal')
+    expect(code('src/components/PageHero.tsx')).toContain('Since 1915')
   })
 
-  it('records Donate as the About menu\'s last row and in no bar, and the code agrees: the menu ends with Donate above the Facebook row, and the header has no Donate slot', () => {
+  it('records Donate as the About menu\'s last row and in no bar, and the code has moved on since the chrome design review that followed decision 118: the menu\'s rows in their groups, Donate the Support LCA group above the Facebook row, and no Donate in the desktop header\'s row', () => {
     const donate = bullet('- **Donate.**')
     for (const piece of [
       '`aboutMenu()` in `src/lib/nav.ts` takes no argument and always gives the seven rows, then Donate', '`headerUtilities` keeps Donate first',
@@ -235,12 +237,16 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
       'About for the About menu\'s row and Menu for the drawer\'s', 'closed once the window has narrowed to 1023', 'gives it to Menu, never to the page\'s body',
       'a link to `/give`', '`src/components/DonateButton.tsx`', '`src/components/layout/MobileMenu.tsx`', 'no other line of either changes',
     ]) expect(donate, piece).toContain(piece)
+    // The chrome design review that followed decision 118 grouped the About menu's rows (Governance, Get in touch) and
+    // put Donate in the desktop header's row for a while; it is the menu's last group, Support LCA, again, so no bar
+    // draws it (decision 68) and the row fits its window at 200 percent text.
     const menu = aboutMenu()
     expect(menu.rows.at(-1)).toBe('donate')
-    expect(menu.rows).toEqual([...ABOUT_ROWS, 'donate'])
+    expect(menu.groups.map((group) => group.title)).toEqual([null, 'Governance', 'Get in touch', 'Support LCA'])
+    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'websiteHelp', 'donate'].sort())
     expect(menu.footer).toBe(ABOUT_FOOTER_ROW)
     const header = code('src/components/layout/SiteHeader.tsx')
-    expect(header).not.toContain('site-header-donate')
+    expect(header).not.toContain('data-slot="site-header-donate"')
     expect(header).toContain('type Level = 0 | 1')
     expect(code('src/components/layout/AboutMenu.tsx')).not.toMatch(/\bsqueezed\b/)
   })
@@ -309,11 +315,11 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
       '`src/components/layout/Navbar.tsx`', '`src/lib/features.ts` is not touched', 'no file under `functions/`, `domain/`, `workers/` or `migrations/` changes',
       'there is no migration', 'the daily-emails worker is not deployed again',
     ]) expect(ships, piece).toContain(piece)
-    // The seal's one importer, as the section says: every code file under src/ that imports it, by any path.
+    // The seal's one importer was PageHero, as the section says; since decision 119 the hero draws a Since 1915 mark instead, so none imports it.
     const importers = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8' })
       .filter((path) => /\.tsx?$/.test(path) && /(?:from |import\()['"][^'"]*\/Seal['"]/.test(code(`src/${path}`)))
       .sort()
-    expect(importers).toEqual(['components/PageHero.tsx'])
+    expect(importers).toEqual([])
   })
 
   it('names where it differs from the brief and the boards, the brief left as it is, and the earlier lines it overtakes, each still in the record as written', () => {
@@ -397,9 +403,9 @@ describe('REDESIGN_STATUS.md, the notes from the preview: files, pins and what t
       'leaves it for Log in', 'goes to About, or to Menu at 1023', '`squeezed={false}` dropped', 'from six to five', 'from seven stops to six', 'the row\'s steps from two to one',
       'stay at 74, 104, 154 and 183', 'No record test\'s pin moves',
     ]) expect(pins, words).toContain(words)
-    // The stored page's new values are the fixture's, at the lines the section gives.
+    // The stored page's entries are at the lines the section gives; their values moved again since, when decision 119 made the Champions lists tabs.
     const fixture = code('test/unit/fixtures/heritage-pages-today.ts').split('\n')
-    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 10430, sha256: '8a8410b37bc482e79cc639dd818a4afdcb76e35af74be5063683c0361be337dc' }")
+    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 11095, sha256: 'bd158a2ed859e692d50694b8956577338cf59490cba33075028b435c8f3e3966' }")
   })
 
   it('says the build, the lint and the browser run as done here or owed to the gate, with the baseline\'s sha256, and gives the pull request\'s text', () => {

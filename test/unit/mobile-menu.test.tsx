@@ -1,40 +1,56 @@
 // @vitest-environment jsdom
 //
-// The Menu sheet, src/components/layout/MobileMenu.tsx (WS02 step 6), drawn
-// open under a router and a sign-in context, with the switches it reads set
-// through a mocked FEATURES:
+// The Menu sheet, src/components/layout/MobileMenu.tsx, in its tiles design
+// (decision 118), drawn open under a router and a sign-in context, with the
+// switches it reads set through a mocked FEATURES:
 //
-// - its rows, in order, for each of the twelve people of
-//   test/unit/fixtures/navPersonas.ts (what each holds and their member's
-//   status), every label from src/lib/nav.ts: with the a11y-on build's
-//   switches, with newTournaments, newNews and newClubs on (This weekend,
-//   Results and Suggest a club drawn then, and only then), and with
-//   myLcaRail on (the Admin row alone among the role rows), equal to
-//   navSheet's for the same person each time; a signed-in person's last
-//   account row is Log out, which signs them out and goes home;
-// - the section the page is in, open each time the sheet opens, on its
-//   tint with "You are here" beside it, hidden from screen readers, and
-//   aria-current="page" on exactly the link of the page; no section current
-//   on the home page or on /dashboard;
-// - each disclosure's aria-expanded and aria-controls;
-// - a dialog named Menu with no description and no warning about one;
-//   "Close menu" first in it and focused when it opens; Esc, the close
-//   control and the scrim each closing it, the bar told and the focus handed
-//   to the button that opened it, both moves of the focus made without
+// - what it holds, in order, for each of the twelve people of
+//   test/unit/fixtures/navPersonas.ts, every label from src/lib/nav.ts, with
+//   the a11y-on build's switches, with newTournaments, newNews and newClubs
+//   on, and with myLcaRail on, equal to navSheet's each time: the band's two
+//   buttons (Join LCA in gold and Log in, or the account card's My LCA and
+//   My registrations), the six tiles with their titles and lines, the role
+//   rows, the More card and, for someone signed in, Log out at its foot;
+// - the tiles: six, two to a row, each an icon from the site's icon set, its
+//   title and its line; Tournaments, Clubs and About buttons that open a
+//   second level, the other three links to their pages; the tile of the
+//   section the page is in marked current;
+// - the second levels: Back, focused as a level opens, the section's title
+//   and line, its rows with "All of" the section first, the row of the page
+//   itself marked "You are here" and aria-current="page"; Back to the top
+//   with the focus on the tile that opened the level; each opening of the
+//   sheet at its top;
+// - the account card for someone signed in: the round mark with the letters
+//   of the member's name, never their name or email in words, "Your
+//   account", the membership words for an active member (through the end
+//   date with its weekday), an ended one (with Renew) and none yet (with
+//   Join LCA), and no words while the member is read;
+// - Your next event: the soonest entry still on, with its date and town, a
+//   link to the event; none for an entry withdrawn, waitlisted or past, and
+//   none for someone signed out;
+// - a dialog named Menu with no description and no warning about one; its
+//   one close control, the icon button "Close menu", first in it and focused
+//   as it opens, the word Close nowhere in it; Esc, the close control and the
+//   scrim each closing it, the bar told and the focus handed to the button
+//   that opened it, from either level, both moves of the focus made without
 //   scrolling the page; a row followed closing it;
-// - the button row: Donate asking the bar for its donation dialog with
-//   newMembership off, and a link to /give with it on; Log in handing /login
-//   the page; Join LCA or Renew the gold Button;
-// - LCA on Facebook in a new tab, with noopener noreferrer;
-// - the theme switch: the footer's control drawn again with a label id of
-//   its own, the new footer's own label id another again since WS02 step 8,
-//   neither appearance-label, and a pick in one shown in the other;
-// - the rows inside the ScrollPanel region, the region's ring drawn inside
-//   it (WS02 step 7), the two shapes' classes, and data-ring-ground="light".
+// - Donate asking the bar for its donation dialog with newMembership off,
+//   and a link to /give with it on; Log in handing /login the page;
+// - LCA on Facebook in a new tab, with noopener noreferrer, the external
+//   link icon in place of the arrow its label ends with, and "opens in a new
+//   tab" for a screen reader; Contact and Website help on the site;
+// - the theme switch: the footer's control in its compact segmented form,
+//   with a label id of its own, the new footer's another again, and a pick
+//   in one shown in the other;
+// - every control inside the ScrollPanel region but the close control, the
+//   rings drawn inside the region and inside a card's rows, the two shapes'
+//   classes, and data-ring-ground="light" on the sheet, "navy" on its band.
 //
 // The focus trap and the scroll are the browser's to prove
 // (test/a11y/nav.spec.ts); the bars that open the sheet are
-// test/unit/mobile-app-bar.test.tsx and test/unit/tablet-header.test.tsx.
+// test/unit/mobile-app-bar.test.tsx and test/unit/tablet-header.test.tsx,
+// and the plain functions the account card and the next event read are
+// test/unit/menu-sheet-parts.test.ts.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from '@supabase/supabase-js'
 import { useRef, useState } from 'react'
@@ -42,6 +58,7 @@ import { MemoryRouter, Route, Routes, useLocation, type InitialEntry } from 'rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
+import type { ApiRegistration } from '@/lib/api'
 import type { JoinSlot, NavSheet } from '@/lib/nav'
 import { PERSONA_KEYS, navPersona, navPersonas, type NavPersona } from './fixtures/navPersonas'
 import { parseRules, read } from './helpers/cssTokens'
@@ -61,6 +78,7 @@ const A11Y_ON = {
   newAbout: false,
   newMembership: false,
   myLcaRail: false,
+  instagram: false,
 }
 const flags = vi.hoisted(() => ({
   newLook: true,
@@ -76,6 +94,7 @@ const flags = vi.hoisted(() => ({
   newAbout: false,
   newMembership: false,
   myLcaRail: false,
+  instagram: false,
 }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
@@ -89,7 +108,8 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 const { MobileMenu } = await import('@/components/layout/MobileMenu')
 const { Footer } = await import('@/components/layout/Footer')
 const { FEATURES } = await import('@/lib/features')
-const { FACEBOOK_URL, navLabel, navSheet, sheetRowLabel } = await import('@/lib/nav')
+const { formatDate } = await import('@/lib/format')
+const { FACEBOOK_URL, INSTAGRAM_URL, navLabel, navSheet, plainLabel, sheetRowLabel } = await import('@/lib/nav')
 
 /** The sign-in context for one of the twelve people, as the site's own context holds them. */
 function authOf(person: NavPersona, more: Partial<AuthContextValue> = {}): AuthContextValue {
@@ -106,6 +126,7 @@ function authOf(person: NavPersona, more: Partial<AuthContextValue> = {}): AuthC
     mfaRequired: false,
     directedTournaments: answers?.me.directedTournaments ?? [],
     directedTournamentIds: (answers?.me.directedTournaments ?? []).map((t) => t.id),
+    registrations: answers?.me.registrations ?? [],
     loading: false,
     memberLoading: false,
     signOut: async () => {},
@@ -128,15 +149,16 @@ function modelFor(person: NavPersona, pathname: string): NavSheet {
   )
 }
 
-/** The sheet's rows as navSheet gives them, every section open: each label from src/lib/nav.ts. */
-function modelRows(sheet: NavSheet): string[] {
+/** The top level as navSheet gives it: the band, the tiles, the role rows and the More card, each label from src/lib/nav.ts. */
+function modelTop(sheet: NavSheet): string[] {
   return [
-    ...sheet.sections.flatMap((section) => [navLabel(section.section), ...section.rows.map(sheetRowLabel)]),
     ...sheet.utilities.map(navLabel),
+    ...sheet.join.map(navLabel),
+    ...sheet.sections.flatMap((section) => [`${section.title} | ${section.note}`]),
     ...sheet.roles.map(navLabel),
+    ...sheet.more.map(plainLabel),
+    ...sheet.controls.filter((id) => id === 'appearance').map(navLabel),
     ...sheet.logOut.map(navLabel),
-    ...sheet.links.map(navLabel),
-    ...sheet.controls.map(navLabel),
   ]
 }
 
@@ -204,33 +226,32 @@ const sheet = () => screen.getByRole('dialog', { name: 'Menu' })
 const inSheet = () => within(sheet())
 const where = () => screen.getByTestId('where').textContent
 const opener = () => screen.getByRole('button', { name: 'Open the sheet', hidden: true })
-/** The sections' list items, top to bottom. */
-const sectionItems = () => [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-sections"] > li')]
-/** A section's own row: its disclosure button, or its link. */
-const headOf = (item: Element) => item.querySelector<HTMLElement>(':scope > button, :scope > a')!
-/** A section's name, without its note. */
-const nameOf = (item: Element) => headOf(item).querySelector('span > span')!.textContent
-
-/** Opens every section that is closed, so every row is drawn. */
-function openEverySection() {
-  for (const item of sectionItems()) {
-    const head = headOf(item)
-    if (head.getAttribute('aria-expanded') === 'false') fireEvent.click(head)
-  }
+const words = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim()
+/** The six tiles, top to bottom and left to right. */
+const tiles = () => [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-tile"]')]
+const tileOf = (section: string) => sheet().querySelector<HTMLElement>(`[data-slot="menu-sheet-tile"][data-section="${section}"]`)!
+/** A tile's title and its line, apart. */
+const tileWords = (tile: Element) => [...tile.querySelectorAll(':scope > span:not([aria-hidden]) > span')].map(words)
+/** The second level drawn, if one is. */
+const level = () => sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-level"]')
+/** The rows of the second level drawn, by their words. */
+const levelRows = () => [...level()!.querySelectorAll('[data-slot="menu-sheet-rows"] a')].map(words)
+/** Opens a tile's second level. */
+function openLevel(section: string): HTMLElement {
+  fireEvent.click(tileOf(section))
+  return level()!
 }
+/** A card's rows by their words. */
+const cardRows = (slot: string) => [...sheet().querySelectorAll(`[data-slot="${slot}"] > li`)].map(words)
 
-/** The sheet's rows as drawn, top to bottom: each section and its rows, the buttons, the account group, the links and the theme switch. */
-function drawnRows(): string[] {
+/** The top level as drawn: the band, the tiles, the role rows and the More card. */
+function drawnTop(): string[] {
   const out: string[] = []
-  for (const item of sectionItems()) {
-    out.push(nameOf(item) ?? '')
-    for (const link of item.querySelectorAll(':scope > ul a')) out.push(link.textContent ?? '')
-  }
-  const text = (selector: string) => [...sheet().querySelectorAll(selector)].map((el) => el.textContent ?? '')
-  out.push(...text('[data-slot="menu-sheet-buttons"] > a, [data-slot="menu-sheet-buttons"] > button'))
-  out.push(...text('[data-slot="menu-sheet-account"] a, [data-slot="menu-sheet-account"] button'))
-  out.push(...text('[data-slot="menu-sheet-links"] a'))
-  if (inSheet().queryByRole('group', { name: 'Appearance' })) out.push('Appearance')
+  out.push(...[...sheet().querySelectorAll('[data-slot="menu-sheet-buttons"] > a, [data-slot="menu-sheet-account"] .grid > a')].map(words))
+  out.push(...[...sheet().querySelectorAll('[data-slot="menu-sheet-join"]')].map(words))
+  out.push(...tiles().map((tile) => tileWords(tile).join(' | ')))
+  out.push(...cardRows('menu-sheet-roles'))
+  out.push(...cardRows('menu-sheet-more').map((row) => row.replace(/ \(opens in a new tab\)$/, '').replace(/^Appearance.*/, 'Appearance')))
   return out
 }
 
@@ -247,79 +268,104 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-// ── The rows ───────────────────────────────────────────────────────────────
+// ── What it holds ──────────────────────────────────────────────────────────
 
-describe('the rows, for each of the twelve people', () => {
+describe('what the sheet holds, for each of the twelve people', () => {
   const MIXES = [
     ['the a11y-on build\'s switches', {}],
     ['newTournaments, newNews and newClubs on', { newTournaments: true, newNews: true, newClubs: true }],
     ['myLcaRail on', { myLcaRail: true }],
   ] as const
 
-  it.each(PERSONA_KEYS)('%s: the rows navSheet gives, in its order, with each mix of switches', (key) => {
+  it.each(PERSONA_KEYS)('%s: the band, the tiles, the role rows and the More card navSheet gives, in its order, with each mix of switches', (key) => {
     const person = navPersona(key)
     for (const [mix, switches] of MIXES) {
       Object.assign(flags, A11Y_ON, switches)
       draw('/', authOf(person))
-      openEverySection()
-      const drawn = drawnRows()
-      const model = modelFor(person, '/')
-      expect(drawn, `${person.title}, ${mix}`).toEqual(modelRows(model))
-      // This weekend, Results and Suggest a club wait for their switches.
-      const waiting = ['This weekend', 'Results', 'Suggest a club']
-      expect(drawn.filter((row) => waiting.includes(row)), `${person.title}, ${mix}`).toEqual(mix === 'newTournaments, newNews and newClubs on' ? waiting : [])
+      expect(drawnTop(), `${person.title}, ${mix}`).toEqual(modelTop(modelFor(person, '/')))
       cleanup()
     }
   })
 
-  it('gives a signed-out visitor Donate, Log in and Join LCA, and no account rows', () => {
+  it.each(MIXES)('opens each second level on the rows navSheet gives, "All of" the section first, with %s', (_, switches) => {
+    Object.assign(flags, A11Y_ON, switches)
     draw('/')
-    expect(drawnRows().slice(-7)).toEqual(['Donate', 'Log in', 'Join LCA', 'LCA on Facebook ↗', 'Contact', 'Website help', 'Appearance'])
+    const model = modelFor(navPersona('signed-out'), '/')
+    for (const section of model.sections.filter((s) => s.rows.length > 0)) {
+      openLevel(section.section)
+      expect(levelRows(), section.section).toEqual(section.rows.map(sheetRowLabel))
+      expect(levelRows()[0]).toBe(`All of ${section.title}`)
+      fireEvent.click(inSheet().getByRole('button', { name: 'Back' }))
+    }
+    // This weekend, Results and Suggest a club wait for their switches.
+    const all = model.sections.flatMap((s) => s.rows.map(sheetRowLabel))
+    const waiting = ['This weekend', 'Results', 'Suggest a club']
+    expect(all.filter((row) => waiting.includes(row))).toEqual('newClubs' in switches ? waiting : [])
+  })
+
+  it('gives a signed-out visitor Join LCA in gold and Log in outlined with its icon in the band, and no account card, role rows or Log out', () => {
+    draw('/')
+    const buttons = [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-buttons"] > a')]
+    expect(buttons.map((el) => [words(el), el.getAttribute('data-variant'), el.getAttribute('href')])).toEqual([
+      ['Join LCA', 'gold', '/membership'],
+      ['Log in', null, '/login'],
+    ])
+    expect(buttons[1].querySelector('svg')!.getAttribute('class')).toContain('lucide-log-in')
+    expect(buttons.every((el) => el.className.split(/\s+/).includes('h-[46px]'))).toBe(true)
     expect(sheet().querySelector('[data-slot="menu-sheet-account"]')).toBeNull()
+    expect(sheet().querySelector('[data-slot="menu-sheet-roles"]')).toBeNull()
     expect(inSheet().queryByRole('button', { name: 'Log out' })).toBeNull()
+    expect(cardRows('menu-sheet-more').at(-1)).toMatch(/^Appearance/)
   })
 
   it.each([
-    ['active-member', ['Donate', 'My LCA'], []],
-    ['renews-soon', ['Donate', 'My LCA'], []],
-    ['expired-member', ['Donate', 'My LCA', 'Renew'], []],
-    ['director', ['Donate', 'My LCA'], ['Workspace']],
-    ['regional-rep', ['Donate', 'My LCA'], ['Board inbox', 'My region’s clubs']],
-    ['officer', ['Donate', 'My LCA'], ['Board inbox', 'Admin (view only)']],
-    ['admin', ['Donate', 'My LCA'], ['Board inbox', 'Admin']],
-  ] as const)('gives %s the buttons %j and the account rows %j, then Log out', (key, buttons, roles) => {
+    ['active-member', []],
+    ['director', ['Workspace']],
+    ['regional-rep', ['Board inbox', 'My region’s clubs']],
+    ['officer', ['Board inbox', 'Admin (view only)']],
+    ['admin', ['Board inbox', 'Admin']],
+  ] as const)('gives %s the account card\'s My LCA and My registrations, the role rows %j under Your tools, and Log out last in More', (key, roles) => {
     draw('/', authOf(navPersona(key)))
-    const text = (selector: string) => [...sheet().querySelectorAll(selector)].map((el) => el.textContent)
-    expect(text('[data-slot="menu-sheet-buttons"] > *')).toEqual([...buttons])
-    expect(text('[data-slot="menu-sheet-account"] li > *')).toEqual([...roles, 'Log out'])
+    const quick = [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-account"] .grid > a')]
+    expect(quick.map((el) => [words(el), el.getAttribute('href')])).toEqual([
+      ['My LCA', '/dashboard'],
+      ['My registrations', '/dashboard#registrations'],
+    ])
+    expect(quick.map((el) => el.querySelector('svg')!.getAttribute('class'))).toEqual([expect.stringContaining('lucide-layout-dashboard'), expect.stringContaining('lucide-calendar')])
+    expect(sheet().querySelector('[data-slot="menu-sheet-buttons"]')).toBeNull()
+    expect(cardRows('menu-sheet-roles')).toEqual([...roles])
+    if (roles.length > 0) expect(inSheet().getByRole('heading', { name: 'Your tools' })).toBeTruthy()
+    else expect(inSheet().queryByRole('heading', { name: 'Your tools' })).toBeNull()
+    const more = cardRows('menu-sheet-more')
+    expect(more.at(-1)).toBe('Log out')
+    expect(more.at(-2)).toMatch(/^Appearance/)
   })
 
-  it('with myLcaRail on, keeps the Admin row alone among the role rows, before Log out', () => {
+  it('with myLcaRail on, keeps the Admin row alone among the role rows', () => {
     flags.myLcaRail = true
     const rows = (key: (typeof PERSONA_KEYS)[number]) => {
       draw('/', authOf(navPersona(key)))
-      const out = [...sheet().querySelectorAll('[data-slot="menu-sheet-account"] li > *')].map((el) => el.textContent)
+      const out = cardRows('menu-sheet-roles')
       cleanup()
       return out
     }
-    expect(rows('admin')).toEqual(['Admin', 'Log out'])
-    expect(rows('officer')).toEqual(['Admin (view only)', 'Log out'])
-    expect(rows('regional-rep')).toEqual(['Log out'])
-    expect(rows('director')).toEqual(['Log out'])
+    expect(rows('admin')).toEqual(['Admin'])
+    expect(rows('officer')).toEqual(['Admin (view only)'])
+    expect(rows('regional-rep')).toEqual([])
+    expect(rows('director')).toEqual([])
   })
 
-  it('draws Join LCA and Renew as the gold Button, Donate as the secondary and Log in and My LCA as the outline', () => {
-    const variants = (key: (typeof PERSONA_KEYS)[number]) => {
-      draw('/', authOf(navPersona(key)))
-      const out = [...sheet().querySelectorAll('[data-slot="menu-sheet-buttons"] > *')].map((el) => `${el.textContent} ${el.getAttribute('data-variant')}`)
-      cleanup()
-      return out
-    }
-    expect(variants('signed-out')).toEqual(['Donate secondary', 'Log in outline', 'Join LCA gold'])
-    expect(variants('expired-member')).toEqual(['Donate secondary', 'My LCA outline', 'Renew gold'])
-    draw('/', authOf(navPersona('expired-member')))
-    expect(inSheet().getByRole('link', { name: 'Renew' }).getAttribute('href')).toBe('/membership')
-    expect(inSheet().getByRole('link', { name: 'My LCA' }).getAttribute('href')).toBe('/dashboard')
+  it.each([
+    ['signed-out', ['Join LCA']],
+    ['active-member', ['My registrations']],
+  ] as const)('in the drawer the tablet header opens, gives %s the band\'s buttons %j, leaving out what that header\'s row already holds, the button spanning the band', (key, buttons) => {
+    draw('/', authOf(navPersona(key)), { shape: 'drawer' })
+    const drawn = [...sheet().querySelectorAll<HTMLElement>('[data-slot="menu-sheet-buttons"] > a, [data-slot="menu-sheet-account"] .grid > a')]
+    expect(drawn.map(words)).toEqual([...buttons])
+    const grid = drawn[0].parentElement!
+    expect(grid.className.split(/\s+/)).not.toContain('grid-cols-2')
+    // The tiles are all there, Tournaments and Clubs included.
+    expect(tiles()).toHaveLength(6)
   })
 
   it('names every person of the list, and each person in the list once', () => {
@@ -327,154 +373,385 @@ describe('the rows, for each of the twelve people', () => {
   })
 })
 
+// ── The tiles ──────────────────────────────────────────────────────────────
+
+describe('the tiles', () => {
+  it('are the six sections under Explore, two to a row, each an icon from the site\'s icon set, its title and its one line (decision 118)', () => {
+    draw('/')
+    const explore = inSheet().getByRole('heading', { name: 'Explore' })
+    const list = sheet().querySelector('[data-slot="menu-sheet-sections"]')!
+    expect(list.closest('section')!.getAttribute('aria-labelledby')).toBe(explore.id)
+    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'grid-cols-2', 'auto-rows-fr', 'gap-2.5']))
+    expect(tiles().map(tileWords)).toEqual([
+      ['Tournaments', 'Calendar, map and results'],
+      ['Clubs', 'Find a club near you'],
+      ['Scholastic', 'Kids and school chess'],
+      ['News', 'Stories and announcements'],
+      ['Membership', 'Join, renew and benefits'],
+      ['About LCA', 'Board, bylaws and minutes'],
+    ])
+    const icons = tiles().map((tile) => tile.querySelector('span[aria-hidden="true"] > svg')!.getAttribute('class'))
+    expect(icons.map((c) => c!.split(/\s+/).find((name) => name.startsWith('lucide-') && name !== 'lucide-icon'))).toEqual([
+      'lucide-trophy',
+      'lucide-users',
+      'lucide-graduation-cap',
+      'lucide-newspaper',
+      'lucide-id-card',
+      'lucide-landmark',
+    ])
+    // The chip: soft gold under the gold-ink token, hidden from screen readers.
+    for (const tile of tiles()) {
+      const chip = tile.querySelector('span[aria-hidden="true"]')!
+      expect(chip.className.split(/\s+/)).toEqual(expect.arrayContaining(['size-10', 'bg-lca-gold/15']))
+      expect(chip.querySelector('svg')!.getAttribute('class')!.split(/\s+/)).toContain('text-gold-ink')
+      expect(tile.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-[104px]', 'rounded-[14px]', 'border', 'bg-surface', 'border-hairline']))
+    }
+  })
+
+  it('opens a second level from Tournaments, Clubs and About, each a button with a chevron, and goes straight to the page from the other three', () => {
+    draw('/')
+    expect(tiles().map((tile) => [tile.getAttribute('data-section'), tile.tagName, tile.getAttribute('href')])).toEqual([
+      ['tournaments', 'BUTTON', null],
+      ['clubs', 'BUTTON', null],
+      ['scholastic', 'A', '/scholastic'],
+      ['news', 'A', '/news'],
+      ['membership', 'A', '/membership'],
+      ['about', 'BUTTON', null],
+    ])
+    for (const tile of tiles()) {
+      const chevron = tile.querySelector('svg.lucide-chevron-right')
+      expect(!!chevron, tile.getAttribute('data-section')!).toBe(tile.tagName === 'BUTTON')
+    }
+  })
+
+  it.each([
+    ['/tournaments', 'tournaments', 'true'],
+    ['/tournaments/fx-t-open', 'tournaments', 'true'],
+    ['/scanner', 'tournaments', 'true'],
+    ['/clubs', 'clubs', 'true'],
+    ['/scholastic', 'scholastic', 'page'],
+    ['/SCHOLASTIC', 'scholastic', 'page'],
+    ['/news/fx-post', 'news', 'page'],
+    ['/membership', 'membership', 'page'],
+    ['/donate', 'membership', 'true'],
+    ['/governance/minutes', 'about', 'true'],
+    ['/contact', 'about', 'true'],
+    ['/', null, null],
+    ['/dashboard', null, null],
+  ] as const)('at %s marks the %s tile, and it alone, as current (aria-current %s), with a firmer border and its chip filled, never a ring', (path, section, mark) => {
+    draw(path)
+    const marked = tiles().filter((tile) => tile.hasAttribute('aria-current'))
+    expect(marked.map((tile) => [tile.getAttribute('data-section'), tile.getAttribute('aria-current')])).toEqual(section ? [[section, mark]] : [])
+    for (const tile of tiles()) {
+      const current = tile === marked[0]
+      expect(tile.className.split(/\s+/).includes('border-ink/40'), tile.getAttribute('data-section')!).toBe(current)
+      expect(tile.className, tile.getAttribute('data-section')!).not.toMatch(/(^|\s)ring-/)
+      expect(tile.querySelector('span[aria-hidden="true"]')!.className.includes('bg-(--color-brand-navy)'), tile.getAttribute('data-section')!).toBe(current)
+    }
+    // Its words are as before: the cue is the state and the border, not more words.
+    if (section) expect(tileWords(marked[0])[0]).toBe(section === 'about' ? 'About LCA' : navLabel(section))
+  })
+
+  it('closes the sheet when a tile that is a link is followed, and its page opens', async () => {
+    const { onOpenChange } = draw('/')
+    fireEvent.click(tileOf('news'))
+    expect(where()).toBe('/news from nothing')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+})
+
+// ── The second levels ──────────────────────────────────────────────────────
+
+describe('the second levels', () => {
+  it('opens on Back, focused without scrolling the page, the section\'s title as a heading over its line, and the rows in one card, the band\'s buttons and the tiles gone', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    draw('/')
+    expect(sheet().getAttribute('data-level')).toBe('top')
+    const shown = openLevel('tournaments')
+    expect(sheet().getAttribute('data-level')).toBe('tournaments')
+    expect(shown.getAttribute('data-section')).toBe('tournaments')
+    const back = within(shown).getByRole('button', { name: 'Back' })
+    await waitFor(() => expect(document.activeElement).toBe(back))
+    expect(focus.mock.contexts.flatMap((self, i) => (self === back ? [focus.mock.calls[i][0]] : []))).toEqual([{ preventScroll: true }])
+    expect(back.querySelector('svg')!.getAttribute('class')).toContain('lucide-chevron-left')
+    expect(back.className.split(/\s+/)).toContain('min-h-11')
+    const heading = within(shown).getByRole('heading', { name: 'Tournaments' })
+    expect(words(heading.nextElementSibling)).toBe('Calendar, map and results')
+    const list = shown.querySelector('[data-slot="menu-sheet-rows"]')!
+    expect(list.getAttribute('aria-labelledby')).toBe(heading.id)
+    expect(levelRows()).toEqual(['All of Tournaments', 'Scoresheet scanner'])
+    expect(tiles()).toEqual([])
+    expect(sheet().querySelector('[data-slot="menu-sheet-band"]')).toBeNull()
+    // A gold rule under the band's top row stands for the band's own while the level is shown.
+    expect(sheet().querySelector('[data-slot="menu-sheet-bar"] > .bg-lca-gold')).not.toBeNull()
+    // It swaps in with a short slide, which reduced motion turns off (src/index.css).
+    expect(shown.className.split(/\s+/)).toEqual(expect.arrayContaining(['animate-in', 'slide-in-from-right-6']))
+  })
+
+  it.each(['tournaments', 'clubs', 'about'])('goes Back from %s to the top, with the focus on the tile that opened it', async (section) => {
+    draw('/')
+    openLevel(section)
+    await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Back' })))
+    fireEvent.click(inSheet().getByRole('button', { name: 'Back' }))
+    expect(level()).toBeNull()
+    expect(sheet().getAttribute('data-level')).toBe('top')
+    expect(tiles()).toHaveLength(6)
+    await waitFor(() => expect(document.activeElement).toBe(tileOf(section)))
+  })
+
+  it.each([
+    ['/tournaments', 'tournaments', 'All of Tournaments'],
+    ['/scanner', 'tournaments', 'Scoresheet scanner'],
+    ['/clubs', 'clubs', 'All of Clubs'],
+    ['/about', 'about', 'All of About LCA'],
+    ['/governance/minutes', 'about', 'Minutes'],
+    ['/champions', 'about', 'State champions'],
+    ['/Governance/Minutes', 'about', 'Minutes'],
+  ] as const)('at %s marks the page\'s own row of the %s level, and it alone, "You are here" on its tint and aria-current="page"', (path, section, row) => {
+    draw(path)
+    openLevel(section)
+    const marked = [...level()!.querySelectorAll('[aria-current]')]
+    expect(marked.map((el) => [words(el.querySelector('span')), el.getAttribute('aria-current')])).toEqual([[row, 'page']])
+    const item = marked[0].closest('li')!
+    expect(item.className.split(/\s+/)).toEqual(expect.arrayContaining(['bg-[#fbfaf6]', 'dark:bg-raised']))
+    const here = [...level()!.querySelectorAll('span')].filter((span) => span.textContent === 'You are here')
+    expect(here).toHaveLength(1)
+    expect(marked[0].contains(here[0])).toBe(true)
+    // Beside the row's words, hidden from screen readers: the words alone are heard.
+    expect(here[0].getAttribute('aria-hidden')).toBe('true')
+    expect(here[0].className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[13px]', 'font-semibold', 'text-[#866a1e]', 'dark:text-ink']))
+    // Only the page's row has no chevron: the words stand in its place.
+    expect(marked[0].querySelector('svg')).toBeNull()
+    for (const other of [...level()!.querySelectorAll('[data-slot="menu-sheet-rows"] a')].filter((a) => a !== marked[0])) {
+      expect(other.querySelector('svg.lucide-chevron-right')).not.toBeNull()
+      expect(other.closest('li')!.className).not.toContain('bg-[#fbfaf6]')
+    }
+  })
+
+  it('holds no Contact in the About level, Contact being the More card\'s row, so at /contact the About tile is current and no row of its level', () => {
+    draw('/contact')
+    expect(tileOf('about').getAttribute('aria-current')).toBe('true')
+    openLevel('about')
+    expect(levelRows()).toEqual(['All of About LCA', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting', 'State champions'])
+    expect(level()!.querySelectorAll('[aria-current]')).toHaveLength(0)
+  })
+
+  it.each([
+    ['/', 'tournaments'],
+    ['/clubs', 'tournaments'],
+    ['/governance/board', 'clubs'],
+  ] as const)('at %s marks no row of the %s level, a section the page is not in', (path, section) => {
+    draw(path)
+    openLevel(section)
+    expect(level()!.querySelectorAll('[aria-current]')).toHaveLength(0)
+    expect(level()!.textContent).not.toContain('You are here')
+  })
+
+  it('closes when a row is followed, and the row\'s page opens', async () => {
+    const { onOpenChange } = draw('/')
+    openLevel('tournaments')
+    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet scanner' }))
+    expect(where()).toBe('/scanner from nothing')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('opens the sheet again at its top, whatever level was left open, and closes on Esc from a level with the focus on the button that opened it', async () => {
+    const { onOpenChange } = draw('/tournaments')
+    openLevel('clubs')
+    await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Back' })))
+    fireEvent.keyDown(sheet(), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    await waitFor(() => expect(document.activeElement).toBe(opener()))
+    fireEvent.click(opener())
+    await screen.findByRole('dialog', { name: 'Menu' })
+    expect(level()).toBeNull()
+    expect(sheet().getAttribute('data-level')).toBe('top')
+    expect(tiles()).toHaveLength(6)
+    await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Close menu' })))
+  })
+})
+
+// ── The account card ───────────────────────────────────────────────────────
+
+describe('the account card', () => {
+  const card = () => sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-account"]')!
+  const line = () => sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-membership"]')
+
+  it.each(['active-member', 'renews-soon', 'parent', 'admin'] as const)('for %s says "Your account" and the membership is active through its end date, with its weekday and year', (key) => {
+    const person = navPersona(key)
+    draw('/', authOf(person))
+    const expiry = person.answers!.me.member.membership_expiry!
+    expect(within(card()).getByText('Your account')).toBeTruthy()
+    expect(words(line())).toBe(`Membership active through ${formatDate(expiry, { year: true })}`)
+    expect(words(line())).toMatch(/through (Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \d{1,2}, \d{4}$/)
+    expect(line()!.getAttribute('data-state')).toBe('active')
+    expect(sheet().querySelector('[data-slot="menu-sheet-join"]')).toBeNull()
+  })
+
+  it('for a member whose membership has ended says so, with Renew beside it, to the membership page', () => {
+    draw('/', authOf(navPersona('expired-member')))
+    expect(words(line())).toBe('Membership ended')
+    expect(line()!.getAttribute('data-state')).toBe('ended')
+    const join = sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-join"]')!
+    expect([words(join), join.getAttribute('href')]).toEqual(['Renew', '/membership'])
+    expect(join.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-11', 'text-lca-gold', 'underline']))
+  })
+
+  it('for someone with no membership yet says so, with Join LCA beside it, to the membership page', () => {
+    const person = navPersona('active-member')
+    const member = { ...person.answers!.me.member, membership_status: 'none' as const, membership_expiry: null }
+    draw('/', authOf(person, { member }))
+    expect(words(line())).toBe('No membership yet')
+    expect(line()!.getAttribute('data-state')).toBe('none')
+    const join = sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-join"]')!
+    expect([words(join), join.getAttribute('href')]).toEqual(['Join LCA', '/membership'])
+  })
+
+  it('says nothing of the membership while the member is read, rather than a wrong line', () => {
+    draw('/', authOf(navPersona('expired-member'), { memberLoading: true }))
+    expect(within(card()).getByText('Your account')).toBeTruthy()
+    expect(line()).toBeNull()
+    expect(sheet().querySelector('[data-slot="menu-sheet-join"]')).toBeNull()
+  })
+
+  it('draws the letters of the member\'s name in its gold round mark, hidden from screen readers, and never the name or the email in words', () => {
+    for (const key of ['active-member', 'everything', 'admin'] as const) {
+      const person = navPersona(key)
+      draw('/', authOf(person))
+      const mark = sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-avatar"]')!
+      const [first, last] = person.user!.fullName.split(' ')
+      expect(mark.textContent).toBe(`${first[0]}${last[0]}`)
+      expect(mark.getAttribute('aria-hidden')).toBe('true')
+      expect(mark.className.split(/\s+/)).toEqual(expect.arrayContaining(['rounded-full', 'bg-lca-gold', 'size-11']))
+      expect(sheet().textContent).not.toContain(person.user!.email)
+      expect(sheet().textContent).not.toContain(person.user!.fullName)
+      expect(sheet().textContent).not.toContain(last)
+      cleanup()
+    }
+  })
+
+  it('draws a person icon in the mark when the member has no name to take letters from', () => {
+    const person = navPersona('active-member')
+    draw('/', authOf(person, { member: { ...person.answers!.me.member, full_name: '', first_name: null, last_name: null } }))
+    const mark = sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-avatar"]')!
+    expect(mark.textContent).toBe('')
+    expect(mark.querySelector('svg')!.getAttribute('class')).toContain('lucide-user')
+  })
+
+  it('is drawn in place of Join LCA and Log in for someone signed in, and not while the sign-in itself is read', () => {
+    draw('/', authOf(navPersona('admin'), { loading: true }))
+    expect(sheet().querySelector('[data-slot="menu-sheet-account"]')).toBeNull()
+    expect([...sheet().querySelectorAll('[data-slot="menu-sheet-buttons"] > a')].map(words)).toEqual(['Join LCA', 'Log in'])
+  })
+})
+
+// ── Your next event ────────────────────────────────────────────────────────
+
+describe('your next event', () => {
+  const card = () => sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-next"]')
+  const TODAY = new Date()
+  /** An entry still on for an event the given number of days from today. */
+  function entry(id: string, name: string, inDays: number, place: string | null, more: Partial<ApiRegistration> = {}): ApiRegistration {
+    const day = new Date(TODAY.getTime() + inDays * 86_400_000)
+    const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+    return {
+      id: `fx-r-${id}`,
+      tournament_id: id,
+      member_id: 'fx-m-p5',
+      section: 'Open',
+      payment_status: 'paid',
+      registered_at: '2026-01-01 12:00:00',
+      tournament_name: name,
+      tournament_date: date,
+      tournament_location: place ?? undefined,
+      withdrawn_at: null,
+      waitlisted_at: null,
+      ...more,
+    }
+  }
+
+  it('shows the parent\'s next event, a child\'s entry, under its heading: its name, its date with its weekday and its town, a link to the event', () => {
+    const person = navPersona('parent')
+    draw('/', authOf(person))
+    const reg = person.answers!.me.registrations[0]
+    const link = card()!
+    expect(link.tagName).toBe('A')
+    expect(link.getAttribute('href')).toBe(`/tournaments/${reg.tournament_id}`)
+    expect(words(link)).toBe(`Fixture Fall Open ${formatDate(reg.tournament_date)} · Baton Rouge`)
+    expect(formatDate(reg.tournament_date)).toMatch(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), /)
+    const heading = inSheet().getByRole('heading', { name: 'Your next event' })
+    expect(link.closest('section')!.getAttribute('aria-labelledby')).toBe(heading.id)
+    // White, with a gold rule at its left.
+    expect(link.className.split(/\s+/)).toEqual(expect.arrayContaining(['bg-surface', 'border-l-[3px]', 'border-l-lca-gold']))
+    // Above the tiles.
+    expect(link.compareDocumentPosition(tiles()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
+  })
+
+  it('takes the soonest entry still on, passing over one withdrawn, one waiting on the waitlist, one refunded and one past', () => {
+    const registrations = [
+      entry('fx-t-later', 'Later Open', 40, 'Lafayette, LA'),
+      entry('fx-t-gone', 'Withdrawn Open', 2, 'Kenner, LA', { withdrawn_at: '2026-01-02 12:00:00' }),
+      entry('fx-t-wait', 'Waitlist Open', 3, 'Kenner, LA', { waitlisted_at: '2026-01-02 12:00:00' }),
+      entry('fx-t-back', 'Refunded Open', 4, 'Kenner, LA', { payment_status: 'refunded' }),
+      entry('fx-t-past', 'Past Open', -3, 'Kenner, LA'),
+      entry('fx-t-soon', 'Soon Open', 9, '1 Example Street, Houma, LA 70360', { payment_status: 'pending' }),
+    ]
+    draw('/', authOf(navPersona('active-member'), { registrations }))
+    expect(card()!.getAttribute('href')).toBe('/tournaments/fx-t-soon')
+    expect(words(card())).toBe(`Soon Open ${formatDate(registrations[5].tournament_date)} · Houma`)
+  })
+
+  it('shows the date alone where the event has no place on record', () => {
+    const registrations = [entry('fx-t-soon', 'Soon Open', 9, null)]
+    draw('/', authOf(navPersona('active-member'), { registrations }))
+    expect(words(card())).toBe(`Soon Open ${formatDate(registrations[0].tournament_date)}`)
+  })
+
+  it.each([
+    ['active-member, whose one entry is past', 'active-member', undefined],
+    ['someone with no entries', 'admin', []],
+    ['someone whose one entry is withdrawn', 'active-member', [entry('fx-t-gone', 'Withdrawn Open', 5, 'Kenner, LA', { withdrawn_at: '2026-01-02 12:00:00' })]],
+  ] as const)('is not drawn for %s', (_, key, registrations) => {
+    draw('/', authOf(navPersona(key), registrations ? { registrations: [...registrations] } : {}))
+    expect(card()).toBeNull()
+    expect(inSheet().queryByRole('heading', { name: 'Your next event' })).toBeNull()
+  })
+
+  it('is not drawn for someone signed out, nor while the sign-in is read', () => {
+    draw('/', authOf(navPersona('signed-out'), { registrations: [entry('fx-t-soon', 'Soon Open', 9, 'Kenner, LA')] }))
+    expect(card()).toBeNull()
+    cleanup()
+    draw('/', authOf(navPersona('parent'), { loading: true }))
+    expect(card()).toBeNull()
+  })
+
+  it('closes the sheet when followed, and the event\'s page opens', async () => {
+    const { onOpenChange } = draw('/', authOf(navPersona('parent')))
+    fireEvent.click(card()!)
+    expect(where()).toBe('/tournaments/fx-t-open from nothing')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+})
+
+// ── Log out ────────────────────────────────────────────────────────────────
+
 describe('Log out', () => {
   it('signs the person out as the My LCA menu does, closes the sheet and goes to the home page', async () => {
     const signOut = vi.fn(async () => {})
     const { onOpenChange } = draw('/clubs', authOf(navPersona('director'), { signOut }))
     const logOut = inSheet().getByRole('button', { name: 'Log out' })
-    // The account group's last row.
+    // The More card's last row.
     expect(logOut.closest('li')!.nextElementSibling).toBeNull()
+    expect(logOut.closest('[data-slot="menu-sheet-more"]')).not.toBeNull()
     fireEvent.click(logOut)
     expect(onOpenChange).toHaveBeenCalledWith(false)
     await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
     await waitFor(() => expect(where()).toBe('/ from nothing'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  })
-})
-
-// ── The current section ────────────────────────────────────────────────────
-
-describe('the section the page is in', () => {
-  it.each([
-    ['/tournaments', 'Tournaments', 'All tournaments'],
-    ['/scanner', 'Tournaments', 'Scoresheet scanner'],
-    ['/clubs', 'Clubs', 'All clubs'],
-    ['/scholastic', 'Scholastic', 'ScholasticKids and school chess'],
-    ['/news', 'News', 'News'],
-    ['/membership', 'Membership', 'Membership'],
-    ['/about', 'About', 'About LCA'],
-    ['/governance/minutes', 'About', 'Minutes'],
-    ['/champions', 'About', 'State champions'],
-    ['/contact', 'About', 'Contact'],
-    ['/', null, null],
-    ['/dashboard', null, null],
-    // In any letter case, as the router reads the address, since WS02 step 8.
-    ['/SCHOLASTIC', 'Scholastic', 'ScholasticKids and school chess'],
-    ['/Governance/Minutes', 'About', 'Minutes'],
-  ] as const)('at %s is %s, open, on its tint with "You are here", and aria-current is on %s alone', (path, current, page) => {
-    draw(path)
-    const items = sectionItems()
-    const tinted = items.filter((item) => item.className.split(/\s+/).includes('bg-[#fbfaf6]'))
-    expect(tinted.map(nameOf)).toEqual(current ? [current] : [])
-    const here = [...sheet().querySelectorAll('span')].filter((span) => span.textContent === 'You are here')
-    expect(here).toHaveLength(current ? 1 : 0)
-    if (current) {
-      const [item] = tinted
-      expect(item.className.split(/\s+/)).toEqual(expect.arrayContaining(['bg-[#fbfaf6]', 'dark:bg-muted']))
-      // Beside the section's name, hidden from screen readers: the name alone is heard.
-      expect(here[0].parentElement).toBe(item)
-      expect(here[0].getAttribute('aria-hidden')).toBe('true')
-      expect(here[0].className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[13px]', 'font-semibold', 'text-[#866a1e]', 'dark:text-ink']))
-      const head = headOf(item)
-      if (head.tagName === 'BUTTON') {
-        expect(head.getAttribute('aria-expanded')).toBe('true')
-        expect(document.getElementById(head.getAttribute('aria-controls')!)).toBe(item.querySelector(':scope > ul'))
-      }
-    }
-    // Every other section is closed.
-    for (const item of items.filter((i) => nameOf(i) !== current)) {
-      const head = headOf(item)
-      if (head.tagName === 'BUTTON') expect(head.getAttribute('aria-expanded'), nameOf(item) ?? '').toBe('false')
-      expect(item.className.split(/\s+/)).not.toContain('bg-[#fbfaf6]')
-    }
-    const marked = [...sheet().querySelectorAll('[aria-current]')]
-    expect(marked.map((el) => `${el.textContent} ${el.getAttribute('aria-current')}`)).toEqual(page ? [`${page} page`] : [])
-  })
-
-  it.each([
-    ['/donate/success', {}, 'Membership', 'A'],
-    ['/donate', {}, 'Membership', 'A'],
-    ['/governance/board', { newAbout: true }, 'About', 'BUTTON'],
-    ['/governance/minutes/2026-03', { newAbout: true }, 'About', 'BUTTON'],
-    ['/champions', { newNews: true }, 'About', 'BUTTON'],
-  ] as const)('at %s with %j, a page %s owns that none of its links is, gives the section\'s own control aria-current="true" and marks nothing else (WS02 step 7)', (path, switches, current, tag) => {
-    Object.assign(flags, switches)
-    draw(path)
-    const item = sectionItems().find((i) => nameOf(i) === current)!
-    expect(item.className.split(/\s+/)).toContain('bg-[#fbfaf6]')
-    const marked = [...sheet().querySelectorAll('[aria-current]')]
-    expect(marked).toEqual([headOf(item)])
-    expect([marked[0].tagName, marked[0].getAttribute('aria-current')]).toEqual([tag, 'true'])
-    // Its name is as before: the cue is the state, not more words.
-    expect(nameOf(item)).toBe(current)
-  })
-
-  it.each([
-    ['/membership', 'Membership', 'Membership page'],
-    ['/governance/board', 'About', 'Board & regions page'],
-    ['/about', 'About', 'About LCA page'],
-  ] as const)('at %s, a page a link of %s is, marks that link alone with aria-current="page", and the section\'s own control with none (WS02 step 7)', (path, current, mark) => {
-    draw(path)
-    const item = sectionItems().find((i) => nameOf(i) === current)!
-    const marked = [...sheet().querySelectorAll('[aria-current]')]
-    expect(marked.map((el) => `${(el.textContent ?? '').trim()} ${el.getAttribute('aria-current')}`)).toEqual([mark])
-    if (headOf(item).tagName === 'BUTTON') expect(headOf(item).hasAttribute('aria-current')).toBe(false)
-  })
-
-  it('opens each time on the section the page is in, whatever was left open the time before', async () => {
-    const { onOpenChange } = draw('/tournaments')
-    const head = (name: string) => headOf(sectionItems().find((item) => nameOf(item) === name)!)
-    fireEvent.click(head('Tournaments'))
-    fireEvent.click(head('Clubs'))
-    expect(head('Tournaments').getAttribute('aria-expanded')).toBe('false')
-    expect(head('Clubs').getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(inSheet().getByRole('button', { name: 'Close menu' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(onOpenChange).toHaveBeenLastCalledWith(false)
-    fireEvent.click(opener())
-    await screen.findByRole('dialog', { name: 'Menu' })
-    expect(head('Tournaments').getAttribute('aria-expanded')).toBe('true')
-    expect(head('Clubs').getAttribute('aria-expanded')).toBe('false')
-  })
-})
-
-describe('the disclosures', () => {
-  it('show and hide their rows: aria-expanded says which, and aria-controls names the list while it is shown', () => {
-    draw('/')
-    const disclosures = sectionItems().filter((item) => headOf(item).tagName === 'BUTTON')
-    expect(disclosures.map(nameOf)).toEqual(['Tournaments', 'Clubs', 'About'])
-    for (const item of disclosures) {
-      const head = headOf(item)
-      expect(head.getAttribute('aria-expanded')).toBe('false')
-      expect(head.hasAttribute('aria-controls')).toBe(false)
-      expect(item.querySelector(':scope > ul')).toBeNull()
-      fireEvent.click(head)
-      expect(head.getAttribute('aria-expanded')).toBe('true')
-      const list = document.getElementById(head.getAttribute('aria-controls')!)
-      expect(list).toBe(item.querySelector(':scope > ul'))
-      expect(list!.querySelectorAll('a').length).toBeGreaterThan(0)
-      fireEvent.click(head)
-      expect(head.getAttribute('aria-expanded')).toBe('false')
-      expect(head.hasAttribute('aria-controls')).toBe(false)
-      expect(item.querySelector(':scope > ul')).toBeNull()
-    }
-    // The other three are links to their pages.
-    const links = sectionItems().filter((item) => headOf(item).tagName === 'A')
-    expect(links.map((item) => [nameOf(item), headOf(item).getAttribute('href')])).toEqual([
-      ['Scholastic', '/scholastic'],
-      ['News', '/news'],
-      ['Membership', '/membership'],
-    ])
-  })
-
-  it('gives each list an id of its own', () => {
-    draw('/')
-    openEverySection()
-    const ids = sectionItems()
-      .map((item) => item.querySelector(':scope > ul')?.id)
-      .filter((id): id is string => !!id)
-    expect(ids).toHaveLength(3)
-    expect(new Set(ids).size).toBe(3)
   })
 })
 
@@ -491,18 +768,41 @@ describe('the dialog', () => {
     expect(sheet().hasAttribute('aria-describedby')).toBe(false)
     const said = [...warned.mock.calls, ...errored.mock.calls].map((call) => call.map(String).join(' '))
     expect(said.filter((line) => /Description|DialogTitle|aria-describedby/.test(line))).toEqual([])
-    // The title is the word Menu, as the button that opens it says.
+    // The title is the word Menu, as the button that opens it says, for screen readers.
     expect(sheet().getAttribute('aria-labelledby')).toBeTruthy()
-    expect(document.getElementById(sheet().getAttribute('aria-labelledby')!)!.textContent).toBe('Menu')
+    const title = document.getElementById(sheet().getAttribute('aria-labelledby')!)!
+    expect(title.textContent).toBe('Menu')
+    expect(title.className.split(/\s+/)).toContain('sr-only')
   })
 
-  it('has "Close menu" first, which shows the word Close, and puts the focus on it as it opens', async () => {
-    draw('/clubs')
+  it('has one close control, the icon button "Close menu", first in it, and puts the focus on it as it opens; the word Close is nowhere in the sheet', async () => {
+    draw('/clubs', authOf(navPersona('everything')))
     const close = inSheet().getByRole('button', { name: 'Close menu' })
-    expect(close.textContent).toBe('Close')
+    expect(close.textContent).toBe('')
+    expect(close.querySelector('svg')!.getAttribute('class')).toContain('lucide-x')
+    expect(close.className.split(/\s+/)).toEqual(expect.arrayContaining(['size-11', 'rounded-[10px]']))
     const controls = [...sheet().querySelectorAll('a[href], button, [tabindex="0"]')]
     expect(controls[0]).toBe(close)
+    expect(inSheet().getAllByRole('button', { name: /close/i })).toEqual([close])
+    expect(sheet().textContent).not.toMatch(/\bClose\b/)
     await waitFor(() => expect(document.activeElement).toBe(close))
+  })
+
+  it('draws its band on the brand navy with a gold rule at its foot: the logo on its own white ground, with empty words, beside the name', () => {
+    draw('/')
+    const bar = sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-bar"]')!
+    const band = sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-band"]')!
+    for (const part of [bar, band]) {
+      expect(part.className.split(/\s+/)).toContain('bg-(--color-brand-navy)')
+      expect(part.getAttribute('data-ring-ground')).toBe('navy')
+    }
+    expect(band.className.split(/\s+/)).toEqual(expect.arrayContaining(['border-b-[3px]', 'border-lca-gold']))
+    // The band reaches the window's top and keeps its words below a phone's status bar.
+    expect(bar.className.split(/\s+/)).toContain('pt-[env(safe-area-inset-top)]')
+    const logo = bar.querySelector('img[data-slot="lca-logo"]')!
+    expect([logo.getAttribute('alt'), logo.getAttribute('width'), logo.getAttribute('height')]).toEqual(['', '42', '42'])
+    expect(words(bar)).toBe('Louisiana Chess Association')
+    expect(bar.querySelector('.uppercase')!.className.split(/\s+/)).toContain('text-lca-gold')
   })
 
   it('moves the focus onto its close control as it opens, and back to the opener as it closes, each time without scrolling the page', async () => {
@@ -548,56 +848,72 @@ describe('the dialog', () => {
     await waitFor(() => expect(document.activeElement).toBe(opener()))
   })
 
-  it('closes when a row is followed, and the row\'s page opens', async () => {
-    const { onOpenChange } = draw('/')
-    fireEvent.click(headOf(sectionItems()[0]))
-    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet scanner' }))
-    expect(where()).toBe('/scanner from nothing')
-    expect(onOpenChange).toHaveBeenCalledWith(false)
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  })
-
-  it('holds every row inside the ScrollPanel region, and the close control and the title above it', () => {
+  it('holds every control inside the ScrollPanel region but the close control above it, at either level', () => {
     draw('/', authOf(navPersona('admin')))
-    openEverySection()
     const region = inSheet().getByRole('region', { name: 'Sections and links' })
     expect(region.getAttribute('data-slot')).toBe('scroll-panel')
     expect(region.getAttribute('tabindex')).toBe('0')
-    const controls = [...sheet().querySelectorAll('a, button')]
-    const outside = controls.filter((el) => !region.contains(el))
-    expect(outside).toEqual([inSheet().getByRole('button', { name: 'Close menu' })])
-    expect(controls.length).toBeGreaterThan(20)
+    const outside = () => [...sheet().querySelectorAll('a, button')].filter((el) => !region.contains(el))
+    expect(outside()).toEqual([inSheet().getByRole('button', { name: 'Close menu' })])
+    expect(sheet().querySelectorAll('a, button').length).toBeGreaterThan(15)
+    openLevel('about')
+    expect(outside()).toEqual([inSheet().getByRole('button', { name: 'Close menu' })])
   })
 
-  it('draws its list region\'s ring inside the region under the new look, by the one rule that sets an offset of -3px, which reaches the region in the sheet (WS02 step 7)', () => {
-    // The region fills the sheet from edge to edge, so a ring drawn outside it would be cut by the sheet.
+  it('draws its region\'s ring, and the ring of each row of a card, just inside it under the new look, by the two rules that set an offset of -3px', () => {
+    // The region fills the sheet from edge to edge, and a row fills its rounded card, so a ring drawn outside either would be cut.
     const rules = parseRules(read('src/index.css')).filter((r) => r.decls.get('outline-offset') === '-3px')
-    expect(rules.map((r) => r.selectors)).toEqual([[':root[data-look="new"] [data-slot="menu-sheet"] [data-slot="scroll-panel"]:focus-visible']])
-    draw('/')
+    expect(rules.map((r) => r.selectors)).toEqual([
+      [':root[data-look="new"] [data-slot="menu-sheet"] [data-slot="scroll-panel"]:focus-visible'],
+      [':root[data-look="new"] [data-slot="menu-sheet"] [data-ring="inset"]:focus-visible'],
+    ])
+    draw('/', authOf(navPersona('admin')))
     const region = inSheet().getByRole('region', { name: 'Sections and links' })
-    // A line 2 pixels wide set 3 pixels inside the box lies wholly inside it.
     expect(region.matches('[data-slot="menu-sheet"] [data-slot="scroll-panel"]')).toBe(true)
+    const rows = [...sheet().querySelectorAll('[data-slot="menu-sheet-more"] > li > a, [data-slot="menu-sheet-more"] > li > button, [data-slot="menu-sheet-roles"] > li > a')]
+    expect(rows.length).toBeGreaterThan(5)
+    for (const row of rows) expect(row.getAttribute('data-ring'), words(row)).toBe('inset')
+    openLevel('clubs')
+    for (const row of level()!.querySelectorAll('[data-slot="menu-sheet-rows"] a')) expect(row.getAttribute('data-ring')).toBe('inset')
+  })
+
+  it('makes every control at least 44 pixels high by its classes', () => {
+    draw('/', authOf(navPersona('everything')))
+    const tall = /(^|\s)(min-h-11|min-h-12|min-h-16|size-11|h-\[46px\]|min-h-\[104px\]|min-h-\[52px\])(\s|$)/
+    const controls = [...sheet().querySelectorAll<HTMLElement>('a, button')]
+    for (const el of controls) expect(el.className, `${el.tagName} ${words(el)}`).toMatch(tall)
   })
 
   it.each([
-    ['full', ['inset-x-0', 'top-0', 'bottom-[var(--bottom-chrome-h,0px)]', 'pt-[env(safe-area-inset-top)]', 'pr-[env(safe-area-inset-right)]', 'pl-[env(safe-area-inset-left)]'], ['inset-0', 'w-[400px]', 'right-0', 'border-l']],
-    ['drawer', ['inset-y-0', 'right-0', 'w-[400px]', 'max-w-full', 'border-l', 'border-hairline', 'pr-[env(safe-area-inset-right)]'], ['inset-0', 'bottom-[var(--bottom-chrome-h,0px)]']],
-  ] as const)('takes the %s shape\'s classes, as a light surface with the look\'s own ring', (shape, has, hasNot) => {
+    ['full', ['inset-x-0', 'top-0', 'bottom-[var(--bottom-chrome-h,0px)]'], ['inset-0', 'w-[400px]', 'right-0', 'border-l']],
+    ['drawer', ['inset-y-0', 'right-0', 'w-[400px]', 'max-w-full', 'border-l', 'border-hairline'], ['inset-0', 'bottom-[var(--bottom-chrome-h,0px)]']],
+  ] as const)('takes the %s shape\'s classes, on the sheet\'s light ground with the look\'s own ring', (shape, has, hasNot) => {
     draw('/', undefined, { shape })
     const classes = sheet().className.split(/\s+/)
     expect(sheet().getAttribute('data-shape')).toBe(shape)
-    expect(classes).toEqual(expect.arrayContaining(['fixed', 'z-50', 'flex', 'flex-col', 'bg-raised', 'text-ink', ...has]))
+    expect(classes).toEqual(expect.arrayContaining(['fixed', 'z-50', 'flex', 'flex-col', 'bg-surface-2', 'text-ink', ...has]))
     for (const c of hasNot) expect(classes, c).not.toContain(c)
     expect(sheet().getAttribute('data-ring-ground')).toBe('light')
     expect(sheet().getAttribute('data-slot')).toBe('menu-sheet')
     expect(sheet().id).toBe('fx-menu-sheet')
   })
+
+  it('keeps its words and controls inside a phone\'s safe area at the sides and the foot', () => {
+    draw('/', authOf(navPersona('parent')))
+    const gutter = ['pr-[max(1rem,env(safe-area-inset-right))]', 'pl-[max(1rem,env(safe-area-inset-left))]']
+    const band = sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-band"]')!
+    expect(band.className.split(/\s+/)).toEqual(expect.arrayContaining(gutter))
+    const body = band.nextElementSibling!
+    expect(body.className.split(/\s+/)).toEqual(expect.arrayContaining([...gutter, 'pb-[max(1.5rem,env(safe-area-inset-bottom))]']))
+    openLevel('tournaments')
+    expect(level()!.className.split(/\s+/)).toEqual(expect.arrayContaining([...gutter, 'pb-[max(1.5rem,env(safe-area-inset-bottom))]']))
+  })
 })
 
-// ── The buttons and the links ──────────────────────────────────────────────
+// ── The More card ──────────────────────────────────────────────────────────
 
 describe('Donate', () => {
-  it('with newMembership off, closes the sheet and asks the bar for its donation dialog, leaving the focus where that dialog puts it', async () => {
+  it('is the More card\'s first row, and with newMembership off closes the sheet and asks the bar for its donation dialog, leaving the focus where that dialog puts it', async () => {
     const { onOpenChange, onDonate } = draw('/news')
     // The bar's dialog, drawn once the sheet has closed, takes the focus, as
     // the donation dialog moves it to its first control when it opens.
@@ -605,7 +921,8 @@ describe('Donate', () => {
     dialogsFirst.textContent = 'The donation form'
     onDonate.mockImplementation(() => void setTimeout(() => dialogsFirst.focus(), 0))
     const donate = inSheet().getByRole('button', { name: 'Donate' })
-    expect(donate.getAttribute('data-variant')).toBe('secondary')
+    expect(donate.closest('li')).toBe(sheet().querySelector('[data-slot="menu-sheet-more"] > li'))
+    expect(donate.querySelector('svg')!.getAttribute('class')).toContain('lucide-heart')
     fireEvent.click(donate)
     expect(onDonate).toHaveBeenCalledTimes(1)
     expect(onOpenChange).toHaveBeenCalledWith(false)
@@ -659,46 +976,89 @@ describe('Log in', () => {
   })
 })
 
-describe('the links', () => {
-  it('opens LCA on Facebook in a new tab, with noopener noreferrer, and Contact and Website help on the site', () => {
+describe('the More card\'s links', () => {
+  it('opens LCA on Facebook in a new tab, with noopener noreferrer, its mark at the start and the external link icon at the end, never the arrow as a glyph', () => {
     draw('/')
-    const facebook = inSheet().getByRole('link', { name: 'LCA on Facebook ↗' })
+    const facebook = inSheet().getByRole('link', { name: 'LCA on Facebook (opens in a new tab)' })
     expect(facebook.getAttribute('href')).toBe(FACEBOOK_URL)
     expect(facebook.getAttribute('target')).toBe('_blank')
     expect(facebook.getAttribute('rel')).toBe('noopener noreferrer')
-    const links = within(sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-links"]')!)
-    expect(links.getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe('/contact')
-    expect(links.getByRole('link', { name: 'Website help' }).getAttribute('href')).toBe('/support')
-    expect(links.getByRole('link', { name: 'Contact' }).hasAttribute('target')).toBe(false)
+    const icons = [...facebook.querySelectorAll('svg')]
+    expect(icons).toHaveLength(2)
+    expect(icons[0].querySelector('path')).not.toBeNull()
+    expect(icons[0].getAttribute('class')).toContain('text-facebook-link')
+    expect(icons[1].getAttribute('class')).toContain('lucide-external-link')
+    for (const icon of icons) expect(icon.closest('[aria-hidden="true"]') ?? icon.getAttribute('aria-hidden')).toBeTruthy()
+    expect(sheet().textContent).not.toContain('↗')
+  })
+
+  it('opens Contact and Website help on the site, each with its icon and a chevron', () => {
+    draw('/')
+    const more = within(sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-more"]')!)
+    // CircleHelp is drawn by the icon set's question mark in a circle, whose class says so.
+    for (const [name, href, icon] of [['Contact', '/contact', 'lucide-mail'], ['Website help', '/support', 'lucide-circle-question-mark']]) {
+      const link = more.getByRole('link', { name })
+      expect(link.getAttribute('href')).toBe(href)
+      expect(link.hasAttribute('target')).toBe(false)
+      const icons = [...link.querySelectorAll('svg')].map((svg) => svg.getAttribute('class'))
+      expect(icons).toEqual([expect.stringContaining(icon), expect.stringContaining('lucide-chevron-right')])
+    }
+    expect(inSheet().getByRole('heading', { name: 'More' })).toBeTruthy()
+  })
+
+  it('adds LCA on Instagram under LCA on Facebook while the instagram switch is on, in a new tab', () => {
+    flags.instagram = true
+    draw('/')
+    expect(cardRows('menu-sheet-more').slice(0, 5)).toEqual([
+      'Donate',
+      'Contact',
+      'Website help',
+      'LCA on Facebook (opens in a new tab)',
+      'LCA on Instagram (opens in a new tab)',
+    ])
+    const instagram = inSheet().getByRole('link', { name: 'LCA on Instagram (opens in a new tab)' })
+    expect([instagram.getAttribute('href'), instagram.getAttribute('target')]).toEqual([INSTAGRAM_URL, '_blank'])
   })
 })
 
 // ── The theme switch ───────────────────────────────────────────────────────
 
 describe('the theme switch in the sheet', () => {
-  it('is the footer\'s control drawn again with a label id of its own, the new footer\'s another of its own since WS02 step 8, no id twice on the page, and a pick in one shown in the other', () => {
+  it('is the footer\'s control in its compact segmented form, each option 44 pixels high, the pressed one raised', () => {
+    draw('/')
+    const group = inSheet().getByRole('group', { name: 'Appearance' })
+    expect(group.getAttribute('data-slot')).toBe('appearance-segments')
+    expect(group.className.split(/\s+/)).toEqual(expect.arrayContaining(['rounded-xl', 'bg-surface-2', 'p-[3px]']))
+    const options = within(group).getAllByRole('button')
+    expect(options.map(words)).toEqual(['System', 'Light', 'Dark'])
+    for (const option of options) expect(option.className.split(/\s+/)).toContain('min-h-11')
+    const pressed = options.filter((o) => o.getAttribute('aria-pressed') === 'true')
+    expect(pressed.map(words)).toEqual(['System'])
+    expect(pressed[0].className.split(/\s+/)).toEqual(expect.arrayContaining(['bg-surface', 'font-semibold']))
+    // The row's icon beside the word, hidden from screen readers.
+    const label = document.getElementById(group.getAttribute('aria-labelledby')!)!
+    expect(words(label)).toBe('Appearance')
+    expect(label.querySelector('[aria-hidden="true"] svg')!.getAttribute('class')).toContain('lucide-sun-moon')
+  })
+
+  it('has a label id of its own, the new footer\'s another of its own, no id twice on the page, and a pick in one shown in the other', () => {
     draw('/', undefined, { withFooter: true })
     // While the sheet is open, the page behind it is hidden from screen readers: one group named Appearance is found.
     const own = inSheet().getByRole('group', { name: 'Appearance' })
     expect(screen.getAllByRole('group', { name: 'Appearance' })).toEqual([own])
     const both = screen.getAllByRole('group', { name: 'Appearance', hidden: true })
     expect(both).toHaveLength(2)
-    const footers = both.filter((group) => group !== own)
-    expect(footers).toHaveLength(1)
-    const [footer] = footers
-    // With the chrome on the footer drawn is the new one, whose control has a label id of its own, as the sheet's has.
+    const [footer] = both.filter((group) => group !== own)
     const footerLabel = footer.getAttribute('aria-labelledby')!
     expect(footerLabel).not.toBe('appearance-label')
     expect(document.getElementById('appearance-label')).toBeNull()
-    expect(document.getElementById(footerLabel)!.textContent).toBe('Appearance')
     const ownLabel = own.getAttribute('aria-labelledby')!
     expect(ownLabel).not.toBe('appearance-label')
     expect(ownLabel).not.toBe(footerLabel)
-    expect(document.getElementById(ownLabel)!.textContent).toBe('Appearance')
     expect(sheet().contains(document.getElementById(ownLabel))).toBe(true)
     const ids = [...document.querySelectorAll('[id]')].map((el) => el.id)
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
-    // On the sheet's light ground: no white words or lines of the footer's navy.
+    // On the sheet's light card: no white words or lines of the footer's navy.
     for (const el of [document.getElementById(ownLabel)!, ...within(own).getAllByRole('button')]) {
       expect(el.className, el.textContent ?? '').not.toMatch(/white/)
     }

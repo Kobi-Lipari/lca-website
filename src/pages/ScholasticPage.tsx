@@ -23,29 +23,24 @@ function ScholasticCard({ t }: { t: UnifiedTournament }) {
     <div className="rounded-xl border bg-card p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <p className="font-semibold text-ink">{t.name}</p>
-            {!isLca && (
-              <span className="flex-shrink-0 rounded border border-border px-1 py-px text-[10px] text-muted-foreground">
-                External{t.state && t.state !== 'LA' ? ` · ${t.state}` : ''}
-              </span>
-            )}
-          </div>
+          {/* No External badge: every card here but the LCA's own is another organizer's, and the organizer is named below (decision 119). */}
+          <p className="font-semibold text-ink">{t.name}</p>
+          {/* Each icon keeps its size and sits on the first line of its words, however they wrap. */}
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <Calendar className="size-3.5 text-gold-ink" />
+            <span className="flex items-start gap-1">
+              <Calendar className="mt-[3px] size-3.5 shrink-0 text-gold-ink" />
               {formatDate(t.start_date)}
             </span>
             {(t.city || t.venue) && (
-              <span className="flex items-center gap-1">
-                <MapPin className="size-3.5 text-gold-ink" />
-                {t.city ?? t.venue}
+              <span className="flex items-start gap-1">
+                <MapPin className="mt-[3px] size-3.5 shrink-0 text-gold-ink" />
+                <span className="min-w-0">{t.city ?? t.venue}{t.state && t.state !== 'LA' ? `, ${t.state}` : ''}</span>
               </span>
             )}
             {!isLca && t.organizer && (
-              <span className="flex items-center gap-1">
-                <Users className="size-3.5 text-gold-ink" />
-                {t.organizer}
+              <span className="flex items-start gap-1">
+                <Users className="mt-[3px] size-3.5 shrink-0 text-gold-ink" />
+                <span className="min-w-0">{t.organizer}</span>
               </span>
             )}
           </div>
@@ -89,7 +84,7 @@ function ScholasticCard({ t }: { t: UnifiedTournament }) {
 }
 
 export function ScholasticPage() {
-  usePageTitle('Scholastic Chess')
+  usePageTitle('Scholastic chess')
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -180,7 +175,7 @@ export function ScholasticPage() {
                 className="rounded-xl border bg-card p-5 shadow-sm"
                 style={{ borderLeftColor: LCA.gold, borderLeftWidth: 3 }}
               >
-                <h3 className="font-semibold text-ink">National Recognition</h3>
+                <h3 className="font-semibold text-ink">National recognition</h3>
                 <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                   LCA promotes K-12 players to be able to qualify play in tournaments nationally. Be on the look out for our Tournament of Champions Qualifiers.
                 </p>

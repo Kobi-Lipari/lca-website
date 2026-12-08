@@ -233,6 +233,8 @@ test.describe('the pages that show it', () => {
   test('the champions page shows the score with ½, and at 1280 pixels as at 900 a champion\'s wins sit in a row of their own under the name, each row close under the last', async ({ page }) => {
     await page.goto('/champions')
     await expect(page.getByText('Won with 2½ of 3.').first()).toBeVisible()
+    // The scholastic list is the second tab since decision 119, its names h4 under each decade's h3.
+    await page.getByRole('tab', { name: 'Scholastic champions' }).click()
     // Dex Webster's seven scholastic wins, from the migrations, sit under the name's summary at
     // every width, starting where the name starts and never to its right. They fit one row at
     // 1280 pixels and wrap at 900, where each row stays close under the last, not spread down
@@ -240,8 +242,8 @@ test.describe('the pages that show it', () => {
     for (const width of [1280, 900]) {
       await page.setViewportSize({ width, height: 720 })
       const laid = await page.locator('#scholastic-dex-webster').evaluate((entry) => {
-        const name = entry.querySelector('h3')!.getBoundingClientRect()
-        const summary = entry.querySelector('h3 + p')!.getBoundingClientRect()
+        const name = entry.querySelector('h4')!.getBoundingClientRect()
+        const summary = entry.querySelector('h4 + p')!.getBoundingClientRect()
         const wins = entry.querySelector('ul')!
         const list = wins.getBoundingClientRect()
         const tops = [...wins.querySelectorAll(':scope > li')].map((win) => Math.round(win.getBoundingClientRect().top))

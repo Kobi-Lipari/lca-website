@@ -1,50 +1,29 @@
-// The heritage look's type at its edges (WS01 step 30).
+// The heritage look's stylesheet at its edges, softened (decision 119).
+// First written for WS01 step 30, when the look had faces of its own.
 // test/unit/heritage-css.test.ts, heritage-budget.test.ts and
-// heritage-glyphs.test.ts read src/styles/themes/heritage.css and the font
-// files as they are written; this file adds what they leave out.
+// heritage-glyphs.test.ts read src/styles/themes/heritage.css as it is
+// written; this file adds what they leave out.
 //
 // - The stylesheet as the site's own build emits it. Built with
 //   vite.config.ts in the accessibility test build's mode, the file comes
-//   out as one stylesheet, heritage-<hash>.css, beside exactly the files its
-//   faces name, each the very file the package holds, so the bundler
-//   resolves the package path the stylesheet gives Source Serif. Every url()
-//   in it names an emitted file. Each face keeps its family, style, range
-//   and files, the fallback faces keep their four overrides, the
-//   registration of the display size (@property) keeps its descriptors at
-//   the top level, and every other rule keeps its guard, its selectors and
-//   its declarations, at the top level and in no cascade layer. The roman
-//   files it emits come to 110,000 bytes or less. Each check fails on a
-//   planted build.
+//   out as one stylesheet, heritage-<hash>.css, with no font file beside it:
+//   since decision 119 the look draws the site's own sans and declares no
+//   face, so the build emits no @font-face, no url() and no registered
+//   property, and names no serif. Every rule keeps its guard, its selectors
+//   and its declarations, at the top level and in no cascade layer. Each
+//   check fails on a planted build.
 // - ThemeScope's import of it, built: the chunk that holds ThemeScope names
 //   the heritage stylesheet only as a file to load on demand and takes no
-//   stylesheet with itself, and the heritage and live stylesheets share no
-//   file.
+//   stylesheet with itself, and the heritage stylesheet names no file at all.
 // - The whole site, built twice as the browser tests and the deploy build
-//   it. Since step 31 the site's own build draws the heritage layout, so
-//   both builds carry the stylesheet as a file of its own, the same bytes,
-//   beside its four font files, named only by the chunk that holds
-//   ThemeScope and its loader, and by nothing the home page loads: not
-//   index.html, not the main chunk, whose list of files to preload names
-//   that chunk but not the stylesheet, and not the site's own stylesheet,
-//   which names neither face; ThemeScope's code is not in the main chunk.
-//   Before step 31 the site's own build carried none of it, and the
-//   accessibility test build named the stylesheet in the fixture page's
-//   chunk. The loader that build emits adds a stylesheet's link once: after
+//   it. Both builds carry the stylesheet as a file of its own, the same
+//   bytes, with no serif font file anywhere in the build, named only by the
+//   chunk that holds ThemeScope and its loader, and by nothing the home page
+//   loads. The loader that build emits adds a stylesheet's link once: after
 //   the stylesheet fails to load, a second import of it resolves at once
-//   and adds no link, so an import() made again fetches nothing until the
-//   page is reloaded, which is why ThemeScope's loader adds a fresh link of
+//   and adds no link, which is why ThemeScope's loader adds a fresh link of
 //   its own (src/lib/scopeStylesheets.ts).
-// - The two packages: exact at 5.3.0 under dependencies, the lock file
-//   agreeing, with no dependency of their own, and the copies installed are
-//   those versions.
-// - The fallback faces against the metrics a browser lays each face out
-//   with: each file asks for its typographic metrics, which equal its hhea
-//   metrics, so every system reads the same numbers, and each override times
-//   size-adjust comes to them. The arithmetic in the stylesheet's header is
-//   right and gives the numbers the faces declare.
-// - The figures the rules ask for are the faces' own: the reader asks for
-//   tabular figures, and Source Serif has them (tnum) in roman and italic;
-//   the display rule asks for no figure style, and Caslon has none to give.
+// - The serif packages the look once drew: no file under src names them.
 // - The accent class: the stylesheet overrides the class itself, so no file
 //   under src may give it a variant or the important flag, either of which
 //   would reach the base look's accent face inside a heritage scope. The
@@ -56,14 +35,11 @@ import { join, relative } from 'node:path'
 import { build } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parseRules, read, ROOT, type CssRule } from './helpers/cssTokens'
-import { declaredFaces } from './helpers/heritageFaces'
-import { fontMetrics, layoutFeatures, woff2Table, woff2Tables } from './helpers/woff2'
 
 const SHEET = 'src/styles/themes/heritage.css'
 const SCOPE = 'src/components/ThemeScope.tsx'
-const BUDGET = 110_000
+/** The serif packages the look drew before decision 119. */
 const PACKAGES = ['@fontsource/libre-caslon-display', '@fontsource-variable/source-serif-4']
-const OVERRIDES = ['size-adjust', 'ascent-override', 'descent-override', 'line-gap-override']
 
 /** A selector or a value as a minifier may write it: no quotes, no spaces beside commas and brackets, no leading zero, one case. */
 const tidy = (text: string) =>
@@ -94,21 +70,6 @@ function selectorList(selector: string): string[] {
   }
   parts.push(selector.slice(start))
   return parts.map((p) => p.trim()).filter((p) => p !== '')
-}
-
-/** The code points below U+10000 a unicode-range covers, one flag each; a face with no range covers them all, and wildcards (U+4??) count. */
-function coverage(range: string): Uint8Array {
-  const flags = new Uint8Array(0x10000)
-  if (range.trim() === '') return flags.fill(1)
-  for (const part of range.split(',')) {
-    const spec = part.trim().replace(/^U\+/i, '')
-    const [from, to] = spec.includes('?')
-      ? [parseInt(spec.replace(/\?/g, '0'), 16), parseInt(spec.replace(/\?/g, 'F'), 16)]
-      : spec.split('-').map((h) => parseInt(h, 16))
-    if (Number.isNaN(from)) throw new Error(`cannot read the range ${part}`)
-    for (let c = from; c <= Math.min(to ?? from, 0xffff); c++) flags[c] = 1
-  }
-  return flags
 }
 
 const urlsIn = (text: string) => [...text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)].map((m) => m[2])
@@ -153,97 +114,29 @@ async function siteBuild(name: string, input: string): Promise<Emitted[]> {
   return (Array.isArray(result) ? result : [result]).flatMap((r) => (r as unknown as { output: Emitted[] }).output)
 }
 
-/** A face as a stylesheet declares it, each file it names traced back to the source file it was built from. */
-interface Face {
-  family: string
-  style: string
-  range: Uint8Array
-  urls: string[]
-  files: string[]
-  local: string[]
-  decls: Map<string, string>
-}
-
-function facesOf(rules: CssRule[], emitted: Emitted[]): Face[] {
-  const byUrl = new Map(emitted.map((o) => [`/${o.fileName}`, o]))
-  return rules
-    .filter((rule) => rule.selector === '@font-face')
-    .map((rule) => {
-      const src = rule.decls.get('src') ?? ''
-      const urls = urlsIn(src)
-      return {
-        family: tidy(rule.decls.get('font-family') ?? ''),
-        style: rule.decls.get('font-style') ?? 'normal',
-        range: coverage(rule.decls.get('unicode-range') ?? ''),
-        urls,
-        files: urls.map((url) => byUrl.get(url)?.originalFileNames?.[0] ?? `(not emitted) ${url}`),
-        local: [...src.matchAll(/local\(\s*(['"]?)([^'")]+)\1\s*\)/g)].map((m) => tidy(m[2])),
-        decls: rule.decls,
-      }
-    })
-}
-
-/** The source's faces, followed into the package stylesheet they import, as the build follows them. */
-const sourceFaces = declaredFaces(read(SHEET), SHEET)
-const sourceRules = parseRules(read(SHEET))
-const faceKey = (face: { family: string; style: string }) => `${tidy(face.family)} ${face.style}`
-
 /** The style rules of a stylesheet, each as its tidied selectors and its tidied declarations in a fixed order. */
 const shape = (rules: CssRule[]) =>
   rules
     .filter((rule) => rule.selector !== '@font-face')
     .map((rule) => `${selectorList(rule.selector).map(tidy).join(', ')} { ${[...rule.decls].map(([prop, value]) => `${prop}: ${tidy(value)}`).sort().join('; ')} }`)
 
+const sourceRules = parseRules(read(SHEET))
+
 /** Everything wrong with an emitted heritage stylesheet, given what was emitted beside it, each tagged with the rule it breaks. */
 function problems(css: string, emitted: Emitted[]): string[] {
   const out: string[] = []
   const rules = parseRules(css)
-  const faces = facesOf(rules, emitted)
-  const fonts = emitted.filter(isFont)
 
-  // The files: exactly those the source's faces name, each the package's own bytes.
-  const named = [...new Set(sourceFaces.flatMap((face) => face.files))].sort()
-  const built = fonts.map((o) => o.originalFileNames?.[0] ?? o.fileName).sort()
-  for (const file of built) if (!named.includes(file)) out.push(`files: ${file} is emitted but no face of the source names it`)
-  for (const file of named) if (!built.includes(file)) out.push(`files: ${file} is not emitted`)
-  for (const font of fonts) {
-    const source = font.originalFileNames?.[0] ?? ''
-    if (source && !bytesOf(font).equals(readFileSync(join(ROOT, source)))) out.push(`files: ${font.fileName} is not the bytes of ${source}`)
-  }
+  // No face, no file, no registration, no serif: the look draws the site's own sans.
+  for (const font of emitted.filter(isFont)) out.push(`files: ${font.originalFileNames?.[0] ?? font.fileName} is emitted`)
+  for (const url of urlsIn(css)) out.push(`files: ${url} is named`)
+  for (const rule of rules.filter((r) => r.selector === '@font-face')) out.push(`faces: a face is declared (${tidy(rule.decls.get('font-family') ?? '')})`)
+  for (const rule of rules.filter((r) => /^@property\s/.test(r.selector))) out.push(`faces: ${rule.selector} is registered`)
+  if (/caslon|source serif|georgia|(^|[\s,:])serif\b/i.test(css)) out.push('faces: the stylesheet names a serif')
 
-  // Every url() an emitted file, and nothing left for the browser to resolve.
-  const at = new Set(emitted.map((o) => `/${o.fileName}`))
-  for (const url of urlsIn(css)) if (!at.has(url)) out.push(`url: ${url} is not an emitted file`)
-
-  // The faces: the source's, with the same ranges and files.
-  for (const face of sourceFaces) {
-    const match = faces.filter((f) => faceKey(f) === faceKey(face))
-    if (match.length !== 1) {
-      out.push(`faces: ${match.length} faces for ${faceKey(face)}`)
-      continue
-    }
-    const range = coverage(face.range)
-    if (!match[0].range.every((flag, codePoint) => flag === range[codePoint])) out.push(`faces: ${faceKey(face)} covers another range`)
-    if (match[0].files.join(' ') !== face.files.join(' ')) out.push(`faces: ${faceKey(face)} names ${match[0].files.join(', ')}`)
-    if (match[0].local.join(' ') !== face.local.map(tidy).join(' ')) out.push(`faces: ${faceKey(face)} names other local faces`)
-  }
-  if (faces.length !== sourceFaces.length) out.push(`faces: ${faces.length} faces where the source has ${sourceFaces.length}`)
-
-  // The fallback faces keep their four overrides.
-  for (const rule of sourceRules.filter((r) => r.selector === '@font-face' && (r.decls.get('src') ?? '').includes('local('))) {
-    const key = faceKey({ family: rule.decls.get('font-family') ?? '', style: rule.decls.get('font-style') ?? 'normal' })
-    const face = faces.find((f) => faceKey(f) === key)
-    for (const descriptor of OVERRIDES) {
-      if (face?.decls.get(descriptor) !== rule.decls.get(descriptor)) out.push(`fallback: ${key} has ${descriptor} ${face?.decls.get(descriptor) ?? 'missing'}`)
-    }
-  }
-
-  // Every other rule at the top level, under the guard, in no layer, meaning what the source means; the
-  // registration of the display size, which matches no element, at the top level, its meaning held below.
-  for (const m of css.matchAll(/@(?!font-face\b|property\b)[a-z-]+/g)) out.push(`at-rule: ${m[0]}`)
-  const registrations = rules.filter((r) => /^@property\s/.test(r.selector))
-  for (const rule of registrations) if (rule.within !== '') out.push(`guard: ${rule.selector} sits inside ${rule.within}`)
-  for (const rule of rules.filter((r) => r.selector !== '@font-face' && !registrations.includes(r))) {
+  // Every rule at the top level, under the guard, in no layer, meaning what the source means.
+  for (const m of css.matchAll(/@[a-z-]+/g)) out.push(`at-rule: ${m[0]}`)
+  for (const rule of rules) {
     if (rule.within !== '') out.push(`guard: ${rule.selector} sits inside ${rule.within}`)
     for (const selector of selectorList(rule.selector)) {
       const t = tidy(selector)
@@ -257,13 +150,6 @@ function problems(css: string, emitted: Emitted[]): string[] {
     for (const r of want.filter((w) => !got.includes(w))) out.push(`meaning: the build loses ${r}`)
     if (!got.some((g) => !want.includes(g)) && !want.some((w) => !got.includes(w))) out.push('meaning: the rules are in another order')
   }
-
-  // The budget, from the emitted files: the roman faces' woff2 files.
-  const size = (url: string) => bytesOf(emitted.find((o) => `/${o.fileName}` === url) ?? { type: 'asset', fileName: '' }).length
-  const roman = new Set(faces.filter((f) => f.style === 'normal' && f.urls.length > 0).map((f) => f.urls[0]))
-  const sum = [...roman].reduce((total, url) => total + size(url), 0)
-  if (sum > BUDGET) out.push(`budget: the roman files come to ${sum} bytes`)
-  for (const face of faces.filter((f) => f.urls.length > 0)) if (!face.urls[0].endsWith('.woff2')) out.push(`budget: ${faceKey(face)} names ${face.urls[0]} before its woff2`)
   return out
 }
 
@@ -282,30 +168,21 @@ beforeAll(async () => {
 }, 120_000)
 
 describe('the heritage stylesheet as the site\'s own build emits it', () => {
-  it('is one stylesheet of its own, heritage-<hash>.css, beside the four files its faces name and nothing else', () => {
+  it('is one stylesheet of its own, heritage-<hash>.css, with no font file beside it', () => {
     expect(sheet.fileName).toMatch(/^assets\/heritage-[\w-]+\.css$/)
-    expect(alone.filter(isFont)).toHaveLength(4)
-    expect(alone).toHaveLength(5)
-    expect(alone.filter(isFont).map((o) => o.originalFileNames?.[0]).sort()).toEqual([...new Set(sourceFaces.flatMap((face) => face.files))].sort())
+    expect(alone.filter(isFont)).toEqual([])
+    expect(alone).toHaveLength(1)
   })
 
-  it('breaks none of the rules: files, urls, faces, fallback overrides, guard, layer, meaning and budget', () => {
+  it('breaks none of the rules: no face, file or serif, guard, layer and meaning', () => {
     expect(problems(css, alone)).toEqual([])
   })
 
-  it('names the files by the paths the build gives them, and no package path is left for the browser to find', () => {
-    expect(urlsIn(css).every((url) => /^\/assets\/[\w.-]+\.(woff2?)$/.test(url))).toBe(true)
-    expect(css).not.toMatch(/@fontsource|node_modules|\.\.\//)
-  })
-
-  it('names neither the base look\'s accent face nor the site\'s own faces in any face or family', () => {
+  it('names the site\'s own sans for its faces and neither the base look\'s accent face nor a face of its own', () => {
     const rules = parseRules(css)
-    const named = [
-      ...facesOf(rules, alone).map((face) => face.family),
-      ...rules.flatMap((rule) => [...rule.decls].filter(([prop]) => prop === 'font-family' || prop.startsWith('--font')).map(([, value]) => tidy(value))),
-    ].join(' | ')
-    expect(named).toContain('libre caslon display')
-    expect(named).not.toMatch(/instrument|geist|mono/)
+    const named = rules.flatMap((rule) => [...rule.decls].filter(([prop]) => prop === 'font-family' || prop.startsWith('--font')).map(([prop, value]) => `${prop}: ${tidy(value)}`))
+    expect(named).toEqual(expect.arrayContaining(['--font-display: var(--font-sans)', '--font-text: var(--font-sans)']))
+    expect(named.join(' | ')).not.toMatch(/instrument|caslon|serif|geist|mono/)
   })
 })
 
@@ -331,44 +208,17 @@ describe('the checks on the built stylesheet, each on a planted build', () => {
 
   it('a rule that no longer waits for the new look, or that means something else', () => {
     expect(of(css.replace(caps, '[data-theme=heritage] .small-caps'), 'guard')).toEqual(['guard: [data-theme=heritage] .small-caps does not wait for the new look'])
-    expect(of(css.replace(':not(table *,.font-mono,.font-mono *)', ':not(.font-mono)'), 'meaning').length).toBe(2)
     expect(of(css.replace('letter-spacing:.07em', 'letter-spacing:.1em'), 'meaning').length).toBe(2)
   })
 
-  it('a registration of the display size that is lost, changed, put in a layer, or joined by another', () => {
-    const registration = css.match(/@property --display-size\{[^}]*\}/)?.[0] ?? ''
-    expect(registration).toBe('@property --display-size{syntax:"<length-percentage>";inherits:true;initial-value:36px}')
-    expect(of(css.replace(registration, ''), 'meaning')).toEqual(['meaning: the build loses @property --display-size { inherits: true; initial-value: 36px; syntax: <length-percentage> }'])
-    expect(of(css.replace('syntax:"<length-percentage>"', 'syntax:"*"'), 'meaning').length).toBe(2)
-    expect(of(wrap('@property', '@layer utilities'), 'guard')).toEqual(['guard: @property --display-size sits inside @layer utilities'])
-    const other = ['--planted', 'size'].join('-')
-    expect(of(`${css}@property ${other}{syntax:"<length>";inherits:true;initial-value:0px}`, 'meaning')).toEqual([`meaning: the build writes @property ${other} { inherits: true; initial-value: 0px; syntax: <length> }`])
-  })
-
-  it('a fallback face that loses an override', () => {
-    expect(of(css.replace(/size-adjust:[^;}]+;/, ''), 'fallback')).toEqual(['fallback: libre caslon display fallback normal has size-adjust missing'])
-    expect(of(css.replace(/line-gap-override:0%\}/, '}'), 'fallback')).toEqual(['fallback: libre caslon display fallback normal has line-gap-override missing'])
-  })
-
-  it('a package path left in a url(), or a face that changes its range or style', () => {
-    const left = css.replace(/url\(\/assets\/source-serif-4-latin-wght-normal-[\w-]+\.woff2\)/, 'url(@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2)')
-    expect(of(left, 'url')).toEqual(['url: @fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2 is not an emitted file'])
-    expect(of(css.replace('unicode-range:U+??,', 'unicode-range:U+0000-007F,'), 'faces')).toEqual(['faces: source serif 4 variable normal covers another range'])
-    const roman = css.replace(/font-style:italic;font-display:swap/, 'font-style:normal;font-display:swap')
-    expect(of(roman, 'faces')).toContain('faces: 2 faces for source serif 4 variable normal')
-    expect(of(roman, 'budget').length).toBe(1)
-  })
-
-  it('a file emitted that no face names, or one whose bytes are not the package\'s', () => {
-    const extra: Emitted = {
-      type: 'asset',
-      fileName: 'assets/source-serif-4-latin-opsz-normal-planted.woff2',
-      originalFileNames: ['node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2'],
-      source: readFileSync(join(ROOT, 'node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-opsz-normal.woff2')),
-    }
-    expect(problems(css, [...alone, extra]).filter((p) => p.startsWith('files:'))).toEqual([`files: ${extra.originalFileNames![0]} is emitted but no face of the source names it`])
-    const changed = alone.map((o) => (isFont(o) && o.fileName.includes('caslon') && o.fileName.endsWith('.woff2') ? { ...o, source: Buffer.concat([bytesOf(o), Buffer.from([0])]) } : o))
-    expect(problems(css, changed).filter((p) => p.startsWith('files:'))).toHaveLength(1)
+  it('a face, a font file, a registration or a serif that comes back', () => {
+    const face = '@font-face{font-family:Libre Caslon Display;font-style:normal;src:url(/assets/libre-caslon-display-latin-400-normal-planted.woff2) format(woff2)}'
+    expect(of(face + css, 'faces')).toEqual(['faces: a face is declared (libre caslon display)', 'faces: the stylesheet names a serif'])
+    expect(of(face + css, 'files')).toEqual(['files: /assets/libre-caslon-display-latin-400-normal-planted.woff2 is named'])
+    expect(of(`${css}@property --display-size{syntax:"<length-percentage>";inherits:true;initial-value:36px}`, 'faces')).toEqual(['faces: @property --display-size is registered'])
+    expect(of(css.replace('--font-text:var(--font-sans)', '--font-text:Georgia,serif'), 'faces')).toEqual(['faces: the stylesheet names a serif'])
+    const font: Emitted = { type: 'asset', fileName: 'assets/planted.woff2', originalFileNames: ['node_modules/planted.woff2'], source: Buffer.from([0]) }
+    expect(problems(css, [...alone, font]).filter((p) => p.startsWith('files:'))).toEqual(['files: node_modules/planted.woff2 is emitted'])
   })
 })
 
@@ -393,13 +243,9 @@ describe('ThemeScope\'s import of the stylesheet, built', () => {
     expect(chunk.code).toContain(stylesheet('live').fileName)
   })
 
-  it('keeps the heritage and live files apart: the two stylesheets share no file', () => {
-    const heritage = new Set(urlsIn(textOf(stylesheet('heritage'))))
-    const live = new Set(urlsIn(textOf(stylesheet('live'))))
-    expect(heritage.size).toBe(4)
-    expect(live.size).toBeGreaterThan(0)
-    expect([...heritage].filter((url) => live.has(url))).toEqual([])
-    expect([...live].filter((url) => /caslon|serif/i.test(url))).toEqual([])
+  it('the heritage stylesheet names no file, and the live one no serif', () => {
+    expect(urlsIn(textOf(stylesheet('heritage')))).toEqual([])
+    expect(urlsIn(textOf(stylesheet('live'))).filter((url) => /caslon|serif/i.test(url))).toEqual([])
   })
 })
 
@@ -430,7 +276,7 @@ describe('the whole site, built as it is deployed and as the browser tests build
     return dir
   }
 
-  /** The heritage files, as any built file would name them, and the faces, as a stylesheet would declare or use them. */
+  /** The heritage stylesheet and the serif files of before, as any built file would name them, and the faces, as a stylesheet would declare or use them. */
   const FILE_TRACES = [/libre-caslon-display-[\w-]+\.woff2?/, /source-serif-4-[\w-]+\.woff2?/, /heritage-[\w-]+\.css/]
   const FACE_TRACES = [/Libre Caslon Display/i, /Source Serif 4/i]
   const traces = (file: string) => (file.endsWith('.css') ? [...FILE_TRACES, ...FACE_TRACES] : FILE_TRACES)
@@ -451,13 +297,13 @@ describe('the whole site, built as it is deployed and as the browser tests build
   /** The chunk that holds ThemeScope's loader: the one script whose code writes that query. */
   const loaderChunk = (dir: string) => textFiles(filesIn(dir)).filter((f) => f.endsWith('.js') && readFileSync(join(dir, f), 'utf8').includes(LOADER_CODE))
 
-  it.each(['production', 'a11y'] as const)('the %s build carries the stylesheet as a file of its own, the same bytes, beside its four font files', (mode) => {
+  it.each(['production', 'a11y'] as const)('the %s build carries the stylesheet as a file of its own, the same bytes, and no serif font file', (mode) => {
     const dir = mode === 'production' ? production : a11y
     const files = filesIn(dir)
     const sheets = files.filter((f) => /^assets\/heritage-[\w-]+\.css$/.test(f))
     expect(sheets).toEqual([sheet.fileName])
     expect(readFileSync(join(dir, sheets[0]), 'utf8')).toBe(css)
-    expect(files.filter((f) => /caslon|source-serif/i.test(f)).sort()).toEqual(alone.filter(isFont).map((o) => o.fileName).sort())
+    expect(files.filter((f) => /caslon|source-serif/i.test(f))).toEqual([])
   })
 
   it.each(['production', 'a11y'] as const)('the %s build names the stylesheet only in the chunk that holds ThemeScope\'s loader, and nothing the home page loads names it, its faces or that chunk\'s code', (mode) => {
@@ -534,109 +380,20 @@ console.log(JSON.stringify(out))
   }, 30_000)
 })
 
-describe('the two font packages', () => {
-  const pkg = JSON.parse(read('package.json')) as { dependencies: Record<string, string>; devDependencies?: Record<string, string> }
-  const lock = JSON.parse(read('package-lock.json')) as {
-    packages: Record<string, { version?: string; resolved?: string; integrity?: string; dev?: boolean; dependencies?: Record<string, string>; license?: string }>
-  }
-  const root = lock.packages[''] as unknown as { dependencies: Record<string, string>; devDependencies?: Record<string, string> }
-
-  it.each(PACKAGES)('%s is pinned exactly at 5.3.0 under dependencies, and the lock file and the installed copy agree', (name) => {
-    expect(pkg.dependencies[name]).toBe('5.3.0')
-    expect(pkg.devDependencies?.[name]).toBeUndefined()
-    expect(root.dependencies[name]).toBe('5.3.0')
-    expect(root.devDependencies?.[name]).toBeUndefined()
-    const entry = lock.packages[`node_modules/${name}`]
-    expect(entry.version).toBe('5.3.0')
-    expect(entry.resolved).toBe(`https://registry.npmjs.org/${name}/-/${name.split('/')[1]}-5.3.0.tgz`)
-    expect(entry.integrity).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/)
-    expect(entry.dev).toBeUndefined()
-    expect(entry.dependencies).toBeUndefined()
-    expect(entry.license).toBe('OFL-1.1')
-    const installed = JSON.parse(read(`node_modules/${name}/package.json`)) as { name: string; version: string; dependencies?: object }
-    expect(installed.name).toBe(name)
-    expect(installed.version).toBe('5.3.0')
-    expect(installed.dependencies).toBeUndefined()
-  })
-
-  it('nothing else in the lock file depends on them', () => {
-    for (const [path, entry] of Object.entries(lock.packages)) {
-      if (path === '') continue
-      for (const name of PACKAGES) expect(entry.dependencies?.[name], path).toBeUndefined()
-    }
-  })
-})
-
-describe('the fallback faces against the metrics a browser uses', () => {
-  const real = sourceFaces.filter((face) => face.woff2 !== '')
-  const fallbackRule = (family: string, style: string) =>
-    sourceRules.find((rule) => rule.selector === '@font-face' && faceKey({ family: rule.decls.get('font-family') ?? '', style: rule.decls.get('font-style') ?? 'normal' }) === faceKey({ family, style }))
-
-  it.each(real.map((face) => [`${face.family} ${face.style}`, face] as const))('%s: its typographic metrics are the ones in use, equal to its hhea metrics, and the fallback comes to them', (_, face) => {
-    const file = readFileSync(join(ROOT, face.woff2))
-    const os2 = woff2Tables(file).get('OS/2')!.bytes
-    expect(os2.readUInt16BE(0)).toBeGreaterThanOrEqual(4)
-    // fsSelection bit 7 (USE_TYPO_METRICS) tells a browser to lay the face out with sTypoAscender, sTypoDescender and sTypoLineGap.
-    expect(os2.readUInt16BE(62) & 0x80).toBe(0x80)
-    const typo = { ascent: os2.readInt16BE(68), descent: os2.readInt16BE(70), lineGap: os2.readInt16BE(72) }
-    const hhea = fontMetrics(file)
-    expect(typo).toEqual({ ascent: hhea.ascent, descent: hhea.descent, lineGap: hhea.lineGap })
-    const fallback = fallbackRule(`${face.family.replace(/ Variable$/, '')} Fallback`, face.style)!
-    expect(fallback).toBeTruthy()
-    const pct = (d: string) => parseFloat(fallback.decls.get(d)!) / 100
-    const size = pct('size-adjust')
-    expect(pct('ascent-override') * size).toBeCloseTo(typo.ascent / hhea.unitsPerEm, 3)
-    expect(pct('descent-override') * size).toBeCloseTo(Math.abs(typo.descent) / hhea.unitsPerEm, 3)
-    expect(pct('line-gap-override') * size).toBeCloseTo(typo.lineGap / hhea.unitsPerEm, 3)
-  })
-
-  it('the header\'s arithmetic is right and gives the numbers the faces declare', () => {
-    const header = (read(SHEET).match(/^\/\*[\s\S]*?\*\//) ?? [''])[0].replace(/^\s*\*+\/?\s?/gm, ' ').replace(/\s+/g, ' ')
-    const georgia = header.match(/(\d+) units per em, ascent \d+, descent \d+, line gap \d+, and an average width of (\d+) \((\d+) in Georgia Italic\)/)
-    expect(georgia, 'Georgia\'s units and widths in the header').toBeTruthy()
-    const [units, roman, italic] = georgia!.slice(1).map(Number)
-    const sums = [...header.matchAll(/(\d+\.\d+) \/ (\d+\.\d+) = (\d+\.\d+)%/g)].map((m) => m.slice(1).map(Number))
-    expect(sums).toHaveLength(9)
-    for (const [a, b, c] of sums) expect((a / b) * 100, `${a} / ${b}`).toBeCloseTo(c, 1)
-    // Three faces in the header's order, each: size-adjust over Georgia's width, then ascent and descent over that size-adjust.
-    const order = [
-      ['Libre Caslon Display', 'normal'],
-      ['Source Serif 4 Variable', 'normal'],
-      ['Source Serif 4 Variable', 'italic'],
-    ] as const
-    const declared = order.flatMap(([family, style]) => {
-      const rule = fallbackRule(`${family.replace(/ Variable$/, '')} Fallback`, style)!
-      return ['size-adjust', 'ascent-override', 'descent-override'].map((d) => parseFloat(rule.decls.get(d)!))
+describe('the serif packages the look once drew', () => {
+  /** Every file under a folder, as a path from the repository root. */
+  function filesUnder(dir: string): string[] {
+    return readdirSync(join(ROOT, dir)).flatMap((name) => {
+      const full = join(ROOT, dir, name)
+      const rel = relative(ROOT, full)
+      return statSync(full).isDirectory() ? filesUnder(rel) : /\.(tsx?|jsx?|css|html)$/.test(name) ? [rel] : []
     })
-    expect(sums.map(([, , c]) => c)).toEqual(declared)
-    for (const [index, [family, style]] of order.entries()) {
-      const [, divisor, sizeAdjust] = sums[index * 3]
-      expect(divisor, `${family} ${style}: Georgia's width over its units`).toBeCloseTo((style === 'italic' ? italic : roman) / units, 4)
-      for (const [, over] of sums.slice(index * 3 + 1, index * 3 + 3)) expect(over, `${family} ${style}: the overrides divide by its size-adjust`).toBeCloseTo(sizeAdjust / 100, 4)
-      // The face's own ascent and descent in the header are its file's.
-      const face = real.find((f) => f.family === family && f.style === style)!
-      const metrics = fontMetrics(readFileSync(join(ROOT, face.woff2)))
-      expect([sums[index * 3 + 1][0], sums[index * 3 + 2][0]], `${family} ${style}`).toEqual([metrics.ascent / metrics.unitsPerEm, Math.abs(metrics.descent) / metrics.unitsPerEm])
-    }
-  })
-})
+  }
 
-describe('the figures the rules ask for', () => {
-  const real = sourceFaces.filter((face) => face.woff2 !== '')
-  const features = (face: (typeof real)[number]) => layoutFeatures(woff2Table(readFileSync(join(ROOT, face.woff2)), 'GSUB'))
-  const rule = (hook: string) => sourceRules.find((r) => r.selector.includes(`[data-heritage~="${hook}"]`) && r.decls.has('font-variant-numeric'))!
-
-  it('the reader asks for tabular figures, and Source Serif has them in roman and italic', () => {
-    expect(rule('reader').decls.get('font-variant-numeric')).toMatch(/\btabular-nums\b/)
-    const serif = real.filter((face) => face.family.startsWith('Source Serif'))
-    expect(serif).toHaveLength(2)
-    for (const face of serif) expect(features(face).has('tnum'), `${face.family} ${face.style}`).toBe(true)
-  })
-
-  it('the display rule asks for no figure style, and Caslon has none to give', () => {
-    expect(rule('display').decls.get('font-variant-numeric')).toBe('normal')
-    const caslon = real.find((face) => face.family === 'Libre Caslon Display')!
-    for (const tag of ['tnum', 'pnum', 'lnum', 'onum']) expect(features(caslon).has(tag), tag).toBe(false)
+  it.each(PACKAGES)('no file under src names %s', (name) => {
+    const files = filesUnder('src')
+    expect(files.length).toBeGreaterThan(100)
+    expect(files.filter((file) => read(file).includes(name))).toEqual([])
   })
 })
 

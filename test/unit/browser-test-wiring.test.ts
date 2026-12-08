@@ -453,12 +453,13 @@ describe('test/a11y/known-violations.json', () => {
     // none of them under the new look, so the a11y-on entries came out and
     // that build fails on any finding at all; the a11y-off entries are the
     // site as it is today, three muted grey lines and the slideshow's dots.
+    // Decision 119's one row style took two of the grey lines out: one is left, the banner's.
     const forProject = (p: string) => known.violations.filter((v: any) => v.project === p).map((v: any) => `${v.rule}|${v.selector}`).sort() // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(forProject('a11y-on')).toEqual([])
     const today = forProject('a11y-off')
-    expect(today.filter((k) => k.startsWith('color-contrast|'))).toHaveLength(3)
+    expect(today.filter((k) => k.startsWith('color-contrast|'))).toHaveLength(1)
     expect(today.filter((k) => k.startsWith('target-size|'))).toHaveLength(6)
-    expect(today).toHaveLength(9)
+    expect(today).toHaveLength(7)
   })
 
   it('only names real axe rules, and none of them is a rule turned off', () => {

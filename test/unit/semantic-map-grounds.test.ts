@@ -481,9 +481,9 @@ describe('text on a navy fill', () => {
   it('stays light in dark mode: no look-following text colour applies with the fill, and each navy Button names its label colour', () => {
     expect(ALL.filter((n) => tokens(n).some(({ token }) => plain(token) && token.utility === 'bg-brand-navy')).length).toBeGreaterThan(70)
     expect(lookTextOnNavy(ALL)).toEqual([])
-    // The three shadcn Buttons filled navy by their className, on /support and the admin support screen.
+    // The shadcn Button filled navy by its className on the admin support screen. /support's two became the gold primary action with decision 119.
     const buttons = ALL.filter((n) => PRIMARY_LABEL.has(n.tag) && tokens(n).some(({ token }) => plain(token) && token.utility === 'bg-brand-navy'))
-    expect(buttons.map((n) => n.file).sort()).toEqual(['src/pages/AdminSupportPage.tsx', 'src/pages/SupportPage.tsx', 'src/pages/SupportPage.tsx'])
+    expect(buttons.map((n) => n.file).sort()).toEqual(['src/pages/AdminSupportPage.tsx'])
   })
 })
 

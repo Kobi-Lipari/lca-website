@@ -5,7 +5,7 @@
 // expected markup in test/unit/fixtures/clubs-page-base-markup.json was
 // taken from the base the step was built on, from these same renders:
 // - today's ClubsPage, whole, with three made-up clubs and no maps key, as
-//   /clubs draws with the switches as they ship;
+//   /clubs drew with the switches as they shipped then, newLook off;
 // - the map as each caller passes it, with no maps key and with one (the
 //   maps script is not there, so the map shows its loading note): the Clubs
 //   page's map of every club, today's club page's map of one club, and the
@@ -25,6 +25,11 @@ const api = vi.hoisted(() => ({ getClubs: vi.fn() }))
 vi.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
 }))
+// newLook and newNav are on since decision 117; held off here, so the page is the markup taken from the base.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: false, newNav: false } }
+})
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
 
 const { ClubsPage } = await import('@/pages/ClubsPage')

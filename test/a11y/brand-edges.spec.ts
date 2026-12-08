@@ -21,9 +21,9 @@
 //   sits on the partner tag's row, so the wider tag starts no row of its own
 //   and moves no box below it. The fixture still holds 13 [data-status]
 //   elements.
-// - /about's frame paints the surface: the cream of the heritage look
-//   (#fffdf8, with its hairline and 2px corners) as the heritage layout
-//   draws the page, white with its 14px corners in the base look (the
+// - /about's frame paints the surface: since decision 119 softened the
+//   heritage look, the base look's white, hairline and 14px corners as the
+//   heritage layout draws the page, the same in the base look (the
 //   layout's scope set to data-theme="" by the test), and the dark surface
 //   in dark mode; nothing is laid over the logo, and nothing recolours it.
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing in the
@@ -46,7 +46,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
-import { SITE, brandLink, footerImages, footerLogo, headerImages, ifToday, onlyToday, rookMark, siteFooter } from './chrome'
+import { SITE, brandLink, footerImages, headerImages, ifToday, onlyToday, rookMark, siteFooter } from './chrome'
 import { expect, test } from './support'
 
 const ON = 'a11y-on'
@@ -215,11 +215,11 @@ test.describe('forced colours (a Windows contrast theme)', () => {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme })
       await openAbout(page, 1280)
-      // On a11y-on the footer's logo and /about's framed one, which is not the chrome's; with newLook off, today's two images.
-      const inFooter = footerLogo(page)
+      // On a11y-on /about's framed one, which is not the chrome's: the footer has drawn the rook mark in its place since the
+      // chrome design review that followed decision 118. With newLook off, today's two images.
       const logos: Locator[] = []
       if (testInfo.project.name === ON) {
-        logos.push(inFooter, page.locator('main [data-slot="lca-logo-mat"] [data-slot="lca-logo"]'))
+        logos.push(page.locator('main [data-slot="lca-logo-mat"] [data-slot="lca-logo"]'))
       } else {
         await ifToday(testInfo, 'header', 1280, 'today\'s image in the header, with newLook off', () => {
           logos.push(headerImages(page))
@@ -231,9 +231,7 @@ test.describe('forced colours (a Windows contrast theme)', () => {
       for (const logo of logos) {
         await expect(logo).toHaveCount(1)
         await expect.poll(() => logo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
-        const file = async () => expect(await logo.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([400, 399])
-        if (logo === inFooter) await ifToday(testInfo, 'footer', 1280, 'the footer logo\'s file, 400 by 399', file)
-        else await file()
+        expect(await logo.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([400, 399])
         expect(await recolouring(logo), scheme).toEqual([])
       }
     }
@@ -296,11 +294,11 @@ test.describe('the LCA tag grows by its rook and nothing else', () => {
 
 test.describe('/about\'s frame in the looks', () => {
   const GROUNDS = {
-    light: { base: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'], heritage: ['rgb(255, 253, 248)', 'rgb(216, 205, 180)'] },
+    light: { base: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'], heritage: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'] },
     dark: { base: ['rgb(17, 26, 44)', 'rgba(255, 255, 255, 0.08)'], heritage: ['rgb(17, 26, 44)', 'rgba(255, 255, 255, 0.08)'] },
   } as const
-  /** The frame's corners: the base look's rounded-xl, and the heritage look's 2px. */
-  const CORNERS = { base: '14px', heritage: '2px' } as const
+  /** The frame's corners: the base look's rounded-xl, the heritage look's too since decision 119. */
+  const CORNERS = { base: '14px', heritage: '14px' } as const
 
   test('a11y-on: the surface (the heritage cream, white, the dark surface) with its hairline, nothing laid over the logo and nothing recolouring it', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the logo on /about is drawn under the new look, on a11y-on')

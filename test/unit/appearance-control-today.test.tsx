@@ -21,9 +21,10 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+// newNav is on since decision 117; held off here, so the footer is today's footer under newLook.
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
-  return { ...real, FEATURES: { ...real.FEATURES, newLook: true } }
+  return { ...real, FEATURES: { ...real.FEATURES, newLook: true, newNav: false } }
 })
 
 const { AppearanceControl } = await import('@/components/AppearanceControl')

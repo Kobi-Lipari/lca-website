@@ -1,13 +1,18 @@
 // src/components/layout/AboutMenu.tsx
 //
 // The new header's About menu (WS02): About ▾ in the row of sections, and
-// the panel it opens, with the association's seven pages from
-// src/lib/nav.ts and "LCA on Facebook ↗" below them, with "LCA on Instagram ↗"
-// under it while the instagram switch is on. Board & regions, Bylaws
-// & rules and Minutes open the About page's tabs once newAbout is on, and
-// State champions its champions tab once newNews is on; until then each
-// opens today's page. Donate is always the menu's last row, above the
-// Facebook row, since the header's bar never holds it (decision 68).
+// the panel it opens, with the association's pages from src/lib/nav.ts in
+// the groups the chrome design review that followed decision 118 set
+// (aboutMenu): About LCA and State champions at the top, then Governance
+// (Board & regions, Bylaws & rules, Minutes, Annual meeting) and Get in
+// touch (Contact, Website help), each under a small heading, and "LCA on
+// Facebook ↗" below them, with "LCA on Instagram ↗" under it while the
+// instagram switch is on. Board & regions, Bylaws & rules and Minutes open
+// the About page's tabs once newAbout is on, and State champions its
+// champions tab once newNews is on; until then each opens today's page.
+// Donate is the menu's last group, Support LCA, since the header's bar never
+// holds it (decision 68); it opens the donation dialog until the Give page
+// exists, then goes to /give.
 //
 // The row of the page a visitor is on is marked "You are here", beside its
 // title, and carries aria-current="page", which a screen reader announces in
@@ -27,7 +32,7 @@
 // WS02 use only as a hex class, beside its words, at its size and on its
 // ground. In dark mode the row takes the look's muted ground and the words
 // its ink, never gold on the dark row.
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useNavMenu } from '@/components/layout/navMenu'
@@ -60,10 +65,10 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
   const panelRef = useRef<HTMLDivElement>(null)
   const menu = useNavMenu({ wrapper: wrapperRef, button: buttonRef, panel: panelRef })
   const { pathname } = useLocation()
-  const { rows, footerRows } = aboutMenu()
-  const entries = rows.map((id) => navEntry(id))
-  const here = currentRow(pathname, entries)
+  const { groups, rows, footerRows } = aboutMenu()
+  const here = currentRow(pathname, rows.map((id) => navEntry(id)))
   const outside = footerRows.map((id) => navEntry(id))
+  const headings = useId()
 
   return (
     <div ref={wrapperRef} className="relative" onKeyDown={menu.onKeyDown} onBlur={menu.onBlur}>
@@ -88,45 +93,63 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
           data-ring-ground="light"
           className="absolute left-0 top-full z-50 mt-3 w-[340px] rounded-xl border border-hairline bg-raised p-2 text-ink shadow-xl"
         >
-          <ul>
-            {entries.map((entry) => (
-              <li key={entry.id}>
-                {entry.href === null ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      menu.close()
-                      // The row goes with the panel, so About holds the focus
-                      // until the dialog takes it, never the page's body; the
-                      // page is not scrolled for it, as the bar is in view.
-                      buttonRef.current?.focus({ preventScroll: true })
-                      onDonate(buttonRef.current)
-                    }}
-                    className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-medium hover:bg-muted"
-                  >
-                    {entry.label}
-                  </button>
-                ) : (
-                  <Link
-                    to={entry.href}
-                    aria-current={entry.id === here ? 'page' : undefined}
-                    onClick={menu.close}
-                    className={cn(
-                      'flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-[15px] font-medium',
-                      entry.id === here ? 'bg-[#f3eedc] font-semibold dark:bg-muted' : 'hover:bg-muted',
-                    )}
-                  >
-                    <span>{entry.label}</span>
-                    {entry.id === here && (
-                      <span aria-hidden="true" className="text-[13px] font-semibold text-[#705718] dark:text-ink">
-                        You are here
-                      </span>
-                    )}
-                  </Link>
+          {groups.map((group, i) => {
+            const headingId = group.title ? `${headings}-${i}` : undefined
+            return (
+              <div key={group.title ?? 'top'} className={cn(i > 0 && 'mt-1.5 border-t border-hairline pt-1.5')}>
+                {group.title && (
+                  <p id={headingId} data-slot="about-menu-group" className="px-3 pt-1.5 pb-1 text-[11.5px] font-semibold tracking-[0.1em] text-ink-muted uppercase">
+                    {group.title}
+                  </p>
                 )}
-              </li>
-            ))}
-          </ul>
+                <ul aria-labelledby={headingId}>
+                  {group.rows.map((id) => {
+                    const entry = navEntry(id)
+                    if (entry.href === null) {
+                      return (
+                        <li key={entry.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              menu.close()
+                              // The row goes with the panel, so About holds the focus
+                              // until the dialog takes it, never the page's body; the
+                              // page is not scrolled for it, as the bar is in view.
+                              buttonRef.current?.focus({ preventScroll: true })
+                              onDonate(buttonRef.current)
+                            }}
+                            className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-medium hover:bg-muted"
+                          >
+                            {entry.label}
+                          </button>
+                        </li>
+                      )
+                    }
+                    return (
+                      <li key={entry.id}>
+                        <Link
+                          to={entry.href}
+                          aria-current={entry.id === here ? 'page' : undefined}
+                          onClick={menu.close}
+                          className={cn(
+                            'flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-[15px] font-medium',
+                            entry.id === here ? 'bg-[#f3eedc] font-semibold dark:bg-muted' : 'hover:bg-muted',
+                          )}
+                        >
+                          <span>{entry.label}</span>
+                          {entry.id === here && (
+                            <span aria-hidden="true" className="text-[13px] font-semibold text-[#705718] dark:text-ink">
+                              You are here
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )
+          })}
           <div className="mt-1.5 border-t border-hairline pt-1.5">
             {outside.map((entry) => (
               <a

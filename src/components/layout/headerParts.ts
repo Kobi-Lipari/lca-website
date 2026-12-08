@@ -8,7 +8,8 @@
 // export components alone.
 //
 // - The brand link's name, the same at every width.
-// - The Join slot by the member's status, and the person the My LCA menu's
+// - The Join slot and the Menu sheet's membership words by the member's
+//   status (decision 118), and the person the My LCA menu's
 //   rows and the sheet's role rows are for, both from the sign-in context.
 // - The page Log in hands /login: the one the person is on, or, on the
 //   sign-in pages themselves, the one that page was handed.
@@ -20,6 +21,7 @@
 //   bars' boundary ask before they move it.
 import { useLayoutEffect, useState, type RefObject } from 'react'
 import { useLocation } from 'react-router-dom'
+import { membershipLine, type MembershipLine } from '@/components/layout/sheetParts'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 import type { JoinSlot, MyLcaPerson } from '@/lib/nav'
 
@@ -47,6 +49,15 @@ export function joinSlotOf(auth: AuthContextValue): JoinSlot {
   if (status === 'expired') return 'renew'
   if (status === 'none') return 'joinLca'
   return null
+}
+
+/**
+ * The Menu sheet's membership words for someone signed in (decision 118),
+ * by the rule the Join slot follows: none while the member is loading or
+ * could not be read, rather than a wrong line.
+ */
+export function membershipOf(auth: AuthContextValue): MembershipLine | null {
+  return membershipLine(auth.member, auth.memberLoading)
 }
 
 /**

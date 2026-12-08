@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 //
 // The heritage layout's context (src/contexts/heritage-layout.ts) and the
-// shared parts that read it beyond the six pages (WS01 step 31).
+// shared parts that read it beyond the six pages (WS01 step 31), in the
+// softened look of decision 119.
 //
 // - Outside HeritageLayout every reader gets nothing: no hook word, so React
 //   draws no data-heritage attribute at all, and no ornaments, with newLook
@@ -10,12 +11,14 @@
 // - PageHero, which twelve files import, is the same outside the layout with
 //   newLook on as with it off, for every slot the site uses (a back link, an
 //   eyebrow, badges, a meta row, an aside at the top or the foot, a bottom
-//   row, the compact size): no hook, no seal.
+//   row, the compact size): no hook, no mark.
 // - Inside the layout its title takes the display hook wherever it is drawn
-//   (beside badges too); a hero with an aside of its own keeps the aside and
-//   shows no seal; a hero with none shows one seal, last in its title row,
-//   under the new look only. Take the hook, the seal and the row's layout
-//   for the seal back out and every hero is the one drawn outside.
+//   (beside badges too), and under the new look only the hero carries one
+//   small "Since 1915" mark just above its title, with or without an aside;
+//   the seal the look once drew is gone. Take the hook and the mark back out
+//   and every hero is the one drawn outside.
+// - The rule the governance pages draw is one thin line of brand gold, on a
+//   navy band as on a light ground, at a section's close as at its start.
 // - GovLayout's column is the main it always was outside the layout and a
 //   plain div with the same classes and children inside it.
 // - The accessibility build's fixture page puts the hooks and the base scope
@@ -131,58 +134,55 @@ function hero(props: Parameters<typeof PageHero>[0], inside: boolean): HTMLEleme
   return copy
 }
 
-/** A hero drawn inside the layout with what the layout adds taken back out. */
-function withoutHeritage(drawn: HTMLElement, hadAside: boolean): string {
+/** A hero drawn inside the layout with what the layout adds taken back out: the hook and the mark. */
+function withoutHeritage(drawn: HTMLElement): string {
   const copy = drawn.cloneNode(true) as HTMLElement
   for (const el of copy.querySelectorAll('[data-heritage]')) el.removeAttribute('data-heritage')
-  for (const el of copy.querySelectorAll('[data-slot="seal"]')) el.remove()
-  if (!hadAside) {
-    const row = copy.querySelector('h1')!.closest('.min-w-0')!.parentElement!
-    row.setAttribute('class', row.getAttribute('class')!.replace('flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-start', '').trim())
-  }
+  for (const el of copy.querySelectorAll('[data-slot="since-1915"]')) el.remove()
   return copy.innerHTML
 }
 
 describe('PageHero outside the layout', () => {
-  it.each(HEROES)('with %s is the same with newLook on as off, with no hook and no seal', (_name, props) => {
+  it.each(HEROES)('with %s is the same with newLook on as off, with no hook and no mark', (_name, props) => {
     flags.newLook = false
     const off = hero(props, false)
     flags.newLook = true
     const on = hero(props, false)
     expect(on.innerHTML).toBe(off.innerHTML)
-    expect(on.querySelectorAll('[data-heritage], [data-slot="seal"]')).toHaveLength(0)
+    expect(on.querySelectorAll('[data-heritage], [data-slot="seal"], [data-slot="since-1915"]')).toHaveLength(0)
   })
 })
 
 describe('PageHero inside the layout', () => {
-  it.each(HEROES)('with %s: the title takes the display hook, one seal shows only where there is no aside, and the rest is the hero outside', (_name, props) => {
+  it.each(HEROES)('with %s: the title takes the display hook, one "Since 1915" mark sits just above it, no seal shows, and the rest is the hero outside', (_name, props) => {
     flags.newLook = true
     const outside = hero(props, false)
     const inside = hero(props, true)
     const h1s = inside.querySelectorAll('h1')
     expect(h1s).toHaveLength(1)
     expect(h1s[0].getAttribute('data-heritage')).toBe('display')
-    const seals = inside.querySelectorAll('[data-slot="seal"]')
-    if (props.aside) {
-      expect(seals).toHaveLength(0)
-      expect(inside.querySelector('.flex-shrink-0')!.textContent).toBe(outside.querySelector('.flex-shrink-0')!.textContent)
-    } else {
-      expect(seals).toHaveLength(1)
-      const row = h1s[0].closest('.min-w-0')!.parentElement!
-      // The seal is the title row's last part, beside the title, hidden below 640 pixels.
-      expect(row.lastElementChild).toBe(seals[0])
-      expect(row.classList.contains('sm:flex-row')).toBe(true)
-      expect([...seals[0].classList]).toEqual(expect.arrayContaining(['hidden', 'sm:block']))
-      expect(seals[0].closest('section')!.classList.contains('bg-brand-navy')).toBe(true)
-    }
-    expect(withoutHeritage(inside, !!props.aside)).toBe(outside.innerHTML)
+    expect(inside.querySelectorAll('[data-slot="seal"]')).toHaveLength(0)
+    const marks = inside.querySelectorAll('[data-slot="since-1915"]')
+    expect(marks).toHaveLength(1)
+    const mark = marks[0]
+    expect(mark.textContent).toBe('Since 1915')
+    // In the title's own column, first, so it reads just above the title (or the title's row with its badges).
+    expect(mark.parentElement).toBe(h1s[0].closest('.min-w-0'))
+    expect(mark.parentElement!.firstElementChild).toBe(mark)
+    expect(mark.closest('section')!.classList.contains('bg-brand-navy')).toBe(true)
+    // Its gold is a short line, hidden from screen readers; the words are white on the navy.
+    const line = mark.querySelector('span[aria-hidden="true"]')!
+    expect(line.getAttribute('class')).toContain('bg-lca-gold')
+    expect(mark.getAttribute('class')).toContain('text-white/70')
+    if (props.aside) expect(inside.querySelector('.flex-shrink-0')!.textContent).toBe(outside.querySelector('.flex-shrink-0')!.textContent)
+    expect(withoutHeritage(inside)).toBe(outside.innerHTML)
   })
 
-  it.each(HEROES)('with %s and newLook off: the hook, but no seal and the row as it is outside', (_name, props) => {
+  it.each(HEROES)('with %s and newLook off: the hook, but no mark and the row as it is outside', (_name, props) => {
     flags.newLook = false
     const outside = hero(props, false)
     const inside = hero(props, true)
-    expect(inside.querySelectorAll('[data-slot="seal"]')).toHaveLength(0)
+    expect(inside.querySelectorAll('[data-slot="seal"], [data-slot="since-1915"]')).toHaveLength(0)
     expect(inside.querySelector('h1')!.getAttribute('data-heritage')).toBe('display')
     const copy = inside.cloneNode(true) as HTMLElement
     copy.querySelector('h1')!.removeAttribute('data-heritage')
@@ -215,7 +215,7 @@ describe('GovLayout\'s column', () => {
     }
   })
 
-  it('is a plain div with the same classes and children inside the layout; under the new look a rule opens the page under the heading band', () => {
+  it('is a plain div with the same classes and children inside the layout; no rule opens the page under the heading band in either look, the hero\'s gold line being the one (decision 119)', () => {
     for (const look of [false, true]) {
       flags.newLook = look
       const drawn = gov(true)
@@ -224,27 +224,22 @@ describe('GovLayout\'s column', () => {
       expect(column.tagName).toBe('DIV')
       expect(column.getAttribute('class')).toBe('min-w-0 flex-1')
       expect(column.querySelector('p')!.textContent).toBe('Fixture words')
-      const rules = drawn.querySelectorAll('[data-slot="thick-thin-rule"]')
-      expect(rules).toHaveLength(look ? 1 : 0)
-      if (look) {
-        // The rule is the first thing under the heading band, before the sidebar and the column.
-        const section = rules[0].parentElement!
-        expect(section.previousElementSibling!.classList.contains('bg-brand-navy')).toBe(true)
-        expect(section.firstElementChild).toBe(rules[0])
-        expect(rules[0].getAttribute('aria-hidden')).toBe('true')
-      }
+      // A rule opened the page under the heading band under the new look until decision 119 left the hero's gold line the one.
+      expect(drawn.querySelectorAll('[data-slot="thick-thin-rule"]')).toHaveLength(0)
     }
   })
 })
 
 describe('ThickThinRule on a navy band, closing a section', () => {
-  it('puts the thin line on top and the thick one below, in brand gold', () => {
+  it('is the same one thin line of brand gold as at a section\'s start on a light ground, with no double rule', () => {
     const rule = render(<ThickThinRule on="navy" edge="close" />).container.firstElementChild!
     const classes = (rule.getAttribute('class') ?? '').split(/\s+/)
-    expect(classes).toEqual(expect.arrayContaining(['h-1.5', 'border-t', 'border-b-[3px]', 'border-lca-gold']))
-    expect(classes).not.toContain('border-t-[3px]')
-    expect(classes).not.toContain('border-ink')
+    expect(classes).toEqual(expect.arrayContaining(['h-px', 'w-full', 'bg-lca-gold']))
+    expect(classes.filter((c) => /^border|^h-1\.5$|ink/.test(c))).toEqual([])
     expect(rule.getAttribute('aria-hidden')).toBe('true')
+    cleanup()
+    const open = render(<ThickThinRule />).container.firstElementChild!
+    expect(open.getAttribute('class')).toBe(rule.getAttribute('class'))
   })
 })
 

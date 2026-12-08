@@ -60,6 +60,11 @@ vi.mock('../a11y/global-setup', async () => {
 // The site's one sign-in client, made afresh for each test after the session
 // is planted, as a page load makes it.
 const holder = vi.hoisted(() => ({ client: null as SupabaseClient | null }))
+// newNav is on since decision 117; held off here, so the header drawn is today's header.
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return { ...real, FEATURES: { ...real.FEATURES, newNav: false } }
+})
 vi.mock('@/lib/supabase', () => ({
   supabase: new Proxy({}, { get: (_target, prop) => Reflect.get(holder.client as object, prop) }),
 }))

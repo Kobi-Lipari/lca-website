@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Mail } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { getNewsletterIssue } from '@/areas/admin/api'
 import { LetterStateLine, SavedTemplatesList } from './LetterState'
 import type { LetterStateSource } from './stateLine'
@@ -42,12 +43,12 @@ export function NewsletterCard({ headingLevel = 2 }: { headingLevel?: 2 | 3 } = 
         {NEWSLETTER_CARD_HEADING}
       </Heading>
       {read !== null && read !== 'failed' && <LetterStateLine read={read} className="mt-3" />}
-      <Link
-        to="/admin/newsletter"
-        className="mt-3 inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-3 outline-none hover:no-underline focus-visible:ring-3 focus-visible:ring-focus"
-      >
-        {NEWSLETTER_PAGE_LINK}
-      </Link>
+      {/* The card's one main action, a gold button as on every card beside it on My LCA (decision 119). */}
+      <div className="mt-4">
+        <Button asChild className="min-h-11 min-w-11 bg-lca-gold px-4 font-semibold text-brand-navy hover:bg-lca-gold/90">
+          <Link to="/admin/newsletter">{NEWSLETTER_PAGE_LINK}</Link>
+        </Button>
+      </div>
       <SavedTemplatesList headingLevel={headingLevel} onOpen={() => navigate('/admin/newsletter?templates=open')} />
     </section>
   )

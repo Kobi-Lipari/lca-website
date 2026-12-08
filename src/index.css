@@ -605,26 +605,28 @@
     --mark-ok: #bcf7db;
 }
 
-/* Heritage (Looks-1 Heritage Club): grounds, ink, rules and gold-ink only.
- * It never restyles buttons, fields, status tags or the focus ring, so the
- * status tokens and --focus stay as the base sets them. Brand gold is for
- * rules, seals and text on navy only (2.05:1 on paper). */
+/* Heritage, softened (decision 119): the base look's own grounds, ink,
+ * lines and gold-ink, so About and the governance pages sit on the site's
+ * white like every other page. The scope and its tokens stay, so a later
+ * look can dress the pages again here. It never restyles buttons, fields,
+ * status tags or the focus ring, so the status tokens and --focus stay as
+ * the base sets them. Brand gold is for rules and text on navy only. */
 :root[data-look="new"] [data-theme="heritage"] {
-    --ground: #f7f3e8;
-    --surface: #fffdf8;
-    --surface-2: #ece4d0;
-    --raised: #fffdf8;
+    --ground: #fff;
+    --surface: #fff;
+    --surface-2: #f7f8fa;
+    --raised: #fff;
     --ink: #1a2744;
-    --ink-muted: #5e5a52;
-    --hairline: #d8cdb4;
-    --field: #857d6b;
-    --gold-ink: #705718;
+    --ink-muted: #5b6478;
+    --hairline: #e5e7ed;
+    --field: #7c8496;
+    --gold-ink: #866a1e;
     --baize: #2d5a45;
     --claret: #8a2b38;
 }
 
-/* Heritage in dark mode keeps its type, rules and seal on the Minimal dark
- * grounds, on screens only like the dark look (step 24). */
+/* Heritage in dark mode takes the Minimal dark grounds, on screens only
+ * like the dark look (step 24). */
 @media screen {
     :root[data-look="new"].dark [data-theme="heritage"] {
         --ground: #0b1220;
@@ -906,6 +908,13 @@
  * on most of its sides; the region's ring is drawn just inside it instead,
  * whole and in view (WS02 step 7). */
 :root[data-look="new"] [data-slot="menu-sheet"] [data-slot="scroll-panel"]:focus-visible {
+    outline-offset: -3px;
+}
+
+/* A row inside one of the Menu sheet's cards fills the card, whose rounded
+ * edge would cut a ring set outside the row, so the row's ring is drawn just
+ * inside it, whole (decision 118). */
+:root[data-look="new"] [data-slot="menu-sheet"] [data-ring="inset"]:focus-visible {
     outline-offset: -3px;
 }
 

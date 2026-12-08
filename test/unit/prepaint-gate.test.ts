@@ -31,7 +31,7 @@
 //   tag once, and an instant in any other form
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { build } from 'vite'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
@@ -53,11 +53,20 @@ import { applyFlagOverrides, FEATURES } from '@/lib/features'
 import { read } from './helpers/cssTokens'
 
 const FEATURES_SOURCE = read('src/lib/features.ts')
+const ROOT_DIR = resolve(__dirname, '../..')
+
+/**
+ * newLook, themeHeritage and newNav are written on since decision 117. The checks of what each switch does start
+ * from the file with those three written off, so a switch that comes on can only have come from the check itself.
+ */
+const FEATURES_OFF = FEATURES_SOURCE.replace(/^(\s*(?:newLook|themeHeritage|newNav):\s*)true,/gm, '$1false,')
+const WRITTEN_OFF = { ...FEATURES, newLook: false, themeHeritage: false, newNav: false }
 
 describe('newLookInBuild', () => {
-  it('reads the value written in src/lib/features.ts, which is off today', () => {
-    expect(newLookInBuild(FEATURES_SOURCE, 'production', undefined)).toBe(false)
+  it('reads the value written in src/lib/features.ts, which is on since decision 117', () => {
+    expect(newLookInBuild(FEATURES_SOURCE, 'production', undefined)).toBe(true)
     expect(newLookInBuild(FEATURES_SOURCE, 'production', undefined)).toBe(FEATURES.newLook)
+    expect(newLookInBuild(FEATURES_OFF, 'production', undefined)).toBe(false)
   })
 
   it.each([
@@ -72,12 +81,12 @@ describe('newLookInBuild', () => {
     ['a11y', ' newLook , themeHeritage'],
     ['a11y', 'themeHeritage,newLook'],
   ])('agrees with applyFlagOverrides in mode %s with VITE_FLAGS %j', (mode, flags) => {
-    expect(newLookInBuild(FEATURES_SOURCE, mode, flags)).toBe(applyFlagOverrides(FEATURES, mode, flags).newLook)
+    expect(newLookInBuild(FEATURES_OFF, mode, flags)).toBe(applyFlagOverrides(WRITTEN_OFF, mode, flags).newLook)
   })
 
   it('is on in every mode once the switch is written as true', () => {
-    const on = FEATURES_SOURCE.replace(/^(\s*newLook:\s*)false,/m, '$1true,')
-    expect(on).not.toBe(FEATURES_SOURCE)
+    const on = FEATURES_OFF.replace(/^(\s*newLook:\s*)false,/m, '$1true,')
+    expect(on).not.toBe(FEATURES_OFF)
     for (const mode of ['production', 'development', 'a11y']) expect(newLookInBuild(on, mode, undefined)).toBe(true)
   })
 
@@ -87,10 +96,25 @@ describe('newLookInBuild', () => {
   })
 })
 
+describe('a name after a minus in VITE_FLAGS (decision 117)', () => {
+  it('turns a switch written on off in the accessibility test build alone, as applyFlagOverrides does', () => {
+    for (const flags of ['-newLook', '-newLook,-themeHeritage,-newNav', 'newNav,-newLook', '-newNav', 'newLook,-newLook', '-newLook,newLook']) {
+      for (const mode of ['a11y', 'production']) {
+        const expected = applyFlagOverrides(FEATURES, mode, flags)
+        expect(newLookInBuild(FEATURES_SOURCE, mode, flags), `${mode} ${flags}`).toBe(expected.newLook)
+        expect(newNavInBuild(FEATURES_SOURCE, mode, flags), `${mode} ${flags}`).toBe(expected.newNav)
+      }
+    }
+    expect(newLookInBuild(FEATURES_SOURCE, 'a11y', '-newLook,-themeHeritage,-newNav')).toBe(false)
+    expect(newLookInBuild(FEATURES_SOURCE, 'production', '-newLook')).toBe(true)
+  })
+})
+
 describe('newNavInBuild', () => {
-  it('reads the value written in src/lib/features.ts, which is off today', () => {
-    expect(newNavInBuild(FEATURES_SOURCE, 'production', undefined)).toBe(false)
+  it('reads the value written in src/lib/features.ts, which is on since decision 117', () => {
+    expect(newNavInBuild(FEATURES_SOURCE, 'production', undefined)).toBe(true)
     expect(newNavInBuild(FEATURES_SOURCE, 'production', undefined)).toBe(FEATURES.newNav)
+    expect(newNavInBuild(FEATURES_OFF, 'production', undefined)).toBe(false)
   })
 
   it.each([
@@ -104,14 +128,14 @@ describe('newNavInBuild', () => {
     ['a11y', ' newLook , newNav'],
     ['a11y', 'newLook,themeHeritage,newNav,siteSearch,eventStrip,eventStripLive,liveMarker'],
   ])('agrees with applyFlagOverrides in mode %s with VITE_FLAGS %j', (mode, flags) => {
-    expect(newNavInBuild(FEATURES_SOURCE, mode, flags)).toBe(applyFlagOverrides(FEATURES, mode, flags).newNav)
+    expect(newNavInBuild(FEATURES_OFF, mode, flags)).toBe(applyFlagOverrides(WRITTEN_OFF, mode, flags).newNav)
   })
 
   it('is on in every mode once the switch is written as true, and reads newNav alone, never newLook', () => {
-    const on = FEATURES_SOURCE.replace(/^(\s*newNav:\s*)false,/m, '$1true,')
-    expect(on).not.toBe(FEATURES_SOURCE)
+    const on = FEATURES_OFF.replace(/^(\s*newNav:\s*)false,/m, '$1true,')
+    expect(on).not.toBe(FEATURES_OFF)
     for (const mode of ['production', 'development', 'a11y']) expect(newNavInBuild(on, mode, undefined)).toBe(true)
-    const look = FEATURES_SOURCE.replace(/^(\s*newLook:\s*)false,/m, '$1true,')
+    const look = FEATURES_OFF.replace(/^(\s*newLook:\s*)false,/m, '$1true,')
     expect(newNavInBuild(look, 'production', undefined)).toBe(false)
     expect(newLookInBuild(on, 'production', undefined)).toBe(false)
   })
@@ -173,8 +197,19 @@ describe('prepaintPlugin in a real vite build', () => {
   /** A one-page site's page, the default for buildPage. */
   const ONE_PAGE = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <title>Page</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/main.js"></script>\n  </body>\n</html>\n'
 
+  /** The features file with newLook, themeHeritage and newNav written off, which buildPage reads unless given another. */
+  let offFile = ''
+  function writtenOff(): string {
+    if (offFile) return offFile
+    const dir = mkdtempSync(join(tmpdir(), 'lca-features-off-'))
+    dirs.push(dir)
+    offFile = join(dir, 'features.ts')
+    writeFileSync(offFile, FEATURES_OFF)
+    return offFile
+  }
+
   /** Builds a one-page site with the plugin and returns its index.html. */
-  async function buildPage(mode: string, flags: string | undefined, featuresFile?: string, page = ONE_PAGE): Promise<string> {
+  async function buildPage(mode: string, flags: string | undefined, featuresFile: string = writtenOff(), page = ONE_PAGE): Promise<string> {
     const root = mkdtempSync(join(tmpdir(), 'lca-prepaint-'))
     dirs.push(root)
     writeFileSync(join(root, 'index.html'), page)
@@ -239,7 +274,7 @@ describe('prepaintPlugin in a real vite build', () => {
     dirs.push(dir)
     mkdirSync(join(dir, 'lib'))
     const file = join(dir, 'lib', 'features.ts')
-    writeFileSync(file, FEATURES_SOURCE.replace(/^(\s*newLook:\s*)false,/m, '$1true,'))
+    writeFileSync(file, FEATURES_OFF.replace(/^(\s*newLook:\s*)false,/m, '$1true,'))
     const html = await buildPage('production', undefined, file)
     expect(html).toContain(`<script>${PREPAINT_SCRIPT}</script>`)
   }, 60_000)
@@ -294,16 +329,17 @@ describe('prepaintPlugin in a real vite build', () => {
     }
   }, 60_000)
 
-  it('reads both switches from the file itself in the production build, viewport-fit=cover only where both are written as true, and today\'s tag with every switch as the file has it now', async () => {
+  it('reads both switches from the file itself in the production build, viewport-fit=cover only where both are written as true, and the covered tag with the file as it is now, both on', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'lca-features-'))
     dirs.push(dir)
     for (const [look, nav, cover] of [[true, true, true], [true, false, false], [false, true, false], [false, false, false]] as const) {
       const file = join(dir, `features-${look}-${nav}.ts`)
-      writeFileSync(file, FEATURES_SOURCE.replace(/^(\s*newLook:\s*)false,/m, `$1${look},`).replace(/^(\s*newNav:\s*)false,/m, `$1${nav},`))
+      writeFileSync(file, FEATURES_OFF.replace(/^(\s*newLook:\s*)false,/m, `$1${look},`).replace(/^(\s*newNav:\s*)false,/m, `$1${nav},`))
       const html = await buildPage('production', 'newLook,newNav', file, sitePage())
       expect(viewportTags(html), `newLook ${look}, newNav ${nav}`).toEqual([cover ? COVER_VIEWPORT : TODAYS_VIEWPORT])
     }
-    // The file as it is: both off, and VITE_FLAGS counts in the a11y build alone.
+    // The file as it is: both on since decision 117, so the covered tag; written off, VITE_FLAGS counts in the a11y build alone.
+    expect(viewportTags(await buildPage('production', '', join(ROOT_DIR, 'src/lib/features.ts'), sitePage()))).toEqual([COVER_VIEWPORT])
     expect(viewportTags(await buildPage('production', 'newLook,newNav', undefined, sitePage()))).toEqual([TODAYS_VIEWPORT])
   }, 60_000)
 

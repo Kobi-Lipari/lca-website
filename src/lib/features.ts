@@ -41,16 +41,17 @@ const SWITCHES = {
    * focus ring, and the new date, time and score formats. It also shows the
    * home page hero as one still picture, with no slideshow and no timer.
    */
-  newLook: false,
+  newLook: true,
 
   /**
    * The Heritage Club look on About, Board, Bylaws, Minutes, Annual meeting
    * and Champions. It puts those six pages in the heritage layout, with the
-   * look's type, paper ground, rules and seal, and keeps forms and editors on
-   * them in the base look. The look itself shows only when newLook is on as
-   * well.
+   * look's thin gold rules and a Since 1915 mark in the hero (softened by
+   * decision 119 to the site's own type and grounds), and keeps forms and
+   * editors on them in the base look. The look itself shows only when newLook
+   * is on as well.
    */
-  themeHeritage: false,
+  themeHeritage: true,
 
   /**
    * The Bright Scholastic look on the Scholastic pages. Off until the
@@ -64,7 +65,7 @@ const SWITCHES = {
    * footer, plus the tablet header and, on phones, the top bar, bottom tab
    * bar and menu sheet. One switch, so a phone is never left without a menu.
    */
-  newNav: false,
+  newNav: true,
 
   /**
    * The Search button in the header, its search panel (also opened with
@@ -379,19 +380,23 @@ export const FLAG_OVERRIDE_MODE = 'a11y'
 /**
  * The switches as written above, with the names listed in `flags` turned on
  * when `mode` is the accessibility test build's mode. `flags` is a
- * comma-separated list of switch names, such as "newLook,themeHeritage". In
- * any other mode, or with no names, the answer is `base` itself, unchanged.
- * An unknown name is an error, so a typo in a test run fails loudly instead
- * of testing the wrong page.
+ * comma-separated list of switch names, such as "newLook,themeHeritage". A
+ * name written with a minus in front, such as "-newNav", turns that switch
+ * off instead, so the test build can still draw the site with a switch off
+ * once it is written on (decision 117). In any other mode, or with no names,
+ * the answer is `base` itself, unchanged. An unknown name is an error, so a
+ * typo in a test run fails loudly instead of testing the wrong page.
  */
 export function applyFlagOverrides(base: Features, mode: string | undefined, flags: string | undefined): Features {
   if (mode !== FLAG_OVERRIDE_MODE) return base
   const names = (flags ?? '').split(',').map((n) => n.trim()).filter(Boolean)
   if (names.length === 0) return base
   const out: Record<string, boolean> = { ...base }
-  for (const name of names) {
+  for (const flag of names) {
+    const off = flag.startsWith('-')
+    const name = off ? flag.substring(1) : flag
     if (!Object.prototype.hasOwnProperty.call(base, name)) throw new Error(`VITE_FLAGS names "${name}", which is not a switch in src/lib/features.ts.`)
-    out[name] = true
+    out[name] = !off
   }
   return out as Features
 }

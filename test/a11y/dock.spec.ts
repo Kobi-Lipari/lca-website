@@ -735,7 +735,7 @@ async function keyboardFocus(page: Page, target: Locator) {
 test.describe('the tab bar\'s colours and rings with the chrome on (WS02 step 7)', () => {
   test.use({ reducedMotion: 'reduce' })
 
-  test('a11y-on at 390 by 844, light and dark: the tab bar\'s words at 4.5:1 or more on its ground, at 12 pixels, the current tab\'s bold and the others at weight 500; the current tab\'s bar 3 pixels, in gold-ink #866a1e on white and in brand gold in dark mode, at 3:1 or more; Tournaments current on /tournaments and Menu on /about, where the Close tab beside the open sheet keeps those colours', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844, light and dark: the tab bar\'s words at 4.5:1 or more on its ground, at 12 pixels, the current tab\'s bold and the others at weight 500; the current tab\'s bar 3 pixels, in gold-ink #866a1e on white and in brand gold in dark mode, at 3:1 or more; Tournaments current on /tournaments and Menu on /about, where the Menu tab beside the open sheet keeps those colours, the one tab drawn as current (decision 118)', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the tab bar comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390], 'the tab bar beside the app bar')
     await page.setViewportSize({ width: 390, height: HEIGHT })
@@ -763,14 +763,15 @@ test.describe('the tab bar\'s colours and rings with the chrome on (WS02 step 7)
         expect(mark!, what).toEqual({ colour: scheme === 'light' ? GOLD_INK : GOLD, width: '3px' })
         expect(ratio(mark!.colour, drawn.ground), `${what}: the bar on the tab bar's ground`).toBeGreaterThanOrEqual(3)
       }
-      // With the sheet open above it, the tab bar is drawn as it was, the Menu tab reading Close in the same colours.
+      // With the sheet open above it, the tab bar keeps its words in the same colours, the Menu tab drawn as the one current tab (decision 118).
       const box = await menuTab(page).boundingBox()
       expect(box, 'the Menu tab drawn').not.toBeNull()
       await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
       await expect(menuSheet(page)).toBeVisible()
       const open = await tabsAsDrawn(page)
       seen[`${scheme} /about, the sheet open`] = open
-      expect(open.tabs.map((t) => t.words), `${scheme}: the sheet open`).toEqual([...tabWords().slice(0, 3), 'Close'])
+      expect(open.tabs.map((t) => t.words), `${scheme}: the sheet open`).toEqual([...tabWords()])
+      expect(open.tabs.filter((t) => t.mark !== null).map((t) => t.words), `${scheme}: the sheet open, Menu marked alone`).toEqual([NEW_NAMES.menu])
       for (const tab of open.tabs) expect(ratio(tab.colour, open.ground), `${scheme}, the sheet open: ${tab.words} in ${tab.colour} on ${open.ground}`).toBeGreaterThanOrEqual(4.5)
       await page.keyboard.press('Escape')
       await expect(menuSheet(page)).toHaveCount(0)

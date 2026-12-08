@@ -150,8 +150,9 @@ describe('the Board page for a visitor, in the heritage layout', () => {
     const container = await board('member', true)
     const heritage = container.querySelector('[data-layout="heritage"]')!
     const cards = [...container.querySelectorAll('[data-heritage="card"]')]
-    // With boardBios on, the featured President's card alone; the other officers and the representatives are grid photos with no box.
-    expect(cards).toHaveLength(1)
+    // With boardBios on, the featured President's card, and since decision 119 a card for each other officer and representative.
+    expect(cards.map((card) => card.tagName)).toEqual(['ARTICLE', ...cards.slice(1).map(() => 'LI')])
+    expect(cards.length).toBeGreaterThan(1)
     for (const card of cards) expect(card.closest('[data-theme]')).toBe(heritage)
     expect([...container.querySelectorAll('[data-theme]')].map((el) => el.getAttribute('data-theme'))).toEqual(['heritage'])
     expect(screen.queryByRole('button', { name: /Add a board seat/ })).toBeNull()

@@ -52,13 +52,13 @@ function nestedTokens(outer: Map<string, string>, state: RootState, theme: strin
 }
 
 describe('--gold-ink in each scope (src/index.css)', () => {
-  it('is #705718 inside heritage and #866a1e in base', () => {
-    expect(scopeTokens(rules, LIGHT, 'heritage').get('--gold-ink')).toBe('#705718')
+  it('is #866a1e inside heritage, the base look\'s since decision 119, and #866a1e in base', () => {
+    expect(scopeTokens(rules, LIGHT, 'heritage').get('--gold-ink')).toBe('#866a1e')
     expect(rootTokens(rules, LIGHT).get('--gold-ink')).toBe('#866a1e')
     expect(scopeTokens(rules, LIGHT, '').get('--gold-ink')).toBe('#866a1e')
   })
 
-  it('a base reset inside heritage gives #866a1e back, and the heritage paper with it', () => {
+  it('a base reset inside heritage gives #866a1e back, and the base ground with it', () => {
     const heritage = scopeTokens(rules, LIGHT, 'heritage')
     const reset = nestedTokens(heritage, LIGHT, '')
     expect(reset.get('--gold-ink')).toBe('#866a1e')

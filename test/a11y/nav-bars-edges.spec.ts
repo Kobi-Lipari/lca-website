@@ -40,12 +40,13 @@
 //   a11y-off moves by none of them; the one sheet open as a phone turns and
 //   as the window crosses 768 pixels, and where the focus goes as it closes;
 //   the reflow fallback's lines as the browser reads them; the tab bar's
-//   words at the 360 pixel step and its hairline; a tap on the Close tab; the
+//   words at the 360 pixel step and its hairline; a tap on the Menu tab, which
+//   keeps its word while the sheet is open (decision 118); the
 //   viewport tag of the pages the server writes a preview into; the dock back
 //   once a focused field leaves the page; Shift+Tab back up the page from its
 //   last control, the footer's since WS02 step 8, clear of both bars; the
-//   sheet above a taller dock; and Donate first in the sheet for a member
-//   whose membership has run out.
+//   sheet above a taller dock; and Donate first in the sheet's More card for
+//   a member whose membership has run out.
 //
 // Reads only; the person signed in is test/a11y/signedIn.ts's, whose calls
 // are answered in the browser. The header, the sheet, the dock and the tab
@@ -178,7 +179,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
         await expect(menuSheet(page)).toHaveAttribute('data-shape', to >= 768 ? 'drawer' : 'full')
         await expect(page.getByRole('dialog')).toHaveCount(1)
         expect((await pageState(page)).scrollHeld, `${from} to ${to}: the sheet still holds the page`).toBe(true)
-        if (to < 768) await expect(menuTab(page)).toHaveText('Close')
+        if (to < 768) await expect(menuTab(page)).toHaveText(NEW_NAMES.menu)
         await page.keyboard.press('Escape')
       }
       await expect(menuSheet(page), `${from} to ${to}: no sheet left`).toHaveCount(0)
@@ -207,7 +208,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
 
   for (const width of [390, 900] as const) {
     const tablet = width >= 768
-    test(`a11y-on at ${width} by 844, the keyboard alone from the top of the page: the skip link, the brand link and the ${tablet ? 'tablet header\'s controls in their order' : 'app bar\'s controls, then the page, and right after it the tab bar\'s four tabs, before the footer'}; ${tablet ? 'Space' : 'Enter'} on Menu opens the sheet on its close control, a section's disclosure opens and closes on Enter, and Esc closes the sheet with the focus back on Menu and the page where it was`, async ({ page, external }, testInfo) => {
+    test(`a11y-on at ${width} by 844, the keyboard alone from the top of the page: the skip link, the brand link and the ${tablet ? 'tablet header\'s controls in their order' : 'app bar\'s controls, then the page, and right after it the tab bar\'s four tabs, before the footer'}; ${tablet ? 'Space' : 'Enter'} on Menu opens the sheet on its close control, Tab goes on through the band's buttons to the Tournaments tile, whose level opens on Enter with the focus on Back and closes on Enter with the focus back on the tile, and Esc closes the sheet with the focus back on Menu and the page where it was`, async ({ page, external }, testInfo) => {
       only(testInfo, ON, 'the new chrome\'s bars come with the chrome, on a11y-on')
       onlyNew(testInfo, 'header', [width], `the ${tablet ? 'tablet header and its drawer' : 'app bar and its sheet'}`)
       await page.setViewportSize({ width, height: 844 })
@@ -249,19 +250,25 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
       await expect(sheet).toBeVisible()
       await expect(sheet).toHaveAttribute('data-shape', tablet ? 'drawer' : 'full')
       await expect(sheet.getByRole('button', { name: CLOSE_MENU })).toBeFocused()
-      // On through the list's region, which the keyboard can scroll, to the first section's disclosure.
+      // On through the list's region, which the keyboard can scroll, the band's buttons (Join LCA alone in the drawer,
+      // whose header holds Log in beside it), to the first tile.
       await page.keyboard.press('Tab')
       await expect(sheet.getByRole('region', { name: SHEET_LIST })).toBeFocused()
+      const band = tablet ? [CHROME_NAMES.joinLca] : [CHROME_NAMES.joinLca, CHROME_NAMES.logIn]
+      for (const name of band) {
+        await page.keyboard.press('Tab')
+        await expect(sheet.getByRole('link', { name, exact: true })).toBeFocused()
+      }
       await page.keyboard.press('Tab')
-      const tournaments = sheet.getByRole('button', { name: 'Tournaments' })
+      const tournaments = sheet.locator('[data-slot="menu-sheet-tile"][data-section="tournaments"]')
       await expect(tournaments).toBeFocused()
-      await expect(tournaments).toHaveAttribute('aria-expanded', 'false')
       await page.keyboard.press('Enter')
-      await expect(tournaments).toHaveAttribute('aria-expanded', 'true')
+      const back = sheet.getByRole('button', { name: 'Back', exact: true })
+      await expect(back).toBeFocused()
       await expect(sheet.getByRole('link', { name: 'Scoresheet scanner' })).toBeVisible()
-      await expect(tournaments).toBeFocused()
+      await expect(tournaments).toHaveCount(0)
       await page.keyboard.press('Enter')
-      await expect(tournaments).toHaveAttribute('aria-expanded', 'false')
+      await expect(tournaments).toBeFocused()
       await expect(sheet.getByRole('link', { name: 'Scoresheet scanner' })).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
@@ -272,18 +279,13 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
     })
   }
 
-  test('a11y-on at 320 by 568, signed out: everything in the sheet sits inside it, every section open, its three buttons each on one line, the theme switch\'s three on screen, and its list scrolls up and down alone, never sideways', async ({ page, external }, testInfo) => {
+  test('a11y-on at 320 by 568, signed out: everything in the sheet sits inside it, at its top and on its About level, its two band buttons each on one line, every control 44 pixels or more, the theme switch\'s three on screen, and its list scrolls up and down alone, never sideways', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the Menu sheet comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [320], 'the app bar\'s sheet on a small phone')
     await page.setViewportSize({ width: 320, height: 568 })
     await openHome(page)
     const { sheet } = await openSheet(page)
-    for (const name of ['Tournaments', 'Clubs', NEW_NAMES.about]) {
-      const head = sheet.getByRole('button', { name })
-      if ((await head.getAttribute('aria-expanded')) === 'false') await head.click()
-      await expect(head).toHaveAttribute('aria-expanded', 'true')
-    }
-    const fit = await sheet.evaluate((el, listName) => {
+    const fits = () => sheet.evaluate((el, listName) => {
       const box = el.getBoundingClientRect()
       const words = (node: Element) => (node.getAttribute('aria-label') ?? node.textContent ?? '').replace(/\s+/g, ' ').trim()
       const lines = (node: Element) => {
@@ -296,27 +298,43 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
         .map((node) => ({ words: words(node), box: node.getBoundingClientRect() }))
         .filter(({ box: b }) => b.left < box.left - 0.5 || b.right > box.right + 0.5)
         .map(({ words: w, box: b }) => `${w}: ${Math.round(b.left)} to ${Math.round(b.right)}`)
+      // Each button's words, read from the words themselves, since Log in's icon has a box of its own beside them.
       const buttons = [...el.querySelectorAll('[data-slot="menu-sheet-buttons"] > *')].map((node) => {
         const b = node.getBoundingClientRect()
-        return { words: words(node), lines: lines(node), fits: node.scrollWidth <= Math.ceil(b.width) }
+        return { words: words(node), lines: lines(node.querySelector(':scope > span') ?? node), fits: node.scrollWidth <= Math.ceil(b.width) }
       })
+      // Every control's box, the close control's and the scroll region's apart, at 44 by 44 pixels or more.
+      const small = [...el.querySelectorAll('a, button')]
+        .filter((node) => node.getClientRects().length > 0)
+        .map((node) => ({ words: words(node), box: node.getBoundingClientRect() }))
+        .filter(({ box: b }) => b.width < 44 || b.height < 44)
+        .map(({ words: w, box: b }) => `${w}: ${Math.round(b.width)} by ${Math.round(b.height)}`)
       const list = [...el.querySelectorAll<HTMLElement>('[role="region"]')].find((node) => node.getAttribute('aria-label') === listName)!
       return {
         sheet: [box.x, box.width],
         outside,
+        small,
         buttons,
         list: { sideways: list.scrollWidth - list.clientWidth, room: list.scrollHeight - list.clientHeight },
       }
     }, SHEET_LIST)
+    const fit = await fits()
     expect(fit.sheet, 'the sheet, the window\'s own width').toEqual([0, 320])
     expect(fit.outside, 'nothing in the sheet reaches past its edges').toEqual([])
-    expect(fit.buttons.map((b) => b.words)).toEqual([NEW_NAMES.donate, CHROME_NAMES.logIn, CHROME_NAMES.joinLca])
+    expect(fit.small, 'every control 44 by 44 pixels or more').toEqual([])
+    expect(fit.buttons.map((b) => b.words)).toEqual([CHROME_NAMES.joinLca, CHROME_NAMES.logIn])
     for (const b of fit.buttons) {
       expect(b.lines, `${b.words} on one line`).toBe(1)
       expect(b.fits, `${b.words} inside its button`).toBe(true)
     }
     expect(fit.list.sideways, 'the list never scrolls sideways').toBeLessThanOrEqual(0)
     expect(fit.list.room, 'the list is longer than the sheet, so it scrolls').toBeGreaterThan(0)
+    // The About level, the longest, the same way.
+    await sheet.locator('[data-slot="menu-sheet-tile"][data-section="about"]').click()
+    await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeFocused()
+    const level = await fits()
+    expect([level.outside, level.small, level.list.sideways > 0], 'the About level inside the sheet, every control 44 pixels or more').toEqual([[], [], false])
+    await sheet.getByRole('button', { name: 'Back', exact: true }).click()
     // The theme switch, last in the list, scrolled to, is on screen whole.
     const dark = sheetAppearance(page).getByRole('button', { name: 'Dark' })
     await dark.scrollIntoViewIfNeeded()
@@ -380,7 +398,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
     const before = await page.evaluate(() => window.scrollY)
     expect(before).toBe(300)
     const { sheet } = await openSheet(page)
-    await sheet.getByRole('button', { name: NEW_NAMES.about }).click()
+    // At its top the drawer's band, tiles and More card run well past its foot.
     const list = sheet.getByRole('region', { name: SHEET_LIST })
     const scroll = () => list.evaluate((el) => ({ top: el.scrollTop, room: el.scrollHeight - el.clientHeight, page: window.scrollY }))
     expect((await scroll()).room, 'the list is longer than the drawer').toBeGreaterThan(50)
@@ -434,8 +452,6 @@ test.describe('the drawer with motion allowed', () => {
 // ── The phone's dock and the tab bar at their edges (WS02 step 7) ──────────
 
 const OFF = 'a11y-off'
-/** The Menu tab's words while the sheet is open, as src/lib/nav.ts gives them (whileOpen), which test/unit/bottom-dock.test.tsx holds to the model. */
-const CLOSE_TAB = 'Close'
 /** The donation dialog the sheet's Donate opens until the Give page exists. */
 const DONATION = 'Support the Louisiana Chess Association'
 /** The about page's heading, drawn once the page is there, on both builds. */
@@ -733,7 +749,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     expect(external).toEqual([])
   })
 
-  test('a11y-on, the window turned with the sheet open, as a phone turns: opened by the app bar\'s Menu button at 667 by 375, where the dock hides, the sheet stays open as the window turns to 375 by 667 and stops above the dock, the Menu tab reading Close and naming it, and Esc gives the focus to the Menu tab; opened by the Menu tab, it stays open as the window turns back, over the whole window, the app bar\'s Menu button saying it is open, and Esc gives the focus to that button', async ({ page, external }, testInfo) => {
+  test('a11y-on, the window turned with the sheet open, as a phone turns: opened by the app bar\'s Menu button at 667 by 375, where the dock hides, the sheet stays open as the window turns to 375 by 667 and stops above the dock, the Menu tab reading Menu and naming it, and Esc gives the focus to the Menu tab; opened by the Menu tab, it stays open as the window turns back, over the whole window, the app bar\'s Menu button saying it is open, and Esc gives the focus to that button', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the dock comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [667, 375], 'the app bar, its sheet and the dock as a phone turns')
     await page.setViewportSize({ width: 667, height: 375 })
@@ -745,7 +761,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     await page.setViewportSize({ width: 375, height: 667 })
     await expect(dock(page)).toHaveCount(1)
     await expect(menuSheet(page)).toHaveCount(1)
-    await expect(menuTab(page)).toHaveText(CLOSE_TAB)
+    await expect(menuTab(page)).toHaveText(NEW_NAMES.menu)
     expect(await menuTab(page).evaluate((el) => [el.getAttribute('aria-expanded'), el.getAttribute('aria-controls')])).toEqual(['true', id])
     expect(await barMenus(page), 'the app bar beside the tab bar, its Menu button gone').toEqual([])
     const dockTop = await dock(page).evaluate((el) => el.getBoundingClientRect().top)
@@ -766,7 +782,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     expect(external).toEqual([])
   })
 
-  test('a11y-on, the window crossing 768 pixels with the sheet open: opened by the Menu tab at 390 it is the tablet header\'s drawer at 900, and Esc gives the focus to that header\'s Menu button; opened by that button it is the sheet above the tab bar at 390, and Esc gives the focus to the Menu tab, as a press on the Close tab does once the window has crossed and come back', async ({ page, external }, testInfo) => {
+  test('a11y-on, the window crossing 768 pixels with the sheet open: opened by the Menu tab at 390 it is the tablet header\'s drawer at 900, and Esc gives the focus to that header\'s Menu button; opened by that button it is the sheet above the tab bar at 390, and Esc gives the focus to the Menu tab, as a press on the Menu tab does once the window has crossed and come back', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the dock comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390, 900], 'the app bar, the tablet header and the dock')
     await page.setViewportSize({ width: 390, height: 844 })
@@ -783,11 +799,11 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(menuSheet(page)).toHaveAttribute('data-shape', 'full')
     await expect(close).toBeFocused()
-    await expect(menuTab(page)).toHaveText(CLOSE_TAB)
+    await expect(menuTab(page)).toHaveText(NEW_NAMES.menu)
     await page.keyboard.press('Escape')
     await expect(menuSheet(page)).toHaveCount(0)
     await expect(menuTab(page), 'the focus on the Menu tab, the tablet header\'s button gone').toBeFocused()
-    // Opened, the window across 768 and back, then closed by a press on the Close tab.
+    // Opened, the window across 768 and back, then closed by a press on the Menu tab.
     await openSheet(page)
     await page.setViewportSize({ width: 900, height: 844 })
     await expect(menuSheet(page)).toHaveAttribute('data-shape', 'drawer')
@@ -1072,7 +1088,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 390 and 320 by 844, signed in as a member whose membership has run out: the tab bar\'s third tab is My LCA, and Donate is still the first of the sheet\'s three buttons, before My LCA and Renew, two taps from the Menu tab; its dialog gives the focus back to the Menu tab as it closes', async ({ page, external, baseURL }, testInfo) => {
+  test('a11y-on at 390 and 320 by 844, signed in as a member whose membership has run out: the tab bar\'s third tab is My LCA, the account card says the membership has ended with Renew beside it over My LCA and My registrations, and Donate is the first row of the More card, two taps from the Menu tab once scrolled to; its dialog gives the focus back to the Menu tab as it closes', async ({ page, external, baseURL }, testInfo) => {
     only(testInfo, ON, 'the tab bar comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390, 320], 'the tab bar and the app bar\'s sheet for someone signed in')
     const visit = await signInAs(page, navPersona('expired-member'), baseURL!)
@@ -1083,10 +1099,14 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
       await waitForMemberAnswers(visit)
       await expect(tabBar(page).locator('a, button'), visit.notRead).toHaveText(['Tournaments', CHROME_NAMES.clubs, NEW_NAMES.myLca, NEW_NAMES.menu])
       const { sheet } = await openSheet(page)
-      const buttons = sheet.locator('[data-slot="menu-sheet-buttons"] > *')
-      await expect(buttons, `${width}`).toHaveText([NEW_NAMES.donate, NEW_NAMES.myLca, NEW_NAMES.renew])
+      await expect(sheet.locator('[data-slot="menu-sheet-account"] .grid > a'), `${width}`).toHaveText([NEW_NAMES.myLca, 'My registrations'])
+      await expect(sheet.locator('[data-slot="menu-sheet-membership"]'), `${width}`).toHaveText('Membership ended')
+      await expect(sheet.locator('[data-slot="menu-sheet-join"]'), `${width}`).toHaveText(NEW_NAMES.renew)
+      const donate = sheet.locator('[data-slot="menu-sheet-more"] > li').first().locator('button')
+      await expect(donate).toHaveText(NEW_NAMES.donate)
+      await donate.scrollIntoViewIfNeeded()
       // The second tap: Donate.
-      await pressAt(page, buttons.first())
+      await pressAt(page, donate)
       const dialog = page.getByRole('dialog', { name: DONATION })
       await expect(dialog).toBeVisible()
       await expect(menuSheet(page)).toHaveCount(0)
@@ -1102,7 +1122,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
 test.describe('the tab bar under a finger (WS02 step 7)', () => {
   test.use({ reducedMotion: 'reduce', hasTouch: true })
 
-  test('a11y-on at 390 by 844 with a touch screen: a tap on the Menu tab opens the sheet, a tap on the Close tab beside it closes it and opens nothing, the focus back on the Menu tab, which reads Menu again, the page where it was; and a tap opens it again', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844 with a touch screen: a tap on the Menu tab opens the sheet, the tab still reading Menu, and a tap on it again closes it and opens nothing, the focus back on the Menu tab, the page where it was; and a tap opens it again', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the tab bar comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390], 'the tab bar beside the app bar')
     await page.setViewportSize({ width: 390, height: 844 })
@@ -1120,10 +1140,10 @@ test.describe('the tab bar under a finger (WS02 step 7)', () => {
       await tap(menuTab(page))
       const sheet = menuSheet(page)
       await expect(sheet, `time ${time}`).toBeVisible()
-      await expect(menuTab(page)).toHaveText(CLOSE_TAB)
+      await expect(menuTab(page)).toHaveText(NEW_NAMES.menu)
       await expect(menuTab(page)).toHaveAttribute('aria-expanded', 'true')
       await tap(menuTab(page))
-      await expect(sheet, `time ${time}: the tap on Close closes the sheet`).toHaveCount(0)
+      await expect(sheet, `time ${time}: the tap on the Menu tab closes the sheet`).toHaveCount(0)
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await expect(menuTab(page), `time ${time}`).toBeFocused()
       await expect(menuTab(page)).toHaveText(NEW_NAMES.menu)

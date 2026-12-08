@@ -19,6 +19,9 @@ import { applyFlagOverrides, FEATURES, FLAG_OVERRIDE_MODE, type Features } from 
 const ROOT = resolve(__dirname, '../..')
 const FLAGS = 'newLook,themeHeritage'
 
+/** Two switches written off in src/lib/features.ts, now that newLook, themeHeritage and newNav are on (decision 117). */
+const OFF_FLAGS = 'themeScholastic,siteSearch'
+
 /** Every switch off, so a switch that comes back on can only have come from the override. */
 const ALL_OFF = Object.fromEntries(Object.keys(FEATURES).map((k) => [k, false])) as unknown as Features
 
@@ -43,6 +46,18 @@ describe('applyFlagOverrides', () => {
     expect(ALL_OFF.newLook).toBe(false)
   })
 
+  it('turns a switch written on off for a name after a minus, in the accessibility test build alone (decision 117)', () => {
+    const written = { ...ALL_OFF, newLook: true, themeHeritage: true, newNav: true }
+    const out = applyFlagOverrides(written, FLAG_OVERRIDE_MODE, '-newLook, -themeHeritage,-newNav')
+    expect(Object.values(out).every((v) => v === false)).toBe(true)
+    expect(applyFlagOverrides(written, FLAG_OVERRIDE_MODE, '-newNav,siteSearch')).toEqual({ ...written, newNav: false, siteSearch: true })
+    // The last word on a name wins, and the switches as written are not changed in place.
+    expect(applyFlagOverrides(written, FLAG_OVERRIDE_MODE, '-newLook,newLook').newLook).toBe(true)
+    expect(written.newLook).toBe(true)
+    for (const mode of ['production', 'development', 'test', '', undefined]) expect(applyFlagOverrides(written, mode, '-newLook')).toBe(written)
+    expect(() => applyFlagOverrides(written, FLAG_OVERRIDE_MODE, '-newLok')).toThrow(/"newLok", which is not a switch/)
+  })
+
   it('leaves the switches as written when the list is empty or missing', () => {
     expect(applyFlagOverrides(ALL_OFF, FLAG_OVERRIDE_MODE, '')).toBe(ALL_OFF)
     expect(applyFlagOverrides(ALL_OFF, FLAG_OVERRIDE_MODE, undefined)).toBe(ALL_OFF)
@@ -60,22 +75,22 @@ describe('FEATURES', () => {
   })
 
   it('ignores VITE_FLAGS outside the accessibility test build', async () => {
-    vi.stubEnv('VITE_FLAGS', FLAGS)
+    vi.stubEnv('VITE_FLAGS', OFF_FLAGS)
     vi.resetModules()
     const { FEATURES: loaded } = await import('@/lib/features')
     expect(import.meta.env.MODE).toBe('test')
-    expect(loaded.newLook).toBe(false)
-    expect(loaded.themeHeritage).toBe(false)
+    expect(loaded.themeScholastic).toBe(false)
+    expect(loaded.siteSearch).toBe(false)
   })
 
   it('reads VITE_FLAGS when the mode is a11y', async () => {
     vi.stubEnv('MODE', 'a11y')
-    vi.stubEnv('VITE_FLAGS', FLAGS)
+    vi.stubEnv('VITE_FLAGS', OFF_FLAGS)
     vi.resetModules()
     const { FEATURES: loaded } = await import('@/lib/features')
-    expect(loaded.newLook).toBe(true)
-    expect(loaded.themeHeritage).toBe(true)
-    expect(loaded.newNav).toBe(false)
+    expect(loaded.themeScholastic).toBe(true)
+    expect(loaded.siteSearch).toBe(true)
+    expect(loaded.homeSearch).toBe(false)
   })
 })
 

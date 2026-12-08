@@ -134,14 +134,14 @@ async function pressLogIn(header: Exclude<Header, 'today'>) {
   } else {
     fireEvent.click(banner().getByRole('link', { name: 'Log in' }))
   }
-  expect(await screen.findByRole('heading', { level: 1, name: 'Log In' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeTruthy()
 }
 
 /** Fills in the sign-in form and sends it. */
 function signInWith(email = 'fixture.member@example.org', password = 'fixture-password') {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
-  fireEvent.click(screen.getByRole('button', { name: 'Log In' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 }
 
 let signing: Signing
@@ -159,7 +159,7 @@ describe('the page a person comes back to after Log in', () => {
   it('from the new header on /tournaments?when=weekend#list, is that page, its query and its hash, once the password is taken', async () => {
     draw('/tournaments?when=weekend#list', 'new', visitor(signing))
     fireEvent.click(banner().getByRole('link', { name: 'Log in' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Log In' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Log in' })).toBeTruthy()
     signInWith()
     await waitFor(() => expect(where()).toBe('/tournaments?when=weekend#list'))
     expect(signing.signIn).toHaveBeenCalledWith('fixture.member@example.org', 'fixture-password')
@@ -252,7 +252,7 @@ describe('the page a person comes back to, from the tab bar (WS02 step 7)', () =
   /** Presses Log in on the tab bar. */
   async function pressTab() {
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Log in' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Log In' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Log in' })).toBeTruthy()
   }
 
   it('on /tournaments?when=weekend#list, is that page, its query and its hash, once the password is taken', async () => {

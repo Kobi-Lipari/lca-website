@@ -49,6 +49,7 @@ const MembershipSuccessPage = lazy(() => import('@/pages/MembershipSuccessPage')
 const MinutesPage = lazy(() => import('@/pages/MinutesPage').then(m => ({ default: m.MinutesPage })))
 const NewsPage = lazy(() => import('@/pages/NewsPage').then(m => ({ default: m.NewsPage })))
 const NewsPostPage = lazy(() => import('@/pages/NewsPostPage').then(m => ({ default: m.NewsPostPage })))
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })))
 const ScannerPage = lazy(() => import('@/pages/ScannerPage').then(m => ({ default: m.ScannerPage })))
 const RegisterPage = lazy(() => import('@/pages/RegisterPage').then(m => ({ default: m.RegisterPage })))
 const FinishProfilePage = lazy(() => import('@/pages/FinishProfilePage').then(m => ({ default: m.FinishProfilePage })))
@@ -314,6 +315,11 @@ function App() {
             {import.meta.env.MODE === 'a11y' && ScopeFixturePage && (
               <Route path="/__fixtures/:name" element={<ScopeFixturePage />} />
             )}
+            {/* ── With the chrome on only (the chrome design review that followed decision 118) ──
+                /signup is sent on to /register, keeping its query, and any other unknown address draws the Page not
+                found page. With the chrome off both draw nothing in the main area, as they did before. */}
+            {chrome && <Route path="/signup" element={<KeepQuery to="/register" />} />}
+            {chrome && <Route path="*" element={<NotFoundPage />} />}
           </Routes>
         </Suspense>
       </main>

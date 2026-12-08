@@ -26,7 +26,7 @@
 //   section's name, written nowhere in the site's code or its stylesheet.
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import ts from 'typescript'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import viteConfig, { COVER_VIEWPORT, TODAYS_VIEWPORT, inlineAsset, prepaintPlugin } from '../../vite.config'
@@ -36,6 +36,19 @@ const ROOT = resolve(__dirname, '../..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
 const SITE_PAGE = read('index.html')
 const FEATURES_SOURCE = read('src/lib/features.ts')
+/**
+ * newLook, themeHeritage and newNav are written on since decision 117. These checks start from the file with the
+ * three written off, so a switch that comes on can only have come from VITE_FLAGS or the file a check writes.
+ */
+const FEATURES_OFF = FEATURES_SOURCE.replace(/^(\s*(?:newLook|themeHeritage|newNav):\s*)true,/gm, '$1false,')
+/** The features file with the three written off, made once. */
+let offFile = ''
+function writtenOff(): string {
+  if (offFile) return offFile
+  offFile = join(mkdtempSync(join(tmpdir(), 'lca-dock-off-')), 'features.ts')
+  writeFileSync(offFile, FEATURES_OFF)
+  return offFile
+}
 
 /** The two hooks of the plugin, as vite calls them. */
 interface Hooks {
@@ -44,7 +57,7 @@ interface Hooks {
 }
 
 /** What the plugin makes of a page in a build of this mode and these VITE_FLAGS, its switches read from a features file. */
-function transformed(mode: string, flags: string | undefined, featuresFile?: string, page = SITE_PAGE): unknown {
+function transformed(mode: string, flags: string | undefined, featuresFile: string = writtenOff(), page = SITE_PAGE): unknown {
   const plugin = prepaintPlugin(featuresFile) as unknown as Hooks
   plugin.configResolved({ mode, env: { VITE_FLAGS: flags } })
   return plugin.transformIndexHtml(page)
@@ -62,6 +75,7 @@ const DATED = COVERED.replace(COVER_VIEWPORT, `${COVER_VIEWPORT}\n    <meta name
 describe('the viewport plugin\'s hooks, called as vite calls them', () => {
   const dirs: string[] = []
   afterAll(() => {
+    if (offFile) rmSync(dirname(offFile), { recursive: true, force: true })
     for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
   }, 60_000)
   // Each build works out its own instant once; here its clock is held at NOW.
@@ -75,7 +89,7 @@ describe('the viewport plugin\'s hooks, called as vite calls them', () => {
     const dir = mkdtempSync(join(tmpdir(), 'lca-dock-features-'))
     dirs.push(dir)
     const file = join(dir, 'features.ts')
-    const text = FEATURES_SOURCE.replace(/^(\s*newLook:\s*)false,/m, `$1${look},`).replace(/^(\s*newNav:\s*)false,/m, `$1${nav},`)
+    const text = FEATURES_OFF.replace(/^(\s*newLook:\s*)false,/m, `$1${look},`).replace(/^(\s*newNav:\s*)false,/m, `$1${nav},`)
     expect(text.split(/^\s*newLook:\s*(?:true|false),/m)).toHaveLength(2)
     writeFileSync(file, text)
     return file
@@ -109,6 +123,8 @@ describe('the viewport plugin\'s hooks, called as vite calls them', () => {
       expect(transformed(mode, undefined, featuresFile(false, true)), mode).toBeUndefined()
       expect(transformed(mode, undefined, featuresFile(false, false)), mode).toBeUndefined()
     }
+    // The file as it is, both on since decision 117: the script and the tag in every build.
+    for (const mode of ['production', 'development', 'a11y']) expect(transformed(mode, undefined, join(ROOT, 'src/lib/features.ts')), mode).toEqual({ html: DATED, tags: [SCRIPT] })
     // Written on in the file, a switch needs no VITE_FLAGS; written off, VITE_FLAGS turns it on in the accessibility test build alone.
     expect(transformed('a11y', 'newNav', featuresFile(true, false))).toEqual({ html: DATED, tags: [SCRIPT] })
     expect(transformed('production', 'newNav', featuresFile(true, false))).toEqual([SCRIPT])
@@ -138,7 +154,7 @@ describe('the viewport plugin\'s hooks, called as vite calls them', () => {
   })
 
   it('gives each build its own answer: one build\'s switches never carry over to the next made with the same plugin', () => {
-    const plugin = prepaintPlugin() as unknown as Hooks
+    const plugin = prepaintPlugin(writtenOff()) as unknown as Hooks
     plugin.configResolved({ mode: 'a11y', env: { VITE_FLAGS: 'newLook,newNav' } })
     expect(plugin.transformIndexHtml(SITE_PAGE)).toEqual({ html: DATED, tags: [SCRIPT] })
     plugin.configResolved({ mode: 'a11y', env: { VITE_FLAGS: 'newLook' } })

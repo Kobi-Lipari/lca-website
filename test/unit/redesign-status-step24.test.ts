@@ -90,6 +90,8 @@ describe('REDESIGN_STATUS.md, step 24: the acceptance row', () => {
     const STEP_24 = { uses: 91, files: 33, hex: 44, veils: 34 }
     const GOLD_RETIRED = 34
     const STATUS_BADGE_KEPT = 8
+    // Decision 119 retired one hex entry since: the homepage's Facebook mark in Facebook's blue, which took its neighbours' gold.
+    const FACEBOOK_BLUE_RETIRED = 1
     // WS02 steps 5 and 6 added two entries each, for the About menu's gold and
     // the Menu sheet's, and WS02 step 7 one, for the tab bar's gold line, which
     // are not WS01's: WS01's figures are the allowlist less those, named
@@ -101,7 +103,7 @@ describe('REDESIGN_STATUS.md, step 24: the acceptance row', () => {
     const uses = ws01.reduce((n, e) => n + e.count, 0)
     const hex = ws01.filter((e) => /\[#/.test(e.class)).reduce((n, e) => n + e.count, 0)
     const veils = ws01.filter((e) => /(^|:)bg-white\//.test(e.class)).reduce((n, e) => n + e.count, 0)
-    expect([uses + GOLD_RETIRED + STATUS_BADGE_KEPT, hex + GOLD_RETIRED, veils]).toEqual([STEP_24.uses, STEP_24.hex, STEP_24.veils])
+    expect([uses + GOLD_RETIRED + STATUS_BADGE_KEPT + FACEBOOK_BLUE_RETIRED, hex + GOLD_RETIRED + FACEBOOK_BLUE_RETIRED, veils]).toEqual([STEP_24.uses, STEP_24.hex, STEP_24.veils])
     expect(allowlist.filter((e) => e.file === 'src/components/StatusBadge.tsx').map((e) => e.class)).toEqual(['bg-white/10'])
     expect(row).toContain(`\`test/unit/fixtures/raw-colours-allowlist.json\` counts ${STEP_24.uses} uses in ${STEP_24.files} files`)
     // Its parts: the hex colours, the white veils and the classes the status map keeps for a whole file.

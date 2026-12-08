@@ -15,31 +15,28 @@
 //   size leaves it no room on one line: Tournaments and Clubs, the entries
 //   themselves;
 //   Log in, which hands /login the page, or My LCA once signed in; and Menu,
-//   which opens the Menu sheet and reads Close while it is open;
-// - the current tab (currentTab), its label bold and its control
-//   aria-current="page", with a 3 pixel bar across its top, a mark beside
-//   the bold label and never colour alone; Menu is current on the pages of
-//   the sections the sheet holds.
+//   which opens the Menu sheet and keeps its word while the sheet is open,
+//   when a press on it closes the sheet: the sheet's own close control is
+//   the one Close (decision 118);
+// - the current tab (currentTab), its label bold, its icon in the gold-ink
+//   token and its control aria-current="page", with a 3 pixel bar across
+//   its top, a mark beside the bold label and never colour alone; Menu is
+//   current on the pages of the sections the sheet holds. While the sheet
+//   is open Menu is the one tab drawn as current, and the page's own tab
+//   keeps its aria-current alone.
 //
-// The icons are nav.ts's names, each mapped to its lucide-react icon here,
-// hidden from screen readers, so a tab is heard by its words alone. Every
-// colour is a token of the new look, but for the current tab's bar in the
-// light look (WS02_GOLD in test/unit/fixtures/goldAllowlist.ts).
-import { Menu as MenuIcon, Trophy, User, Users, X, type LucideIcon } from 'lucide-react'
+// The icons are nav.ts's names, each mapped to its lucide-react icon in
+// src/components/layout/navIcons.ts, hidden from screen readers, so a tab is
+// heard by its words alone. Every colour is a token of the new look, but for
+// the current tab's bar in the light look (WS02_GOLD in
+// test/unit/fixtures/goldAllowlist.ts).
 import { Link, useLocation } from 'react-router-dom'
 import { useDock } from '@/components/layout/dockParts'
 import { logInFrom } from '@/components/layout/headerParts'
+import { NAV_ICONS } from '@/components/layout/navIcons'
 import { useAuth } from '@/contexts/auth-context'
-import { currentTab, navEntry, navLabel, navTabs, type NavIcon } from '@/lib/nav'
+import { currentTab, navEntry, navLabel, navTabs } from '@/lib/nav'
 import { cn } from '@/lib/utils'
-
-/** Each icon name of the navigation model and the icon drawn for it; a name with no icon here fails the type check. */
-const ICONS: { readonly [I in NavIcon]: LucideIcon } = {
-  trophy: Trophy,
-  users: Users,
-  user: User,
-  menu: MenuIcon,
-}
 
 /**
  * A tab: the whole cell, the icon over its label, 12 pixels at weight 500
@@ -75,14 +72,15 @@ export function BottomTabs() {
       <ul className="grid min-h-14 grid-cols-4">
         {navTabs(signedIn).map((tab) => {
           const here = current === tab.id
-          const closes = tab.id === 'menu' && open
-          const Icon = closes ? X : ICONS[tab.icon]
-          const words = closes && tab.whileOpen ? tab.whileOpen : navLabel(tab.entry)
-          const look = cn(TAB, here ? 'font-bold' : 'font-medium dark:text-ink-muted')
+          // Drawn as current: the page's tab, or Menu alone while the sheet is open.
+          const shown = open ? tab.id === 'menu' : here
+          const Icon = NAV_ICONS[tab.icon]
+          const words = navLabel(tab.entry)
+          const look = cn(TAB, shown ? 'font-bold' : 'font-medium dark:text-ink-muted')
           const inside = (
             <>
-              {here && <span aria-hidden="true" data-slot="tab-mark" className={MARK} />}
-              <Icon aria-hidden="true" className="size-5 flex-none" />
+              {shown && <span aria-hidden="true" data-slot="tab-mark" className={MARK} />}
+              <Icon aria-hidden="true" className={cn('size-5 flex-none', shown && 'text-gold-ink')} />
               {/* Inside its tab at any text size: it wraps there, breaking a word too long for the tab, rather than run past the window's edge. */}
               <span className="max-w-full text-center hyphens-auto [overflow-wrap:anywhere]">{words}</span>
             </>
@@ -101,7 +99,7 @@ export function BottomTabs() {
                   disabled={!dock}
                   onClick={(event) => {
                     if (!dock) return
-                    // A press on Close is a press outside the open sheet, which closes it and opens nothing.
+                    // A press on Menu while the sheet is open is a press outside it, which closes it and opens nothing.
                     if (open) dock.sheet.setOpen(false)
                     else dock.openSheet(event.currentTarget)
                   }}

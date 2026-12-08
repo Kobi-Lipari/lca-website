@@ -13,15 +13,16 @@
 // - Inside the layout each page is drawn in the heritage look, in a div
 //   that is never a main, carrying data-theme heritage, the look's ground
 //   (bg-ground) and ink: the page's h1 takes the display hook, its cards and
-//   the champions' table frame their hooks, and under the new look a
-//   thick-thin rule opens the page under its heading band and parts its
-//   main sections, and one seal sits in its heading band from 640px up.
+//   the champions' table frame their hooks, and under the new look a thin
+//   gold rule opens the page under its heading band and parts its main
+//   sections, and one small Since 1915 mark sits in its heading band over
+//   the title; since decision 119 softened the look there is no seal.
 //   GovLayout's column is a plain div there, so a page has one main, the
-//   site's own. Taken back out, the hooks, the rules, the seal and the
+//   site's own. Taken back out, the hooks, the rules, the mark and the
 //   column leave exactly the page's markup on its own, with newLook on and
 //   off: the layout adds those and nothing else.
 // - With themeHeritage on and newLook off the layout still wraps the pages,
-//   but draws no rule and no seal and leaves the heading band as it is, so
+//   but draws no rule and no mark and leaves the heading band as it is, so
 //   the pages look as they do today: the hooks it puts on are attributes the
 //   look's stylesheet reads only under the new look.
 // - Under the new look the layout holds its page until the look's
@@ -47,6 +48,10 @@ vi.mock('@/lib/features', async (importOriginal) => {
     ...real,
     FEATURES: {
       ...real.FEATURES,
+      // Both on since decision 117; held off here, so the header and the footer are today's chrome, and a page
+      // drawn on its own is drawn as with themeHeritage off. The layout is drawn by itself where a test needs it.
+      newNav: false,
+      themeHeritage: false,
       get newLook() {
         return flags.newLook
       },
@@ -143,32 +148,33 @@ describe('with themeHeritage off: each page on its own, as it is today', () => {
   })
 })
 
-/** What each page puts on inside the layout: its hooks and how many thick-thin rules it draws, for the made-up answers. */
-const INSIDE: Record<string, { hooks: string[]; rules: number }> = {
-  // The rule under the heading band, and one before the call to join.
-  about: { hooks: ['h1 display'], rules: 2 },
-  // The featured officer's card alone (with boardBios on the other officers and the representatives are grid photos with no box); rules under the band, between officers and representatives, and before the closing note.
-  board: { hooks: ['h1 display', 'article card'], rules: 3 },
-  // The bylaws document's card and the two empty lists' boxes; rules under the band, between the three lists and before the rules.
-  bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 4 },
-  // The two documents' cards; rules under the band and between the two lists.
-  minutes: { hooks: ['h1 display', 'div card', 'div card'], rules: 2 },
-  // The join card; the rule under the band.
-  meeting: { hooks: ['h1 display', 'div card'], rules: 1 },
+/**
+ * What each page puts on inside the layout: its hooks, how many thick-thin rules it draws, for the made-up answers,
+ * and whether a rule opens the page under its heading band. The governance layout's pages (About, Board, Bylaws and
+ * Minutes) open with none since decision 119 left the hero's gold line the one there.
+ */
+const INSIDE: Record<string, { hooks: string[]; rules: number; opens: boolean }> = {
+  // One rule, before the call to join (decision 119 took the one under the heading band out).
+  about: { hooks: ['h1 display'], rules: 1, opens: false },
+  // The featured officer's card and, since decision 119, a card for each other officer and representative in the grid; rules between officers and representatives and before the closing note (none under the band since decision 119).
+  board: { hooks: ['h1 display', 'article card', 'li card', 'li card', 'li card'], rules: 2, opens: false },
+  // The bylaws document's card and the two empty lists' boxes, which a visitor no longer sees beside a filled list (decision 119), so no rule parts them; one rule, before the rules (none under the band since decision 119).
+  bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 1, opens: false },
+  // The two documents' cards; one rule, between the two lists (none under the band since decision 119).
+  minutes: { hooks: ['h1 display', 'div card', 'div card'], rules: 1, opens: false },
+  // The join card; no rule since decision 119 took the one under the band out, the hero's gold line being the one.
+  meeting: { hooks: ['h1 display', 'div card'], rules: 0, opens: false },
   // The upcoming championship's card, two reigning cards and the table's frame; rules under the band, before the reigning and before all champions.
-  // One upcoming card, one reigning card (the state title), then the state and scholastic lists; four rules: under the band, before reigning, before each list.
-  champions: { hooks: ['h1 display', 'a card', 'div card', 'ol table', 'ol table'], rules: 4 },
+  // One upcoming card, one reigning card (the state title), then the state and scholastic lists, one frame for each decade of each;
+  // three rules since decision 119 made the two lists tabs: under the band, before reigning and before the tabs.
+  champions: { hooks: ['h1 display', 'a card', 'div card', 'ol table', 'ol table'], rules: 3, opens: true },
 }
 
 /** The page's markup inside the layout with what the layout adds taken back out. */
 function withoutHeritage(scope: HTMLElement): string {
   const copy = scope.cloneNode(true) as HTMLElement
   for (const el of copy.querySelectorAll('[data-heritage]')) el.removeAttribute('data-heritage')
-  for (const el of copy.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="seal"]')) el.remove()
-  // The heading band's title row, laid out for the seal beside it, as it is with no aside.
-  for (const row of copy.querySelectorAll('section.bg-brand-navy div')) {
-    if (row.getAttribute('class') === 'flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-start' && !row.querySelector(':scope > .flex-shrink-0')) row.setAttribute('class', '')
-  }
+  for (const el of copy.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="since-1915"]')) el.remove()
   // GovLayout's column, a div inside the layout, back to the main it is on its own.
   for (const column of copy.querySelectorAll('div.min-w-0.flex-1')) {
     if (!column.firstElementChild?.matches('nav[aria-label="Governance"]')) continue
@@ -195,7 +201,7 @@ describe('inside HeritageLayout', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it.each(HERITAGE_PAGES.map((p) => p.name))('%s puts on its hooks, its rules and one seal in its heading band', async (name) => {
+  it.each(HERITAGE_PAGES.map((p) => p.name))('%s puts on its hooks, its thin gold rules and one Since 1915 mark in its heading band, and no seal', async (name) => {
     flags.newLook = true
     const { container } = await inLayout(name)
     const scope = scopeOf(container)
@@ -207,32 +213,37 @@ describe('inside HeritageLayout', () => {
     expect(h1.getAttribute('data-heritage')).toBe('display')
     const band = h1.closest('section')!
     expect(band.classList.contains('bg-brand-navy')).toBe(true)
-    // The rules: decoration, on the light ground; the first right under the heading band.
+    // The rules: decoration, thin lines of brand gold on the light ground (decision 119); on the pages that open with one, the first right under the heading band.
     const rules = [...scope.querySelectorAll('[data-slot="thick-thin-rule"]')]
     expect(rules).toHaveLength(INSIDE[name].rules)
     for (const rule of rules) {
       expect(rule.getAttribute('aria-hidden')).toBe('true')
-      expect(rule.classList.contains('border-ink')).toBe(true)
+      expect([...rule.classList]).toEqual(expect.arrayContaining(['h-px', 'bg-lca-gold']))
       expect(band.contains(rule)).toBe(false)
     }
     const order = [...scope.querySelectorAll('*')]
     const at = (el: Element) => order.indexOf(el)
-    expect(at(rules[0])).toBeGreaterThan(at(band))
-    // Nothing a reader reads stands between the heading band and the first rule.
-    const between = order.filter((el) => at(el) > at(band) && at(el) < at(rules[0]) && !band.contains(el) && /^(H\d|P|LI|TABLE|A|BUTTON)$/.test(el.tagName))
-    expect(between).toEqual([])
-    // One seal, in the heading band, hidden below 640px and from screen readers.
-    const seals = [...scope.querySelectorAll('[data-slot="seal"]')]
-    expect(seals).toHaveLength(1)
-    expect(band.contains(seals[0])).toBe(true)
-    expect(seals[0].getAttribute('aria-hidden')).toBe('true')
-    expect([...seals[0].classList]).toEqual(expect.arrayContaining(['hidden', 'sm:block']))
+    if (rules.length > 0) {
+      expect(at(rules[0])).toBeGreaterThan(at(band))
+      // Nothing a reader reads stands between the heading band and the first rule, where a rule opens the page.
+      const between = order.filter((el) => at(el) > at(band) && at(el) < at(rules[0]) && !band.contains(el) && /^(H\d|P|LI|TABLE|A|BUTTON)$/.test(el.tagName))
+      if (INSIDE[name].opens) expect(between).toEqual([])
+      else expect(between.length, 'the page opens with its content, no rule (decision 119)').toBeGreaterThan(0)
+    }
+    // Since decision 119 no seal: one Since 1915 mark in the heading band, over the title, its gold line hidden from screen readers.
+    expect(scope.querySelectorAll('[data-slot="seal"]')).toHaveLength(0)
+    const marks = [...scope.querySelectorAll('[data-slot="since-1915"]')]
+    expect(marks).toHaveLength(1)
+    expect(band.contains(marks[0])).toBe(true)
+    expect(marks[0].textContent).toBe('Since 1915')
+    expect(at(marks[0])).toBeLessThan(at(h1))
+    expect(marks[0].querySelector('span')!.getAttribute('aria-hidden')).toBe('true')
     // The About page's logo frame takes the radius by its own slot.
     if (name === 'about') expect(scope.querySelectorAll('[data-slot="lca-logo-mat"]')).toHaveLength(1)
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it.each(HERITAGE_PAGES.map((p) => p.name))('%s inside the layout is its markup on its own once the hooks, rules, seal and column are taken back out, with newLook on and off', async (name) => {
+  it.each(HERITAGE_PAGES.map((p) => p.name))('%s inside the layout is its markup on its own once the hooks, rules, Since 1915 mark and column are taken back out, with newLook on and off', async (name) => {
     for (const look of [true, false]) {
       for (const role of ROLES) {
         flags.newLook = look
@@ -245,15 +256,15 @@ describe('inside HeritageLayout', () => {
     }
   })
 
-  it.each(HERITAGE_PAGES.map((p) => p.name))('%s with newLook off: wrapped in the scope with its hooks, but no rule, no seal and the heading band as it is today', async (name) => {
+  it.each(HERITAGE_PAGES.map((p) => p.name))('%s with newLook off: wrapped in the scope with its hooks, but no rule, no mark and the heading band as it is today', async (name) => {
     flags.newLook = false
     const { container } = await inLayout(name)
     const scope = scopeOf(container)
     expect(scope.getAttribute('data-theme')).toBe('heritage')
-    expect(scope.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="seal"]')).toHaveLength(0)
+    expect(scope.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="seal"], [data-slot="since-1915"]')).toHaveLength(0)
     const hooks = [...scope.querySelectorAll('[data-heritage]')].map((el) => `${el.tagName.toLowerCase()} ${el.getAttribute('data-heritage')}`)
     expect(hooks).toEqual(INSIDE[name].hooks)
-    // The heading band's title row keeps the classes it has on its own: no row laid out for a seal.
+    // The heading band's title row keeps the classes it has on its own.
     const row = scope.querySelector('h1')!.closest('.min-w-0')!.parentElement!
     expect(row.getAttribute('class')).toBe('')
     // The page's markup, its hooks and GovLayout's column aside, is the markup it draws on its own.

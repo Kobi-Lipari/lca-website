@@ -198,14 +198,14 @@ function rememberHelpShown(): boolean {
 }
 
 /**
- * The page's ground under the head: the board's desk, a warm tint over the site's own ground, in every look. Each
+ * The page's ground under the head: the site's own ground, as under the Admin panel (decision 119), in every look. Each
  * control the keyboard reaches keeps room above it for the site's sticky header, which today's header does not ask the
  * page to keep, and below it for the bar at the window's foot, so a control reached by Tab is scrolled clear of both:
  * 96 pixels, the bar's 76 and 20 clear; on a phone 144, the bar's 71 and the new look's tab bar under it, 57, whose own
  * room the site gives up while the letter or a field has the focus. The bar's own controls keep their own (FootBar): none
  * below, and above, the room for the header counted once with the room the page itself keeps for the new look's header.
  */
-const DESK_GROUND = 'min-h-[calc(100dvh-var(--header-h,64px))] bg-lca-gold/20 [&_:is(a,button,input,textarea,[tabindex],[contenteditable])]:scroll-mb-24 max-md:[&_:is(a,button,input,textarea,[tabindex],[contenteditable])]:scroll-mb-36 [&_:is(a,button,input,textarea,[tabindex],[contenteditable])]:scroll-mt-24'
+const DESK_GROUND = 'min-h-[calc(100dvh-var(--header-h,64px))] bg-background [&_:is(a,button,input,textarea,[tabindex],[contenteditable])]:scroll-mb-24 max-md:[&_:is(a,button,input,textarea,[tabindex],[contenteditable])]:scroll-mb-36 [&_:is(a,button,input,textarea,[tabindex],[contenteditable])]:scroll-mt-24'
 
 /** The page before its letter is on it, with the room at its foot the bar takes once the letter is. */
 const DESK = `${DESK_GROUND} pb-20`
@@ -1506,7 +1506,7 @@ function NewsletterLetter({ issue, send, view, onView, previewHidden, onPreviewH
           // letter's end, stands between the size row and the bar. Under 1024 pixels the letter is taller than the
           // window, so the page keeps 10 pixels of the desk between the letter, or More options on a phone, and the bar.
           bigger
-            ? 'flex min-w-0 flex-1 flex-col bg-lca-gold/20 px-4 pb-2.5 pt-2.5 sm:px-5'
+            ? 'flex min-w-0 flex-1 flex-col bg-background px-4 pb-2.5 pt-2.5 sm:px-5'
             : 'mx-auto w-full max-w-[1198px] px-4 pt-2.5 sm:px-6 max-lg:pb-2.5 lg:grid lg:gap-x-8',
           !bigger && (previewHidden ? 'lg:grid-cols-[minmax(0,1fr)_auto]' : 'lg:grid-cols-[minmax(0,806px)_312px] lg:justify-center'),
         )}

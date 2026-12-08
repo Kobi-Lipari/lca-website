@@ -17,7 +17,7 @@
 // Everything that depends on a switch takes the switches as its last
 // argument, which defaults to FEATURES, so a test can try any combination.
 // Icons are names, not components, so the model stays plain data; the part
-// that draws a tab maps the name to its icon.
+// that draws a tab or a tile of the sheet maps the name to its icon.
 import { FEATURES, type FeatureName, type Features } from '@/lib/features'
 import { WORKSPACE_ROLES, canAccessAdmin, isViewOnlyAdmin, type MemberRole } from '@/areas/admin/roles'
 import type { Region } from '@/lib/regions'
@@ -99,8 +99,8 @@ export type NavKind = 'page' | 'account' | 'menu' | 'action' | 'control' | 'face
 /** What an entry does when it has no address of its own. */
 export type NavAction = 'donate-dialog' | 'sign-out' | 'open-sheet' | 'appearance' | 'hide-event-bar'
 
-/** The name of a tab's icon; the part that draws the tab maps it to the icon. */
-export type NavIcon = 'trophy' | 'users' | 'user' | 'menu'
+/** The name of a tab's or a sheet tile's icon; the part that draws it maps the name to the icon. */
+export type NavIcon = 'trophy' | 'users' | 'user' | 'menu' | 'graduation-cap' | 'newspaper' | 'id-card' | 'landmark'
 
 interface EntryDef {
   readonly label: string
@@ -166,9 +166,10 @@ const ENTRIES = {
   membershipHelp: { label: 'Membership help', kind: 'page', href: '/contact?subject=membership' },
   websiteHelp: { label: 'Website help', kind: 'page', href: '/support' },
 
-  // The utilities and the account. Donate, which the About menu and the
-  // Menu sheet hold rather than the bar (decision 68), opens today's donation
-  // dialog until the Give page exists behind newMembership, then /give.
+  // The utilities and the account. Donate, which the desktop About menu's
+  // Support LCA group and the Menu sheet's More card hold, never the bar
+  // (decision 68), opens today's donation dialog until the Give page exists
+  // behind newMembership, then /give.
   search: { label: 'Search', kind: 'action', href: '/search', liveWith: 'siteSearch' },
   donate: { label: 'Donate', kind: 'action', does: 'donate-dialog', moves: { when: 'newMembership', href: '/give' } },
   logIn: { label: 'Log in', kind: 'action', href: '/login' },
@@ -178,7 +179,10 @@ const ENTRIES = {
   // The My LCA menu. The card has no address yet; /dashboard/you is this
   // model's choice, the part of the new My LCA page that shows it. The three
   // role rows are today's More menu links, kept until the volunteer rail.
+  // My registrations is the Menu sheet's second quick button for someone
+  // signed in (decision 118): the registrations on My LCA's Overview.
   myLca: { label: 'My LCA', kind: 'account', href: '/dashboard' },
+  myRegistrations: { label: 'My registrations', kind: 'account', href: '/dashboard#registrations' },
   // With dashboardTabs on, Family and My region's clubs open their own tabs of My LCA.
   family: { label: 'Family', kind: 'account', href: '/dashboard', moves: { when: 'dashboardTabs', href: '/dashboard?tab=profile#family' } },
   membershipCard: { label: 'Membership card', kind: 'account', href: '/dashboard/you', liveWith: 'newMembership' },
@@ -295,9 +299,43 @@ export const SECTION_ROUTES: { readonly [S in SectionId]: readonly string[] } = 
   about: ['/about', '/governance', '/champions', '/state-champions', '/meeting', '/contact'],
 }
 
-/** A line under a section's name in the sheet. */
-export const SECTION_NOTES: { readonly [S in SectionId]?: string } = {
+/** The line under each section's title on its tile in the sheet, and under the title of its second level (decision 118). */
+export const SECTION_NOTES: { readonly [S in SectionId]: string } = {
+  tournaments: 'Calendar, map and results',
+  clubs: 'Find a club near you',
   scholastic: 'Kids and school chess',
+  news: 'Stories and announcements',
+  membership: 'Join, renew and benefits',
+  about: 'Board, bylaws and minutes',
+}
+
+/** The icon of each section's tile in the sheet (decision 118), from the site's icon set. */
+export const SECTION_ICONS: { readonly [S in SectionId]: NavIcon } = {
+  tournaments: 'trophy',
+  clubs: 'users',
+  scholastic: 'graduation-cap',
+  news: 'newspaper',
+  membership: 'id-card',
+  about: 'landmark',
+}
+
+/**
+ * The entry whose label titles a section's tile and its second level: the
+ * section itself, but About, a menu with no page of its own, which takes
+ * About LCA, the label of the About page.
+ */
+const SECTION_TITLES: { readonly [S in SectionId]: NavId } = {
+  tournaments: 'tournaments',
+  clubs: 'clubs',
+  scholastic: 'scholastic',
+  news: 'news',
+  membership: 'membership',
+  about: 'aboutLca',
+}
+
+/** A section's title on its tile and its second level in the sheet: Tournaments, ..., About LCA. */
+export function sectionTitle(section: SectionId): string {
+  return navLabel(SECTION_TITLES[section])
 }
 
 /** The words beside the current section in the sheet and the current row of the About menu. */
@@ -341,10 +379,11 @@ export interface NavAccount {
 }
 
 /**
- * Donate, then Log in or My LCA, then the join slot: the Menu sheet's
- * buttons, in their order. The header's bar draws Log in or My LCA, and the
- * join slot from 1024 pixels up, but never Donate, which is the About menu's
- * last row there instead (decision 68).
+ * Donate, Log in or My LCA, and the join slot. From 1024 pixels up the
+ * header's bar draws Log in or My LCA, then the join slot, but never Donate
+ * (decision 68), which is the About menu's Support LCA group there instead;
+ * the tablet header's row leaves Donate to its drawer, whose More card opens
+ * with it, as the Menu sheet's does.
  */
 export function headerUtilities(account: NavAccount): NavId[] {
   const slot: JoinSlot = account.signedIn ? (account.joinSlot ?? null) : 'joinLca'
@@ -359,15 +398,36 @@ export const ABOUT_ROWS = ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes',
 /** The About menu's footer row. */
 export const ABOUT_FOOTER_ROW = 'facebook' satisfies NavId
 
+/** One group of the About menu's rows: under its heading, or at the menu's top with none. */
+export interface AboutGroup {
+  readonly title: string | null
+  readonly rows: readonly NavId[]
+}
+
 /**
- * The About menu: its seven rows, then Donate, always its last row above the
- * footer row, since the header's bar never holds Donate (decision 68), and
- * LCA on Facebook below. footerRows is what the menu draws below the rule:
- * LCA on Facebook, and LCA on Instagram under it while the instagram switch
- * is on.
+ * The About menu's groups, as the chrome design review that followed
+ * decision 118 set them: About LCA and State champions at the top, then
+ * Governance (Board & regions, Bylaws & rules, Minutes, Annual meeting) and
+ * Get in touch (Contact, Website help), and last Support LCA with Donate,
+ * which the header's bar does not hold (decision 68), so the bar fits its
+ * window at any text size.
  */
-export function aboutMenu(features: Features = FEATURES): { rows: NavId[]; footer: NavId; footerRows: NavId[] } {
-  return { rows: [...ABOUT_ROWS, 'donate'], footer: ABOUT_FOOTER_ROW, footerRows: live([ABOUT_FOOTER_ROW, 'instagram'], features) }
+export const ABOUT_GROUPS: readonly AboutGroup[] = [
+  { title: null, rows: ['aboutLca', 'stateChampions'] },
+  { title: 'Governance', rows: ['boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
+  { title: 'Get in touch', rows: ['contact', 'websiteHelp'] },
+  { title: 'Support LCA', rows: ['donate'] },
+]
+
+/**
+ * The About menu: its groups, each a list of live rows, rows those rows in
+ * order, and LCA on Facebook below them. footerRows is what the menu draws
+ * below the rule: LCA on Facebook, and LCA on Instagram under it while the
+ * instagram switch is on.
+ */
+export function aboutMenu(features: Features = FEATURES): { groups: AboutGroup[]; rows: NavId[]; footer: NavId; footerRows: NavId[] } {
+  const groups = ABOUT_GROUPS.map((group) => ({ title: group.title, rows: live(group.rows, features) })).filter((group) => group.rows.length > 0)
+  return { groups, rows: groups.flatMap((group) => group.rows), footer: ABOUT_FOOTER_ROW, footerRows: live([ABOUT_FOOTER_ROW, 'instagram'], features) }
 }
 
 // The My LCA menu
@@ -454,20 +514,20 @@ export interface NavTab {
   /** The entry the tab is: its label and its address come from the entry. */
   readonly entry: NavId
   readonly icon: NavIcon
-  /** The Menu tab's words while the sheet is open. */
-  readonly whileOpen?: string
 }
 
 /**
  * The four tabs: the Tournaments and Clubs entries themselves, Log in or My
- * LCA (the same icon in the same place either way), and Menu.
+ * LCA (the same icon in the same place either way), and Menu, which keeps
+ * its word while the sheet is open and shows as the current tab then; the
+ * sheet's own close control is the one Close (decision 118).
  */
 export function navTabs(signedIn: boolean): NavTab[] {
   return [
     { id: 'tournaments', entry: 'tournaments', icon: 'trophy' },
     { id: 'clubs', entry: 'clubs', icon: 'users' },
     { id: 'account', entry: signedIn ? 'myLca' : 'logIn', icon: 'user' },
-    { id: 'menu', entry: 'menu', icon: 'menu', whileOpen: 'Close' },
+    { id: 'menu', entry: 'menu', icon: 'menu' },
   ]
 }
 
@@ -486,35 +546,47 @@ export function currentTab(pathname: string): TabId | null {
 
 // The phone's sheet
 
-/** A row inside a section of the sheet. */
+/** A row of a section's second level in the sheet. */
 export interface SheetRow {
   readonly entry: NavId
-  /** The section's own page, labelled from the section's label ("All tournaments"). */
+  /** The section's own page, the level's first row, labelled "All of" and the section's title ("All of Tournaments"). */
   readonly all: boolean
 }
 
-/** One section of the sheet. */
+/** One section of the sheet: a tile, and the second level it opens when it has rows. */
 export interface SheetSection {
   readonly section: SectionId
-  /** The section the page is in: it opens with "You are here". */
+  /** The tile's title: the section's label, and About LCA for About. */
+  readonly title: string
+  /** The line under the title. */
+  readonly note: string
+  readonly icon: NavIcon
+  /** The section the page is in. */
   readonly current: boolean
-  readonly note: string | null
+  /** The second level's rows, its own page first; none for a tile that goes straight to its page. */
   readonly rows: readonly SheetRow[]
 }
 
-/** The sheet, top to bottom. */
+/**
+ * The sheet, top to bottom (decision 118): the navy band's buttons, the
+ * tiles, the person's role rows, the More card's rows, its controls and,
+ * for someone signed in, Log out at its foot.
+ */
 export interface NavSheet {
-  readonly sections: readonly SheetSection[]
-  /** Donate, Log in or My LCA, and the join slot, in headerUtilities' order. */
+  /** The band's two buttons: Join LCA and Log in for someone signed out, My LCA and My registrations for someone signed in. */
   readonly utilities: readonly NavId[]
+  /** For someone signed in, the link beside the membership words: Join LCA with no membership, Renew once it has ended, else nothing. */
+  readonly join: readonly NavId[]
+  /** The six tiles, in the header's order. */
+  readonly sections: readonly SheetSection[]
   /** Today's role rows until the volunteer rail is on, then the Admin row the person holds. */
   readonly roles: readonly NavId[]
-  /** Log out for someone signed in, the account group's last row, after the role rows; nothing for someone signed out. */
-  readonly logOut: readonly NavId[]
-  /** LCA on Facebook, LCA on Instagram while the instagram switch is on, Contact and Website help. */
-  readonly links: readonly NavId[]
-  /** The theme switch, and Hide event bar while event mode is on. */
+  /** The More card's rows: Donate, Contact, Website help, LCA on Facebook, and LCA on Instagram while the instagram switch is on. */
+  readonly more: readonly NavId[]
+  /** The More card's controls: the theme switch, and Hide event bar while event mode is on. */
   readonly controls: readonly NavId[]
+  /** Log out for someone signed in, the More card's last row; nothing for someone signed out. */
+  readonly logOut: readonly NavId[]
 }
 
 /** What the sheet needs to know. */
@@ -524,11 +596,26 @@ export interface SheetInput extends NavAccount {
   readonly person?: MyLcaPerson | null
   /** True while the person's event strip is showing. */
   readonly eventMode?: boolean
+  /**
+   * The bar the sheet opens from: the phone's app bar and tab bar (the
+   * default), or the tablet header, whose row already holds Log in or the My
+   * LCA menu, so the sheet's band leaves that one out.
+   */
+  readonly bar?: 'phone' | 'tablet'
 }
 
 const live = (ids: readonly NavId[], features: Features) => ids.filter((id) => isLive(id, features))
 
-/** The rows each section holds in the sheet, before the live check. */
+/** The More card's rows, before the live check. */
+const MORE_ROWS: readonly NavId[] = ['donate', 'contact', 'websiteHelp', 'facebook', 'instagram']
+
+/**
+ * The rows of each section's second level, before the live check: the
+ * section's own page first, then its pages. Scholastic, News and Membership
+ * have none, so their tiles go straight to their pages. About's are the
+ * About menu's, but Contact, which is the More card's: no row is in the
+ * sheet twice.
+ */
 const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
   tournaments: [
     { entry: 'tournaments', all: true },
@@ -545,40 +632,63 @@ const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
   scholastic: [],
   news: [],
   membership: [],
-  about: ABOUT_ROWS.map((entry) => ({ entry, all: false })),
+  about: ABOUT_ROWS.filter((entry) => !MORE_ROWS.includes(entry)).map((entry) => ({ entry, all: entry === 'aboutLca' })),
 }
 
-/** The words of a sheet row: the entry's label, or "All" and the section's label for the section's own page. */
+/** The words of a row of a second level: the entry's label, or "All of" and the entry's label for the section's own page. */
 export function sheetRowLabel(row: SheetRow): string {
   const label = navLabel(row.entry)
-  return row.all ? `All ${label.toLowerCase()}` : label
+  return row.all ? `All of ${label}` : label
+}
+
+/** The mark some labels end with for a page that opens in a new tab, which the sheet draws as an icon instead. */
+export const NEW_TAB_MARK = '↗'
+
+/**
+ * An entry's label without the new tab mark: LCA on Facebook. The sheet
+ * draws the external link icon in its place and says "opens in a new tab"
+ * to a screen reader, never the arrow as a glyph (decision 118).
+ */
+export function plainLabel(id: NavId): string {
+  return navLabel(id).replace(new RegExp(`\\s*${NEW_TAB_MARK}$`), '')
 }
 
 /**
- * The Menu sheet: the six sections with the current one open; Donate, Log in
- * or My LCA, and the join slot, in headerUtilities' order; the role rows;
- * Log out for someone signed in, as the My LCA menu ends with it; LCA on
- * Facebook, LCA on Instagram while the instagram switch is on, Contact and
- * Website help; the theme switch; and Hide event bar
- * while event mode is on.
+ * The Menu sheet (decision 118): Join LCA and Log in in the band for
+ * someone signed out, My LCA and My registrations for someone signed in,
+ * with Join LCA or Renew beside the membership words by the member's
+ * status; the six tiles with the section the page is in marked, each with
+ * its second level's rows; the role rows; the More card's rows (Donate,
+ * Contact, Website help, LCA on Facebook and LCA on Instagram while the
+ * instagram switch is on); the theme switch, and Hide event bar while event
+ * mode is on; and Log out for someone signed in. Opened from the tablet
+ * header, whose row holds Log in or the My LCA menu, the band leaves that
+ * one out, so nothing the header shows beside the sheet is in it twice but
+ * the tiles themselves.
  */
 export function navSheet(input: SheetInput, features: Features = FEATURES): NavSheet {
   const current = sectionFor(input.pathname)
   const person = input.signedIn ? (input.person ?? null) : null
   const admin = person ? adminRowFor(person.role) : null
   const roles = person ? myLcaRows(person, features).filter((row) => row.roleRow || row.id === admin).map((row) => row.id) : []
+  const slot = input.signedIn ? (input.joinSlot ?? null) : null
+  const inBar: NavId = input.signedIn ? 'myLca' : 'logIn'
+  const utilities: NavId[] = input.signedIn ? ['myLca', 'myRegistrations'] : ['joinLca', 'logIn']
   return {
+    utilities: live(input.bar === 'tablet' ? utilities.filter((id) => id !== inBar) : utilities, features),
+    join: slot ? live([slot], features) : [],
     sections: SECTIONS.map((section) => ({
       section,
+      title: sectionTitle(section),
+      note: SECTION_NOTES[section],
+      icon: SECTION_ICONS[section],
       current: section === current,
-      note: SECTION_NOTES[section] ?? null,
       rows: SHEET_ROWS[section].filter((row) => isLive(row.entry, features)),
     })),
-    utilities: live(headerUtilities(input), features),
     roles,
-    logOut: input.signedIn ? live(['logOut'], features) : [],
-    links: live(['facebook', 'instagram', 'contact', 'websiteHelp'], features),
+    more: live(MORE_ROWS, features),
     controls: live(['appearance', ...(input.eventMode ? (['hideEventBar'] as const) : [])], features),
+    logOut: input.signedIn ? live(['logOut'], features) : [],
   }
 }
 
@@ -590,11 +700,16 @@ export interface FooterColumn {
   readonly links: readonly NavId[]
 }
 
+/**
+ * The footer's four columns. Donate is the brand block's button alone, not
+ * also the Contact column's last link, as the chrome design review that
+ * followed decision 118 asked: no item twice in the footer.
+ */
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'calendar', 'results'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
   { title: 'About LCA', links: ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
-  { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'donate'] },
+  { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp'] },
 ]
 
 /** The footer's four columns, each link an entry by id, with the links that are not live yet left out. */
@@ -602,11 +717,15 @@ export function footerColumns(features: Features = FEATURES): FooterColumn[] {
   return FOOTER_COLUMNS.map((column) => ({ title: column.title, links: live(column.links, features) }))
 }
 
-/** The buttons beside the footer's logo. */
+/** The buttons beside the footer's mark. */
 export const FOOTER_BRAND_ACTIONS = ['joinLca', 'donate'] as const satisfies readonly NavId[]
 
-/** The two links of the footer's trust line. */
-export const TRUST_LINE_LINKS = ['bylawsRules', 'minutes'] as const satisfies readonly NavId[]
+/**
+ * The links of the footer's trust line: none since the chrome design review
+ * that followed decision 118, as Bylaws & rules and Minutes are the About
+ * LCA column's already; the line keeps its facts.
+ */
+export const TRUST_LINE_LINKS = [] as const satisfies readonly NavId[]
 
 // Pages without the tab bar
 

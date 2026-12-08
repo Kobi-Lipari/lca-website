@@ -134,8 +134,11 @@ describe('LcaMark: the favicon\'s rook, in the colour of its words', () => {
     // since WS02 step 5 the new header's brand link (src/components/layout/SiteHeader.tsx), a size alone like today's, and since
     // WS02 step 6 the app bar's brand link (src/components/layout/MobileAppBar.tsx), a size alone as well; since WS16 part
     // two's page step 4 the newsletter letter's navy band (src/areas/admin/newsletter/LetterEditor.tsx) and the sender's
-    // mark above its preview (src/areas/admin/newsletter/SidePreview.tsx), white on navy, a size alone each.
-    expect(calls).toHaveLength(7)
+    // mark above its preview (src/areas/admin/newsletter/SidePreview.tsx), white on navy, a size alone each; and since the
+    // chrome design review that followed decision 118 the new footer's brand block (src/components/layout/SiteFooter.tsx),
+    // white on its navy, a size alone too.
+    expect(calls).toHaveLength(8)
+    expect(calls.filter((c) => c.startsWith('src/components/layout/SiteFooter.tsx: '))).toEqual(['src/components/layout/SiteFooter.tsx: <LcaMark title="" className="size-11" />'])
     expect(calls.filter((c) => c.startsWith('src/components/Seal.tsx: '))).toHaveLength(1)
     for (const call of calls) {
       const classes = call.match(/className="([^"]*)"/)?.[1].split(/\s+/) ?? []

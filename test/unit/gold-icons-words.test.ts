@@ -63,8 +63,18 @@ const uses: GoldInkUse[] = tsxFiles(ROOT).flatMap((file) => {
 
 describe('every gold-ink mark on a light ground sits beside words (step 25)', () => {
   it('finds the uses: the icons step 25 moved, and the word "Pinned" beside the News page\'s pin', () => {
-    // 82 classes were rewritten, 2 of them in commented-out code, which draws nothing: 80 icons are drawn, and the word.
-    expect(uses.filter((u) => u.icon)).toHaveLength(80)
+    // 82 classes were rewritten, 2 of them in commented-out code, which draws nothing: 80 icons were drawn, and the word.
+    // The Menu sheet's tiles design (decision 118) adds four icons, each beside its words: the section icon of a tile
+    // that opens a level, of a tile that is a link and of a level's heading, and the tab bar's current tab's icon.
+    // Decision 119 takes the contact page's map pin away with its State row, and gives the Facebook mark the gold
+    // ink on the homepage and the News page in place of News's building: 83.
+    expect(uses.filter((u) => u.icon)).toHaveLength(83)
+    expect(uses.filter((u) => u.icon && /layout\/(MobileMenu|BottomTabs)\.tsx:/.test(u.where)).map((u) => u.where.replace(/:\d+ /, ' '))).toEqual([
+      'src/components/layout/BottomTabs.tsx <Icon>',
+      'src/components/layout/MobileMenu.tsx <Icon>',
+      'src/components/layout/MobileMenu.tsx <Icon>',
+      'src/components/layout/MobileMenu.tsx <Icon>',
+    ])
     expect(uses.filter((u) => !u.icon).map((u) => u.where)).toEqual([expect.stringMatching(/^src\/pages\/NewsPage\.tsx:\d+ <span>$/)])
     const word = uses.find((u) => !u.icon)!.node
     expect(hasWords(word)).toBe(true)

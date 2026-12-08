@@ -714,7 +714,9 @@ export function AdminEmailPage({ embedded = false, mediaManager, noSecondFactor 
       )}
 
       <section className={embedded ? '' : 'mx-auto max-w-6xl px-6 py-10'}>
-        <div className={cn('grid gap-10', !forMediaManager && !noSecondFactor && (embedded ? 'xl:grid-cols-[1.3fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr]'))}>
+        {/* With mailLists on the editor has the page's whole width and Send history follows under it, so the editor
+            is never squeezed beside a column that is mostly empty (decision 119). With it off, the two columns of before. */}
+        <div className={cn('grid gap-10', !FEATURES.mailLists && !forMediaManager && !noSecondFactor && (embedded ? 'xl:grid-cols-[1.3fr_1fr]' : 'lg:grid-cols-[1.3fr_1fr]'))}>
 
           {/* ── Compose ── */}
           <div>

@@ -159,7 +159,8 @@ test.describe('the still picture in its box', () => {
       expect(m.label, String(width)).toBe('Louisiana Chess Community')
       expect(m.words, String(width)).toEqual([0, 0, w, h])
       expect(m.heading, String(width)).toBe(true)
-      expect(m.links, String(width)).toEqual([['Find a tournament', true], ['Join LCA', true]])
+      // The second is Find a club since decision 119, the header and the footer carrying Join LCA.
+      expect(m.links, String(width)).toEqual([['Find a tournament', true], ['Find a club', true]])
       testInfo.annotations.push({ type: 'measured', description: `${width} pixels: the hero ${w} by ${h}; the veil's ground ${m.veil.background}; the gradient ${m.gradient.image}` })
     }
   })

@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Mail, MapPin, MessageSquare } from 'lucide-react'
+import { Mail, MessageSquare } from 'lucide-react'
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { getBoardSeats, submitContact, type ApiBoardSeat } from '@/lib/api'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
+import { cn } from '@/lib/utils'
 import { chromeOn, navLabel, type NavId } from '@/lib/nav'
 
 const LCA_EMAIL = 'LouisianaChess@gmail.com'
@@ -88,17 +91,10 @@ export function ContactPage() {
 
   return (
     <div>
-      <section className="border-b-[3px] border-lca-gold bg-brand-navy">
-        <div className="mx-auto max-w-6xl px-6 py-10">
-          <div className="mb-2 inline-block rounded-full border border-lca-gold/50 bg-lca-gold/15 px-2.5 py-0.5 text-[10px] text-gold-on-dark-badge">Louisiana Chess Association</div>
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">Contact us</h1>
-          <p className="mt-2 text-sm text-white/60">
-            {selectedSeat
-              ? `Your message will go to the ${selectedSeat.role}.`
-              : 'Reach the board, or ask a general question.'}
-          </p>
-        </div>
-      </section>
+      <PageHero
+        title="Contact us"
+        subtitle={selectedSeat ? `Your message will go to the ${selectedSeat.role}.` : 'Reach the board, or ask a general question.'}
+      />
 
       <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="grid gap-10 lg:grid-cols-2">
@@ -111,7 +107,7 @@ export function ContactPage() {
                   We emailed you a copy. You can follow it in the{' '}
                   <a href="/support" className="underline">support area</a>.
                 </p>
-                <Button className="mt-4" variant="outline" onClick={() => setStatus('idle')}>Send another message</Button>
+                <Button className={cn('mt-4', ACTION_SIZE)} variant="outline" onClick={() => setStatus('idle')}>Send another message</Button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -144,7 +140,7 @@ export function ContactPage() {
                 </div>
                 <div className="space-y-1.5"><Label htmlFor="subject">Subject</Label><Input id="subject" value={form.subject} onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))} required /></div>
                 <div className="space-y-1.5"><Label htmlFor="body">Message</Label><Textarea id="body" rows={6} value={form.body} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))} required /></div>
-                <Button type="submit" className="w-full bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90" disabled={status === 'sending'}>
+                <Button type="submit" className={cn('w-full', ACTION_SIZE, GOLD_BUTTON)} disabled={status === 'sending'}>
                   {status === 'sending' ? 'Sending…' : 'Send message'}
                 </Button>
               </form>
@@ -159,13 +155,6 @@ export function ContactPage() {
                 <div>
                   <p className="font-medium text-foreground">Email</p>
                   <a href={`mailto:${LCA_EMAIL}`} className="text-muted-foreground hover:underline">{LCA_EMAIL}</a>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
-                <div>
-                  <p className="font-medium text-foreground">State</p>
-                  <p className="text-muted-foreground">Louisiana, United States</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
