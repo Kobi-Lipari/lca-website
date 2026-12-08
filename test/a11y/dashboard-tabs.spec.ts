@@ -163,8 +163,10 @@ for (const width of [1280, 390]) {
     if (width === 390) {
       test('keeps the row inside itself on a phone, never scrolling the page sideways', async ({ page, baseURL }) => {
         const { list } = await open(page, baseURL!, 'everything')
+        // The row scrolls inside its own box, the tab list's parent, under the edge fades (decision 119).
         const row = page.locator('[data-slot="dashboard-tabs"]')
-        expect(await row.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto')
+        expect(await list.evaluate((el) => getComputedStyle(el.parentElement!).overflowX)).toBe('auto')
+        expect(await row.locator('[data-slot="tabs-fade-after"]').count()).toBe(1)
         await list.getByRole('tab').last().click()
         await expect(list.getByRole('tab').last()).toHaveAttribute('aria-selected', 'true')
         const inView = await list.getByRole('tab').last().evaluate((el) => {

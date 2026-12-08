@@ -164,8 +164,9 @@ test.describe('a change of look on the fixture container', () => {
         const got = seen[scope].colours
         expect({ ground: got.ground, ink: got.ink, field: got.field, goldInk: got.goldInk, bg: got.bg, button: got.button }, scope).toEqual(want)
       }
-      // Each look draws a ground of its own.
-      expect(new Set(SWITCHES.map(({ scope }) => seen[scope].colours.bg)).size).toBe(4)
+      // Each look draws a ground of its own, but heritage, which since decision 119 draws the base look's white.
+      expect(new Set(SWITCHES.map(({ scope }) => seen[scope].colours.bg)).size).toBe(3)
+      expect(seen.heritage.colours.bg).toBe(seen.base.colours.bg)
       expect(seen.live.colours.inputBorder).not.toBe(seen.base.colours.inputBorder)
     } else {
       // newLook off: the scopes have no tokens of their own, so nothing changes colour.
