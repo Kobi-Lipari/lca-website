@@ -155,7 +155,7 @@ export function VenueTravel({ venue, location }: { venue: string | null; locatio
           <p className="text-muted-foreground">{location}</p>
           <a
             href={directionsUrl(venue, location)} target="_blank" rel="noreferrer"
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-medium text-ink underline underline-offset-4 hover:text-gold-ink"
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-medium text-ink underline underline-offset-4"
           >
             Get directions <ExternalLink className="size-3.5" aria-hidden />
             <span className="sr-only">(opens in a new tab)</span>
