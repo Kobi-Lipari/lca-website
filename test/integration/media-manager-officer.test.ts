@@ -268,14 +268,17 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
   // before the guard, and would leave this list and the methods that answer the seat's holder below. The schedule,
   // mail/newsletter/issue/schedule.ts, answers the same way with MAIL_LATER_ON set as it ships.
   // Since decision 110, Group email's campaign files answer the seat's holder as well, under the newsletter's guard, and
-  // so does Group email's own stop, campaigns/[id]/stop.ts. A letter's picture, mail/newsletter/picture.ts, answers the
+  // so does Group email's own stop, campaigns/[id]/stop.ts, and a letter to chosen people's schedule (migration 0090),
+  // which answers 404 for a letter that is not theirs. A letter's picture, mail/newsletter/picture.ts, answers the
   // same way with MAIL_PICTURES_ON set as it ships since pictures went on; were it unset again, it would answer 404 to
   // every caller before the guard and leave this list.
   const NEWSLETTER_FILES = [
-    'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/stop.ts', 'campaigns/test.ts',
+    'campaigns.ts', 'campaigns/[id].ts', 'campaigns/[id]/schedule.ts', 'campaigns/[id]/stop.ts', 'campaigns/test.ts',
     'mail/newsletter.ts', 'mail/newsletter/stop.ts', 'mail/newsletter/test.ts',
     'mail/newsletter/issue.ts', 'mail/newsletter/issue/start.ts', 'mail/newsletter/issue/send.ts', 'mail/newsletter/issue/schedule.ts', 'mail/newsletter/issues.ts',
     'mail/newsletter/templates.ts', 'mail/newsletter/picture.ts',
+    // Moved by the letter pickers' names-only member search (decision 110), behind the same guard, with no switch of its own.
+    'mail/people-search.ts',
   ]
   const METHODS: Record<string, string> = { Get: 'GET', Post: 'POST', Put: 'PUT', Patch: 'PATCH', Delete: 'DELETE' }
   const ID = 'sample-id'
@@ -322,11 +325,13 @@ describe('(d) every Admin handler, swept as an officer who holds the seat', () =
 
   /** The newsletter's files that answer the officer who holds the seat rather than refuse them. */
   const ANSWERING = [
+    'DELETE campaigns/[id]/schedule.ts',
     'DELETE mail/newsletter/issue/schedule.ts', 'DELETE mail/newsletter/issues.ts', 'DELETE mail/newsletter/templates.ts',
     'GET campaigns.ts', 'GET campaigns/[id].ts',
-    'GET mail/newsletter.ts', 'GET mail/newsletter/issue.ts', 'GET mail/newsletter/issue/start.ts', 'GET mail/newsletter/issues.ts', 'GET mail/newsletter/templates.ts',
+    'GET mail/newsletter.ts', 'GET mail/newsletter/issue.ts', 'GET mail/newsletter/issue/start.ts', 'GET mail/newsletter/issues.ts', 'GET mail/newsletter/templates.ts', 'GET mail/people-search.ts',
     'POST campaigns.ts', 'POST campaigns/[id]/stop.ts', 'POST campaigns/test.ts', 'POST mail/newsletter.ts',
     'POST mail/newsletter/issue/schedule.ts', 'POST mail/newsletter/issue/send.ts', 'POST mail/newsletter/issue/start.ts', 'POST mail/newsletter/picture.ts', 'POST mail/newsletter/stop.ts', 'POST mail/newsletter/templates.ts', 'POST mail/newsletter/test.ts',
+    'PUT campaigns/[id]/schedule.ts',
     'PUT mail/newsletter/issue.ts',
     'PUT mail/newsletter/templates.ts',
   ]

@@ -241,7 +241,8 @@ describe('REDESIGN_STATUS.md, WS09 checkpoint V, what checkpoint U\'s pictures a
     expect(emails).toContain('`background:${GOLD};border:2px solid ${GOLD};` : `background:#ffffff;border:2px solid ${NAVY};`')
     expect(emails).not.toContain('&middot;')
     expect(emails).toContain('club.statement ? oneLine(club.statement) : NO_STATEMENT,')
-    expect(read('functions/utils/emailLayout.ts')).toContain('export function emailButton(label: string, url: string): string {')
+    // Moved by the email layout's move to domain/mail/emailLayout.ts, which functions/utils/emailLayout.ts re-exports.
+    expect(read('domain/mail/emailLayout.ts')).toContain('export function emailButton(label: string, url: string): string {')
   })
 
   it('names the bar\'s classes and its width, as ThisMonthBar.tsx holds them', () => {

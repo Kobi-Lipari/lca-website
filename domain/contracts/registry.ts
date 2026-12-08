@@ -21,6 +21,15 @@ import {
   announceRequestSaveSchema,
 } from './announceRequests'
 import { boardBioRequestSchema, boardBioSavedResponseSchema, boardPhotoRemovedResponseSchema, boardPhotoSavedResponseSchema } from './board'
+import {
+  campaignScheduleRequestSchema,
+  campaignScheduleResponseSchema,
+  campaignStoppedResponseSchema,
+  campaignsResponseSchema,
+  createCampaignRequestSchema,
+  createCampaignResponseSchema,
+} from './campaigns'
+import { mailPeopleSearchResponseSchema } from './mailPeople'
 import { notDeliveredClearRequestSchema, notDeliveredClearResponseSchema, notDeliveredResponseSchema } from './notDelivered'
 import {
   adminBannerRequestSchema,
@@ -228,6 +237,10 @@ export const contracts = {
     PUT: { request: announceRequestSaveSchema, response: announceRequestEventSchema },
     DELETE: { request: announceRequestCloseSchema, response: announceRequestClosedSchema },
   },
+  // The letter pickers' member search, by name, answering ids and names alone.
+  'admin/mail/people-search': {
+    GET: { response: mailPeopleSearchResponseSchema },
+  },
   // The Not delivered list (decision 107), behind the mail tools' switch.
   'admin/mail/not-delivered': {
     GET: { response: notDeliveredResponseSchema },
@@ -249,6 +262,16 @@ export const contracts = {
   },
   'admin/mail/newsletter/issue/send': {
     POST: { request: newsletterSendRequestSchema, response: newsletterResponseSchema },
+  },
+  // Group email's letter to chosen people, sent now or later (migration 0090), and a waiting letter's time changed or
+  // the letter stopped. GET admin/campaigns/[id] and POST admin/campaigns/test still wait in contracts-pending.ts.
+  'admin/campaigns': {
+    GET: { response: campaignsResponseSchema },
+    POST: { request: createCampaignRequestSchema, response: createCampaignResponseSchema },
+  },
+  'admin/campaigns/[id]/schedule': {
+    PUT: { request: campaignScheduleRequestSchema, response: campaignScheduleResponseSchema },
+    DELETE: { response: campaignStoppedResponseSchema },
   },
   'admin/mail/newsletter/issue/schedule': {
     POST: { request: newsletterScheduleRequestSchema, response: newsletterScheduleResponseSchema },

@@ -11,6 +11,9 @@ import { FEATURES, type Features } from '@/lib/features'
 import { adminRowFor, navLabel } from '@/lib/nav'
 import {
   EMAIL_HREF,
+  askerRows,
+  mayAsk,
+  type AskableEvent,
   eventDateWords,
   REGION_CARD_ID,
   isLcaSender,
@@ -226,5 +229,48 @@ describe('the count\'s words', () => {
     expect(requestsWaiting(1)).toBe('1 request from a club waiting')
     expect(requestsWaiting(2)).toBe('2 requests from clubs waiting')
     expect(requestsWaiting(1200)).toBe('1,200 requests from clubs waiting')
+  })
+})
+
+describe('the asker\'s rows (part D of the one mail page)', () => {
+  const ON = { ...FEATURES, mailOnePage: true, mailAsk: true }
+  const event = (over: Partial<AskableEvent> = {}): AskableEvent => ({
+    eventId: 'ev-1', eventName: 'Sample Winter Open', startDate: '2027-02-06', state: 'none', askedAt: null, sentCount: null, sentAt: null, canAsk: true, ...over,
+  })
+
+  it('asks the server only for a club rep of a club or a director, never an LCA admin, and only with both switches on', () => {
+    const rep = { ...base, role: 'club_rep' as MemberRole, clubId: 'club-1' }
+    const director = { ...base, directedTournaments: [{ id: 'ev-1', name: 'Sample Winter Open' }] }
+    expect(mayAsk(rep, ON)).toBe(true)
+    expect(mayAsk(director, ON)).toBe(true)
+    expect(mayAsk(base, ON)).toBe(false)
+    expect(mayAsk({ ...rep, clubId: null }, ON)).toBe(false)
+    expect(mayAsk({ ...director, role: 'lca_admin' }, ON)).toBe(false)
+    expect(mayAsk(rep, { ...ON, mailOnePage: false })).toBe(false)
+    expect(mayAsk(rep, { ...ON, mailAsk: false })).toBe(false)
+  })
+
+  it('one row per event, opening the asker\'s view, with the event\'s date before a request and its state after', () => {
+    const rows = askerRows([
+      event(),
+      event({ eventId: 'ev-2', eventName: 'Sample Spring Open', state: 'asked', askedAt: '2026-12-07 18:00:00', canAsk: false }),
+      event({ eventId: 'ev-3', eventName: 'Sample Fall Open', state: 'being_written', canAsk: false }),
+    ], ON, DEC_4_2026)
+    expect(rows.map((r) => [r.name, r.href])).toEqual([
+      ['Ask LCA to announce Sample Winter Open', '/admin/tournaments/ev-1/announce'],
+      ['Ask LCA to announce Sample Spring Open', '/admin/tournaments/ev-2/announce'],
+      ['Ask LCA to announce Sample Fall Open', '/admin/tournaments/ev-3/announce'],
+    ])
+    expect(rows[0].line).toBe('Sat, Feb 6, 2027. Write the email you would like LCA to send about it.')
+    expect(rows[1].line).toMatch(/^Asked on Mon, Dec 7, 2026\.$/)
+    expect(rows[2].line).toMatch(/^Being written/)
+    for (const row of rows) expect(row.line).not.toMatch(PLAIN_WORDS_BREAKERS)
+    for (const row of rows) expect(row.line).not.toMatch(/\.\.$/)
+  })
+
+  it('leaves out an event that may not be asked for and has no request, and draws none with either switch off', () => {
+    expect(askerRows([event({ canAsk: false })], ON)).toEqual([])
+    expect(askerRows([event()], { ...ON, mailOnePage: false })).toEqual([])
+    expect(askerRows([event()], { ...ON, mailAsk: false })).toEqual([])
   })
 })

@@ -25,7 +25,7 @@
 // Every name, address and word here is made up.
 import { env } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AnnounceRequestClosed, AnnounceRequestEvent, AnnounceRequestOne, AnnounceRequestOpen } from '../../domain/contracts/announceRequests'
+import type { AnnounceRequestClosed, AnnounceRequestEvent, AnnounceRequestMine, AnnounceRequestOne, AnnounceRequestOpen } from '../../domain/contracts/announceRequests'
 import {
   ASK_BUSY_WORDS,
   ASK_CANNOT_NOW_WORDS,
@@ -48,6 +48,7 @@ import {
 } from '../../domain/mail/announceRequests'
 import { DECLINE_NOT_SENT_LOG, GONE_EVENT_NAME } from '../../functions/utils/mail/announceDecline'
 import { SUBJECT_MAX } from '../../domain/mail/letter'
+import { isEventFacts } from '../../domain/mail/eventFacts'
 import { TOURNAMENTS_LIST_ID } from '../../domain/mail/lists'
 import { startSubject } from '../../domain/mail/letterSubject'
 import type { Env } from '../../functions/types'
@@ -820,7 +821,10 @@ describe('(f) GET with an event', () => {
       canAsk: true,
       whyNot: null,
       draft: { subject: `Sample Winter Open, ${weekday(DAY_ONE)}, Feb 6 to ${weekday(DAY_TWO)}, Feb 7, ${YEAR}`, bodyHtml: starterLetter('club-tournament') },
+      event: expect.objectContaining({ v: 1, kind: 'tournament', id: eventId, name: 'Sample Winter Open', startDate: `${YEAR}-02-06`, endDate: `${YEAR}-02-07` }),
     })
+    // The facts are the ones the email's look is drawn from, so the asker's preview is the email members get.
+    expect(isEventFacts(read.event)).toBe(true)
     for (const heading of STARTER_HEADINGS) expect(read.draft?.bodyHtml).toContain(heading)
     // One day long, with no end date.
     await env.DB.prepare('UPDATE tournaments SET end_date = NULL WHERE id = ?').bind(eventId).run()
@@ -1892,5 +1896,67 @@ describe('the decline email (S3 of the letter page plan)', () => {
     expect((await close(rep, { id: row.id })).status).toBe(200)
     expect(declineMail(repAddress)).toHaveLength(0)
     expect(await declineRows(String(row.id))).toHaveLength(0)
+  })
+})
+
+describe('GET ?mine=1: the events the caller runs, for Your tools on My LCA', () => {
+  const getMine = (as: string | undefined) => invoke(requestsGet, { as, path: `${REQUESTS}?mine=1` })
+
+  it('a club rep gets each club event not yet over, soonest first, with its request\'s state', async () => {
+    const { rep, eventId, clubId } = await scene()
+    const later = await tournament(clubId, { name: 'Sample Spring Open', date: `${YEAR}-04-10`, end: null })
+    await tournament(clubId, { name: 'Sample Old Open', date: '2020-01-04', end: null })
+    const row = await asked(rep, later)
+    const res = await getMine(rep)
+    expect(res.status).toBe(200)
+    const body = await res.json<AnnounceRequestMine>()
+    expect(body).toEqual({
+      mode: 'mine',
+      events: [
+        { eventId, eventName: 'Sample Winter Open', startDate: DAY_ONE, state: 'none', askedAt: null, sentCount: null, sentAt: null, canAsk: true },
+        { eventId: later, eventName: 'Sample Spring Open', startDate: `${YEAR}-04-10`, state: 'asked', askedAt: row.created_at, sentCount: null, sentAt: null, canAsk: false },
+      ],
+    })
+  })
+
+  it('a director gets the events they direct and no other; another club\'s rep gets none of this club\'s', async () => {
+    const { eventId } = await scene()
+    const director = await seedMember({ fullName: 'Player Five', email: address('director') })
+    await seedTournamentDirector(eventId, director)
+    const otherClub = await seedClub({ name: 'Example Other Club' })
+    const otherRep = await seedMember({ fullName: 'Player Six', role: 'club_rep', clubId: otherClub, email: address('other') })
+    expect((await (await getMine(director)).json<AnnounceRequestMine>()).events.map((e) => e.eventId)).toEqual([eventId])
+    expect((await (await getMine(otherRep)).json<AnnounceRequestMine>()).events).toEqual([])
+  })
+
+  it('an LCA admin, who sends rather than asks, gets none; no one signed in is refused', async () => {
+    const { admin } = await scene()
+    expect((await (await getMine(admin)).json<AnnounceRequestMine>()).events).toEqual([])
+    expect((await getMine(undefined)).status).toBe(401)
+  })
+
+  it('leaves out an event that may not be asked for and has no request, as one hidden on the site', async () => {
+    const { rep, eventId } = await scene()
+    await env.DB.prepare('UPDATE tournaments SET is_visible = 0 WHERE id = ?').bind(eventId).run()
+    expect((await (await getMine(rep)).json<AnnounceRequestMine>()).events).toEqual([])
+  })
+
+  it('still finds the event that may be asked for when ten hidden drafts come first, and keeps at most ten', async () => {
+    const { rep, clubId } = await scene()
+    for (let i = 0; i < 10; i++) {
+      const draft = await tournament(clubId, { name: `Sample Draft ${i}`, date: `${YEAR}-02-0${(i % 9) + 1}`, end: null })
+      await env.DB.prepare('UPDATE tournaments SET is_visible = 0 WHERE id = ?').bind(draft).run()
+    }
+    const open = await tournament(clubId, { name: 'Sample Late Open', date: `${YEAR}-06-10`, end: null })
+    const events = (await (await getMine(rep)).json<AnnounceRequestMine>()).events
+    expect(events.map((e) => e.eventId)).toContain(open)
+    expect(events.length).toBeLessThanOrEqual(10)
+  })
+
+  it('writes nothing', async () => {
+    const { rep } = await scene()
+    const before = await mailTables()
+    await getMine(rep)
+    expect(await mailTables()).toEqual(before)
   })
 })

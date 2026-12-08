@@ -305,4 +305,14 @@ describe('children and the rest of the system', () => {
     expect(sent.totalRecipients).toBe(2)
     expect(sent.rows.map((r) => r.member_id).sort()).toEqual([other, parent].sort())
   })
+
+  it('group email to a household\'s address typed alone is the parent\'s row, though a child\'s id comes first', async () => {
+    const admin = await seedAdmin()
+    // The parent's id sorts after any child's, so the read's own order would find a child first.
+    const parent = await seedMember({ id: 'zz-household-four-parent', email: 'household-four@test.lca' })
+    await addChild(parent, 'Sib Six')
+    const sent = await groupEmail(admin, [], ['household-four@test.lca'])
+    expect(sent.totalRecipients).toBe(1)
+    expect(sent.rows).toEqual([{ member_id: parent, email: 'household-four@test.lca' }])
+  })
 })

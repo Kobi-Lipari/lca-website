@@ -111,10 +111,13 @@ describe('the dashboard with the switch on', () => {
     expect(nav.compareDocumentPosition(screen.getByRole('tablist', { name: 'My LCA' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     fireEvent.click(await within(card).findByRole('button', { name: /Add a child/ }))
-    fireEvent.change(screen.getByLabelText("Child's full name"), { target: { value: 'Child Three' } })
+    // With nameParts on, the card asks for the child's name in two parts.
+    const childName = within(card).getByRole('group', { name: "Child's name" })
+    fireEvent.change(within(childName).getByLabelText('First name'), { target: { value: 'Child' } })
+    fireEvent.change(within(childName).getByLabelText('Last name'), { target: { value: 'Three' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Me', 'Child One', 'Child Three']))
-    expect(posted).toEqual([{ fullName: 'Child Three', uscfId: null }])
+    expect(posted).toEqual([{ firstName: 'Child', lastName: 'Three', uscfId: null }])
   })
 })
 

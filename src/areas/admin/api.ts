@@ -162,14 +162,23 @@ export async function adminGetTicket(id: string): Promise<{
 // Uses the same handleResponse<T>() helper already defined earlier in this file.
 
 export interface ApiCampaign {
+  /** A send, or a letter to chosen people given a time that has not gone (campaignsResponseSchema in domain/contracts/campaigns.ts). */
+  kind?: 'campaign' | 'schedule'
   id: string
   subject: string
   total_recipients: number
   sent_count: number
   failed_count: number
-  status: 'sending' | 'completed' | 'failed'
+  /** 'scheduled' for a letter to chosen people waiting for its time, 'held' for one the worker held or that is 6 hours late. */
+  status: 'sending' | 'completed' | 'failed' | 'scheduled' | 'held'
   created_at: string
   completed_at: string | null
+  /** The time a letter to chosen people is or was to go, in UTC as the table keeps its times; empty for a send made at once. */
+  send_at?: string | null
+  /** Who gave or last changed that time, by name. */
+  scheduled_by_name?: string | null
+  /** Why a letter given a time was not sent, in words, as the worker wrote it. */
+  held_reason?: string | null
   /** The list a newsletter's send went on; null for a Group email campaign, which the page may stop while it sends. */
   list_id?: string | null
 }
@@ -190,11 +199,41 @@ export async function createCampaign(payload: {
   onlySelected: true
   /** Addresses that don't have an account. */
   extraEmails?: string[]
-}): Promise<{ campaignId: string; totalRecipients: number; status: string }> {
+  /** When to send it, as send_at holds a time (centralInstant's sendAt); left out, it is sent now. Taken only while mailLater is on. */
+  sendAt?: string
+}): Promise<{ campaignId?: string; scheduleId?: string; totalRecipients: number; status: string; sendAt?: string }> {
   const response = await fetch('/api/admin/campaigns', {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
+  })
+  return handleResponse(response)
+}
+
+/**
+ * PUT /api/admin/campaigns/:id/schedule: a waiting letter to chosen people given a new time, by the id POST answered
+ * with (scheduleId), the time as send_at holds one (centralInstant's sendAt). A refusal throws ApiError in the server's
+ * words (campaignScheduleResponseSchema in domain/contracts/campaigns.ts).
+ */
+export async function changeCampaignSchedule(scheduleId: string, sendAt: string): Promise<{
+  scheduleId: string
+  status: 'scheduled'
+  changed: boolean
+  schedule: { sendAt: string; scheduledBy: string | null; scheduledAt: string }
+}> {
+  const response = await fetch(`/api/admin/campaigns/${encodeURIComponent(scheduleId)}/schedule`, {
+    method: 'PUT',
+    headers: await authHeaders(),
+    body: JSON.stringify({ sendAt }),
+  })
+  return handleResponse(response)
+}
+
+/** DELETE /api/admin/campaigns/:id/schedule, "Stop it": the waiting letter is never sent. A refusal throws ApiError in the server's words. */
+export async function stopCampaignSchedule(scheduleId: string): Promise<{ scheduleId: string; status: 'stopped'; heldReason: string; notSent: number }> {
+  const response = await fetch(`/api/admin/campaigns/${encodeURIComponent(scheduleId)}/schedule`, {
+    method: 'DELETE',
+    headers: await authHeaders(),
   })
   return handleResponse(response)
 }
@@ -208,6 +247,28 @@ export async function sendTestCampaignEmail(payload: {
     method: 'POST',
     headers: await authHeaders(),
     body: JSON.stringify(payload),
+  })
+  return handleResponse(response)
+}
+
+/** One member a letter's picker may add, as GET /api/admin/mail/people-search answers (mailPersonSchema): never an address. */
+export interface ApiMailPerson {
+  id: string
+  name: string
+  /** For a name two or more members share: the start of the member's own address, then "•••", to tell them apart. */
+  hint?: string
+}
+
+/**
+ * GET /api/admin/mail/people-search: one page of the members whose names hold the words, by name, and whether there are
+ * more. Fewer than two characters, or words with an @, find no one. A refusal throws ApiError in the server's words.
+ */
+export async function searchMailPeople(words: string, page: { limit?: number; offset?: number } = {}): Promise<{ people: ApiMailPerson[]; more: boolean }> {
+  const query = new URLSearchParams({ q: words })
+  if (page.limit !== undefined) query.set('limit', String(page.limit))
+  if (page.offset !== undefined) query.set('offset', String(page.offset))
+  const response = await fetch(`/api/admin/mail/people-search?${query.toString()}`, {
+    headers: await authHeaders(),
   })
   return handleResponse(response)
 }
@@ -231,6 +292,8 @@ export interface ApiCampaignRecipient {
   id: string
   email: string
   full_name: string
+  /** A member found by the names-only search whose name others share: the hint shown under the name; never sent. */
+  hint?: string
 }
 
 // The LCA newsletter in Group email (WS16 step 5): its four methods under /api/admin/mail/newsletter, behind
@@ -970,6 +1033,7 @@ import type {
   AnnounceRequestClosed,
   AnnounceRequestEvent,
   AnnounceRequestOne,
+  AnnounceRequestMine,
   AnnounceRequestOpen,
   NotDeliveredClearResponse,
   NotDeliveredResponse,
@@ -1025,6 +1089,14 @@ export async function getOpenAnnounceRequests(): Promise<AnnounceRequestOpen> {
     headers: await authHeaders(),
   })
   return handleResponse<AnnounceRequestOpen>(response)
+}
+
+/** The events the person runs not yet over, each with its request's state, for Your tools on My LCA (part D of the one Email page). */
+export async function getMyAnnounceRequests(): Promise<AnnounceRequestMine> {
+  const response = await fetch('/api/admin/mail/announce-requests?mine=1', {
+    headers: await authHeaders(),
+  })
+  return handleResponse<AnnounceRequestMine>(response)
 }
 
 /** One open request with its words, for LCA's senders. */

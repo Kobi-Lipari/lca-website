@@ -42,55 +42,18 @@
 // letter's own link rule, never as raw HTML, though the server cleans them
 // on every save. The letter's headings are drawn one level under the
 // panel's own, so the page's heading order holds.
-import { createElement, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createElement, useId, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { AnnouncementDraftEditor, DRAFT_LABELS, RequestStatusLine } from '@/components/announce'
-import { askAnnounce, getAnnounceRequest, saveAnnounceRequest, withdrawAnnounceRequest, type ApiAnnounceRequest } from '@/areas/admin/api'
-import { ApiError } from '@/lib/http'
 import { FEATURES } from '@/lib/features'
-import { errorWords } from '@/areas/clubs/region'
-import { askWords } from '@/areas/clubs/announceAskWords'
+import { askPageWords, askWords } from '@/areas/clubs/announceAskWords'
+import { useAskRequest } from '@/areas/clubs/useAskRequest'
 import { keepableAddress } from '@domain/mail/letterLink'
-
 
 /** A control of the panel: 44px tall, its words wrapping on a narrow screen. */
 const CONTROL = 'min-h-11 px-4 whitespace-normal'
-
-type Load =
-  | { kind: 'loading' }
-  | { kind: 'hidden' }
-  | { kind: 'failed'; text: string }
-  | { kind: 'ready'; read: ApiAnnounceRequest }
-
-type Busy = 'ask' | 'save' | 'withdraw' | 'read' | null
-
-/** What became of a refused press's typed words once the request was read again: none typed, kept in the editor, or shown read only. */
-type TypedFate = 'none' | 'kept' | 'lost'
-
-interface Draft {
-  subject: string
-  bodyHtml: string
-}
-
-/** The words the editor starts from: the open request's, else the server's draft from the event's facts. */
-function draftOf(read: ApiAnnounceRequest): Draft {
-  if (read.request) return { subject: read.request.subject, bodyHtml: read.request.bodyHtml }
-  if (read.draft) return { subject: read.draft.subject, bodyHtml: read.draft.bodyHtml }
-  return { subject: '', bodyHtml: '' }
-}
-
-/** A read the server refused because this person may not see the event's request, or because requests are off. */
-const isHidden = (err: unknown) => err instanceof ApiError && (err.status === 403 || err.status === 404)
-
-/** One read of the event's request, as what the panel draws: the answer, nothing (403 or 404), or the failure in words. */
-async function readRequest(eventId: string): Promise<Exclude<Load, { kind: 'loading' }>> {
-  try {
-    return { kind: 'ready', read: await getAnnounceRequest(eventId) }
-  } catch (err) {
-    return isHidden(err) ? { kind: 'hidden' } : { kind: 'failed', text: askWords.failed(errorWords(err)) }
-  }
-}
 
 export interface AnnounceAskPanelProps {
   eventId: string
@@ -107,142 +70,7 @@ export function AnnounceAskPanel(props: AnnounceAskPanelProps) {
 
 function AskPanel({ eventId, eventName, viewOnly }: AnnounceAskPanelProps) {
   const ids = useId()
-  const [load, setLoad] = useState<Load>({ kind: 'loading' })
-  const [draft, setDraft] = useState<Draft>({ subject: '', bodyHtml: '' })
-  const [busy, setBusy] = useState<Busy>(null)
-  const [said, setSaid] = useState('')
-
-  const live = useRef(true)
-  useEffect(() => {
-    live.current = true
-    return () => { live.current = false }
-  }, [])
-
-  // The focus goes to the status line once the answer has been drawn.
-  const statusLine = useRef<HTMLParagraphElement>(null)
-  const focusNext = useRef(false)
-  const [drawn, setDrawn] = useState(0)
-  useEffect(() => {
-    if (!focusNext.current) return
-    focusNext.current = false
-    statusLine.current?.focus()
-  }, [drawn])
-  const focusStatus = () => {
-    focusNext.current = true
-    setDrawn((n) => n + 1)
-  }
-
-  // The words the editor was last given from an answer, so a refused press can tell whether the person had typed.
-  const shownFrom = useRef<Draft>({ subject: '', bodyHtml: '' })
-  // A refused press's typed words that the editor can no longer hold, shown once below, read only.
-  const [lost, setLost] = useState<Draft | null>(null)
-
-  /**
-   * Draws an answer: the read, and the editor's words from it. After a refused press (`typed`, with the press that was
-   * refused), words the person had typed stay in the editor while it still serves that press (Save while the request
-   * is asked, Ask while one may be asked), and otherwise are shown once, read only. Answers whether they were kept.
-   */
-  const show = useCallback((read: ApiAnnounceRequest, typed?: { draft: Draft; press: 'ask' | 'save' }): TypedFate => {
-    setLoad({ kind: 'ready', read })
-    const fresh = draftOf(read)
-    const from = shownFrom.current
-    shownFrom.current = fresh
-    const changed = !!typed && (typed.draft.subject !== from.subject || typed.draft.bodyHtml !== from.bodyHtml)
-    if (!typed || !changed) {
-      setDraft(fresh)
-      setLost(null)
-      return 'none'
-    }
-    const editorServes = typed.press === 'save' ? read.state === 'asked' && !!read.request : read.canAsk && !read.request
-    if (editorServes) {
-      setDraft(typed.draft)
-      setLost(null)
-      return 'kept'
-    }
-    setDraft(fresh)
-    setLost(typed.draft)
-    return 'lost'
-  }, [])
-
-  // Each read is numbered, so an older answer that comes late never replaces a newer one.
-  const readCount = useRef(0)
-  const apply = useCallback((mine: number, outcome: Exclude<Load, { kind: 'loading' }>, typed?: { draft: Draft; press: 'ask' | 'save' }): TypedFate => {
-    if (!live.current || mine !== readCount.current) return 'none'
-    if (outcome.kind === 'ready') return show(outcome.read, typed)
-    setLoad(outcome)
-    if (typed) setLost(typed.draft)
-    return typed ? 'lost' : 'none'
-  }, [show])
-  const readAgain = useCallback(async (typed?: { draft: Draft; press: 'ask' | 'save' }): Promise<TypedFate> => {
-    const mine = ++readCount.current
-    return apply(mine, await readRequest(eventId), typed)
-  }, [eventId, apply])
-
-  useEffect(() => {
-    const mine = ++readCount.current
-    void readRequest(eventId).then((outcome) => apply(mine, outcome))
-  }, [eventId, apply])
-
-  async function tryAgain() {
-    if (busy) return
-    setBusy('read')
-    await readAgain()
-    if (live.current) setBusy(null)
-  }
-
-  /** One of the three presses: its call, what to say once it went through, and the line while it is on the way. */
-  async function press(kind: 'ask' | 'save' | 'withdraw', onTheWay: string, call: () => Promise<string>) {
-    if (busy) return
-    // The words in the editor as pressed: a refused Ask or Save keeps them, or shows them once, after the read below.
-    const typed = kind === 'withdraw' ? undefined : { draft, press: kind }
-    setBusy(kind)
-    setSaid(onTheWay)
-    try {
-      const words = await call()
-      if (!live.current) return
-      setSaid(words)
-    } catch (err) {
-      if (!live.current) return
-      const why = errorWords(err)
-      setSaid(why)
-      // The request is not as the panel drew it: read it again, so the panel shows what is true now.
-      if (err instanceof ApiError && err.status === 409) {
-        const keep = await readAgain(typed)
-        if (live.current && keep === 'kept') setSaid(kind === 'save' ? askWords.savedFirst : askWords.keptAfterAsk(why))
-      }
-    } finally {
-      if (live.current) {
-        setBusy(null)
-        focusStatus()
-      }
-    }
-  }
-
-  function ask() {
-    void press('ask', askWords.askingLine, async () => {
-      show(await askAnnounce(eventId, { subject: draft.subject, bodyHtml: draft.bodyHtml }))
-      return askWords.asked
-    })
-  }
-
-  function save(request: { id: string; version: number }) {
-    void press('save', askWords.savingLine, async () => {
-      show(await saveAnnounceRequest(eventId, { id: request.id, version: request.version, subject: draft.subject, bodyHtml: draft.bodyHtml }))
-      return askWords.saved
-    })
-  }
-
-  function withdraw(request: { id: string }) {
-    if (busy) return
-    if (!window.confirm(askWords.confirmWithdraw(eventName))) return
-    void press('withdraw', askWords.withdrawingLine, async () => {
-      await withdrawAnnounceRequest(request.id)
-      // The answer says only that it closed: the event's request is read again for what may be done now. The state
-      // line above gives the closed reason with its date, so the status line does not say it again.
-      await readAgain()
-      return askWords.withdrawn
-    })
-  }
+  const { load, draft, setDraft, busy, said, lost, statusLine, ask, save, withdraw, tryAgain } = useAskRequest(eventId, eventName)
 
   if (load.kind === 'loading' || load.kind === 'hidden') return null
 
@@ -254,8 +82,23 @@ function AskPanel({ eventId, eventName, viewOnly }: AnnounceAskPanelProps) {
   const marked = read && (read.state === 'being_sent' || read.state === 'sent') ? read.sent : null
   const mayAsk = !!read && read.canAsk && !read.request
 
+  // With the one Email page on, the asker writes in its asker's view: here, the state line and the way there.
+  const elsewhere = FEATURES.mailOnePage && !viewOnly && !!read && (mayAsk || !!read.request || !!marked)
+
   let body: ReactNode = null
-  if (load.kind === 'failed') {
+  if (elsewhere && read) {
+    body = (
+      <>
+        <RequestStatusLine state={read.state} askedAt={read.request?.askedAt} sentCount={read.sentCount} sentAt={read.sentAt} closedReason={read.closedReason} />
+        <p className="break-words">{mayAsk ? askPageWords.panelAsk : askPageWords.panelOpen}</p>
+        <Button asChild className={CONTROL}>
+          <Link to={`/admin/tournaments/${encodeURIComponent(eventId)}/announce`}>
+            {mayAsk ? askPageWords.panelAskLink : askPageWords.panelOpenLink}
+          </Link>
+        </Button>
+      </>
+    )
+  } else if (load.kind === 'failed') {
     body = (
       <div className="space-y-3">
         <p className="break-words">{load.text}</p>
@@ -361,7 +204,8 @@ function drawNodes(nodes: NodeListOf<ChildNode> | ChildNode[], keyPrefix: string
   })
 }
 
-function ReadOnlyLetter({ heading, subject, bodyHtml }: { heading: string; subject: string; bodyHtml: string }) {
+/** A letter's subject and words, read only, under a heading of its own: the panel's and the asker's view's. */
+export function ReadOnlyLetter({ heading, subject, bodyHtml }: { heading: string; subject: string; bodyHtml: string }) {
   const words = drawNodes(new DOMParser().parseFromString(bodyHtml, 'text/html').body.childNodes, 'w')
   return (
     <div className="space-y-2 rounded-lg border border-hairline bg-background p-4">

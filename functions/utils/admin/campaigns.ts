@@ -479,6 +479,9 @@ export const SAME_GROUP_EMAIL_WORDS = 'This email was just sent. Wait 10 minutes
 /** The same 409, when the same person's Group email with the same subject and words is still going out. */
 export const SAME_GROUP_EMAIL_SENDING_WORDS = 'This email is still going out. Wait for it to finish, or change it.'
 
+/** How long a second press of the same Group email by the same person is refused, beside while the first is sending. */
+export const SAME_EMAIL_MINUTES = 10
+
 /**
  * The 409 of a stop while the mail engine's rules are off: the old path does not mark a row before its send, so a stop
  * could not keep a row it had already taken from going.
@@ -507,6 +510,82 @@ export function typedAddresses(raw: readonly string[] | undefined, max: number =
   if (invalid.length > 0) return { error: `Not a valid email address: ${invalid.slice(0, 3).join(', ')}` }
   return { extras }
 }
+
+/** A person a letter to chosen people goes to: a member picked by hand, or an address typed in, with no account. */
+export type PickedRecipient = ResolvedRecipient | { id: null; email: string; full_name: string }
+
+/** How many picked members one statement reads, under D1's 100 bound values. */
+const PICKED_CHUNK = 90
+
+/**
+ * The people a letter to chosen people goes to, resolved as Send resolves them (POST /api/admin/campaigns): each member
+ * picked by hand who still has an account, by id, read in chunks, one for each address (onePickedPerAddress, so a
+ * family gets one copy); then each typed address (already through
+ * typedAddresses), skipped when it already belongs to someone on the list, so nobody is emailed twice. The
+ * scheduled-jobs worker resolves a letter given a time the same way, through this, when its time comes, so a member's
+ * address is the one they hold then.
+ *
+ * A typed address that is a member's own (members.email, case blind) is that member: their row carries their id, so it
+ * is linked as a pick is and goes with the account, and a member both picked and typed is on the list once. Since the
+ * Email page's people picker finds members by name alone and never sees an address, it cannot make that match itself.
+ */
+export async function pickedRecipients(db: D1Database, memberIds: readonly string[], extras: readonly string[]): Promise<PickedRecipient[]> {
+  let rows: Array<ResolvedRecipient & { guardian_id: string | null }> = []
+  const picked = [...new Set(memberIds)]
+  for (let i = 0; i < picked.length; i += PICKED_CHUNK) {
+    const chunk = picked.slice(i, i + PICKED_CHUNK)
+    const { results } = await db
+      .prepare(`SELECT id, email, full_name, guardian_id FROM members WHERE id IN (${chunk.map(() => '?').join(', ')})`)
+      .bind(...chunk)
+      .all<ResolvedRecipient & { guardian_id: string | null }>()
+    rows = [...rows, ...(results ?? [])]
+  }
+  // One copy for each household: a child's profile carries its parent's address (onePickedPerAddress).
+  const recipients: PickedRecipient[] = onePickedPerAddress(rows)
+  const onList = new Set(recipients.map((r) => r.email.trim().toLowerCase()))
+  const pickedIds = new Set(recipients.map((r) => r.id))
+  // The members whose own address was typed, read in chunks by the address, lowercased as typedAddresses gives it. A
+  // household's address is the parent's and its children's alike, so the parent's own row (no guardian) stands for it,
+  // as onePickedPerAddress keeps it.
+  const typedLeft = [...new Set(extras)].filter((email) => !onList.has(email))
+  const owners = new Map<string, ResolvedRecipient & { guardian_id: string | null }>()
+  for (let i = 0; i < typedLeft.length; i += PICKED_CHUNK) {
+    const chunk = typedLeft.slice(i, i + PICKED_CHUNK)
+    const { results } = await db
+      .prepare(`SELECT id, email, full_name, guardian_id FROM members WHERE LOWER(email) IN (${chunk.map(() => '?').join(', ')}) ORDER BY id`)
+      .bind(...chunk)
+      .all<ResolvedRecipient & { guardian_id: string | null }>()
+    for (const row of results ?? []) {
+      const key = row.email.trim().toLowerCase()
+      const held = owners.get(key)
+      if (!held || (held.guardian_id && !row.guardian_id)) owners.set(key, row)
+    }
+  }
+  for (const email of extras) {
+    if (onList.has(email)) continue
+    onList.add(email)
+    const owner = owners.get(email)
+    if (owner) {
+      if (pickedIds.has(owner.id)) continue
+      pickedIds.add(owner.id)
+      recipients.push({ id: owner.id, email: owner.email, full_name: owner.full_name })
+    } else {
+      recipients.push({ id: null, email, full_name: email })
+    }
+  }
+  return recipients
+}
+
+/**
+ * The filter_json a letter to chosen people keeps: a record of how the people were chosen, in the shape the history has
+ * always stored, picked by hand and none taken off a filter.
+ */
+export const pickedFilterJson = (picked: number, typed: number): string =>
+  JSON.stringify({ excludedCount: 0, manuallyAddedCount: picked, onlySelected: true, typedInCount: typed })
+
+/** A recipient row's id, as Send has always written it: the member's id, or "ext-" and the row's place in the list. */
+export const recipientRowId = (campaignId: string, recipient: PickedRecipient, index: number): string =>
+  `rcpt-${campaignId}-${recipient.id ?? `ext-${index}`}`
 
 /** A list send made in a look this deployment cannot draw (lookOf answers 'unknown'): nothing is sent until it can. */
 export const LOOK_UNKNOWN_WORDS = "Not sent yet: this deployment cannot draw this email's look."

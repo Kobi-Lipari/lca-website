@@ -86,6 +86,10 @@ const BEFORE_SWITCH_ON = '### Before the switch-on: the newsletter tab\'s last r
 const SWITCH_ON = '### The switch-on: the newsletter list turned on'
 /** The member delete's block (decision 95), after the switch-on's. */
 const MEMBER_DELETE = '### Delete member: one safe step, with a dialog for what stands in the way'
+// Moved by the Email page's part C: the letter pickers' names-only member search has a block of its own, as Delete member has.
+const PEOPLE_SEARCH = '### The letter pickers: a names-only member search'
+/** The one Email page's last steps, its asker's view among them, under one heading of their own. */
+const ONE_PAGE = "### The one Email page: the asker's view and the last steps"
 /** The cutover's record, written with the Not delivered list (decision 107): test/unit/redesign-status-ws16-cutover.test.ts holds it. */
 const CUTOVER = '### The cutover: every email through Amazon SES'
 const map = part(MAP)
@@ -127,7 +131,7 @@ const IN_FULL = /\b[Cc]heckpoints [J-O](?:, [J-O])* and [J-O]\b|\b[Cc]heckpoint 
 /** A checkpoint's own section, which the step that closes it adds after its block: "### Checkpoint M: WS16 steps 1 to 8", or one step's. */
 const isCheckpoint = (h: string) => /^### Checkpoint [MNO]: WS16 (?:steps \d+ to \d+|step \d+)$/.test(h)
 /** The headings of the section that are neither WS16's own, a checkpoint's section nor those two blocks. */
-const strayHeadings = (section: string) => section.split('\n').filter((l) => l.startsWith('### ') && !l.startsWith('### WS16 ') && !isCheckpoint(l) && l !== BEFORE_SWITCH_ON && l !== SWITCH_ON && l !== MEMBER_DELETE && l !== CUTOVER)
+const strayHeadings = (section: string) => section.split('\n').filter((l) => l.startsWith('### ') && !l.startsWith('### WS16 ') && !isCheckpoint(l) && l !== BEFORE_SWITCH_ON && l !== SWITCH_ON && l !== MEMBER_DELETE && l !== CUTOVER && l !== PEOPLE_SEARCH && l !== ONE_PAGE)
 /** Text with what sits in backticks taken out, since code is not prose. */
 const proseOf = (text: string) => text.replace(/`[^`\n]*`/g, '``')
 /** What is left of the prose once every checkpoint is named in full: a letter of WS08's or WS16's checkpoints on its own, a person aside. */
@@ -336,7 +340,7 @@ describe('REDESIGN_STATUS.md, WS16 step 1: the step block', () => {
     const FIXED = [MAP, STEP, ...LISTS]
     for (const fixed of FIXED) expect(headings.filter((h) => h === fixed), fixed).toHaveLength(1)
     // The page half of WS16 part two keeps its part of the record under one heading of its own (its page step 3).
-    for (const h of headings.filter((l) => !FIXED.includes(l))) expect(/^### WS16 step (?:[1-9]|1[0-2]): \S/.test(h) || isCheckpoint(h) || h === '### WS16 part two: the newsletter\'s own page' || h === BEFORE_SWITCH_ON || h === SWITCH_ON || h === MEMBER_DELETE || h === CUTOVER, h).toBe(true)
+    for (const h of headings.filter((l) => !FIXED.includes(l))) expect(/^### WS16 step (?:[1-9]|1[0-2]): \S/.test(h) || isCheckpoint(h) || h === '### WS16 part two: the newsletter\'s own page' || h === BEFORE_SWITCH_ON || h === SWITCH_ON || h === MEMBER_DELETE || h === CUTOVER || h === PEOPLE_SEARCH || h === ONE_PAGE, h).toBe(true)
     expect(strayHeadings(ws16)).toEqual([])
     expect(headings.filter((h) => /^### Step\b/.test(h))).toEqual([])
   })

@@ -120,6 +120,9 @@ export const childPageResponseSchema = z.strictObject({
     membership_expiry: z.string().nullable(),
     /** family while a family membership covers the child, else the child's own type or null. */
     membership_type: z.string().nullable(),
+    /** The name in two parts, or null while it is not split. */
+    first_name: z.string().nullable(),
+    last_name: z.string().nullable(),
   }),
   registrations: z.array(childPageEntrySchema),
 })
