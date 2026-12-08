@@ -215,7 +215,7 @@ describe('GovLayout\'s column', () => {
     }
   })
 
-  it('is a plain div with the same classes and children inside the layout; under the new look a rule opens the page under the heading band', () => {
+  it('is a plain div with the same classes and children inside the layout; no rule opens the page under the heading band in either look, the hero\'s gold line being the one (decision 119)', () => {
     for (const look of [false, true]) {
       flags.newLook = look
       const drawn = gov(true)
@@ -224,15 +224,8 @@ describe('GovLayout\'s column', () => {
       expect(column.tagName).toBe('DIV')
       expect(column.getAttribute('class')).toBe('min-w-0 flex-1')
       expect(column.querySelector('p')!.textContent).toBe('Fixture words')
-      const rules = drawn.querySelectorAll('[data-slot="thick-thin-rule"]')
-      expect(rules).toHaveLength(look ? 1 : 0)
-      if (look) {
-        // The rule is the first thing under the heading band, before the sidebar and the column.
-        const section = rules[0].parentElement!
-        expect(section.previousElementSibling!.classList.contains('bg-brand-navy')).toBe(true)
-        expect(section.firstElementChild).toBe(rules[0])
-        expect(rules[0].getAttribute('aria-hidden')).toBe('true')
-      }
+      // A rule opened the page under the heading band under the new look until decision 119 left the hero's gold line the one.
+      expect(drawn.querySelectorAll('[data-slot="thick-thin-rule"]')).toHaveLength(0)
     }
   })
 })

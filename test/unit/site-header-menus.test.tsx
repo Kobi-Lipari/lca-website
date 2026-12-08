@@ -17,11 +17,13 @@
 //   and the focus leaving it for the rest of the page closes it; Enter and
 //   Space are a button's own click, which the browser test presses;
 // - the About menu's rows in their groups (About LCA and State champions,
-//   then Governance and Get in touch under their headings, each list named
-//   by its heading) and LCA on Facebook ↗, from src/lib/nav.ts, with
-//   newAbout and newNews off and on, no Donate since the chrome design
-//   review that followed decision 118, and "You are here" on the one current
-//   row, the longest address the path is at or under;
+//   then Governance, Get in touch and Support LCA under their headings, each
+//   list named by its heading) and LCA on Facebook ↗, from src/lib/nav.ts,
+//   with newAbout and newNews off and on, Donate the Support LCA group's one
+//   row, since the bar never holds it (decision 68), and "You are here" on
+//   the one current row, the longest address the path is at or under; and
+//   its Donate row, drawn on its own, keeping the focus on About as the menu
+//   closes, never the page's body, while the donation dialog is on its way;
 // - the My LCA menu's rows for each person, as src/lib/nav.ts gives them
 //   with the children not known, with myLcaRail off and on, and Log out,
 //   which signs the person out and goes to the home page;
@@ -188,7 +190,7 @@ describe('the About menu by keyboard', () => {
     fireEvent.keyDown(about, { key: 'ArrowDown' })
     expect(about.getAttribute('aria-expanded')).toBe('true')
     const rows = rowsOf(panelOf(about)!)
-    expect(names(rows)).toEqual(['About LCA', 'State champions', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting', 'Contact', 'Website help', 'LCA on Facebook ↗'])
+    expect(names(rows)).toEqual(['About LCA', 'State champions', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting', 'Contact', 'Website help', 'Donate', 'LCA on Facebook ↗'])
     expect(document.activeElement).toBe(rows[0])
     fireEvent.keyDown(rows[0], { key: 'ArrowDown' })
     expect(document.activeElement).toBe(rows[1])
@@ -262,8 +264,9 @@ describe('the About menu\'s rows', () => {
     const out = {
       groups: [...panel.querySelectorAll('ul')].map((ul) => [
         ul.hasAttribute('aria-labelledby') ? (document.getElementById(ul.getAttribute('aria-labelledby')!)?.textContent ?? 'missing') : null,
-        [...ul.querySelectorAll('a')].map((a) => a.querySelector('span')?.textContent ?? ''),
+        [...ul.querySelectorAll('a, button')].map((a) => a.querySelector('span')?.textContent ?? a.textContent ?? ''),
       ]),
+      buttons: [...panel.querySelectorAll('button')].map((b) => b.textContent),
       rows: links.map((a) => [a.querySelector('span')?.textContent ?? a.textContent, a.getAttribute('href')]),
       current: links.filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.querySelector('span')!.textContent),
       here: [...panel.querySelectorAll('a span + span')].map((s) => s.textContent?.trim()),
@@ -278,9 +281,9 @@ describe('the About menu\'s rows', () => {
     [true, false, ['/about/board', '/about/bylaws', '/about/minutes', '/champions']],
     [false, true, ['/governance/board', '/governance/bylaws', '/governance/minutes', '/about/champions']],
     [true, true, ['/about/board', '/about/bylaws', '/about/minutes', '/about/champions']],
-  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, four of them moving, no Donate, and LCA on Facebook below in a new tab', (newAbout, newNews, moved) => {
+  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, four of them moving, Donate the last, a button, and LCA on Facebook below in a new tab', (newAbout, newNews, moved) => {
     Object.assign(flags, { newAbout, newNews })
-    const { rows, footer, groups } = at('/')
+    const { rows, footer, groups, buttons } = at('/')
     expect(rows).toEqual([
       ['About LCA', '/about'],
       ['State champions', moved[3]],
@@ -297,7 +300,10 @@ describe('the About menu\'s rows', () => {
       [null, ['About LCA', 'State champions']],
       ['Governance', ['Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting']],
       ['Get in touch', ['Contact', 'Website help']],
+      ['Support LCA', ['Donate']],
     ])
+    // Donate opens the donation dialog, a button, the one among the rows (decision 68).
+    expect(buttons).toEqual(['Donate'])
     expect(footer.getAttribute('target')).toBe('_blank')
     expect(footer.getAttribute('rel')).toBe('noopener noreferrer')
   })
@@ -352,19 +358,24 @@ describe('the About menu\'s rows', () => {
   })
 })
 
-describe('the About menu without Donate', () => {
-  it('drawn on its own, holds no Donate, which the desktop header\'s bar holds since the chrome design review that followed decision 118', () => {
+describe('the About menu\'s Donate row', () => {
+  it('drawn on its own, hands the bar the About button and keeps the focus on it as the menu closes, so the page\'s body never holds the focus while the donation dialog is on its way', () => {
+    const asked: (HTMLElement | null)[] = []
     render(
       <MemoryRouter initialEntries={['/']}>
-        <AboutMenu current={false} buttonClassName="" />
+        <AboutMenu current={false} buttonClassName="" onDonate={(from) => asked.push(from)} />
       </MemoryRouter>,
     )
     const about = screen.getByRole('button', { name: 'About' })
     fireEvent.click(about)
-    const panel = panelOf(about)!
-    expect(within(panel).queryByRole('button', { name: 'Donate' })).toBeNull()
-    expect(within(panel).queryByRole('link', { name: 'Donate' })).toBeNull()
-    expect(panel.querySelectorAll('button')).toHaveLength(0)
+    const donate = within(panelOf(about)!).getByRole('button', { name: 'Donate' })
+    // A press as a person makes it: the focus on the row, then the click.
+    donate.focus()
+    fireEvent.click(donate)
+    expect(panelOf(about)).toBeNull()
+    expect(donate.isConnected).toBe(false)
+    expect(asked).toEqual([about])
+    expect(document.activeElement).toBe(about)
   })
 })
 

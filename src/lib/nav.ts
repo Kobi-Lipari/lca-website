@@ -166,10 +166,10 @@ const ENTRIES = {
   membershipHelp: { label: 'Membership help', kind: 'page', href: '/contact?subject=membership' },
   websiteHelp: { label: 'Website help', kind: 'page', href: '/support' },
 
-  // The utilities and the account. Donate, which the desktop header's bar
-  // and the Menu sheet's More card hold (the About menu held it until the
-  // chrome design review that followed decision 118), opens today's donation
-  // dialog until the Give page exists behind newMembership, then /give.
+  // The utilities and the account. Donate, which the desktop About menu's
+  // Support LCA group and the Menu sheet's More card hold, never the bar
+  // (decision 68), opens today's donation dialog until the Give page exists
+  // behind newMembership, then /give.
   search: { label: 'Search', kind: 'action', href: '/search', liveWith: 'siteSearch' },
   donate: { label: 'Donate', kind: 'action', does: 'donate-dialog', moves: { when: 'newMembership', href: '/give' } },
   logIn: { label: 'Log in', kind: 'action', href: '/login' },
@@ -380,11 +380,10 @@ export interface NavAccount {
 
 /**
  * Donate, Log in or My LCA, and the join slot. From 1024 pixels up the
- * header's bar draws Log in or My LCA, then Donate as a quiet link, then the
- * join slot, since the chrome design review that followed decision 118 took
- * Donate out of the About menu and put it in the bar beside Join LCA; the
- * tablet header's narrower row leaves Donate to its drawer, whose More card
- * opens with it, as the Menu sheet's does.
+ * header's bar draws Log in or My LCA, then the join slot, but never Donate
+ * (decision 68), which is the About menu's Support LCA group there instead;
+ * the tablet header's row leaves Donate to its drawer, whose More card opens
+ * with it, as the Menu sheet's does.
  */
 export function headerUtilities(account: NavAccount): NavId[] {
   const slot: JoinSlot = account.signedIn ? (account.joinSlot ?? null) : 'joinLca'
@@ -409,13 +408,15 @@ export interface AboutGroup {
  * The About menu's groups, as the chrome design review that followed
  * decision 118 set them: About LCA and State champions at the top, then
  * Governance (Board & regions, Bylaws & rules, Minutes, Annual meeting) and
- * Get in touch (Contact, Website help). Donate is no longer among them: the
- * desktop header's bar holds it beside the join slot.
+ * Get in touch (Contact, Website help), and last Support LCA with Donate,
+ * which the header's bar does not hold (decision 68), so the bar fits its
+ * window at any text size.
  */
 export const ABOUT_GROUPS: readonly AboutGroup[] = [
   { title: null, rows: ['aboutLca', 'stateChampions'] },
   { title: 'Governance', rows: ['boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
   { title: 'Get in touch', rows: ['contact', 'websiteHelp'] },
+  { title: 'Support LCA', rows: ['donate'] },
 ]
 
 /**

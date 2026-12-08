@@ -575,19 +575,20 @@ describe('the About menu and Donate', () => {
     }
   })
 
-  it('groups its rows, About LCA and State champions, then Governance and Get in touch, with no Donate, and LCA on Facebook below them (the chrome design review that followed decision 118)', () => {
+  it('groups its rows, About LCA and State champions, then Governance, Get in touch and Support LCA with Donate, which is never in the bar (decision 68), and LCA on Facebook below them (the chrome design review that followed decision 118)', () => {
     const menu = aboutMenu()
     expect(menu.groups.map((g) => [g.title, labels(g.rows)])).toEqual([
       [null, ['About LCA', 'State champions']],
       ['Governance', ['Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting']],
       ['Get in touch', ['Contact', 'Website help']],
+      ['Support LCA', ['Donate']],
     ])
     expect(menu.rows).toEqual(menu.groups.flatMap((g) => g.rows))
-    expect(menu.rows).not.toContain('donate')
+    expect(menu.rows.at(-1)).toBe('donate')
     expect(navLabel(menu.footer)).toBe('LCA on Facebook ↗')
-    // Every page of the About section is a row, and the one row beyond them is Website help.
+    // Every page of the About section is a row, and the rows beyond them are Website help and Donate.
     expect([...ABOUT_ROWS].every((id) => menu.rows.includes(id))).toBe(true)
-    expect(menu.rows.filter((id) => !(ABOUT_ROWS as readonly NavId[]).includes(id))).toEqual(['websiteHelp'])
+    expect(menu.rows.filter((id) => !(ABOUT_ROWS as readonly NavId[]).includes(id))).toEqual(['websiteHelp', 'donate'])
   })
 
   it('opens today\'s donation dialog from Donate until newMembership is on, then /give, the same entry everywhere', () => {
@@ -599,10 +600,10 @@ describe('the About menu and Donate', () => {
     expect(navSheet({ pathname: '/', signedIn: false }, ALL_OFF).more[0]).toBe('donate')
     expect(navSheet({ pathname: '/', signedIn: true }, ALL_OFF).more[0]).toBe('donate')
     // Since the chrome design review that followed decision 118, the footer's Donate is its brand block's button
-    // alone and the About menu holds none: the desktop header's bar holds it.
+    // alone; the About menu's last row is Donate, its Support LCA group, as the bar holds none (decision 68).
     expect(FOOTER_BRAND_ACTIONS).toContain('donate')
     expect(footerColumns(ALL_OFF).flatMap((c) => c.links)).not.toContain('donate')
-    expect(aboutMenu().rows).not.toContain('donate')
+    expect(aboutMenu().rows.at(-1)).toBe('donate')
   })
 })
 

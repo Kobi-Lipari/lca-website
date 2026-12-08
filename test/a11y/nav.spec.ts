@@ -42,16 +42,17 @@
 //   tall that keeps its height and its place when the page scrolls, led by
 //   the brand link named for the home page with the rook mark hidden from
 //   screen readers and on no plate, then the six sections with 12 pixels a
-//   side, then Log in, Donate and Join LCA, nothing overlapping or
+//   side, then Log in and Join LCA, nothing overlapping or
 //   wrapping and nothing wider than the window; the section a page is in
 //   marked with aria-current and a line that moves nothing, and in forced
 //   colours, which draw no such line, underlined instead, as a section under
 //   the pointer is, the underline moving nothing either; the About menu by
-//   mouse and by keyboard, its rows in their groups and no Donate (the
-//   chrome design review that followed decision 118), its current row's
+//   mouse and by keyboard, its rows in their groups (the chrome design
+//   review that followed decision 118), Donate the Support LCA group's one
+//   row and never in the bar (decision 68), its current row's
 //   "You are here" in the light look and in dark mode; the row giving way at
-//   1024 pixels, the two-line name its one step, Donate in the row at either
-//   level; the gold
+//   1024 pixels, the two-line name its one step, Donate the About menu's at
+//   either level; the gold
 //   slot by the member's status (signed out, active, ending in 20 days,
 //   expired); the My LCA menu's rows for three people and Log out from it;
 //   the page Log in hands to /login; Donate's dialog from the About menu,
@@ -936,7 +937,7 @@ const ABOUT_ROWS = [
   ['Website help', '/support'],
 ] as const
 /** The About menu's group headings, in order. */
-const ABOUT_GROUPS = ['Governance', 'Get in touch'] as const
+const ABOUT_GROUPS = ['Governance', 'Get in touch', 'Support LCA'] as const
 /** The About menu's last row, below a line: the association's Facebook page, in a new tab. */
 const FACEBOOK_ROW = ['LCA on Facebook ↗', 'https://www.facebook.com/LouisianaChessAssociation'] as const
 /** Today's header's menu button below 1024 pixels, while its drawer is shut. */
@@ -954,15 +955,15 @@ async function openHeader(page: Page, route: string) {
 const aboutButton = (page: Page) => siteHeader(page).getByRole('button', { name: NEW_NAMES.about })
 /** The panel the About menu draws while it is open. */
 const aboutPanel = (page: Page) => siteHeader(page).locator('[data-slot="about-menu"]')
-/** The desktop header's Donate, in its row beside the join slot since the chrome design review that followed decision 118. */
-const rowDonate = (page: Page) => siteHeader(page).getByRole('button', { name: NEW_NAMES.donate, exact: true })
 /**
- * Presses Donate as a person does in the desktop header: the row's Donate,
- * the one Donate the desktop header draws. A helper read only by checks
- * marked as the new header's.
+ * Presses Donate as a person does in the desktop header: About, then the
+ * menu's Support LCA row, the one Donate the desktop header draws, never in
+ * the bar (decision 68). A helper read only by checks marked as the new
+ * header's.
  */
 async function pressDonate(page: Page) {
-  await siteHeader(page).getByRole('button', { name: NEW_NAMES.donate, exact: true }).click()
+  await aboutButton(page).click()
+  await aboutPanel(page).getByRole('button', { name: NEW_NAMES.donate }).click()
 }
 /** The panel the My LCA menu draws while it is open. */
 const myLcaPanel = (page: Page) => siteHeader(page).locator('[data-slot="my-lca-menu"]')
@@ -1018,7 +1019,7 @@ function rowAsDrawn(page: Page) {
       header: { top: box.top, bottom: box.bottom, width: box.width, height: box.height, ground: getComputedStyle(header).backgroundColor, scrollWidth: header.scrollWidth, clientWidth: header.clientWidth },
       brand: { ...part(brand), name: brand.getAttribute('aria-label'), ground: getComputedStyle(brand).backgroundColor, markFirst: !!mark && brand.firstElementChild === mark, markHidden: mark?.getAttribute('aria-hidden') ?? null, markGround: mark ? getComputedStyle(mark).backgroundColor : null },
       sections: [...header.querySelectorAll('[data-slot="site-header-sections"] > a, [data-slot="site-header-sections"] > div > button')].map(part),
-      utilities: [...header.querySelectorAll('[data-slot="site-header-account"] > a, [data-slot="site-header-account"] > [data-slot="site-header-donate"], [data-slot="site-header-account"] > div > button')].map(part),
+      utilities: [...header.querySelectorAll('[data-slot="site-header-account"] > a, [data-slot="site-header-account"] > div > button')].map(part),
     }
   }, SITE)
 }
@@ -1032,7 +1033,7 @@ function squeezeAsDrawn(page: Page) {
     return {
       name: drawn(header.querySelector('[data-slot="site-header-name"]')),
       sections: [...header.querySelectorAll('[data-slot="site-header-sections"] > a, [data-slot="site-header-sections"] > div > button')].filter(inBar).length,
-      account: [...header.querySelectorAll('[data-slot="site-header-account"] > a, [data-slot="site-header-account"] > [data-slot="site-header-donate"], [data-slot="site-header-account"] > div > button')].filter(inBar).map((el) => (el.textContent ?? '').trim()),
+      account: [...header.querySelectorAll('[data-slot="site-header-account"] > a, [data-slot="site-header-account"] > div > button')].filter(inBar).map((el) => (el.textContent ?? '').trim()),
       height: header.getBoundingClientRect().height,
       window: { width: window.innerWidth, height: window.innerHeight },
       fits: header.scrollWidth <= header.clientWidth,
@@ -1053,8 +1054,9 @@ test.describe('the new desktop header with the chrome on', () => {
       await expect(siteHeader(page), `${width}: one header`).toHaveCount(1)
       await expect(brandLink(page)).toHaveAccessibleName(NEW_NAMES.home)
       await expect(rookMark(page)).toHaveCount(1)
-      // Donate is in the row, a quiet link between Log in and Join LCA (the chrome design review that followed decision 118).
-      await expect(rowDonate(page), `${width}: Donate in the bar`).toHaveCount(1)
+      // Donate is the About menu's Support LCA row, never a control of the bar (decision 68), so the bar fits at any text size.
+      await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.donate }), `${width}: no Donate in the bar`).toHaveCount(0)
+      await expect(siteHeader(page).getByRole('link', { name: NEW_NAMES.donate }), `${width}: no Donate in the bar`).toHaveCount(0)
       const drawn = await rowAsDrawn(page)
       // One navy row, 64 pixels tall, no wider than the window.
       expect(drawn.header.height, `${width}`).toBe(64)
@@ -1070,7 +1072,7 @@ test.describe('the new desktop header with the chrome on', () => {
       // The six sections in order, 12 pixels a side, then the utilities in theirs.
       expect(drawn.sections.map((s) => s.words), `${width}`).toEqual([...SECTION_WORDS])
       for (const s of drawn.sections) expect(s.padding, `${width}: ${s.words}`).toEqual(['12px', '12px'])
-      expect(drawn.utilities.map((u) => u.words), `${width}`).toEqual([CHROME_NAMES.logIn, NEW_NAMES.donate, CHROME_NAMES.joinLca])
+      expect(drawn.utilities.map((u) => u.words), `${width}`).toEqual([CHROME_NAMES.logIn, CHROME_NAMES.joinLca])
       // One row: every part inside the header, each after the one before it, and every word on one line.
       const parts = [drawn.brand, ...drawn.sections, ...drawn.utilities]
       for (const [i, p] of parts.entries()) {
@@ -1166,7 +1168,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its eight rows in their groups, every one a link and no Donate, then LCA on Facebook ↗, Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its eight rows in their groups, every one a link, then Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗, Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     const seen: Record<string, unknown> = {}
@@ -1190,9 +1192,10 @@ test.describe('the new desktop header with the chrome on', () => {
       await expect(panel).toBeVisible()
       expect(await about.getAttribute('aria-controls')).toBe(await panel.getAttribute('id'))
       const rows = await rowsOf(panel)
-      // The rows in their groups, every one a link, and no Donate, which the row holds now.
-      expect(rows.map((r) => [r.words, r.href]), scheme).toEqual(ABOUT_ROWS.map(([words, href]) => [words, href]))
-      expect(rows.filter((r) => r.kind !== 'a'), `${scheme}: no button among the rows`).toEqual([])
+      // The rows in their groups, every one a link, then Donate, the Support LCA group's one row, a button that opens the donation dialog.
+      expect(rows.map((r) => [r.words, r.href]), scheme).toEqual([...ABOUT_ROWS.map(([words, href]) => [words, href]), [NEW_NAMES.donate, null]])
+      expect(rows.filter((r) => r.kind !== 'a').map((r) => r.words), `${scheme}: Donate the one button among the rows`).toEqual([NEW_NAMES.donate])
+      expect(rows.at(-1), `${scheme}: Donate, never marked as the page`).toEqual({ words: NEW_NAMES.donate, href: null, current: null, kind: 'button' })
       await expect(panel.locator('[data-slot="about-menu-group"]'), `${scheme}: the group headings`).toHaveText([...ABOUT_GROUPS])
       expect(rows.filter((r) => r.current === 'page').map((r) => r.words), `${scheme}: the one current row`).toEqual(['Minutes'])
       const facebook = panel.getByRole('link', { name: FACEBOOK_ROW[0] })
@@ -1242,7 +1245,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes: the About menu by keyboard, Enter and Space toggle it, ArrowDown opens it on its first row and ArrowUp on its last, the arrow keys move through its rows and wrap, Home and End reach the first and the last, Esc closes it and gives the focus back to About, a second ArrowUp from the last row reaches Website help, and Tab past its last row closes it and reaches Log in', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes: the About menu by keyboard, Enter and Space toggle it, ArrowDown opens it on its first row and ArrowUp on its last, the arrow keys move through its rows and wrap, Home and End reach the first and the last, Esc closes it and gives the focus back to About, a second ArrowUp from the last row reaches Donate, and Tab past its last row closes it and reaches Log in', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     await openHeader(page, '/governance/minutes')
@@ -1279,9 +1282,9 @@ test.describe('the new desktop header with the chrome on', () => {
     await expect(about, 'Esc gives the focus back to About').toBeFocused()
     await page.keyboard.press('ArrowUp')
     await expect(last, 'ArrowUp opens it on its last row').toBeFocused()
-    // The row above the Facebook row is Website help, the Get in touch group's last: About, then ArrowUp twice.
+    // The row above the Facebook row is Donate, the Support LCA group's one: About, then ArrowUp twice.
     await page.keyboard.press('ArrowUp')
-    await expect(row('Website help'), 'a second ArrowUp reaches Website help').toBeFocused()
+    await expect(panel.getByRole('button', { name: NEW_NAMES.donate }), 'a second ArrowUp reaches Donate').toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(last).toBeFocused()
     await page.keyboard.press('Tab')
@@ -1291,29 +1294,29 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1024 by 800, signed out: as the row gets tighter its one step is the two-line name, hidden while the brand link keeps its name; Donate stays in the row at both levels, where it opens the donation dialog and the About menu holds none; no section, Log in, Donate or Join LCA leaves the bar, and the window and the header\'s height stay as they were', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1024 by 800, signed out: as the row gets tighter its one step is the two-line name, hidden while the brand link keeps its name; Donate is never in the bar but the About menu\'s Support LCA row above LCA on Facebook ↗ at both levels, where it opens the donation dialog; no section, Log in or Join LCA leaves the bar, and the window and the header\'s height stay as they were', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1024], 'the new header\'s squeeze')
     await page.setViewportSize({ width: 1024, height: 800 })
     await openQuiet(page, '/')
     const words = siteHeader(page).locator('[data-slot="site-header-name"]')
     const steps: { spacing: number; name: boolean }[] = []
-    /** Donate at a level: the About menu's rows hold none, and the row's Donate opens the one dialog and takes the focus back as it closes. */
+    /** The About menu at a level: its rows end with Donate, a button above the Facebook row, which opens the one dialog and gives the focus back to About. */
     const donateInTheMenu = async (at: string) => {
       await aboutButton(page).click()
       const panel = aboutPanel(page)
       await expect(panel).toBeVisible()
       const rows = await rowsOf(panel)
-      expect(rows.map((r) => r.words), at).toEqual(ABOUT_ROWS.map(([title]) => title))
-      await page.keyboard.press('Escape')
-      await expect(panel).toHaveCount(0)
-      await rowDonate(page).click()
+      expect(rows.map((r) => r.words), at).toEqual([...ABOUT_ROWS.map(([title]) => title), NEW_NAMES.donate])
+      expect(rows.at(-1)?.kind, at).toBe('button')
+      await expect(panel.getByRole('link', { name: FACEBOOK_ROW[0] })).toBeVisible()
+      await panel.getByRole('button', { name: NEW_NAMES.donate }).click()
       const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
       await expect(dialog).toBeVisible()
       await expect(page.getByRole('dialog')).toHaveCount(1)
       await page.keyboard.press('Escape')
       await expect(dialog).toHaveCount(0)
-      await expect(rowDonate(page), `${at}: the focus back on the row's Donate, which opened it`).toBeFocused()
+      await expect(aboutButton(page), `${at}: the focus back on About, whose row opened it`).toBeFocused()
     }
     let triedHidden = false
     let after = 0
@@ -1331,11 +1334,12 @@ test.describe('the new desktop header with the chrome on', () => {
       expect(now.height, at).toBe(64)
       expect(now.fits, `${at}: nothing runs past the header`).toBe(true)
       expect(now.sections, `${at}: all six sections in the bar`).toBe(6)
-      expect(now.account, `${at}: Log in, Donate and Join LCA in the bar`).toEqual([CHROME_NAMES.logIn, NEW_NAMES.donate, CHROME_NAMES.joinLca])
-      // With everything in the bar, Donate is the row's.
+      expect(now.account, `${at}: Log in and Join LCA in the bar`).toEqual([CHROME_NAMES.logIn, CHROME_NAMES.joinLca])
+      await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.donate }), `${at}: no Donate in the bar`).toHaveCount(0)
+      // With everything in the bar, Donate is the About menu's last row (decision 68).
       if (spacing === 0) await donateInTheMenu(`${at}, everything in the bar`)
       if (!now.name) {
-        // The name is hidden; the link keeps its name and its mark, and Donate is still in the row.
+        // The name is hidden; the link keeps its name and its mark, and Donate is still the menu's last row.
         await expect(brandLink(page)).toHaveAccessibleName(NEW_NAMES.home)
         await expect(rookMark(page)).toBeVisible()
         if (!triedHidden) {
@@ -1472,7 +1476,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280: Donate, in the row between Log in and Join LCA and in no other place in the bar or the About menu, reached by the keyboard from Log in, opens today\'s donation dialog on Enter, drawn once, and Esc closes it with nothing sent and the focus back on Donate', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280: Donate, the About menu\'s Support LCA row and in no other place in the bar, reached by the keyboard with About and ArrowUp twice, opens today\'s donation dialog on Enter, drawn once, and Esc closes it with nothing sent and the focus back on About', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s Donate')
     const sent: string[] = []
@@ -1480,23 +1484,24 @@ test.describe('the new desktop header with the chrome on', () => {
       if (new URL(request.url()).pathname.startsWith('/api/donations')) sent.push(`${request.method()} ${request.url()}`)
     })
     await openQuiet(page, '/')
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.donate }), 'one Donate in the bar').toHaveCount(1)
-    await aboutButton(page).click()
-    await expect(aboutPanel(page).getByText(NEW_NAMES.donate, { exact: true }), 'none in the About menu').toHaveCount(0)
-    await page.keyboard.press('Escape')
-    // From Log in, Tab reaches Donate, the next stop of the row.
-    await keyboardFocus(page, siteHeader(page).getByRole('link', { name: CHROME_NAMES.logIn }))
-    await page.keyboard.press('Tab')
-    const donate = rowDonate(page)
+    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.donate }), 'no Donate in the bar').toHaveCount(0)
+    await expect(siteHeader(page).getByRole('link', { name: NEW_NAMES.donate }), 'no Donate in the bar').toHaveCount(0)
+    const about = aboutButton(page)
+    await keyboardFocus(page, about)
+    // ArrowUp opens the menu on its last row, LCA on Facebook ↗; the row above it is Donate.
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowUp')
+    const donate = aboutPanel(page).getByRole('button', { name: NEW_NAMES.donate })
     await expect(donate).toBeFocused()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
     await expect(dialog).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(aboutPanel(page), 'the menu closed as its row was pressed').toHaveCount(0)
     await expect(dialog.getByRole('button', { name: 'Continue to payment' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    await expect(donate).toBeFocused()
+    await expect(about).toBeFocused()
     expect(sent, 'nothing sent').toEqual([])
     expect(external).toEqual([])
   })
@@ -1831,7 +1836,7 @@ test.describe('the new desktop header at its edges', () => {
     // The donor changes their mind while the checkout is asked for.
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
-    await expect(rowDonate(page), 'the focus back on the row\'s Donate, which opened the dialog').toBeFocused()
+    await expect(aboutButton(page), 'the focus back on About, whose Donate row opened the dialog').toBeFocused()
     const answered = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/donations/checkout')
     answerFirst()
     await answered
@@ -1853,7 +1858,7 @@ test.describe('the new desktop header at its edges', () => {
 
   for (const [key, width] of [['signed-out', 1024], ['expired-member', 1280]] as const) {
     const person = navPersona(key)
-    test(`a11y-on at ${width} by 800, ${person.title}: the row gives way exactly where its parts stop fitting inside its padding, by the layout's own measure, half a pixel either side of its one step, the name's, Donate in the bar`, async ({ page, external, baseURL }, testInfo) => {
+    test(`a11y-on at ${width} by 800, ${person.title}: the row gives way exactly where its parts stop fitting inside its padding, by the layout's own measure, half a pixel either side of its one step, the name's, with no Donate in the bar`, async ({ page, external, baseURL }, testInfo) => {
       only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
       onlyNew(testInfo, 'header', [width], 'the new header\'s squeeze')
       await page.setViewportSize({ width, height: 800 })
@@ -1876,7 +1881,7 @@ test.describe('the new desktop header at its edges', () => {
         await frames(page)
       }
       const seen: Record<string, unknown>[] = []
-      await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.donate }), 'Donate in the bar').toHaveCount(1)
+      await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.donate }), 'no Donate in the bar').toHaveCount(0)
       const start = await rowRoom(page)
       expect(start.level, 'everything in the bar at first').toBe(0)
       // Half a pixel short of the edge, then half a pixel past it: the name's step, the row's one.

@@ -14,15 +14,15 @@
 //   menu's current row and its "You are here";
 // - an address that only starts like a section's or a row's, as /aboutus
 //   or /contacts, marks nothing; a query, a hash or a trailing slash change
-//   nothing; Donate, in the desktop row, is never marked as the page, and
-//   the About menu marks Website help on /support;
+//   nothing; Donate, as the About menu's last row, is never "You are here",
+//   and the About menu marks Website help on /support;
 // - the Join slot by the member's status alone, whatever the end date says,
 //   following the member as it arrives and the session as it ends;
 // - Log in on /login with no page handed to it hands none on, never /login
 //   itself, so signing in cannot come back to the sign-in page;
-// - the one donation dialog, opened from the row's Donate, the one Donate
-//   the desktop form draws since the chrome design review that followed
-//   decision 118, giving the focus back to Donate when it closes;
+// - the one donation dialog, opened from the About menu's Donate row, the
+//   one Donate the desktop form draws (decision 68), giving the focus back
+//   to About when it closes;
 // - the squeeze following the account's width as someone signs in and out,
 //   the two-line name its one step;
 // - the My LCA menu for every role and every mix of seat, region and events
@@ -113,7 +113,7 @@ const bar = () => within(header())
 const where = () => screen.getByTestId('where').textContent
 /** The panel a menu's button names while it is open. */
 const panelOf = (button: HTMLElement) => document.getElementById(button.getAttribute('aria-controls') ?? '')
-/** The utilities' names in their order, read from the whole group the account sits in: Log in or My LCA, Donate, then the slot. */
+/** The utilities' names in their order, read from the whole group the account sits in: Log in or My LCA, then the slot. */
 function utilities(): string[] {
   const group = header().querySelector('[data-slot="site-header-account"]')!.parentElement!
   return [...group.querySelectorAll('a, button')].filter((el) => !el.closest('[hidden]')).map((el) => el.textContent ?? '')
@@ -439,32 +439,34 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
     expect(marksAt('/about/bylaws/2024')).toEqual({ section: 'About', aboutCurrent: true, row: 'Bylaws & rules', here: 1 })
   })
 
-  it('never marks the row\'s Donate as the page a visitor is on, even on /give with newMembership on, and the About menu holds none', () => {
+  it('never marks Donate, the About menu\'s last row, as the page a visitor is on, even on /give with newMembership on', () => {
     for (const newMembership of [false, true]) {
       flags.newMembership = newMembership
       for (const path of ['/give', '/donate/success', '/about']) {
         draw(path)
-        const donate = header().querySelector('[data-slot="site-header-donate"]')!
+        const about = bar().getByRole('button', { name: 'About' })
+        fireEvent.click(about)
+        const panel = panelOf(about)!
+        const donate = within(panel).getByText('Donate').closest('a, button')!
         const at = `newMembership ${newMembership} at ${path}`
         expect(donate.hasAttribute('aria-current'), at).toBe(false)
         expect(donate.textContent, at).toBe('Donate')
         expect(donate.tagName, at).toBe(newMembership ? 'A' : 'BUTTON')
         if (newMembership) expect(donate.getAttribute('href'), at).toBe('/give')
-        const about = bar().getByRole('button', { name: 'About' })
-        fireEvent.click(about)
-        const panel = panelOf(about)!
-        expect(within(panel).queryByText('Donate'), at).toBeNull()
         expect(panel.querySelectorAll('[aria-current="page"]').length, at).toBe(path === '/about' ? 1 : 0)
         cleanup()
       }
     }
   })
 
-  it('with newMembership on, the row\'s Donate is a link to /give that opens no dialog', () => {
+  it('with newMembership on, the About menu\'s Donate row is a link to /give that opens no dialog', () => {
     flags.newMembership = true
     draw('/')
-    fireEvent.click(bar().getByRole('link', { name: 'Donate' }))
+    const about = bar().getByRole('button', { name: 'About' })
+    fireEvent.click(about)
+    fireEvent.click(within(panelOf(about)!).getByRole('link', { name: 'Donate' }))
     expect(where()).toBe('/give from nothing')
+    expect(about.getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
@@ -480,13 +482,13 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
 
 describe('the Join slot, by the member\'s status alone (AC7)', () => {
   it.each([
-    ['active, with an end date already past (the nightly run not yet come)', { status: 'active', end: dayFrom(-1) }, ['My LCA', 'Donate']],
-    ['active, ending today', { status: 'active', end: dayFrom(0) }, ['My LCA', 'Donate']],
-    ['active, with no end date', { status: 'active', end: null }, ['My LCA', 'Donate']],
-    ['expired, with an end date still to come', { status: 'expired', end: dayFrom(30) }, ['My LCA', 'Donate', 'Renew']],
-    ['expired, with no end date', { status: 'expired', end: null }, ['My LCA', 'Donate', 'Renew']],
-    ['none, with an old end date', { status: 'none', end: dayFrom(-400) }, ['My LCA', 'Donate', 'Join LCA']],
-    ['a status the API no longer sends (pending, retired by migration 0057)', { status: 'pending', end: null }, ['My LCA', 'Donate']],
+    ['active, with an end date already past (the nightly run not yet come)', { status: 'active', end: dayFrom(-1) }, ['My LCA']],
+    ['active, ending today', { status: 'active', end: dayFrom(0) }, ['My LCA']],
+    ['active, with no end date', { status: 'active', end: null }, ['My LCA']],
+    ['expired, with an end date still to come', { status: 'expired', end: dayFrom(30) }, ['My LCA', 'Renew']],
+    ['expired, with no end date', { status: 'expired', end: null }, ['My LCA', 'Renew']],
+    ['none, with an old end date', { status: 'none', end: dayFrom(-400) }, ['My LCA', 'Join LCA']],
+    ['a status the API no longer sends (pending, retired by migration 0057)', { status: 'pending', end: null }, ['My LCA']],
   ] as const)('%s: %j', (_, member, expected) => {
     draw('/', visitor(member))
     expect(utilities()).toEqual([...expected])
@@ -494,20 +496,20 @@ describe('the Join slot, by the member\'s status alone (AC7)', () => {
 
   it('fills the slot once the member arrives, and gives Log in and Join LCA back once the session ends', () => {
     const { rerender } = draw('/', visitor(null, { memberLoading: true }))
-    expect(utilities()).toEqual(['My LCA', 'Donate'])
+    expect(utilities()).toEqual(['My LCA'])
     rerender(<Page path="/" auth={visitor({ status: 'expired', end: dayFrom(-3) })} />)
-    expect(utilities()).toEqual(['My LCA', 'Donate', 'Renew'])
+    expect(utilities()).toEqual(['My LCA', 'Renew'])
     // A renewal the page has just taken: the member read again comes back active.
     rerender(<Page path="/" auth={visitor({ status: 'active', end: dayFrom(365) })} />)
-    expect(utilities()).toEqual(['My LCA', 'Donate'])
+    expect(utilities()).toEqual(['My LCA'])
     rerender(<Page path="/" auth={visitor()} />)
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
     expect(bar().getByRole('link', { name: 'Join LCA' }).getAttribute('href')).toBe('/membership')
   })
 
   it('shows Log in and Join LCA while the session itself loads, whatever member is left from before', () => {
     draw('/', visitor({ status: 'expired', end: dayFrom(-3) }, { loading: true }))
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
     expect(bar().queryByRole('button', { name: 'My LCA' })).toBeNull()
   })
 })
@@ -544,35 +546,42 @@ describe('Log in and the page it hands /login (AC7)', () => {
 // ── The donation dialog (AC9) ──────────────────────────────────────────────
 
 describe('the one donation dialog (AC9)', () => {
-  it('opened from the row\'s Donate, gives the focus back to Donate when it closes, though no press focused it, as some browsers leave a pressed button', async () => {
+  it('opened from the About menu\'s Donate row, gives the focus back to About when it closes, though no press focused either, as some browsers leave a pressed button', async () => {
     draw('/')
-    const donate = bar().getByRole('button', { name: 'Donate' })
+    const about = bar().getByRole('button', { name: 'About' })
     expect(document.activeElement).toBe(document.body)
-    fireEvent.click(donate)
+    fireEvent.click(about)
+    fireEvent.click(within(panelOf(about)!).getByRole('button', { name: 'Donate' }))
     const dialog = await screen.findByRole('dialog', { name: DIALOG })
     fireEvent.keyDown(dialog, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(donate)
+    expect(document.activeElement).toBe(about)
   })
 
-  it('opened from the row\'s Donate pressed with the focus on it, gives the focus back to it', async () => {
+  it('opened from the About menu\'s Donate row pressed with the focus on it, gives the focus back to About, the row being gone with the menu', async () => {
     draw('/')
-    const donate = bar().getByRole('button', { name: 'Donate' })
+    const about = bar().getByRole('button', { name: 'About' })
+    fireEvent.click(about)
+    const donate = within(panelOf(about)!).getByRole('button', { name: 'Donate' })
     donate.focus()
     fireEvent.click(donate)
     const dialog = await screen.findByRole('dialog', { name: DIALOG })
+    expect(panelOf(about)).toBeNull()
+    expect(donate.isConnected).toBe(false)
     fireEvent.keyDown(dialog, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(donate)
+    expect(document.activeElement).toBe(about)
   })
 
-  it('is one dialog however often the row\'s Donate opens it, with the name shown or hidden', async () => {
+  it('is one dialog however often the About menu\'s Donate row opens it, with the name shown or hidden', async () => {
     const observer = stubResizeObserver()
     const widths = stubWidths(10_000)
     draw('/')
     observer.resized()
     expect(levelShown()).toBe(0)
-    fireEvent.click(bar().getByRole('button', { name: 'Donate' }))
+    const about = bar().getByRole('button', { name: 'About' })
+    fireEvent.click(about)
+    fireEvent.click(within(panelOf(about)!).getByRole('button', { name: 'Donate' }))
     await screen.findByRole('dialog', { name: DIALOG })
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1)
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
@@ -580,7 +589,8 @@ describe('the one donation dialog (AC9)', () => {
     widths.room = natural(ACCOUNT.signedOut)[0] - 1
     observer.resized()
     expect(levelShown()).toBe(1)
-    fireEvent.click(bar().getByRole('button', { name: 'Donate' }))
+    fireEvent.click(about)
+    fireEvent.click(within(panelOf(about)!).getByRole('button', { name: 'Donate' }))
     await screen.findByRole('dialog', { name: DIALOG })
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1)
     expect(screen.getAllByText('Amount (USD)')).toHaveLength(1)
@@ -609,21 +619,21 @@ describe('the squeeze as someone signs in and out (AC10)', () => {
     widths.account = ACCOUNT.withRenew
     observer.resized()
     expect(levelShown()).toBe(1)
-    expect(utilities()).toEqual(['My LCA', 'Donate', 'Renew'])
+    expect(utilities()).toEqual(['My LCA', 'Renew'])
     // Signed out again: the room holds everything once more.
     rerender(<Page path="/" auth={visitor()} />)
     widths.account = ACCOUNT.signedOut
     observer.resized()
     expect(levelShown()).toBe(0)
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
   })
 
   it.each([
-    ['signed out', visitor(), ['Log in', 'Donate', 'Join LCA']],
-    ['an expired member', visitor({ status: 'expired', end: dayFrom(-5) }), ['My LCA', 'Donate', 'Renew']],
-    ['a member with no membership', visitor({ status: 'none' }), ['My LCA', 'Donate', 'Join LCA']],
-    ['an active member', visitor({ status: 'active', end: dayFrom(90) }), ['My LCA', 'Donate']],
-  ] as const)('keeps every section, Log in or My LCA, Donate and the Join slot in the bar at the last level: %s', (_, auth, account) => {
+    ['signed out', visitor(), ['Log in', 'Join LCA']],
+    ['an expired member', visitor({ status: 'expired', end: dayFrom(-5) }), ['My LCA', 'Renew']],
+    ['a member with no membership', visitor({ status: 'none' }), ['My LCA', 'Join LCA']],
+    ['an active member', visitor({ status: 'active', end: dayFrom(90) }), ['My LCA']],
+  ] as const)('keeps every section, Log in or My LCA and the Join slot in the bar at the last level: %s', (_, auth, account) => {
     const observer = stubResizeObserver()
     stubWidths(1)
     draw('/', auth)

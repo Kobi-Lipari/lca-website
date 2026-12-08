@@ -148,22 +148,26 @@ describe('with themeHeritage off: each page on its own, as it is today', () => {
   })
 })
 
-/** What each page puts on inside the layout: its hooks and how many thick-thin rules it draws, for the made-up answers. */
-const INSIDE: Record<string, { hooks: string[]; rules: number }> = {
-  // The rule under the heading band, and one before the call to join.
-  about: { hooks: ['h1 display'], rules: 2 },
-  // The featured officer's card and, since decision 119, a card for each other officer and representative in the grid; rules under the band, between officers and representatives, and before the closing note.
-  board: { hooks: ['h1 display', 'article card', 'li card', 'li card', 'li card'], rules: 3 },
-  // The bylaws document's card and the two empty lists' boxes, which a visitor no longer sees beside a filled list (decision 119), so no rule parts them; rules under the band and before the rules.
-  bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 2 },
-  // The two documents' cards; rules under the band and between the two lists.
-  minutes: { hooks: ['h1 display', 'div card', 'div card'], rules: 2 },
+/**
+ * What each page puts on inside the layout: its hooks, how many thick-thin rules it draws, for the made-up answers,
+ * and whether a rule opens the page under its heading band. The governance layout's pages (About, Board, Bylaws and
+ * Minutes) open with none since decision 119 left the hero's gold line the one there.
+ */
+const INSIDE: Record<string, { hooks: string[]; rules: number; opens: boolean }> = {
+  // One rule, before the call to join (decision 119 took the one under the heading band out).
+  about: { hooks: ['h1 display'], rules: 1, opens: false },
+  // The featured officer's card and, since decision 119, a card for each other officer and representative in the grid; rules between officers and representatives and before the closing note (none under the band since decision 119).
+  board: { hooks: ['h1 display', 'article card', 'li card', 'li card', 'li card'], rules: 2, opens: false },
+  // The bylaws document's card and the two empty lists' boxes, which a visitor no longer sees beside a filled list (decision 119), so no rule parts them; one rule, before the rules (none under the band since decision 119).
+  bylaws: { hooks: ['h1 display', 'div card', 'div card', 'div card'], rules: 1, opens: false },
+  // The two documents' cards; one rule, between the two lists (none under the band since decision 119).
+  minutes: { hooks: ['h1 display', 'div card', 'div card'], rules: 1, opens: false },
   // The join card; the rule under the band.
-  meeting: { hooks: ['h1 display', 'div card'], rules: 1 },
+  meeting: { hooks: ['h1 display', 'div card'], rules: 1, opens: true },
   // The upcoming championship's card, two reigning cards and the table's frame; rules under the band, before the reigning and before all champions.
   // One upcoming card, one reigning card (the state title), then the state and scholastic lists, one frame for each decade of each;
   // three rules since decision 119 made the two lists tabs: under the band, before reigning and before the tabs.
-  champions: { hooks: ['h1 display', 'a card', 'div card', 'ol table', 'ol table'], rules: 3 },
+  champions: { hooks: ['h1 display', 'a card', 'div card', 'ol table', 'ol table'], rules: 3, opens: true },
 }
 
 /** The page's markup inside the layout with what the layout adds taken back out. */
@@ -209,7 +213,7 @@ describe('inside HeritageLayout', () => {
     expect(h1.getAttribute('data-heritage')).toBe('display')
     const band = h1.closest('section')!
     expect(band.classList.contains('bg-brand-navy')).toBe(true)
-    // The rules: decoration, thin lines of brand gold on the light ground (decision 119); the first right under the heading band.
+    // The rules: decoration, thin lines of brand gold on the light ground (decision 119); on the pages that open with one, the first right under the heading band.
     const rules = [...scope.querySelectorAll('[data-slot="thick-thin-rule"]')]
     expect(rules).toHaveLength(INSIDE[name].rules)
     for (const rule of rules) {
@@ -220,9 +224,10 @@ describe('inside HeritageLayout', () => {
     const order = [...scope.querySelectorAll('*')]
     const at = (el: Element) => order.indexOf(el)
     expect(at(rules[0])).toBeGreaterThan(at(band))
-    // Nothing a reader reads stands between the heading band and the first rule.
+    // Nothing a reader reads stands between the heading band and the first rule, where a rule opens the page.
     const between = order.filter((el) => at(el) > at(band) && at(el) < at(rules[0]) && !band.contains(el) && /^(H\d|P|LI|TABLE|A|BUTTON)$/.test(el.tagName))
-    expect(between).toEqual([])
+    if (INSIDE[name].opens) expect(between).toEqual([])
+    else expect(between.length, 'the governance pages open with their sidebar, no rule').toBeGreaterThan(0)
     // Since decision 119 no seal: one Since 1915 mark in the heading band, over the title, its gold line hidden from screen readers.
     expect(scope.querySelectorAll('[data-slot="seal"]')).toHaveLength(0)
     const marks = [...scope.querySelectorAll('[data-slot="since-1915"]')]

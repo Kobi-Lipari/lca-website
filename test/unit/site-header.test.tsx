@@ -13,19 +13,17 @@
 //   with aria-current="page", its line and, for forced colours, which draw
 //   no line, its underline, and those the only classes that change from
 //   page to page;
-// - the utilities in their order: Log in or My LCA, then Donate, a quiet
-//   link in their own style, then Join LCA or Renew by the member's status,
-//   the gold Button; Log in hands /login the page it was drawn on, query and
-//   hash included;
-// - Donate in the desktop form's row since the chrome design review that
-//   followed decision 118 (the About menu's last row before, decision 68),
-//   opening the one donation dialog, its code fetched the first time and the
-//   dialog kept, closed, after that, or going to /give with newMembership
-//   on; never in the About menu, and never in the tablet form's row;
+// - the utilities in their order: Log in or My LCA, then Join LCA or Renew
+//   by the member's status, the gold Button, and never Donate; Log in hands
+//   /login the page it was drawn on, query and hash included;
+// - Donate, the About menu's last row above LCA on Facebook ↗ (decision
+//   68), opening the one donation dialog, its code fetched the first time
+//   and the dialog kept, closed, after that, or going to /give with
+//   newMembership on;
 // - the squeeze, from the row's natural width with the widths stubbed, as
 //   jsdom lays nothing out: the name hidden, the one part that gives way,
-//   the level the room's alone at its edge, and Donate in the desktop row at
-//   every room, never in the tablet row;
+//   the level the room's alone at its edge, and Donate in the About menu
+//   and never in the bar at any room, in either form;
 // - --header-h on the page's root while the header is drawn;
 // - Navbar's choice: with the chrome on, the new header in its desktop form
 //   from 1024 pixels, in its tablet form from 768 to 1023, and the phone's
@@ -122,14 +120,16 @@ const header = () => screen.getByRole('banner')
 const bar = () => within(header())
 const sections = () => within(screen.getByRole('navigation', { name: 'Main' }))
 const where = () => screen.getByTestId('where').textContent
-/** The utilities' names in their order, read from the whole group the account sits in: Log in or My LCA, Donate, then the join slot. */
+/** The utilities' names in their order, read from the whole group the account sits in: Log in or My LCA, then the join slot. */
 function utilities(): string[] {
   const group = header().querySelector('[data-slot="site-header-account"]')!.parentElement!
   return [...group.querySelectorAll('a, button')].filter((el) => !el.closest('[hidden]')).map((el) => el.textContent ?? '')
 }
-/** The row's Donate: the one Donate the desktop form draws. */
-function barDonate(role: 'button' | 'link' = 'button'): HTMLElement {
-  return bar().getByRole(role, { name: 'Donate' })
+/** The About menu's Donate row, the menu opened by a click when it is shut: the one Donate the desktop form draws. */
+function aboutDonate(role: 'button' | 'link' = 'button'): HTMLElement {
+  const about = bar().getByRole('button', { name: 'About' })
+  if (about.getAttribute('aria-expanded') !== 'true') fireEvent.click(about)
+  return within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole(role, { name: 'Donate' })
 }
 
 beforeEach(() => {
@@ -250,13 +250,11 @@ describe('the sections', () => {
 })
 
 describe('the utilities', () => {
-  it('signed out: Log in, Donate and Join LCA, in that order, Donate a quiet link in the utilities\' style and Join LCA the gold Button to /membership', () => {
+  it('signed out: Log in and Join LCA, in that order, Join LCA the gold Button to /membership, and no Donate in the bar', () => {
     draw()
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
-    const donate = barDonate()
-    expect(donate.getAttribute('data-slot')).toBe('site-header-donate')
-    expect(donate.className).toBe(bar().getByRole('link', { name: 'Log in' }).className)
-    expect(donate.hasAttribute('data-variant')).toBe(false)
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
+    expect(bar().queryByRole('button', { name: 'Donate' })).toBeNull()
+    expect(bar().queryByRole('link', { name: 'Donate' })).toBeNull()
     const join = bar().getByRole('link', { name: 'Join LCA' })
     expect(join.getAttribute('href')).toBe('/membership')
     expect(join.getAttribute('data-variant')).toBe('gold')
@@ -265,21 +263,21 @@ describe('the utilities', () => {
 
   it('while the session loads: Log in and Join LCA, as today\'s header shows them', () => {
     draw('/', visitor({ status: 'active' }, { loading: true }))
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
   })
 
   it.each([
-    ['an active member', { status: 'active', endsIn: 300 }, ['My LCA', 'Donate']],
-    ['an active member 20 days from the end', { status: 'active', endsIn: 20 }, ['My LCA', 'Donate']],
-    ['a member whose membership has expired', { status: 'expired', endsIn: -20 }, ['My LCA', 'Donate', 'Renew']],
-    ['a member with no membership', { status: 'none' }, ['My LCA', 'Donate', 'Join LCA']],
-    ['a member still loading', { status: 'expired', memberLoading: true }, ['My LCA', 'Donate']],
-    ['a member who could not be read', {}, ['My LCA', 'Donate']],
+    ['an active member', { status: 'active', endsIn: 300 }, ['My LCA']],
+    ['an active member 20 days from the end', { status: 'active', endsIn: 20 }, ['My LCA']],
+    ['a member whose membership has expired', { status: 'expired', endsIn: -20 }, ['My LCA', 'Renew']],
+    ['a member with no membership', { status: 'none' }, ['My LCA', 'Join LCA']],
+    ['a member still loading', { status: 'expired', memberLoading: true }, ['My LCA']],
+    ['a member who could not be read', {}, ['My LCA']],
   ] as const)('%s: %j', (_, signed, expected) => {
     draw('/', visitor(signed))
     expect(utilities()).toEqual([...expected])
     expect(bar().queryByRole('link', { name: 'Log in' })).toBeNull()
-    const slot = expected[2]
+    const slot = expected[1]
     if (slot) {
       const link = bar().getByRole('link', { name: slot })
       expect(link.getAttribute('href')).toBe('/membership')
@@ -309,24 +307,28 @@ describe('the utilities', () => {
   })
 })
 
-describe('Donate, in the desktop form\'s row', () => {
-  it('opens the donation dialog from the row, drawn once, until newMembership is on, and opens it again after Esc closes it', async () => {
+describe('Donate, the About menu\'s last row', () => {
+  it('opens the donation dialog from the About menu, drawn once, until newMembership is on, and opens it again after Esc closes it', async () => {
     draw()
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(barDonate())
+    fireEvent.click(aboutDonate())
     expect(await screen.findByRole('dialog', { name: DIALOG })).toBeTruthy()
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    fireEvent.click(barDonate())
+    fireEvent.click(aboutDonate())
     expect(await screen.findByRole('dialog', { name: DIALOG })).toBeTruthy()
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 
-  it('is no row of the About menu, which ends with its Get in touch group above LCA on Facebook ↗', () => {
+  it('opens the one donation dialog from the About menu\'s Donate row, and the menu closing leaves it open', async () => {
     draw()
-    expect(aboutRows()).not.toContain('Donate')
-    expect(aboutRows().slice(-3)).toEqual(['Contact', 'Website help', 'LCA on Facebook ↗'])
+    const about = bar().getByRole('button', { name: 'About' })
+    fireEvent.click(about)
+    fireEvent.click(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
+    expect(about.getAttribute('aria-expanded')).toBe('false')
+    expect(await screen.findByRole('dialog', { name: DIALOG })).toBeTruthy()
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 
   it('fetches the dialog\'s code only when it first opens: the header imports src/components/DonateButton.tsx through import() alone, so the dialog stays out of the script every page loads', () => {
@@ -336,10 +338,11 @@ describe('Donate, in the desktop form\'s row', () => {
     expect(source).toContain('lazy(')
   })
 
-  it('with newMembership on, is a link to /give in the row, and no dialog is drawn', () => {
+  it('with newMembership on, is a link to /give in the About menu, never in the bar, and no dialog is drawn', () => {
     flags.newMembership = true
     draw()
-    const give = barDonate('link')
+    expect(bar().queryByRole('link', { name: 'Donate' })).toBeNull()
+    const give = aboutDonate('link')
     expect(give.getAttribute('href')).toBe('/give')
     expect(bar().queryByRole('button', { name: 'Donate' })).toBeNull()
     fireEvent.click(give)
@@ -414,33 +417,36 @@ function aboutRows(): string[] {
 }
 
 describe('the squeeze, from the row\'s natural width', () => {
-  it('keeps everything in the bar with room for every part, Donate among the utilities', () => {
+  it('keeps everything in the bar with room for every part, and Donate is the About menu\'s last row all the same', () => {
     const watchers = stubResizeObserver()
     stubWidths(1000)
     draw()
     act(() => watchers.forEach((w) => w.resized()))
     expect(levelShown()).toBe(0)
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
-    expect(aboutRows()).not.toContain('Donate')
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
+    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
   })
 
-  it('hides the two-line name when the row is tight, the link keeping its name, the one part that gives way: Donate stays in the bar with the rest', () => {
+  it('hides the two-line name when the row is tight, the link keeping its name, the one part that gives way: Donate stays the About menu\'s last row and nothing else leaves the bar', () => {
     const watchers = stubResizeObserver()
     const room = stubWidths(NATURAL[0] - 1)
     draw()
     act(() => watchers.forEach((w) => w.resized()))
     expect(levelShown()).toBe(1)
     expect(bar().getByRole('link', { name: HOME }).getAttribute('href')).toBe('/')
-    // Donate has not left the bar: it is inside the account's group, whose width the squeeze reads.
-    expect(header().querySelector('[data-slot="site-header-account"] [data-slot="site-header-donate"]')).not.toBeNull()
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
-    // No section, Log in, Donate or Join LCA ever leaves the bar, at the last level even with no room at all.
+    // Donate has not left the bar to be hidden: it was never in it.
+    expect(header().querySelector('[data-slot="site-header-donate"]')).toBeNull()
+    expect(bar().queryByRole('button', { name: 'Donate' })).toBeNull()
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
+    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+    // No section, Log in or Join LCA ever leaves the bar, at the last level even with no room at all.
     room(10)
     act(() => watchers.forEach((w) => w.resized()))
     expect(levelShown()).toBe(1)
     expect(sections().getAllByRole('link').map((a) => a.textContent)).toEqual(SECTIONS.slice(0, 5))
     expect(sections().getByRole('button', { name: 'About' })).toBeTruthy()
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
+    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
   })
 
   it.each([
@@ -455,9 +461,9 @@ describe('the squeeze, from the row\'s natural width', () => {
       return levelShown()
     }
     expect(at(edge)).toBe(fits)
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
     expect(at(edge - 1)).toBe(tight)
-    expect(utilities()).toEqual(['Log in', 'Donate', 'Join LCA'])
+    expect(utilities()).toEqual(['Log in', 'Join LCA'])
     expect(at(edge)).toBe(fits)
     expect(at(edge + 1)).toBe(fits)
     expect(at(edge - 1)).toBe(tight)
@@ -473,13 +479,12 @@ describe('the squeeze, from the row\'s natural width', () => {
     expect(levelShown()).toBe(0)
     const slots = watchers.flatMap((w) => w.watched.map((el) => el.getAttribute('data-slot')))
     expect(slots).toEqual(expect.arrayContaining(['site-header-row', 'site-header-name', 'site-header-sections', 'site-header-account']))
-    // Donate is measured with the account it sits in, never on its own.
     expect(slots).not.toContain('site-header-donate')
     act(() => watchers.forEach((w) => w.resized()))
     expect(levelShown()).toBe(1)
   })
 
-  it('draws Donate in the desktop form\'s row and never in the tablet form\'s, at any room, signed out or in, with newMembership off or on, and never in the About menu (the chrome design review that followed decision 118)', () => {
+  it('draws no Donate in the bar at any room, in either form, signed out or in, with newMembership off or on, and in the desktop form the About menu ends with Donate above LCA on Facebook ↗ at every room (decision 68)', () => {
     const people = [['signed out', visitor()], ['an expired member', visitor({ status: 'expired', endsIn: -20 })]] as const
     for (const newMembership of [false, true]) {
       flags.newMembership = newMembership
@@ -499,16 +504,11 @@ describe('the squeeze, from the row\'s natural width', () => {
             act(() => watchers.forEach((w) => w.resized()))
             const at = `${form} form, ${person}, newMembership ${newMembership}, a room of ${width}`
             expect(header().getAttribute('data-form'), at).toBe(form)
-            const donates = [...header().querySelectorAll('[data-slot="site-header-donate"]')]
-            if (form === 'desktop') {
-              expect(donates.map((d) => [d.tagName, d.textContent]), at).toEqual([[newMembership ? 'A' : 'BUTTON', 'Donate']])
-              expect(aboutRows(), at).not.toContain('Donate')
-            } else {
-              expect(donates, at).toEqual([])
-              expect(bar().queryAllByRole('button', { name: 'Donate' }), at).toEqual([])
-              expect(bar().queryAllByRole('link', { name: 'Donate' }), at).toEqual([])
-              expect(bar().queryByRole('button', { name: 'About' }), `${at}: no About menu at this width`).toBeNull()
-            }
+            expect(header().querySelector('[data-slot="site-header-donate"]'), at).toBeNull()
+            expect(bar().queryAllByRole('button', { name: 'Donate' }), at).toEqual([])
+            expect(bar().queryAllByRole('link', { name: 'Donate' }), at).toEqual([])
+            if (form === 'desktop') expect(aboutRows().slice(-3), at).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+            else expect(bar().queryByRole('button', { name: 'About' }), `${at}: no About menu at this width`).toBeNull()
           }
           cleanup()
           vi.restoreAllMocks()

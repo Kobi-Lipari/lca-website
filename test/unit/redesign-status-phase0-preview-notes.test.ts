@@ -228,7 +228,7 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
     expect(code('src/components/PageHero.tsx')).toContain('Since 1915')
   })
 
-  it('records Donate as the About menu\'s last row and in no bar, and the code has moved on since the chrome design review that followed decision 118: the menu\'s rows in their groups with no Donate above the Facebook row, and Donate in the desktop header\'s row', () => {
+  it('records Donate as the About menu\'s last row and in no bar, and the code has moved on since the chrome design review that followed decision 118: the menu\'s rows in their groups, Donate the Support LCA group above the Facebook row, and no Donate in the desktop header\'s row', () => {
     const donate = bullet('- **Donate.**')
     for (const piece of [
       '`aboutMenu()` in `src/lib/nav.ts` takes no argument and always gives the seven rows, then Donate', '`headerUtilities` keeps Donate first',
@@ -238,15 +238,15 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
       'a link to `/give`', '`src/components/DonateButton.tsx`', '`src/components/layout/MobileMenu.tsx`', 'no other line of either changes',
     ]) expect(donate, piece).toContain(piece)
     // The chrome design review that followed decision 118 grouped the About menu's rows (Governance, Get in touch) and
-    // took Donate out of it, into the desktop header's row beside the join slot; the tablet's row and the phone's bars
-    // still draw none.
+    // put Donate in the desktop header's row for a while; it is the menu's last group, Support LCA, again, so no bar
+    // draws it (decision 68) and the row fits its window at 200 percent text.
     const menu = aboutMenu()
-    expect(menu.rows).not.toContain('donate')
-    expect(menu.groups.map((group) => group.title)).toEqual([null, 'Governance', 'Get in touch'])
-    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'websiteHelp'].sort())
+    expect(menu.rows.at(-1)).toBe('donate')
+    expect(menu.groups.map((group) => group.title)).toEqual([null, 'Governance', 'Get in touch', 'Support LCA'])
+    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'websiteHelp', 'donate'].sort())
     expect(menu.footer).toBe(ABOUT_FOOTER_ROW)
     const header = code('src/components/layout/SiteHeader.tsx')
-    expect(header).toContain('data-slot="site-header-donate"')
+    expect(header).not.toContain('data-slot="site-header-donate"')
     expect(header).toContain('type Level = 0 | 1')
     expect(code('src/components/layout/AboutMenu.tsx')).not.toMatch(/\bsqueezed\b/)
   })

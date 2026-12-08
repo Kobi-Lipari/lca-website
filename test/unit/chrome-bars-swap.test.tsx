@@ -18,11 +18,10 @@
 //   the same;
 // - across 1024 the header is the same element, so the donation dialog and
 //   an open My LCA menu stay open as its form changes; the dialog, opened
-//   from the desktop row's Donate at 1280 (the About menu's last row until
-//   the chrome design review that followed decision 118), hands the focus
-//   to Menu when it closes at 1023, the row's Donate having gone with the
-//   desktop form, never to the page's body, and to the Donate the desktop
-//   form draws again when the window has come back to 1280 before it closes;
+//   from the About menu's Donate row at 1280, hands the focus to Menu when
+//   it closes at 1023, About having gone with the desktop form, never to the
+//   page's body, and to the About button the desktop form draws again when
+//   the window has come back to 1280 before it closes;
 // - the sheet's Donate handed on to the bar's donation dialog: once the
 //   dialog closes the page is given back and the focus is on Menu.
 //
@@ -237,12 +236,13 @@ describe('the donation dialog open as the window crosses a line', () => {
     await givenBack()
   })
 
-  it('opened at 1280 from the desktop row\'s Donate stays open as the window narrows past 1024, the header the same element, and gives the focus to Menu when it closes, the row\'s Donate having gone with the desktop form, never to the page\'s body', async () => {
+  it('opened at 1280 from the About menu\'s Donate row stays open as the window narrows past 1024, the header the same element, and gives the focus to Menu when it closes, About having gone with the desktop form, never to the page\'s body', async () => {
     const resize = stubWidth(1280)
     drawNavbar()
     const kept = banner()
-    const donate = bar().getByRole('button', { name: 'Donate' })
-    press(donate)
+    const about = bar().getByRole('button', { name: 'About' })
+    fireEvent.click(about)
+    press(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
     const dialog = await screen.findByRole('dialog', { name: DIALOG })
     resize(1023)
     // The page behind the dialog, its header among it, is hidden from screen readers while the dialog is open.
@@ -250,7 +250,7 @@ describe('the donation dialog open as the window crosses a line', () => {
     expect(header).toBe(kept)
     expect(header.getAttribute('data-form')).toBe('tablet')
     expect(screen.getByRole('dialog', { name: DIALOG })).toBe(dialog)
-    expect(donate.isConnected).toBe(false)
+    expect(about.isConnected).toBe(false)
     fireEvent.keyDown(dialog, { key: 'Escape' })
     await givenBack()
     const menu = bar().getByRole('button', { name: 'Menu' })
@@ -258,21 +258,22 @@ describe('the donation dialog open as the window crosses a line', () => {
     expect(document.activeElement).not.toBe(document.body)
   })
 
-  it('opened at 1280 from the desktop row\'s Donate and kept open as the window narrows past 1024 and widens back, gives the focus to the Donate the desktop form draws again when it closes, not to the brand link', async () => {
+  it('opened at 1280 from the About menu\'s Donate row and kept open as the window narrows past 1024 and widens back, gives the focus to the About button the desktop form draws again when it closes, not to the brand link', async () => {
     const resize = stubWidth(1280)
     drawNavbar()
-    const donate = bar().getByRole('button', { name: 'Donate' })
-    press(donate)
+    const about = bar().getByRole('button', { name: 'About' })
+    fireEvent.click(about)
+    press(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
     const dialog = await screen.findByRole('dialog', { name: DIALOG })
     resize(1023)
     resize(1280)
     expect(screen.getByRole('banner', { hidden: true }).getAttribute('data-form')).toBe('desktop')
     expect(screen.getByRole('dialog', { name: DIALOG })).toBe(dialog)
-    expect(donate.isConnected).toBe(false)
+    expect(about.isConnected).toBe(false)
     fireEvent.keyDown(dialog, { key: 'Escape' })
     await givenBack()
-    const drawnAgain = bar().getByRole('button', { name: 'Donate' })
-    expect(drawnAgain).not.toBe(donate)
+    const drawnAgain = bar().getByRole('button', { name: 'About' })
+    expect(drawnAgain).not.toBe(about)
     await waitFor(() => expect(document.activeElement).toBe(drawnAgain))
     expect(document.activeElement).not.toBe(bar().getByRole('link', { name: 'Louisiana Chess Association, home' }))
   })

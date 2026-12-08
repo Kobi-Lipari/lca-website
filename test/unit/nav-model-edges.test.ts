@@ -254,9 +254,10 @@ describe('each page under one section', () => {
           expect(sectionFor(pathOf(href)), `${row.entry} at ${href}`).toBe(owner)
         }
       }
-      // The About menu holds every page of the About section, and Website help, which no section owns; Donate left it
-      // for the desktop header's bar in the chrome design review that followed decision 118.
-      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'websiteHelp'].sort())
+      // The About menu holds every page of the About section, Website help, which no section owns, and Donate, its
+      // Support LCA group's one row (decision 68), which has no page until newMembership is on, and whose page is not
+      // About's then either.
+      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'websiteHelp', 'donate'].sort())
       for (const id of ABOUT_ROWS) expect(sectionFor(pathOf(navEntry(id, features).href!)), id).toBe('about')
       expect(sectionFor(pathOf(navEntry('websiteHelp', features).href!))).toBeNull()
       // Donate's page, once it has one, is Membership's.
@@ -348,9 +349,9 @@ describe('the word Workspace once myLcaRail is on', () => {
 describe('the sheet\'s About rows', () => {
   it('open where the About menu, the footer and the trust line open them, with newAbout and newNews each off and on', () => {
     for (const features of [ALL_OFF, withOn('newAbout'), withOn('newNews'), withOn('newAbout', 'newNews')]) {
-      // The menu's page rows but Contact and Website help, which are rows of the sheet's More card instead; the menu
-      // groups them in its own order, so the two are read as sets.
-      const menu = aboutMenu().rows.filter((id) => id !== 'contact' && id !== 'websiteHelp').map((id) => navEntry(id, features).href)
+      // The menu's page rows but Contact and Website help, and its Donate, which are rows of the sheet's More card
+      // instead; the menu groups them in its own order, so the two are read as sets.
+      const menu = aboutMenu().rows.filter((id) => id !== 'contact' && id !== 'websiteHelp' && id !== 'donate').map((id) => navEntry(id, features).href)
       for (const pathname of ['/', '/governance/minutes', '/about/minutes']) {
         const about = navSheet({ pathname, signedIn: false }, features).sections.find((s) => s.section === 'about')!
         expect(about.rows.map((r) => navEntry(r.entry, features).href).sort()).toEqual([...menu].sort())

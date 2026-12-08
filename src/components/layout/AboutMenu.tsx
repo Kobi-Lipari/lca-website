@@ -10,8 +10,9 @@
 // instagram switch is on. Board & regions, Bylaws & rules and Minutes open
 // the About page's tabs once newAbout is on, and State champions its
 // champions tab once newNews is on; until then each opens today's page.
-// Donate is no longer here: the desktop header's bar holds it beside the
-// join slot.
+// Donate is the menu's last group, Support LCA, since the header's bar never
+// holds it (decision 68); it opens the donation dialog until the Give page
+// exists, then goes to /give.
 //
 // The row of the page a visitor is on is marked "You are here", beside its
 // title, and carries aria-current="page", which a screen reader announces in
@@ -43,20 +44,22 @@ interface AboutMenuProps {
   current: boolean
   /** The classes of the row's sections, which the button shares. */
   buttonClassName: string
+  /** Opens the donation dialog, handed the control the focus goes back to when it closes. */
+  onDonate: (from: HTMLElement | null) => void
 }
 
 /** The current row: the one whose address the path is at or under, the longest when several are. */
 function currentRow(pathname: string, rows: readonly NavEntry[]): NavId | null {
   let best: { id: NavId; length: number } | null = null
   for (const row of rows) {
-    if (row.href === null || row.leavesSite) continue
+    if (row.id === 'donate' || row.href === null || row.leavesSite) continue
     const address = row.href.split(/[?#]/)[0]
     if (pathIsUnder(pathname, address) && (!best || address.length > best.length)) best = { id: row.id, length: address.length }
   }
   return best?.id ?? null
 }
 
-export function AboutMenu({ current, buttonClassName }: AboutMenuProps) {
+export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -102,7 +105,26 @@ export function AboutMenu({ current, buttonClassName }: AboutMenuProps) {
                 <ul aria-labelledby={headingId}>
                   {group.rows.map((id) => {
                     const entry = navEntry(id)
-                    if (entry.href === null) return null
+                    if (entry.href === null) {
+                      return (
+                        <li key={entry.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              menu.close()
+                              // The row goes with the panel, so About holds the focus
+                              // until the dialog takes it, never the page's body; the
+                              // page is not scrolled for it, as the bar is in view.
+                              buttonRef.current?.focus({ preventScroll: true })
+                              onDonate(buttonRef.current)
+                            }}
+                            className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-medium hover:bg-muted"
+                          >
+                            {entry.label}
+                          </button>
+                        </li>
+                      )
+                    }
                     return (
                       <li key={entry.id}>
                         <Link
