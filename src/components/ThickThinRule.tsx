@@ -1,38 +1,28 @@
 // src/components/ThickThinRule.tsx
 //
-// The heritage look's thick-thin rule (Looks-1 Heritage Club): a 3px line
-// and a 1px line with a 2px gap between, drawn in CSS as the board draws it,
-// a 6px box with its top and bottom borders. One rule opens a section, under
-// its heading or heading band, with the thick line on top; the reverse, the
-// thin line on top, closes one. On a light ground it is drawn in the look's
-// ink, which is navy on the light grounds and turns light on the dark ones,
-// so the rule keeps showing in dark mode; on a navy band it is brand gold,
-// which is for rules, seals and words on navy only.
-//
-// It is decoration: hidden from screen readers, since the headings already
-// mark where a section starts, and it never moves.
+// The heritage pages' section divider. Since decision 119 softened the look
+// it is one thin line of brand gold, 1px, on a light ground and on a navy
+// band alike; the double navy rule it was is gone. The name and the props
+// stay, so the pages that draw it are unchanged: `on` names the ground, and
+// `edge` (which once put the thick line above or below) no longer changes
+// the drawing. It is decoration, hidden from screen readers.
 
 import { cn } from '@/lib/utils'
 
 export interface ThickThinRuleProps {
-  /** The ground it is drawn on: a light ground (the look's ink) or a navy band (brand gold). */
+  /** The ground it is drawn on: a light ground or a navy band. The line is brand gold on both. */
   on?: 'light' | 'navy'
-  /** "open" puts the thick line on top, under a heading; "close" puts it below, at the end of a section. */
+  /** Kept for the pages that pass it; the thin line is the same at a section's start and its end. */
   edge?: 'open' | 'close'
   className?: string
 }
 
-export function ThickThinRule({ on = 'light', edge = 'open', className }: ThickThinRuleProps) {
+export function ThickThinRule({ className }: ThickThinRuleProps) {
   return (
     <div
       aria-hidden="true"
       data-slot="thick-thin-rule"
-      className={cn(
-        'h-1.5 w-full border-solid',
-        edge === 'open' ? 'border-t-[3px] border-b' : 'border-t border-b-[3px]',
-        on === 'navy' ? 'border-lca-gold' : 'border-ink',
-        className,
-      )}
+      className={cn('h-px w-full bg-lca-gold', className)}
     />
   )
 }

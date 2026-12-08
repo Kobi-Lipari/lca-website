@@ -789,7 +789,7 @@ describe('the gold guard on the tree', () => {
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:47', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:84', 'src/pages/ContactPage.tsx:93'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:47', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:85', 'src/pages/ContactPage.tsx:93'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -805,9 +805,10 @@ describe('the gold guard on the tree', () => {
   it('finds every place a component told its ground by on is drawn giving the on its ground needs', () => {
     // Since step 26 the fixture page also draws StatusBadge's status path,
     // a tag for every status and two with words of their own, each with
-    // on="light", the only on its type takes. Since step 31 the heritage
-    // pages draw ThickThinRule, whose on says its ground, light (its
-    // default) or a navy band; each is drawn on a light ground. Since WS02
+    // on="light", the only on its type takes. From step 31 the heritage
+    // pages drew ThickThinRule, whose on said its ground; since decision 119
+    // it is one thin gold line whatever its on, so it is no longer one of
+    // the components told their ground by on. Since WS02
     // step 6 the Appearance control's on says its ground too: navy in the
     // footer, its default, and light in the Menu sheet, whose line is read
     // from the sheet's file; and since WS02 step 8 navy in the new footer,
@@ -821,24 +822,11 @@ describe('the gold guard on the tree', () => {
     expect(clubEvents).toBeGreaterThan(0)
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
-      'src/areas/governance/components/GovLayout.tsx:111 <ThickThinRule> on=light (its default) -> light',
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
-      'src/pages/AboutPage.tsx:47 <ThickThinRule> on=light (its default) -> light',
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
-      'src/pages/AnnualMeetingPage.tsx:135 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/BoardPage.tsx:520 <ThickThinRule> on=light (its default) -> light', // moved by the Board page bios, then by its representatives' equal tiles, then by the Board page help, then by its person cards (decision 119)
-      'src/pages/BoardPage.tsx:581 <ThickThinRule> on=light (its default) -> light', // moved by the Board page bios, then by its representatives' equal tiles, then by the Board page help, then by its person cards (decision 119)
-      // Since decision 119 one rule is written for the parts between the lists (drawn between those that show) and one before the rules.
-      'src/pages/BylawsPage.tsx:37 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/BylawsPage.tsx:39 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/ChampionsPage.tsx:104 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/ChampionsPage.tsx:154 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/ChampionsPage.tsx:183 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/ChampionsPage.tsx:74 <ThickThinRule> on=light (its default) -> light',
-      'src/pages/MinutesPage.tsx:26 <ThickThinRule> on=light (its default) -> light',
       'src/pages/ScholasticPage.tsx:70 <StatusBadge> on=light -> light',
       'src/pages/TournamentsPage.tsx:558 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
@@ -1235,7 +1223,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the eyebrow pill of PageHero given a badge\'s dark gold on its navy',
       { file: 'src/components/PageHero.tsx', from: 'text-[10px] text-gold-on-dark-badge', to: 'text-[10px] text-gold-ink-badge' },
-      'src/components/PageHero.tsx:84 ',
+      'src/components/PageHero.tsx:85 ', // moved by the hero's import line going with the seal (decision 119)
       'sits on a navy ground',
     ],
     [

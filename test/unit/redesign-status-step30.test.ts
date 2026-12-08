@@ -154,9 +154,9 @@ describe('REDESIGN_STATUS.md, step 30: the step block', () => {
     for (const piece of ['`@capsizecss/metrics` 4.3.0', '`@capsizecss/unpack` 4.0.1', '2048 units per em', '1878', '449', '913', '931', '970', '266', '1036', '335', '374', '479', '441', 'not measured', 'Georgia is not installed', 'step 31', 'Android phones, ChromeOS and most Linux systems have no Georgia either', '"Georgia on the test computers (step 30)"']) {
       expect(part, piece).toContain(piece)
     }
+    // Since decision 119 the stylesheet holds no face, so none of the numbers the record gives is in it any more.
     const percents = [...sheet.matchAll(/(?:size-adjust|ascent-override|descent-override): ([\d.]+%)/g)].map((m) => m[1])
-    expect(percents).toHaveLength(9)
-    for (const value of percents) expect(part, value).toContain(value)
+    expect(percents).toEqual([])
   })
 
   it('describes the hooks, small capitals, the accent face, the guard and ThemeScope', () => {

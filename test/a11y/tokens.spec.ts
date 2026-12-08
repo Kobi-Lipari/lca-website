@@ -164,7 +164,7 @@ const LOOKS = [
   { name: 'base', scheme: 'dark', ground: '#0b1220', ink: '#e8ecf4', muted: '#9aa6bf', focus: GOLD },
   { name: 'live', scheme: 'light', ground: '#070b14', ink: '#f3f5f9', muted: '#8e9ab2', focus: GOLD },
   { name: 'scholastic', scheme: 'light', ground: '#fffaf1', ink: '#1a2744', muted: '#4f5b75', focus: NAVY },
-  { name: 'heritage', scheme: 'light', ground: '#f7f3e8', ink: '#1a2744', muted: '#5e5a52', focus: NAVY },
+  { name: 'heritage', scheme: 'light', ground: '#fff', ink: '#1a2744', muted: '#5b6478', focus: NAVY }, // the base look's since decision 119
   { name: 'heritage', scheme: 'dark', ground: '#0b1220', ink: '#e8ecf4', muted: '#9aa6bf', focus: GOLD },
 ] as const
 

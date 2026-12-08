@@ -577,19 +577,14 @@ describe('the words the status map writes, on a muted panel or in a menu (step 2
     expect([...failing].map(([k, where]) => `${k}, ${where.length} place(s), such as ${where[0]}`).sort()).toEqual([])
   })
 
-  it('heritage: the ok and bad words read below 4.5:1 on the inset ground, the gap recorded for step 31 to settle before the heritage look is turned on', () => {
-    // Heritage restyles grounds and gold-ink only, so its words stay the
-    // base look's: --ok #047857 and --bad #c0362c read 4.33:1 and 4.36:1 on
-    // the inset #ece4d0 (and the Facebook link blue 4.14:1), though they
-    // reach 4.5:1 on its paper and card. No file a heritage page loads puts
-    // them on a muted panel today (the test above). Settling it, with a
-    // darker ok and bad for heritage or a lighter inset, is the call; once
-    // it is made this test fails, and the heritage rows above can take every
-    // file again.
+  it('heritage: since decision 119 gave it the base look\'s inset, the ok and bad words reach 4.5:1 on it, closing the gap recorded at step 31', () => {
+    // Heritage's inset was #ece4d0, where --ok #047857 and --bad #c0362c
+    // read 4.33:1 and 4.36:1. The softened look takes the base look's
+    // #f7f8fa, so the words reach 4.5:1 on every heritage ground.
     const h = LOOKS.heritage
-    expect(get(h, '--surface-2')).toBe('#ece4d0')
-    expect(contrast(get(h, '--ok'), get(h, '--surface-2'))).toBeLessThan(4.5)
-    expect(contrast(get(h, '--bad'), get(h, '--surface-2'))).toBeLessThan(4.5)
+    expect(get(h, '--surface-2')).toBe('#f7f8fa')
+    expect(contrast(get(h, '--ok'), get(h, '--surface-2'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(get(h, '--bad'), get(h, '--surface-2'))).toBeGreaterThanOrEqual(4.5)
     for (const ground of ['--ground', '--surface']) {
       expect(contrast(get(h, '--ok'), get(h, ground)), ground).toBeGreaterThanOrEqual(4.5)
       expect(contrast(get(h, '--bad'), get(h, ground)), ground).toBeGreaterThanOrEqual(4.5)

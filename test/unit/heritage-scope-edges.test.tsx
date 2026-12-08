@@ -5,11 +5,12 @@
 // of src/styles/themes/heritage.css as text; this matches each rule against
 // the elements of a page, the way a browser decides which rules apply.
 //
-// - On a heritage page under the new look, the face, size and radius rules
-//   reach only the elements that carry a hook: the display hook on an h1 or
-//   an h2, a display figure outside tables and the fixed-width face, the
-//   reader, the small capitals class, the card, table and mat hooks and the
-//   About page's logo frame. The scope's own element takes only the tokens.
+// - On a heritage page under the new look, since decision 119 softened the
+//   look, no rule gives a hooked heading, figure, reader column, card, table,
+//   mat or the About page's logo frame a face, size, measure or radius of its
+//   own: the hooks stay on the elements and take nothing. Only the small
+//   capitals class and the accent class take a rule, and the scope's own
+//   element takes only the tokens, which name the site's own sans face.
 //   No rule reaches a control (a button, a link drawn as one, a field, a
 //   list, a status tag or dot, a chip, a date block, a result cell, figures
 //   in the fixed-width face) or a form in a base scope inside heritage.
@@ -17,10 +18,9 @@
 //   reaches anything; in dark mode the same rules reach the same elements.
 // - The fixture page itself, drawn in the heritage look: since step 31 its
 //   heading carries the display hook, its standings the table hook and its
-//   card the card hook, and those three take their rules; nothing else on
-//   it takes one but the scope's tokens (its controls, tags, chips, dates,
-//   tables and the base scope inside it keep the base look), and with the
-//   hooks put on all its sections as well its controls still take none.
+//   card the card hook, and since decision 119 those take nothing; nothing
+//   on it takes a rule but the scope's tokens, and with the hooks put on all
+//   its sections as well its controls still take none.
 // - The base look's accent face: every element with its class inside a
 //   heritage scope, a base scope inside heritage included, takes a rule
 //   naming another face, and those rules are in no layer while the class is
@@ -128,17 +128,8 @@ const PAGE = `
 /** What each element of the page takes under the new look; every element not listed takes nothing. */
 const EXPECTED: Record<string, Kind[]> = {
   scope: ['tokens'],
-  'display-h1': ['display'],
-  'display-card-h2': ['display', 'radius'],
-  figure: ['display'],
-  'figure-in-card': ['display'],
-  card: ['radius'],
-  table: ['radius'],
-  reader: ['reader'],
   caps: ['caps'],
   accent: ['accent'],
-  'logo-mat': ['radius'],
-  mat: ['radius'],
   'accent-in-base': ['accent'],
   'accent-scope': ['accent-own', 'tokens'],
 }
@@ -189,9 +180,12 @@ afterEach(() => {
 })
 
 describe('the heritage rules on a page, as the DOM matches them', () => {
-  it('reach only the elements with a hook, each with the rule for its hook, and nothing else on the page', () => {
+  it('reach only the small capitals and the accent class, and no hooked heading, figure, reader, card, table or mat (decision 119)', () => {
     expect(taken(document.body)).toEqual(EXPECTED)
     expect(problems(RULES)).toEqual([])
+    for (const id of ['display-h1', 'display-card-h2', 'figure', 'figure-in-card', 'card', 'table', 'reader', 'logo-mat', 'mat']) {
+      expect(kindsOf(document.getElementById(id)!), id).toEqual([])
+    }
   })
 
   it('reach no control, and no form in a base scope inside heritage', () => {
@@ -206,7 +200,7 @@ describe('the heritage rules on a page, as the DOM matches them', () => {
     }
   })
 
-  it('keep Caslon off a heading below h2, a heading with no hook, a table and the fixed-width face', () => {
+  it('keep any display face off a heading below h2, a heading with no hook, a table and the fixed-width face', () => {
     for (const id of ['display-h3', 'display-p', 'plain-h1', 'plain-h2', 'figure-in-head', 'figure-in-cell', 'figure-in-mono', 'figure-on-mono', 'th', 'td', 'result-cell']) {
       expect(kindsOf(document.getElementById(id)!), id).not.toContain('display')
     }
@@ -255,9 +249,11 @@ describe('the base look\'s accent face inside a heritage scope', () => {
   it('every element with the class, a base scope inside heritage included, takes a rule naming another face', () => {
     expect(document.querySelectorAll(`[data-theme="heritage"] .${ACCENT_CLASS}, [data-theme="heritage"].${ACCENT_CLASS}`)).toHaveLength(3)
     expect(accentProblems(RULES)).toEqual([])
-    // Inside the scope the class takes the text face.
+    // Inside the scope the class takes the text face, which since decision 119 is the site's own sans.
     const family = matching(document.getElementById('accent')!, RULES).map((rule) => rule.decls.get('font-family')).find((f) => f !== undefined)!
-    expect(resolve(family)).toMatch(/^'Source Serif 4 Variable', 'Source Serif 4 Fallback', Georgia, serif$/)
+    expect(family).toBe('var(--font-text)')
+    expect(tokens.get('--font-text')).toBe('var(--font-sans)')
+    expect(tokens.get('--font-display')).toBe('var(--font-sans)')
   })
 
   it('those rules are in no layer, and the class is in the utility layer, so they outrank it on the same element', () => {
@@ -297,12 +293,10 @@ describe('the checks on the page, each on a planted stylesheet', () => {
     }
   })
 
-  it('the figure rule without its table or fixed-width exclusion', () => {
-    const loose = styleRules(sheet.replace(':not(table *, .font-mono, .font-mono *)', ''))
-    expect(loose.length).toBe(RULES.length)
-    expect(problems(loose)).toEqual(
-      expect.arrayContaining(['reach: #figure-in-cell takes [display], not []', 'reach: #figure-in-mono takes [display], not []', 'reach: #figure-on-mono takes [display], not []']),
-    )
+  it('a display, reader or radius rule given back to the hooks, which decision 119 took away', () => {
+    expect(problems(plant(':is(h1, h2)[data-heritage~="display"] { font-family: var(--font-display); }'))).toContain('reach: #display-h1 takes [display], not []')
+    expect(problems(plant('[data-heritage~="reader"] { font-family: var(--font-text); max-width: 37em; }'))).toContain('reach: #reader takes [reader], not []')
+    expect(problems(plant('[data-heritage~="card"] { border-radius: 2px; }'))).toContain('reach: #card takes [radius], not []')
   })
 
   it('a rule that leaves the guard: it reaches the other looks, or works with newLook off', () => {
@@ -346,7 +340,8 @@ describe('the fixture page drawn in the heritage look', () => {
     // The heading with the display hook, the card and the standings table: nothing else.
     const hooked = [...scope.querySelectorAll('[data-heritage]')].map((el) => `${el.tagName.toLowerCase()} ${el.getAttribute('data-heritage')}`)
     expect(hooked).toEqual(['h1 display', 'div card', 'table table'])
-    expect(taken(scope)).toEqual({ h1: ['display'], table: ['radius'], div: ['radius'] })
+    // Since decision 119 the hooks take nothing.
+    expect(taken(scope)).toEqual({})
     // The base scope inside it, with its field and buttons, takes nothing either.
     const base = scope.querySelector('#fixture-base-in-heritage')!
     expect(base.getAttribute('data-theme')).toBe('')
@@ -366,7 +361,7 @@ describe('the fixture page drawn in the heritage look', () => {
     const { scope } = await fixture()
     scope.querySelector('h1')!.setAttribute('data-heritage', 'display')
     for (const section of scope.querySelectorAll('section')) section.setAttribute('data-heritage', 'card')
-    expect(kindsOf(scope.querySelector('h1')!)).toEqual(['display'])
+    expect(kindsOf(scope.querySelector('h1')!)).toEqual([])
     for (const el of scope.querySelectorAll('button, input, select, textarea, label, [data-slot], .font-mono, th, td')) {
       expect(matching(el, RULES).map((r) => r.selector), el.outerHTML.slice(0, 80)).toEqual([])
     }

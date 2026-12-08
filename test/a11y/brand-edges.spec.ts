@@ -21,9 +21,9 @@
 //   sits on the partner tag's row, so the wider tag starts no row of its own
 //   and moves no box below it. The fixture still holds 13 [data-status]
 //   elements.
-// - /about's frame paints the surface: the cream of the heritage look
-//   (#fffdf8, with its hairline and 2px corners) as the heritage layout
-//   draws the page, white with its 14px corners in the base look (the
+// - /about's frame paints the surface: since decision 119 softened the
+//   heritage look, the base look's white, hairline and 14px corners as the
+//   heritage layout draws the page, the same in the base look (the
 //   layout's scope set to data-theme="" by the test), and the dark surface
 //   in dark mode; nothing is laid over the logo, and nothing recolours it.
 // - axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules finds nothing in the
@@ -296,11 +296,11 @@ test.describe('the LCA tag grows by its rook and nothing else', () => {
 
 test.describe('/about\'s frame in the looks', () => {
   const GROUNDS = {
-    light: { base: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'], heritage: ['rgb(255, 253, 248)', 'rgb(216, 205, 180)'] },
+    light: { base: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'], heritage: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'] },
     dark: { base: ['rgb(17, 26, 44)', 'rgba(255, 255, 255, 0.08)'], heritage: ['rgb(17, 26, 44)', 'rgba(255, 255, 255, 0.08)'] },
   } as const
-  /** The frame's corners: the base look's rounded-xl, and the heritage look's 2px. */
-  const CORNERS = { base: '14px', heritage: '2px' } as const
+  /** The frame's corners: the base look's rounded-xl, the heritage look's too since decision 119. */
+  const CORNERS = { base: '14px', heritage: '14px' } as const
 
   test('a11y-on: the surface (the heritage cream, white, the dark surface) with its hairline, nothing laid over the logo and nothing recolouring it', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the logo on /about is drawn under the new look, on a11y-on')

@@ -119,7 +119,8 @@ test.describe('the colours of a switch', () => {
     if (testInfo.project.name === ON) {
       expect(seen.live).toEqual({ ground: '#070b14', bg: 'rgb(7, 11, 20)', goldInk: '#c8a94a' })
       expect(seen.scholastic).toEqual({ ground: '#fffaf1', bg: 'rgb(255, 250, 241)', goldInk: '#866a1e' })
-      expect(seen.heritage).toEqual({ ground: '#f7f3e8', bg: 'rgb(247, 243, 232)', goldInk: '#705718' })
+      // Heritage takes the base look's tokens since decision 119.
+      expect(seen.heritage).toEqual({ ground: '#fff', bg: 'rgb(255, 255, 255)', goldInk: '#866a1e' })
       expect(seen.back).toEqual(base)
       expect(base).toEqual({ ground: '#fff', bg: 'rgb(255, 255, 255)', goldInk: '#866a1e' })
     } else {

@@ -62,7 +62,8 @@ const EXPECTED_ON: Record<string, { ground: string; ink: string; field: string; 
   base: { ground: '#fff', ink: '#1a2744', field: '#7c8496', goldInk: '#866a1e', bg: 'rgb(255, 255, 255)', button: 'rgb(26, 39, 68)' },
   live: { ground: '#070b14', ink: '#f3f5f9', field: '#5f6d89', goldInk: '#c8a94a', bg: 'rgb(7, 11, 20)', button: 'rgb(243, 245, 249)' },
   scholastic: { ground: '#fffaf1', ink: '#1a2744', field: '#7c8496', goldInk: '#866a1e', bg: 'rgb(255, 250, 241)', button: 'rgb(26, 39, 68)' },
-  heritage: { ground: '#f7f3e8', ink: '#1a2744', field: '#857d6b', goldInk: '#705718', bg: 'rgb(247, 243, 232)', button: 'rgb(26, 39, 68)' },
+  // Heritage takes the base look's tokens since decision 119.
+  heritage: { ground: '#fff', ink: '#1a2744', field: '#7c8496', goldInk: '#866a1e', bg: 'rgb(255, 255, 255)', button: 'rgb(26, 39, 68)' },
 }
 
 /** Waits for two frames, so a style change has been laid out and painted. */

@@ -75,7 +75,7 @@ const LOOKS: readonly Look[] = [
 const GROUNDS: Record<Theme, Record<Scheme, string>> = {
   base: { light: 'rgb(255, 255, 255)', dark: 'rgb(11, 18, 32)' },
   live: { light: 'rgb(7, 11, 20)', dark: 'rgb(7, 11, 20)' },
-  heritage: { light: 'rgb(247, 243, 232)', dark: 'rgb(11, 18, 32)' },
+  heritage: { light: 'rgb(255, 255, 255)', dark: 'rgb(11, 18, 32)' }, // the base look's white since decision 119
 }
 
 interface AcPage {
