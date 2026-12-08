@@ -9,10 +9,13 @@
 // page's chunk, so the main area can be read while that code is on its way.
 //
 // - With mailLists off and each link answering 404, as before any list email
-//   has gone, the site's main holds what it holds at an unknown path, which is
-//   nothing: while the page's code is on its way, since each route has a
-//   Suspense of its own that draws nothing where App's would draw its loading
-//   line, and after the page's one GET, with the title as it was.
+//   has gone, the site's main holds nothing: while the page's code is on its
+//   way, since each route has a Suspense of its own that draws nothing where
+//   App's would draw its loading line, and after the page's one GET, with the
+//   title as it was. That is what an unknown path draws with the chrome off
+//   (newNav and newLook); with the chrome on an unknown path draws the Page
+//   not found page (the chrome design review that followed decision 118),
+//   while these two addresses, being routes, still draw nothing.
 // - With each link answering 200, once a list email has gone, each page draws
 //   its heading in the site's main, with mailLists off and with it on: the two
 //   routes are mounted whatever the switches say, so a link in mail already
@@ -24,7 +27,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthContextValue } from '@/contexts/AuthContext'
 
-const flags = vi.hoisted(() => ({ mailLists: false }))
+// newNav and newLook stand at what src/lib/features.ts ships them at, both on, unless a case sets them.
+const flags = vi.hoisted(() => ({ mailLists: false, newNav: true, newLook: true }))
 vi.mock('@/lib/features', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/lib/features')>()
   return {
@@ -33,6 +37,12 @@ vi.mock('@/lib/features', async (importOriginal) => {
       ...real.FEATURES,
       get mailLists() {
         return flags.mailLists
+      },
+      get newNav() {
+        return flags.newNav
+      },
+      get newLook() {
+        return flags.newLook
       },
     },
   }
@@ -92,6 +102,8 @@ const mailCalls = () => calls.filter((c) => c.url.startsWith('/api/mail/'))
 let warn: ReturnType<typeof vi.spyOn>
 beforeEach(() => {
   flags.mailLists = false
+  flags.newNav = true
+  flags.newLook = true
   calls = []
   answers = {}
   document.title = TITLE_BEFORE
@@ -142,10 +154,20 @@ async function site(path: string): Promise<HTMLElement> {
 }
 
 describe('the two pages a link in optional email opens, in the whole site', () => {
-  it('draw what an unknown path draws, nothing in the site\'s main, with mailLists off while each link answers 404: no loading line while the page\'s code is on its way, and nothing after its one GET', async () => {
+  it('draw what an unknown path draws with the chrome off, nothing in the site\'s main, with mailLists off while each link answers 404: no loading line while the page\'s code is on its way, and nothing after its one GET', async () => {
+    flags.newNav = false
+    flags.newLook = false
     const unknown = (await site('/sample/no-such-page')).innerHTML
     expect(unknown).toBe('')
     cleanup()
+    // With the chrome on an unknown path draws the Page not found page; the two routes below still draw nothing.
+    flags.newNav = true
+    flags.newLook = true
+    const notFound = await site('/sample/no-such-page')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' }, { timeout: 10_000 })).toBeTruthy()
+    expect(notFound.innerHTML).not.toBe('')
+    cleanup()
+    document.title = TITLE_BEFORE
 
     for (const [path, url, gate] of [
       [`/email/unsubscribe/${UNSUBSCRIBE_TOKEN}`, UNSUBSCRIBE_URL, gates.unsubscribe],

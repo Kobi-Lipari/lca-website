@@ -40,7 +40,8 @@ describe('every lazy route in src/App.tsx resolves', () => {
     // 48 with the one Email page (mailOnePage): src/pages/AdminMailPage.tsx is the 47th, and AdminEmailPage.tsx's people form the 48th.
     // 47 since the letter to chosen people moved onto the Email page's Write tab: its old address is sent on there, with no page of its own.
     // 48 with the asker's view of the one Email page (mailOnePage and mailAsk): src/pages/AnnounceAskPage.tsx is the 48th.
-    expect(pages.length).toBe(48)
+    // 49 with the Page not found page (the chrome design review that followed decision 118): src/pages/NotFoundPage.tsx, drawn at any unknown address with the chrome on.
+    expect(pages.length).toBe(49)
     for (const r of pages) expect(r.specifier, r.name).toMatch(/^@\/pages\/\w+$/)
     // The fixture page is loaded only in that build (see feature-overrides.test.ts).
     expect(routes.filter((r) => r.specifier === FIXTURE)).toEqual([{ specifier: FIXTURE, name: 'ScopeFixturePage' }])
