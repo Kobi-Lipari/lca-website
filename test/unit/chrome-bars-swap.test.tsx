@@ -240,7 +240,7 @@ describe('the donation dialog open as the window crosses a line', () => {
     const resize = stubWidth(1280)
     drawNavbar()
     const kept = banner()
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
     press(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
     const dialog = await screen.findByRole('dialog', { name: DIALOG })
@@ -261,7 +261,7 @@ describe('the donation dialog open as the window crosses a line', () => {
   it('opened at 1280 from the About menu\'s Donate row and kept open as the window narrows past 1024 and widens back, gives the focus to the About button the desktop form draws again when it closes, not to the brand link', async () => {
     const resize = stubWidth(1280)
     drawNavbar()
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
     press(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
     const dialog = await screen.findByRole('dialog', { name: DIALOG })
@@ -272,29 +272,27 @@ describe('the donation dialog open as the window crosses a line', () => {
     expect(about.isConnected).toBe(false)
     fireEvent.keyDown(dialog, { key: 'Escape' })
     await givenBack()
-    const drawnAgain = bar().getByRole('button', { name: 'About' })
+    const drawnAgain = bar().getByRole('button', { name: 'More' })
     expect(drawnAgain).not.toBe(about)
     await waitFor(() => expect(document.activeElement).toBe(drawnAgain))
     expect(document.activeElement).not.toBe(bar().getByRole('link', { name: 'Louisiana Chess Association, home' }))
   })
 })
 
-describe('an open My LCA menu as the window crosses 1024', () => {
-  it('stays open, the header the same element and the menu\'s rows as they were', async () => {
-    const resize = stubWidth(1280)
+describe('the signed-in account as the window crosses 1024', () => {
+  it('keeps the header the same element: the tablet\'s My LCA menu gives way to the desktop\'s My LCA link and Log out button (decision 121)', async () => {
+    const resize = stubWidth(1023)
     drawNavbar(visitor(true))
     const kept = banner()
     const myLca = bar().getByRole('button', { name: 'My LCA' })
     fireEvent.click(myLca)
     expect(myLca.getAttribute('aria-expanded')).toBe('true')
-    const panel = document.getElementById(myLca.getAttribute('aria-controls')!)!
-    const rows = [...panel.querySelectorAll('a, button')].map((el) => el.textContent)
-    resize(1023)
-    expect(drawn()).toBe('tablet')
+    resize(1280)
+    expect(drawn()).toBe('desktop')
     expect(banner()).toBe(kept)
-    expect(bar().getByRole('button', { name: 'My LCA' })).toBe(myLca)
-    expect(myLca.getAttribute('aria-expanded')).toBe('true')
-    expect([...document.getElementById(myLca.getAttribute('aria-controls')!)!.querySelectorAll('a, button')].map((el) => el.textContent)).toEqual(rows)
+    expect(bar().queryByRole('button', { name: 'My LCA' })).toBeNull()
+    expect(bar().getByRole('link', { name: 'My LCA' }).getAttribute('href')).toBe('/dashboard')
+    expect(bar().getByRole('button', { name: 'Log out' })).toBeTruthy()
   })
 })
 

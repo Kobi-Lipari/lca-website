@@ -6,23 +6,23 @@
 // and the window's width given through a stand-in for matchMedia, which
 // jsdom lacks:
 //
-// - the four columns, Play, Community, About LCA and Contact, each a nav
+// - the four columns, Play, Community, Governance and Contact, each a nav
 //   named by its heading, in the model's order, and every link and button
 //   of the footer an entry of src/lib/nav.ts by id, its words and its
 //   address the entry's, in four mixes of the switches: every switch off;
 //   newAbout on; newNews on; and newTournaments, newNews and newClubs on.
 //   Calendar, Results and Suggest a club are drawn only with their
-//   switches; Board & regions, Bylaws & rules and Minutes open the About
+//   switches; Board & Regions, Bylaws & Rules and Minutes open the About
 //   page's tabs with newAbout, each once, in the About LCA column; and
-//   State champions moves with newNews. Donate is a link to /give with
+//   State Champions moves with newNews. Donate is a link to /give with
 //   newMembership on;
 // - no label twice in the footer: since the chrome design review that
 //   followed decision 118 the trust line repeats no link of the columns and
 //   the Contact column no longer holds Donate, so no link or button of the
 //   footer shares its words with another, and Donate is drawn once, as the
 //   brand block's button, in no column;
-// - one label per destination: Board & regions, Bylaws & rules, Minutes,
-//   State champions, Scholastic and Contact read the same in the footer as
+// - one label per destination: Board & Regions, Bylaws & Rules, Minutes,
+//   State Champions, Scholastic and Contact read the same in the footer as
 //   in the new header and its About menu, and in the Menu sheet;
 // - the brand block, never folded: the rook mark (LcaMark), as the header
 //   draws it, at 44 pixels, hidden from screen readers and in the footer's
@@ -33,7 +33,7 @@
 //   Join LCA for a member with no membership, Renew once one has expired,
 //   and nothing for an active member or while the member loads;
 // - the trust line, a list named About this site: its facts, no link since
-//   the chrome design review that followed decision 118 (Bylaws & rules and
+//   the chrome design review that followed decision 118 (Bylaws & Rules and
 //   Minutes are the About LCA column's), and "Site last updated" with the
 //   build's date read from the page's
 //   build-date meta, put into the head here and taken out after: a made-up
@@ -226,7 +226,7 @@ describe('the four columns and every link an entry by id', () => {
     Object.assign(flags, on)
     draw()
     const model = footerColumns()
-    expect(model.map((c) => c.title)).toEqual(['Play', 'Community', 'About LCA', 'Contact'])
+    expect(model.map((c) => c.title)).toEqual(['Play', 'Community', 'Governance', 'Contact'])
     const navs = columns()
     expect(navs.map((nav) => nav.getAttribute('aria-labelledby') && document.getElementById(nav.getAttribute('aria-labelledby')!)!.textContent)).toEqual(model.map((c) => c.title))
     model.forEach((column, i) => {
@@ -242,39 +242,38 @@ describe('the four columns and every link an entry by id', () => {
     draw()
     const byWords = new Map(controls().map((c) => [c.words, c.href]))
     expect(byWords.get('Tournaments')).toBe('/tournaments')
-    expect(byWords.get('State champions')).toBe('/champions')
+    expect(byWords.get('State Champions')).toBe('/champions')
     expect(byWords.get('Club map')).toBe('/clubs#map')
     expect(byWords.get('List or update your club')).toBe('/contact?subject=club')
-    expect(byWords.get('Board & regions')).toBe('/governance/board')
-    expect(byWords.get('Bylaws & rules')).toBe('/governance/bylaws')
-    expect(byWords.get('Minutes')).toBe('/governance/minutes')
+    expect(byWords.get('Governance')).toBe('/governance/board')
+    for (const gone of ['Board & Regions', 'Bylaws & Rules', 'Minutes']) expect(byWords.has(gone), gone).toBe(false)
     expect(byWords.get('LouisianaChess@gmail.com')).toBe('mailto:LouisianaChess@gmail.com')
-    expect(byWords.get('Membership help')).toBe('/contact?subject=membership')
-    expect(byWords.get('Website help')).toBe('/support')
+    expect(byWords.get('Membership Help')).toBe('/contact?subject=membership')
+    expect(byWords.get('Website Help')).toBe('/support')
     for (const later of ['Calendar', 'Results', 'Suggest a club']) expect(byWords.has(later), later).toBe(false)
   })
 
-  it('with newAbout on: Board & regions, Bylaws & rules and Minutes open the About page\'s tabs, each once, in the About LCA column, and the trust line holds no link', () => {
+  it('with newAbout on: Governance opens the About page\'s Board & Regions tab, once, in the Governance column, and the trust line holds no link', () => {
     flags.newAbout = true
     draw()
     const about = columns()[2]
     const trust = within(footer()).getByRole('list', { name: 'About this site' })
-    for (const [words, href] of [['Board & regions', '/about/board'], ['Bylaws & rules', '/about/bylaws'], ['Minutes', '/about/minutes']] as const) {
+    for (const [words, href] of [['Governance', '/about/board']] as const) {
       expect(within(about).getByRole('link', { name: words }).getAttribute('href'), words).toBe(href)
       expect(within(footer()).getAllByRole('link', { name: words }), words).toHaveLength(1)
     }
     expect(within(trust).queryAllByRole('link')).toEqual([])
-    expect(within(footer()).getByRole('link', { name: 'State champions' }).getAttribute('href')).toBe('/champions')
+    expect(within(footer()).getByRole('link', { name: 'State Champions' }).getAttribute('href')).toBe('/champions')
   })
 
-  it('with newNews on: State champions opens /about/champions and Results joins Play; the governance links stay at today\'s addresses', () => {
+  it('with newNews on: State Champions opens /about/champions and Results joins Play; Governance stays at today\'s address', () => {
     flags.newNews = true
     draw()
     const play = columns()[0]
-    expect(within(play).getByRole('link', { name: 'State champions' }).getAttribute('href')).toBe('/about/champions')
+    expect(within(play).getByRole('link', { name: 'State Champions' }).getAttribute('href')).toBe('/about/champions')
     expect(within(play).getByRole('link', { name: 'Results' }).getAttribute('href')).toBe('/results')
     expect(within(play).queryByRole('link', { name: 'Calendar' })).toBeNull()
-    expect(within(footer()).getAllByRole('link', { name: 'Minutes' }).map((a) => a.getAttribute('href'))).toEqual(['/governance/minutes'])
+    expect(within(footer()).getAllByRole('link', { name: 'Governance' }).map((a) => a.getAttribute('href'))).toEqual(['/governance/board'])
   })
 
   it('with newTournaments, newNews and newClubs on: Calendar and Results join Play, and Suggest a club joins Community, each where the model puts it', () => {
@@ -324,7 +323,7 @@ describe('the four columns and every link an entry by id', () => {
 
   it('names no label, address or column of its own in its source: every one comes from src/lib/nav.ts', () => {
     const source = readFileSync(join(ROOT, 'src/components/layout/SiteFooter.tsx'), 'utf8')
-    for (const words of ['Board & regions', 'Bylaws & rules', 'State champions', 'Membership help', 'Website help', 'LouisianaChess@gmail.com', 'facebook.com', "'/contact", "'/clubs", "'/governance", "'/give", "'Play'", "'Community'", "'About LCA'", "'Contact'", "'Join LCA'", "'Donate'"]) {
+    for (const words of ['Board & Regions', 'Bylaws & Rules', 'State Champions', 'Membership Help', 'Website Help', 'LouisianaChess@gmail.com', 'facebook.com', "'/contact", "'/clubs", "'/governance", "'/give", "'Play'", "'Community'", "'About LCA'", "'Contact'", "'Join LCA'", "'Donate'"]) {
       expect(source, words).not.toContain(words)
     }
   })
@@ -333,12 +332,12 @@ describe('the four columns and every link an entry by id', () => {
 // ── One label per destination ──────────────────────────────────────────────
 
 describe('one label per destination', () => {
-  it('Board & regions, Bylaws & rules, Minutes, State champions, Scholastic and Contact read the same in the footer as in the new header, its About menu and the Menu sheet', async () => {
+  it('Governance, State Champions, Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet', async () => {
     const auth = visitor()
     const words = (root: Element) => [...root.querySelectorAll('a, button')].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
     // A control's own words, then at most what follows them in a span of its own: the "You are here" a current row carries, or a section's note.
     const holds = (all: string[], label: string) => all.some((w) => w === label || (w.startsWith(label) && /^[ A-Z]/.test(w.slice(label.length))))
-    const IDS = ['boardRegions', 'bylawsRules', 'minutes', 'stateChampions', 'scholastic', 'contact'] as const
+    const IDS = ['governance', 'stateChampions', 'scholastic', 'contact'] as const
     // The header, its About menu open, and the footer, on a page the About menu holds.
     render(
       <AuthContext.Provider value={auth}>
@@ -348,7 +347,7 @@ describe('one label per destination', () => {
         </MemoryRouter>
       </AuthContext.Provider>,
     )
-    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: navLabel('about') }))
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'More' }))
     const inHeader = words(screen.getByRole('banner'))
     const inFooter = words(footer())
     cleanup()
@@ -463,7 +462,7 @@ describe('the trust line', () => {
 
   it('is a list named About this site: its two facts and Site last updated with the build\'s date in a time element, and no link, at every width', () => {
     plantBuildDate('2026-10-31T14:42:00.000Z')
-    // No link since the chrome design review that followed decision 118: Bylaws & rules and Minutes are the About LCA column's.
+    // No link since the chrome design review that followed decision 118: Bylaws & Rules and Minutes are the About LCA column's.
     expect(TRUST_LINE_LINKS).toEqual([])
     for (const width of [1280, 768, 390, null]) {
       stubWidth(width)
@@ -543,7 +542,7 @@ describe('the fold below 768 pixels', () => {
     draw()
     const buttons = folds()
     expect(buttons.every((b) => b !== null)).toBe(true)
-    expect(buttons.map((b) => b!.textContent)).toEqual(['Play', 'Community', 'About LCA', 'Contact'])
+    expect(buttons.map((b) => b!.textContent)).toEqual(['Play', 'Community', 'Governance', 'Contact'])
     // Every fold closed at first, Contact's too, since the chrome design review that followed decision 118, so the phone's footer starts short.
     expect(buttons.map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'false'])
     for (const button of buttons) {

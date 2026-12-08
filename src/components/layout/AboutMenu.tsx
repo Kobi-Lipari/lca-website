@@ -1,18 +1,18 @@
 // src/components/layout/AboutMenu.tsx
 //
-// The new header's About menu (WS02): About ▾ in the row of sections, and
-// the panel it opens, with the association's pages from src/lib/nav.ts in
-// the groups the chrome design review that followed decision 118 set
-// (aboutMenu): About LCA and State champions at the top, then Governance
-// (Board & regions, Bylaws & rules, Minutes, Annual meeting) and Get in
-// touch (Contact, Website help), each under a small heading, and "LCA on
-// Facebook ↗" below them, with "LCA on Instagram ↗" under it while the
-// instagram switch is on. Board & regions, Bylaws & rules and Minutes open
-// the About page's tabs once newAbout is on, and State champions its
-// champions tab once newNews is on; until then each opens today's page.
-// Donate is the menu's last group, Support LCA, since the header's bar never
-// holds it (decision 68); it opens the donation dialog until the Give page
-// exists, then goes to /give.
+// The new header's More menu (WS02; the About menu until decision 121):
+// More ▾ in the row of sections, and the panel it opens, with the
+// association's pages from src/lib/nav.ts (aboutMenu): About LCA, State
+// Champions, Governance, Annual Meeting and Scoresheet Scanner at the top,
+// then Get in Touch (Contact, Website Help) under a small heading, and "LCA
+// on Facebook ↗" below them, with "LCA on Instagram ↗" under it while the
+// instagram switch is on. Governance is the one governance row: it opens
+// Board & Regions, and the governance page's own side navigation reaches the
+// rest. Board & Regions opens the About page's tab once newAbout is on, and
+// State Champions its champions tab once newNews is on; until then each
+// opens today's page. Donate is the menu's last group, Support LCA, since
+// the header's bar never holds it (decision 68); it opens the donation
+// dialog until the Give page exists, then goes to /give.
 //
 // The row of the page a visitor is on is marked "You are here", beside its
 // title, and carries aria-current="page", which a screen reader announces in
@@ -36,7 +36,7 @@ import { useId, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useNavMenu } from '@/components/layout/navMenu'
-import { aboutMenu, navEntry, navLabel, pathIsUnder, type NavEntry, type NavId } from '@/lib/nav'
+import { MORE_LABEL, aboutMenu, navEntry, pathIsUnder, rowAddresses, type NavEntry, type NavId } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 interface AboutMenuProps {
@@ -53,8 +53,9 @@ function currentRow(pathname: string, rows: readonly NavEntry[]): NavId | null {
   let best: { id: NavId; length: number } | null = null
   for (const row of rows) {
     if (row.id === 'donate' || row.href === null || row.leavesSite) continue
-    const address = row.href.split(/[?#]/)[0]
-    if (pathIsUnder(pathname, address) && (!best || address.length > best.length)) best = { id: row.id, length: address.length }
+    for (const address of rowAddresses(row.id)) {
+      if (pathIsUnder(pathname, address) && (!best || address.length > best.length)) best = { id: row.id, length: address.length }
+    }
   }
   return best?.id ?? null
 }
@@ -82,7 +83,7 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
         onKeyDown={menu.onButtonKeyDown}
         className={buttonClassName}
       >
-        {navLabel('about')}
+        {MORE_LABEL}
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', menu.open && 'rotate-180')} />
       </button>
       {menu.open && (

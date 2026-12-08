@@ -25,7 +25,7 @@ import { personOf } from '@/components/layout/headerParts'
 import { useNavMenu } from '@/components/layout/navMenu'
 import { useAuth } from '@/contexts/auth-context'
 import { mayLeavePage } from '@/lib/leaveGuard'
-import { myLcaRows, navLabel } from '@/lib/nav'
+import { myLcaRows, navEntry, navLabel } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 interface MyLcaMenuProps {
@@ -98,5 +98,43 @@ export function MyLcaMenu({ buttonClassName }: MyLcaMenuProps) {
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * The desktop header's signed-in account (decision 121): My LCA is one link
+ * to the dashboard, with no menu, and beside it, past a thin divider, a small
+ * quiet Log out that signs the person out as the menu's row does. The text is
+ * 12 pixels in white at 70 percent on the navy, a light gray blue over 4.5 to 1, and the
+ * button is 44 pixels high by its padding, not its type; hover brightens it
+ * to white, and the header's own focus ring shows on it. The tablet's row
+ * keeps the menu.
+ */
+export function MyLcaAccount({ linkClassName }: { linkClassName: string }) {
+  const auth = useAuth()
+  const navigate = useNavigate()
+  const my = navEntry('myLca')
+
+  async function logOut() {
+    // A page with words not yet saved asks first; a person who stays keeps the page.
+    if (!mayLeavePage()) return
+    await auth.signOut()
+    navigate('/')
+  }
+
+  return (
+    <>
+      <Link to={my.href ?? '/dashboard'} className={linkClassName}>
+        {my.label}
+      </Link>
+      <span aria-hidden="true" data-slot="account-divider" className="h-[22px] w-px bg-current text-white opacity-[0.27]" />
+      <button
+        type="button"
+        onClick={logOut}
+        className="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium text-white/70 transition-colors hover:text-white"
+      >
+        {navLabel('logOut')}
+      </button>
+    </>
   )
 }

@@ -7,24 +7,28 @@ import { cn } from '@/lib/utils'
 
 /**
  * The governance links, named as the header and footer name them, so one
- * page never goes by two names: with the new navigation on, the About menu's
- * own labels (Board & regions, Minutes) from src/lib/nav.ts; with it off,
- * today's header and footer labels (decision 119).
+ * page never goes by two names: with the new navigation on, the More menu's
+ * own labels (Board & Regions, Minutes) from src/lib/nav.ts; with it off,
+ * today's header and footer labels in Title Case (decisions 119 and 121).
+ * State Champions is the last tab: the menu holds one Governance row
+ * (decision 121), so the tabs are the way on to the honor roll too.
  */
 function govLinks() {
   if (!chromeOn()) {
     return [
       { label: 'About LCA',        href: '/about' },
-      { label: 'Board members',    href: '/governance/board' },
-      { label: 'Bylaws & rules',   href: '/governance/bylaws' },
-      { label: 'Meeting minutes',  href: '/governance/minutes' },
+      { label: 'Board Members',    href: '/governance/board' },
+      { label: 'Bylaws & Rules',   href: '/governance/bylaws' },
+      { label: 'Meeting Minutes',  href: '/governance/minutes' },
+      { label: 'State Champions',  href: '/champions' },
     ]
   }
   return [
-    { label: navLabel('aboutLca'),     href: '/about' },
-    { label: navLabel('boardRegions'), href: '/governance/board' },
-    { label: navLabel('bylawsRules'),  href: '/governance/bylaws' },
-    { label: navLabel('minutes'),      href: '/governance/minutes' },
+    { label: navLabel('aboutLca'),       href: '/about' },
+    { label: navLabel('boardRegions'),   href: '/governance/board' },
+    { label: navLabel('bylawsRules'),    href: '/governance/bylaws' },
+    { label: navLabel('minutes'),        href: '/governance/minutes' },
+    { label: navLabel('stateChampions'), href: '/champions' },
   ]
 }
 

@@ -109,7 +109,7 @@ const AC1_PAGES: readonly Drawn[] = [
   { route: '/scholastic', drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
   { route: '/about', drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/governance/minutes', drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
-  { route: '/champions', drawn: (page) => [heading(page, 'State champions'), words(page, 'Avery Fixture')] },
+  { route: '/champions', drawn: (page) => [heading(page, 'State Champions'), words(page, 'Avery Fixture')] },
 ]
 
 /** The scholastic token fixture page, which draws its own scholastic scope. */
@@ -380,7 +380,7 @@ test.describe('AC1: the contrast checks axe could not finish, read on their pixe
 })
 
 /** The State champions link in the /tournaments hero's subtitle. */
-const championsLink = (page: Page) => page.locator('main').getByRole('link', { name: /State champions/ })
+const championsLink = (page: Page) => page.locator('main').getByRole('link', { name: /State champions/i })
 
 /** How a link is drawn: its line, its colour, and whether it is a paragraph's own. */
 const lineOf = (link: Locator) =>

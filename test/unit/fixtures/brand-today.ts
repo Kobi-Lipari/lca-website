@@ -195,9 +195,10 @@ export const ABOUT_TODAY = `
           </div>
           <nav class="py-1">
             <a aria-current="page" class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-lca-gold bg-lca-gold/5 font-medium text-ink" href="/about" data-discover="true">About LCA</a>
-            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
-            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
-            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/board" data-discover="true">Board Members</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; Rules</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting Minutes</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/champions" data-discover="true">State Champions</a>
           </nav>
         </div>
       </aside>
@@ -205,9 +206,10 @@ export const ABOUT_TODAY = `
         <nav aria-label="Governance" class="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
           <div class="flex w-max gap-2">
             <a aria-current="page" class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-brand-navy bg-brand-navy font-medium text-white underline decoration-2 underline-offset-4" href="/about" data-discover="true">About LCA</a>
-            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/board" data-discover="true">Board members</a>
-            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; rules</a>
-            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting minutes</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/board" data-discover="true">Board Members</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; Rules</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting Minutes</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/champions" data-discover="true">State Champions</a>
           </div>
         </nav>
         <div class="space-y-8 text-sm leading-relaxed text-muted-foreground">

@@ -167,7 +167,8 @@ const INSIDE: Record<string, { hooks: string[]; rules: number; opens: boolean }>
   // The upcoming championship's card, two reigning cards and the table's frame; rules under the band, before the reigning and before all champions.
   // One upcoming card, one reigning card (the state title), then the state and scholastic lists, one frame for each decade of each;
   // three rules since decision 119 made the two lists tabs: under the band, before reigning and before the tabs.
-  champions: { hooks: ['h1 display', 'a card', 'div card', 'ol table', 'ol table'], rules: 3, opens: true },
+  // Since decision 121 the page is drawn inside GovLayout, so the governance links stand between the band and the first rule.
+  champions: { hooks: ['h1 display', 'a card', 'div card', 'ol table', 'ol table'], rules: 3, opens: false },
 }
 
 /** The page's markup inside the layout with what the layout adds taken back out. */

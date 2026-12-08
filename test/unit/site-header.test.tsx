@@ -59,7 +59,7 @@ const { Navbar } = await import('@/components/layout/Navbar')
 const ROOT = join(__dirname, '../..')
 const HOME = 'Louisiana Chess Association, home'
 const DIALOG = 'Support the Louisiana Chess Association'
-const SECTIONS =['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership', 'About']
+const SECTIONS =['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership', 'More']
 const LINE = 'shadow-[inset_0_-2px_0_var(--gold-on-dark)]'
 /** The current section's mark in forced colours, which draw no shadow: an underline, two pixels thick. */
 const FORCED_LINE = ['forced-colors:underline', 'forced-colors:decoration-2']
@@ -123,11 +123,11 @@ const where = () => screen.getByTestId('where').textContent
 /** The utilities' names in their order, read from the whole group the account sits in: Log in or My LCA, then the join slot. */
 function utilities(): string[] {
   const group = header().querySelector('[data-slot="site-header-account"]')!.parentElement!
-  return [...group.querySelectorAll('a, button')].filter((el) => !el.closest('[hidden]')).map((el) => el.textContent ?? '')
+  return [...group.querySelectorAll('a, button')].filter((el) => !el.closest('[hidden]') && el.textContent !== 'Log out').map((el) => el.textContent ?? '')
 }
 /** The About menu's Donate row, the menu opened by a click when it is shut: the one Donate the desktop form draws. */
 function aboutDonate(role: 'button' | 'link' = 'button'): HTMLElement {
-  const about = bar().getByRole('button', { name: 'About' })
+  const about = bar().getByRole('button', { name: 'More' })
   if (about.getAttribute('aria-expanded') !== 'true') fireEvent.click(about)
   return within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole(role, { name: 'Donate' })
 }
@@ -161,7 +161,7 @@ describe('the header and its brand link', () => {
     // One row, 64 pixels high, never a second one.
     const row = header().querySelector('[data-slot="site-header-row"]')!
     expect(row.parentElement).toBe(header())
-    expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(['flex', 'h-16', 'items-center']))
+    expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(['grid', 'grid-cols-[1fr_auto_1fr]', 'h-16', 'items-center']))
   })
 
   it('leads with the brand link to the home page, named for it, the rook hidden from screen readers and the two-line name beside it, with no image', () => {
@@ -204,11 +204,11 @@ describe('the sections', () => {
     ['/news', 'News'],
     ['/membership', 'Membership'],
     ['/donate/success', 'Membership'],
-    ['/about', 'About'],
-    ['/governance/minutes', 'About'],
-    ['/champions', 'About'],
-    ['/meeting', 'About'],
-    ['/contact', 'About'],
+    ['/about', 'More'],
+    ['/governance/minutes', 'More'],
+    ['/champions', 'More'],
+    ['/meeting', 'More'],
+    ['/contact', 'More'],
     ['/', null],
     ['/support', null],
     ['/login', null],
@@ -216,7 +216,7 @@ describe('the sections', () => {
     // The router matches a route whatever its letters' case, and so does the mark since WS02 step 8.
     ['/Clubs', 'Clubs'],
     ['/SCHOLASTIC', 'Scholastic'],
-    ['/Governance/Minutes', 'About'],
+    ['/Governance/Minutes', 'More'],
   ] as const)('at %s marks %s, with aria-current, its line and its underline in forced colours, and nothing else', (path, current) => {
     draw(path)
     const items = [...screen.getByRole('navigation', { name: 'Main' }).querySelectorAll(':scope > a, :scope > div > button')]
@@ -323,7 +323,7 @@ describe('Donate, the About menu\'s last row', () => {
 
   it('opens the one donation dialog from the About menu\'s Donate row, and the menu closing leaves it open', async () => {
     draw()
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
     fireEvent.click(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
     expect(about.getAttribute('aria-expanded')).toBe('false')
@@ -384,7 +384,8 @@ const WIDTHS: Record<string, number> = {
   'site-header-account': 150,
 }
 /** Each level's natural width with those parts and no padding or gap, which jsdom gives none of: the name shown, then hidden. */
-const NATURAL = [30 + 124 + 530 + 150, 30 + 530 + 150]
+// The sections sit at the bar's center, so the room holds them and twice the wider of the brand and the account.
+const NATURAL = [530 + 2 * Math.max(30 + 124, 150), 530 + 2 * Math.max(30, 150)]
 
 /** Gives the row its room and each part its width; returns a way to change the room. */
 function stubWidths(room: number) {
@@ -408,7 +409,7 @@ function levelShown(): 0 | 1 {
 
 /** The About menu's rows, opened and closed again by a click. */
 function aboutRows(): string[] {
-  const about = bar().getByRole('button', { name: 'About' })
+  const about = bar().getByRole('button', { name: 'More' })
   fireEvent.click(about)
   const panel = document.getElementById(about.getAttribute('aria-controls') ?? '')!
   const rows = [...panel.querySelectorAll('a, button')].map((el) => el.textContent ?? '')
@@ -424,7 +425,7 @@ describe('the squeeze, from the row\'s natural width', () => {
     act(() => watchers.forEach((w) => w.resized()))
     expect(levelShown()).toBe(0)
     expect(utilities()).toEqual(['Log in', 'Join LCA'])
-    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+    expect(aboutRows().slice(-3)).toEqual(['Website Help', 'Donate', 'LCA on Facebook ↗'])
   })
 
   it('hides the two-line name when the row is tight, the link keeping its name, the one part that gives way: Donate stays the About menu\'s last row and nothing else leaves the bar', () => {
@@ -438,15 +439,15 @@ describe('the squeeze, from the row\'s natural width', () => {
     expect(header().querySelector('[data-slot="site-header-donate"]')).toBeNull()
     expect(bar().queryByRole('button', { name: 'Donate' })).toBeNull()
     expect(utilities()).toEqual(['Log in', 'Join LCA'])
-    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+    expect(aboutRows().slice(-3)).toEqual(['Website Help', 'Donate', 'LCA on Facebook ↗'])
     // No section, Log in or Join LCA ever leaves the bar, at the last level even with no room at all.
     room(10)
     act(() => watchers.forEach((w) => w.resized()))
     expect(levelShown()).toBe(1)
     expect(sections().getAllByRole('link').map((a) => a.textContent)).toEqual(SECTIONS.slice(0, 5))
-    expect(sections().getByRole('button', { name: 'About' })).toBeTruthy()
+    expect(sections().getByRole('button', { name: 'More' })).toBeTruthy()
     expect(utilities()).toEqual(['Log in', 'Join LCA'])
-    expect(aboutRows().slice(-3)).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
+    expect(aboutRows().slice(-3)).toEqual(['Website Help', 'Donate', 'LCA on Facebook ↗'])
   })
 
   it.each([
@@ -507,8 +508,8 @@ describe('the squeeze, from the row\'s natural width', () => {
             expect(header().querySelector('[data-slot="site-header-donate"]'), at).toBeNull()
             expect(bar().queryAllByRole('button', { name: 'Donate' }), at).toEqual([])
             expect(bar().queryAllByRole('link', { name: 'Donate' }), at).toEqual([])
-            if (form === 'desktop') expect(aboutRows().slice(-3), at).toEqual(['Website help', 'Donate', 'LCA on Facebook ↗'])
-            else expect(bar().queryByRole('button', { name: 'About' }), `${at}: no About menu at this width`).toBeNull()
+            if (form === 'desktop') expect(aboutRows().slice(-3), at).toEqual(['Website Help', 'Donate', 'LCA on Facebook ↗'])
+            else expect(bar().queryByRole('button', { name: 'More' }), `${at}: no About menu at this width`).toBeNull()
           }
           cleanup()
           vi.restoreAllMocks()

@@ -131,10 +131,10 @@ describe('the contact page with the chrome on, at its edges', () => {
   })
 
   it.each([
-    ['the first of two subjects', '/contact?subject=membership&subject=club', 'Membership help'],
+    ['the first of two subjects', '/contact?subject=membership&subject=club', 'Membership Help'],
     ['a subject written with an escaped letter', '/contact?subject=%63lub', 'List or update your club'],
     ['a subject with a hash after it', '/contact?subject=club#form', 'List or update your club'],
-    ['a subject beside another query', '/contact?ref=footer&subject=membership', 'Membership help'],
+    ['a subject beside another query', '/contact?ref=footer&subject=membership', 'Membership Help'],
     ['the name of the query in capitals', '/contact?Subject=club', ''],
     ['the value in capitals', '/contact?subject=MEMBERSHIP', ''],
     ['the value with a space after it', '/contact?subject=club%20', ''],
@@ -148,12 +148,12 @@ describe('the contact page with the chrome on, at its edges', () => {
   it('fills nothing over the person\'s own words when the same link is pressed again, the address the same, and fills it again from another link', async () => {
     drawContact('/contact')
     await seatsIn()
-    fireEvent.click(screen.getByRole('link', { name: 'Membership help' }))
-    expect(subject().value).toBe('Membership help')
-    fireEvent.click(screen.getByRole('link', { name: 'Membership help' }))
-    expect(subject().value).toBe('Membership help')
+    fireEvent.click(screen.getByRole('link', { name: 'Membership Help' }))
+    expect(subject().value).toBe('Membership Help')
+    fireEvent.click(screen.getByRole('link', { name: 'Membership Help' }))
+    expect(subject().value).toBe('Membership Help')
     fireEvent.change(subject(), { target: { value: 'My renewal from last spring' } })
-    fireEvent.click(screen.getByRole('link', { name: 'Membership help' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Membership Help' }))
     expect(subject().value).toBe('My renewal from last spring')
     fireEvent.click(screen.getByRole('link', { name: 'List or update your club' }))
     expect(subject().value).toBe('List or update your club')
@@ -163,8 +163,8 @@ describe('the contact page with the chrome on, at its edges', () => {
     drawContact('/contact?subject=club')
     await seatsIn()
     expect(subject().value).toBe('List or update your club')
-    fireEvent.click(screen.getByRole('link', { name: 'Membership help' }))
-    expect(subject().value).toBe('Membership help')
+    fireEvent.click(screen.getByRole('link', { name: 'Membership Help' }))
+    expect(subject().value).toBe('Membership Help')
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     expect(subject().value).toBe('List or update your club')
   })

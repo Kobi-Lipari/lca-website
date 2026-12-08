@@ -54,7 +54,7 @@
 // holds for the new chrome's bars alone, so each test says so through it;
 // the two read what each build serves, or today's site on a11y-off.
 import type { Locator, Page, TestInfo } from '@playwright/test'
-import { CHROME_NAMES, NEW_NAMES, SITE, appearanceControl, brandLink, dock, menuControl, menuSheet, menuTab, onlyNew, sheetAppearance, siteHeader, tabBar } from './chrome'
+import { CHROME_NAMES, NEW_NAMES, SITE, appearanceControl, brandLink, dock, menuControl, menuSheet, menuTab, onlyNew, sheetAppearance, siteHeader, tabBar, myLcaControl } from './chrome'
 import { sessionInPage, signInAs, waitForMemberAnswers } from './signedIn'
 import { expect, openDrawn, test } from './support'
 import { navPersona } from '../unit/fixtures/navPersonas'
@@ -265,11 +265,11 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
       await page.keyboard.press('Enter')
       const back = sheet.getByRole('button', { name: 'Back', exact: true })
       await expect(back).toBeFocused()
-      await expect(sheet.getByRole('link', { name: 'Scoresheet scanner' })).toBeVisible()
+      await expect(sheet.getByRole('link', { name: 'Scoresheet Scanner' })).toBeVisible()
       await expect(tournaments).toHaveCount(0)
       await page.keyboard.press('Enter')
       await expect(tournaments).toBeFocused()
-      await expect(sheet.getByRole('link', { name: 'Scoresheet scanner' })).toHaveCount(0)
+      await expect(sheet.getByRole('link', { name: 'Scoresheet Scanner' })).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
       await expect(menu).toBeFocused()
@@ -358,7 +358,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
       await page.goto('/')
       await expect(siteHeader(page)).toHaveAttribute('data-form', 'tablet')
       await waitForMemberAnswers(visit)
-      const button = siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })
+      const button = myLcaControl(page)
       await expect(button, visit.notRead).toBeVisible()
       await button.click()
       await expect(button).toHaveAttribute('aria-expanded', 'true')

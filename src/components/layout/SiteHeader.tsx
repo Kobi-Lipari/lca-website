@@ -64,7 +64,7 @@ import { Menu as MenuIcon } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { LcaMark } from '@/components/LcaMark'
 import { AboutMenu } from '@/components/layout/AboutMenu'
-import { MyLcaMenu } from '@/components/layout/MyLcaMenu'
+import { MyLcaAccount, MyLcaMenu } from '@/components/layout/MyLcaMenu'
 import { OnDemand } from '@/components/layout/OnDemand'
 import { useDock } from '@/components/layout/dockParts'
 import {
@@ -138,8 +138,15 @@ interface RowWidths {
  * it cannot flap at its edge. When even the last level does not fit, the
  * row stays at it and no part leaves.
  */
-function squeezeLevel(w: RowWidths): Level {
-  const natural = (level: Level) => w.mark + (level < 1 ? w.brandGap + w.words : 0) + w.gap + w.nav + w.gap + w.account
+function squeezeLevel(w: RowWidths, centered: boolean): Level {
+  const brand = (level: Level) => w.mark + (level < 1 ? w.brandGap + w.words : 0)
+  // The desktop form centers the sections on the bar: the two side columns
+  // are as wide as the wider of the brand and the account, so the room it
+  // needs is the sections, their two gaps and twice that column. Where even
+  // the narrowest level does not fit, the columns grow to their content and
+  // the sections sit a little off the bar's center rather than collide.
+  const natural = (level: Level) =>
+    centered ? w.nav + 2 * w.gap + 2 * Math.max(brand(level), w.account) : brand(level) + w.gap + w.nav + w.gap + w.account
   return natural(0) <= w.room ? 0 : 1
 }
 
@@ -159,7 +166,7 @@ interface RowParts {
  * hides. The observer's first callback comes as it starts watching, so
  * nothing is measured, and no state is set, in the effect itself.
  */
-function useSqueeze(parts: RowParts): Level {
+function useSqueeze(parts: RowParts, centered: boolean): Level {
   const [level, setLevel] = useState<Level>(0)
   const kept = useRef({ words: 0 })
   useLayoutEffect(() => {
@@ -183,13 +190,13 @@ function useSqueeze(parts: RowParts): Level {
           words: kept.current.words,
           nav: width(nav),
           account: width(account),
-        }),
+        }, centered),
       )
     }
     const watch = new ResizeObserver(measure)
     for (const el of [row, words, nav, account]) watch.observe(el)
     return () => watch.disconnect()
-  }, [parts.row, parts.brand, parts.words, parts.nav, parts.account])
+  }, [parts.row, parts.brand, parts.words, parts.nav, parts.account, centered])
   return level
 }
 
@@ -223,7 +230,7 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
   // The provider closes its own sheet on a change of page and from 1024
   // pixels up; these two close the header's own, when it is drawn alone.
   useClosedOnPageChange(ownSheet)
-  const level = useSqueeze({ row: rowRef, brand: brandRef, words: wordsRef, nav: navRef, account: accountRef })
+  const level = useSqueeze({ row: rowRef, brand: brandRef, words: wordsRef, nav: navRef, account: accountRef }, !tablet)
   // The drawer has no Menu button to come back to from 1024 pixels up, so
   // the window widening into the desktop form closes it.
   if (!tablet && ownSheet.open) ownSheet.setOpen(false)
@@ -283,8 +290,8 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
       data-ring-ground="navy"
       className="sticky top-0 z-50 h-16 bg-(--color-brand-navy) text-white shadow-md print:hidden"
     >
-      <div ref={rowRef} data-slot="site-header-row" className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-6">
-        <Link ref={brandRef} to="/" aria-label={HOME_NAME} data-slot="site-header-brand" className="flex flex-none items-center gap-3">
+      <div ref={rowRef} data-slot="site-header-row" className={cn('mx-auto h-16 max-w-6xl items-center gap-4 px-6', tablet ? 'flex' : 'grid grid-cols-[1fr_auto_1fr]')}>
+        <Link ref={brandRef} to="/" aria-label={HOME_NAME} data-slot="site-header-brand" className="flex flex-none items-center gap-3 justify-self-start">
           <LcaMark title="" className="size-[30px]" />
           <span ref={wordsRef} data-slot="site-header-name" hidden={level === 1} className="leading-tight">
             <span className="block text-base font-bold">Louisiana Chess</span>{' '}
@@ -308,10 +315,10 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
           })}
         </nav>
 
-        <div className="ml-auto flex flex-none items-center gap-1">
+        <div className={cn('flex flex-none items-center gap-1', tablet ? 'ml-auto' : 'justify-self-end')}>
           <div ref={accountRef} data-slot="site-header-account" className="flex items-center gap-2">
             {account === 'myLca' ? (
-              <MyLcaMenu buttonClassName={UTILITY} />
+              tablet ? <MyLcaMenu buttonClassName={UTILITY} /> : <MyLcaAccount linkClassName={UTILITY} />
             ) : (
               logIn.href !== null && (
                 <Link to={logIn.href} state={{ from }} className={UTILITY}>

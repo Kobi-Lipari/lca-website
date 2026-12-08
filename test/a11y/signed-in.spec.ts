@@ -28,7 +28,7 @@
 //
 // Reads only: nothing here writes to either project's local database.
 import type { Locator, Page } from '@playwright/test'
-import { CHROME_NAMES, NEW_NAMES, TODAYS_NAMES, ifNew, ifToday, siteHeader, widthOf } from './chrome'
+import { CHROME_NAMES, NEW_NAMES, TODAYS_NAMES, ifNew, ifToday, siteHeader, widthOf, myLcaControl } from './chrome'
 import { expect, test } from './support'
 import { SESSION_KEY, sessionInPage, signInAs, waitForMemberAnswers } from './signedIn'
 import { TODAYS_ACCOUNT_LINKS, navPersona, navPersonas } from '../unit/fixtures/navPersonas'
@@ -42,13 +42,15 @@ async function accountLinks(page: Page): Promise<Locator> {
   return menu.getByRole('menuitem').filter({ hasText: names })
 }
 
-/** The new header's My LCA menu, opened by a click unless it is open, and its rows. */
-async function openMyLca(page: Page): Promise<Locator> {
-  const button = siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })
-  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
-  const menu = siteHeader(page).locator('[data-slot="my-lca-menu"]')
-  await expect(menu).toBeVisible()
-  return menu.getByRole('listitem')
+/**
+ * The new desktop header's signed-in account (decision 121): My LCA is one link to the dashboard with no menu, and a
+ * small Log out button stands beside it. The menu and its rows, for each person, are the tablet's, read in
+ * nav-bars-edges.spec.ts.
+ */
+async function expectAccount(page: Page): Promise<void> {
+  await expect(myLcaControl(page)).toHaveAttribute('href', '/dashboard')
+  await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.logOut })).toBeVisible()
+  await expect(siteHeader(page).locator('[data-slot="my-lca-menu"]')).toHaveCount(0)
 }
 
 const people = navPersonas()
@@ -61,7 +63,7 @@ for (const person of people.filter((p) => p.user !== null)) {
       await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile }), visit.notRead).toBeVisible()
     })
     await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header once the session is read', async () => {
-      await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+      await expect(myLcaControl(page), visit.notRead).toBeVisible()
     })
     await waitForMemberAnswers(visit)
     await ifToday(testInfo, 'header', widthOf(page), 'Log out in today\'s header', async () => {
@@ -74,8 +76,8 @@ for (const person of people.filter((p) => p.user !== null)) {
       if (person.todaysRoleLinks.length > 0) await expect(links).toHaveText([...person.todaysRoleLinks])
       else await expect(links).toHaveCount(0)
     })
-    await ifNew(testInfo, 'header', widthOf(page), 'the My LCA menu\'s rows for this person, Log out last', async () => {
-      await expect(await openMyLca(page)).toHaveText([...person.myLcaMenuRows])
+    await ifNew(testInfo, 'header', widthOf(page), 'My LCA as a link and a Log out button, for this person', async () => {
+      await expectAccount(page)
     })
     expect(await sessionInPage(page)).not.toBeNull()
     expect(visit.answered).toEqual(expect.arrayContaining(['POST /api/me', 'GET /api/me', 'GET /api/board/my-seats']))
@@ -96,7 +98,7 @@ test('a visitor who is signed out: Log in and Join LCA, and nothing planted', as
     await expect(await accountLinks(page)).toHaveCount(0)
   })
   await ifNew(testInfo, 'header', widthOf(page), 'no My LCA in the new header', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })).toHaveCount(0)
+    await expect(myLcaControl(page)).toHaveCount(0)
   })
   expect(visit.planted).toBe(false)
   expect(await sessionInPage(page)).toBeNull()
@@ -114,7 +116,7 @@ test('the planted session survives a reload, is never planted over, and needs no
     await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile }), visit.notRead).toBeVisible()
   })
   await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header once the session is read', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+    await expect(myLcaControl(page), visit.notRead).toBeVisible()
   })
   await waitForMemberAnswers(visit)
   const first = await sessionInPage(page)
@@ -129,7 +131,7 @@ test('the planted session survives a reload, is never planted over, and needs no
     await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile })).toBeVisible()
   })
   await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header after the reload', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })).toBeVisible()
+    await expect(myLcaControl(page)).toBeVisible()
   })
   // The reloaded page asks for the member again, and the wait waits for its own answers.
   await waitForMemberAnswers(visit)
@@ -137,7 +139,7 @@ test('the planted session survives a reload, is never planted over, and needs no
     await expect(await accountLinks(page)).toHaveText(['Admin panel', 'Board inbox'])
   })
   await ifNew(testInfo, 'header', widthOf(page), 'the My LCA menu\'s rows for an LCA admin', async () => {
-    await expect(await openMyLca(page)).toHaveText([...navPersona('admin').myLcaMenuRows])
+    await expectAccount(page)
   })
   const second = await sessionInPage(page)
   expect(second?.access_token).toBe(first!.access_token)
@@ -154,14 +156,13 @@ test('a person who logs out stays signed out on the next page, and the library\'
     await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile }), visit.notRead).toBeVisible()
   })
   await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header once the session is read', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+    await expect(myLcaControl(page), visit.notRead).toBeVisible()
   })
   await waitForMemberAnswers(visit)
   await ifToday(testInfo, 'header', widthOf(page), 'Log out from today\'s header', async () => {
     await siteHeader(page).getByRole('button', { name: TODAYS_NAMES.logOut }).click()
   })
   await ifNew(testInfo, 'header', widthOf(page), 'Log out from the new header\'s My LCA menu, its last row', async () => {
-    await openMyLca(page)
     await siteHeader(page).getByRole('button', { name: NEW_NAMES.logOut }).click()
   })
   await expect(siteHeader(page).getByRole('link', { name: CHROME_NAMES.logIn })).toBeVisible()
@@ -172,7 +173,7 @@ test('a person who logs out stays signed out on the next page, and the library\'
     await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile })).toHaveCount(0)
   })
   await ifNew(testInfo, 'header', widthOf(page), 'no My LCA in the new header once signed out', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })).toHaveCount(0)
+    await expect(myLcaControl(page)).toHaveCount(0)
   })
   expect(await sessionInPage(page)).toBeNull()
   // Logging out asks the sign-in service to end the session; the helper

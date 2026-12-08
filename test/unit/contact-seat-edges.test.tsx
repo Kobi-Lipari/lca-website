@@ -109,12 +109,12 @@ describe('the contact page\'s seat with the chrome on, at its edges', () => {
     await drawAt('/contact')
     expect(seat()).toBe('')
     press('to the treasurer about membership')
-    expect([seat(), field('Subject').value]).toEqual(['treasurer', 'Membership help'])
+    expect([seat(), field('Subject').value]).toEqual(['treasurer', 'Membership Help'])
     press('to a seat the board does not have')
     expect(seat()).toBe('')
     expect(screen.getByText('Reach the board, or ask a general question.')).toBeTruthy()
     // That address names no subject, so the subject the last one filled stays.
-    expect(field('Subject').value).toBe('Membership help')
+    expect(field('Subject').value).toBe('Membership Help')
   })
 
   it('sends a message to the seat the address named, and sets the next message\'s seat from a new address while the thanks shows', async () => {

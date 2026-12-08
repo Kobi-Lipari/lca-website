@@ -240,13 +240,14 @@ describe('REDESIGN_STATUS.md, the notes from the preview: what it records, and t
       'About for the About menu\'s row and Menu for the drawer\'s', 'closed once the window has narrowed to 1023', 'gives it to Menu, never to the page\'s body',
       'a link to `/give`', '`src/components/DonateButton.tsx`', '`src/components/layout/MobileMenu.tsx`', 'no other line of either changes',
     ]) expect(donate, piece).toContain(piece)
-    // The chrome design review that followed decision 118 grouped the About menu's rows (Governance, Get in touch) and
+    // The chrome design review that followed decision 118 grouped the About menu's rows and
     // put Donate in the desktop header's row for a while; it is the menu's last group, Support LCA, again, so no bar
-    // draws it (decision 68) and the row fits its window at 200 percent text.
+    // draws it (decision 68) and the row fits its window at 200 percent text. Decision 121 made the button More,
+    // took the governance pages out for one Governance row and added the scanner (decision 113).
     const menu = aboutMenu()
     expect(menu.rows.at(-1)).toBe('donate')
-    expect(menu.groups.map((group) => group.title)).toEqual([null, 'Governance', 'Get in touch', 'Support LCA'])
-    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'websiteHelp', 'donate'].sort())
+    expect(menu.groups.map((group) => group.title)).toEqual([null, 'Get in Touch', 'Support LCA'])
+    expect([...menu.rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate'].sort())
     expect(menu.footer).toBe(ABOUT_FOOTER_ROW)
     const header = code('src/components/layout/SiteHeader.tsx')
     expect(header).not.toContain('data-slot="site-header-donate"')
@@ -406,9 +407,9 @@ describe('REDESIGN_STATUS.md, the notes from the preview: files, pins and what t
       'leaves it for Log in', 'goes to About, or to Menu at 1023', '`squeezed={false}` dropped', 'from six to five', 'from seven stops to six', 'the row\'s steps from two to one',
       'stay at 74, 104, 154 and 183', 'No record test\'s pin moves',
     ]) expect(pins, words).toContain(words)
-    // The stored page's entries are at the lines the section gives; their values moved again since, when decision 119 made the Champions lists tabs.
+    // The stored page's entries are at the lines the section gives; their values moved again since, when decision 119 made the Champions lists tabs and again with decision 121, when the page came to be drawn inside the governance layout.
     const fixture = code('test/unit/fixtures/heritage-pages-today.ts').split('\n')
-    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 11095, sha256: 'bd158a2ed859e692d50694b8956577338cf59490cba33075028b435c8f3e3966' }")
+    for (const n of [43, 44, 55, 56]) expect(fixture[n - 1], `line ${n}`).toContain("{ length: 14140, sha256: '17b7ff63160e6cd3ea248db27a33323c8900cfba7996fab108ea9f8bb71e7d17' }")
   })
 
   it('says the build, the lint and the browser run as done here or owed to the gate, with the baseline\'s sha256, and gives the pull request\'s text', () => {
