@@ -8,19 +8,22 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Calendar, ChevronRight, Clock, MapPin, Users } from 'lucide-react'
 
-import { StatusBadge, type BadgeTone } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { daysToStart, eventDatesText, type EventStage } from '@domain/events/eventPage'
 
-/** The words and tone each stage wears on the band. */
-const STAGE_TAG: Record<EventStage, { label: string; tone: BadgeTone }> = {
-  before: { label: 'Registration opens soon', tone: 'blue' },
-  open: { label: 'Registration open', tone: 'emerald' },
-  closed: { label: 'Online registration closed', tone: 'gold' },
-  live: { label: 'In progress', tone: 'emerald' },
-  finished: { label: 'Finished', tone: 'muted' },
+/** The words each stage wears on the band, and whether the tag is the strong one. */
+const STAGE_TAG: Record<EventStage, { label: string; strong: boolean }> = {
+  before: { label: 'Registration opens soon', strong: false },
+  open: { label: 'Registration open', strong: true },
+  closed: { label: 'Online registration closed', strong: false },
+  live: { label: 'In progress', strong: true },
+  finished: { label: 'Finished', strong: false },
 }
+
+/** The band's tags, on its navy: a white outline with white words, or a gold fill with navy words for the strong one. */
+const TAG_QUIET = 'rounded-full border border-white/40 px-2.5 py-0.5 text-xs font-medium text-white'
+const TAG_STRONG = 'rounded-full bg-lca-gold px-2.5 py-0.5 text-xs font-semibold text-brand-navy'
 
 export interface EventBandProps {
   name: string
@@ -62,8 +65,8 @@ export function EventBand(p: EventBandProps) {
         <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <StatusBadge tone={tag.tone}>{tag.label}</StatusBadge>
-              <StatusBadge tone={p.isRated ? 'blue' : 'muted'}>{p.isRated ? 'US Chess rated' : 'Unrated'}</StatusBadge>
+              <span className={tag.strong ? TAG_STRONG : TAG_QUIET}>{tag.label}</span>
+              <span className={TAG_QUIET}>{p.isRated ? 'US Chess rated' : 'Unrated'}</span>
               {p.isStateChampionship && (
                 <Link to="/champions" className="inline-flex min-h-11 items-center rounded-full bg-lca-gold px-2.5 py-0.5 text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
                   State Championship
@@ -181,10 +184,10 @@ export function EventSubNav({ items }: { items: readonly SubNavItem[] }) {
 /** The note under the band that says what the stage means, with the one next step. */
 export function StageNotice({ stage, children }: { stage: EventStage; children: React.ReactNode }) {
   const tone: Record<EventStage, string> = {
-    before: 'border-blue-300/60 bg-blue-50 dark:bg-blue-950/30',
-    open: 'border-emerald-300/60 bg-emerald-50 dark:bg-emerald-950/30',
-    closed: 'border-lca-gold/50 bg-lca-gold/10',
-    live: 'border-emerald-300/60 bg-emerald-50 dark:bg-emerald-950/30',
+    before: 'border-info-200 bg-info-50',
+    open: 'border-ok-200 bg-ok-50',
+    closed: 'border-lca-gold/50 bg-status-soon-tint',
+    live: 'border-ok-200 bg-ok-50',
     finished: 'border-border bg-muted/40',
   }
   return (

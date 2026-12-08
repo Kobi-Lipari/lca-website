@@ -863,7 +863,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       'src/components/StatusBadge.tsx:65 text-status-partner',
       'src/components/StatusBadge.tsx:66 text-status-lca',
       'src/components/ui/filter-chip.tsx:63 text-status-soon',
-      'src/pages/TournamentDetailPage.tsx:852 text-status-open',
+      'src/pages/TournamentDetailPage.tsx:932 text-status-open',
     ])
     expect(lonely).toEqual([])
   })
@@ -1285,9 +1285,10 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
     // design (decision 118) adds two in a 23rd file, its band's Association and the account card's Join LCA or
     // Renew, on the band's navy through the same variable. Decision 119 takes the gold icon out of the heroes of
     // Membership, Log in, Create account and My LCA, one use in each of four files, which leaves 52 in 19.
-    expect(kept).toHaveLength(52)
+    // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
+    expect(kept).toHaveLength(57)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(19)
+    expect(files.size).toBe(20)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.
