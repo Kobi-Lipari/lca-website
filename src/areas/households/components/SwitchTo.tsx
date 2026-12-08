@@ -15,25 +15,35 @@ import { useAuth } from '@/contexts/auth-context'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
-export function SwitchTo({ children, current, className }: {
+export function SwitchTo({ children, current, className, tone = 'page' }: {
   /** The parent's children, in the order the account lists them. */
   children: ReadonlyArray<{ id: string; full_name: string }>
   /** Whose page this is: 'me' on the dashboard, or a child's id. */
   current: string
   className?: string
+  /**
+   * 'page' on a light ground, its label over the links; 'hero' in My LCA's
+   * navy heading band, a small row with the label beside the links, so the
+   * page under it has one row of navigation, its tabs (decision 119).
+   */
+  tone?: 'page' | 'hero'
 }) {
   const { impersonating } = useAuth()
   if (!FEATURES.familyView || impersonating || children.length === 0) return null
 
+  const hero = tone === 'hero'
   const linkClass = (on: boolean) => cn(
-    'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold',
-    on ? 'border-brand-navy bg-brand-navy text-white underline decoration-2 underline-offset-4' : 'border-border bg-card text-ink hover:border-ink/40',
+    'inline-flex min-h-11 items-center rounded-full border text-sm font-semibold',
+    hero ? 'px-3.5' : 'px-4',
+    hero
+      ? on ? 'border-white bg-white text-brand-navy underline decoration-2 underline-offset-4' : 'border-white/40 text-white hover:border-white'
+      : on ? 'border-brand-navy bg-brand-navy text-white underline decoration-2 underline-offset-4' : 'border-border bg-card text-ink hover:border-ink/40',
   )
 
   return (
-    <nav aria-labelledby="switch-to-label" className={className}>
-      <p id="switch-to-label" className="text-sm font-semibold text-ink">Switch to</p>
-      <ul className="mt-2 flex flex-wrap gap-2">
+    <nav aria-labelledby="switch-to-label" className={cn(hero && 'flex flex-wrap items-center gap-x-3 gap-y-2', className)}>
+      <p id="switch-to-label" className={hero ? 'text-sm font-semibold text-white/80' : 'text-sm font-semibold text-ink'}>Switch to</p>
+      <ul className={cn('flex flex-wrap gap-2', !hero && 'mt-2')}>
         <li>
           <Link to="/dashboard" onClick={clearFamilyView} aria-current={current === 'me' ? 'page' : undefined} className={linkClass(current === 'me')}>
             Me

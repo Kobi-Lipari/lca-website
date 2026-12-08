@@ -142,7 +142,7 @@ export function DashboardPage() {
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
-  usePageTitle('My Profile')
+  usePageTitle('My LCA')
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -947,16 +947,18 @@ export function DashboardPage() {
     <div>
       <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
         <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="flex items-center gap-3">
-            <UserCircle className="size-8 text-lca-gold sm:size-10" />
+          <div className="flex items-start gap-3">
+            <UserCircle className="mt-0.5 size-8 flex-shrink-0 text-lca-gold sm:size-10" />
             <div>
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                My Profile
+                My LCA
               </h1>
               <p className="mt-2 max-w-2xl text-white/80">
                 Welcome back, {displayName}. Manage your membership, view
                 registrations, and track your tournament history.
               </p>
+              {/* Switch to sits in the heading band, so the page below has one row of navigation, its tabs (decision 119). */}
+              {!loadingData && !loadError && <SwitchTo children={children} current="me" tone="hero" className="mt-5" />}
             </div>
           </div>
         </div>
@@ -976,12 +978,7 @@ export function DashboardPage() {
           <PanelFrame
             tabsOn={tabsOn}
             current={current}
-            above={
-              <>
-                <SwitchTo children={children} current="me" className="mb-8" />
-                {tabsOn && <DashboardTabList tabs={tabsWithWaiting(tabIds, items, sections)} current={current} onSelect={selectTab} />}
-              </>
-            }
+            above={tabsOn && <DashboardTabList tabs={tabsWithWaiting(tabIds, items, sections)} current={current} onSelect={selectTab} />}
           >
             {tabsOn ? tabBody() : (
               <>

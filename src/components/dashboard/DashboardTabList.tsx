@@ -13,8 +13,12 @@
 // reader hears what waits.
 //
 // On a phone the row scrolls sideways inside itself, never the page; the
-// current tab is underlined and scrolled into view when it changes.
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+// current tab is underlined and scrolled into view when it changes. While
+// more tabs lie past an edge, that edge fades into the page's ground, so a
+// tab cut short at the edge reads as more to scroll to, never as a whole
+// label ("Security & s"); at the end of the row the fade goes and the last
+// tab shows whole (decision 119).
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { cn } from '@/lib/utils'
 import { panelIdFor, tabForKey, tabIdFor, type DashboardTab, type TabId } from './dashboardTabs'
 
@@ -32,6 +36,26 @@ export function DashboardTabList({ tabs, current, onSelect }: DashboardTabListPr
   // Focus follows a key press only: a click already focuses the tab, and the
   // first draw never moves focus by itself.
   const focusNext = useRef<TabId | null>(null)
+
+  // Which edges have more tabs past them, for the fades.
+  const scroller = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ before: false, after: false })
+  const measure = useCallback(() => {
+    const el = scroller.current
+    if (!el) return
+    const before = el.scrollLeft > 1
+    const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setMore((prev) => (prev.before === before && prev.after === after ? prev : { before, after }))
+  }, [])
+  useEffect(() => {
+    measure()
+    const el = scroller.current
+    // jsdom has no ResizeObserver; a browser does.
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [measure, tabs.length])
 
   useEffect(() => {
     const button = buttons.current.get(current)
@@ -52,8 +76,10 @@ export function DashboardTabList({ tabs, current, onSelect }: DashboardTabListPr
     else onSelect(id, 'key')
   }
 
+  const fade = 'pointer-events-none absolute inset-y-0 z-10 w-10 from-background to-transparent transition-opacity'
   return (
-    <div className="-mx-6 overflow-x-auto px-6 [scrollbar-width:thin]" data-slot="dashboard-tabs">
+    <div className="relative -mx-6" data-slot="dashboard-tabs">
+      <div ref={scroller} onScroll={measure} className="overflow-x-auto px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <div role="tablist" aria-label="My LCA" className="flex min-w-max gap-1 border-b">
         {tabs.map((tab, index) => {
           const selected = tab.id === current
@@ -96,6 +122,9 @@ export function DashboardTabList({ tabs, current, onSelect }: DashboardTabListPr
           )
         })}
       </div>
+      </div>
+      <span aria-hidden="true" data-slot="tabs-fade-before" className={cn(fade, 'left-0 bg-gradient-to-r', more.before ? 'opacity-100' : 'opacity-0')} />
+      <span aria-hidden="true" data-slot="tabs-fade-after" className={cn(fade, 'right-0 bg-gradient-to-l', more.after ? 'opacity-100' : 'opacity-0')} />
     </div>
   )
 }
