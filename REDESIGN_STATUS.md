@@ -3029,7 +3029,7 @@ The WS01 follow-ups handed to WS02, each by its heading in WS01's Follow-ups, wi
 
 ## WS03: Homepage
 
-**Status:** in progress: first pass, behind `newHome`. **Branch:** `claude/ws03-home`. **PR:** open, not merged.
+**Status:** in progress: first pass, behind `newHome`. **Branch:** the one of the open pull request. **PR:** open, not merged.
 
 - Decisions: none yet.
 - Deviations from the brief: see the first pass below.
