@@ -58,6 +58,7 @@ const SuggestClubPage = lazy(() => import('@/pages/SuggestClubPage').then(m => (
 const SupportPage = lazy(() => import('@/pages/SupportPage').then(m => ({ default: m.SupportPage })))
 const TournamentDetailPage = lazy(() => import('@/pages/TournamentDetailPage').then(m => ({ default: m.TournamentDetailPage })))
 const TournamentManagePage = lazy(() => import('@/pages/TournamentManagePage').then(m => ({ default: m.TournamentManagePage })))
+const AnnounceAskPage = lazy(() => import('@/pages/AnnounceAskPage').then(m => ({ default: m.AnnounceAskPage })))
 const TournamentPairingsPage = lazy(() => import('@/pages/TournamentPairingsPage').then(m => ({ default: m.TournamentPairingsPage })))
 const TournamentPrintPage = lazy(() => import('@/pages/TournamentPrintPage').then(m => ({ default: m.TournamentPrintPage })))
 const WorkspacePage = lazy(() => import('@/pages/WorkspacePage').then(m => ({ default: m.WorkspacePage })))
@@ -303,6 +304,12 @@ function App() {
             <Route path="/admin/:section" element={<RoleProtectedRoute roles={ADMIN_PANEL_ROLES} fallbackToToolsHome allowMediaManager><AdminPage /></RoleProtectedRoute>} />
             <Route path="/admin/clubs/:id" element={<RoleProtectedRoute requireClubMatch><AdminClubPage /></RoleProtectedRoute>} />
             <Route path="/admin/tournaments/:id" element={<RoleProtectedRoute roles={['lca_admin', 'lca_observer', 'lca_officer', 'club_rep', 'tournament_director']} allowDirectors requireTournamentAccess><TournamentManagePage /></RoleProtectedRoute>} />
+            {/* The asker's view of the one Email page (decision 109), only with mailOnePage and mailAsk on: whoever may manage
+                the event writes the email they would like LCA to send, beside the email members will get. The route lets
+                in whom the event's manage page lets in; the server decides who may see the request. */}
+            {FEATURES.mailOnePage && FEATURES.mailAsk && (
+              <Route path="/admin/tournaments/:id/announce" element={<RoleProtectedRoute roles={['lca_admin', 'lca_observer', 'lca_officer', 'club_rep', 'tournament_director']} allowDirectors requireTournamentAccess><AnnounceAskPage /></RoleProtectedRoute>} />
+            )}
             {/* ── Accessibility test build only (see ScopeFixturePage above) ── */}
             {import.meta.env.MODE === 'a11y' && ScopeFixturePage && (
               <Route path="/__fixtures/:name" element={<ScopeFixturePage />} />

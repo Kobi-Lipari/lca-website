@@ -1033,6 +1033,7 @@ import type {
   AnnounceRequestClosed,
   AnnounceRequestEvent,
   AnnounceRequestOne,
+  AnnounceRequestMine,
   AnnounceRequestOpen,
   NotDeliveredClearResponse,
   NotDeliveredResponse,
@@ -1088,6 +1089,14 @@ export async function getOpenAnnounceRequests(): Promise<AnnounceRequestOpen> {
     headers: await authHeaders(),
   })
   return handleResponse<AnnounceRequestOpen>(response)
+}
+
+/** The events the person runs not yet over, each with its request's state, for Your tools on My LCA (part D of the one Email page). */
+export async function getMyAnnounceRequests(): Promise<AnnounceRequestMine> {
+  const response = await fetch('/api/admin/mail/announce-requests?mine=1', {
+    headers: await authHeaders(),
+  })
+  return handleResponse<AnnounceRequestMine>(response)
 }
 
 /** One open request with its words, for LCA's senders. */

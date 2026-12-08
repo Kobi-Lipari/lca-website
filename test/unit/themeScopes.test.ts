@@ -166,7 +166,8 @@ describe('routeScope: the route-to-scope map', () => {
     // The working routes the app has today, so a new one is covered by a prefix or fails here. WS16 part two's page
     // step 4 adds the newsletter's own page, /admin/newsletter, registered only with the mailPage switch on. The one
     // Email page (mailOnePage) adds /admin/mail and the two pages under it, and a second /admin/newsletter, the old
-    // address sent on to the new one.
+    // address sent on to the new one. The asker's view of the one Email page (mailOnePage and mailAsk) adds
+    // /admin/tournaments/:id/announce.
     expect(working.sort()).toEqual([
       '/account/security',
       '/admin',
@@ -178,6 +179,7 @@ describe('routeScope: the route-to-scope map', () => {
       '/admin/newsletter',
       '/admin/newsletter',
       '/admin/tournaments/:id',
+      '/admin/tournaments/:id/announce',
       '/board/inbox',
       '/dashboard',
       '/manage/club',
