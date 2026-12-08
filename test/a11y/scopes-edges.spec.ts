@@ -788,7 +788,7 @@ test.describe('the clubs\' initials', () => {
 })
 
 /** The words of the two links that stand where a club's address stood, with clubEmailHidden on. */
-const CONTACT_WORDS = 'Contact this club through LCA'
+const CONTACT_WORDS = 'Ask LCA about this club'
 
 /** The seeded capital club's address, which neither its page nor the page's answer carries with the switch on. */
 const CLUB_ADDRESS = 'capital-club@example.org'
@@ -799,8 +799,8 @@ const CLUB_PAGE: Drawn = {
   drawn: (page) => [heading(page, 'Fixture Capital Chess Club'), page.locator('main').getByRole('link', { name: CONTACT_WORDS })],
 }
 
-/** The two links by where the page draws them: the header strip's on the hero's navy, and the Visit us card's under Contact. */
-const CONTACT_LINKS = { strip: 'main section[data-ground="dark"] a[href="/contact"]', card: 'main dd a[href="/contact"]' } as const
+/** The two links by where the page draws them: the header strip's on the hero's navy, and the Visit us card's on a line of its own. */
+const CONTACT_LINKS = { strip: 'main section[data-ground="dark"] a[href="/contact"]', card: 'main [data-visit-contact] a[href="/contact"]' } as const
 
 /** How a link is drawn: its words, its colour, its line and weight, and the colour the element around it gives its words. */
 const linkLook = (link: Locator) =>
