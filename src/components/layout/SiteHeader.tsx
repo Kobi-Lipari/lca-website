@@ -22,8 +22,9 @@
 //   underline in forced colours, which draw no such line;
 // - the utilities: Log in, which hands /login the page the person is on, or
 //   the My LCA menu (src/components/layout/MyLcaMenu.tsx) once they are
-//   signed in; then, in the desktop form, Join LCA or Renew, the gold
-//   button, by the member's status, and in the tablet form the bordered
+//   signed in; then, in the desktop form, Donate as a quiet link in the
+//   utilities' own style and Join LCA or Renew, the gold button, by the
+//   member's status, and in the tablet form the bordered
 //   Menu button, which opens the Menu sheet
 //   (src/components/layout/MobileMenu.tsx) as a drawer from the right, where
 //   Donate, Join LCA and Renew are. In the page frame the sheet is the one
@@ -34,10 +35,12 @@
 //   desktop form closes it, with the focus on the brand link, since that form
 //   has no Menu button to come back to.
 //
-// Donate is in neither form's row, at any width, as chosen on
-// Monday, November 16, 2026 (decision 68): in the desktop form it is the
-// About menu's last row, and in the tablet form, which has no About menu,
-// the first of the drawer's buttons. It opens the donation dialog until the
+// Donate was in neither form's row from Monday, November 16, 2026
+// (decision 68) until the chrome design review that followed decision 118,
+// which took it out of the About menu: in the desktop form it is now in the
+// row, a quiet link between Log in or My LCA and the join slot, and in the
+// tablet form, whose row has no room for it, the first row of the drawer's
+// More card. It opens the donation dialog until the
 // Give page exists behind newMembership, then goes to /give. The dialog's
 // code is fetched the first time it opens, and the sheet's the first time
 // Menu is pressed, rather than with the header, which every page loads,
@@ -208,6 +211,8 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
   const navRef = useRef<HTMLElement>(null)
   const accountRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLButtonElement>(null)
+  /** The row's Donate in the desktop form, while it is a button. */
+  const donateRef = useRef<HTMLButtonElement>(null)
   /** The control the focus goes back to when the donation dialog closes. */
   const donateFrom = useRef<HTMLElement | null>(null)
   const dock = useDock()
@@ -242,18 +247,15 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
   const backFromSheet = (): HTMLElement | null => (dock?.isSheetOpen() ? null : back())
   /**
    * The same for the donation dialog, closed or failed: the control that
-   * asked for it while it is still in the page, the About menu's button for
-   * its Donate row or Menu for the drawer's; else, in the desktop form, the
-   * About menu's button drawn now, as when the window has crossed 1024
-   * pixels and come back, or widened from the tablet's drawer, with the
-   * dialog open; else, as when the window narrows into the tablet form with
-   * the dialog open and About goes with the desktop form, where back() sends
-   * it, never the page's body.
+   * asked for it while it is still in the page, the row's Donate or Menu for
+   * the drawer's; else the row's Donate drawn now, as when the window has
+   * crossed 1024 pixels and come back, or widened from the tablet's drawer,
+   * with the dialog open; else, as when the window narrows into the tablet
+   * form with the dialog open and the row's Donate goes with the desktop
+   * form, where back() sends it, never the page's body.
    */
   const backFromDonation = (): HTMLElement | null =>
-    donateFrom.current?.isConnected
-      ? donateFrom.current
-      : (navRef.current?.querySelector<HTMLElement>(':scope > div > button') ?? back())
+    donateFrom.current?.isConnected ? donateFrom.current : (donateRef.current ?? back())
 
   const section = sectionFor(location.pathname)
   const signedIn = !auth.loading && !!auth.user
@@ -295,7 +297,7 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
           {sections.map((id) => {
             const current = section === id
             if (id === 'about') {
-              return <AboutMenu key={id} current={current} buttonClassName={sectionClass(current)} onDonate={openDonate} />
+              return <AboutMenu key={id} current={current} buttonClassName={sectionClass(current)} />
             }
             const entry = navEntry(id)
             if (entry.href === null) return null
@@ -318,6 +320,16 @@ export function SiteHeader({ form = 'desktop' }: SiteHeaderProps) {
                 </Link>
               )
             )}
+            {!tablet &&
+              (donate.href === null ? (
+                <button ref={donateRef} type="button" data-slot="site-header-donate" onClick={(event) => openDonate(event.currentTarget)} className={UTILITY}>
+                  {donate.label}
+                </button>
+              ) : (
+                <Link to={donate.href} data-slot="site-header-donate" className={UTILITY}>
+                  {donate.label}
+                </Link>
+              ))}
             {joinEntry?.href && (
               <Button asChild variant="gold" size="lg" className="px-3.5">
                 <Link to={joinEntry.href}>{joinEntry.label}</Link>

@@ -6,8 +6,8 @@
 // unknown address draws nothing in the main area, as before.
 //
 // The site's navy hero reads "Page not found", one plain line sits under it,
-// and two buttons lead on: Home, the gold primary (GOLD_BUTTON, as the
-// Scholastic page draws its own), and Tournaments, outlined.
+// and two buttons lead on: Home, the gold primary (the Button's gold
+// variant, navy words on the gold fill), and Tournaments, outlined.
 // With site search on (searchOn in src/lib/nav.ts) a link to /search follows;
 // with it off nothing about search shows. Every control is at least 44
 // pixels tall and wraps onto its own line before the page would scroll
@@ -18,9 +18,7 @@ import { Home, Search, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHero } from '@/components/PageHero'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { GOLD_BUTTON } from '@/lib/brand'
 import { searchOn } from '@/lib/nav'
-import { cn } from '@/lib/utils'
 
 /** The page's words, in one place. */
 const NOT_FOUND_WORDS = {
@@ -44,7 +42,7 @@ export function NotFoundPage() {
         <p className="max-w-xl text-base leading-relaxed text-ink">{NOT_FOUND_WORDS.line}</p>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button asChild className={cn('min-h-11 px-4', GOLD_BUTTON)}>
+          <Button asChild variant="gold" className="min-h-11 px-4">
             <Link to="/">
               <Home aria-hidden="true" />
               {NOT_FOUND_WORDS.home}

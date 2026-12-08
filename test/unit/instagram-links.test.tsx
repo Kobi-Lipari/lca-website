@@ -131,7 +131,7 @@ describe('today\'s footer with the instagram switch', () => {
 
 describe('the About menu with the instagram switch', () => {
   it('lists LCA on Instagram under LCA on Facebook, below the rule', () => {
-    draw(<AboutMenu current={false} buttonClassName="" onDonate={() => {}} />)
+    draw(<AboutMenu current={false} buttonClassName="" />)
     fireEvent.click(screen.getByRole('button', { name: /About/ }))
     const facebook = screen.getByRole('link', { name: 'LCA on Facebook ↗' })
     const instagram = screen.getByRole('link', { name: 'LCA on Instagram ↗' })
@@ -142,7 +142,7 @@ describe('the About menu with the instagram switch', () => {
 
   it('lists LCA on Facebook alone with the switch off', () => {
     flags.instagram = false
-    draw(<AboutMenu current={false} buttonClassName="" onDonate={() => {}} />)
+    draw(<AboutMenu current={false} buttonClassName="" />)
     fireEvent.click(screen.getByRole('button', { name: /About/ }))
     expect(screen.getByRole('link', { name: 'LCA on Facebook ↗' })).toBeTruthy()
     expect(instagramLinks()).toEqual([])

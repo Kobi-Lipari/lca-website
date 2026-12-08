@@ -6,24 +6,28 @@
 // width given through a stand-in for matchMedia:
 //
 // - every switch the footer reads, on at once: each link and button still
-//   the entry by id, every move made at once, in the columns and the trust
-//   line alike, no link left at an address the switches move away from;
-//   and the switches it does not read change nothing in it;
+//   the entry by id, every move made at once, each governance link and
+//   Donate drawn once, no link left at an address the switches move away
+//   from; and the switches it does not read change nothing in it;
 // - one label per destination inside the footer: two links to one page
-//   never differ in their words, and one label never names two pages;
+//   never differ in their words, one label never names two pages, and, since
+//   the chrome design review that followed decision 118 took the trust
+//   line's links and the Contact column's Donate away, no label is drawn
+//   twice;
 // - the join slot beside Donate the same as the desktop header's, for every
 //   state the sign-in can be in, the ones still being read among them;
 // - Donate whose form cannot be loaded: the footer's own notice at its top,
-//   the focus kept on the Donate pressed and given back to it when the
-//   notice is put away, a second press trying again, and the dialog once
-//   its code can be had;
+//   the focus kept on Donate and given back to it when the notice is put
+//   away, a second press trying again, and the dialog once its code can be
+//   had;
 // - the build's date at Louisiana's edges: midnight under daylight time and
 //   under standard time, both changes of the clock in 2026, the turn of the
 //   year and a leap day, in the same words whatever the machine's own zone;
 // - names and ids: each column a nav named by its heading in both forms,
 //   each fold button named by its column, every id in the footer once and
 //   every id an aria attribute names inside the footer;
-// - a column opened below 768 pixels stays open across a change of page;
+// - every column closed at first below 768 pixels, and one opened stays
+//   open across a change of page;
 // - every control on the navy ring ground, the boundary's notice on its own;
 // - with the chrome off, a page that holds a build-date meta still draws
 //   today's footer, with no date.
@@ -184,13 +188,15 @@ describe('every switch the footer reads, on at once', () => {
     ])
     const byWords = (words: string) => controls().filter((c) => c.words === words).map((c) => c.href)
     expect(byWords('Board & regions')).toEqual(['/about/board'])
-    expect(byWords('Bylaws & rules')).toEqual(['/about/bylaws', '/about/bylaws'])
-    expect(byWords('Minutes')).toEqual(['/about/minutes', '/about/minutes'])
+    // Once each, in the About LCA column: the trust line holds no link since the chrome design review that followed decision 118.
+    expect(byWords('Bylaws & rules')).toEqual(['/about/bylaws'])
+    expect(byWords('Minutes')).toEqual(['/about/minutes'])
     expect(byWords('State champions')).toEqual(['/about/champions'])
     expect(byWords('Calendar')).toEqual(['/tournaments?view=calendar'])
     expect(byWords('Results')).toEqual(['/results'])
     expect(byWords('Suggest a club')).toEqual(['/clubs/suggest'])
-    expect(byWords('Donate')).toEqual(['/give', '/give'])
+    // The brand block's Donate alone, in no column.
+    expect(byWords('Donate')).toEqual(['/give'])
   })
 
   it('leaves no link at an address the switches move away from, and no button but the theme switch\'s once Donate is a link', () => {
@@ -246,9 +252,17 @@ describe('one label per destination inside the footer', () => {
     }
     for (const [href, words] of wordsFor) expect([...words], href).toHaveLength(1)
     for (const [words, hrefs] of hrefsFor) expect([...hrefs], words).toHaveLength(1)
-    // The two pages the trust line repeats from the About LCA column, with the column's words.
-    expect([...(hrefsFor.get('Bylaws & rules') ?? [])]).toEqual([navEntry('bylawsRules').href])
-    expect([...(hrefsFor.get('Minutes') ?? [])]).toEqual([navEntry('minutes').href])
+    // No label twice: the trust line no longer repeats Bylaws & rules and Minutes from the About LCA column, nor the
+    // Contact column Donate from the brand block (the chrome design review that followed decision 118), so each page is
+    // reached from one link, and each control's words are its own.
+    for (const [href, count] of [...new Set(links.map((l) => l.href!))].map((href) => [href, links.filter((l) => l.href === href).length] as const)) {
+      expect(count, href).toBe(1)
+    }
+    const words = controls().map((c) => c.words)
+    expect(words.filter((w, i) => words.indexOf(w) !== i)).toEqual([])
+    expect(words.filter((w) => w === navEntry('donate').label)).toHaveLength(1)
+    expect(links.filter((l) => l.words === 'Bylaws & rules').map((l) => l.href)).toEqual([navEntry('bylawsRules').href])
+    expect(links.filter((l) => l.words === 'Minutes').map((l) => l.href)).toEqual([navEntry('minutes').href])
   })
 })
 
@@ -316,7 +330,6 @@ describe('the join slot beside Donate, the same as the desktop header\'s', () =>
 
 describe('Donate when the donation form cannot be loaded', () => {
   const brandDonate = () => within(brand()).getByRole('button', { name: 'Donate' })
-  const contactDonate = () => within(columns()[3]).getByRole('button', { name: 'Donate' })
 
   /** Each element scrollIntoView was called on, with what it was given: jsdom has no such call, so it is stood in for here and taken away after. */
   let scrolled: Array<{ el: Element; options: unknown }> = []
@@ -353,15 +366,17 @@ describe('Donate when the donation form cannot be loaded', () => {
     expect(document.activeElement).toBe(pressed)
   })
 
-  it('tries again on a second press, from the Contact column\'s Donate too, and opens the dialog once its code can be had, the focus back on the Donate pressed when it closes', async () => {
+  it('tries again on a second press, and opens the dialog once its code can be had, the focus back on Donate when it closes', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     gone.donation = true
     draw()
-    for (const [press, pressed] of [brandDonate(), contactDonate()].entries()) {
+    // The footer's one Donate, the brand block's (the Contact column held a second until the chrome design review that followed decision 118).
+    expect(within(footer()).getAllByRole('button', { name: 'Donate' })).toEqual([brandDonate()])
+    for (const [press, pressed] of [brandDonate(), brandDonate()].entries()) {
       act(() => pressed.focus())
       fireEvent.click(pressed)
       const notice = await within(footer()).findByRole('alert')
-      expect(notice.textContent, pressed.closest('nav') ? 'Contact' : 'brand').toContain(NOTICE)
+      expect(notice.textContent, `press ${press + 1}`).toContain(NOTICE)
       expect(document.activeElement).toBe(pressed)
       // Each press that shows the notice brings it into view once.
       expect(scrolled).toHaveLength(press + 1)
@@ -371,7 +386,7 @@ describe('Donate when the donation form cannot be loaded', () => {
       expect(document.activeElement).toBe(pressed)
     }
     gone.donation = false
-    const pressed = contactDonate()
+    const pressed = brandDonate()
     act(() => pressed.focus())
     fireEvent.click(pressed)
     expect(await screen.findByRole('dialog', { name: DIALOG })).toBeTruthy()
@@ -461,7 +476,8 @@ describe('names and ids', () => {
         // The fold's button is named by its column alone: its chevron says nothing.
         const button = within(nav).getByRole('button', { name: title })
         expect(button.closest('h2')).not.toBeNull()
-        expect(button.getAttribute('aria-expanded')).toBe(String(title === 'Contact'))
+        // Every fold closed at first, Contact's too (the chrome design review that followed decision 118).
+        expect(button.getAttribute('aria-expanded')).toBe('false')
       } else {
         expect(within(nav).queryByRole('button', { name: title })).toBeNull()
         expect(within(nav).getByRole('heading', { level: 2, name: title })).toBeTruthy()
@@ -520,11 +536,13 @@ describe('the fold across a change of page', () => {
       </AuthContext.Provider>,
     )
     const drawn = footer()
-    expect(folds()).toEqual(['false', 'false', 'false', 'true'])
+    expect(folds()).toEqual(['false', 'false', 'false', 'false'])
     fireEvent.click(columns()[0].querySelector('h2 > button')!)
-    expect(folds()).toEqual(['true', 'false', 'false', 'true'])
+    expect(folds()).toEqual(['true', 'false', 'false', 'false'])
     fireEvent.click(within(columns()[0]).getByRole('link', { name: 'Scholastic' }))
     expect(screen.getByTestId('page').textContent).toBe('/scholastic')
+    expect(folds()).toEqual(['true', 'false', 'false', 'false'])
+    fireEvent.click(columns()[3].querySelector('h2 > button')!)
     expect(folds()).toEqual(['true', 'false', 'false', 'true'])
     fireEvent.click(within(columns()[3]).getByRole('link', { name: 'Membership help' }))
     expect(screen.getByTestId('page').textContent).toBe('/contact?subject=membership')
@@ -568,8 +586,8 @@ describe('with the chrome off', () => {
     flags.newNav = true
     rerender(tree())
     expect(container.querySelector('[data-slot="site-footer"]')).not.toBeNull()
-    // Drawn anew, the folds start as they always do: Contact open and the rest closed.
-    expect(columns().map((nav) => nav.querySelector('h2 > button')!.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'true'])
+    // Drawn anew, the folds start as they always do: every one closed, since the chrome design review that followed decision 118.
+    expect(columns().map((nav) => nav.querySelector('h2 > button')!.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'false'])
     expect(errors).not.toHaveBeenCalled()
   })
 

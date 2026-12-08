@@ -166,8 +166,9 @@ const ENTRIES = {
   membershipHelp: { label: 'Membership help', kind: 'page', href: '/contact?subject=membership' },
   websiteHelp: { label: 'Website help', kind: 'page', href: '/support' },
 
-  // The utilities and the account. Donate, which the About menu and the
-  // Menu sheet hold rather than the bar (decision 68), opens today's donation
+  // The utilities and the account. Donate, which the desktop header's bar
+  // and the Menu sheet's More card hold (the About menu held it until the
+  // chrome design review that followed decision 118), opens today's donation
   // dialog until the Give page exists behind newMembership, then /give.
   search: { label: 'Search', kind: 'action', href: '/search', liveWith: 'siteSearch' },
   donate: { label: 'Donate', kind: 'action', does: 'donate-dialog', moves: { when: 'newMembership', href: '/give' } },
@@ -378,10 +379,12 @@ export interface NavAccount {
 }
 
 /**
- * Donate, then Log in or My LCA, then the join slot, in the header's order.
- * The header's bar draws Log in or My LCA, and the join slot from 1024
- * pixels up, but never Donate, which is the About menu's last row there
- * instead (decision 68), and the first row of the Menu sheet's More card.
+ * Donate, Log in or My LCA, and the join slot. From 1024 pixels up the
+ * header's bar draws Log in or My LCA, then Donate as a quiet link, then the
+ * join slot, since the chrome design review that followed decision 118 took
+ * Donate out of the About menu and put it in the bar beside Join LCA; the
+ * tablet header's narrower row leaves Donate to its drawer, whose More card
+ * opens with it, as the Menu sheet's does.
  */
 export function headerUtilities(account: NavAccount): NavId[] {
   const slot: JoinSlot = account.signedIn ? (account.joinSlot ?? null) : 'joinLca'
@@ -396,15 +399,34 @@ export const ABOUT_ROWS = ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes',
 /** The About menu's footer row. */
 export const ABOUT_FOOTER_ROW = 'facebook' satisfies NavId
 
+/** One group of the About menu's rows: under its heading, or at the menu's top with none. */
+export interface AboutGroup {
+  readonly title: string | null
+  readonly rows: readonly NavId[]
+}
+
 /**
- * The About menu: its seven rows, then Donate, always its last row above the
- * footer row, since the header's bar never holds Donate (decision 68), and
- * LCA on Facebook below. footerRows is what the menu draws below the rule:
- * LCA on Facebook, and LCA on Instagram under it while the instagram switch
- * is on.
+ * The About menu's groups, as the chrome design review that followed
+ * decision 118 set them: About LCA and State champions at the top, then
+ * Governance (Board & regions, Bylaws & rules, Minutes, Annual meeting) and
+ * Get in touch (Contact, Website help). Donate is no longer among them: the
+ * desktop header's bar holds it beside the join slot.
  */
-export function aboutMenu(features: Features = FEATURES): { rows: NavId[]; footer: NavId; footerRows: NavId[] } {
-  return { rows: [...ABOUT_ROWS, 'donate'], footer: ABOUT_FOOTER_ROW, footerRows: live([ABOUT_FOOTER_ROW, 'instagram'], features) }
+export const ABOUT_GROUPS: readonly AboutGroup[] = [
+  { title: null, rows: ['aboutLca', 'stateChampions'] },
+  { title: 'Governance', rows: ['boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
+  { title: 'Get in touch', rows: ['contact', 'websiteHelp'] },
+]
+
+/**
+ * The About menu: its groups, each a list of live rows, rows those rows in
+ * order, and LCA on Facebook below them. footerRows is what the menu draws
+ * below the rule: LCA on Facebook, and LCA on Instagram under it while the
+ * instagram switch is on.
+ */
+export function aboutMenu(features: Features = FEATURES): { groups: AboutGroup[]; rows: NavId[]; footer: NavId; footerRows: NavId[] } {
+  const groups = ABOUT_GROUPS.map((group) => ({ title: group.title, rows: live(group.rows, features) })).filter((group) => group.rows.length > 0)
+  return { groups, rows: groups.flatMap((group) => group.rows), footer: ABOUT_FOOTER_ROW, footerRows: live([ABOUT_FOOTER_ROW, 'instagram'], features) }
 }
 
 // The My LCA menu
@@ -677,11 +699,16 @@ export interface FooterColumn {
   readonly links: readonly NavId[]
 }
 
+/**
+ * The footer's four columns. Donate is the brand block's button alone, not
+ * also the Contact column's last link, as the chrome design review that
+ * followed decision 118 asked: no item twice in the footer.
+ */
 const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'Play', links: ['tournaments', 'scholastic', 'stateChampions', 'scanner', 'calendar', 'results'] },
   { title: 'Community', links: ['clubs', 'clubMap', 'listClub', 'suggestClub', 'news', 'facebook', 'instagram'] },
   { title: 'About LCA', links: ['aboutLca', 'boardRegions', 'bylawsRules', 'minutes', 'annualMeeting'] },
-  { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp', 'donate'] },
+  { title: 'Contact', links: ['email', 'contact', 'membershipHelp', 'websiteHelp'] },
 ]
 
 /** The footer's four columns, each link an entry by id, with the links that are not live yet left out. */
@@ -689,11 +716,15 @@ export function footerColumns(features: Features = FEATURES): FooterColumn[] {
   return FOOTER_COLUMNS.map((column) => ({ title: column.title, links: live(column.links, features) }))
 }
 
-/** The buttons beside the footer's logo. */
+/** The buttons beside the footer's mark. */
 export const FOOTER_BRAND_ACTIONS = ['joinLca', 'donate'] as const satisfies readonly NavId[]
 
-/** The two links of the footer's trust line. */
-export const TRUST_LINE_LINKS = ['bylawsRules', 'minutes'] as const satisfies readonly NavId[]
+/**
+ * The links of the footer's trust line: none since the chrome design review
+ * that followed decision 118, as Bylaws & rules and Minutes are the About
+ * LCA column's already; the line keeps its facts.
+ */
+export const TRUST_LINE_LINKS = [] as const satisfies readonly NavId[]
 
 // Pages without the tab bar
 

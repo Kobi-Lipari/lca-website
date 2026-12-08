@@ -19,11 +19,21 @@
 // - The check sees the difference it is for: with the class taken off the
 //   dock in the page, the same opening grows the dock by the scrollbar's
 //   width.
+// - The footer as the chrome design review that followed decision 118 left
+//   it, on / at 390 by 844 and 1280 by 800, light and dark: the brand block
+//   draws the rook mark, hidden from screen readers, 44 pixels square, in
+//   white as the browser paints it on the footer's navy, at 3:1 or more, and
+//   the footer draws no image and no official logo; below 768 pixels every
+//   fold is closed at first; one Donate in the footer, the brand block's,
+//   and none in a column; no link in the trust line; and no two links or
+//   buttons of the footer with the same words, the fold buttons, which name
+//   their columns, left aside.
 //
-// The dock and its tab bar are read through test/a11y/chrome.ts, and the
-// check holds for the new chrome alone, so the test says so through it.
+// The dock, its tab bar and the footer are read through test/a11y/chrome.ts,
+// and the checks hold for the new chrome alone, so each test says so through
+// it.
 import type { Page, TestInfo } from '@playwright/test'
-import { SITE, dock, menuSheet, menuTab, onlyNew } from './chrome'
+import { SITE, dock, menuSheet, menuTab, onlyNew, siteFooter } from './chrome'
 import { expect, openDrawn, test } from './support'
 
 const ON = 'a11y-on'
@@ -171,4 +181,89 @@ test.describe('the dock under the Menu sheet\'s scroll lock, with a classic scro
     await testInfo.attach('dock-under-the-scroll-lock.json', { body: JSON.stringify(seen, null, 2), contentType: 'application/json' })
     expect(external).toEqual([])
   })
+})
+
+/**
+ * The new footer as the browser draws it: the brand block's marks and what
+ * paints them, the footer's images, its folds, its Donate controls, the trust
+ * line's links, and the words of its links and buttons, fold buttons and the
+ * theme switch left aside.
+ */
+const footerAsDrawn = (page: Page) =>
+  page.evaluate((site) => {
+    const footer = document.querySelector(site.newFooter)!
+    const brand = footer.querySelector(site.footerBrand)!
+    const words = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+    /** A colour the browser computed, as its three channels, and the luminance WCAG gives it. */
+    const luminance = (colour: string) => {
+      const [r, g, b] = (colour.match(/\d+(?:\.\d+)?/g) ?? []).slice(0, 3).map(Number).map((c) => {
+        const s = c / 255
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const ratio = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+      return Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100
+    }
+    const ground = getComputedStyle(footer).backgroundColor
+    const controls = [...footer.querySelectorAll('a, button')].filter((el) => !el.closest('[role="group"]'))
+    return {
+      marks: [...brand.querySelectorAll('svg')].map((svg) => {
+        const box = svg.getBoundingClientRect()
+        const fill = getComputedStyle(svg).fill
+        return {
+          slot: svg.getAttribute('data-slot'),
+          hidden: svg.getAttribute('aria-hidden'),
+          role: svg.getAttribute('role'),
+          size: [Math.round(box.width), Math.round(box.height)],
+          fill,
+          ratio: ratio(fill, ground),
+        }
+      }),
+      ground,
+      images: footer.querySelectorAll('img, picture, [data-slot="lca-logo"]').length,
+      folds: [...footer.querySelectorAll(`${site.footerColumn} > h2 > button`)].map((button) => button.getAttribute('aria-expanded')),
+      donates: controls.filter((el) => words(el) === 'Donate').map((el) => (el.closest(site.footerBrand) ? 'brand' : el.closest(site.footerColumn) ? 'column' : 'elsewhere')),
+      trustLinks: footer.querySelectorAll(`${site.trustLine} a, ${site.trustLine} button`).length,
+      twice: (() => {
+        const all = controls.filter((el) => !el.closest('h2')).map(words)
+        return all.filter((w, i) => all.indexOf(w) !== i)
+      })(),
+    }
+  }, SITE)
+
+test.describe('the footer after the chrome design review that followed decision 118', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`a11y-on at 390 by 844 and 1280 by 800 on /, ${scheme}: the rook mark in white on the navy, hidden from screen readers, and no image; every fold closed at first; one Donate, the brand block's; no link in the trust line; no label twice`, async ({ page, external }, testInfo) => {
+      only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
+      onlyNew(testInfo, 'footer', [390, 1280], 'the new footer\'s brand block, folds and links')
+      await page.emulateMedia({ colorScheme: scheme })
+      const seen: Record<string, unknown> = {}
+      for (const [width, height] of [[390, 844], [1280, 800]] as const) {
+        await page.setViewportSize({ width, height })
+        await openDrawn(page, '/', [page.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' }), siteFooter(page)])
+        await page.evaluate(() => document.fonts.ready)
+        await frames(page)
+        const drawn = await footerAsDrawn(page)
+        seen[`${width}`] = drawn
+        const where = `${scheme} at ${width}`
+        expect(drawn.marks, where).toEqual([
+          { slot: 'lca-mark', hidden: 'true', role: null, size: [44, 44], fill: 'rgb(255, 255, 255)', ratio: drawn.marks[0]?.ratio },
+        ])
+        expect(drawn.marks[0].ratio, `${where}: the mark against the footer's ground ${drawn.ground}`).toBeGreaterThanOrEqual(3)
+        expect(drawn.images, `${where}: no image and no official logo`).toBe(0)
+        expect(drawn.folds, `${where}: every fold closed at first`).toEqual(width < 768 ? ['false', 'false', 'false', 'false'] : [])
+        expect(drawn.donates, `${where}: one Donate, the brand block's`).toEqual(['brand'])
+        expect(drawn.trustLinks, `${where}: no link in the trust line`).toBe(0)
+        expect(drawn.twice, `${where}: no label twice`).toEqual([])
+        // Hidden from screen readers: the footer offers no image to one.
+        await expect(siteFooter(page).getByRole('img'), where).toHaveCount(0)
+      }
+      await testInfo.attach(`footer-after-review-${scheme}.json`, { body: JSON.stringify(seen, null, 2), contentType: 'application/json' })
+      expect(external).toEqual([])
+    })
+  }
 })

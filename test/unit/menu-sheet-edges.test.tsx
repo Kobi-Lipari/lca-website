@@ -273,7 +273,7 @@ const markedIn = (root: Element) => [...root.querySelectorAll('[aria-current]')]
 function markedInAboutMenu(path: string): string[] {
   const view = render(
     <MemoryRouter initialEntries={[path]}>
-      <AboutMenu current buttonClassName="" onDonate={() => {}} />
+      <AboutMenu current buttonClassName="" />
     </MemoryRouter>,
   )
   fireEvent.click(within(view.container).getByRole('button', { name: 'About' }))

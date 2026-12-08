@@ -228,7 +228,9 @@ describe('entries: one label for each destination', () => {
       ],
     ])
     for (const person of SIGNED_IN) lists.push([`My LCA rows of ${person.key}`, myLcaRows(person.holds, ALL_OFF).map((r) => r.id)])
-    for (const [name, ids] of lists) {
+    // The trust line holds no link since the chrome design review that followed decision 118.
+    expect(TRUST_LINE_LINKS).toEqual([])
+    for (const [name, ids] of lists.filter(([name]) => name !== 'trust line')) {
       expect(ids.length, name).toBeGreaterThan(0)
       for (const id of ids) expect(NAV_IDS, `${name}: ${id}`).toContain(id)
     }
@@ -440,8 +442,10 @@ describe('the footer and the trust line', () => {
       ['Play', ['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner']],
       ['Community', ['Clubs', 'Club map', 'List or update your club', 'News', 'LCA on Facebook ↗']],
       ['About LCA', ['About LCA', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting']],
-      ['Contact', [LCA_EMAIL, 'Contact', 'Membership help', 'Website help', 'Donate']],
+      // Donate is the brand block's button alone since the chrome design review that followed decision 118.
+      ['Contact', [LCA_EMAIL, 'Contact', 'Membership help', 'Website help']],
     ])
+    for (const features of [ALL_OFF, ALL_ON]) expect(footerColumns(features).flatMap((c) => c.links), 'no Donate in a column').not.toContain('donate')
     const play = (features: Features) => labels(footerColumns(features)[0].links)
     expect(play(withOn('newTournaments'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Calendar'])
     expect(play(withOn('newNews'))).toEqual(['Tournaments', 'Scholastic', 'State champions', 'Scoresheet scanner', 'Results'])
@@ -449,10 +453,15 @@ describe('the footer and the trust line', () => {
     expect(labels(FOOTER_BRAND_ACTIONS)).toEqual(['Join LCA', 'Donate'])
   })
 
-  it('links Bylaws & rules and Minutes from the trust line by id, so they follow the About rows', () => {
-    expect(labels(TRUST_LINE_LINKS)).toEqual(['Bylaws & rules', 'Minutes'])
-    expect(TRUST_LINE_LINKS.map((id) => navEntry(id, ALL_OFF).href)).toEqual(['/governance/bylaws', '/governance/minutes'])
-    expect(TRUST_LINE_LINKS.map((id) => navEntry(id, withOn('newAbout')).href)).toEqual(['/about/bylaws', '/about/minutes'])
+  it('keeps no link in the trust line, Bylaws & rules and Minutes being the About LCA column\'s already (the chrome design review that followed decision 118)', () => {
+    expect(TRUST_LINE_LINKS).toEqual([])
+    const about = footerColumns(ALL_OFF).find((c) => c.title === 'About LCA')!.links
+    expect(about).toEqual(expect.arrayContaining(['bylawsRules', 'minutes']))
+    // No link twice in the footer's columns and its brand block.
+    for (const features of [ALL_OFF, ALL_ON]) {
+      const all = [...footerColumns(features).flatMap((c) => c.links), ...FOOTER_BRAND_ACTIONS, ...TRUST_LINE_LINKS]
+      expect(all.filter((id, i) => all.indexOf(id) !== i)).toEqual([])
+    }
   })
 })
 
@@ -566,10 +575,19 @@ describe('the About menu and Donate', () => {
     }
   })
 
-  it('has seven rows, then Donate, always its last row, since Donate is never in the bar (decision 68), and LCA on Facebook below them', () => {
-    expect(labels(aboutMenu().rows)).toEqual(['About LCA', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting', 'State champions', 'Contact', 'Donate'])
-    expect(navLabel(aboutMenu().footer)).toBe('LCA on Facebook ↗')
-    expect(aboutMenu().rows).toEqual([...ABOUT_ROWS, 'donate'])
+  it('groups its rows, About LCA and State champions, then Governance and Get in touch, with no Donate, and LCA on Facebook below them (the chrome design review that followed decision 118)', () => {
+    const menu = aboutMenu()
+    expect(menu.groups.map((g) => [g.title, labels(g.rows)])).toEqual([
+      [null, ['About LCA', 'State champions']],
+      ['Governance', ['Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting']],
+      ['Get in touch', ['Contact', 'Website help']],
+    ])
+    expect(menu.rows).toEqual(menu.groups.flatMap((g) => g.rows))
+    expect(menu.rows).not.toContain('donate')
+    expect(navLabel(menu.footer)).toBe('LCA on Facebook ↗')
+    // Every page of the About section is a row, and the one row beyond them is Website help.
+    expect([...ABOUT_ROWS].every((id) => menu.rows.includes(id))).toBe(true)
+    expect(menu.rows.filter((id) => !(ABOUT_ROWS as readonly NavId[]).includes(id))).toEqual(['websiteHelp'])
   })
 
   it('opens today\'s donation dialog from Donate until newMembership is on, then /give, the same entry everywhere', () => {
@@ -580,8 +598,11 @@ describe('the About menu and Donate', () => {
     // The first row of the sheet's More card (decision 118), for everyone.
     expect(navSheet({ pathname: '/', signedIn: false }, ALL_OFF).more[0]).toBe('donate')
     expect(navSheet({ pathname: '/', signedIn: true }, ALL_OFF).more[0]).toBe('donate')
-    expect(footerColumns(ALL_OFF)[3].links.at(-1)).toBe('donate')
-    expect(aboutMenu().rows.at(-1)).toBe('donate')
+    // Since the chrome design review that followed decision 118, the footer's Donate is its brand block's button
+    // alone and the About menu holds none: the desktop header's bar holds it.
+    expect(FOOTER_BRAND_ACTIONS).toContain('donate')
+    expect(footerColumns(ALL_OFF).flatMap((c) => c.links)).not.toContain('donate')
+    expect(aboutMenu().rows).not.toContain('donate')
   })
 })
 

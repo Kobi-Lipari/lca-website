@@ -17,7 +17,8 @@
 //   document.getAnimations() is empty on / and on the fixture page after
 //   focus and hover on their buttons, a scroll and a click on words that go
 //   nowhere. Every img on / has a width and a height (the
-//   hero's and the footer's logo). axe with the WCAG 2.0, 2.1 and 2.2 A and
+//   hero's picture, and today's footer logo where today's footer is drawn:
+//   the new footer draws the rook mark, no image). axe with the WCAG 2.0, 2.1 and 2.2 A and
 //   AA rules finds nothing in the hero.
 // - a11y-off (newLook off): today's slideshow, five slides and their
 //   controls, moving on to the second slide after 5 seconds of the page
@@ -42,7 +43,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, Response } from '@playwright/test'
-import { SITE, footerImages, footerLogo, ifToday, onlyToday, widthOf } from './chrome'
+import { SITE, footerImages, ifToday, onlyToday, siteFooter, widthOf } from './chrome'
 import { expect, test } from './support'
 
 const ON = 'a11y-on'
@@ -275,10 +276,10 @@ test.describe('reduced motion', () => {
 test.describe('every image on / has a width and a height', () => {
   test.use({ colorScheme: 'light' })
 
-  test('a11y-on: the hero\'s picture and the footer\'s logo, each with both', async ({ page }, testInfo) => {
+  test('a11y-on: the hero\'s picture and any image in the footer, each with both', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== ON, 'the new look\'s images, on a11y-on')
     await openStillHome(page)
-    await expect(footerLogo(page)).toBeVisible()
+    await expect(siteFooter(page)).toBeVisible()
     // The chrome is asked first, so an image is the hero's only outside the header and the footer.
     const images = await page.locator('img').evaluateAll((els, site) => els.map((el) => ({ where: el.closest(site.footer) ? 'footer' : el.closest(site.header) ? 'header' : el.closest('[data-ground="dark"]') ? 'hero' : 'page', width: el.getAttribute('width'), height: el.getAttribute('height') })), SITE)
     testInfo.annotations.push({ type: 'measured', description: `img elements on / (a11y-on): ${JSON.stringify(images)}` })

@@ -13,11 +13,11 @@
 //   from screen readers, so the brand link is named once, "Louisiana Chess
 //   Association". /about, where the header is read, does not scroll
 //   sideways at 390.
-// - a11y-on: the footer's logo ([data-slot="lca-logo"]) is the official file
-//   as it is: the bytes the page fetched for it are src/assets/lca-logo.webp
-//   (16,468 bytes, the same hash), 400 by 399 as drawn, 56 pixels wide on the
-//   page, with empty words beside the name, and with no filter, no opacity
-//   and no blend on it or on anything around it. /about shows the same file
+// - a11y-on: the footer draws the rook mark where the official logo was
+//   until the chrome design review that followed decision 118: the
+//   favicon's path, 44 pixels square, white on the footer's navy at 3:1 or
+//   more with a light and a dark device, hidden from screen readers beside
+//   the name in words, and no image. /about shows the official file
 //   with its name in its frame ([data-slot="lca-logo-mat"]) on the surface,
 //   before "Who we are", at 1280 and 390 pixels: the page is drawn in the
 //   heritage look on this build, so the frame is its cream with its hairline
@@ -41,12 +41,11 @@
 // place beside today's words, the brand link's name, today's brand column in
 // the footer and the logo's file, and every check of a11y-off), and runs
 // wherever today's chrome is drawn.
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page, Response } from '@playwright/test'
-import { SITE, brandLink, footerImages, footerLogo, headerImages, ifToday, onlyToday, rookMark, siteFooter } from './chrome'
+import { SITE, brandLink, footerImages, footerLogo, headerImages, ifToday, onlyNew, onlyToday, rookMark, siteFooter } from './chrome'
 import { expect, test } from './support'
 
 const ON = 'a11y-on'
@@ -58,7 +57,6 @@ const NAME = 'Louisiana Chess Association'
 const ROOK = readFileSync(join(ROOT, 'public/favicon.svg'), 'utf8').match(/<path[^>]* d="([^"]+)"/)![1]
 /** The official logo, as the repository holds it. */
 const LOGO = readFileSync(join(ROOT, 'src/assets/lca-logo.webp'))
-const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 /** The address the build gives the logo: the file's name with its hash. */
 const LOGO_PATH = /^\/assets\/lca-logo-[\w-]+\.webp$/
 const WIDTHS = [1280, 768, 390] as const
@@ -214,38 +212,36 @@ test.describe('the header', () => {
 })
 
 test.describe('the footer', () => {
-  test('a11y-on: the official file as it is, the bytes fetched being src/assets/lca-logo.webp, 400 by 399, 56 pixels wide, nothing recolouring it, its words empty beside the name', async ({ page, external }, testInfo) => {
-    test.skip(testInfo.project.name !== ON, 'LcaLogo is drawn in the footer under the new look, on a11y-on')
-    const fetched = logoResponses(page)
-    await openAbout(page, 1280)
-    const footer = siteFooter(page)
-    const logo = footerLogo(page)
-    await ifToday(testInfo, 'footer', 1280, 'today\'s brand column: one image, the logo, with empty words beside the name, named once', async () => {
-      await expect(footerImages(page)).toHaveCount(1)
-      await expect(logo).toHaveCount(1)
-      await expect(logo).toHaveAttribute('alt', '')
-      await expect(footer.getByRole('img')).toHaveCount(0)
-      await expect(footer.getByText(NAME, { exact: true })).toHaveCount(1)
-    })
-    const drawn = await logoAsDrawn(logo)
-    await ifToday(testInfo, 'footer', 1280, 'the logo\'s file, 400 by 399', () => {
-      expect(drawn.natural).toEqual([400, 399])
-    })
-    expect(drawn.width).toBe(56)
-    await ifToday(testInfo, 'footer', 1280, 'the logo\'s address, the official file\'s', () => {
-      expect(drawn.path).toMatch(LOGO_PATH)
-    })
-    expect(drawn.fit).toBe('contain')
-    expect(drawn.recolour).toEqual([])
-    // The bytes the page fetched for it are the file in the repository.
-    await ifToday(testInfo, 'footer', 1280, 'the bytes fetched being src/assets/lca-logo.webp', async () => {
-      const response = fetched.find((r) => new URL(r.url()).pathname === drawn.path)!
-      expect(response.headers()['content-type']).toBe('image/webp')
-      const body = await response.body()
-      expect(body.length).toBe(16468)
-      expect(sha256(body)).toBe(sha256(LOGO))
-      expect(body.equals(LOGO)).toBe(true)
-    })
+  test('a11y-on at 1280 pixels, with a light and a dark device: the rook mark in the official logo\'s old place, the favicon\'s path, 44 pixels square, white on the navy at 3:1 or more, hidden from screen readers beside the name in words, and no image', async ({ page, external }, testInfo) => {
+    test.skip(testInfo.project.name !== ON, 'the new footer is drawn with the chrome, on a11y-on')
+    onlyNew(testInfo, 'footer', [1280], 'the new footer\'s rook mark, which took the official logo\'s place in the chrome design review that followed decision 118')
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await openAbout(page, 1280)
+      const footer = siteFooter(page)
+      const mark = footer.locator(SITE.mark)
+      await expect(mark, scheme).toHaveCount(1)
+      await expect(mark, scheme).toBeVisible()
+      await expect(footer.locator('img, [data-slot="lca-logo"]'), `${scheme}: no image`).toHaveCount(0)
+      await expect(footer.getByRole('img'), scheme).toHaveCount(0)
+      await expect(footer.getByText(NAME, { exact: true }), `${scheme}: the name in words, once`).toHaveCount(1)
+      const drawn = await mark.evaluate((svg, site) => {
+        const paths = [...svg.querySelectorAll('path')]
+        const box = svg.getBoundingClientRect()
+        return {
+          d: paths.map((p) => p.getAttribute('d')),
+          fill: getComputedStyle(paths[0]).fill,
+          ground: getComputedStyle(svg.closest(site.footer)!).backgroundColor,
+          hidden: svg.getAttribute('aria-hidden'),
+          box: [box.width, box.height],
+        }
+      }, SITE)
+      expect(drawn.d, scheme).toEqual([ROOK])
+      expect(drawn.box, scheme).toEqual([44, 44])
+      expect([drawn.fill, drawn.ground], scheme).toEqual([WHITE, NAVY])
+      expect(ratio(drawn.fill, drawn.ground), scheme).toBeGreaterThanOrEqual(3)
+      expect(drawn.hidden, scheme).toBe('true')
+    }
     expect(external).toEqual([])
   })
 

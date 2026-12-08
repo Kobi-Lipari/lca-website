@@ -13,19 +13,29 @@
 //   newAbout on; newNews on; and newTournaments, newNews and newClubs on.
 //   Calendar, Results and Suggest a club are drawn only with their
 //   switches; Board & regions, Bylaws & rules and Minutes open the About
-//   page's tabs with newAbout, in the columns and the trust line alike; and
+//   page's tabs with newAbout, each once, in the About LCA column; and
 //   State champions moves with newNews. Donate is a link to /give with
 //   newMembership on;
+// - no label twice in the footer: since the chrome design review that
+//   followed decision 118 the trust line repeats no link of the columns and
+//   the Contact column no longer holds Donate, so no link or button of the
+//   footer shares its words with another, and Donate is drawn once, as the
+//   brand block's button, in no column;
 // - one label per destination: Board & regions, Bylaws & rules, Minutes,
 //   State champions, Scholastic and Contact read the same in the footer as
 //   in the new header and its About menu, and in the Menu sheet;
-// - the brand block, never folded: the official logo from its two sized
-//   copies with empty words, the name in words, the decided board's
-//   sentence, and the join slot by the header's rule: Join LCA signed out,
+// - the brand block, never folded: the rook mark (LcaMark), as the header
+//   draws it, at 44 pixels, hidden from screen readers and in the footer's
+//   white on the navy with no colour of its own and no plate, and no
+//   official logo or image anywhere in the footer, since the chrome design
+//   review that followed decision 118; the name in words, the decided
+//   board's sentence, and the join slot by the header's rule: Join LCA signed out,
 //   Join LCA for a member with no membership, Renew once one has expired,
 //   and nothing for an active member or while the member loads;
-// - the trust line, a list named About this site: its facts, its two links
-//   and "Site last updated" with the build's date read from the page's
+// - the trust line, a list named About this site: its facts, no link since
+//   the chrome design review that followed decision 118 (Bylaws & rules and
+//   Minutes are the About LCA column's), and "Site last updated" with the
+//   build's date read from the page's
 //   build-date meta, put into the head here and taken out after: a made-up
 //   instant gives its Louisiana day with its weekday and year, in a time
 //   element whose dateTime is the instant, the evening before in Louisiana
@@ -34,8 +44,9 @@
 //   1024 pixels up, hidden from screen readers, and none below (WS02 step 9);
 // - the fold: below 768 pixels, and where the width cannot be asked, each
 //   heading holds a button with aria-expanded naming its list with
-//   aria-controls, Contact open and the rest closed and hidden, each its
-//   own switch, the chevron with no transition; from 768 up plain headings
+//   aria-controls, every list closed and hidden at first (Contact started
+//   open until the chrome design review that followed decision 118), each
+//   its own switch, the chevron with no transition; from 768 up plain headings
 //   over every list, in the gold the guard allows on navy;
 // - the layout around the fold, chosen from the same widths: the phone's
 //   wherever the columns fold, one part under another; the tablet's from
@@ -47,9 +58,9 @@
 // - the theme switch: today's control with a label id of its own, never
 //   appearance-label, and a pick in it shown in another control drawn
 //   beside it;
-// - Donate in the brand block and in the Contact column: the same donation
-//   dialog, its code fetched through one lazy import, opened from either,
-//   the focus back on the one pressed when it closes;
+// - Donate, the brand block's button alone: the donation dialog, its code
+//   fetched through one lazy import, the focus back on Donate when it
+//   closes; with newMembership on, the one link to /give;
 // - the footer itself: one footer, data-slot site-footer, the navy ring
 //   ground, the brand navy through its variable and no band class, the gold
 //   line along its top and no padding class of its own, the room under it
@@ -61,9 +72,6 @@ import type { User } from '@supabase/supabase-js'
 import { MemoryRouter } from 'react-router-dom'
 import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import lcaLogo from '@/assets/lca-logo.webp'
-import lcaLogo112 from '@/assets/lca-logo-112.webp'
-import lcaLogo56 from '@/assets/lca-logo-56.webp'
 import type { ApiMember } from '@/areas/membership/api'
 import { AuthContext } from '@/contexts/auth-context'
 import type { AuthContextValue } from '@/contexts/AuthContext'
@@ -224,6 +232,9 @@ describe('the four columns and every link an entry by id', () => {
     model.forEach((column, i) => {
       const drawn = [...navs[i].querySelectorAll('li > a, li > button')].map((el) => ({ words: el.textContent ?? '', href: el.getAttribute('href'), tag: el.tagName }))
       expect(drawn, column.title).toEqual(column.links.map(asEntry))
+      // Donate is the brand block's alone (the chrome design review that followed decision 118): in no column, in the navigation model or as drawn.
+      expect(column.links, column.title).not.toContain('donate')
+      expect(drawn.map((d) => d.words), column.title).not.toContain(navLabel('donate'))
     })
   })
 
@@ -243,17 +254,16 @@ describe('the four columns and every link an entry by id', () => {
     for (const later of ['Calendar', 'Results', 'Suggest a club']) expect(byWords.has(later), later).toBe(false)
   })
 
-  it('with newAbout on: Board & regions, Bylaws & rules and Minutes open the About page\'s tabs, in the About LCA column and in the trust line alike', () => {
+  it('with newAbout on: Board & regions, Bylaws & rules and Minutes open the About page\'s tabs, each once, in the About LCA column, and the trust line holds no link', () => {
     flags.newAbout = true
     draw()
     const about = columns()[2]
     const trust = within(footer()).getByRole('list', { name: 'About this site' })
     for (const [words, href] of [['Board & regions', '/about/board'], ['Bylaws & rules', '/about/bylaws'], ['Minutes', '/about/minutes']] as const) {
       expect(within(about).getByRole('link', { name: words }).getAttribute('href'), words).toBe(href)
+      expect(within(footer()).getAllByRole('link', { name: words }), words).toHaveLength(1)
     }
-    for (const [words, href] of [['Bylaws & rules', '/about/bylaws'], ['Minutes', '/about/minutes']] as const) {
-      expect(within(trust).getByRole('link', { name: words }).getAttribute('href'), words).toBe(href)
-    }
+    expect(within(trust).queryAllByRole('link')).toEqual([])
     expect(within(footer()).getByRole('link', { name: 'State champions' }).getAttribute('href')).toBe('/champions')
   })
 
@@ -264,7 +274,7 @@ describe('the four columns and every link an entry by id', () => {
     expect(within(play).getByRole('link', { name: 'State champions' }).getAttribute('href')).toBe('/about/champions')
     expect(within(play).getByRole('link', { name: 'Results' }).getAttribute('href')).toBe('/results')
     expect(within(play).queryByRole('link', { name: 'Calendar' })).toBeNull()
-    expect(within(footer()).getAllByRole('link', { name: 'Minutes' }).map((a) => a.getAttribute('href'))).toEqual(['/governance/minutes', '/governance/minutes'])
+    expect(within(footer()).getAllByRole('link', { name: 'Minutes' }).map((a) => a.getAttribute('href'))).toEqual(['/governance/minutes'])
   })
 
   it('with newTournaments, newNews and newClubs on: Calendar and Results join Play, and Suggest a club joins Community, each where the model puts it', () => {
@@ -285,6 +295,18 @@ describe('the four columns and every link an entry by id', () => {
     ]
     // At 1280 pixels no heading holds a button, so every control of the footer but the theme switch's is one of these.
     expect(controls()).toEqual(expected)
+    // No label twice in the footer (the chrome design review that followed decision 118): every link and button has words
+    // of its own, at every width, the fold buttons, which name their columns, left aside; Donate among them, once.
+    for (const width of [1280, 768, 390, null]) {
+      cleanup()
+      stubWidth(width)
+      draw()
+      const words = [...footer().querySelectorAll('a, button')]
+        .filter((el) => !el.closest('[role="group"]') && !el.closest('h2'))
+        .map((el) => (el.textContent ?? '').trim())
+      expect(words.filter((w, i) => words.indexOf(w) !== i), `${width}`).toEqual([])
+      expect(words.filter((w) => w === navLabel('donate')), `${width}`).toHaveLength(1)
+    }
   })
 
   it('draws LCA on Facebook in a new tab with noopener noreferrer, and the email address as a mail link in this tab, each the entry\'s words', () => {
@@ -354,17 +376,37 @@ describe('one label per destination', () => {
 // ── The brand block ────────────────────────────────────────────────────────
 
 describe('the brand block', () => {
-  it('draws the official logo from its sized copies with empty words, the name in words and the decided board\'s sentence, with no plate and no home link', () => {
+  it('draws the rook mark, hidden from screen readers, in the footer\'s white on the navy with no plate, and no official logo or image anywhere in the footer; the name in words and the decided board\'s sentence, with no home link', () => {
     draw()
     const brand = footer().querySelector('[data-slot="footer-brand"]')!
-    const logos = brand.querySelectorAll('[data-slot="lca-logo"]')
-    expect(logos).toHaveLength(1)
-    const img = logos[0] as HTMLImageElement
-    expect(img.getAttribute('src')).toBe(lcaLogo)
-    expect(img.getAttribute('srcset')).toBe(`${lcaLogo56} 1x, ${lcaLogo112} 2x`)
-    expect([img.getAttribute('width'), img.getAttribute('height'), img.getAttribute('alt')]).toEqual(['56', '56', ''])
-    // Nothing behind it: its parent is the row it sits in, with no ground of its own.
-    expect(img.parentElement!.className).not.toMatch(/\bbg-/)
+    // The rook mark the header draws (LcaMark), in place of the official logo since the chrome design review that followed decision 118.
+    const marks = brand.querySelectorAll('svg[data-slot="lca-mark"]')
+    expect(marks).toHaveLength(1)
+    const mark = marks[0]
+    expect(footer().querySelectorAll('[data-slot="lca-mark"]')).toHaveLength(1)
+    // Hidden from screen readers: the name beside it says it, so the footer reads the name once.
+    expect(mark.getAttribute('aria-hidden')).toBe('true')
+    expect(mark.hasAttribute('role')).toBe(false)
+    expect(mark.querySelector('title')).toBeNull()
+    expect(within(footer()).queryAllByRole('img')).toEqual([])
+    expect(within(footer()).getAllByText('Louisiana Chess Association')).toHaveLength(1)
+    expect(mark.nextElementSibling?.textContent).toBe('Louisiana Chess Association')
+    // 44 pixels, as the class gives it, with no size of its own beside it.
+    expect(mark.getAttribute('class')!.split(/\s+/)).toEqual(['flex-none', 'size-11'])
+    // White on the navy: filled with the colour it inherits, the footer's text-white, with nothing between the two that
+    // colours it, paints a ground behind it or fades it, and no colour or style of its own, so a contrast theme recolours it with the words.
+    expect(mark.getAttribute('fill')).toBe('currentColor')
+    expect(mark.hasAttribute('style')).toBe(false)
+    expect(footer().className.split(/\s+/)).toEqual(expect.arrayContaining(['text-white', 'bg-(--color-brand-navy)']))
+    const COLOURS = /^(?:[\w-]+:)*(?:bg-|fill-|stroke-|opacity-|text-(?!(?:xs|sm|base|lg|xl|\dxl)$|\[\d))/
+    for (const cls of ['bg-white', 'text-white/80', 'fill-white', 'opacity-90', 'hover:text-lca-gold', 'text-ink']) expect(COLOURS.test(cls), cls).toBe(true)
+    for (const cls of ['text-sm', 'text-[17px]', 'size-11', 'flex-none', 'items-center', 'gap-3']) expect(COLOURS.test(cls), cls).toBe(false)
+    for (let el: Element | null = mark; el && el !== footer(); el = el.parentElement) {
+      const own = (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)
+      expect(own.filter((c) => COLOURS.test(c)), el.tagName).toEqual([])
+    }
+    // No official logo, no image and no picture anywhere in the new footer.
+    expect(footer().querySelector('[data-slot="lca-logo"], img, picture, [data-slot="lca-logo-mat"]')).toBeNull()
     expect(brand.textContent).toContain('Louisiana Chess Association')
     expect(brand.textContent).toContain(SENTENCE)
     expect(brand.querySelector('a[href="/"]')).toBeNull()
@@ -419,18 +461,21 @@ describe('the trust line', () => {
   /** Each item's words, the dots left out. */
   const items = () => [...trust().children].map((li) => [...li.childNodes].filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden') === 'true')).map((n) => n.textContent).join(''))
 
-  it('is a list named About this site: its two facts, Bylaws & rules and Minutes as links, and Site last updated with the build\'s date in a time element', () => {
+  it('is a list named About this site: its two facts and Site last updated with the build\'s date in a time element, and no link, at every width', () => {
     plantBuildDate('2026-10-31T14:42:00.000Z')
-    draw()
-    expect(trust().tagName).toBe('UL')
-    expect(items()).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1915", 'Bylaws & rules', 'Minutes', 'Site last updated Sat, Oct 31, 2026'])
-    const time = trust().querySelector('time')!
-    expect(time.getAttribute('datetime')).toBe('2026-10-31T14:42:00.000Z')
-    expect(time.textContent).toBe('Sat, Oct 31, 2026')
-    expect(within(trust()).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['Bylaws & rules', '/governance/bylaws'],
-      ['Minutes', '/governance/minutes'],
-    ])
+    // No link since the chrome design review that followed decision 118: Bylaws & rules and Minutes are the About LCA column's.
+    expect(TRUST_LINE_LINKS).toEqual([])
+    for (const width of [1280, 768, 390, null]) {
+      stubWidth(width)
+      draw()
+      expect(trust().tagName).toBe('UL')
+      expect(items(), `${width}`).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1915", 'Site last updated Sat, Oct 31, 2026'])
+      const time = trust().querySelector('time')!
+      expect(time.getAttribute('datetime')).toBe('2026-10-31T14:42:00.000Z')
+      expect(time.textContent).toBe('Sat, Oct 31, 2026')
+      expect(trust().querySelectorAll('a, button'), `${width}`).toHaveLength(0)
+      cleanup()
+    }
   })
 
   it('shows the instant\'s Louisiana day: a small hour of the morning in UTC is the evening before', () => {
@@ -450,7 +495,7 @@ describe('the trust line', () => {
   ] as const)('leaves the date out for %s, never showing an empty or a wrong one', (_case, content) => {
     if (content !== null) plantBuildDate(content)
     draw()
-    expect(items()).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1915", 'Bylaws & rules', 'Minutes'])
+    expect(items()).toEqual(['US Chess state affiliate', "Louisiana's chess community since 1915"])
     expect(trust().querySelector('time')).toBeNull()
     expect(footer().textContent).not.toContain('Site last updated')
   })
@@ -462,8 +507,9 @@ describe('the trust line', () => {
     for (const width of [1280, 1024]) {
       stubWidth(width)
       draw()
+      // One between each two of its three items: its two facts and the build's date.
       const dots = [...trust().querySelectorAll('[aria-hidden="true"]')]
-      expect(dots, `${width}`).toHaveLength(4)
+      expect(dots, `${width}`).toHaveLength(2)
       for (const dot of dots) {
         expect(dot.textContent).toBe('·')
         expect(dot.parentElement!.tagName).toBe('LI')
@@ -492,13 +538,14 @@ describe('the fold below 768 pixels', () => {
     ['at 390 pixels', 390],
     ['at 767 pixels', 767],
     ['where the window\'s width cannot be asked', null],
-  ] as const)('%s: each heading is an h2 holding a button, its list named by aria-controls, Contact open and the rest closed and hidden', (_where, width) => {
+  ] as const)('%s: each heading is an h2 holding a button, its list named by aria-controls, every list closed and hidden at first', (_where, width) => {
     stubWidth(width)
     draw()
     const buttons = folds()
     expect(buttons.every((b) => b !== null)).toBe(true)
     expect(buttons.map((b) => b!.textContent)).toEqual(['Play', 'Community', 'About LCA', 'Contact'])
-    expect(buttons.map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'true'])
+    // Every fold closed at first, Contact's too, since the chrome design review that followed decision 118, so the phone's footer starts short.
+    expect(buttons.map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'false'])
     for (const button of buttons) {
       expect(button!.parentElement!.tagName).toBe('H2')
       expect(button!.getAttribute('type')).toBe('button')
@@ -508,22 +555,26 @@ describe('the fold below 768 pixels', () => {
       // The closed list stays in the page, so the button always names a list.
       expect(list.querySelectorAll('li').length).toBeGreaterThan(0)
     }
-    // A closed column's links are out of reach of the keyboard and of screen readers.
+    // A closed column's links are out of reach of the keyboard and of screen readers, Contact's among them.
     expect(within(columns()[0]).queryByRole('link', { name: 'Tournaments' })).toBeNull()
-    expect(within(columns()[3]).getByRole('link', { name: 'Contact' })).toBeTruthy()
+    expect(within(columns()[3]).queryByRole('link', { name: 'Contact' })).toBeNull()
+    expect(within(columns()[3]).queryByRole('link', { name: navLabel('email') })).toBeNull()
   })
 
-  it('opens and closes each column on its own: opening Play leaves Contact open, and closing Contact leaves Play open', () => {
+  it('opens and closes each column on its own: opening Play leaves the rest closed, opening Contact leaves Play open, and closing Play leaves Contact open', () => {
     stubWidth(390)
     draw()
     const [play, , , contact] = folds()
     fireEvent.click(play!)
-    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'true'])
+    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'false'])
     expect(within(columns()[0]).getByRole('link', { name: 'Tournaments' })).toBeTruthy()
     fireEvent.click(contact!)
-    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'false'])
-    expect(document.getElementById(contact!.getAttribute('aria-controls')!)!.hidden).toBe(true)
+    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'false', 'true'])
+    expect(within(columns()[3]).getByRole('link', { name: 'Contact' })).toBeTruthy()
     fireEvent.click(play!)
+    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'true'])
+    expect(document.getElementById(play!.getAttribute('aria-controls')!)!.hidden).toBe(true)
+    fireEvent.click(contact!)
     expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'false'])
   })
 
@@ -570,13 +621,13 @@ describe('the fold below 768 pixels', () => {
     }))
     draw()
     fireEvent.click(folds()[1]!)
-    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'true', 'false', 'true'])
+    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'true', 'false', 'false'])
     now.width = 900
     act(() => listeners.forEach((listener) => listener()))
     expect(folds()).toEqual([null, null, null, null])
     now.width = 390
     act(() => listeners.forEach((listener) => listener()))
-    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'true', 'false', 'true'])
+    expect(folds().map((b) => b!.getAttribute('aria-expanded'))).toEqual(['false', 'true', 'false', 'false'])
   })
 
   describe('the focus as the window crosses 768 pixels (WS02 step 9)', () => {
@@ -622,13 +673,17 @@ describe('the fold below 768 pixels', () => {
       expect(lastMove()).toEqual({ to: play, options: { preventScroll: true } })
     })
 
-    it('narrowing below 768, leaves the focus on a link of the column that stays open, Contact', () => {
-      const resize = liveWidth(1280)
+    it('narrowing below 768, leaves the focus on a link of a column opened below 768 before, which stays open', () => {
+      // No column starts open since the chrome design review that followed decision 118, so Contact is opened first, on a phone.
+      const resize = liveWidth(390)
       draw()
+      fireEvent.click(folds()[3]!)
+      resize(1280)
       const email = firstLink(3)
       act(() => email.focus())
       const before = moves.mock.calls.length
       resize(390)
+      expect(folds()[3]!.getAttribute('aria-expanded')).toBe('true')
       expect(document.activeElement).toBe(email)
       expect(moves.mock.calls.length).toBe(before)
     })
@@ -808,7 +863,7 @@ describe('the layout around the fold', () => {
     for (const list of drawn.lists) expect(list).toEqual([])
     expect(drawn.link).toEqual(expect.arrayContaining(['min-h-[34px]', 'text-[14.5px]']))
     expect(drawn.trust).toEqual(['flex', 'flex-wrap', 'items-center', 'text-[13.5px]', 'leading-[1.45]', 'text-white/80'])
-    expect(drawn.dots).toBe(4)
+    expect(drawn.dots).toBe(2)
   })
 
   it('takes every layout from the widths it asks and none from the stylesheet: no class in its file carries a width variant, whose rem the browser\'s font size moves, so the layout and the fold change together at 768 and 1024 pixels whatever the font', () => {
@@ -866,14 +921,17 @@ describe('the theme switch', () => {
 // ── Donate ─────────────────────────────────────────────────────────────────
 
 describe('Donate', () => {
-  it('in the brand block and in the Contact column, opens the one donation dialog, and the focus goes back to the Donate pressed when it closes', async () => {
+  it('in the brand block alone, and in no column, opens the one donation dialog, and the focus goes back to Donate when it closes', async () => {
     stubWidth(1280)
     draw()
-    const [inBrand, inContact] = within(footer()).getAllByRole('button', { name: 'Donate' })
+    // One Donate in the footer, the brand block's, since the chrome design review that followed decision 118 took it out of the Contact column.
+    const donates = within(footer()).getAllByRole('button', { name: 'Donate' })
+    expect(donates).toHaveLength(1)
+    const [inBrand] = donates
     expect(footer().querySelector('[data-slot="footer-brand"]')!.contains(inBrand)).toBe(true)
-    expect(columns()[3].contains(inContact)).toBe(true)
+    for (const nav of columns()) expect(within(nav).queryByRole('button', { name: 'Donate', hidden: true }), nav.id).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
-    for (const pressed of [inBrand, inContact, inBrand]) {
+    for (const pressed of [inBrand, inBrand]) {
       pressed.focus()
       fireEvent.click(pressed)
       expect(await screen.findByRole('dialog', { name: DIALOG })).toBeTruthy()
@@ -895,11 +953,12 @@ describe('Donate', () => {
     expect(dialogs.drawn).toBe(0)
   })
 
-  it('with newMembership on, both are links to /give and no dialog is drawn', () => {
+  it('with newMembership on, it is the one link to /give, in the brand block, and no dialog is drawn', () => {
     flags.newMembership = true
     draw()
     expect(within(footer()).queryByRole('button', { name: 'Donate' })).toBeNull()
-    expect(within(footer()).getAllByRole('link', { name: 'Donate' }).map((a) => a.getAttribute('href'))).toEqual(['/give', '/give'])
+    expect(within(footer()).getAllByRole('link', { name: 'Donate' }).map((a) => a.getAttribute('href'))).toEqual(['/give'])
+    expect(footer().querySelector('[data-slot="footer-brand"]')!.contains(within(footer()).getByRole('link', { name: 'Donate' }))).toBe(true)
     fireEvent.click(within(footer()).getAllByRole('link', { name: 'Donate' })[0])
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(dialogs.drawn).toBe(0)

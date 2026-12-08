@@ -16,12 +16,12 @@
 //   go to the ends, Esc closes it and gives the focus back to the button,
 //   and the focus leaving it for the rest of the page closes it; Enter and
 //   Space are a button's own click, which the browser test presses;
-// - the About menu's seven rows, Donate, its last row (decision 68), and LCA
-//   on Facebook ↗, from src/lib/nav.ts, with newAbout and newNews off and
-//   on, and "You are here" on the one current row, the longest address the
-//   path is at or under; and its Donate row, drawn on its own, keeping the
-//   focus on About as the menu closes, never the page's body, while the
-//   donation dialog is on its way;
+// - the About menu's rows in their groups (About LCA and State champions,
+//   then Governance and Get in touch under their headings, each list named
+//   by its heading) and LCA on Facebook ↗, from src/lib/nav.ts, with
+//   newAbout and newNews off and on, no Donate since the chrome design
+//   review that followed decision 118, and "You are here" on the one current
+//   row, the longest address the path is at or under;
 // - the My LCA menu's rows for each person, as src/lib/nav.ts gives them
 //   with the children not known, with myLcaRail off and on, and Log out,
 //   which signs the person out and goes to the home page;
@@ -188,7 +188,7 @@ describe('the About menu by keyboard', () => {
     fireEvent.keyDown(about, { key: 'ArrowDown' })
     expect(about.getAttribute('aria-expanded')).toBe('true')
     const rows = rowsOf(panelOf(about)!)
-    expect(names(rows)).toEqual(['About LCA', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting', 'State champions', 'Contact', 'Donate', 'LCA on Facebook ↗'])
+    expect(names(rows)).toEqual(['About LCA', 'State champions', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting', 'Contact', 'Website help', 'LCA on Facebook ↗'])
     expect(document.activeElement).toBe(rows[0])
     fireEvent.keyDown(rows[0], { key: 'ArrowDown' })
     expect(document.activeElement).toBe(rows[1])
@@ -260,6 +260,10 @@ describe('the About menu\'s rows', () => {
     const panel = panelOf(about)!
     const links = [...panel.querySelectorAll('a')]
     const out = {
+      groups: [...panel.querySelectorAll('ul')].map((ul) => [
+        ul.hasAttribute('aria-labelledby') ? (document.getElementById(ul.getAttribute('aria-labelledby')!)?.textContent ?? 'missing') : null,
+        [...ul.querySelectorAll('a')].map((a) => a.querySelector('span')?.textContent ?? ''),
+      ]),
       rows: links.map((a) => [a.querySelector('span')?.textContent ?? a.textContent, a.getAttribute('href')]),
       current: links.filter((a) => a.getAttribute('aria-current') === 'page').map((a) => a.querySelector('span')!.textContent),
       here: [...panel.querySelectorAll('a span + span')].map((s) => s.textContent?.trim()),
@@ -274,18 +278,25 @@ describe('the About menu\'s rows', () => {
     [true, false, ['/about/board', '/about/bylaws', '/about/minutes', '/champions']],
     [false, true, ['/governance/board', '/governance/bylaws', '/governance/minutes', '/about/champions']],
     [true, true, ['/about/board', '/about/bylaws', '/about/minutes', '/about/champions']],
-  ] as const)('with newAbout %s and newNews %s: the seven rows from src/lib/nav.ts, four of them moving, and LCA on Facebook below in a new tab', (newAbout, newNews, moved) => {
+  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, four of them moving, no Donate, and LCA on Facebook below in a new tab', (newAbout, newNews, moved) => {
     Object.assign(flags, { newAbout, newNews })
-    const { rows, footer } = at('/')
+    const { rows, footer, groups } = at('/')
     expect(rows).toEqual([
       ['About LCA', '/about'],
+      ['State champions', moved[3]],
       ['Board & regions', moved[0]],
       ['Bylaws & rules', moved[1]],
       ['Minutes', moved[2]],
       ['Annual meeting', '/meeting'],
-      ['State champions', moved[3]],
       ['Contact', '/contact'],
+      ['Website help', '/support'],
       ['LCA on Facebook ↗', FACEBOOK_URL],
+    ])
+    // Each group after the first under its heading, which names its list; the first has none.
+    expect(groups).toEqual([
+      [null, ['About LCA', 'State champions']],
+      ['Governance', ['Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting']],
+      ['Get in touch', ['Contact', 'Website help']],
     ])
     expect(footer.getAttribute('target')).toBe('_blank')
     expect(footer.getAttribute('rel')).toBe('noopener noreferrer')
@@ -299,6 +310,8 @@ describe('the About menu\'s rows', () => {
     ['/meeting', 'Annual meeting'],
     ['/champions', 'State champions'],
     ['/contact', 'Contact'],
+    // Website help, in the Get in touch group since the chrome design review that followed decision 118.
+    ['/support', 'Website help'],
     // In any letter case, as the router reads the address, since WS02 step 8.
     ['/Governance/Minutes', 'Minutes'],
     ['/CHAMPIONS', 'State champions'],
@@ -316,8 +329,8 @@ describe('the About menu\'s rows', () => {
     expect(at('/about').current).toEqual(['About LCA'])
   })
 
-  it('marks no row on a page outside the About section, and on /governance, which no row opens', () => {
-    for (const path of ['/', '/tournaments', '/governance', '/support']) {
+  it('marks no row on a page no row opens, outside the About section, and on /governance', () => {
+    for (const path of ['/', '/tournaments', '/governance', '/dashboard']) {
       const { current, here } = at(path)
       expect(current, path).toEqual([])
       expect(here, path).toEqual([])
@@ -339,24 +352,19 @@ describe('the About menu\'s rows', () => {
   })
 })
 
-describe('the About menu\'s Donate row', () => {
-  it('drawn on its own, hands the bar the About button and keeps the focus on it as the menu closes, so the page\'s body never holds the focus while the donation dialog is on its way', () => {
-    const asked: (HTMLElement | null)[] = []
+describe('the About menu without Donate', () => {
+  it('drawn on its own, holds no Donate, which the desktop header\'s bar holds since the chrome design review that followed decision 118', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
-        <AboutMenu current={false} buttonClassName="" onDonate={(from) => asked.push(from)} />
+        <AboutMenu current={false} buttonClassName="" />
       </MemoryRouter>,
     )
     const about = screen.getByRole('button', { name: 'About' })
     fireEvent.click(about)
-    const donate = within(panelOf(about)!).getByRole('button', { name: 'Donate' })
-    // A press as a person makes it: the focus on the row, then the click.
-    donate.focus()
-    fireEvent.click(donate)
-    expect(panelOf(about)).toBeNull()
-    expect(donate.isConnected).toBe(false)
-    expect(asked).toEqual([about])
-    expect(document.activeElement).toBe(about)
+    const panel = panelOf(about)!
+    expect(within(panel).queryByRole('button', { name: 'Donate' })).toBeNull()
+    expect(within(panel).queryByRole('link', { name: 'Donate' })).toBeNull()
+    expect(panel.querySelectorAll('button')).toHaveLength(0)
   })
 })
 

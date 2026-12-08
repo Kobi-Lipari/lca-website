@@ -22,8 +22,10 @@
 //   phone menu open, signed out and signed in with the account links, and
 //   its brand link is named once; with newLook off the open menu keeps
 //   today's image.
-// - In the tree: only the header and the LCA tag draw the rook, and only the
-//   footer and /about the official logo (decision D1's other places are
+// - In the tree: the header, the new footer's brand block (since the chrome
+//   design review that followed decision 118) and the LCA tag draw the rook,
+//   among the places listed below, and only today's footer, the Menu sheet's
+//   band and /about the official logo (decision D1's other places are
 //   recorded in REDESIGN_STATUS.md for the workstreams that build them); the
 //   rook's path is written in LcaMark.tsx alone; the webp is imported by
 //   LcaLogo and otherwise only where it was, and public/lca-logo.jpg is
@@ -303,7 +305,9 @@ describe('LcaLogo at its edges', () => {
     expect(container.querySelector('picture, source, [srcset]')).toBeNull()
   })
 
-  it('sized, as the new footer passes it since WS02 step 8: still one img and nothing round it, no picture element and no source, its srcset the two sized copies', () => {
+  // The new footer passed it from WS02 step 8 until the chrome design review that followed decision 118, which put the rook there; the
+  // form is held while LcaLogo keeps it.
+  it('sized, as the new footer passed it from WS02 step 8: still one img and nothing round it, no picture element and no source, its srcset the two sized copies', () => {
     const { container } = render(<LcaLogo width={56} height={56} alt="" sized />)
     expect(container.children).toHaveLength(1)
     expect(attributesOf(container.firstElementChild!)).toEqual({
@@ -404,7 +408,8 @@ describe('where the tree draws the rook and the official logo', () => {
     // The seal (step 31) draws the rook inside its own SVG, at the head of a heritage page.
     // WS02 step 5's new header leads with it too (SiteHeader.tsx, D1's place in the record), and WS02 step 6's
     // phone app bar (MobileAppBar.tsx, D1's place in the record as well); the tablet header is SiteHeader.tsx's narrower form.
-    // WS02 step 8's new footer draws the official logo in the footer's brand block (SiteFooter.tsx), D1's place for it.
+    // WS02 step 8's new footer drew the official logo in its brand block (SiteFooter.tsx); since the chrome design review that
+    // followed decision 118 it draws the rook there, white on the navy as the header draws it.
     // WS16 part two's page step 4 draws the rook where the newsletter email draws it, on the letter's navy band
     // (LetterEditor.tsx), and as the sender's mark above the preview of that email (SidePreview.tsx), as the approved
     // board Newsletter-Page-4 draws both; the record's page step 4 block names the two places.
@@ -415,10 +420,12 @@ describe('where the tree draws the rook and the official logo', () => {
       'src/components/StatusBadge.tsx',
       'src/components/layout/MobileAppBar.tsx',
       'src/components/layout/Navbar.tsx',
+      'src/components/layout/SiteFooter.tsx',
       'src/components/layout/SiteHeader.tsx',
     ])
-    // Decision 118's Menu sheet draws it at 42 pixels on its own white ground in the sheet's navy band.
-    expect(importers('@/components/LcaLogo')).toEqual(['src/components/layout/Footer.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/pages/AboutPage.tsx'])
+    // Decision 118's Menu sheet draws it at 42 pixels on its own white ground in the sheet's navy band; today's footer
+    // (Footer.tsx) and /about draw it too, and the new footer no longer does.
+    expect(importers('@/components/LcaLogo')).toEqual(['src/components/layout/Footer.tsx', 'src/components/layout/MobileMenu.tsx', 'src/pages/AboutPage.tsx'])
     // D1's places that exist and are left for later draw neither yet.
     for (const page of ['ChampionsPage', 'BoardPage', 'BylawsPage', 'MinutesPage', 'AnnualMeetingPage', 'HomePage']) {
       const text = read(`src/pages/${page}.tsx`)

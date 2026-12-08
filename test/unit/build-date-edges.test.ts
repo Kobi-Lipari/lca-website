@@ -412,10 +412,12 @@ describe('who draws the logo\'s sized copies', () => {
       .filter((path) => /\.tsx$/.test(path))
       .flatMap((path) => [...read(path).matchAll(/<LcaLogo\b([^>]*)\/>/g)].map((m) => [path, m[1].trim()] as const))
 
-  it('is the new footer alone, at 56 by 56 with empty words; today\'s footer and the About page draw the official file as before', () => {
+  it('is no page since the chrome design review that followed decision 118 gave the new footer the rook mark; today\'s footer and the About page draw the official file as before', () => {
     const all = draws()
     const sized = all.filter(([, props]) => /\bsized\b/.test(props))
-    expect(sized).toEqual([['src/components/layout/SiteFooter.tsx', 'width={56} height={56} alt="" sized']])
+    expect(sized).toEqual([])
+    expect(all.filter(([path]) => path === 'src/components/layout/SiteFooter.tsx'), 'the new footer draws no logo').toEqual([])
+    expect(read('src/components/layout/SiteFooter.tsx')).toContain('<LcaMark title="" className="size-11" />')
     // Today's footer under the new look and the About page each still draw the logo, with no sized copy.
     for (const file of ['src/components/layout/Footer.tsx', 'src/pages/AboutPage.tsx']) {
       const theirs = all.filter(([path]) => path === file)

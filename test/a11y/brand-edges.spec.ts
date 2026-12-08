@@ -46,7 +46,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
-import { SITE, brandLink, footerImages, footerLogo, headerImages, ifToday, onlyToday, rookMark, siteFooter } from './chrome'
+import { SITE, brandLink, footerImages, headerImages, ifToday, onlyToday, rookMark, siteFooter } from './chrome'
 import { expect, test } from './support'
 
 const ON = 'a11y-on'
@@ -215,11 +215,11 @@ test.describe('forced colours (a Windows contrast theme)', () => {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ forcedColors: 'active', colorScheme: scheme })
       await openAbout(page, 1280)
-      // On a11y-on the footer's logo and /about's framed one, which is not the chrome's; with newLook off, today's two images.
-      const inFooter = footerLogo(page)
+      // On a11y-on /about's framed one, which is not the chrome's: the footer has drawn the rook mark in its place since the
+      // chrome design review that followed decision 118. With newLook off, today's two images.
       const logos: Locator[] = []
       if (testInfo.project.name === ON) {
-        logos.push(inFooter, page.locator('main [data-slot="lca-logo-mat"] [data-slot="lca-logo"]'))
+        logos.push(page.locator('main [data-slot="lca-logo-mat"] [data-slot="lca-logo"]'))
       } else {
         await ifToday(testInfo, 'header', 1280, 'today\'s image in the header, with newLook off', () => {
           logos.push(headerImages(page))
@@ -231,9 +231,7 @@ test.describe('forced colours (a Windows contrast theme)', () => {
       for (const logo of logos) {
         await expect(logo).toHaveCount(1)
         await expect.poll(() => logo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
-        const file = async () => expect(await logo.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([400, 399])
-        if (logo === inFooter) await ifToday(testInfo, 'footer', 1280, 'the footer logo\'s file, 400 by 399', file)
-        else await file()
+        expect(await logo.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual([400, 399])
         expect(await recolouring(logo), scheme).toEqual([])
       }
     }

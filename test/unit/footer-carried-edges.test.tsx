@@ -10,14 +10,17 @@
 //   fold button's focus handed to its column's first link and back to the
 //   button as the window narrows again; a link in a column opened below 768
 //   kept where it is; a fold button pressed before the window widens; the
-//   focus on the brand block's Donate, on a trust line link or outside the
-//   footer left where it is; and nothing moved as the window crosses 1024;
+//   focus on the brand block's Donate, on an Appearance button or outside
+//   the footer left where it is; and nothing moved as the window crosses
+//   1024;
 // - the brand block's row at the last phone width and the first tablet
 //   one, and where the width cannot be asked, by the join slot; and a
 //   membership that ends while the page is open;
 // - the trust line's dots as the window crosses 1024 and 768 while the
-//   footer stays drawn: none and a gap below 1024, four from it, and one
-//   fact a line below 768.
+//   footer stays drawn: none and a gap below 1024, one between each two
+//   items from it, and one fact a line below 768. Since the chrome design
+//   review that followed decision 118 every column starts closed below 768
+//   and the trust line holds its facts and its date with no link.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { User } from '@supabase/supabase-js'
 import { MemoryRouter } from 'react-router-dom'
@@ -171,17 +174,19 @@ describe('the focus as the window crosses 768 pixels, there and back', () => {
     expect(document.activeElement).toBe(firstOf(1))
   })
 
-  it('hands the focus of Contact\'s fold button, whose column starts open, to Contact\'s first link', () => {
+  it('hands the focus of Contact\'s fold button, closed as every column starts and then opened, to Contact\'s first link', () => {
     const resize = liveWidth(390)
     draw()
     const contact = folds()[3]!
+    expect(folds().map((fold) => fold!.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'false'])
+    fireEvent.click(contact)
     expect(contact.getAttribute('aria-expanded')).toBe('true')
     act(() => contact.focus())
     resize(1024)
     expect(document.activeElement).toBe(firstOf(3))
   })
 
-  it('leaves the focus on the brand block\'s Donate and on a trust line link, neither of which folds, as the window narrows', () => {
+  it('leaves the focus on the brand block\'s Donate and on an Appearance button, neither of which folds, as the window narrows', () => {
     const resize = liveWidth(1280)
     draw()
     const donate = within(brand()).getByRole('button', { name: 'Donate' })
@@ -189,11 +194,13 @@ describe('the focus as the window crosses 768 pixels, there and back', () => {
     resize(390)
     expect(document.activeElement).toBe(donate)
     resize(1280)
-    const link = trust().querySelector<HTMLElement>('a')!
-    act(() => link.focus())
+    // The trust line holds no link to focus since the chrome design review that followed decision 118.
+    expect(trust().querySelectorAll('a, button')).toHaveLength(0)
+    const light = within(footer()).getByRole('button', { name: 'Light' })
+    act(() => light.focus())
     const before = moves.mock.calls.length
     resize(390)
-    expect(document.activeElement).toBe(link)
+    expect(document.activeElement).toBe(light)
     expect(moves.mock.calls.length).toBe(before)
   })
 
@@ -256,12 +263,12 @@ describe('the trust line as the window crosses 1024 and 768 pixels while the foo
   const dots = () => trust().querySelectorAll('[aria-hidden="true"]').length
   const classes = () => trust().className.split(/\s+/)
 
-  it('draws no dot and a gap from 768 to 1023 pixels, four dots and no gap from 1024, and one fact a line with no dot below 768', () => {
+  it('draws no dot and a gap from 768 to 1023 pixels, a dot between each two items and no gap from 1024, and one fact a line with no dot below 768', () => {
     const resize = liveWidth(800)
     draw()
-    // Its facts and links: four, and a fifth where the page holds the build's date, which this page does not.
+    // Its two facts, and a third item where the page holds the build's date, which this page does not; no link.
     const items = trust().children.length
-    expect(items).toBe(4)
+    expect(items).toBe(2)
     expect([dots(), classes().includes('gap-x-6'), classes().includes('flex')]).toEqual([0, true, true])
     resize(1024)
     expect([dots(), classes().includes('gap-x-6'), classes().includes('flex')]).toEqual([items - 1, false, true])

@@ -196,15 +196,13 @@ describe('the phone\'s app bar, when the sheet\'s file cannot be had', () => {
 })
 
 describe('the new header, when what it fetches cannot be had', () => {
-  it('in the desktop form, shows the donation form\'s notice for the About menu\'s Donate, no dialog, the focus on About, and the page stands', async () => {
+  it('in the desktop form, shows the donation form\'s notice for the row\'s Donate, no dialog, the focus on Donate, and the page stands', async () => {
     drawApp(<SiteHeader />)
-    const about = within(screen.getByRole('banner')).getByRole('button', { name: 'About' })
-    fireEvent.click(about)
-    press(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
+    const donate = press(within(screen.getByRole('banner')).getByRole('button', { name: 'Donate' }))
     const notice = await screen.findByRole('alert')
     expect(notice.textContent).toBe(`${DONATE_NOTICE}Dismiss`)
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(about)
+    expect(document.activeElement).toBe(donate)
     pageStands()
   })
 
@@ -221,12 +219,10 @@ describe('the new header, when what it fetches cannot be had', () => {
     pageStands()
   })
 
-  it('keeps each notice its own, the menu\'s above the donation form\'s, when the form fails from the desktop form\'s About menu and the sheet from Menu once the window has narrowed into the tablet form', async () => {
+  it('keeps each notice its own, the menu\'s above the donation form\'s, when the form fails from the desktop form\'s Donate and the sheet from Menu once the window has narrowed into the tablet form', async () => {
     drawApp(<Formed />)
     const bar = () => within(screen.getByRole('banner'))
-    const about = bar().getByRole('button', { name: 'About' })
-    fireEvent.click(about)
-    press(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
+    press(bar().getByRole('button', { name: 'Donate' }))
     expect((await screen.findByRole('alert')).textContent).toBe(`${DONATE_NOTICE}Dismiss`)
     fireEvent.click(screen.getByRole('button', { name: 'Narrow the window' }))
     expect(screen.getByRole('banner').getAttribute('data-form')).toBe('tablet')

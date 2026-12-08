@@ -5,18 +5,20 @@
 // every width, as brief 1.4's footer and the decided board Nav-Footer-Final
 // set it out. Everything it links to is the navigation model's
 // (src/lib/nav.ts): the four columns from footerColumns, the brand block's
-// buttons from FOOTER_BRAND_ACTIONS and the trust line's two links from
-// TRUST_LINE_LINKS, each an entry by id with its one label and its address
+// buttons from FOOTER_BRAND_ACTIONS and the trust line's links from
+// TRUST_LINE_LINKS (none since the chrome design review that followed
+// decision 118), each an entry by id with its one label and its address
 // as the switches stand, so a link waiting for its switch is not drawn and
 // a link that moves with a switch moves here too. Nothing here names a
 // label or an address of its own.
 //
 // One navy footer with a 3 pixel gold line along its top, in three parts:
 //
-// - the brand block, never folded: the official logo (LcaLogo, decision D1)
-//   at 56 pixels from the two copies sized for this place, with no plate,
-//   beside the association's name in words, so the logo's own words are
-//   empty; the board's one sentence; and the join slot, by the header's
+// - the brand block, never folded: the rook mark (LcaMark), as the header
+//   draws it, at 44 pixels in white on the navy with no plate, since the
+//   chrome design review that followed decision 118 (the official logo was
+//   here before), beside the association's name in words, so the mark is
+//   hidden from screen readers; the board's one sentence; and the join slot, by the header's
 //   rule (Join LCA for a visitor signed out, Renew once a membership has
 //   expired, nothing for an active member), beside Donate, which takes the
 //   phone's row alone when no join link is drawn;
@@ -25,7 +27,8 @@
 //   every list shows. Below 768, and where the window's width cannot be
 //   asked, each heading holds a button that opens and closes its list,
 //   saying so with aria-expanded and naming the list with aria-controls:
-//   Contact starts open and the others closed, each its own switch, and
+//   every list starts closed (Contact started open until the chrome design
+//   review that followed decision 118), each its own switch, and
 //   nothing slides or turns slowly at any motion setting. A closed list
 //   stays in the page, hidden, so the button always names a list. As the
 //   window crosses 768 pixels the focus stays on the footer: a link whose
@@ -50,7 +53,7 @@
 // would part: plain headings over the phone's one column, or fold buttons in
 // the tablet's two. The bars choose their forms the same way.
 //
-// Donate, in the brand block and in the Contact column, opens today's
+// Donate, the brand block's button and in no column, opens today's
 // donation dialog until the Give page exists behind newMembership, then goes
 // to /give. The dialog's code is fetched the first time it is asked for, as
 // the header's is, inside the footer's own boundary (OnDemand), so a file
@@ -67,7 +70,7 @@ import { lazy, useEffect, useId, useLayoutEffect, useRef, useState } from 'react
 import { ChevronDown, Mail } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AppearanceControl } from '@/components/AppearanceControl'
-import { LcaLogo } from '@/components/LcaLogo'
+import { LcaMark } from '@/components/LcaMark'
 import { OnDemand } from '@/components/layout/OnDemand'
 import { lastUpdated } from '@/components/layout/footerParts'
 import { focusIsHeld, joinSlotOf, useOnDemandPart } from '@/components/layout/headerParts'
@@ -86,8 +89,8 @@ const SENTENCE = 'Tournaments, clubs and scholastic chess across the state, run 
 /** The trust line's facts before its links, in their order. */
 const TRUST_FACTS = ['US Chess state affiliate', "Louisiana's chess community since 1915"] as const
 
-/** Whether a column's list is open when the footer is first drawn below 768 pixels: the one that holds the Contact page. */
-const opensAtStart = (column: FooterColumn) => column.links.includes('contact')
+/** Whether a column's list is open when the footer is first drawn below 768 pixels: none is, so the phone's footer starts short. */
+const opensAtStart = (column: FooterColumn) => column.links.length < 0
 
 /**
  * A column's link: white, underlined on hover and when focused, 44 pixels
@@ -304,7 +307,7 @@ export function SiteFooter() {
         <div className={folds ? undefined : cn('grid gap-x-8 gap-y-9', wide ? 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-2')}>
           <div data-slot="footer-brand" className={folds ? 'px-4 pt-6 pb-5' : wide ? undefined : 'col-span-2'}>
             <div className="flex items-center gap-3">
-              <LcaLogo width={56} height={56} alt="" sized />
+              <LcaMark title="" className="size-11" />
               <span className="text-[17px] leading-tight font-bold">Louisiana Chess Association</span>
             </div>
             <p className={cn('mt-3.5 mb-4 text-sm leading-normal text-white/80', !folds && 'max-w-[270px]')}>{SENTENCE}</p>
