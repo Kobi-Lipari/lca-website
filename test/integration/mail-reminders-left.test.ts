@@ -111,11 +111,11 @@ async function unknownMembers(count: number): Promise<string[]> {
 }
 
 const checkedTime = (memberId: string) =>
-  env.DB.prepare('SELECT uscf_rating, uscf_rating_updated_at, uscf_expiration FROM members WHERE id = ?').bind(memberId)
-    .first<{ uscf_rating: number | null; uscf_rating_updated_at: string | null; uscf_expiration: string | null }>()
+  env.DB.prepare('SELECT uscf_rating, uscf_rating_updated_at, uscf_checked_at, uscf_expiration FROM members WHERE id = ?').bind(memberId)
+    .first<{ uscf_rating: number | null; uscf_rating_updated_at: string | null; uscf_checked_at: string | null; uscf_expiration: string | null }>()
 
 const stamped = () =>
-  env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE uscf_id IS NOT NULL AND uscf_rating_updated_at IS NOT NULL').first<{ n: number }>().then((r) => r?.n ?? 0)
+  env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE uscf_id IS NOT NULL AND uscf_checked_at IS NOT NULL').first<{ n: number }>().then((r) => r?.n ?? 0)
 
 beforeEach(async () => {
   resetHarness()
@@ -364,20 +364,20 @@ describe('(f) with the rules off', () => {
     expect(ran.filter((r) => /AND sent_registration_open = 0|AND sent_week_before = 0|\bmail_do_not_send/.test(r.sql))).toEqual([])
     // The lookup ran, as today, and found nothing: nothing is written for it.
     expect(throttle.calls.filter((c) => c.host === RATINGS_HOST)).toHaveLength(1)
-    expect((await checkedTime(unknown))?.uscf_rating_updated_at).toBeNull()
+    expect((await checkedTime(unknown))?.uscf_checked_at).toBeNull()
     // Today's three lines, one for each send that failed, and nothing else.
     expect(warn.mock.calls.map(([words]) => words)).toEqual(Array.from({ length: 3 }, () => expect.stringMatching(/^Email send failed \(429\): /)))
   })
 })
 
 describe('(g) the checked time for a US Chess ID whose lookup finds nothing', () => {
-  it('with stampUnanswered, a not-found ID gets the checked time alone, keeping its rating and its expiry', async () => {
+  it('with stampUnanswered, a not-found ID gets the checked time alone, keeping its rating, the rating\'s time and its expiry', async () => {
     holdClock()
     const [member] = await unknownMembers(1)
     await env.DB.prepare(`UPDATE members SET uscf_rating = 1450, uscf_expiration = '2027-01-31' WHERE id = ?`).bind(member).run()
     const result = await snapshotMemberRatings(env.DB, { stampUnanswered: true })
     expect(result).toEqual({ checked: 1, changed: 0, unreachable: 0 })
-    expect(await checkedTime(member)).toEqual({ uscf_rating: 1450, uscf_rating_updated_at: '2026-11-12T12:00:00.000Z', uscf_expiration: '2027-01-31' })
+    expect(await checkedTime(member)).toEqual({ uscf_rating: 1450, uscf_rating_updated_at: null, uscf_checked_at: '2026-11-12T12:00:00.000Z', uscf_expiration: '2027-01-31' })
   })
 
   it('with stampUnanswered, an ID in the wrong form gets the checked time with no outside call', async () => {
@@ -390,7 +390,7 @@ describe('(g) the checked time for a US Chess ID whose lookup finds nothing', ()
       hosts.stop()
     }
     expect(hosts.hosts).toEqual([])
-    expect((await checkedTime(member))?.uscf_rating_updated_at).toBe('2026-11-12T12:00:00.000Z')
+    expect(await checkedTime(member)).toMatchObject({ uscf_rating_updated_at: null, uscf_checked_at: '2026-11-12T12:00:00.000Z' })
   })
 
   it('with stampUnanswered, an answer with no id gets the checked time', async () => {
@@ -408,7 +408,7 @@ describe('(g) the checked time for a US Chess ID whose lookup finds nothing', ()
     } finally {
       globalThis.fetch = underneath
     }
-    expect((await checkedTime(member))?.uscf_rating_updated_at).toBe('2026-11-12T12:00:00.000Z')
+    expect(await checkedTime(member)).toMatchObject({ uscf_rating_updated_at: null, uscf_checked_at: '2026-11-12T12:00:00.000Z' })
   })
 
   it('stamps no one when the ratings service cannot be reached, with the option or without it', async () => {
@@ -416,14 +416,14 @@ describe('(g) the checked time for a US Chess ID whose lookup finds nothing', ()
     uscfBehavior.reachable = false
     expect(await snapshotMemberRatings(env.DB, { stampUnanswered: true })).toEqual({ checked: 1, changed: 0, unreachable: 1 })
     expect(await snapshotMemberRatings(env.DB)).toEqual({ checked: 1, changed: 0, unreachable: 1 })
-    expect((await checkedTime(member))?.uscf_rating_updated_at).toBeNull()
+    expect((await checkedTime(member))?.uscf_checked_at).toBeNull()
   })
 
   it('without the option writes nothing for a not-found ID, as before', async () => {
     const [member] = await unknownMembers(1)
     await env.DB.prepare(`UPDATE members SET uscf_rating = 1450 WHERE id = ?`).bind(member).run()
     expect(await snapshotMemberRatings(env.DB)).toEqual({ checked: 1, changed: 0, unreachable: 0 })
-    expect(await checkedTime(member)).toEqual({ uscf_rating: 1450, uscf_rating_updated_at: null, uscf_expiration: null })
+    expect(await checkedTime(member)).toEqual({ uscf_rating: 1450, uscf_rating_updated_at: null, uscf_checked_at: null, uscf_expiration: null })
   })
 
   it('through the daily run on the free plan, 50 IDs the ratings service does not know and 60 it does all hold a checked time after three nights; with the rules off the 50 stay unstamped', async () => {
@@ -439,12 +439,12 @@ describe('(g) the checked time for a US Chess ID whose lookup finds nothing', ()
     }
     expect(nights).toEqual([45, 90, 110])
 
-    await env.DB.prepare('UPDATE members SET uscf_rating_updated_at = NULL WHERE uscf_id IS NOT NULL').run()
+    await env.DB.prepare('UPDATE members SET uscf_rating_updated_at = NULL, uscf_checked_at = NULL WHERE uscf_id IS NOT NULL').run()
     flags.listsOn = false
     clock.nextDay()
     await run()
     expect(await stamped()).toBe(60)
-    for (const member of unknown) expect((await checkedTime(member))?.uscf_rating_updated_at, member).toBeNull()
+    for (const member of unknown) expect((await checkedTime(member))?.uscf_checked_at, member).toBeNull()
   })
 })
 
@@ -585,6 +585,6 @@ describe('(h) the edges of the second try', () => {
     expect(await history(known)).toBeGreaterThan(0)
     expect((await checkedTime(unknown))?.uscf_rating).toBeNull()
     expect((await checkedTime(known))?.uscf_rating).toBe(1500)
-    expect((await checkedTime(known))?.uscf_rating_updated_at).toBe('2026-11-12T12:00:00.000Z')
+    expect(await checkedTime(known)).toMatchObject({ uscf_rating_updated_at: '2026-11-12T12:00:00.000Z', uscf_checked_at: '2026-11-12T12:00:00.000Z' })
   })
 })

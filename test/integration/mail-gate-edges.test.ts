@@ -704,7 +704,7 @@ describe('the daily run\'s budget on the free plan, across its phases and its lo
 
     resetHarness()
     for (let i = 0; i < 60; i++) uscfBehavior.members[`8${String(i).padStart(7, '0')}`] = rated(1400 + i)
-    await env.DB.prepare('UPDATE members SET uscf_rating_updated_at = NULL WHERE uscf_id IS NOT NULL').run()
+    await env.DB.prepare('UPDATE members SET uscf_rating_updated_at = NULL, uscf_checked_at = NULL WHERE uscf_id IS NOT NULL').run()
     await env.DB.prepare('UPDATE tournament_reminders SET sent_registration_open = 0, registration_opened_notified_at = NULL').run()
     flags.listsOn = false
     flags.plan = 'free'

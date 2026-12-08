@@ -207,7 +207,7 @@ beforeEach(async () => {
     // No event an earlier case made sends an attendee reminder again.
     env.DB.prepare('UPDATE tournaments SET reminder_1_enabled = 0, reminder_2_enabled = 0'),
     // Every member on file counts as looked up, so a run's rating lookups go only to the members a case adds.
-    env.DB.prepare(`UPDATE members SET uscf_rating_updated_at = datetime('now') WHERE uscf_id IS NOT NULL`),
+    env.DB.prepare(`UPDATE members SET uscf_rating_updated_at = datetime('now'), uscf_checked_at = datetime('now') WHERE uscf_id IS NOT NULL`),
   ])
 })
 afterEach(() => {
