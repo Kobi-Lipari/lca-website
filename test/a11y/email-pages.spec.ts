@@ -17,7 +17,7 @@
 // the browser, since the test server cannot read the planted session. Nothing reaches a database or another host.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { NEW_NAMES, ifNew, menuSheet, siteHeader, myLcaControl } from './chrome'
+import { NEW_NAMES, ifNew, menuSheet, myLcaControl } from './chrome'
 import { A11Y_EMAIL_VARIANT } from './global-setup'
 import { signInAs, waitForMemberAnswers } from './signedIn'
 import { expect, test } from './support'
