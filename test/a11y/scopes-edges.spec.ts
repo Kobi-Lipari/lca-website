@@ -43,7 +43,8 @@
 //   while brand gold keeps its own colour;
 // - a club's page, a page AC1 does not name: with clubEmailHidden on, as the
 //   site ships it, both builds draw two links to /contact, "Contact this club
-//   through LCA", where the seeded club's address stood, no mail link in
+//   through LCA" (the new look one since decision 119, the header strip
+//   giving the city only), where the seeded club's address stood, no mail link in
 //   <main> and the address nowhere; the header strip's link takes the strip's
 //   own colour and turns white on hover, the Visit us card's takes the look's
 //   ink, today's navy on a11y-off, both underlined, and each reads 4.5:1 or
@@ -836,14 +837,20 @@ async function contactReading(page: Page) {
   const strip = page.locator(CONTACT_LINKS.strip)
   const card = page.locator(CONTACT_LINKS.card)
   await page.mouse.move(0, 0)
-  await settled(strip)
-  const stripRest = await linkLook(strip)
+  await settled(card)
+  // Decision 119: under the new look the strip under the name gives the city only, so it draws no link there.
+  const hasStrip = (await strip.count()) > 0
+  const stripRest = hasStrip ? await linkLook(strip) : null
   const cardRest = await linkLook(card)
-  await strip.hover()
-  await settled(strip)
-  const stripHover = await linkLook(strip)
-  await page.mouse.move(0, 0)
-  await settled(strip)
+  let stripHover = null as Awaited<ReturnType<typeof linkLook>> | null
+  if (hasStrip) {
+    await settled(strip)
+    await strip.hover()
+    await settled(strip)
+    stripHover = await linkLook(strip)
+    await page.mouse.move(0, 0)
+    await settled(strip)
+  }
   const around = await page.evaluate(({ words, address }) => {
     const ink = [...document.querySelectorAll<HTMLElement>('main h2')].find((h) => h.textContent === 'Upcoming tournaments') as HTMLElement
     return {
@@ -854,11 +861,11 @@ async function contactReading(page: Page) {
     }
   }, { words: CONTACT_WORDS, address: CLUB_ADDRESS })
   // A link axe could not finish is read on its pixels, as this file reads every check axe leaves.
-  const stripAxe = await axeContrast(page, CONTACT_LINKS.strip)
+  const stripAxe = hasStrip ? await axeContrast(page, CONTACT_LINKS.strip) : null
   const cardAxe = await axeContrast(page, CONTACT_LINKS.card)
   return {
     ...around,
-    strip: { rest: stripRest, hover: stripHover, axe: stripAxe, pixels: stripAxe.unfinished > 0 ? await readGround(page, CONTACT_LINKS.strip) : null },
+    strip: stripRest && stripHover && stripAxe ? { rest: stripRest, hover: stripHover, axe: stripAxe, pixels: stripAxe.unfinished > 0 ? await readGround(page, CONTACT_LINKS.strip) : null } : null,
     card: { rest: cardRest, axe: cardAxe, pixels: cardAxe.unfinished > 0 ? await readGround(page, CONTACT_LINKS.card) : null },
   }
 }
@@ -873,18 +880,23 @@ type ContactReading = Awaited<ReturnType<typeof contactReading>>
  * weight; and each reading 4.5:1 or more, by axe, or on its pixels where axe
  * could not finish it.
  */
-function expectContactLinks(r: ContactReading, at: string) {
-  expect(r.leads, at).toEqual(['/contact', '/contact'])
+function expectContactLinks(r: ContactReading, at: string, strip = true) {
+  // Under the new look the strip under the name gives the city only (decision 119): the Visit us card's link is the one.
+  expect(r.leads, at).toEqual(strip ? ['/contact', '/contact'] : ['/contact'])
   expect(r.mail, `${at}: a mail link in main`).toBe(0)
   expect(r.address, `${at}: the club's address on the page`).toBe(false)
-  const links = [['the header strip', r.strip], ['the Visit us card', r.card]] as const
+  if (strip) expect(r.strip, `${at}: the header strip's link`).not.toBeNull()
+  else expect(r.strip, `${at}: the header strip's link`).toBeNull()
+  const links = (r.strip ? [['the header strip', r.strip], ['the Visit us card', r.card]] : [['the Visit us card', r.card]]) as Array<readonly [string, { rest: ContactReading['card']['rest']; axe: ContactReading['card']['axe']; pixels: ContactReading['card']['pixels'] }]>
   for (const [where, link] of links) {
     expect(link.rest.words, `${at}, ${where}`).toBe(CONTACT_WORDS)
     expect([link.rest.line, link.rest.offset], `${at}, ${where}`).toEqual(['underline', '2px'])
   }
-  expect(r.strip.rest.colour, `${at}: the header strip's link at rest`).toBe(r.strip.rest.around)
-  expect(r.strip.rest.colour, `${at}: the header strip's link at rest`).not.toBe(WHITE)
-  expect(r.strip.hover.colour, `${at}: the header strip's link on hover`).toBe(WHITE)
+  if (r.strip) {
+    expect(r.strip.rest.colour, `${at}: the header strip's link at rest`).toBe(r.strip.rest.around)
+    expect(r.strip.rest.colour, `${at}: the header strip's link at rest`).not.toBe(WHITE)
+    expect(r.strip.hover.colour, `${at}: the header strip's link on hover`).toBe(WHITE)
+  }
   expect(r.card.rest.colour, `${at}: the card's link`).toBe(r.ink)
   expect(r.card.rest.weight, `${at}: the card's link`).toBe('500')
   for (const [where, link] of links) {
@@ -900,7 +912,7 @@ function expectContactLinks(r: ContactReading, at: string) {
 }
 
 test.describe('the contact links on a club\'s page, where the club\'s address stood, beyond the pages AC1 names', () => {
-  test('a11y-on: two links to the contact form and no address, the header strip\'s in the strip\'s own colour and white on hover, the card\'s in the look\'s ink, both underlined, each reading 4.5:1 or more, light and dark', async ({ page, external }, testInfo) => {
+  test('a11y-on: one link to the contact form and no address, the Visit us card\'s in the look\'s ink, underlined, reading 4.5:1 or more, light and dark; the header strip gives the city only (decision 119)', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new look\'s ink and dark mode, on a11y-on')
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -911,7 +923,7 @@ test.describe('the contact links on a club\'s page, where the club\'s address st
       expect(await device(page), scheme).toEqual({ look: 'new', dark: scheme === 'dark' })
       const r = await contactReading(page)
       seen[scheme] = r
-      expectContactLinks(r, scheme)
+      expectContactLinks(r, scheme, false)
     }
     // The look's ink is its own on each device, and the card's link follows it.
     expect(seen.light.card.rest.colour, 'the card\'s link, light and dark').not.toBe(seen.dark.card.rest.colour)
