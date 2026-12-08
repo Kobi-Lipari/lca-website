@@ -1,13 +1,11 @@
 // src/pages/TournamentsPage.tsx
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Suspense, lazy, useCallback, useMemo, useRef, useState, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
-  Calendar, Check,
-  MapPin, Trophy, Clock, Building2, ExternalLink, Globe, Search, Users, X,
+  Calendar, CalendarDays, Map as MapIcon, MapPin, RotateCcw, Shapes, Trophy, Clock, Building2, ExternalLink, Globe, Search, Users, X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHero } from '@/components/PageHero'
-import { StatusDot } from '@/components/StatusBadge'
 import { FilterDropdown } from '@/components/FilterDropdown'
 import { RegistrationReminderButton } from '@/areas/registration/components/RegistrationReminderButton'
 import { useFinishProfileFirst } from '@/components/auth/useFinishProfileFirst'
@@ -15,20 +13,16 @@ import { MiniCalendar } from '@/areas/events/components/MiniCalendar'
 import { AgendaList } from '@/areas/events/components/AgendaList'
 import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
-import { isScholasticTournament } from '@/areas/events/scholastic'
-import { clubColorTint } from '@/areas/clubs/clubColors'
+import {
+  STATE_OPTIONS, TYPE_OPTIONS, WHEN_OPTIONS, centralToday, clearedQuery, eventDays, hasActiveFilters, matchesAllButState,
+  matchesState, parseTournamentQuery, tournamentQueryString, type StateFilter, type TournamentQuery,
+} from '@/areas/events/tournamentFilters'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-type StateFilter = 'LA' | 'MS' | 'AL' | 'TX' | 'FL' | 'out-of-state' | 'all'
-type ViewMode = 'list' | 'calendar'
-type TypeFilter = 'all' | 'open' | 'scholastic'
-type TimeTab = 'upcoming' | 'past'
-type WhenChip = 'weekend' | 'month' | null
 
 type RightSelection =
   | { kind: 'lca' }
@@ -41,79 +35,11 @@ type RightSelection =
 
 const LCA_GOLD = LCA.gold
 
-const STATE_PILLS: { value: StateFilter; label: string }[] = [
-  { value: 'LA', label: 'Louisiana' },
-  { value: 'MS', label: 'Mississippi' },
-  { value: 'AL', label: 'Alabama' },
-  { value: 'TX', label: 'Texas' },
-  { value: 'FL', label: 'Florida' },
-  { value: 'out-of-state', label: 'Out of State' },
-  { value: 'all', label: 'All' },
-]
+/** The states the map can frame when the State filter names one. */
+const FRAMED_STATES = new Set<StateFilter>(['LA', 'MS', 'AL', 'TX', 'FL'])
 
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function stateMatchesPill(state: string | null, pill: StateFilter): boolean {
-  if (pill === 'all') return true
-  if (pill === 'out-of-state') return state !== 'LA'
-  return state === pill
-}
-
-function localDate(iso: string): Date {
-  return new Date(iso + 'T00:00:00')
-}
-
-/** Friday–Sunday of this weekend (or the one that's already under way). */
-function weekendRange(now = new Date()): [Date, Date] {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const day = today.getDay() // 0 Sun … 6 Sat
-  const start = new Date(today)
-  if (day === 0) start.setDate(today.getDate() - 2)
-  else if (day === 6) start.setDate(today.getDate() - 1)
-  else start.setDate(today.getDate() + (5 - day))
-  const end = new Date(start)
-  end.setDate(start.getDate() + 2)
-  return [start, end]
-}
-
-/** Does the event run on any day inside [from, to]? */
-function overlaps(t: UnifiedTournament, from: Date, to: Date): boolean {
-  const start = localDate(t.start_date)
-  const end = localDate(t.end_date ?? t.start_date)
-  if (isNaN(start.getTime())) return false
-  return start <= to && (isNaN(end.getTime()) ? start : end) >= from
-}
-
-function isUscfRated(t: UnifiedTournament): boolean {
-  if (t.is_lca === 1) return t.is_rated === 1
-  return /uscf|us chess/i.test(t.rating_system ?? '')
-}
-
-/** Registration is taken on this site (LCA event with registration open). */
-function registersHere(t: UnifiedTournament): boolean {
-  return t.is_lca === 1 && t.registration_status === 'open' && t.status !== 'completed'
-}
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        'inline-flex min-h-11 flex-shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-        active
-          ? 'border-brand-navy bg-brand-navy text-white'
-          : 'border-border bg-background text-muted-foreground hover:border-ink/40 hover:text-foreground',
-      )}
-    >
-      {/* The chosen chip carries a check, so it shows by shape as well as by colour. */}
-      {active && <Check className="size-3.5" aria-hidden="true" />}
-      {children}
-    </button>
-  )
-}
+/** The Map view, fetched only when it is first opened (decision 116), so the Calendar view never loads the map's outlines. */
+const TournamentMap = lazy(() => import('@/areas/events/components/TournamentMap'))
 
 // ── LCA Detail pane ───────────────────────────────────────────────────────────
 
@@ -359,6 +285,46 @@ function RightColumn({ lcaClubs, lcaDirectCount, selection, onSelect, otherLaCou
 }
 // ── Main page ─────────────────────────────────────────────────────────────────
 
+/**
+ * The view switch's classes. The switch is one bold, full-word control
+ * rather than icon-only pills, so it reads as "how you're viewing this"
+ * rather than as one more filter.
+ */
+const VIEW_BUTTON = 'flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors sm:px-3'
+const VIEW_ON = 'bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4'
+const VIEW_OFF = 'text-white/70 hover:text-white'
+
+/** A month on the calendar, and the filters it was chosen under. */
+interface CalendarPick {
+  filters: string
+  year: number
+  month: number
+  day: number | null
+}
+
+/** The year and month (0 to 11) of a "YYYY-MM-DD" day. */
+function monthOf(day: string): { year: number; month: number } {
+  return { year: Number(day.slice(0, 4)), month: Number(day.slice(5, 7)) - 1 }
+}
+
+/** The page while the events load: the shape of the view to come, in quiet blocks. */
+function LoadingBody({ view }: { view: TournamentQuery['view'] }) {
+  // Still: nothing on the site pulses or moves by itself.
+  const block = 'rounded-xl border border-border bg-muted/70'
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8" aria-busy="true">
+      <p className="sr-only" role="status">Loading tournaments…</p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]" aria-hidden="true">
+        <div className={cn(block, view === 'map' ? 'h-[480px] lg:h-[600px]' : 'h-[420px] lg:h-[560px]')} />
+        <div className="flex flex-col gap-6">
+          <div className={cn(block, 'h-72')} />
+          <div className={cn(block, 'h-56')} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function TournamentsPage() {
   usePageTitle('Tournaments')
 
@@ -369,37 +335,33 @@ export function TournamentsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const [timeTab, setTimeTab] = useState<TimeTab>('upcoming')
-  const [stateFilter, setStateFilter] = useState<StateFilter>('LA')
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
-  const [viewMode, setViewMode] = useState<ViewMode>('list')
+  // The filters live in the address (decision 116), so a view can be shared
+  // and Back steps back through them. A choice in a menu or the view switch
+  // adds a step to the history; the search box's words replace the address
+  // as they are typed, so Back does not step through every letter.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const query = useMemo(() => parseTournamentQuery(searchParams), [searchParams])
   const [rightSelection, setRightSelection] = useState<RightSelection>(null)
-  const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [whenChip, setWhenChip] = useState<WhenChip>(null)
-  const [ratedOnly, setRatedOnly] = useState(false)
-  const [registerHereOnly, setRegisterHereOnly] = useState(false)
+  const [calendarPick, setCalendarPick] = useState<CalendarPick | null>(null)
 
-  // Whether anything is narrowing the list right now. stateFilter counts:
-  // 'LA' is its default, but a visitor can pill their way to a state with
-  // nothing in it and needs the same way back.
-  const hasActiveFilters =
-    search.trim() !== '' || typeFilter !== 'all' || rightSelection !== null || stateFilter !== 'LA' ||
-    whenChip !== null || ratedOnly || registerHereOnly
+  const setQuery = useCallback((next: TournamentQuery, replace = false) => {
+    setSearchParams(new URLSearchParams(tournamentQueryString(next).slice(1)), { replace })
+  }, [setSearchParams])
+
+  /** Changes filters, starting the details afresh. Switching the view keeps the event shown. */
+  function update(patch: Partial<TournamentQuery>, replace = false) {
+    setQuery({ ...query, ...patch }, replace)
+    setSelectedId(null)
+  }
+
+  const filtersActive = hasActiveFilters(query) || rightSelection !== null
 
   function clearFilters() {
-    setSearch('')
-    setTypeFilter('all')
+    setQuery(clearedQuery(query))
     setRightSelection(null)
-    setStateFilter('LA')
     setSelectedId(null)
-    setWhenChip(null)
-    setRatedOnly(false)
-    setRegisterHereOnly(false)
   }
-  const [calYear, setCalYear] = useState(new Date().getFullYear())
-  const [calMonth, setCalMonth] = useState(new Date().getMonth())
-  const [calSelectedDay, setCalSelectedDay] = useState<number | null>(null)
 
   const detailRef = useRef<HTMLDivElement>(null)
 
@@ -410,68 +372,57 @@ export function TournamentsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  // Lazy-load past tournaments the first time the Past tab is opened
+  // Past tournaments are read the first time "Past tournaments" is chosen.
+  const past = query.when === 'past'
   useEffect(() => {
-    if (timeTab !== 'past' || pastFetchStarted.current) return
+    if (!past || pastFetchStarted.current) return
     pastFetchStarted.current = true
     getClearinghouse(false)
       .then((d) => {
-        const past = (d.tournaments ?? [])
+        const done = (d.tournaments ?? [])
           .filter(isPastTournament)
           .sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''))
-        setPastTournaments(past)
+        setPastTournaments(done)
         setPastLoaded(true)
       })
       .catch(() => { setPastTournaments([]); setPastLoaded(true) })
-  }, [timeTab])
+  }, [past])
 
-  // ── Sync state pill ↔ right column ────────────────────────────────────────
+  // ── Sync state filter ↔ organizer column ──────────────────────────────────
 
-  function handleStatePill(pill: StateFilter) {
-    setStateFilter(pill)
-    if (pill === 'out-of-state') {
+  function handleState(state: StateFilter) {
+    update({ state })
+    if (state === 'out-of-state' || (state !== 'LA' && state !== 'all')) {
       setRightSelection({ kind: 'out-of-state' })
-    } else if (pill !== 'LA' && pill !== 'all') {
-      setRightSelection({ kind: 'out-of-state' })
-    } else if (pill === 'LA') {
+    } else if (state === 'LA') {
       if (rightSelection?.kind === 'out-of-state') setRightSelection(null)
     } else {
       setRightSelection(null)
     }
-    setSelectedId(null)
   }
 
   function handleRightSelection(s: RightSelection) {
     setRightSelection(s)
     setSelectedId(null)
     if (!s) return
-    if (s.kind === 'out-of-state') {
-      setStateFilter('out-of-state')
-    } else {
-      setStateFilter('LA')
-    }
-  }
-
-  function handleRowClick(key: string) {
-    setSelectedId(key)
-    // On mobile, the detail pane stacks below the fold — bring it into view
-    if (window.innerWidth < 768) {
-      setTimeout(() => {
-        detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 60)
-    }
+    update({ state: s.kind === 'out-of-state' ? 'out-of-state' : 'LA' })
   }
 
   // ── Derived ───────────────────────────────────────────────────────────────
 
-  const activeSet = timeTab === 'past' ? pastTournaments : tournaments
-  const activeLoading = timeTab === 'past' ? !pastLoaded : loading
+  const activeSet = past ? pastTournaments : tournaments
+  const activeLoading = past ? !pastLoaded : loading
+  const nowMs = new Date().getTime()
 
-  const stateFiltered = activeSet.filter(t => stateMatchesPill(t.state, stateFilter))
+  // Every filter but the state: what each state's count in the State menu says it would show.
+  const beforeState = activeSet.filter(t => matchesAllButState(t, query, nowMs))
+  const stateFiltered = beforeState.filter(t => matchesState(t.state, query.state))
 
+  // The organizer column counts what the state keeps, whatever the other filters.
+  const inState = activeSet.filter(t => matchesState(t.state, query.state))
   const lcaClubs = new Map<string, { name: string; color: string; count: number }>()
   let lcaDirectCount = 0
-  for (const t of stateFiltered) {
+  for (const t of inState) {
     if (t.is_lca !== 1) continue
     if (!t.club_id) { lcaDirectCount++; continue }
     if (!lcaClubs.has(t.club_id)) {
@@ -479,51 +430,91 @@ export function TournamentsPage() {
     }
     lcaClubs.get(t.club_id)!.count++
   }
+  const otherLaCount = inState.filter(t => t.is_lca === 0 && t.state === 'LA').length
+  const outOfStateCount = inState.filter(t => t.state !== 'LA').length
 
-  const otherLaCount = stateFiltered.filter(t => t.is_lca === 0 && t.state === 'LA').length
-  const outOfStateCount = stateFiltered.filter(t => t.state !== 'LA').length
-
-  const query = search.trim().toLowerCase()
-  const now = new Date()
-  const [weekendStart, weekendEnd] = weekendRange(now)
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const in30 = new Date(today)
-  in30.setDate(today.getDate() + 30)
   const filtered = stateFiltered.filter(t => {
-    if (timeTab === 'upcoming') {
-      if (whenChip === 'weekend' && !overlaps(t, weekendStart, weekendEnd)) return false
-      if (whenChip === 'month' && !overlaps(t, today, in30)) return false
-    }
-    if (ratedOnly && !isUscfRated(t)) return false
-    if (registerHereOnly && !registersHere(t)) return false
-    if (query && !(
-      t.name.toLowerCase().includes(query) ||
-      (t.city ?? '').toLowerCase().includes(query)
-    )) return false
-    if (typeFilter === 'open' && isScholasticTournament(t.name, t.sections)) return false
-    if (typeFilter === 'scholastic' && !isScholasticTournament(t.name, t.sections)) return false
-    if (rightSelection) {
-      if (rightSelection.kind === 'lca') {
-        if (t.is_lca !== 1 || t.club_id !== null) return false
-      } else if (rightSelection.kind === 'club') {
-        if (t.club_id !== rightSelection.clubId) return false
-      } else if (rightSelection.kind === 'other-la') {
-        if (t.is_lca !== 0 || t.state !== 'LA') return false
-      } else if (rightSelection.kind === 'out-of-state') {
-        if (t.state === 'LA') return false
-      }
-    }
-    return true
+    if (!rightSelection) return true
+    if (rightSelection.kind === 'lca') return t.is_lca === 1 && !t.club_id
+    if (rightSelection.kind === 'club') return t.club_id === rightSelection.clubId
+    if (rightSelection.kind === 'other-la') return t.is_lca === 0 && t.state === 'LA'
+    return t.state !== 'LA'
   })
 
   const keyOf = (t: UnifiedTournament) => `${t.source}-${t.id}`
+  // Until one is picked, the details show the first event in date order (the latest, for past events).
+  const byDate = [...filtered].sort((a, b) => (past ? -1 : 1) * (a.start_date ?? '').localeCompare(b.start_date ?? ''))
+
+  // The filters as one string: the map frames the events again and the calendar starts afresh when it changes.
+  const filterKey = `${tournamentQueryString({ ...query, view: 'calendar' })}|${JSON.stringify(rightSelection)}`
+
+  // The calendar shows the month of the first event in the list (the latest, for past events) until a
+  // month or a day is picked under the same filters; today's month when nothing matches.
+  const firstDay = byDate[0] ? eventDays(byDate[0])?.start ?? '' : ''
+  const shown = calendarPick && calendarPick.filters === filterKey
+    ? calendarPick
+    : { filters: filterKey, ...monthOf(/^\d{4}-\d{2}/.test(firstDay) ? firstDay : centralToday(nowMs)), day: null }
+  const inShownMonth = (t: UnifiedTournament) => {
+    const d = eventDays(t)
+    return d !== null && monthOf(d.start).year === shown.year && monthOf(d.start).month === shown.month
+  }
+  const agenda = shown.day !== null
+    ? filtered.filter(t => inShownMonth(t) && Number(eventDays(t)!.start.slice(8, 10)) === shown.day)
+    : filtered
+  // A day picked on the calendar narrows the list, and the details follow it to that day's first event.
+  const offered = query.view === 'calendar' ? byDate.filter(t => agenda.includes(t)) : byDate
   const selectedKey =
-    selectedId && filtered.some(t => keyOf(t) === selectedId)
+    selectedId && offered.some(t => keyOf(t) === selectedId)
       ? selectedId
-      : filtered[0] ? keyOf(filtered[0]) : null
+      : offered[0] ? keyOf(offered[0]) : null
   const selected = filtered.find(t => keyOf(t) === selectedKey) ?? null
 
+  function moveMonth(by: number) {
+    const d = new Date(shown.year, shown.month + by, 1)
+    setCalendarPick({ filters: filterKey, year: d.getFullYear(), month: d.getMonth(), day: null })
+  }
+
+  function handleSelect(t: UnifiedTournament) {
+    setSelectedId(keyOf(t))
+    // The calendar follows the event picked from the list to its month.
+    const d = eventDays(t)
+    if (d && query.view === 'calendar' && shown.day === null) {
+      setCalendarPick({ filters: filterKey, ...monthOf(d.start), day: null })
+    }
+    // On a phone the details stack below the list or the map: bring them into view.
+    if (window.innerWidth < 1024) {
+      setTimeout(() => {
+        detailRef.current?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
+      }, 60)
+    }
+  }
+
   const banner = tournaments.find(t => t.is_lca === 1 && t.state === 'LA')
+
+  const typeDisplay = [
+    query.type !== 'all' || !query.lcaOnly ? TYPE_OPTIONS.find(o => o.value === query.type)?.label : null,
+    query.lcaOnly ? (query.type === 'all' ? 'LCA hosted only' : 'LCA hosted') : null,
+  ].filter(Boolean).join(', ')
+
+  const emptyWords = past && activeSet.length === 0 ? 'No past tournaments yet.' : 'No tournaments match these filters.'
+
+  const details = (
+    <div ref={detailRef} className="scroll-mt-20 overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex items-center gap-1.5 border-b border-border bg-muted/20 px-4 py-2.5">
+        <Trophy className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <h2 className="text-xs font-semibold text-foreground">Selected tournament</h2>
+      </div>
+      {selected ? (
+        selected.is_lca === 1
+          ? <LCADetailPane t={selected} />
+          : <ExternalDetailPane t={selected} />
+      ) : (
+        <p className="px-4 py-8 text-center text-xs text-muted-foreground">
+          {filtered.length === 0 ? 'Nothing to show yet.' : 'Select a tournament to see details.'}
+        </p>
+      )}
+    </div>
+  )
 
   return (
     <div>
@@ -533,116 +524,108 @@ export function TournamentsPage() {
         title="Tournaments"
         subtitle={<>LCA events and Gulf South regional tournaments, all in one place. <Link to="/champions" className="text-lca-gold hover:underline">State champions →</Link></>}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-white/40" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search tournaments…"
-                className="h-8 w-44 rounded-full border border-white/20 bg-white/10 pl-8 pr-7 text-xs text-white placeholder:text-white/40 outline-none transition-colors focus:border-lca-gold/70 sm:w-60"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/80"
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </div>
-            <FilterDropdown
-              on="navy"
-              value={stateFilter}
-              onChange={handleStatePill}
-              options={STATE_PILLS.map(s => ({
-                value: s.value,
-                label: `${s.label} (${
-                  s.value === 'all'
-                    ? activeSet.length
-                    : s.value === 'out-of-state'
-                      ? activeSet.filter(t => t.state !== 'LA').length
-                      : activeSet.filter(t => t.state === s.value).length
-                })`,
-              }))}
+        <div className="flex flex-wrap items-center gap-2 py-1">
+          <div className="relative min-w-0 flex-1 sm:w-44 sm:flex-none lg:w-60">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-white/45" aria-hidden="true" />
+            <input
+              type="search"
+              value={query.q}
+              onChange={(e) => update({ q: e.target.value }, true)}
+              placeholder="Search tournaments…"
+              aria-label="Search tournaments"
+              className="h-11 w-full rounded-md border border-white/15 bg-white/10 pl-8 pr-9 text-xs text-white placeholder:text-white/45 outline-none transition-colors focus:border-lca-gold/70 [&::-webkit-search-cancel-button]:hidden"
             />
+            {query.q && (
+              <button
+                type="button"
+                onClick={() => update({ q: '' }, true)}
+                aria-label="Clear search"
+                className="absolute right-0 top-0 inline-flex size-11 items-center justify-center text-white/55 hover:text-white/85"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
           </div>
 
-          {/* View switcher — kept as one bold, full-word control rather than
-              an icon-only pill, so it reads as "how you're viewing this"
-              rather than blending in as a third filter dropdown. */}
-          <div className="flex rounded-lg border border-lca-gold/70 p-0.5">
+          {/* The view switch: beside the search on a phone, at the far right from 640 pixels. */}
+          <div className="flex flex-shrink-0 rounded-lg border border-lca-gold/70 p-0.5 sm:order-last sm:ml-auto" role="group" aria-label="View">
             <button
               type="button"
-              aria-pressed={viewMode === 'list'}
-              onClick={() => setViewMode('list')}
-              className={cn(
-                'flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors',
-                viewMode === 'list' ? 'bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4' : 'text-white/70 hover:text-white',
-              )}
+              aria-pressed={query.view === 'calendar'}
+              onClick={() => setQuery({ ...query, view: 'calendar' })}
+              className={cn(VIEW_BUTTON, query.view === 'calendar' ? VIEW_ON : VIEW_OFF)}
             >
-              <Trophy className="size-3.5" /> List
+              <CalendarDays className="size-3.5" aria-hidden="true" /> Calendar
             </button>
             <button
               type="button"
-              aria-pressed={viewMode === 'calendar'}
-              onClick={() => setViewMode('calendar')}
-              className={cn(
-                'flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors',
-                viewMode === 'calendar' ? 'bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4' : 'text-white/70 hover:text-white',
-              )}
+              aria-pressed={query.view === 'map'}
+              onClick={() => setQuery({ ...query, view: 'map' })}
+              className={cn(VIEW_BUTTON, query.view === 'map' ? VIEW_ON : VIEW_OFF)}
             >
-              <Calendar className="size-3.5" /> Calendar
+              <MapIcon className="size-3.5" aria-hidden="true" /> Map
             </button>
+          </div>
+
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <FilterDropdown
+              on="navy"
+              align="left"
+              value={query.state}
+              onChange={handleState}
+              icon={<MapPin className="hidden size-3 lg:block" aria-hidden="true" />}
+              options={STATE_OPTIONS.map(s => ({
+                value: s.value,
+                // Each state's count, once the events are in; the bare name while they load.
+                label: activeLoading ? s.label : `${s.label} (${beforeState.filter(t => matchesState(t.state, s.value)).length})`,
+              }))}
+            />
+            <FilterDropdown
+              on="navy"
+              align="left"
+              label="When"
+              value={query.when}
+              onChange={(when) => update({ when })}
+              icon={<Calendar className="hidden size-3 lg:block" aria-hidden="true" />}
+              options={WHEN_OPTIONS.map(o => ({ ...o, dividerBefore: o.value === 'past' }))}
+            />
+            <FilterDropdown
+              on="navy"
+              align="left"
+              label="Type"
+              value={query.type}
+              onChange={(type) => update({ type })}
+              display={typeDisplay}
+              icon={<Shapes className="hidden size-3 lg:block" aria-hidden="true" />}
+              options={[...TYPE_OPTIONS]}
+              toggles={[
+                { key: 'lca', label: 'LCA hosted only', checked: query.lcaOnly, onChange: (lcaOnly) => update({ lcaOnly }) },
+                // Off for now: see FEATURES.tournamentQuickFilters in src/lib/features.ts.
+                ...(FEATURES.tournamentQuickFilters
+                  ? [
+                      { key: 'rated', label: 'US Chess rated', checked: query.rated, onChange: (rated: boolean) => update({ rated }) },
+                      { key: 'here', label: 'Register on this site', checked: query.here, onChange: (here: boolean) => update({ here }) },
+                    ]
+                  : []),
+              ]}
+            />
+            {filtersActive && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                aria-label="Clear filters"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium text-white/70 transition-colors hover:text-white"
+              >
+                <RotateCcw className="size-3" aria-hidden="true" />
+                <span>Clear<span className="hidden sm:inline"> filters</span></span>
+              </button>
+            )}
           </div>
         </div>
       </PageHero>
 
-      {/* ── Quick filters ── */}
-      <div className="border-b border-border bg-background">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:px-6 [&::-webkit-scrollbar]:hidden">
-          {timeTab === 'upcoming' && (
-            <>
-              <Chip active={whenChip === 'weekend'} onClick={() => { setWhenChip(w => (w === 'weekend' ? null : 'weekend')); setSelectedId(null) }}>
-                This weekend
-              </Chip>
-              <Chip active={whenChip === 'month'} onClick={() => { setWhenChip(w => (w === 'month' ? null : 'month')); setSelectedId(null) }}>
-                Next 30 days
-              </Chip>
-              <span className="mx-1 h-4 w-px flex-shrink-0 bg-border" aria-hidden="true" />
-            </>
-          )}
-          <Chip active={typeFilter === 'scholastic'} onClick={() => { setTypeFilter(f => (f === 'scholastic' ? 'all' : 'scholastic')); setSelectedId(null) }}>
-            Scholastic
-          </Chip>
-          <Chip active={typeFilter === 'open'} onClick={() => { setTypeFilter(f => (f === 'open' ? 'all' : 'open')); setSelectedId(null) }}>
-            Open / adult
-          </Chip>
-          {/* Off for now: see FEATURES.tournamentQuickFilters in src/lib/features.ts. */}
-          {FEATURES.tournamentQuickFilters && (
-            <>
-              <Chip active={ratedOnly} onClick={() => { setRatedOnly(v => !v); setSelectedId(null) }}>
-                US Chess rated
-              </Chip>
-              <Chip active={registerHereOnly} onClick={() => { setRegisterHereOnly(v => !v); setSelectedId(null) }}>
-                Register on this site
-              </Chip>
-            </>
-          )}
-          {hasActiveFilters && (
-            <button type="button" onClick={clearFilters} className="ml-auto flex-shrink-0 pl-2 text-xs text-muted-foreground hover:text-foreground">
-              Clear all
-            </button>
-          )}
-        </div>
-      </div>
-
       {/* ── Banner ── */}
-      {banner && timeTab === 'upcoming' && (
+      {banner && !past && (
         <div className="flex items-center justify-between border-b border-lca-gold/30 bg-lca-gold/10 px-4 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             <Calendar className="size-3.5 flex-shrink-0 text-gold-ink" />
@@ -663,208 +646,109 @@ export function TournamentsPage() {
 
       {/* ── Body ── */}
       {activeLoading ? (
-        <div className="px-6 py-12 text-center text-sm text-muted-foreground">Loading tournaments…</div>
+        <LoadingBody view={query.view} />
       ) : error ? (
         <div className="px-6 py-12 text-center text-sm text-destructive">{error}</div>
-      ) : viewMode === 'calendar' ? (
-        <div className="mx-auto max-w-6xl px-6 py-8">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-[240px_1fr] lg:grid-cols-[260px_1fr_300px]">
-            <div className="space-y-4">
-              <MiniCalendar
-                year={calYear}
-                month={calMonth}
-                eventDays={new Set(
-                  filtered
-                    .filter(t => {
-                      const d = new Date(t.start_date + 'T00:00:00')
-                      return !isNaN(d.getTime()) && d.getFullYear() === calYear && d.getMonth() === calMonth
-                    })
-                    .map(t => new Date(t.start_date + 'T00:00:00').getDate()),
-                )}
-                selectedDay={calSelectedDay}
-                onPrev={() => {
-                  setCalSelectedDay(null)
-                  if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1) } else setCalMonth(m => m - 1)
-                }}
-                onNext={() => {
-                  setCalSelectedDay(null)
-                  if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1) } else setCalMonth(m => m + 1)
-                }}
-                onSelectDay={(day) => setCalSelectedDay(prev => (prev === day ? null : day))}
-              />
-              <div className="flex items-center gap-3 px-1">
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="size-2 rounded-full bg-lca-gold" /> LCA hosted
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="size-2 rounded-full bg-slate-400" /> External
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl border border-border bg-card">
-              <AgendaList
-                tournaments={
-                  calSelectedDay
-                    ? filtered.filter(t => {
-                        const d = new Date(t.start_date + 'T00:00:00')
-                        return (
-                          !isNaN(d.getTime()) &&
-                          d.getFullYear() === calYear &&
-                          d.getMonth() === calMonth &&
-                          d.getDate() === calSelectedDay
-                        )
-                      })
-                    : filtered
-                }
-                selectedKey={selectedId}
-                onSelect={t => setSelectedId(`${t.source}-${t.id}`)}
-              />
-            </div>
-            <div className="rounded-xl border border-border bg-card md:col-span-2 lg:col-span-1">
-              {selected ? (
-                selected.is_lca === 1
-                  ? <LCADetailPane t={selected} />
-                  : <ExternalDetailPane t={selected} />
-              ) : (
-                <p className="px-3 py-6 text-center text-xs text-muted-foreground">Select a tournament to see details.</p>
-              )}
-            </div>
-          </div>
+      ) : query.view === 'map' ? (
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+          <Suspense fallback={<LoadingBody view="map" />}>
+            <TournamentMap
+              tournaments={filtered}
+              frameState={FRAMED_STATES.has(query.state) ? query.state : null}
+              fitKey={filterKey}
+              selectedKey={selectedKey}
+              onSelect={handleSelect}
+              details={details}
+              onClearFilters={clearFilters}
+            />
+          </Suspense>
         </div>
       ) : (
-        <div className="mx-auto max-w-6xl">
-          <div className={cn(
-            'grid min-h-[420px] grid-cols-1 border-b border-border md:grid-cols-[1fr_1.3fr]',
-            FEATURES.clubTournaments ? 'lg:grid-cols-[1fr_1.55fr_1fr]' : 'lg:grid-cols-[1fr_1.55fr]',
-          )}>
-
-            {/* ── Left: list ── */}
-            <div className="border-b border-border md:border-b-0 md:border-r">
-              <div className="flex items-center justify-between border-b border-border bg-muted/20 px-3 py-2">
-                <div className="flex items-center gap-1">
-                  {(['upcoming', 'past'] as TimeTab[]).map(tab => (
-                    <button
-                      key={tab}
-                      type="button"
-                      aria-pressed={timeTab === tab}
-                      onClick={() => { setTimeTab(tab); setSelectedId(null) }}
-                      className={cn(
-                        'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 py-0.5 text-xs font-semibold capitalize transition-colors',
-                        timeTab === tab
-                          ? 'bg-brand-navy text-white underline decoration-2 underline-offset-4'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                  <span className="ml-1 text-xs text-muted-foreground">· {filtered.length}</span>
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+            {/* The list: the wider left column; first on a phone. */}
+            <section aria-labelledby="agenda-heading" className="min-w-0 self-start overflow-hidden rounded-xl border border-border bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3">
+                <div className="min-w-0">
+                  <h2 id="agenda-heading" className="text-sm font-semibold text-ink">
+                    {past ? 'Past tournaments' : 'Upcoming tournaments'}
+                  </h2>
+                  <p className="text-xs text-muted-foreground" aria-live="polite">
+                    {agenda.length} {agenda.length === 1 ? 'tournament' : 'tournaments'}
+                    {shown.day !== null ? ` on ${formatDate(`${shown.year}-${String(shown.month + 1).padStart(2, '0')}-${String(shown.day).padStart(2, '0')}`)}` : ''}
+                  </p>
                 </div>
-                {FEATURES.clubTournaments && rightSelection && (
+                {shown.day !== null ? (
                   <button
                     type="button"
-                    onClick={() => handleRightSelection(null)}
-                    className="inline-flex min-h-11 items-center text-[11px] text-muted-foreground hover:text-foreground"
+                    onClick={() => setCalendarPick({ ...shown, day: null })}
+                    className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                   >
-                    Clear filter ×
+                    <X className="size-3.5" aria-hidden="true" /> Show every date
                   </button>
+                ) : (
+                  <div className="flex items-center gap-3" aria-hidden="true">
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <span className="size-2 rounded-full bg-lca-gold" /> LCA hosted
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <span className="size-2 rounded-full bg-slate-400" /> External
+                    </div>
+                  </div>
                 )}
               </div>
-              <div className="lg:max-h-[520px] lg:overflow-y-auto">
-                {filtered.length === 0 ? (
-                  <div className="flex flex-col items-center gap-2 px-3 py-10 text-center">
-                    <Search className="size-5 text-muted-foreground/40" aria-hidden="true" />
-                    <p className="text-xs text-muted-foreground">
-                      {timeTab === 'past' ? 'No past tournaments yet.' : 'No tournaments match the current filters.'}
-                    </p>
-                    {hasActiveFilters && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-1 min-h-11 text-xs"
-                        onClick={clearFilters}
-                      >
+              {filtered.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
+                  <Search className="size-5 text-muted-foreground/50" aria-hidden="true" />
+                  <p className="text-sm font-medium text-foreground">{emptyWords}</p>
+                  {filtersActive && (
+                    <>
+                      <p className="text-xs text-muted-foreground">Try another date range or type, or clear the filters.</p>
+                      <Button type="button" variant="outline" size="sm" className="mt-1 min-h-11 text-xs" onClick={clearFilters}>
                         Clear filters
                       </Button>
-                    )}
-                  </div>
-                ) : (
-                  filtered.map(t => {
-                    const key = `${t.source}-${t.id}`
-                    const isSel = key === selectedKey
-                    const color = t.is_lca === 1 ? (t.club_color || LCA_GOLD) : '#94a3b8'
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        aria-current={isSel ? 'true' : undefined}
-                        onClick={() => handleRowClick(key)}
-                        className={cn(
-                          'flex w-full items-center justify-between border-b border-border px-3 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/30',
-                          isSel && 'border-l-2 border-l-lca-gold pl-[10px]',
-                        )}
-                        style={{ backgroundColor: isSel ? clubColorTint(color, 0.05) : undefined }}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <p className="truncate text-[13px] font-medium text-foreground">{t.name}</p>
-                            {FEATURES.externalTags && t.is_lca === 0 && (
-                              <span className="flex-shrink-0 rounded border border-border px-1 py-px text-[10px] text-muted-foreground">Ext</span>
-                            )}
-                          </div>
-                          <p className="text-[11px] text-muted-foreground">
-                            {formatDate(t.start_date)}
-                            {t.city ? ` · ${t.city}` : ''}
-                            {t.state && t.state !== 'LA' ? `, ${t.state}` : ''}
-                            {registrationSummary(t) ? ` · ${registrationSummary(t)}` : ''}
-                          </p>
-                        </div>
-                        {t.is_lca === 1 && t.status === 'upcoming' && (
-                          <StatusDot regStatus={t.registration_status} />
-                        )}
-                      </button>
-                    )
-                  })
-                )}
-              </div>
-            </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <AgendaList
+                  tournaments={agenda}
+                  order={past ? 'desc' : 'asc'}
+                  selectedKey={selectedKey}
+                  onSelect={handleSelect}
+                  className="max-h-[480px] lg:max-h-[min(720px,calc(100vh-10rem))]"
+                />
+              )}
+            </section>
 
-            {/* ── Middle: detail ── */}
-            <div ref={detailRef} className={cn('scroll-mt-16 border-b border-border md:border-b-0', FEATURES.clubTournaments && 'lg:border-r')}>
-              <div className="flex items-center border-b border-border bg-muted/20 px-3 py-2">
-                <span className="text-xs font-semibold text-foreground">Selected tournament</span>
-              </div>
-              <div className="md:sticky md:top-16">
-                {selected ? (
-                  selected.is_lca === 1
-                    ? <LCADetailPane t={selected} />
-                    : <ExternalDetailPane t={selected} />
-                ) : (
-                  <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-                    {filtered.length === 0
-                      ? 'Nothing to show yet.'
-                      : 'Select a tournament from the list.'}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* ── Right: organizer (full width below on tablets) ──
-                Hidden until clubs can run their own tournaments; turn it
-                back on with FEATURES.clubTournaments in src/lib/features.ts. */}
-            {FEATURES.clubTournaments && (
-              <div className="border-t border-border md:col-span-2 lg:col-span-1 lg:border-t-0">
-              <RightColumn
-                lcaClubs={lcaClubs}
-                lcaDirectCount={lcaDirectCount}
-                selection={rightSelection}
-                onSelect={handleRightSelection}
-                otherLaCount={otherLaCount}
-                outOfStateCount={outOfStateCount}
+            {/* The calendar on top, the details under it; below the list on a phone. */}
+            <div className="grid min-w-0 grid-cols-1 items-start gap-6 md:grid-cols-2 lg:sticky lg:top-20 lg:flex lg:flex-col lg:items-stretch lg:self-start">
+              <MiniCalendar
+                year={shown.year}
+                month={shown.month}
+                eventDays={new Set(filtered.filter(inShownMonth).map(t => Number(eventDays(t)!.start.slice(8, 10))))}
+                selectedDay={shown.day}
+                markedDay={selected && inShownMonth(selected) ? Number(eventDays(selected)!.start.slice(8, 10)) : null}
+                onPrev={() => moveMonth(-1)}
+                onNext={() => moveMonth(1)}
+                onSelectDay={(day) => setCalendarPick({ ...shown, day: shown.day === day ? null : day })}
               />
-              </div>
-            )}
+              {details}
+              {/* Hidden until clubs can run their own tournaments; turn it
+                  back on with FEATURES.clubTournaments in src/lib/features.ts. */}
+              {FEATURES.clubTournaments && (
+                <div className="overflow-hidden rounded-xl border border-border bg-card">
+                  <RightColumn
+                    lcaClubs={lcaClubs}
+                    lcaDirectCount={lcaDirectCount}
+                    selection={rightSelection}
+                    onSelect={handleRightSelection}
+                    otherLaCount={otherLaCount}
+                    outOfStateCount={outOfStateCount}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

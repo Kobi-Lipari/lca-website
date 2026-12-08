@@ -1,6 +1,9 @@
 import { Fragment } from 'react'
+import { MapPin } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { UnifiedTournament } from '@/areas/events/clearinghouse'
+import { registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
+import { StatusDot } from '@/components/StatusBadge'
+import { FEATURES } from '@/lib/features'
 import { LCA } from '@/lib/brand'
 
 const LCA_GOLD = LCA.gold
@@ -16,13 +19,30 @@ const MONTH_NAMES = [
   'July','August','September','October','November','December',
 ]
 
+/** Where the event is: "Baton Rouge" for Louisiana, "Gulfport, MS" elsewhere; a town already carrying its state is left as written. */
+function placeOf(t: UnifiedTournament): string {
+  const town = (t.city ?? '').trim()
+  if (!town) return t.state && t.state !== 'LA' ? t.state : ''
+  if (!t.state || t.state === 'LA' || /,\s*[A-Z]{2}\b/.test(town)) return town
+  return `${town}, ${t.state}`
+}
+
 interface AgendaListProps {
   tournaments: UnifiedTournament[]
   selectedKey: string | null
   onSelect: (t: UnifiedTournament) => void
+  /** Soonest first (the default), or latest first, as past events are listed. */
+  order?: 'asc' | 'desc'
+  /** The scrolling box's classes, its height above all (decision 116: the page sets it for each width). */
+  className?: string
 }
 
-export function AgendaList({ tournaments, selectedKey, onSelect }: AgendaListProps) {
+/**
+ * The Calendar view's list (decision 116: the wider left column): each event
+ * under its month, with its day and weekday, its name, its town, who runs it,
+ * its entry fee and spots, and for an LCA event its registration state.
+ */
+export function AgendaList({ tournaments, selectedKey, onSelect, order = 'asc', className }: AgendaListProps) {
   if (tournaments.length === 0) {
     return (
       <p className="px-3 py-10 text-center text-xs text-muted-foreground">
@@ -32,12 +52,12 @@ export function AgendaList({ tournaments, selectedKey, onSelect }: AgendaListPro
   }
 
   const sorted = [...tournaments].sort((a, b) =>
-    (a.start_date ?? '').localeCompare(b.start_date ?? ''),
+    (order === 'desc' ? -1 : 1) * (a.start_date ?? '').localeCompare(b.start_date ?? ''),
   )
 
 
   return (
-    <div className="max-h-[420px] overflow-y-auto">
+    <div className={cn('max-h-[420px] overflow-y-auto', className)}>
       {sorted.map((t, i) => {
         const start = new Date(t.start_date + 'T00:00:00')
         const monthKey = monthKeyOf(t.start_date)
@@ -50,11 +70,14 @@ export function AgendaList({ tournaments, selectedKey, onSelect }: AgendaListPro
         const color = t.is_lca === 1 ? (t.club_color || LCA_GOLD) : '#94a3b8'
         const dayNum = isNaN(start.getTime()) ? '' : start.getDate()
         const dayName = isNaN(start.getTime()) ? '' : start.toLocaleDateString('en-US', { weekday: 'short' })
+        const place = placeOf(t)
+        const host = t.is_lca === 1 ? (t.club_name ?? 'LCA') : t.organizer
+        const spots = registrationSummary(t)
 
         return (
           <Fragment key={key}>
             {showMonthHeader && (
-              <div className="sticky top-0 z-10 border-b border-border bg-muted/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
+              <div className="sticky top-0 z-10 border-b border-border bg-muted/40 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
                 {monthKey}
               </div>
             )}
@@ -63,35 +86,50 @@ export function AgendaList({ tournaments, selectedKey, onSelect }: AgendaListPro
               aria-current={isSelected ? 'true' : undefined}
               onClick={() => onSelect(t)}
               className={cn(
-                'flex w-full items-start gap-3 border-b border-border px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-muted/30',
-                isSelected && 'border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[10px]',
+                'grid w-full grid-cols-[2.5rem_minmax(0,1fr)_auto] items-start gap-x-3.5 border-b border-border px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-muted/30',
+                isSelected && 'border-l-2 border-l-lca-gold bg-lca-gold/5 pl-[14px]',
               )}
             >
-              <div className="w-9 flex-shrink-0 text-center">
-                <div className="text-base font-semibold leading-none text-ink">{dayNum}</div>
-                <div className="mt-0.5 text-[9px] uppercase text-muted-foreground">{dayName}</div>
+              <div className="row-span-2 pt-0.5 text-center">
+                <div className="text-lg font-semibold leading-none tabular-nums text-ink">{dayNum}</div>
+                <div className="mt-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{dayName}</div>
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
+              <div className="col-start-2 min-w-0">
+                <div className="flex items-baseline gap-1.5">
                   <span
-                    className="size-1.5 flex-shrink-0 rounded-full"
+                    className="size-1.5 flex-shrink-0 -translate-y-0.5 rounded-full"
                     style={{ backgroundColor: color }}
                   />
-                  <p className="truncate text-[13px] font-medium text-foreground">{t.name}</p>
+                  <p className="line-clamp-2 text-[13.5px] font-medium leading-snug text-foreground">{t.name}</p>
+                  {FEATURES.externalTags && t.is_lca === 0 && (
+                    <span className="flex-shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      Ext
+                    </span>
+                  )}
                 </div>
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                  {t.city ?? ''}
-                  {t.entry_fee != null ? ` · $${t.entry_fee}` : ''}
+                <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] text-muted-foreground">
+                  {place && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="size-3 flex-shrink-0" aria-hidden="true" />
+                      {place}
+                    </span>
+                  )}
+                  {host && <span className="truncate">{host}</span>}
+                  {t.entry_fee != null && <span>${t.entry_fee}</span>}
+                  {spots && <span>{spots}</span>}
                 </p>
               </div>
-              {t.is_lca === 1 && t.registration_status === 'open' && (
-                <span className="flex-shrink-0 rounded-full bg-status-open-tint px-2 py-0.5 text-[10px] font-medium text-status-open">
-                  Open
-                </span>
+              {/* Under the new look the dot says its state in words: beside the name from 640 pixels, under the town on a
+                  phone. In today's look the Open pill marks an event whose registration is open, as the calendar's list did. */}
+              {t.is_lca === 1 && t.status !== 'completed' && FEATURES.newLook && (
+                <StatusDot
+                  regStatus={t.registration_status}
+                  className="col-start-2 row-start-2 mt-1.5 justify-self-start sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:mt-0.5"
+                />
               )}
-              {t.is_lca === 0 && (
-                <span className="flex-shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                  Ext
+              {t.is_lca === 1 && t.registration_status === 'open' && !FEATURES.newLook && (
+                <span className="col-start-3 row-start-1 mt-0.5 flex-shrink-0 rounded-full bg-status-open-tint px-2 py-0.5 text-[10px] font-medium text-status-open">
+                  Open
                 </span>
               )}
             </button>
