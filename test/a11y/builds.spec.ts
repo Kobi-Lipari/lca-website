@@ -18,12 +18,16 @@
 // - the page loads with no script error and no request to any other host
 // - the clubs build (the a11y-clubs project) is the a11y-on build's switches
 //   and newClubs, on a port, an inspector port and a database of its own
+// - the email build (the a11y-email project) is the a11y-on build's switches, mailOnePage and mailRequestsTab, on a port,
+//   an inspector port and a database of its own, while the app itself ships both off
 //
 // Reads only: nothing here writes to either project's local database.
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from './support'
+import { readFileSync } from 'node:fs'
 import { A11Y_CLUBS_VARIANT, A11Y_VARIANTS, ROOT } from './global-setup'
+import { A11Y_EMAIL_VARIANT } from './global-setup'
 
 /** The switches the a11y-on build turns on, in the order test/a11y/global-setup.ts gives them. */
 const SWITCHES_ON = ['newLook', 'themeHeritage', 'newNav', 'siteSearch', 'eventStrip', 'eventStripLive', 'liveMarker']
@@ -33,6 +37,9 @@ const SHIPPED_ON = ['clubEmailHidden', 'mailLists', 'clubKeepers', 'mailPage', '
 
 /** The switches the clubs build turns on: the a11y-on build's and newClubs, nothing else. */
 const CLUBS_SWITCHES_ON = [...SWITCHES_ON, 'newClubs']
+
+/** The switches the email build turns on: the a11y-on build's, mailOnePage and mailRequestsTab, nothing else. */
+const EMAIL_SWITCHES_ON = [...SWITCHES_ON, 'mailOnePage', 'mailRequestsTab']
 
 /** The build folder of the project the test is running in. */
 function variantOf(project: string) {
@@ -105,6 +112,23 @@ test.describe('which build is served', () => {
       expect(A11Y_CLUBS_VARIANT.inspectorPort, v.name).not.toBe(v.inspectorPort)
       expect(A11Y_CLUBS_VARIANT.persist, v.name).not.toBe(v.persist)
     }
+  })
+})
+
+test.describe('the email build', () => {
+  test('is the a11y-on build\'s switches, mailOnePage and mailRequestsTab, with a folder, ports and a database of its own', () => {
+    expect(A11Y_EMAIL_VARIANT.flags.split(',')).toEqual(EMAIL_SWITCHES_ON)
+    for (const v of [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT]) {
+      expect(A11Y_EMAIL_VARIANT.dist, v.name).not.toBe(v.dist)
+      expect(A11Y_EMAIL_VARIANT.port, v.name).not.toBe(v.port)
+      expect(A11Y_EMAIL_VARIANT.inspectorPort, v.name).not.toBe(v.inspectorPort)
+      expect(A11Y_EMAIL_VARIANT.persist, v.name).not.toBe(v.persist)
+    }
+  })
+
+  test('turns on only in this build: the app itself still ships mailOnePage and mailRequestsTab off', () => {
+    const source = readFileSync(join(ROOT, 'src/lib/features.ts'), 'utf8')
+    for (const name of ['mailOnePage', 'mailRequestsTab']) expect(source, name).toMatch(new RegExp(`^  ${name}: false,$`, 'm'))
   })
 })
 

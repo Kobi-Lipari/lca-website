@@ -42,6 +42,12 @@
 //      A11Y_VARIANTS stays the two builds every other reader means; the third
 //      is A11Y_CLUBS_VARIANT, and A11Y_ALL_VARIANTS gives all three.
 //
+//   4. builds a fourth time, for the one Email page alone:
+//        dist-a11y-email  the a11y-on build's switches, mailOnePage and mailRequestsTab, nothing else
+//      with its own database in .wrangler/a11y/email (port 8804), served from the
+//      tree's functions/ like the first two. The two switches are off in the app
+//      itself; only this build turns them on.
+//
 // npm run test:a11y runs this, then Playwright, whose webServer entries in
 // playwright.config.ts serve each build with `wrangler pages dev` on its own
 // database built here. It runs before Playwright rather than as Playwright's
@@ -120,8 +126,8 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
   serveFrom: string
 }
 
-/** Any of the three builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant
+/** Any of the four builds. */
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -140,8 +146,31 @@ export const A11Y_CLUBS_VARIANT: A11yClubsVariant = {
   serveFrom: A11Y_CLUBS_SERVER,
 }
 
-/** All three builds: the two, then the clubs build. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT]
+/**
+ * The email build: a variant of its own type, for the same reason as the clubs build's. Its server runs from the tree's
+ * functions/ as the first two do, since the Email page's switches are the page's alone.
+ */
+export interface A11yEmailVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-email'
+}
+
+/**
+ * The fourth build, for the one Email page alone: the a11y-on build's seven switches and mailOnePage and
+ * mailRequestsTab, nothing else (mailAsk, the Requests tab's other half, ships on in the tree), on its own port,
+ * inspector port and database. Only the Email page's own spec files (test/a11y/email-*.spec.ts) run on it. The two
+ * switches stay off in the app itself; only this build turns them on.
+ */
+export const A11Y_EMAIL_VARIANT: A11yEmailVariant = {
+  name: 'a11y-email',
+  dist: 'dist-a11y-email',
+  flags: `${a11yOnFlags()},mailOnePage,mailRequestsTab`,
+  port: 8804,
+  inspectorPort: 9234,
+  persist: `${A11Y_PERSIST}/email`,
+}
+
+/** All four builds: the two, the clubs build, then the email build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

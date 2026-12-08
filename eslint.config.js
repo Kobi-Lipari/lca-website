@@ -69,6 +69,7 @@ export default defineConfig([
     'dist-a11y-on',
     'dist-a11y-off',
     'dist-a11y-clubs',
+    'dist-a11y-email',
     '.wrangler',
     'test-results',
     'playwright-report',

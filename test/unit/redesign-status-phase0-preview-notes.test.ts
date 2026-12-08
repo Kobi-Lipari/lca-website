@@ -124,15 +124,18 @@ const CHANGED = [
 const UNCHANGED = ['test/unit/heritage-layout.test.tsx', 'test/unit/goldText.test.ts']
 
 describe('REDESIGN_STATUS.md, the notes from the preview: where the section stands and what it opens with', () => {
-  it('is one section, straight after the News posts\' links and fields\' section, the last of the file but for decision 120 section, with no subsection and no table of its own', () => {
+  it('is one section, straight after the News posts\' links and fields\' section, the last but two of the file, the one Email page in the browser\'s section and then decision 120\'s after it, with no subsection and no table of its own', () => {
     expect(status.split(`\n${HEADING}\n`)).toHaveLength(2)
     const fields = status.indexOf(`\n${FIELDS}\n`)
     expect(fields).toBeGreaterThan(0)
     expect(at).toBeGreaterThan(fields)
     expect(status.slice(fields + FIELDS.length + 2, at)).not.toMatch(/\n## /)
-    // The last of the file but for decision 120's section, which comes after it.
-    expect(next < 0 || status.slice(next).startsWith('\n## Decision 120:')).toBe(true)
-    if (next >= 0) expect(status.indexOf('\n## ', next + 1)).toBe(-1)
+    // Moved by the one Email page's browser test and by decision 120: the Email page's section follows this one, and decision 120's is the last of the file.
+    expect(next).toBeGreaterThan(at)
+    expect(status.slice(next + 1).startsWith('## Phase 0: the one Email page in the browser\n')).toBe(true)
+    const last = status.indexOf('\n## ', next + 1)
+    expect(status.slice(last).startsWith('\n## Decision 120:')).toBe(true)
+    expect(status.indexOf('\n## ', last + 1)).toBe(-1)
     expect(lines.filter((l) => l.startsWith('#'))).toEqual([HEADING])
     expect(lines.filter((l) => l.startsWith('|'))).toEqual([])
   })
