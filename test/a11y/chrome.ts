@@ -173,9 +173,11 @@ export const dock = (page: Page): Locator => page.locator(SITE.dock)
 export const tabBar = (page: Page): Locator => page.locator(SITE.tabBar)
 /**
  * The Menu tab, the tab bar's button that opens the Menu sheet, named Menu
- * while the sheet is shut and Close while it is open. It is read through
- * its slot, a selector, since the open sheet hides the rest of the page
- * from assistive technology and a role locator would find no Close tab.
+ * whether the sheet is shut or open; while it is open it is drawn as the
+ * current tab and a press on it closes the sheet, whose own close control is
+ * the one Close (decision 118). It is read through its slot, a selector,
+ * since the open sheet hides the rest of the page from assistive technology
+ * and a role locator would find no tab then.
  */
 export const menuTab = (page: Page): Locator => tabBar(page).locator(SITE.menuTab)
 /**

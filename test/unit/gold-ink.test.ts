@@ -422,11 +422,13 @@ describe('the command line', () => {
     expect(readFileSync(join(root, 'src/pages/Planted.tsx'), 'utf8')).toBe(before)
   }, 20_000)
 
-  it('--check on the real tree passes: 54 brand gold classes kept, 83 text-gold-ink in place, nothing left', () => {
+  it('--check on the real tree passes: 56 brand gold classes kept, 87 text-gold-ink in place, nothing left', () => {
     // 53 in 21 files until WS02 step 8, whose new footer adds its headings' one class, kept on the footer's
-    // navy, which the codemod reads through bg-(--color-brand-navy) since that step.
+    // navy, which the codemod reads through bg-(--color-brand-navy) since that step. The Menu sheet's tiles design
+    // (decision 118) adds two in a 23rd file on its band's navy, and four text-gold-ink icons on light grounds: its
+    // tiles' and its second level's section icons and the tab bar's current tab's icon.
     const r = run('--check')
     expect(r.status, r.stdout + r.stderr).toBe(0)
-    expect(r.stdout).toContain(`54 uses of ${GOLD} in 22 files: 0 on a light ground to rewrite to ${GOLD_INK}, 52 kept on a navy or dark ground, 2 kept by an allowlist entry, 0 problem(s). 83 ${GOLD_INK} already in place.`)
+    expect(r.stdout).toContain(`56 uses of ${GOLD} in 23 files: 0 on a light ground to rewrite to ${GOLD_INK}, 54 kept on a navy or dark ground, 2 kept by an allowlist entry, 0 problem(s). 87 ${GOLD_INK} already in place.`)
   }, 20_000)
 })

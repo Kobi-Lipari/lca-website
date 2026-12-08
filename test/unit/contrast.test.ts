@@ -1283,13 +1283,15 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
 
   it('finds every use the guard keeps: brand gold on the navy header, footer and heroes, and the allowlist\'s two strings', () => {
     expect(gold).toBe('#c8a94a')
-    // The 54 the guard counts: 52 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
+    // The 56 the guard counts: 54 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
     // footer adds the 54th in a 22nd file, its headings on the brand navy through its variable, which this
-    // reader reads as the navy since that step; WS01's 53 in 21 files are as they were.
-    expect(kept).toHaveLength(54)
+    // reader reads as the navy since that step; WS01's 53 in 21 files are as they were. The Menu sheet's tiles
+    // design (decision 118) adds the 55th and 56th in a 23rd file, its band's Association and the account
+    // card's Join LCA or Renew, on the band's navy through the same variable.
+    expect(kept).toHaveLength(56)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(22)
-    for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
+    expect(files.size).toBe(23)
+    for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.
     expect(kept.some((k) => k.words === `hover:${BRAND_GOLD_TEXT}`)).toBe(true)

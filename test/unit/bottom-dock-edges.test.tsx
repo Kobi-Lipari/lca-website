@@ -536,7 +536,7 @@ describe('the on-screen keyboard\'s rule at its edges', () => {
 // ── One open state as the window changes ───────────────────────────────────
 
 describe('the one sheet, open as the window changes, and where Esc then gives the focus', () => {
-  it('opened by the app bar\'s Menu button in the reflow fallback, stays open as the window grows tall, the Menu tab then reading Close and naming it; Esc gives the focus to the Menu tab, the button that opened the sheet having gone with the fallback', async () => {
+  it('opened by the app bar\'s Menu button in the reflow fallback, stays open as the window grows tall, the Menu tab then reading Menu, expanded and naming it; Esc gives the focus to the Menu tab, the button that opened the sheet having gone with the fallback', async () => {
     const resize = stubWindow({ width: 667, height: 375 })
     drawBars('/clubs')
     expect(dockEl()).toBeNull()
@@ -547,7 +547,7 @@ describe('the one sheet, open as the window changes, and where Esc then gives th
     expect(screen.getByRole('dialog', { name: 'Menu' })).toBe(sheet)
     expect(barMenu(), 'the app bar beside the tab bar, its Menu button gone').toBeNull()
     const tab = menuTab()!
-    expect([nameOf(tab), tab.getAttribute('aria-expanded'), tab.getAttribute('aria-controls')]).toEqual(['Close', 'true', sheet.id])
+    expect([nameOf(tab), tab.getAttribute('aria-expanded'), tab.getAttribute('aria-controls')]).toEqual(['Menu', 'true', sheet.id])
     fireEvent.keyDown(sheet, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(menuTab()))
@@ -582,7 +582,7 @@ describe('the one sheet, open as the window changes, and where Esc then gives th
     resize({ width: 390, height: 844 })
     await waitFor(() => expect(screen.getByRole('dialog', { name: 'Menu' }).getAttribute('data-shape')).toBe('full'))
     const sheet = await openedSheet()
-    expect(nameOf(menuTab()!)).toBe('Close')
+    expect(nameOf(menuTab()!)).toBe('Menu')
     fireEvent.keyDown(sheet, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(menuTab()))

@@ -330,7 +330,7 @@ describe('one label per destination', () => {
     const inHeader = words(screen.getByRole('banner'))
     const inFooter = words(footer())
     cleanup()
-    // The Menu sheet, open on the same page, whose About section is the page's and so open.
+    // The Menu sheet, open on the same page: its tiles and its More card, then the second level the About tile opens (decision 118).
     render(
       <AuthContext.Provider value={auth}>
         <MemoryRouter initialEntries={['/governance/minutes']}>
@@ -338,7 +338,10 @@ describe('one label per destination', () => {
         </MemoryRouter>
       </AuthContext.Provider>,
     )
-    const inSheet = words(await screen.findByRole('dialog', { name: navLabel('menu') }))
+    const sheet = await screen.findByRole('dialog', { name: navLabel('menu') })
+    const inSheet = words(sheet)
+    fireEvent.click(sheet.querySelector('[data-slot="menu-sheet-tile"][data-section="about"]')!)
+    inSheet.push(...words(sheet))
     for (const id of IDS) {
       const label = navLabel(id)
       expect(inFooter, `footer: ${label}`).toContain(label)

@@ -738,18 +738,29 @@ describe('the gold guard on the tree', () => {
     const uses = goldUses(result.tree)
     const gold = uses.filter((u) => u.utility === GOLD)
     const ink = uses.filter((u) => u.utility === GOLD_INK)
-    // 54 brand gold classes in 22 files: 52 on navy or a dark ground, and the 2 the reading cannot place, in the allowlist.
+    // 56 brand gold classes in 23 files: 54 on navy or a dark ground, and the 2 the reading cannot place, in the allowlist.
     // WS02 step 8's new footer adds the 54th, its headings' one class, on the footer's navy (bg-(--color-brand-navy),
-    // which the guard reads as navy since that step); WS01's 53 in 21 files are as they were.
-    expect(gold).toHaveLength(54)
-    expect(new Set(gold.map((u) => u.file)).size).toBe(22)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(52)
+    // which the guard reads as navy since that step); WS01's 53 in 21 files are as they were. The Menu sheet's tiles
+    // design (decision 118) adds the 55th and 56th, its band's "Association" and the account card's Join LCA or Renew,
+    // both on the band's navy.
+    expect(gold).toHaveLength(56)
+    expect(new Set(gold.map((u) => u.file)).size).toBe(23)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(54)
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
+    expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy', 'navy'])
     // The event page's one moved a line down when the family view's import was added above it (decision 104).
     expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
-    // Every text-gold-ink is on a light ground: the 82 step 25 wrote, and the word beside the News page's pin under the new look.
-    expect(ink.length).toBe(83)
+    // Every text-gold-ink is on a light ground: the 82 step 25 wrote, the word beside the News page's pin under the new look,
+    // and since decision 118 the Menu sheet's three section icons (a tile that opens a level, a tile that is a link and a
+    // level's heading) and the tab bar's current tab's icon.
+    expect(ink.length).toBe(87)
+    expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
+      'src/components/layout/BottomTabs.tsx',
+      'src/components/layout/MobileMenu.tsx',
+      'src/components/layout/MobileMenu.tsx',
+      'src/components/layout/MobileMenu.tsx',
+    ])
     expect(ink.filter((u) => u.ground !== 'light')).toEqual([])
     expect(result.plan.kept.filter((k) => k.by === 'allowlist')).toHaveLength(GOLD_ALLOWLIST.reduce((n, e) => n + e.count, 0))
   })

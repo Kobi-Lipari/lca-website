@@ -909,6 +909,13 @@
     outline-offset: -3px;
 }
 
+/* A row inside one of the Menu sheet's cards fills the card, whose rounded
+ * edge would cut a ring set outside the row, so the row's ring is drawn just
+ * inside it, whole (decision 118). */
+:root[data-look="new"] [data-slot="menu-sheet"] [data-ring="inset"]:focus-visible {
+    outline-offset: -3px;
+}
+
 /* The skip link moves the focus to the page's main, which is a landmark and
  * not a control, so it draws no ring around the whole page (WS02 step 3). */
 :root[data-look="new"] #main-content:focus-visible {

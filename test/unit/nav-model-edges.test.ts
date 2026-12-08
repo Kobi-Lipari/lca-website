@@ -317,9 +317,9 @@ describe('the word Workspace once myLcaRail is on', () => {
       ...headerUtilities({ signedIn, joinSlot: 'renew' }).map(navLabel),
       ...aboutMenu().rows.map(navLabel),
       navLabel(aboutMenu().footer),
-      ...navTabs(signedIn).flatMap((tab) => [navLabel(tab.entry), tab.whileOpen ?? '']),
-      ...sheet.sections.flatMap((s) => [navLabel(s.section), s.note ?? '', ...s.rows.map(sheetRowLabel)]),
-      ...[...sheet.utilities, ...sheet.roles, ...sheet.links, ...sheet.controls].map(navLabel),
+      ...navTabs(signedIn).map((tab) => navLabel(tab.entry)),
+      ...sheet.sections.flatMap((s) => [navLabel(s.section), s.title, s.note, ...s.rows.map(sheetRowLabel)]),
+      ...[...sheet.utilities, ...sheet.join, ...sheet.roles, ...sheet.more, ...sheet.controls, ...sheet.logOut].map(navLabel),
       ...footerColumns(features).flatMap((c) => [c.title, ...c.links.map(navLabel)]),
       ...FOOTER_BRAND_ACTIONS.map(navLabel),
       ...TRUST_LINE_LINKS.map(navLabel),
@@ -347,16 +347,17 @@ describe('the word Workspace once myLcaRail is on', () => {
 describe('the sheet\'s About rows', () => {
   it('open where the About menu, the footer and the trust line open them, with newAbout and newNews each off and on', () => {
     for (const features of [ALL_OFF, withOn('newAbout'), withOn('newNews'), withOn('newAbout', 'newNews')]) {
-      // The menu's seven page rows; its last, Donate, is among the sheet's buttons instead.
-      const menu = aboutMenu().rows.filter((id) => id !== 'donate').map((id) => navEntry(id, features).href)
+      // The menu's seven page rows but Contact; its last, Donate, and Contact are rows of the sheet's More card instead.
+      const menu = aboutMenu().rows.filter((id) => id !== 'donate' && id !== 'contact').map((id) => navEntry(id, features).href)
       for (const pathname of ['/', '/governance/minutes', '/about/minutes']) {
         const about = navSheet({ pathname, signedIn: false }, features).sections.find((s) => s.section === 'about')!
         expect(about.rows.map((r) => navEntry(r.entry, features).href)).toEqual(menu)
-        expect(about.rows.map(sheetRowLabel)).toEqual(labelsOf(ABOUT_ROWS))
+        // About LCA is the level's own page, so it reads "All of About LCA" there (decision 118).
+        expect(about.rows.map(sheetRowLabel)).toEqual([`All of ${navLabel('aboutLca')}`, ...labelsOf(ABOUT_ROWS.slice(1).filter((id) => id !== 'contact'))])
         expect(about.current, pathname).toBe(pathname !== '/')
       }
       for (const id of [...footerColumns(features).flatMap((c) => c.links), ...TRUST_LINE_LINKS]) {
-        if ((ABOUT_ROWS as readonly NavId[]).includes(id)) expect(menu, id).toContain(navEntry(id, features).href)
+        if ((ABOUT_ROWS as readonly NavId[]).includes(id) && id !== 'contact') expect(menu, id).toContain(navEntry(id, features).href)
       }
     }
   })

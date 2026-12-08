@@ -399,7 +399,7 @@ describe('where the tree draws the rook and the official logo', () => {
     expect(files).toContain('src/components/LcaMark.tsx')
   })
 
-  it('draws the rook in the header and the LCA tag only, and the official logo in the footer and on /about only', () => {
+  it('draws the rook in the header and the LCA tag only, and the official logo in the footer, the Menu sheet\'s band and on /about only', () => {
     // A new place is one of D1's places left for later: record it in REDESIGN_STATUS.md, then add it here.
     // The seal (step 31) draws the rook inside its own SVG, at the head of a heritage page.
     // WS02 step 5's new header leads with it too (SiteHeader.tsx, D1's place in the record), and WS02 step 6's
@@ -417,7 +417,8 @@ describe('where the tree draws the rook and the official logo', () => {
       'src/components/layout/Navbar.tsx',
       'src/components/layout/SiteHeader.tsx',
     ])
-    expect(importers('@/components/LcaLogo')).toEqual(['src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/pages/AboutPage.tsx'])
+    // Decision 118's Menu sheet draws it at 42 pixels on its own white ground in the sheet's navy band.
+    expect(importers('@/components/LcaLogo')).toEqual(['src/components/layout/Footer.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/pages/AboutPage.tsx'])
     // D1's places that exist and are left for later draw neither yet.
     for (const page of ['ChampionsPage', 'BoardPage', 'BylawsPage', 'MinutesPage', 'AnnualMeetingPage', 'HomePage']) {
       const text = read(`src/pages/${page}.tsx`)

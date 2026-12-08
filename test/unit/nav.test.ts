@@ -46,9 +46,11 @@ import {
   HIDE_TAB_BAR_ROUTES,
   LCA_EMAIL,
   NAV_IDS,
+  NEW_TAB_MARK,
   REGION_ALIASES,
   SEARCH_SYNONYMS,
   SECTIONS,
+  SECTION_ICONS,
   SECTION_NOTES,
   SWITCH_NEEDS,
   TRUST_LINE_LINKS,
@@ -72,10 +74,12 @@ import {
   navTabs,
   openedAddresses,
   pathIsUnder,
+  plainLabel,
   routeMatches,
   searchOn,
   searchPages,
   sectionFor,
+  sectionTitle,
   sheetRowLabel,
   switchOn,
   type MyLcaPerson,
@@ -161,7 +165,7 @@ describe('entries: one label for each destination', () => {
       YOU_ARE_HERE,
       ...Object.values(SECTION_NOTES),
       ...footerColumns(ALL_ON).map((c) => c.title),
-      ...navTabs(true).flatMap((t) => (t.whileOpen ? [t.whileOpen] : [])),
+      ...SECTIONS.map(sectionTitle),
       ...navSheet({ pathname: '/', signedIn: false }, ALL_ON).sections.flatMap((s) => s.rows.map(sheetRowLabel)),
       ...Object.keys(SEARCH_SYNONYMS),
       ...Object.keys(REGION_ALIASES),
@@ -209,7 +213,20 @@ describe('entries: one label for each destination', () => {
       ['search pages', searchPages(ALL_ON)],
     ]
     const sheet = navSheet({ pathname: '/tournaments', signedIn: true, person: SIGNED_IN.at(-1)!.holds, eventMode: true }, ALL_ON)
-    lists.push(['sheet', [...sheet.sections.flatMap((s) => [s.section, ...s.rows.map((r) => r.entry)]), ...sheet.utilities, ...sheet.roles, ...sheet.logOut, ...sheet.links, ...sheet.controls]])
+    const signedOut = navSheet({ pathname: '/tournaments', signedIn: false }, ALL_ON)
+    lists.push([
+      'sheet',
+      [
+        ...sheet.sections.flatMap((s) => [s.section, ...s.rows.map((r) => r.entry)]),
+        ...signedOut.utilities,
+        ...sheet.utilities,
+        ...navSheet({ pathname: '/', signedIn: true, joinSlot: 'renew' }, ALL_ON).join,
+        ...sheet.roles,
+        ...sheet.more,
+        ...sheet.controls,
+        ...sheet.logOut,
+      ],
+    ])
     for (const person of SIGNED_IN) lists.push([`My LCA rows of ${person.key}`, myLcaRows(person.holds, ALL_OFF).map((r) => r.id)])
     for (const [name, ids] of lists) {
       expect(ids.length, name).toBeGreaterThan(0)
@@ -250,7 +267,7 @@ describe('sections, the header and the sheet', () => {
     for (const [pathname, section] of OWNED) expect(sectionFor(pathname), pathname).toBe(section)
   })
 
-  it('opens the current section in the sheet with "You are here"', () => {
+  it('marks the tile of the section the page is in, and the page itself in its second level with "You are here"', () => {
     expect(YOU_ARE_HERE).toBe('You are here')
     const at = (pathname: string) => navSheet({ pathname, signedIn: false }, ALL_OFF).sections.filter((s) => s.current).map((s) => s.section)
     expect(at('/governance/minutes')).toEqual(['about'])
@@ -260,44 +277,105 @@ describe('sections, the header and the sheet', () => {
     expect(at('/support')).toEqual([])
   })
 
-  it('fills the sheet in the board\'s order: sections, the bar\'s buttons, the role rows, Log out for someone signed in, the links, then the controls', () => {
+  it('gives each tile its title, its one line and its icon, as decision 118 sets them', () => {
+    const sheet = navSheet({ pathname: '/', signedIn: false }, ALL_OFF)
+    expect(sheet.sections.map((s) => [s.section, s.title, s.note, s.icon])).toEqual([
+      ['tournaments', 'Tournaments', 'Calendar, map and results', 'trophy'],
+      ['clubs', 'Clubs', 'Find a club near you', 'users'],
+      ['scholastic', 'Scholastic', 'Kids and school chess', 'graduation-cap'],
+      ['news', 'News', 'Stories and announcements', 'newspaper'],
+      ['membership', 'Membership', 'Join, renew and benefits', 'id-card'],
+      ['about', 'About LCA', 'Board, bylaws and minutes', 'landmark'],
+    ])
+    // The titles are the entries' own labels: About, a menu with no page, takes the About page's.
+    expect(SECTIONS.map(sectionTitle)).toEqual([...labels(SECTIONS.slice(0, 5)), navLabel('aboutLca')])
+    for (const section of SECTIONS) {
+      expect(SECTION_NOTES[section], section).toMatch(/^[A-Z][^.]*[a-z]$/)
+      expect(SECTION_ICONS[section], section).toBe(sheet.sections.find((s) => s.section === section)!.icon)
+    }
+  })
+
+  it('fills the sheet in its order: the band\'s buttons, the tiles, the role rows, the More card\'s rows and controls, then Log out for someone signed in (decision 118)', () => {
     const out = navSheet({ pathname: '/', signedIn: false }, ALL_OFF)
-    expect(labels(out.utilities)).toEqual(['Donate', 'Log in', 'Join LCA'])
+    expect(Object.keys(out)).toEqual(['utilities', 'join', 'sections', 'roles', 'more', 'controls', 'logOut'])
+    // Signed out: Join LCA and Log in in the band, nothing beside a membership, no role rows, no Log out.
+    expect(labels(out.utilities)).toEqual(['Join LCA', 'Log in'])
+    expect(out.join).toEqual([])
     expect(out.roles).toEqual([])
     expect(out.logOut).toEqual([])
-    // WS02 step 6: the account group ends with Log out for someone signed in, as the My LCA menu does, with or without a person's rows.
-    expect(labels(navSheet({ pathname: '/', signedIn: true }, ALL_OFF).logOut)).toEqual(['Log out'])
+    expect(labels(out.more)).toEqual(['Donate', 'Contact', 'Website help', 'LCA on Facebook ↗'])
+    expect(labels(out.controls)).toEqual(['Appearance'])
+    // A join slot handed in for someone signed out changes nothing: they always get Join LCA in the band.
+    expect(navSheet({ pathname: '/', signedIn: false, joinSlot: 'renew' }, ALL_OFF).join).toEqual([])
+    // Signed in: My LCA and My registrations in the band, the join slot beside the membership words, and Log out last.
+    const inSheet = navSheet({ pathname: '/', signedIn: true }, ALL_OFF)
+    expect(labels(inSheet.utilities)).toEqual(['My LCA', 'My registrations'])
+    expect(navEntry('myRegistrations').href).toBe('/dashboard#registrations')
+    expect(inSheet.join).toEqual([])
+    expect(labels(inSheet.logOut)).toEqual(['Log out'])
+    expect(labels(navSheet({ pathname: '/', signedIn: true, joinSlot: 'renew' }, ALL_OFF).join)).toEqual(['Renew'])
+    expect(labels(navSheet({ pathname: '/', signedIn: true, joinSlot: 'joinLca' }, ALL_OFF).join)).toEqual(['Join LCA'])
     expect(navSheet({ pathname: '/', signedIn: true, person: SIGNED_IN.at(-1)!.holds }, ALL_OFF).logOut).toEqual(['logOut'])
     expect(navSheet({ pathname: '/', signedIn: false, person: SIGNED_IN.at(-1)!.holds }, ALL_OFF).logOut).toEqual([])
-    expect(Object.keys(out)).toEqual(['sections', 'utilities', 'roles', 'logOut', 'links', 'controls'])
-    expect(labels(out.links)).toEqual(['LCA on Facebook ↗', 'Contact', 'Website help'])
-    expect(labels(out.controls)).toEqual(['Appearance'])
     // Hide event bar only while event mode is on, and only while the strip can show.
     expect(labels(navSheet({ pathname: '/', signedIn: true, eventMode: true }, withOn(...CHROME, 'eventStrip')).controls)).toEqual(['Appearance', 'Hide event bar until the next update'])
     expect(labels(navSheet({ pathname: '/', signedIn: true, eventMode: false }, withOn(...CHROME, 'eventStrip')).controls)).toEqual(['Appearance'])
     expect(labels(navSheet({ pathname: '/', signedIn: true, eventMode: true }, withOn('eventStrip')).controls)).toEqual(['Appearance'])
-    // Signed in: My LCA in Log in's place, and the join slot as the header is told.
-    expect(labels(navSheet({ pathname: '/', signedIn: true }, ALL_OFF).utilities)).toEqual(['Donate', 'My LCA'])
-    expect(labels(navSheet({ pathname: '/', signedIn: true, joinSlot: 'renew' }, ALL_OFF).utilities)).toEqual(['Donate', 'My LCA', 'Renew'])
+    // The header keeps its own order.
     expect(labels(headerUtilities({ signedIn: false, joinSlot: 'renew' }))).toEqual(['Donate', 'Log in', 'Join LCA'])
   })
 
-  it('holds All tournaments and Scoresheet scanner under Tournaments, and All clubs, Club map and List or update your club under Clubs, adding the later rows only while they are live', () => {
+  it('leaves out of the band, opened from the tablet header, the account entry that header\'s row already holds: Log in, or My LCA', () => {
+    expect(labels(navSheet({ pathname: '/', signedIn: false, bar: 'tablet' }, ALL_OFF).utilities)).toEqual(['Join LCA'])
+    expect(labels(navSheet({ pathname: '/', signedIn: true, bar: 'tablet' }, ALL_OFF).utilities)).toEqual(['My registrations'])
+    expect(labels(navSheet({ pathname: '/', signedIn: false, bar: 'phone' }, ALL_OFF).utilities)).toEqual(['Join LCA', 'Log in'])
+    expect(labels(navSheet({ pathname: '/', signedIn: true, bar: 'phone' }, ALL_OFF).utilities)).toEqual(['My LCA', 'My registrations'])
+    // Everything else is the same either way, the tiles included.
+    for (const signedIn of [false, true]) {
+      const phone = navSheet({ pathname: '/clubs', signedIn, joinSlot: 'renew' }, ALL_OFF)
+      const tablet = navSheet({ pathname: '/clubs', signedIn, joinSlot: 'renew', bar: 'tablet' }, ALL_OFF)
+      expect({ ...tablet, utilities: [] }, `signed in ${signedIn}`).toEqual({ ...phone, utilities: [] })
+    }
+  })
+
+  it('draws LCA on Facebook in the sheet without the arrow its label ends with, which the sheet draws as an icon', () => {
+    expect(NEW_TAB_MARK).toBe('↗')
+    expect(plainLabel('facebook')).toBe('LCA on Facebook')
+    expect(plainLabel('instagram')).toBe('LCA on Instagram')
+    for (const id of NAV_IDS) {
+      expect(plainLabel(id), id).not.toContain(NEW_TAB_MARK)
+      if (!navLabel(id).includes(NEW_TAB_MARK)) expect(plainLabel(id), id).toBe(navLabel(id))
+    }
+  })
+
+  it('opens second levels under Tournaments, Clubs and About, each its own page first as "All of", adding the later rows only while they are live', () => {
     const rows = (features: Features, section: string) =>
       navSheet({ pathname: '/', signedIn: false }, features).sections.find((s) => s.section === section)!.rows.map(sheetRowLabel)
-    expect(rows(ALL_OFF, 'tournaments')).toEqual(['All tournaments', 'Scoresheet scanner'])
-    expect(rows(withOn('newTournaments'), 'tournaments')).toEqual(['All tournaments', 'Scoresheet scanner', 'This weekend'])
-    expect(rows(withOn('newNews'), 'tournaments')).toEqual(['All tournaments', 'Scoresheet scanner', 'Results'])
-    expect(rows(ALL_OFF, 'clubs')).toEqual(['All clubs', 'Club map', 'List or update your club'])
-    expect(rows(withOn('newClubs'), 'clubs')).toEqual(['All clubs', 'Club map', 'List or update your club', 'Suggest a club'])
-    expect(rows(ALL_OFF, 'about')).toEqual(labels(ABOUT_ROWS))
+    expect(rows(ALL_OFF, 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet scanner'])
+    expect(rows(withOn('newTournaments'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet scanner', 'This weekend'])
+    expect(rows(withOn('newNews'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet scanner', 'Results'])
+    expect(rows(ALL_OFF, 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club'])
+    expect(rows(withOn('newClubs'), 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club'])
+    // About's rows are the About menu's but Contact, which is the More card's: no row is in the sheet twice.
+    expect(rows(ALL_OFF, 'about')).toEqual(['All of About LCA', ...labels(ABOUT_ROWS.slice(1).filter((id) => id !== 'contact'))])
+    const sheetIds = (sheet: ReturnType<typeof navSheet>) => [...sheet.utilities, ...sheet.join, ...sheet.sections.flatMap((s) => s.rows.map((r) => r.entry)), ...sheet.roles, ...sheet.more, ...sheet.logOut]
+    for (const signedIn of [false, true]) {
+      const ids = sheetIds(navSheet({ pathname: '/', signedIn, joinSlot: 'renew', person: SIGNED_IN.at(-1)!.holds }, ALL_ON))
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i), `signed in ${signedIn}`).toEqual([])
+    }
+    // Scholastic, News and Membership have no rows: their tiles go straight to their pages.
     for (const section of ['scholastic', 'news', 'membership']) expect(rows(ALL_ON, section), section).toEqual([])
-    // "All tournaments" and "All clubs" are built from the section's own entry, not stored as a second label.
+    // "All of" is built from the entry of the level's own page, its section's title, not stored as a second label.
     const sheet = navSheet({ pathname: '/', signedIn: false }, ALL_OFF)
     for (const section of sheet.sections) {
-      for (const row of section.rows.filter((r) => r.all)) expect(row.entry).toBe(section.section)
+      const all = section.rows.filter((r) => r.all)
+      expect(all.length, section.section).toBe(section.rows.length > 0 ? 1 : 0)
+      expect(section.rows.findIndex((r) => r.all), section.section).toBe(section.rows.length > 0 ? 0 : -1)
+      for (const row of all) {
+        expect(row.entry).toBe(section.section === 'about' ? 'aboutLca' : section.section)
+        expect(sheetRowLabel(row)).toBe(`All of ${section.title}`)
+      }
     }
-    expect(sheet.sections.find((s) => s.section === 'scholastic')!.note).toBe('Kids and school chess')
   })
 })
 
@@ -314,7 +392,8 @@ describe('the phone\'s tabs', () => {
     }
     expect(navTabs(false)[2].entry).toBe('logIn')
     expect(navTabs(true)[2].entry).toBe('myLca')
-    expect(navTabs(false)[3]).toEqual({ id: 'menu', entry: 'menu', icon: 'menu', whileOpen: 'Close' })
+    // Menu keeps its word while the sheet is open (decision 118): the sheet's own close control is the one Close.
+    expect(navTabs(false)[3]).toEqual({ id: 'menu', entry: 'menu', icon: 'menu' })
   })
 
   it('marks the tab of the section a page is in, the third tab on Log in and My LCA, and Menu for the sections in the sheet', () => {
@@ -498,7 +577,9 @@ describe('the About menu and Donate', () => {
     expect(navEntry('donate', withOn('newMembership'))).toMatchObject({ href: '/give', does: null, live: true })
     read('src/components/DonateButton.tsx')
     expect(headerUtilities({ signedIn: false })[0]).toBe('donate')
-    expect(navSheet({ pathname: '/', signedIn: false }, ALL_OFF).utilities[0]).toBe('donate')
+    // The first row of the sheet's More card (decision 118), for everyone.
+    expect(navSheet({ pathname: '/', signedIn: false }, ALL_OFF).more[0]).toBe('donate')
+    expect(navSheet({ pathname: '/', signedIn: true }, ALL_OFF).more[0]).toBe('donate')
     expect(footerColumns(ALL_OFF)[3].links.at(-1)).toBe('donate')
     expect(aboutMenu().rows.at(-1)).toBe('donate')
   })

@@ -90,20 +90,23 @@
 //   64 pixels tall, Tournaments and Clubs alone in its nav with aria-current
 //   and the line on the page's own, Log in or the My LCA menu, the Menu
 //   button and no Donate, --header-h 64; and at 900 Donate two taps away,
-//   Menu and then the first of the drawer's three buttons, opening the
-//   donation dialog with the focus back on Menu. The sheet at 390
+//   Menu and then the first row of the drawer's More card, opening the
+//   donation dialog with the focus back on Menu. The sheet, in its tiles
+//   design (decision 118), at 390
 //   by 844, the window's own box, and the drawer at 768 by 1024 and 1023 by
 //   800, 400 pixels wide against the window's right edge over a scrim: named
 //   Menu, opening on "Close menu", holding the focus inside it both ways,
 //   closed by Esc, by its close control and, for the drawer, by a press on
 //   the scrim, each time with the focus back on Menu; the page behind it
 //   still while its list scrolls, by keyboard and by touch in a window 480
-//   pixels tall; its rows on /clubs signed out, "You are here" in its gold
-//   on its tint, and for four people signed in, with no row the build's
-//   switches leave out; a row followed; the theme switch in it; its Donate
+//   pixels tall; its band, tiles and More card on /clubs signed out, the
+//   Clubs tile current and its second level's own row "You are here" in its
+//   gold on its tint, and for five people signed in, the account card, the
+//   next event and the role rows, with no row the build's switches leave
+//   out; a tile and a row followed; the theme switch in it; its Donate
 //   and its Log in, which hands /login the page, or on /forgot-password
 //   nothing, as the desktop header's does; axe on each bar and on the open
-//   sheet and drawer, light and dark; the rings on the bars and in the
+//   sheet, a second level and the drawer, light and dark; the rings on the bars and in the
 //   sheet; the window narrowed from 1280 to 1023 to 767 and widened back,
 //   each bar drawn in place in the same page with its --header-h, and a
 //   drawer open at 1023 closed as the window crosses 1024 or 767. On
@@ -117,12 +120,13 @@
 //   bar's; the sheet stops at the dock's top, the tab bar undimmed; and a
 //   drawer open at 1023 stays open as the window crosses 767, as the full
 //   sheet. Then AC3 at 390 and 320 by 844, light and dark: the Menu tab
-//   opens the sheet, reading Close with aria-expanded while it is open and
-//   naming it, the focus on "Close menu", Tab and Shift+Tab held inside it;
-//   Esc, the close control and a press on the Close tab, made at the tab's
-//   place, each close it with the focus back on the Menu tab, which reads
-//   Menu again. AC6 at 390: Donate two taps away, the Menu tab and then the
-//   first of the sheet's three buttons, opening today's donation dialog,
+//   opens the sheet, still reading Menu and drawn as the current tab with
+//   aria-expanded while it is open and naming it (decision 118), the focus
+//   on "Close menu", Tab and Shift+Tab held inside it; Esc, the close
+//   control and a press on the Menu tab, made at the tab's place, each close
+//   it with the focus back on the Menu tab. AC6 at 390: Donate two taps
+//   away, the Menu tab and then the first row of the sheet's More card,
+//   opening today's donation dialog,
 //   with the focus back on the Menu tab once it closes. AC16 at 390: Log in
 //   on the tab bar on a page with a query and a hash hands /login that whole
 //   address, and on /forgot-password the page that page was handed.
@@ -1937,7 +1941,7 @@ test.describe('the new desktop header at its edges', () => {
 const PHONE = [320, 390, 767] as const
 /** The widths the tablet header is drawn at with the chrome on: from 768 to 1023 pixels. */
 const TABLET = [768, 900, 1023] as const
-/** The sheet's current section in the light look: "You are here" in #866a1e on the row's #fbfaf6. */
+/** The page's own row of a second level of the sheet in the light look: "You are here" in #866a1e on the row's #fbfaf6. */
 const SHEET_HERE_WORDS = 'rgb(134, 106, 30)'
 const SHEET_HERE_ROW = 'rgb(251, 250, 246)'
 /** The sheet's own close control, the first thing in it. */
@@ -1946,10 +1950,19 @@ const CLOSE_MENU = 'Close menu'
 const SHEET_LIST = 'Sections and links'
 /** The sheet's rows the a11y-on build leaves out, since it turns none of their switches on (newTournaments, newNews and newClubs). */
 const WAITING_ROWS = ['This weekend', 'Results', 'Suggest a club']
-/** The Clubs section's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs off; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
-const CLUBS_ROWS = ['All clubs', 'Club map', 'List or update your club']
-/** The sheet's links under the account group, as src/lib/nav.ts gives them. */
-const SHEET_LINKS = ['LCA on Facebook ↗', 'Contact', 'Website help']
+/** The Clubs level's rows on the a11y-on build, as src/lib/nav.ts gives them with newClubs off; test/unit/mobile-menu.test.tsx holds the sheet to that file. */
+const CLUBS_ROWS = ['All of Clubs', 'Club map', 'List or update your club']
+/** The sheet's tiles, each its title and its line, as src/lib/nav.ts gives them (decision 118). */
+const SHEET_TILES = [
+  ['Tournaments', 'Calendar, map and results'],
+  ['Clubs', 'Find a club near you'],
+  ['Scholastic', 'Kids and school chess'],
+  ['News', 'Stories and announcements'],
+  ['Membership', 'Join, renew and benefits'],
+  ['About LCA', 'Board, bylaws and minutes'],
+] as const
+/** The More card's rows, as src/lib/nav.ts gives them, LCA on Facebook drawn without the arrow its label ends with. */
+const SHEET_MORE = ['Donate', 'Contact', 'Website help', 'LCA on Facebook']
 
 /**
  * The control that opens the Menu sheet: the bordered Menu button of the
@@ -2063,27 +2076,41 @@ function expectOneRow(drawn: Awaited<ReturnType<typeof barAsDrawn>>, where: stri
   }
 }
 
-/** The sheet's rows as drawn, top to bottom: each section with its state and the rows it shows, the buttons, the account rows and the links. */
+/**
+ * The sheet as drawn, top to bottom: the band's buttons, the account card's
+ * membership words and its Join slot, the next event, the tiles with their
+ * state, the role rows and the More card's rows (Appearance and its options
+ * left out), and the second level shown, if one is, with its rows, the
+ * page's own row and its "You are here".
+ */
 function sheetRows(sheet: Locator) {
   return sheet.evaluate((el) => {
-    const text = (node: Element) => (node.textContent ?? '').replace(/\s+/g, ' ').trim()
+    const text = (node: Element | null) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
+    const level = el.querySelector('[data-slot="menu-sheet-level"]')
     return {
-      sections: [...el.querySelectorAll('[data-slot="menu-sheet-sections"] > li')].map((li) => {
-        const head = li.querySelector(':scope > button, :scope > a')!
-        const here = li.querySelector(':scope > [aria-hidden="true"]')
-        return {
-          name: text(head.querySelector('span > span')!),
-          open: head.getAttribute('aria-expanded'),
-          here: here ? text(here) : null,
-          current: [...li.querySelectorAll('[aria-current="page"]')].map(text),
-          rows: [...li.querySelectorAll(':scope > ul a')].map(text),
-        }
+      level: el.getAttribute('data-level'),
+      buttons: [...el.querySelectorAll('[data-slot="menu-sheet-buttons"] > a, [data-slot="menu-sheet-account"] .grid > a')].map(text),
+      membership: el.querySelector('[data-slot="menu-sheet-membership"]') ? text(el.querySelector('[data-slot="menu-sheet-membership"]')) : null,
+      join: [...el.querySelectorAll('[data-slot="menu-sheet-join"]')].map(text),
+      next: el.querySelector('[data-slot="menu-sheet-next"]') ? { words: text(el.querySelector('[data-slot="menu-sheet-next"]')), href: el.querySelector('[data-slot="menu-sheet-next"]')!.getAttribute('href') } : null,
+      tiles: [...el.querySelectorAll('[data-slot="menu-sheet-tile"]')].map((tile) => {
+        const [title, note] = [...tile.querySelectorAll(':scope > span:not([aria-hidden]) > span')].map(text)
+        return { title, note, current: tile.getAttribute('aria-current'), opens: tile.tagName === 'BUTTON' }
       }),
-      buttons: [...el.querySelectorAll('[data-slot="menu-sheet-buttons"] > *')].map(text),
-      account: [...el.querySelectorAll('[data-slot="menu-sheet-account"] li > *')].map(text),
-      links: [...el.querySelectorAll('[data-slot="menu-sheet-links"] a')].map(text),
+      roles: [...el.querySelectorAll('[data-slot="menu-sheet-roles"] > li')].map(text),
+      more: [...el.querySelectorAll('[data-slot="menu-sheet-more"] > li > a, [data-slot="menu-sheet-more"] > li > button')].map((row) => text(row).replace(/ \(opens in a new tab\)$/, '')),
+      rows: level ? [...level.querySelectorAll('[data-slot="menu-sheet-rows"] a')].map((a) => text(a.querySelector('span'))) : [],
+      current: level ? [...level.querySelectorAll('[aria-current="page"]')].map((a) => text(a.querySelector('span'))) : [],
+      here: level?.querySelector('[data-slot="menu-sheet-rows"] [aria-hidden="true"]') ? text(level.querySelector('[data-slot="menu-sheet-rows"] [aria-hidden="true"]')) : null,
     }
   })
+}
+
+/** Opens a tile's second level and waits until it is drawn, with the focus on its Back. */
+async function openLevel(sheet: Locator, title: string) {
+  await sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: title }).first().click()
+  await expect(sheet.locator('[data-slot="menu-sheet-level"]')).toBeVisible()
+  await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeFocused()
 }
 
 /** A control's ring once the keyboard is on it, and the ground the ring is drawn on: the nearest box around the control that paints one. */
@@ -2196,7 +2223,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     })
   }
 
-  test('a11y-on at 900 by 1024, signed out: no Donate in the tablet header\'s row; Donate two taps away, Menu and then the first of the drawer\'s three buttons, which opens today\'s donation dialog; Esc closes it with nothing sent and the focus back on Menu', async ({ page, external }, testInfo) => {
+  test('a11y-on at 900 by 1024, signed out: no Donate in the tablet header\'s row; Donate two taps away, Menu and then the first row of the drawer\'s More card, which opens today\'s donation dialog; Esc closes it with nothing sent and the focus back on Menu; the drawer\'s band holds Join LCA alone, Log in being in the header\'s row beside it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the tablet header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [900], 'the tablet header and its drawer')
     const sent: string[] = []
@@ -2212,10 +2239,14 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     // The first tap: Menu, which opens the drawer.
     const { menu, sheet } = await openSheet(page)
     await expect(sheet).toHaveAttribute('data-shape', 'drawer')
-    const buttons = sheet.locator('[data-slot="menu-sheet-buttons"] > *')
-    await expect(buttons).toHaveText([NEW_NAMES.donate, CHROME_NAMES.logIn, CHROME_NAMES.joinLca])
-    // The second tap: Donate, the first of the three buttons after the sections.
-    await buttons.first().click()
+    // Nothing the header's row holds beside the drawer is in its band twice: Join LCA alone, across the band.
+    await expect(sheet.locator('[data-slot="menu-sheet-buttons"] > *')).toHaveText([CHROME_NAMES.joinLca])
+    await expect(sheet.getByRole('link', { name: CHROME_NAMES.logIn, exact: true })).toHaveCount(0)
+    await expect(sheet.locator('[data-slot="menu-sheet-tile"]')).toHaveCount(6)
+    const donate = sheet.locator('[data-slot="menu-sheet-more"] > li').first().locator('button')
+    await expect(donate).toHaveText(NEW_NAMES.donate)
+    // The second tap: Donate, the first row of the More card.
+    await donate.click()
     const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
     await expect(dialog).toBeVisible()
     await expect(sheet).toHaveCount(0)
@@ -2262,7 +2293,9 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
         expect(dockTop + dockHeight, 'the dock at the window\'s foot').toBe(height)
         expect(boxes.sheet, 'the sheet: the window\'s box down to the dock\'s top').toEqual([0, 0, width, dockTop, width])
         expect(boxes.scrim, 'the scrim down to the dock\'s top too, so the tab bar is not dimmed').toEqual([0, 0, width, dockTop])
-        await expect(menuTab(page)).toHaveText('Close')
+        // The tab keeps its word and is drawn as the current tab (decision 118); the sheet's own close control is the one Close.
+        await expect(menuTab(page)).toHaveText(NEW_NAMES.menu)
+        await expect(menuTab(page).locator('[data-slot="tab-mark"]')).toHaveCount(1)
       }
       // The focus stays inside: Tab from its last control comes back to its first, and Shift+Tab goes the other way.
       const close = sheet.getByRole('button', { name: CLOSE_MENU })
@@ -2312,9 +2345,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       expect(before, 'the page scrolled before the sheet opens').toBe(300)
       const { menu, sheet } = await openSheet(page)
       expect(await page.evaluate(() => window.scrollY), 'the page where it was as the sheet opens').toBe(before)
-      // About open as well, so the list runs well past the sheet's foot.
-      await sheet.getByRole('button', { name: SECTION_WORDS[5] }).click()
-      await expect(sheet.getByRole('button', { name: SECTION_WORDS[5] })).toHaveAttribute('aria-expanded', 'true')
+      // The band, the tiles and the More card run well past the sheet's foot.
       const list = sheet.getByRole('region', { name: SHEET_LIST })
       const scroll = () => list.evaluate((el) => ({ top: el.scrollTop, room: el.scrollHeight - el.clientHeight, page: window.scrollY }))
       const start = await scroll()
@@ -2386,7 +2417,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     })
   })
 
-  test('a11y-on at 390 by 844 on /clubs, signed out, light and dark: the sheet\'s rows, Clubs open with "You are here" in rgb(134, 106, 30) on rgb(251, 250, 246) at 13 pixels and weight 600 in the light look and in the sheet\'s ink in dark mode, on a white or a #1a2744 sheet; the buttons Donate, Log in and Join LCA; and no row the build\'s switches leave out', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844 on /clubs, signed out, light and dark: the sheet\'s band with Join LCA and Log in, the six tiles with their lines and Clubs current, the More card; the Clubs level with its rows and its own row marked "You are here" in rgb(134, 106, 30) on rgb(251, 250, 246) at 13 pixels and weight 600 in the light look and in the sheet\'s ink on the raised navy in dark mode; and no row the build\'s switches leave out', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the Menu sheet comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390], 'the app bar\'s sheet')
     await page.setViewportSize({ width: 390, height: 844 })
@@ -2396,45 +2427,46 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       await openHeader(page, '/clubs')
       const { sheet } = await openSheet(page)
       const rows = await sheetRows(sheet)
-      expect(rows.sections.map((s) => s.name), scheme).toEqual([...SECTION_WORDS])
-      const clubs = rows.sections[1]
-      expect([clubs.open, clubs.here], `${scheme}: Clubs open, with "You are here"`).toEqual(['true', 'You are here'])
-      expect(clubs.rows, scheme).toEqual(CLUBS_ROWS)
-      expect(clubs.current, `${scheme}: the page's own row`).toEqual([CLUBS_ROWS[0]])
-      for (const s of rows.sections.filter((section) => section !== clubs)) {
-        expect([s.here, s.current], `${scheme}: ${s.name}`).toEqual([null, []])
-        expect(s.open === 'true', `${scheme}: ${s.name} shut`).toBe(false)
-      }
-      expect(rows.buttons, scheme).toEqual([NEW_NAMES.donate, CHROME_NAMES.logIn, CHROME_NAMES.joinLca])
-      expect(rows.account, `${scheme}: no account rows for someone signed out`).toEqual([])
-      expect(rows.links, scheme).toEqual(SHEET_LINKS)
-      // The colours of "You are here", its row and the sheet.
-      const here = await sheet.locator('[data-slot="menu-sheet-sections"] > li > [aria-hidden="true"]').evaluate((words) => {
+      expect(rows.level, scheme).toBe('top')
+      expect(rows.tiles.map((t) => [t.title, t.note]), scheme).toEqual(SHEET_TILES.map(([title, note]) => [title, note]))
+      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, true])
+      expect(rows.tiles.filter((t) => t.current).map((t) => [t.title, t.current]), `${scheme}: Clubs current`).toEqual([['Clubs', 'true']])
+      expect(rows.buttons, scheme).toEqual([CHROME_NAMES.joinLca, CHROME_NAMES.logIn])
+      expect([rows.membership, rows.join, rows.next, rows.roles], `${scheme}: nothing of an account for someone signed out`).toEqual([null, [], null, []])
+      expect(rows.more, scheme).toEqual(SHEET_MORE)
+      // The Clubs level, its own row the page's.
+      await openLevel(sheet, 'Clubs')
+      const level = await sheetRows(sheet)
+      expect(level.level, scheme).toBe('clubs')
+      expect(level.rows, scheme).toEqual(CLUBS_ROWS)
+      expect([level.current, level.here], `${scheme}: the page's own row`).toEqual([[CLUBS_ROWS[0]], 'You are here'])
+      // The colours of "You are here", its row and the card.
+      const here = await sheet.locator('[data-slot="menu-sheet-rows"] [aria-current="page"] [aria-hidden="true"]').evaluate((words) => {
         const s = getComputedStyle(words)
         const sheetEl = words.closest('[data-slot="menu-sheet"]')!
         return {
           words: words.textContent?.trim(), colour: s.color, size: s.fontSize, weight: s.fontWeight,
-          row: getComputedStyle(words.parentElement!).backgroundColor, ground: getComputedStyle(sheetEl).backgroundColor, ink: getComputedStyle(sheetEl).color,
+          row: getComputedStyle(words.closest('li')!).backgroundColor, ink: getComputedStyle(sheetEl).color,
         }
       })
-      seen[scheme] = { rows, here }
+      seen[scheme] = { rows, level, here }
       expect(here.words).toBe('You are here')
       expect([here.size, here.weight], scheme).toEqual(['13px', '600'])
       if (scheme === 'light') {
-        expect([here.colour, here.row, here.ground]).toEqual([SHEET_HERE_WORDS, SHEET_HERE_ROW, WHITE])
+        expect([here.colour, here.row]).toEqual([SHEET_HERE_WORDS, SHEET_HERE_ROW])
       } else {
-        // In dark mode the row takes the look's muted ground and the words the sheet's ink, never the gold.
+        // In dark mode the row takes the look's raised navy and the words the sheet's ink, never the gold.
         expect(here.colour, 'the sheet\'s ink').toBe(here.ink)
-        expect(here.row).not.toBe(SHEET_HERE_ROW)
-        expect(here.ground).toBe(NAVY)
+        expect(here.row).toBe(NAVY)
       }
       expect(ratio(here.colour, here.row), scheme).toBeGreaterThanOrEqual(4.5)
-      // Tournaments opened too: no row the build's switches leave out, in either section.
-      await sheet.getByRole('button', { name: SECTION_WORDS[0] }).click()
-      const opened = await sheetRows(sheet)
-      const all = opened.sections.flatMap((s) => s.rows)
-      expect(all.filter((row) => WAITING_ROWS.includes(row)), scheme).toEqual([])
-      expect(opened.sections[0].rows, scheme).toEqual(['All tournaments', 'Scoresheet scanner'])
+      // Back, then the Tournaments level: no row the build's switches leave out, in either level.
+      await sheet.getByRole('button', { name: 'Back', exact: true }).click()
+      await expect(sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: 'Clubs' })).toBeFocused()
+      await openLevel(sheet, 'Tournaments')
+      const tournaments = await sheetRows(sheet)
+      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet scanner'])
+      expect([...level.rows, ...tournaments.rows].filter((row) => WAITING_ROWS.includes(row)), scheme).toEqual([])
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
     }
@@ -2442,8 +2474,8 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     expect(external).toEqual([])
   })
 
-  for (const key of ['active-member', 'expired-member', 'director', 'admin'] as const) {
-    test(`a11y-on at 390 by 844, signed in as ${navPersona(key).title}: the sheet's buttons, Donate and My LCA${key === 'expired-member' ? ' with Renew beside them' : ''}, and its account rows, the person's My LCA rows after My LCA, Log out last; no row the build's switches leave out`, async ({ page, external, baseURL }, testInfo) => {
+  for (const key of ['active-member', 'expired-member', 'parent', 'director', 'admin'] as const) {
+    test(`a11y-on at 390 by 844, signed in as ${navPersona(key).title}: the sheet's account card, My LCA and My registrations, the membership in words${key === 'expired-member' ? ' with Renew beside it' : ''}, ${key === 'parent' ? 'the next event with its weekday and town, ' : 'no next event, '}the person's role rows under Your tools and Log out last in More, never the person's name or email; no row the build's switches leave out`, async ({ page, external, baseURL }, testInfo) => {
       only(testInfo, ON, 'the Menu sheet comes with the chrome, on a11y-on')
       onlyNew(testInfo, 'header', [390], 'the app bar\'s sheet for someone signed in')
       const person = navPersona(key)
@@ -2453,26 +2485,44 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       await waitForMemberAnswers(visit)
       const { sheet } = await openSheet(page)
       await expect(sheet.getByRole('link', { name: NEW_NAMES.myLca, exact: true }), visit.notRead).toBeVisible()
+      await expect(sheet.locator('[data-slot="menu-sheet-membership"]')).toBeVisible()
       const rows = await sheetRows(sheet)
-      expect(rows.buttons).toEqual([NEW_NAMES.donate, NEW_NAMES.myLca, ...(key === 'expired-member' ? [NEW_NAMES.renew] : [])])
-      expect(rows.account, 'the role rows and the Admin row the person holds, then Log out').toEqual(person.myLcaMenuRows.slice(1))
-      expect(rows.account.at(-1)).toBe(NEW_NAMES.logOut)
-      expect(rows.links).toEqual(SHEET_LINKS)
-      for (const s of rows.sections) expect(s.rows.filter((row) => WAITING_ROWS.includes(row)), s.name).toEqual([])
+      expect(rows.buttons).toEqual([NEW_NAMES.myLca, 'My registrations'])
+      expect(rows.membership).toMatch(key === 'expired-member' ? /^Membership ended$/ : /^Membership active through (Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \d{1,2}, \d{4}$/)
+      expect(rows.join).toEqual(key === 'expired-member' ? [NEW_NAMES.renew] : [])
+      if (key === 'parent') {
+        expect(rows.next?.href).toBe('/tournaments/fx-t-open')
+        expect(rows.next?.words).toMatch(/^Fixture Fall Open (Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \d{1,2} · Baton Rouge$/)
+      } else {
+        expect(rows.next, 'no entry still on for an event to come').toBeNull()
+      }
+      expect(rows.roles, 'the role rows and the Admin row the person holds').toEqual(person.myLcaMenuRows.slice(1, -1))
+      expect(rows.more.at(-1)).toBe(NEW_NAMES.logOut)
+      expect(rows.more.slice(0, 4)).toEqual(SHEET_MORE)
+      // The header shows no name, so the sheet shows none: the letters of the round mark alone, and never the email.
+      const words = await sheet.evaluate((el) => el.textContent ?? '')
+      expect(words).not.toContain(person.user!.email)
+      expect(words).not.toContain(person.user!.fullName)
+      for (const tile of ['Tournaments', 'Clubs', 'About LCA']) {
+        await openLevel(sheet, tile)
+        const level = await sheetRows(sheet)
+        expect(level.rows.filter((row) => WAITING_ROWS.includes(row)), tile).toEqual([])
+        await sheet.getByRole('button', { name: 'Back', exact: true }).click()
+      }
       await testInfo.attach(`sheet-rows-${key}.json`, { body: JSON.stringify(rows, null, 2), contentType: 'application/json' })
       expect(visit.apiErrors).toEqual([])
       expect(external).toEqual([])
     })
   }
 
-  test('a11y-on at 390 by 844: a row followed in the sheet closes it and opens the row\'s page, the focus back on Menu; a section\'s own link does the same', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844: a row of a second level followed closes the sheet and opens the row\'s page, the focus back on Menu; a tile that is a link does the same', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the Menu sheet comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390], 'the app bar\'s sheet')
     await page.setViewportSize({ width: 390, height: 844 })
     await openQuiet(page, '/')
     let opened = await openSheet(page)
-    await opened.sheet.getByRole('button', { name: SECTION_WORDS[0] }).click()
-    await opened.sheet.getByRole('link', { name: 'All tournaments' }).click()
+    await openLevel(opened.sheet, 'Tournaments')
+    await opened.sheet.getByRole('link', { name: 'All of Tournaments' }).click()
     await expect(page).toHaveURL(/\/tournaments$/)
     await expect(menuSheet(page)).toHaveCount(0)
     await expect(opened.menu).toBeFocused()
@@ -2481,9 +2531,11 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     // arrives, a change of page like any other.
     await expect(PAGES['/tournaments'](page)[0], 'the page of the row followed, drawn').toBeVisible()
     opened = await openSheet(page)
-    // On the page it opened, its section is open and the page's own row marked.
-    await expect(opened.sheet.getByRole('button', { name: SECTION_WORDS[0] })).toHaveAttribute('aria-expanded', 'true')
-    await expect(opened.sheet.getByRole('link', { name: 'All tournaments' })).toHaveAttribute('aria-current', 'page')
+    // On the page it opened, the sheet opens at its top with the section's tile current, and its level marks the page's own row.
+    await expect(opened.sheet.locator('[data-slot="menu-sheet-tile"][aria-current]')).toHaveText([/^Tournaments/])
+    await openLevel(opened.sheet, 'Tournaments')
+    await expect(opened.sheet.getByRole('link', { name: /^All of Tournaments/ })).toHaveAttribute('aria-current', 'page')
+    await opened.sheet.getByRole('button', { name: 'Back', exact: true }).click()
     await opened.sheet.getByRole('link', { name: /^Scholastic/ }).click()
     await expect(page).toHaveURL(/\/scholastic$/)
     await expect(menuSheet(page)).toHaveCount(0)
@@ -2583,7 +2635,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     expect(external).toEqual([])
   })
 
-  test('a11y-on, light and dark: axe, with the WCAG 2.0 to 2.2 A and AA rules, finds nothing in the app bar at 390, in its sheet open, in the tablet header at 900 or in its drawer open, on /tournaments', async ({ page, external }, testInfo) => {
+  test('a11y-on, light and dark: axe, with the WCAG 2.0 to 2.2 A and AA rules, finds nothing in the app bar at 390, in its sheet open at its top and on its About level, in the tablet header at 900 or in its drawer open the same two ways, on /tournaments', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new chrome\'s bars come with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390, 900], 'the app bar, the tablet header and the Menu sheet')
     const report: string[] = []
@@ -2601,8 +2653,10 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
         await page.setViewportSize({ width, height })
         await openHeader(page, '/tournaments')
         await run(bar, scheme, SITE.header)
-        await openSheet(page)
+        const { sheet } = await openSheet(page)
         await run(`${bar}'s ${width < 768 ? 'sheet' : 'drawer'} open`, scheme, '[data-slot="menu-sheet"]')
+        await openLevel(sheet, 'About LCA')
+        await run(`${bar}'s ${width < 768 ? 'sheet' : 'drawer'} on its About level`, scheme, '[data-slot="menu-sheet"]')
         await page.keyboard.press('Escape')
         await expect(menuSheet(page)).toHaveCount(0)
       }
@@ -2630,15 +2684,20 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
         expect(r.ratio, `${scheme} app bar: ${r.name}`).toBeGreaterThanOrEqual(3)
       }
       const { sheet } = await openSheet(page)
+      // On the navy band, the gold ring: the close control and the band's buttons.
+      for (const control of [sheet.getByRole('button', { name: CLOSE_MENU }), sheet.getByRole('link', { name: CHROME_NAMES.logIn }), sheet.getByRole('link', { name: CHROME_NAMES.joinLca })]) {
+        const r = await ringOnGround(page, control)
+        seen[`${scheme} sheet band ${r.name}`] = r
+        expect([r.ring.style, r.ring.width], r.name).toEqual(['solid', '2px'])
+        expect([r.ring.colour, r.ground], `${scheme} sheet band: ${r.name}`).toEqual([GOLD, NAVY])
+        expect(r.ratio, `${scheme} sheet band: ${r.name}`).toBeGreaterThanOrEqual(3)
+      }
+      // On the light ground and its cards, the look's own ring: navy in the light look, gold in dark mode.
       const sheetControls = [
-        sheet.getByRole('button', { name: CLOSE_MENU }),
-        sheet.getByRole('button', { name: SECTION_WORDS[1] }),
-        sheet.getByRole('link', { name: CLUBS_ROWS[0] }),
+        sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: 'Clubs' }),
         sheet.getByRole('link', { name: /^Scholastic/ }),
         sheet.getByRole('button', { name: NEW_NAMES.donate }),
-        sheet.getByRole('link', { name: CHROME_NAMES.logIn }),
-        sheet.getByRole('link', { name: CHROME_NAMES.joinLca }),
-        sheet.getByRole('link', { name: SHEET_LINKS[0] }),
+        sheet.getByRole('link', { name: /^LCA on Facebook/ }),
         sheetAppearance(page).getByRole('button', { name: 'Dark' }),
       ]
       for (const control of sheetControls) {
@@ -2647,6 +2706,15 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
         expect([r.ring.style, r.ring.width], r.name).toEqual(['solid', '2px'])
         expect(r.ring.colour, `${scheme} sheet: ${r.name}`).toBe(scheme === 'light' ? NAVY : GOLD)
         expect(r.ratio, `${scheme} sheet: ${r.name} on ${r.ground}`).toBeGreaterThanOrEqual(3)
+      }
+      // A second level's Back and its rows, the rows' rings drawn just inside them.
+      await openLevel(sheet, 'Clubs')
+      for (const control of [sheet.getByRole('button', { name: 'Back', exact: true }), sheet.getByRole('link', { name: /^All of Clubs/ })]) {
+        const r = await ringOnGround(page, control)
+        seen[`${scheme} sheet level ${r.name}`] = r
+        expect([r.ring.style, r.ring.width], r.name).toEqual(['solid', '2px'])
+        expect(r.ring.colour, `${scheme} sheet level: ${r.name}`).toBe(scheme === 'light' ? NAVY : GOLD)
+        expect(r.ratio, `${scheme} sheet level: ${r.name} on ${r.ground}`).toBeGreaterThanOrEqual(3)
       }
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
@@ -2703,7 +2771,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(siteHeader(page)).toHaveCount(1)
     // As it crosses 767 the one sheet the bars and the tab bar share stays open (WS02 step 7): the app bar draws it
-    // as the full sheet above the tab bar, its Menu tab reading Close, and Esc closes it.
+    // as the full sheet above the tab bar, its Menu tab drawn as the current tab (decision 118), and Esc closes it.
     await page.setViewportSize({ width: 1023, height: 800 })
     await expect.poll(() => bar()).toEqual(steps[1][1])
     await openSheet(page)
@@ -2712,7 +2780,8 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     await expect(menuSheet(page)).toHaveCount(1)
     await expect(menuSheet(page)).toHaveAttribute('data-shape', 'full')
     await expect(page.getByRole('dialog')).toHaveCount(1)
-    await expect(menuTab(page)).toHaveText('Close')
+    await expect(menuTab(page)).toHaveText(NEW_NAMES.menu)
+    await expect(menuTab(page)).toHaveAttribute('aria-expanded', 'true')
     await page.keyboard.press('Escape')
     await expect(menuSheet(page)).toHaveCount(0)
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -2756,7 +2825,6 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
  * gives.
  */
 const tabWords = () => ['Tournaments', CHROME_NAMES.clubs, CHROME_NAMES.logIn, NEW_NAMES.menu] as const
-const CLOSE_TAB = 'Close'
 
 /** The Menu tab as the page holds it, read through the helper's selector, since the open sheet hides it from assistive technology. */
 const tabState = (page: Page) =>
@@ -2765,6 +2833,8 @@ const tabState = (page: Page) =>
     expanded: tab.getAttribute('aria-expanded'),
     controls: tab.getAttribute('aria-controls'),
     hidden: !!tab.closest('[aria-hidden="true"]'),
+    // Drawn as the current tab: its bar, and the tabs that carry one.
+    marked: [...tab.closest('[data-slot="tab-bar"]')!.querySelectorAll('[data-slot="tab-mark"]')].map((mark) => (mark.parentElement!.textContent ?? '').trim()),
   }))
 
 /** A press at the middle of a control's box, as a finger or a mouse makes it, never through a locator's click. */
@@ -2778,7 +2848,7 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
   test.use({ reducedMotion: 'reduce' })
 
   for (const width of [390, 320] as const) {
-    test(`a11y-on at ${width} by 844, light and dark: AC3, the Menu tab opens the sheet, reading Close with aria-expanded and naming the sheet while it is open, the focus on "Close menu" and held inside the sheet both ways; Esc, the close control and a press on the Close tab each close it with the focus back on the Menu tab, which reads Menu again`, async ({ page, external }, testInfo) => {
+    test(`a11y-on at ${width} by 844, light and dark: AC3, the Menu tab opens the sheet, still reading Menu, drawn as the one current tab, with aria-expanded and naming the sheet while it is open, the focus on "Close menu" and held inside the sheet both ways; Esc, the close control and a press on the Menu tab each close it with the focus back on the Menu tab (decision 118)`, async ({ page, external }, testInfo) => {
       only(testInfo, ON, 'the tab bar comes with the chrome, on a11y-on')
       onlyNew(testInfo, 'header', [width], 'the tab bar and the app bar\'s sheet')
       await page.setViewportSize({ width, height: 844 })
@@ -2788,21 +2858,24 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
         await openQuiet(page, '/')
         await expect(tabBar(page)).toHaveCount(1)
         await expect(tabBar(page).locator('a, button')).toHaveText([...tabWords()])
-        expect(await tabState(page), `${scheme}: shut`).toEqual({ words: NEW_NAMES.menu, expanded: 'false', controls: null, hidden: false })
+        // On the home page no tab is the page's own.
+        expect(await tabState(page), `${scheme}: shut`).toEqual({ words: NEW_NAMES.menu, expanded: 'false', controls: null, hidden: false, marked: [] })
         await expect(menuTab(page)).toHaveAttribute('aria-haspopup', 'dialog')
         const tab = menuTab(page)
         const sheet = menuSheet(page)
         const close = sheet.getByRole('button', { name: CLOSE_MENU })
         const last = sheetAppearance(page).getByRole('button', { name: 'Dark' })
-        const ways = ['Esc', 'the close control', 'a press on the Close tab'] as const
+        const ways = ['Esc', 'the close control', 'a press on the Menu tab'] as const
         for (const way of ways) {
           await expect(page.locator('[data-slot="menu-sheet-scrim"]')).toHaveCount(0)
           await pressAt(page, tab)
           await expect(sheet).toBeVisible()
           await expect(sheet).toHaveAttribute('data-shape', 'full')
           await expect(close).toBeFocused()
-          // The tab reads Close and names the sheet, behind the sheet and hidden from screen readers with the rest of the page.
-          expect(await tabState(page), `${scheme}, ${way}: open`).toEqual({ words: CLOSE_TAB, expanded: 'true', controls: await sheet.getAttribute('id'), hidden: true })
+          // The tab keeps its word, is drawn as the current tab and names the sheet, behind the sheet and hidden from screen readers with the rest of the page.
+          expect(await tabState(page), `${scheme}, ${way}: open`).toEqual({ words: NEW_NAMES.menu, expanded: 'true', controls: await sheet.getAttribute('id'), hidden: true, marked: [NEW_NAMES.menu] })
+          // Its icon in the gold-ink token: #866a1e in the light look, brand gold in dark mode.
+          expect(await menuTab(page).locator('svg').evaluate((icon) => getComputedStyle(icon).color), `${scheme}: the gold icon`).toBe(scheme === 'light' ? SHEET_HERE_WORDS : GOLD)
           // The focus stays inside: Tab from its last control comes back to its first, and Shift+Tab goes the other way.
           await last.focus()
           await page.keyboard.press('Tab')
@@ -2816,7 +2889,7 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
           else await pressAt(page, tab)
           await expect(sheet, `${scheme}, ${way}`).toHaveCount(0)
           await expect(tab, `${scheme}, ${way}: the focus back on the Menu tab`).toBeFocused()
-          expect(await tabState(page), `${scheme}, ${way}: shut again`).toEqual({ words: NEW_NAMES.menu, expanded: 'false', controls: null, hidden: false })
+          expect(await tabState(page), `${scheme}, ${way}: shut again`).toEqual({ words: NEW_NAMES.menu, expanded: 'false', controls: null, hidden: false, marked: [] })
           await expect(page.getByRole('dialog')).toHaveCount(0)
         }
         seen[scheme] = await tabState(page)
@@ -2826,7 +2899,7 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
     })
   }
 
-  test('a11y-on at 390 by 844: AC6, Donate two taps away, the Menu tab and then the first of the sheet\'s three buttons, which opens today\'s donation dialog; Esc closes it with nothing sent, the focus back on the Menu tab', async ({ page, external }, testInfo) => {
+  test('a11y-on at 390 by 844: AC6, Donate two taps away, the Menu tab and then the first row of the sheet\'s More card, in view without a scroll, which opens today\'s donation dialog; Esc closes it with nothing sent, the focus back on the Menu tab', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the tab bar comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390], 'the tab bar and the app bar\'s sheet')
     const sent: string[] = []
@@ -2839,10 +2912,11 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
     await pressAt(page, menuTab(page))
     const sheet = menuSheet(page)
     await expect(sheet).toBeVisible()
-    const buttons = sheet.locator('[data-slot="menu-sheet-buttons"] > *')
-    await expect(buttons).toHaveText([NEW_NAMES.donate, CHROME_NAMES.logIn, CHROME_NAMES.joinLca])
-    // The second tap: Donate, the first of the three buttons after the sections.
-    await pressAt(page, buttons.first())
+    const donate = sheet.locator('[data-slot="menu-sheet-more"] > li').first().locator('button')
+    await expect(donate).toHaveText(NEW_NAMES.donate)
+    await expect(donate).toBeInViewport({ ratio: 1 })
+    // The second tap: Donate, the first row of the More card.
+    await pressAt(page, donate)
     const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
     await expect(dialog).toBeVisible()
     await expect(sheet).toHaveCount(0)
@@ -3320,18 +3394,20 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       } else {
         places[`the tab bar ${where}`] = await namedLinks(tabBar(page))
         const { sheet } = await openSheet(page)
-        await sheet.getByRole('button', { name: NEW_NAMES.about, exact: true }).click()
-        places[`the sheet ${where}, its About section open`] = await namedLinks(sheet)
+        const top = await namedLinks(sheet)
+        await openLevel(sheet, 'About LCA')
+        places[`the sheet ${where}, at its top and on its About level`] = [...top, ...(await namedLinks(sheet.locator('[data-slot="menu-sheet-level"]')))]
         await page.keyboard.press('Escape')
         await expect(menuSheet(page)).toHaveCount(0)
       }
     }
     // How many links each part draws to each of the six pages, in ONE_LABEL's order: the tab bar draws none of them,
-    // the footer's trust line repeats Bylaws & rules and Minutes, and the sheet draws Contact in its About section and among its links.
+    // the footer's trust line repeats Bylaws & rules and Minutes, and the sheet draws each once, Contact in its More
+    // card and not in its About level (decision 118).
     const drawnTo: Record<string, readonly number[]> = {
       'the footer at 390': [1, 2, 2, 1, 1, 1],
       'the tab bar at 390': [0, 0, 0, 0, 0, 0],
-      'the sheet at 390, its About section open': [1, 1, 1, 1, 1, 2],
+      'the sheet at 390, at its top and on its About level': [1, 1, 1, 1, 1, 1],
       'the footer at 1280': [1, 2, 2, 1, 1, 1],
       'the header at 1280, its About menu open': [1, 1, 1, 1, 1, 1],
     }

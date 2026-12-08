@@ -198,10 +198,10 @@ describe('the tablet form', () => {
       expect(bar().queryByRole('button', { name: 'Donate' }), at).toBeNull()
       expect(bar().queryByRole('link', { name: 'Donate' }), at).toBeNull()
       expect(bar().queryByRole('button', { name: 'About' }), `${at}: no About menu at this width`).toBeNull()
-      // The drawer's first button is Donate: the dialog's button until newMembership is on, then a link to /give.
+      // The drawer's More card opens with Donate (decision 118): the dialog's button until newMembership is on, then a link to /give.
       fireEvent.click(menuButton())
       const drawer = await screen.findByRole('dialog', { name: 'Menu' })
-      const first = drawer.querySelector('[data-slot="menu-sheet-buttons"]')?.firstElementChild
+      const first = drawer.querySelector('[data-slot="menu-sheet-more"] > li')?.firstElementChild
       expect([first?.tagName, first?.textContent], at).toEqual([newMembership ? 'A' : 'BUTTON', 'Donate'])
       expect(first?.getAttribute('href') ?? null, at).toBe(newMembership ? '/give' : null)
       cleanup()

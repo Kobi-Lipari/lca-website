@@ -21,6 +21,7 @@ import {
   syncMember as apiSyncMember,
   type ApiDirectedTournament,
   type ApiMember,
+  type ApiRegistration,
   type ApiManagedClub,
   type ApiMySeat,
 } from '@/lib/api'
@@ -68,6 +69,12 @@ export interface AuthContextValue {
   refreshAssurance: () => Promise<void>
   directedTournaments: ApiDirectedTournament[]
   directedTournamentIds: string[]
+  /**
+   * The member's tournament entries and their children's, as /api/me gives
+   * them with the profile, newest first: the Menu sheet's next event reads
+   * them (decision 118). Empty until the profile loads, and on any failure.
+   */
+  registrations: ApiRegistration[]
   loading: boolean
   memberLoading: boolean
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
@@ -139,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [directedTournaments, setDirectedTournaments] = useState<
     ApiDirectedTournament[]
   >([])
+  const [registrations, setRegistrations] = useState<ApiRegistration[]>([])
   const [loading, setLoading] = useState(true)
   const [memberLoading, setMemberLoading] = useState(false)
   const [assuranceLevel, setAssuranceLevel] = useState<string | null>(null)
@@ -195,6 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSeats([])
       setManagedClubs([])
       setDirectedTournaments([])
+      setRegistrations([])
       return
     }
 
@@ -206,11 +215,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSeats(data.seats)
       setManagedClubs(data.managedClubs)
       setDirectedTournaments(data.directedTournaments ?? [])
+      setRegistrations(data.registrations ?? [])
     } catch (err) {
       setMember(null)
       setSeats([])
       setManagedClubs([])
       setDirectedTournaments([])
+      setRegistrations([])
 
       // A 401 means the server rejected this token outright — the session is
       // dead even though the client still holds one. Confirming an email
@@ -256,6 +267,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSeats(data.seats)
           setManagedClubs(data.managedClubs)
           setDirectedTournaments(data.directedTournaments ?? [])
+          setRegistrations(data.registrations ?? [])
         } catch (err) {
           // The same person coming back to the tab while the line is down, or
           // while the server cannot answer (no answer, a 5xx, or a 408 or 429
@@ -270,6 +282,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSeats([])
           setManagedClubs([])
           setDirectedTournaments([])
+          setRegistrations([])
         } finally {
           profileLoadEnded()
         }
@@ -278,6 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSeats([])
         setManagedClubs([])
         setDirectedTournaments([])
+        setRegistrations([])
       }
     })
 
@@ -390,6 +404,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSeats([])
     setManagedClubs([])
     setDirectedTournaments([])
+    setRegistrations([])
   }, [])
 
   const startImpersonation = useCallback(async (memberId: string) => {
@@ -487,6 +502,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshAssurance,
       directedTournaments,
       directedTournamentIds,
+      registrations,
       loading,
       memberLoading: memberLoadingShown,
       signIn,
@@ -511,6 +527,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshAssurance,
       directedTournaments,
       directedTournamentIds,
+      registrations,
       loading,
       memberLoadingShown,
       signIn,
