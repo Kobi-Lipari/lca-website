@@ -1,6 +1,6 @@
 // playwright.config.ts
 //
-// The browser tests. Four projects, none of them part of npm test or CI's
+// The browser tests. Five projects, none of them part of npm test or CI's
 // build-and-test job:
 //
 // a11y-on and a11y-off (npm run test:a11y)
@@ -34,6 +34,14 @@
 //   false. It runs only the clubs pages' own spec files, and its server is
 //   started only when the project is asked for.
 //
+// a11y-email (npm run test:a11y)
+//   The one Email page: the a11y-on build's switches, mailOnePage and
+//   mailRequestsTab, nothing else (dist-a11y-email), on its own port and its
+//   own local database (.wrangler/a11y/email), with the same bindings and the
+//   same seed, served from the tree's functions/. It runs only the Email
+//   page's own spec files (test/a11y/email-*.spec.ts), and its server is
+//   started only when the project is asked for.
+//
 // e2e-preview (npm run test:e2e)
 //   Runs against a branch preview deployment named by E2E_BASE_URL. This
 //   file refuses to start that project with no URL, or with a URL on
@@ -48,10 +56,13 @@
 // PW_CHROMIUM_PATH to its executable to use that one instead.
 import { defineConfig, devices } from '@playwright/test'
 import { join } from 'node:path'
-import { A11Y_ALL_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_SERVER_ENV, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
+import { A11Y_ALL_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_SERVER_ENV, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
 
 /** The clubs pages' own spec files, which only the a11y-clubs project runs. */
 const CLUBS_SPECS = /(^|[\\/])clubs-[^\\/]*\.spec\.ts$/
+
+/** The Email page's own spec files, which only the a11y-email project runs. */
+const EMAIL_SPECS = /(^|[\\/])email-[^\\/]*\.spec\.ts$/
 
 /** Hosts the end-to-end tests must never run against: the live site. */
 const PRODUCTION_HOSTS = ['louisianachess.org', 'lca-website.pages.dev', 'main.lca-website.pages.dev']
@@ -136,8 +147,8 @@ export default defineConfig({
       // build with no switches on runs it. The clubs build runs the clubs
       // pages' own specs and nothing else; the two builds run every spec but
       // those.
-      testMatch: variant.name === A11Y_CLUBS_VARIANT.name ? [CLUBS_SPECS] : variant.name === 'a11y-off' ? [/\.spec\.ts$/, /baseline\.ts$/] : [/\.spec\.ts$/],
-      testIgnore: variant.name === A11Y_CLUBS_VARIANT.name ? [] : [CLUBS_SPECS],
+      testMatch: variant.name === A11Y_CLUBS_VARIANT.name ? [CLUBS_SPECS] : variant.name === A11Y_EMAIL_VARIANT.name ? [EMAIL_SPECS] : variant.name === 'a11y-off' ? [/\.spec\.ts$/, /baseline\.ts$/] : [/\.spec\.ts$/],
+      testIgnore: variant.name === A11Y_CLUBS_VARIANT.name || variant.name === A11Y_EMAIL_VARIANT.name ? [] : [CLUBS_SPECS, EMAIL_SPECS],
       use: { baseURL: `http://127.0.0.1:${variant.port}` },
     })),
     {
@@ -151,7 +162,7 @@ export default defineConfig({
     },
   ],
   webServer: wants('a11y')
-    ? A11Y_ALL_VARIANTS.filter((variant) => variant.name !== A11Y_CLUBS_VARIANT.name || wants(A11Y_CLUBS_VARIANT.name)).map((variant) => {
+    ? A11Y_ALL_VARIANTS.filter((variant) => (variant.name !== A11Y_CLUBS_VARIANT.name || wants(A11Y_CLUBS_VARIANT.name)) && (variant.name !== A11Y_EMAIL_VARIANT.name || wants(A11Y_EMAIL_VARIANT.name))).map((variant) => {
       // The clubs server runs from its copy of functions/, so it reaches the
       // build and its database by their full paths.
       const from = 'serveFrom' in variant ? variant.serveFrom : null

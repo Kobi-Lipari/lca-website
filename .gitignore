@@ -32,6 +32,7 @@ backup-*.sql
 dist-a11y-on/
 dist-a11y-off/
 dist-a11y-clubs/
+dist-a11y-email/
 .wrangler/a11y/
 test-results/
 playwright-report/
