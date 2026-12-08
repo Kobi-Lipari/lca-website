@@ -6,7 +6,6 @@ import {
   Calendar,
   CreditCard,
   KeyRound,
-  UserCircle,
   MessageSquare,
   Plus,
   Shield,
@@ -14,6 +13,7 @@ import {
   User,
 } from 'lucide-react'
 
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -142,7 +142,7 @@ export function DashboardPage() {
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
-  usePageTitle('My Profile')
+  usePageTitle('My profile')
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -945,22 +945,10 @@ export function DashboardPage() {
 
   return (
     <div>
-      <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="flex items-center gap-3">
-            <UserCircle className="size-8 text-lca-gold sm:size-10" />
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                My Profile
-              </h1>
-              <p className="mt-2 max-w-2xl text-white/80">
-                Welcome back, {displayName}. Manage your membership, view
-                registrations, and track your tournament history.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="My profile"
+        subtitle={<>Welcome back, {displayName}. Manage your membership, view registrations, and track your tournament history.</>}
+      />
 
       <section className="mx-auto max-w-6xl px-6 py-12">
         {loadingData && (

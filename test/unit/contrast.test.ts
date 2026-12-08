@@ -1283,12 +1283,14 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
 
   it('finds every use the guard keeps: brand gold on the navy header, footer and heroes, and the allowlist\'s two strings', () => {
     expect(gold).toBe('#c8a94a')
-    // The 54 the guard counts: 52 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
+    // The guard counted 54: 52 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
     // footer adds the 54th in a 22nd file, its headings on the brand navy through its variable, which this
-    // reader reads as the navy since that step; WS01's 53 in 21 files are as they were.
-    expect(kept).toHaveLength(54)
+    // reader reads as the navy since that step; WS01's 53 in 21 files are as they were. Decision 119 takes
+    // the gold icon out of the heroes of Membership, Log in, Create account and My profile, one use in each
+    // of four files, which leaves 50 in 18.
+    expect(kept).toHaveLength(50)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(22)
+    expect(files.size).toBe(18)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.

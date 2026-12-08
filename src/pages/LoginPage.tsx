@@ -1,8 +1,8 @@
 // src/pages/LoginPage.tsx
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { LogIn } from 'lucide-react'
 
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/auth-context'
 import { listTotpFactors, needsChallenge, verifyTotpCode } from '@/lib/mfa'
 import { FEATURES } from '@/lib/features'
+import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 
@@ -24,7 +25,7 @@ const goldButtonClass =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 export function LoginPage() {
-  usePageTitle('Log In')
+  usePageTitle('Log in')
   const { user, loading, signIn, syncMember, refreshAssurance } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -120,29 +121,17 @@ export function LoginPage() {
 
   return (
     <div>
-      <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="flex items-center gap-3">
-            <LogIn className="size-8 text-lca-gold sm:size-10" />
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Log In
-              </h1>
-              <p className="mt-2 max-w-2xl text-white/80">
-                Access your LCA member account to register for tournaments,
-                manage your membership, and view your history.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="Log in"
+        subtitle="Access your LCA member account to register for tournaments, manage your membership, and view your history."
+      />
 
       <section className="mx-auto max-w-6xl px-6 py-12">
         <div className="mx-auto max-w-md">
           <Card>
             <CardHeader>
               <CardTitle className="text-xl text-ink">
-                {challengeFactorId ? 'Enter your code' : 'Member Login'}
+                {challengeFactorId ? 'Enter your code' : 'Member login'}
               </CardTitle>
               <CardDescription>
                 {challengeFactorId
@@ -177,10 +166,10 @@ export function LoginPage() {
                 <CardFooter className="flex flex-col gap-4">
                   <Button
                     type="submit"
-                    className={cn('w-full', goldButtonClass)}
+                    className={cn('w-full', ACTION_SIZE, goldButtonClass)}
                     disabled={submitting}
                   >
-                    {submitting ? 'Checking...' : 'Verify'}
+                    {submitting ? 'Checking…' : 'Verify'}
                   </Button>
                   <p className="text-center text-xs text-muted-foreground">
                     Lost access to your authenticator? Contact the webmaster to
@@ -251,10 +240,10 @@ export function LoginPage() {
               <CardFooter className="flex flex-col gap-4">
                 <Button
                   type="submit"
-                  className={cn('w-full', goldButtonClass)}
+                  className={cn('w-full', ACTION_SIZE, goldButtonClass)}
                   disabled={submitting}
                 >
-                  {submitting ? 'Signing in...' : 'Log In'}
+                  {submitting ? 'Logging in…' : 'Log in'}
                 </Button>
 
                 <p className="text-center text-sm text-muted-foreground">

@@ -92,7 +92,7 @@ function drawRegister() {
 function fillAccount() {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'player.one@example.org' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'sample-password-1' } })
-  fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: 'sample-password-1' } })
+  fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'sample-password-1' } })
 }
 
 describe('sign-up', () => {
@@ -100,11 +100,11 @@ describe('sign-up', () => {
     drawRegister()
     expect(nameBox('Your name', 'First name').autocomplete).toBe('given-name')
     expect(nameBox('Your name', 'Last name').autocomplete).toBe('family-name')
-    expect(screen.queryByLabelText('Full Name')).toBeNull()
+    expect(screen.queryByLabelText('Full name')).toBeNull()
     fireEvent.change(nameBox('Your name', 'First name'), { target: { value: ' Player ' } })
     fireEvent.change(nameBox('Your name', 'Last name'), { target: { value: 'de One' } })
     fillAccount()
-    fireEvent.click(screen.getByRole('button', { name: 'Create Account' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     await waitFor(() => expect(calls.signUp).toHaveBeenCalledTimes(1))
     expect(calls.signUp.mock.calls[0][2]).toMatchObject({ fullName: 'Player de One', firstName: 'Player', lastName: 'de One' })
   })
@@ -113,9 +113,9 @@ describe('sign-up', () => {
     flags.nameParts = false
     drawRegister()
     expect(screen.queryByRole('group', { name: 'Your name' })).toBeNull()
-    fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Player One' } })
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Player One' } })
     fillAccount()
-    fireEvent.click(screen.getByRole('button', { name: 'Create Account' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     await waitFor(() => expect(calls.signUp).toHaveBeenCalledTimes(1))
     expect(calls.signUp.mock.calls[0][2]).toEqual({ fullName: 'Player One', uscfId: undefined })
   })

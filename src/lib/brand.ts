@@ -43,6 +43,14 @@ export const GOLD_BUTTON =
   'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
 
 /**
+ * The one size of a page's own actions: 44 pixels high, the primary action
+ * and the secondary beside it alike, on a Button of the default size or a
+ * link styled as one (decision 119). The header, the footer and the menu
+ * keep sizes of their own.
+ */
+export const ACTION_SIZE = 'h-11 gap-2 px-5 text-sm font-semibold'
+
+/**
  * Long admin lists and tables: a fixed-height box that scrolls on its own,
  * so the horizontal scrollbar and the rest of the page stay in reach.
  * Pair with a sticky header (`sticky top-0`) on tables.

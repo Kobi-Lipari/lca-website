@@ -1,8 +1,8 @@
 // src/pages/RegisterPage.tsx
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { UserPlus } from 'lucide-react'
 
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -18,6 +18,7 @@ import { useAuth } from '@/contexts/auth-context'
 import UscfSearchInput, { type UscfPlayerResult } from '@/areas/membership/components/UscfSearchInput'
 import { FEATURES } from '@/lib/features'
 import { joinName } from '@domain/members/nameParts'
+import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
 const goldButtonClass =
@@ -106,29 +107,17 @@ export function RegisterPage() {
 
   return (
     <div>
-      <section className="border-b-4 border-lca-gold bg-brand-navy text-white">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <div className="flex items-center gap-3">
-            <UserPlus className="size-8 text-lca-gold sm:size-10" />
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                Create Account
-              </h1>
-              <p className="mt-2 max-w-2xl text-white/80">
-                Join the Louisiana Chess Association to register for tournaments,
-                manage your membership, and connect with clubs statewide.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <PageHero
+        title="Create account"
+        subtitle="Join the Louisiana Chess Association to register for tournaments, manage your membership, and connect with clubs statewide."
+      />
 
       <section className="mx-auto max-w-6xl px-6 py-12">
         <div className="mx-auto max-w-md">
           <Card>
             <CardHeader>
               <CardTitle className="text-xl text-ink">
-                Member Registration
+                Member registration
               </CardTitle>
               <CardDescription>
                 Create your LCA account. You can add or purchase membership
@@ -161,10 +150,10 @@ export function RegisterPage() {
                         sent to this address.
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <Button asChild size="sm" className={cn('min-h-11', goldButtonClass)}>
+                        <Button asChild className={cn(ACTION_SIZE, goldButtonClass)}>
                           <Link to="/forgot-password">Forgot password</Link>
                         </Button>
-                        <Button asChild size="sm" variant="outline" className="min-h-11">
+                        <Button asChild variant="outline" className={ACTION_SIZE}>
                           <Link to="/login">Log in</Link>
                         </Button>
                       </div>
@@ -183,10 +172,10 @@ export function RegisterPage() {
                       password, or reset it if you don't remember it.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <Button asChild size="sm" className={cn('min-h-11', goldButtonClass)}>
+                      <Button asChild className={cn(ACTION_SIZE, goldButtonClass)}>
                         <Link to="/login">Log in</Link>
                       </Button>
-                      <Button asChild size="sm" variant="outline" className="min-h-11">
+                      <Button asChild variant="outline" className={ACTION_SIZE}>
                         <Link to="/forgot-password">Reset password</Link>
                       </Button>
                     </div>
@@ -207,7 +196,7 @@ export function RegisterPage() {
                   </fieldset>
                 ) : (
                   <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
+                    <Label htmlFor="name">Full name</Label>
                     <Input
                       id="name"
                       name="name"
@@ -248,7 +237,7 @@ export function RegisterPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm Password</Label>
+                  <Label htmlFor="confirmPassword">Confirm password</Label>
                   <Input
                     id="confirmPassword"
                     name="confirmPassword"
@@ -278,10 +267,10 @@ export function RegisterPage() {
               <CardFooter className="flex flex-col gap-4">
                 <Button
                   type="submit"
-                  className={cn('w-full', goldButtonClass)}
+                  className={cn('w-full', ACTION_SIZE, goldButtonClass)}
                   disabled={submitting}
                 >
-                  {submitting ? 'Creating account...' : 'Create Account'}
+                  {submitting ? 'Creating account…' : 'Create account'}
                 </Button>
 
                 <p className="text-center text-sm text-muted-foreground">
