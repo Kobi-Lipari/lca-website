@@ -7,9 +7,9 @@
 // still fits them, since a child may have turned 18. That replaces the start
 // on Adult asked for on Tuesday, November 3, 2026. This file holds:
 //
-// - signed out, the page is today's: four tier cards, each with Join Now to
-//   sign-up, Most Popular on Adult, and no choice to make; its first Button
-//   is still the Adult card's Join Now, the one test/a11y/baseline.json reads;
+// - signed out, the page is today's: four tier cards, each with Join now to
+//   sign-up, Most popular on Adult, and no choice to make; its first Button
+//   is still the Adult card's Join now, the one test/a11y/baseline.json reads;
 // - signed in, the four cards are one choice, "Choose your membership", with
 //   one gold button under them that names the choice and its price ("Renew
 //   as" the tier, with its price a year), "Join as" for a member with no
@@ -261,15 +261,15 @@ afterEach(() => {
 })
 
 describe('the membership page for a visitor who is not signed in', () => {
-  it('is today\'s page: four cards, each with Join Now to sign-up, Most Popular on Adult, and no choice to make', () => {
+  it('is today\'s page: four cards, each with Join now to sign-up, Most popular on Adult, and no choice to make', () => {
     renderPage({ user: false, who: null })
-    const joins = screen.getAllByRole('link', { name: 'Join Now' })
+    const joins = screen.getAllByRole('link', { name: 'Join now' })
     expect(joins).toHaveLength(4)
     for (const link of joins) expect(link.getAttribute('href')).toBe('/register')
     expect(screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)).toEqual(TIERS.map((t) => t.name))
     for (const t of TIERS) expect(screen.getByRole('heading', { level: 3, name: t.name }).closest('li')!.textContent).toContain(`$${P[t.id]}per year`)
-    expect(screen.getAllByText('Most Popular')).toHaveLength(1)
-    expect(screen.getByText('Most Popular').closest('li')!.textContent).toContain(ADULT.name)
+    expect(screen.getAllByText('Most popular')).toHaveLength(1)
+    expect(screen.getByText('Most popular').closest('li')!.textContent).toContain(ADULT.name)
     expect(screen.queryAllByRole('radio')).toEqual([])
     expect(screen.queryByRole('group', { name: GROUP })).toBeNull()
     expect(screen.queryAllByRole('button')).toEqual([])
@@ -281,10 +281,10 @@ describe('the membership page for a visitor who is not signed in', () => {
     const cards = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.closest('li')!)
     // Read from the page as it stood before the choice was added; only K-12 is spelled with a hyphen now.
     expect(cards.map((li) => li.textContent)).toEqual([
-      `Most PopularLCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin Now`,
-      `LCA Scholastic MembershipFor K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin Now`,
-      `LCA Family MembershipCovers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.$${P.family}per yearJoin Now`,
-      `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin Now`,
+      `Most popularLCA Adult MembershipFor players 18 and up.$${P.adult}per yearJoin now`,
+      `LCA Scholastic MembershipFor K-12 students. Same benefits as adult membership at a reduced rate to support youth chess.$${P.scholastic}per yearJoin now`,
+      `LCA Family MembershipCovers you and up to ${FAMILY_MEMBERSHIP_CHILDREN} children. Add your children on your profile and they are covered automatically.$${P.family}per yearJoin now`,
+      `LCA Senior MembershipFor members 65 and up. Full membership benefits at a reduced rate.$${P.senior}per yearJoin now`,
     ])
     // The cards are a plain list of four, not a form: no radio, no fieldset, no choice line, no checkout button.
     expect(cards[0].parentElement!.tagName).toBe('UL')
@@ -297,10 +297,10 @@ describe('the membership page for a visitor who is not signed in', () => {
     expect(cards.map((li) => li.className.includes('ring-lca-gold/30'))).toEqual([true, false, false, false])
   })
 
-  it('keeps the Adult card\'s Join Now as the page\'s first Button, the one the accessibility baseline reads', () => {
+  it('keeps the Adult card\'s Join now as the page\'s first Button, the one the accessibility baseline reads', () => {
     renderPage({ user: false, who: null })
     const first = document.querySelector('[data-slot="button"]')
-    expect(first).toBe(screen.getAllByRole('link', { name: 'Join Now' })[0])
+    expect(first).toBe(screen.getAllByRole('link', { name: 'Join now' })[0])
     expect(first!.closest('li')!.textContent).toContain(ADULT.name)
   })
 
@@ -320,11 +320,11 @@ describe('the choice for a signed-in member whose membership has expired', () =>
     expect(radios.map((r) => r.value)).toEqual(TIERS.map((t) => t.id))
     expectChosen(ADULT)
     expect(checkoutButton().textContent).toBe(`Renew as Adult, $${P.adult} a year`)
-    expect(screen.queryAllByRole('link', { name: 'Join Now' })).toEqual([])
+    expect(screen.queryAllByRole('link', { name: 'Join now' })).toEqual([])
     expect(screen.queryByRole('button', { name: 'Join / Renew' })).toBeNull()
     expect(screen.getAllByRole('button').filter((b) => b.getAttribute('data-slot') === 'button')).toEqual([checkoutButton()])
-    // Most Popular gives way to the chosen card's own mark, so one gold mark follows the choice.
-    expect(screen.queryByText('Most Popular')).toBeNull()
+    // Most popular gives way to the chosen card's own mark, so one gold mark follows the choice.
+    expect(screen.queryByText('Most popular')).toBeNull()
   })
 
   it('says above the cards that Adult is a little more than Scholastic and Senior, every price from the price list', () => {
@@ -1014,10 +1014,10 @@ describe('the box a member ticks for Scholastic and Senior', () => {
     }
   })
 
-  it('makes the checkout button at least 44 pixels tall at base size, full width on a phone, and the lines under it base size (decision 115)', () => {
+  it('makes the checkout button 44 pixels tall, the one action height across the site (decision 119), at base size, full width on a phone, and the lines under it base size (decision 115)', () => {
     renderPage({ user: true, who: member('active', '2027-10-24', 'senior') })
     const classes = checkoutButton().className.split(' ')
-    for (const c of ['h-12', 'w-full', 'sm:w-auto', 'text-base']) expect(classes, c).toContain(c)
+    for (const c of ['h-11', 'w-full', 'sm:w-auto', 'text-base']) expect(classes, c).toContain(c)
     for (const line of [screen.getByText(WAIT), screen.getByText('Renewing now adds a year on top of the time you have left.')]) {
       expect(line.className.split(' ')).toContain('text-base')
     }
@@ -1127,7 +1127,7 @@ describe('reading order and the choice line', () => {
     renderPage({ user: false, who: null })
     const headings = screen.getAllByRole('heading', { level: 3 }).slice(0, 4).map((h) => h.textContent)
     expect(headings).toEqual(TIERS.map((t) => t.name))
-    expect(screen.getAllByRole('link', { name: 'Join Now' })[0].closest('li')!.textContent).toContain('LCA Adult Membership')
+    expect(screen.getAllByRole('link', { name: 'Join now' })[0].closest('li')!.textContent).toContain('LCA Adult Membership')
   })
 
   it('names all four prices from the price list in the line above the cards, with Adult more than Scholastic and Senior', () => {
@@ -1144,7 +1144,7 @@ describe('reading order and the choice line', () => {
   })
 })
 
-describe('the line "Already a member? Log in to renew" under How Membership Works', () => {
+describe('the line "Already a member? Log in to renew" under How membership works', () => {
   it('is there for a visitor who is not signed in, with its link to /login', () => {
     renderPage({ user: false, who: null })
     const link = screen.getByRole('link', { name: 'Log in to renew' })

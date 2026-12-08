@@ -1,7 +1,8 @@
 // src/pages/NewsPage.tsx
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, Megaphone, Pin } from 'lucide-react'
+import { Megaphone, Pin } from 'lucide-react'
+import { FacebookIcon } from '@/components/ui/FacebookIcon'
 import { PageHero } from '@/components/PageHero'
 import { FacebookFeed } from '@/components/FacebookFeed'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -192,7 +193,8 @@ export function NewsPage() {
 
         <div>
           <h2 className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            <Building2 className="size-4 text-gold-ink" />
+            {/* The Facebook mark, as the homepage's Facebook column has it (decision 119). */}
+            <FacebookIcon className="size-4 text-gold-ink" />
             Latest from Facebook
           </h2>
           <FacebookFeed variant="full" limit={8} />

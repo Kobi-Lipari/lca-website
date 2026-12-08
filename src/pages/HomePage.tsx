@@ -4,16 +4,17 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Building2, Calendar, ChevronLeft, ChevronRight, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FacebookFeed } from '@/components/FacebookFeed'
+import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
 import { InstagramFeed } from '@/components/InstagramFeed'
 import { ResponsiveImage } from '@/components/ResponsiveImage'
 import { FEATURES } from '@/lib/features'
 import { getClubs, type ApiClubListItem } from '@/lib/api'
 import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, louisianaFirst, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
-import { clubColorTint, clubAccentStyle } from '@/areas/clubs/clubColors'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
+import { joinSlotOf } from '@/components/layout/headerParts'
 
 import slide1 from '@/assets/LCA_Slide_1.jpg'
 import slide2 from '@/assets/LCA_Slide_2.jpg'
@@ -26,10 +27,9 @@ import slide1Avif1600 from '@/assets/generated/LCA_Slide_1-1600.avif'
 import slide1Webp640 from '@/assets/generated/LCA_Slide_1-640.webp'
 import slide1Webp1024 from '@/assets/generated/LCA_Slide_1-1024.webp'
 import slide1Webp1600 from '@/assets/generated/LCA_Slide_1-1600.webp'
-import { LCA } from '@/lib/brand'
+import { ACTION_SIZE } from '@/lib/brand'
 
 const goldButtonClass = 'bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90'
-const LCA_GOLD = LCA.gold
 
 const heroSlides = [
   { label: 'Louisiana Chess Community', src: slide1 },
@@ -68,6 +68,12 @@ function shuffleArray<T>(arr: T[]): T[] {
   }
   return a
 }
+
+/** The three facts under the hero's buttons. */
+const HERO_FACTS = [{ n: '300+', l: 'members' }, { n: '25+', l: 'clubs' }, { n: '110+', l: 'years of history' }]
+
+/** Under the new look the footer says since 1915, so the third fact is the regions (decision 119). */
+const HERO_FACTS_NEW = [{ n: '300+', l: 'members' }, { n: '25+', l: 'clubs' }, { n: '5', l: 'regions' }]
 
 /** What the slideshow gives the hero: the slide on show, and how to show another. */
 interface HeroSlides {
@@ -117,23 +123,27 @@ function HomeHero({ slides }: { slides?: HeroSlides }) {
         </>
       )}
       <div className="absolute inset-0 flex flex-col items-center justify-end pb-14 px-6 text-center text-white">
-        <div className="mb-2 inline-block rounded-full border border-lca-gold/50 bg-lca-gold/20 px-3 py-1 text-xs text-gold-on-dark-badge backdrop-blur-sm">
-          Louisiana's chess community since 1915
-        </div>
+        {/* Under the new look the footer alone says since 1915 (decision 119). */}
+        {slides && (
+          <div className="mb-2 inline-block rounded-full border border-lca-gold/50 bg-lca-gold/20 px-3 py-1 text-xs text-gold-on-dark-badge backdrop-blur-sm">
+            Louisiana's chess community since 1915
+          </div>
+        )}
         <h1 className="mt-2 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">Play. Compete. Connect.</h1>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-white/80">
           Tournaments, scholastic programs, and clubs across the Pelican State.
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <Button asChild size="lg" className={goldButtonClass}>
+          <Button asChild size="lg" className={cn(!slides && ACTION_SIZE, goldButtonClass)}>
             <Link to="/tournaments">Find a tournament</Link>
           </Button>
-          <Button asChild size="lg" variant="outline" className="border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white">
-            <Link to="/membership">Join LCA</Link>
+          {/* Under the new look the header and the footer carry Join LCA, so the hero's second way in is the clubs (decision 119). */}
+          <Button asChild size="lg" variant="outline" className={cn(!slides && ACTION_SIZE, 'border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white')}>
+            {slides ? <Link to="/membership">Join LCA</Link> : <Link to="/clubs">Find a club</Link>}
           </Button>
         </div>
         <div className="mt-5 flex gap-6">
-          {[{ n: '300+', l: 'members' }, { n: '25+', l: 'clubs' }, { n: '110+', l: 'years of history' }].map((s) => (
+          {(slides ? HERO_FACTS : HERO_FACTS_NEW).map((s) => (
             <div key={s.l} className="text-center">
               <div className="text-lg font-bold text-white">{s.n}</div>
               <div className="text-xs text-white/60">{s.l}</div>
@@ -178,12 +188,6 @@ function HeroSlideshow() {
   return <HomeHero slides={{ current, show: handleNav }} />
 }
 
-function StatusDot({ regStatus }: { regStatus?: string | null }) {
-  if (regStatus === 'open') return <span className="h-2 w-2 shrink-0 rounded-full bg-ok-500" title="Registration open" />
-  if (regStatus === 'draft') return <span className="h-2 w-2 shrink-0 rounded-full bg-lca-gold" title="Opening soon" />
-  return <span className="h-2 w-2 shrink-0 rounded-full bg-border" title="Coming soon" />
-}
-
 /**
  * How many rows each preview column shows.
  *
@@ -202,7 +206,8 @@ const PREVIEW_COUNT = 5
 
 export function HomePage() {
   usePageTitle('Home')
-  const { member } = useAuth()
+  const auth = useAuth()
+  const { user } = auth
   const [tournaments, setTournaments] = useState<UnifiedTournament[]>([])
   const [clubs, setClubs] = useState<ApiClubListItem[]>([])
   const [loadingTournaments, setLoadingTournaments] = useState(true)
@@ -239,7 +244,7 @@ export function HomePage() {
               {' · '}{nextTournament.city ?? ''}
             </span>
           </div>
-          <Button asChild size="sm" className={cn('min-h-11 shrink-0 text-xs', goldButtonClass)}>
+          <Button asChild size="sm" className={cn('shrink-0', ACTION_SIZE, goldButtonClass)}>
             {nextTournament.source === 'clearinghouse' ? (
               <a href={nextTournament.link ?? undefined} target="_blank" rel="noopener noreferrer">
                 Register now
@@ -253,9 +258,10 @@ export function HomePage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 border-b border-border sm:grid-cols-3">
-        <div className="flex flex-col border-b border-border sm:border-b-0 sm:border-r">
-          <div className="flex items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
+      {/* Three columns from 1024 pixels, two on a tablet with the clubs across under them, one on a phone; every row in the one style (decision 119). */}
+      <div className="grid grid-cols-1 border-b border-border md:grid-cols-2 lg:grid-cols-3">
+        <div className="flex flex-col border-b border-border md:border-r lg:border-b-0">
+          <div className={PREVIEW_HEAD}>
             <div className="flex items-center gap-2">
               <Trophy className="size-3.5 text-gold-ink" />
               <span className="text-[13px] font-semibold text-foreground">Tournaments</span>
@@ -265,52 +271,43 @@ export function HomePage() {
             </Link>
           </div>
           <div>
-            <div>
-              {loadingTournaments ? (
-                <div className="px-4 py-6 text-xs text-muted-foreground">Loading…</div>
-              ) : tournaments.length === 0 ? (
-                <div className="px-4 py-6 text-xs text-muted-foreground">No upcoming tournaments.</div>
-              ) : (
-                tournaments.slice(0, PREVIEW_COUNT).map((t) => {
-                  const regStatus = t.registration_status
-                  const color = t.club_color || LCA_GOLD
-                  const cardClassName = "flex items-center justify-between border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/30"
-                  const cardStyle = { backgroundColor: clubColorTint(color, 0.05) }
-                  const cardContent = (
-                    <>
-                      <div className="min-w-0">
-                        <p className="truncate text-[13px] font-medium text-foreground">{t.name}</p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {formatDate(t.start_date)}{t.city ? ` · ${t.city}` : ''}
-                          {t.state && t.state !== 'LA' ? `, ${t.state}` : ''}
-                          {registrationSummary(t) ? ` · ${registrationSummary(t)}` : ''}
-                        </p>
-                      </div>
-                      <StatusDot regStatus={regStatus} />
-                    </>
-                  )
+            {loadingTournaments ? (
+              <div className="px-4 py-6 text-xs text-muted-foreground">Loading…</div>
+            ) : tournaments.length === 0 ? (
+              <div className="px-4 py-6 text-xs text-muted-foreground">No upcoming tournaments.</div>
+            ) : (
+              tournaments.slice(0, PREVIEW_COUNT).map((t) => {
+                const cardContent = (
+                  <>
+                    <p className="line-clamp-2 text-[13px] font-medium text-foreground">{t.name}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatDate(t.start_date)}{t.city ? ` · ${t.city}` : ''}
+                      {t.state && t.state !== 'LA' ? `, ${t.state}` : ''}
+                      {registrationSummary(t) ? ` · ${registrationSummary(t)}` : t.registration_status === 'open' ? ' · Registration open' : ''}
+                    </p>
+                  </>
+                )
 
-                  return t.source === 'clearinghouse' ? (
-                    <a key={`${t.source}-${t.id}`} href={t.link ?? undefined} target="_blank" rel="noopener noreferrer" className={cardClassName} style={cardStyle}>
-                      {cardContent}
-                    </a>
-                  ) : (
-                    <Link key={`${t.source}-${t.id}`} to={`/tournaments/${t.id}`} className={cardClassName} style={cardStyle}>
-                      {cardContent}
-                    </Link>
-                  )
-                })
-              )}
-            </div>
+                return t.source === 'clearinghouse' ? (
+                  <a key={`${t.source}-${t.id}`} href={t.link ?? undefined} target="_blank" rel="noopener noreferrer" className={PREVIEW_ROW}>
+                    {cardContent}
+                  </a>
+                ) : (
+                  <Link key={`${t.source}-${t.id}`} to={`/tournaments/${t.id}`} className={PREVIEW_ROW}>
+                    {cardContent}
+                  </Link>
+                )
+              })
+            )}
           </div>
         </div>
 
-        <div className="flex flex-col border-b border-border sm:border-b-0 sm:border-r">
+        <div className="flex flex-col border-b border-border lg:border-b-0 lg:border-r">
           <FacebookFeed variant="compact" limit={5} />
         </div>
 
-        <div className="flex flex-col">
-          <div className="flex items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
+        <div className="flex flex-col md:col-span-2 lg:col-span-1">
+          <div className={PREVIEW_HEAD}>
             <div className="flex items-center gap-2">
               <Building2 className="size-3.5 text-gold-ink" />
               <span className="text-[13px] font-semibold text-foreground">Clubs</span>
@@ -320,26 +317,18 @@ export function HomePage() {
             </Link>
           </div>
           <div>
-            <div>
-              {loadingClubs ? (
-                <div className="px-4 py-6 text-xs text-muted-foreground">Loading…</div>
-              ) : clubs.length === 0 ? (
-                <div className="px-4 py-6 text-xs text-muted-foreground">No clubs listed yet.</div>
-              ) : (
-                clubs.slice(0, PREVIEW_COUNT).map((club) => {
-                  const color = club.color || LCA_GOLD
-                  return (
-                    <Link key={club.id} to={`/clubs/${club.id}`} className="flex items-center gap-3 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/30" style={{ backgroundColor: clubColorTint(color, 0.05) }}>
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={clubAccentStyle(color)} />
-                      <div className="min-w-0">
-                        <p className="truncate text-[13px] font-medium text-foreground">{club.name}</p>
-                        <p className="text-[11px] text-muted-foreground">{club.city}, LA{club.meeting_schedule ? ` · ${club.meeting_schedule}` : ''}</p>
-                      </div>
-                    </Link>
-                  )
-                })
-              )}
-            </div>
+            {loadingClubs ? (
+              <div className="px-4 py-6 text-xs text-muted-foreground">Loading…</div>
+            ) : clubs.length === 0 ? (
+              <div className="px-4 py-6 text-xs text-muted-foreground">No clubs listed yet.</div>
+            ) : (
+              clubs.slice(0, PREVIEW_COUNT).map((club) => (
+                <Link key={club.id} to={`/clubs/${club.id}`} className={PREVIEW_ROW}>
+                  <p className="line-clamp-2 text-[13px] font-medium text-foreground">{club.name}</p>
+                  <p className="text-[11px] text-muted-foreground">{club.city}, LA{club.meeting_schedule ? ` · ${club.meeting_schedule}` : ''}</p>
+                </Link>
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -347,7 +336,8 @@ export function HomePage() {
       {/* The Instagram section, while the instagram switch is on; it hides itself when there are no posts to show. */}
       {FEATURES.instagram && <InstagramFeed limit={6} />}
 
-      {member?.membership_status !== 'active' && (
+      {/* For a visitor signed out, and for someone signed in once their record says they hold no membership or it has expired; never for an active member, nor while the record loads (decision 119). */}
+      {(!user || joinSlotOf(auth) !== null) && (
       <div className="border-t-[3px] border-lca-gold bg-brand-navy px-6 py-10 text-center text-white">
         <div className="mx-auto max-w-lg">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-lca-gold">
@@ -358,10 +348,11 @@ export function HomePage() {
             Support chess in Louisiana and unlock member benefits including entry to LCA-run tournaments across the state and your official membership profile.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg" className={goldButtonClass}>
-              <Link to="/membership">Join LCA</Link>
+            {/* The header and the footer say Join LCA, so this band names what it opens (decision 119). */}
+            <Button asChild size="lg" className={cn(ACTION_SIZE, goldButtonClass)}>
+              <Link to="/membership">See membership options</Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Button asChild size="lg" variant="outline" className={cn(ACTION_SIZE, 'border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white')}>
               <Link to="/about">Learn more</Link>
             </Button>
           </div>

@@ -20,11 +20,10 @@
 // ground fails, since it cannot be shown to pass. Every finding is printed
 // and attached. On a11y-off nothing turns dark (tokens.spec.ts), so it skips.
 //
-// One more check runs on both builds: the navy "Create ticket" button on
-// /support, a shadcn Button whose className gives the navy fill. Its label
-// is the variant's text-primary-foreground, the ground's colour, which is
-// dark in dark mode, so the page adds dark:text-white: white on a11y-on with
-// a dark device, and on a11y-off (no .dark) the label token as before.
+// One more check runs on both builds: the "Create ticket" button on
+// /support. It was navy, with dark:text-white to keep its label light in dark
+// mode; since decision 119 it is the gold primary action, the brand's gold
+// with navy words, which stay the same in every look and in dark mode.
 import type { Page } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 
@@ -209,31 +208,19 @@ test.describe('Dark chosen in Appearance on a light device', () => {
   })
 })
 
-test('/support on a dark device: the navy Create ticket button keeps a light label', async ({ page, external }, testInfo) => {
+test('/support on a dark device: the gold Create ticket button keeps its navy label', async ({ page, external }, testInfo) => {
   await page.goto('/support')
   await page.waitForLoadState('networkidle')
-  await page.getByRole('button', { name: 'New ticket' }).click()
+  await page.getByRole('button', { name: 'Continue as guest' }).click()
   const button = page.getByRole('button', { name: 'Create ticket' })
   await expect(button).toBeVisible()
   const seen = await button.evaluate((el) => {
     const s = getComputedStyle(el)
-    // The label token as a computed colour, read the way the button's own colour is.
-    const probe = document.createElement('span')
-    probe.style.color = 'var(--primary-foreground)'
-    el.appendChild(probe)
-    const token = getComputedStyle(probe).color
-    probe.remove()
-    return { color: s.color, background: s.backgroundColor, token, dark: document.documentElement.classList.contains('dark') }
+    return { color: s.color, background: s.backgroundColor, dark: document.documentElement.classList.contains('dark') }
   })
   console.log(`/support Create ticket on ${testInfo.project.name}: ${seen.color} on ${seen.background}, .dark ${seen.dark}`)
-  expect(seen.background).toBe('rgb(26, 39, 68)')
-  if (testInfo.project.name === 'a11y-on') {
-    expect(seen.dark).toBe(true)
-    expect(seen.color).toBe('rgb(255, 255, 255)')
-  } else {
-    // newLook off: no .dark, so dark:text-white never applies and the label is the variant's, as before.
-    expect(seen.dark).toBe(false)
-    expect(seen.color).toBe(seen.token)
-  }
+  expect(seen.dark).toBe(testInfo.project.name === 'a11y-on')
+  expect(seen.background).toBe('rgb(200, 169, 74)')
+  expect(seen.color).toBe('rgb(26, 39, 68)')
   expect(external, 'requests to hosts other than the local server').toEqual([])
 })

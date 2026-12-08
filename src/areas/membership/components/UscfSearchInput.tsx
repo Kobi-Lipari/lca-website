@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Loader2, AlertCircle, Search, CheckCircle, Check } from 'lucide-react'
+import { ACTION_SIZE } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/format'
 
@@ -286,8 +287,8 @@ export default function UscfSearchInput({
             (optional)
           </span>
         </Label>
-        {/* The chosen way is pressed, underlined and checked, so it shows by more than its colour. */}
-        <div role="group" aria-label="Find a USCF ID" className="flex gap-1 text-xs">
+        {/* One segmented control (decision 119). The chosen way is pressed, filled, underlined and checked, so it shows by more than its colour. */}
+        <div role="group" aria-label="Find a USCF ID" className="inline-flex rounded-lg border border-input bg-background p-0.5 text-xs">
           {([['id', 'By ID'], ['name', 'By name']] as const).map(([value, words]) => (
             <button
               key={value}
@@ -295,10 +296,10 @@ export default function UscfSearchInput({
               aria-pressed={mode === value}
               onClick={() => { setMode(value); reset() }}
               className={cn(
-                'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2 rounded transition-colors',
+                'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md px-3 font-medium transition-colors',
                 mode === value
-                  ? 'bg-brand-navy text-white underline underline-offset-4 decoration-2'
-                  : 'text-muted-foreground hover:text-foreground',
+                  ? 'bg-brand-navy text-white underline decoration-2 underline-offset-4 dark:bg-lca-gold dark:text-brand-navy'
+                  : 'text-ink hover:bg-muted',
               )}
             >
               {mode === value && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -364,9 +365,7 @@ export default function UscfSearchInput({
           </div>
           <Button
             type="button"
-            variant="outline"
-            size="sm"
-            className="w-full min-h-11"
+            className={cn('w-full', ACTION_SIZE)}
             onClick={handleNameSearch}
             disabled={status === 'loading' || lastNameInput.trim().length < 2}
           >

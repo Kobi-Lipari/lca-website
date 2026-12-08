@@ -94,10 +94,10 @@ describe('the new components are drawn on the fixture page only', () => {
 
   it('no caller gives StatusDot a label yet, so its one page caller shows its state\'s words', () => {
     expect(drawnIn(/<StatusDot\b[^>]*\blabel=/)).toEqual([])
-    expect(drawnIn(/<StatusDot\b/)).toEqual(['src/pages/HomePage.tsx', 'src/pages/TournamentsPage.tsx', FIXTURE].sort())
-    // HomePage draws a StatusDot of its own, not the shared one (see Follow-ups, "HomePage's own StatusDot (step 26)").
-    expect(text.get('src/pages/HomePage.tsx')).toMatch(/^function StatusDot\(/m)
-    expect(text.get('src/pages/HomePage.tsx')).not.toMatch(/import \{[^}]*\bStatusDot\b[^}]*\} from/)
+    expect(drawnIn(/<StatusDot\b/)).toEqual(['src/pages/TournamentsPage.tsx', FIXTURE].sort())
+    // HomePage drew a StatusDot of its own, not the shared one (see Follow-ups, "HomePage's own StatusDot (step 26)").
+    // Decision 119 takes the dots out of the homepage's preview rows, so it draws neither.
+    expect(text.get('src/pages/HomePage.tsx')).not.toMatch(/\bStatusDot\b/)
   })
 
   it('the fixture page is loaded only by the accessibility test build\'s route', () => {

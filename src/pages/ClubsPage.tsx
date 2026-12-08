@@ -58,14 +58,17 @@ function clubInitials(name: string): string {
  */
 function ClubLogoPanel({ club }: { club: ApiClubListItem }) {
   const color = club.color || LCA_GOLD
+  // A logo that fails to load shows the initials, never a blank white tile (decision 119).
+  const [failed, setFailed] = useState<string | null>(null)
+  const logo = club.image_url && club.image_url.trim() && failed !== club.image_url ? club.image_url : null
   return (
     <div
       className="flex w-[100px] flex-shrink-0 items-center justify-center self-stretch border-l-4 border-r border-r-border p-2.5 sm:w-[108px]"
       style={{ borderLeftColor: color, backgroundColor: clubColorTint(color, 0.07) }}
     >
-      {club.image_url ? (
+      {logo ? (
         <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-white p-1.5 shadow-sm ring-1 ring-black/5">
-          <img src={club.image_url} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
+          <img src={logo} alt="" loading="lazy" onError={() => setFailed(logo)} className="max-h-full max-w-full object-contain" />
         </div>
       ) : (
         <div
@@ -336,9 +339,10 @@ export function ClubsPage() {
       {/* ── Filter bar: region pills + search ── */}
       <div className="border-b border-border bg-muted/20">
         <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+          <div className={FEATURES.newLook ? 'flex flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-3' : 'flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3'}>
+            {/* Under the new look the chips scroll on a phone with a fade at the edge that says there are more, and wrap from 640 pixels, so none is cut off (decision 119). */}
             <div
-              className="flex flex-1 items-center gap-1.5 overflow-x-auto"
+              className={cn('flex flex-1 items-center gap-1.5 overflow-x-auto', FEATURES.newLook && 'pr-6 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]')}
               style={{ scrollbarWidth: 'none' }}
               role="group"
               aria-label="Region"

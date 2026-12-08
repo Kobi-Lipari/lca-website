@@ -25,7 +25,7 @@
 // FEATURES, so both sides are drawn from the same code. The page's two lists
 // are answered with empty ones and the Facebook band is left out: only the
 // hero is read here.
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -168,17 +168,31 @@ describe('the homepage hero with newLook on: one still picture, nothing on a tim
     expect(slide1.children[0].getAttribute('style')).toContain(SHADE)
     for (let i = 1; i <= 3; i++) expect(still[i].outerHTML, `layer ${i}`).toBe(slide1.children[i].outerHTML)
     expect(still[1].className).toBe('absolute inset-0 bg-brand-navy/55 mix-blend-multiply')
-    expect(still[4].outerHTML).toBe(words.outerHTML)
+    // Today's heading and line over the picture. Decision 119 leaves out the
+    // since 1915 pill, which the footer says, takes the hero's second button
+    // to the clubs, since the header and the footer carry Join LCA, makes the
+    // third figure the regions, and gives both buttons the one action height.
+    expect(still[4].querySelector('h1')!.outerHTML).toBe(words.querySelector('h1')!.outerHTML)
+    expect(still[4].querySelector('p')!.outerHTML).toBe(words.querySelector('p')!.outerHTML)
+    expect(words.textContent).toContain('since 1915')
+    expect(still[4].textContent).not.toContain('since 1915')
     expect(screen.getByRole('heading', { level: 1, name: 'Play. Compete. Connect.' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Find a tournament' }).getAttribute('href')).toBe('/tournaments')
+    expect(screen.getByRole('link', { name: 'Find a club' }).getAttribute('href')).toBe('/clubs')
+    expect(within(still[4] as HTMLElement).queryByRole('link', { name: 'Join LCA' })).toBeNull()
+    for (const name of ['Find a tournament', 'Find a club']) expect(screen.getByRole('link', { name }).className.split(' ')).toContain('h-11')
     expect(hero().textContent).toContain('300+')
+    expect(still[4].textContent).toContain('regions')
+    expect(still[4].textContent).not.toContain('years of history')
   })
 
   it('is today\'s hero once today\'s track and controls are put back in place of the still picture', async () => {
     const { hero } = await drawHome(true)
     const was = today()
     const copy = hero().cloneNode(true) as HTMLElement
-    for (const el of [...copy.children].slice(0, 4)) el.remove()
+    // The words are checked against today's in the test above; here they are put back too.
+    for (const el of [...copy.children]) el.remove()
+    copy.append(was.children[1].cloneNode(true))
     copy.prepend(was.children[0].cloneNode(true))
     copy.append(was.children[2].cloneNode(true))
     expect(copy.outerHTML).toBe(markup(HERO_TODAY))

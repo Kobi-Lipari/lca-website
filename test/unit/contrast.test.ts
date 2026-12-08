@@ -454,7 +454,6 @@ describe('every pair the status map writes reaches its ratio in every look (step
     expect(has('src/areas/admin/components/AdminAnnouncementPanel.tsx', 'text-info-banner', 'var(--info-banner)')).toBe(true)
     // Words on the page or a card, with no ground of their own in the file.
     expect(pairs.some((p) => p.words === 'text-ok-700' && p.open)).toBe(true)
-    expect(pairs.some((p) => p.words === 'text-facebook-link')).toBe(true)
   })
 
   it.each(Object.entries(LOOKS))('%s: words reach 4.5:1 and an icon\'s fill 3:1, on the page and on a card where the ground is open', (_look, tokens) => {
@@ -1051,7 +1050,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
 
   it('finds the pairs: gold-ink icons on the light grounds, the badges\' words on their tints, the pills on navy', () => {
     const icons = pairs.filter((p) => p.words === 'text-gold-ink' && p.icon)
-    expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(80)
+    // 80 until decision 119 took the contact page's map pin away with its State row.
+    expect(new Set(icons.map((p) => p.where)).size).toBeGreaterThanOrEqual(79)
     // Gold-ink words: the word beside the News page's pin, under the new look.
     expect(pairs.filter((p) => p.words === 'text-gold-ink' && !p.icon).map((p) => p.where.split(':')[0])).toEqual(['src/pages/NewsPage.tsx'])
     const has = (file: string, words: string, tint: number) =>
@@ -1062,8 +1062,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     expect(has('src/components/PageHero.tsx', 'text-gold-on-dark-badge', 0.15)).toBe(true)
     // The light gold of a pill is drawn on a dark ground every time: the navy, or the home page hero's photo.
     const pills = pairs.filter((p) => p.words === 'text-gold-on-dark-badge')
-    // Decision 119 adds a Board photo's stand-in: the initials in the pill's light gold on the brand navy.
-    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/pages/ContactPage.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
+    // Decision 119 adds a Board photo's stand-in, the initials in the pill's light gold on the brand navy, and takes the contact page's pill away.
+    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
     for (const p of pills) expect(p.dark !== null || !p.open, p.where).toBe(true)
     expect(pills.filter((p) => p.dark === 'photo').map((p) => p.where.split(':')[0])).toEqual(['src/pages/HomePage.tsx'])
   })
@@ -1279,14 +1279,15 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
 
   it('finds every use the guard keeps: brand gold on the navy header, footer and heroes, and the allowlist\'s two strings', () => {
     expect(gold).toBe('#c8a94a')
-    // The 56 the guard counts: 54 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
+    // The guard counted 54: 52 placed on navy or a dark ground, and the allowlist's 2. WS02 step 8's new
     // footer adds the 54th in a 22nd file, its headings on the brand navy through its variable, which this
     // reader reads as the navy since that step; WS01's 53 in 21 files are as they were. The Menu sheet's tiles
-    // design (decision 118) adds the 55th and 56th in a 23rd file, its band's Association and the account
-    // card's Join LCA or Renew, on the band's navy through the same variable.
-    expect(kept).toHaveLength(56)
+    // design (decision 118) adds two in a 23rd file, its band's Association and the account card's Join LCA or
+    // Renew, on the band's navy through the same variable. Decision 119 takes the gold icon out of the heroes of
+    // Membership, Log in, Create account and My LCA, one use in each of four files, which leaves 52 in 19.
+    expect(kept).toHaveLength(52)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(23)
+    expect(files.size).toBe(19)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.

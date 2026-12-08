@@ -110,7 +110,7 @@ describe('RegisterPage, an address that already has an account', () => {
 
   it('with the switch on gives both buttons a 44 pixel target', async () => {
     const notice = await registerAlready()
-    for (const name of ['Forgot password', 'Log in']) expect(within(notice).getByRole('link', { name }).className).toContain('min-h-11')
+    for (const name of ['Forgot password', 'Log in']) expect(within(notice).getByRole('link', { name }).className).toContain('h-11')
   })
 
   it('with the switch on does not echo the address back', async () => {

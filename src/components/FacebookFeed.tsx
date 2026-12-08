@@ -16,6 +16,7 @@ import { StaleFeedDot } from '@/components/StaleFeedDot'
 import { FEATURES } from '@/lib/features'
 import { ArrowRight, Link2, MessageSquareText, PlayCircle } from 'lucide-react'
 import { formatDate as formatSiteDate } from '@/lib/format'
+import { PREVIEW_HEAD, PREVIEW_ROW } from '@/components/previewRows'
 
 const FACEBOOK_PAGE_URL = 'https://www.facebook.com/LouisianaChessAssociation'
 
@@ -122,9 +123,9 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
     )
     return (
       <>
-        <div className="flex items-center justify-between border-b border-border bg-muted/30 px-4 py-2">
+        <div className={PREVIEW_HEAD}>
           <div className="flex items-center gap-2">
-            <FacebookIcon className="size-3.5 text-[#1877F2]" />
+            <FacebookIcon className="size-3.5 text-gold-ink" />
             <span className="text-[13px] font-semibold text-foreground">Facebook</span>
           </div>
           {FEATURES.feedStaleNote && savedAt && posts && posts.length > 0 ? (
@@ -156,12 +157,10 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
                   href={post.permalinkUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-start justify-between gap-2 border-b border-border px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/30"
+                  className={PREVIEW_ROW}
                 >
-                  <div className="min-w-0">
-                    <p className="line-clamp-2 text-[13px] font-medium text-foreground">{postText(post)}</p>
-                    <p className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</p>
-                  </div>
+                  <p className="line-clamp-2 text-[13px] font-medium text-foreground">{postText(post)}</p>
+                  <p className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</p>
                 </a>
               ))
             )}
@@ -178,7 +177,7 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
         {error ? (
           <p className="text-sm text-muted-foreground">
             Couldn't load Facebook posts right now. You can still{' '}
-            <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="text-facebook-link hover:underline">
+            <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline underline-offset-4">
               visit the page directly
             </a>
             .
@@ -192,14 +191,15 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
         )}
       </div>
 
-      <div className="border-t border-border px-5 py-3 text-center">
+      {/* The site's own link style, as every View all on the site (decision 119). */}
+      <div className="border-t border-border px-5 py-2 text-center">
         <a
           href={FACEBOOK_PAGE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-facebook-link hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline"
         >
-          See all posts on Facebook →
+          See all posts on Facebook <ArrowRight className="size-4" aria-hidden="true" />
         </a>
       </div>
     </div>
@@ -207,68 +207,44 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
 }
 // ── News page layout ────────────────────────────────────────────────────────
 //
-// Photo posts and text/link posts are laid out separately. Mixed together in
-// one grid, a two-line text post sat beside a tall photo and left a large
-// empty gap under it. Photos get even-sized cards; everything else is a
-// compact list alongside (below on phones). Both stay newest-first.
+// One even grid: every post is a card of the same shape, four across from
+// 1024 pixels, two from 640 and one on a phone, so eight posts fill two full
+// rows. A photo post shows its photo; a post with no photo shows a navy panel
+// of the same size with a mark for its kind (a video, a link or words), so no
+// card stands shorter than the one beside it and no gap is left under a
+// short list (decision 119). Newest first.
 
 function FullFeed({ posts }: { posts: FacebookFeedPost[] }) {
-  const photos = posts.filter((p) => p.imageUrl)
-  const others = posts.filter((p) => !p.imageUrl)
-
-  const photoGrid = photos.length > 0 && (
-    <div className={others.length > 0 ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>
-      {photos.map((post) => (
-        <a
-          key={post.id}
-          href={post.permalinkUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md"
-        >
-          <img src={post.imageUrl!} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
-          <div className="flex flex-1 flex-col border-t-2 border-lca-gold p-4">
-            <p className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</p>
-            <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-ink group-hover:underline">{postText(post)}</p>
-          </div>
-        </a>
-      ))}
-    </div>
-  )
-
-  const list = others.length > 0 && (
-    <div>
-      {photos.length > 0 && (
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">More updates</p>
-      )}
-      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
-        {others.map((post) => {
-          const Icon = kindIcon(post)
-          return (
-            <li key={post.id}>
-              <a
-                href={post.permalinkUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex gap-3 px-4 py-3 transition-colors hover:bg-muted/30"
-              >
-                <Icon className="mt-0.5 size-4 flex-shrink-0 text-gold-ink" aria-hidden="true" />
-                <span className="min-w-0">
-                  <span className="line-clamp-2 text-sm text-ink group-hover:underline">{postText(post)}</span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</span>
+  const sorted = [...posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {sorted.map((post) => {
+        const Icon = kindIcon(post)
+        return (
+          <li key={post.id} className="flex">
+            <a
+              href={post.permalinkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex w-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md"
+            >
+              {post.imageUrl ? (
+                <img src={post.imageUrl} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
+              ) : (
+                <span aria-hidden="true" className="flex aspect-[4/3] w-full items-center justify-center bg-brand-navy text-white">
+                  <Icon className="size-8" />
                 </span>
-              </a>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+              )}
+              <span className="flex flex-1 flex-col border-t-2 border-lca-gold p-4">
+                <span className="text-[11px] text-muted-foreground">{formatDate(post.createdAt)}</span>
+                <span className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-ink group-hover:underline">{postText(post)}</span>
+              </span>
+            </a>
+          </li>
+        )
+      })}
+    </ul>
   )
-
-  if (photoGrid && list) {
-    return <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">{photoGrid}{list}</div>
-  }
-  return <>{photoGrid || list}</>
 }
 
 function kindIcon(post: FacebookFeedPost) {

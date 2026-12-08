@@ -1,14 +1,59 @@
 // src/pages/NewsPostPage.tsx — one LCA news post at /news/:slug.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowRight, Calendar, Pin } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Calendar, Pin } from 'lucide-react'
 
 import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
-import { getPost, type ApiPost } from '@/lib/api'
+import { getPost, getPosts, type ApiPost } from '@/lib/api'
 import { formatPostDate } from '@/lib/posts'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { ACTION_SIZE, GOLD_BUTTON as GOLD } from '@/lib/brand'
+import { cn } from '@/lib/utils'
+
+/**
+ * The post's own words, from the editor's HTML: paragraphs apart, headings
+ * in the site's ink, lists marked, links underlined and quotes set in. The
+ * site carries no typography plugin, so these are the reading styles.
+ */
+const BODY = [
+  '[&_p]:mt-4 [&_p:first-child]:mt-0',
+  '[&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-ink',
+  '[&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-ink',
+  '[&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mt-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mt-1.5',
+  '[&_a]:font-medium [&_a]:text-ink [&_a]:underline [&_a]:underline-offset-4',
+  '[&_blockquote]:mt-6 [&_blockquote]:border-l-[3px] [&_blockquote]:border-lca-gold [&_blockquote]:pl-4 [&_blockquote]:italic',
+  '[&_strong]:font-semibold [&_strong]:text-ink',
+].join(' ')
+
+/** The latest posts but this one, beside the post from 1024 pixels and under it on a smaller screen; nothing while they load or when there are none. */
+function MorePosts({ current }: { current: string }) {
+  const [posts, setPosts] = useState<ApiPost[]>([])
+  useEffect(() => {
+    let cancelled = false
+    getPosts(4)
+      .then((list) => { if (!cancelled) setPosts(list) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+  const others = posts.filter((p) => p.slug !== current).slice(0, 3)
+  if (others.length === 0) return null
+  return (
+    <aside aria-labelledby="more-news-heading" className="lg:border-l lg:pl-8">
+      <h2 id="more-news-heading" className="text-sm font-semibold text-ink">More news</h2>
+      <ul className="mt-3 divide-y">
+        {others.map((p) => (
+          <li key={p.id}>
+            <Link to={`/news/${p.slug}`} className="group block py-3">
+              {p.published_at && <span className="block text-xs text-muted-foreground">{formatPostDate(p.published_at)}</span>}
+              <span className="mt-0.5 block font-medium leading-snug text-ink group-hover:underline">{p.title}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )
+}
 
 export function NewsPostPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -60,32 +105,42 @@ export function NewsPostPage() {
         }
       />
 
-      <article className="mx-auto max-w-3xl px-6 py-10">
-        {post.image_url && (
-          <img src={post.image_url} alt="" className="mb-8 w-full rounded-xl border object-cover" />
-        )}
-        {post.summary && <p className="text-lg leading-relaxed text-ink">{post.summary}</p>}
-        {post.body_html && (
-          <div
-            className="prose prose-sm mt-6 max-w-none sm:prose-base [&_a]:text-ink [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
-            // Sanitised server-side on save (functions/utils/posts.ts).
-            dangerouslySetInnerHTML={{ __html: post.body_html }}
-          />
-        )}
-        {post.link_url && (
-          <Button asChild className={`mt-8 ${GOLD}`}>
-            {external ? (
-              <a href={post.link_url} target="_blank" rel="noopener noreferrer">
-                {post.link_label ?? 'Learn more'} <ArrowRight className="ml-1.5 size-4" />
-              </a>
-            ) : (
-              <Link to={post.link_url}>
-                {post.link_label ?? 'Learn more'} <ArrowRight className="ml-1.5 size-4" />
-              </Link>
-            )}
-          </Button>
-        )}
-      </article>
+      {/* The reading column starts where the title does, at the hero's left edge, with the latest posts beside it from 1024 pixels (decision 119). */}
+      <div className="mx-auto grid max-w-6xl gap-12 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <article className="min-w-0 max-w-3xl">
+          {post.image_url && (
+            <img src={post.image_url} alt="" className="mb-8 aspect-[1.91/1] w-full rounded-xl border bg-muted object-cover" />
+          )}
+          {post.summary && <p className="text-lg leading-relaxed text-ink sm:text-xl">{post.summary}</p>}
+          {post.body_html && (
+            <div
+              className={cn('text-base leading-7 text-foreground sm:text-[17px] sm:leading-8', post.summary && 'mt-6 border-t pt-6', BODY)}
+              // Sanitised server-side on save (functions/utils/posts.ts).
+              dangerouslySetInnerHTML={{ __html: post.body_html }}
+            />
+          )}
+          {post.link_url && (
+            <Button asChild className={cn('mt-8', ACTION_SIZE, GOLD)}>
+              {external ? (
+                <a href={post.link_url} target="_blank" rel="noopener noreferrer">
+                  {post.link_label ?? 'Learn more'} <ArrowRight className="size-4" />
+                </a>
+              ) : (
+                <Link to={post.link_url}>
+                  {post.link_label ?? 'Learn more'} <ArrowRight className="size-4" />
+                </Link>
+              )}
+            </Button>
+          )}
+          <div className="mt-10 border-t pt-6">
+            <Link to="/news" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline">
+              <ArrowLeft className="size-4" aria-hidden="true" /> All news
+            </Link>
+          </div>
+        </article>
+
+        <MorePosts current={post.slug} />
+      </div>
     </div>
   )
 }

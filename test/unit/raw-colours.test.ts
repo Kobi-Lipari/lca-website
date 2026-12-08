@@ -179,7 +179,8 @@ describe('the raw colour ratchet on the tree', () => {
     const keptRaw = [...result.kept].filter(([k]) => result.uses.some((u) => key(u.file, u.token) === k)).reduce((a, [, n]) => a + n, 0)
     const fromList = allowlist.reduce((a, e) => a + e.count, 0)
     expect(keptRaw).toBe(5 + 18 + 1 + 7 + 1)
-    expect(fromList).toBe(10 + 34 + 5 + 2 + 2 + 1)
+    // The hex colours are 9 since decision 119 gave the homepage's Facebook icon the gold of its neighbours.
+    expect(fromList).toBe(9 + 34 + 5 + 2 + 2 + 1)
     expect(result.uses.length).toBe(keptRaw + fromList)
     const veils = allowlist.filter((e) => parseToken(e.class).utility === 'bg-white')
     expect(veils.reduce((a, e) => a + e.count, 0)).toBe(34)
@@ -227,9 +228,10 @@ describe('the raw colour ratchet on the tree', () => {
     const hexUses = result.uses.filter((u) => u.kind === 'a hex colour' && !WS02_FILES.includes(u.file))
     const hexes = new Set(hexUses.map((u) => u.token.match(/#[0-9a-fA-F]+/)![0].toLowerCase()))
     expect([...hexes].sort()).toEqual(['#1877f2', '#1e4d7b', '#9b1c1c', '#f2efe6'])
-    // 10 classes in 7 files: the banners' grounds and their swatches (4), Facebook's blue (4) and the map's paper (2).
-    expect(hexUses).toHaveLength(10)
-    expect(new Set(hexUses.map((u) => u.file)).size).toBe(7)
+    // 9 classes in 6 files: the banners' grounds and their swatches (4), Facebook's blue (3) and the map's paper (2).
+    // Decision 119 took Facebook's blue off the homepage's Facebook icon, which takes its neighbours' gold.
+    expect(hexUses).toHaveLength(9)
+    expect(new Set(hexUses.map((u) => u.file)).size).toBe(6)
     expect(allowlist.some((e) => /step 25/.test(e.reason))).toBe(false)
     // WS02's beside them: #705718, #866a1e, #f3eedc and #fbfaf6, 5 classes in 3 files, each with its entry.
     expect([...new Set(ws02.map((u) => u.token.match(/#[0-9a-fA-F]+/)![0].toLowerCase()))].sort()).toEqual(['#705718', '#866a1e', '#f3eedc', '#fbfaf6'])
