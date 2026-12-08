@@ -1,4 +1,4 @@
-// src/areas/events/map/mapTowns.ts
+// src/components/map/mapTowns.ts
 //
 // Written by scripts/map/gulf-towns.ts; do not edit by hand. The towns the
 // Tournaments map can place a pin at (decision 116), 784 in all: every

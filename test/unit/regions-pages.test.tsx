@@ -52,7 +52,7 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('the public Clubs page', () => {
-  it('draws All regions and the five regions in order, and none that is gone', async () => {
+  it('draws the five regions in order in one row, with no All regions button, and none that is gone', async () => {
     render(
       <MemoryRouter initialEntries={['/clubs']}>
         <Routes><Route path="/clubs" element={<ClubsPage />} /></Routes>
@@ -62,7 +62,10 @@ describe('the public Clubs page', () => {
     const row = screen.getByRole('group', { name: 'Region' })
     const labels = within(row).getAllByRole('button').map((b) => b.textContent)
     // The page writes Louisiana as LA in a pill, as it always has.
-    expect(labels).toEqual(['All regions', ...FIVE.map((r) => r.replace('Louisiana', 'LA'))])
+    // All regions is no button since decision 120: with none chosen every region shows, and the chosen one is pressed again to go.
+    expect(labels).toEqual(FIVE.map((r) => r.replace('Louisiana', 'LA')))
+    expect(within(row).queryByRole('button', { name: 'All regions' })).toBeNull()
+    expect(within(row).getAllByRole('button').every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true)
     for (const name of GONE) expect(within(row).queryByText(name)).toBeNull()
   })
 

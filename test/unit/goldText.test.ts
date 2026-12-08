@@ -783,7 +783,7 @@ describe('the gold guard on the tree', () => {
       'src/pages/ClubDetailPage.tsx:303 the style colour color: textColor -> light',
       'src/pages/ClubDetailPage.tsx:351 the style colour color: textColor -> light',
       // Line 74 until WS02 step 8, whose one import line among the page's imports moves it to 75, and decision 119's fallback for a logo that fails to load to 78.
-      'src/pages/ClubsPage.tsx:78 the style colour color: clubTextColor(club.color) -> light',
+      'src/pages/ClubsPage.tsx:83 the style colour color: clubTextColor(club.color) -> light',
     ])
     // The five places a club's colour is words, which were brand gold for a club that had not picked a colour.
     expect(read('src/pages/ClubDetailPage.tsx').match(/style=\{\{ color: textColor \}\}/g)).toHaveLength(3)
@@ -843,9 +843,9 @@ describe('the gold guard on the tree', () => {
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
       'src/pages/ScholasticPage.tsx:65 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State).
-      'src/pages/TournamentsPage.tsx:571 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:583 <FilterDropdown> on=navy -> navy',
-      'src/pages/TournamentsPage.tsx:592 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:596 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:608 <FilterDropdown> on=navy -> navy',
+      'src/pages/TournamentsPage.tsx:617 <FilterDropdown> on=navy -> navy',
       'src/pages/fixtures/ScopeFixturePage.tsx:114 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:115 <StatusBadge> on=light -> light',
       'src/pages/fixtures/ScopeFixturePage.tsx:116 <StatusBadge> on=light -> light',
@@ -1203,7 +1203,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'a club\'s initials put back in the club\'s colour, without clubTextColor',
       { file: 'src/pages/ClubsPage.tsx', from: 'style={{ color: clubTextColor(club.color) }}', to: 'style={{ color }}' },
       // Line 74 until WS02 step 8 added one import line above it.
-      'src/pages/ClubsPage.tsx:78 ', // 75 until decision 119 let a logo that fails to load show the initials,
+      'src/pages/ClubsPage.tsx:83 ', // 75 until decision 119 let a logo that fails to load show the initials, and 83 once decision 120's lazy import of the map is above it,
       'can be brand gold, as text on a light ground',
     ],
     [
@@ -1248,7 +1248,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
       'the tournaments filter drawn on its navy hero without on="navy"',
       // The State filter, the first of the three in the hero since decision 116.
       { file: 'src/pages/TournamentsPage.tsx', from: '              on="navy"\n              align="left"\n              value={query.state}', to: '              align="left"\n              value={query.state}' },
-      'src/pages/TournamentsPage.tsx:571 ',
+      'src/pages/TournamentsPage.tsx:596 ',
       'is drawn with on="light", its default, on a navy ground',
     ],
     [

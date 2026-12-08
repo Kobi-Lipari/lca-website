@@ -1,7 +1,7 @@
 // test/unit/tournament-map-places.test.ts
 //
 // The Tournaments map as plain data (decision 116,
-// src/areas/events/map/mapPlaces.ts and the committed data beside it):
+// src/components/map/mapPlaces.ts and the committed data beside it):
 // - an event is placed at its town by town and state, whatever the case,
 //   spacing, periods, apostrophes or "Saint" and "St." of how it was typed, a
 //   location's other parts and its zip code skipped, a state written in it
@@ -23,13 +23,13 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import type { UnifiedTournament } from '@/areas/events/clearinghouse'
-import { GULF_PATHS, STATE_FRAMES } from '@/areas/events/map/gulfMapData'
-import { MAP_SIZE, project } from '@/areas/events/map/gulfProjection'
+import { GULF_PATHS, STATE_FRAMES } from '@/components/map/gulfMapData'
+import { MAP_SIZE, project } from '@/components/map/gulfProjection'
 import {
   SPACING, TARGET, boxOf, clampView, clusterPins, findTown, fitBox, locateTournament, markName, pinsFor, placeMapNames, townKey,
   townZoom, zoomAbout, zoomLimits, zoomToStack, zoomToTown, type MapView, type ScreenBox,
-} from '@/areas/events/map/mapPlaces'
-import { TOWNS } from '@/areas/events/map/mapTowns'
+} from '@/components/map/mapPlaces'
+import { TOWNS } from '@/components/map/mapTowns'
 
 let id = 0
 function event(city: string | null, state: string | null, over: Partial<UnifiedTournament> = {}): UnifiedTournament {
@@ -306,7 +306,7 @@ describe('the shipped map data', () => {
 
   it('ships small: the outlines and the towns together are under 60 KB gzipped', () => {
     const bytes = ['gulfMapData.ts', 'mapTowns.ts', 'gulfProjection.ts', 'mapPlaces.ts']
-      .map((f) => gzipSync(readFileSync(join(__dirname, '../../src/areas/events/map', f))).length)
+      .map((f) => gzipSync(readFileSync(join(__dirname, '../../src/components/map', f))).length)
       .reduce((a, b) => a + b, 0)
     expect(bytes).toBeLessThan(60 * 1024)
   })

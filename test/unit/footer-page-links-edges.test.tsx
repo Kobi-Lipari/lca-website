@@ -212,6 +212,8 @@ function drawClubs(path: string) {
 /** Waits for the clubs to be drawn, and for what the page does once they are, its scroll among it, to be done. */
 async function clubsDrawn() {
   await screen.findAllByText('Fixture Capital Chess Club')
+  // The map is a chunk of its own (decision 120): waited for, so a page is read whole.
+  await screen.findByRole('group', { name: 'Club map' })
   await act(async () => {})
 }
 /** The map's wrapper: the element the page scrolls a phone to when a club is picked. */
@@ -315,7 +317,8 @@ describe('the clubs page, byte for byte', () => {
   async function clubsMarkup(path: string): Promise<string> {
     const { container } = drawClubs(path)
     await clubsDrawn()
-    const html = container.innerHTML
+    // The map's hint carries a generated id that counts up with every drawing; read as one.
+    const html = container.innerHTML.replace(/_r_[0-9a-z]+_/g, '_r_#_')
     cleanup()
     return html
   }

@@ -6,12 +6,10 @@
 //
 // What it draws, all from data shipped with the site (no tiles, no map
 // service, no map library):
-//   - Louisiana and its neighbors from the Census Bureau's boundaries
-//     (gulfMapData.ts) through the page's own projection (gulfProjection.ts):
-//     the water, the land, Louisiana in its own colour with its parish lines,
-//     the lakes, the state lines and the coast, in the site's navy and gold,
-//     with a palette of its own in dark mode;
-//   - the states' names and a few big towns' names, more as the map zooms
+//   - the base map, shared with the Clubs map (map/MapSurface.tsx, decision
+//     120): Louisiana and its neighbors from the Census Bureau's boundaries
+//     in the site's navy and gold, with a palette of its own in dark mode,
+//     the states' names and a few big towns' names, more as the map zooms
 //     in, each only where it touches no pin and no other name;
 //   - one pin per town with events in the current filters, with the count.
 //     LCA hosted pins are gold with a star; the others are plain with a dark
@@ -30,80 +28,32 @@
 // the map can be reached without it, and the events whose town is not in the
 // table are listed under "Not shown on the map", never dropped.
 //
-// Moving the map: the zoom buttons, dragging, pinching on a touch screen,
-// the arrow keys and plus and minus while the map has the focus, and the
-// wheel only with Ctrl or Command held or after the map was clicked, so the
-// page still scrolls past it. "Fit to tournaments" frames every pin. The map
-// frames the events again whenever the filters change, and a State filter
-// frames its state. Moves are eased over a third of a second, and jump with
-// no easing for a visitor who asks for less motion.
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { MapPinOff, Minus, Plus, Scan, Star, X } from 'lucide-react'
+// Moving the map (map/useMapSurface.ts): the zoom buttons, dragging, pinching
+// on a touch screen, the arrow keys and plus and minus while the map has the
+// focus, and the wheel only with Ctrl or Command held or after the map was
+// clicked, so the page still scrolls past it. "Fit to tournaments" frames
+// every pin. The map frames the events again whenever the filters change, and
+// a State filter frames its state. Moves are eased over a third of a second,
+// and jump with no easing for a visitor who asks for less motion.
+//
+// The page around it (decision 120): on a computer the map takes the left
+// column, as tall as the column beside it, and the selected tournament's
+// details and the "By town" list share the right column, the list scrolling
+// under the details so no space sits empty; on a phone they stack as the map,
+// the details, then the list.
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { MapPinOff, Scan, Star, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { formatDate, type UnifiedTournament } from '@/areas/events/clearinghouse'
-import { GULF_PATHS, STATE_FRAMES } from '@/areas/events/map/gulfMapData'
-import { MAP_SIZE } from '@/areas/events/map/gulfProjection'
+import { STATE_FRAMES } from '@/components/map/gulfMapData'
+import { MapPopover } from '@/components/map/MapPopover'
+import { MapSurface } from '@/components/map/MapSurface'
 import {
   PIN_SIZE, SPACING, STACK_SIZE, TARGET, boxOf, clampView, clusterPins, fitBox, markName, pinsFor, placeMapNames, plural, townLabel,
-  unionBox, zoomAbout, zoomLimits, zoomToStack, zoomToTown, type Box, type MapView, type PinMark,
-} from '@/areas/events/map/mapPlaces'
+  unionBox, zoomToStack, zoomToTown, type Box, type MapView, type PinMark,
+} from '@/components/map/mapPlaces'
+import { lessMotion, useMapSurface } from '@/components/map/useMapSurface'
 import { cn } from '@/lib/utils'
-
-// ── Look ──────────────────────────────────────────────────────────────────────
-
-/**
- * The map's own colours. The map is a picture, so it is drawn in colours of
- * its own rather than the page's tokens: a warm paper land, Louisiana a shade
- * lighter with a navy edge, and soft blue water in the light look; deep navy
- * water, slate land and a gold edge in dark mode. The words on it reach 4.5:1
- * on the land they sit on in both.
- */
-const PALETTES = {
-  light: {
-    water: '#d4e0eb', waterEdge: '#97afc5', abroad: '#e3dfd4', land: '#ece8de', louisiana: '#fbfaf6', louisianaEdge: '#1a2744',
-    parish: '#d9d1bf', stateLine: '#9d9586', stateName: '#5f5b53', townDot: '#1a2744', townName: '#2b3549', halo: '#fbfaf6',
-  },
-  dark: {
-    water: '#0a1628', waterEdge: '#34507c', abroad: '#151f31', land: '#1a2539', louisiana: '#22304d', louisianaEdge: '#c8a94a',
-    parish: '#33415f', stateLine: '#66738f', stateName: '#9aa6bf', townDot: '#c8a94a', townName: '#e3e8f1', halo: '#1a2539',
-  },
-} as const
-
-/** Dark mode is the .dark class on <html> (src/lib/colorScheme.ts), set only under the new look. */
-function subscribeDark(onChange: () => void): () => void {
-  if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return () => {}
-  const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  return () => observer.disconnect()
-}
-const isDark = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-
-const lessMotion = () =>
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-// ── Sizes ─────────────────────────────────────────────────────────────────────
-
-/** The frame's size before it is measured (and in a test, where nothing is laid out). */
-const FALLBACK = { width: 800, height: 520 }
-
-function useFrameSize(ref: React.RefObject<HTMLDivElement | null>) {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const read = () => {
-      const width = el.clientWidth
-      const height = el.clientHeight
-      setSize(width > 0 && height > 0 ? { width, height } : FALLBACK)
-    }
-    read()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(read)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [ref])
-  return size
-}
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
 
@@ -148,8 +98,8 @@ function EventRow({ t, selected, onSelect }: { t: UnifiedTournament; selected: b
         selected && 'bg-lca-gold/12 shadow-[inset_2px_0_0_var(--color-lca-gold)]',
       )}
     >
-      <span className={cn('w-[5.75rem] flex-shrink-0 pt-px text-[11px] font-medium tabular-nums', selected ? 'text-ink' : 'text-muted-foreground')}>{formatDate(t.start_date).replace(/, \d{4}$/, '')}</span>
-      <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-foreground">{t.name}</span>
+      <span className={cn('w-[6.25rem] flex-shrink-0 pt-px text-xs font-medium tabular-nums', selected ? 'text-ink' : 'text-muted-foreground')}>{formatDate(t.start_date).replace(/, \d{4}$/, '')}</span>
+      <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-foreground">{t.name}</span>
       {/* LCA hosted: the map's own gold mark, the same as in its legend. */}
       {t.is_lca === 1 && (
         <span className="mt-0.5 flex flex-shrink-0 items-center">
@@ -182,41 +132,14 @@ export interface TournamentMapProps {
 const keyOf = (t: UnifiedTournament) => `${t.source}-${t.id}`
 
 export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, onSelect, details, onClearFilters }: TournamentMapProps) {
-  const dark = useSyncExternalStore(subscribeDark, isDark, () => false)
-  const colors = dark ? PALETTES.dark : PALETTES.light
-  const frameRef = useRef<HTMLDivElement>(null)
-  const size = useFrameSize(frameRef)
-  const width = size?.width ?? FALLBACK.width
-  const height = size?.height ?? FALLBACK.height
+  const surface = useMapSurface()
+  const { size, width, height, view, viewRef, moveTo, at } = surface
   const ids = useId()
   const headingId = `${ids}-heading`
   const hintId = `${ids}-hint`
 
   const { pins, unplaced } = useMemo(() => pinsFor(tournaments), [tournaments])
   const pinsBox = useMemo(() => boxOf(pins.map((p) => p.town)), [pins])
-
-  const [view, setView] = useState<MapView>(() => fitBox(STATE_FRAMES.LA, FALLBACK.width, FALLBACK.height))
-  const viewRef = useRef(view)
-  useLayoutEffect(() => {
-    viewRef.current = view
-  }, [view])
-  // A move the visitor asks for (a zoom button, Fit, new filters, a key) is eased by the browser: the
-  // map, the pins and the names each move by a CSS transform from the old view to the new one, so the
-  // pins stay on their towns all the way, with no timer of the page's own. A drag, a pinch or the wheel
-  // follows the pointer at once, and so does every move for a visitor who asks for less motion.
-  const [eased, setEased] = useState(false)
-
-  /** Moves to the view, eased, or at once for less motion or when asked. */
-  const moveTo = useCallback((target: MapView, instant = false) => {
-    setEased(!instant && !lessMotion())
-    setView(target)
-  }, [])
-
-  /** Follows the pointer or the wheel: at once. */
-  const follow = useCallback((next: (v: MapView) => MapView) => {
-    setEased(false)
-    setView(next)
-  }, [])
 
   /** The box the filters frame: the state the State filter names with every pin, or the pins alone. */
   const frameBox = useCallback((): Box => {
@@ -240,8 +163,6 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
   }, [fitKey, size, frameBox, moveTo])
 
   const fitPins = () => moveTo(fitBox(pinsBox ?? frameBox(), width, height))
-  const zoomBy = (factor: number) => moveTo(zoomAbout(viewRef.current, factor, width / 2, height / 2, width, height))
-  const { min: kMin, max: kMax } = zoomLimits(width, height)
 
   // ── Marks, names and the popover ─────────────────────────────────────────
 
@@ -346,96 +267,6 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
     moveTo(clampView({ k: v.k, tx: width / 2 - v.k * m.anchor.town.x, ty: height / 2 - v.k * m.anchor.town.y }, width, height))
   }
 
-  // ── Dragging, pinching, the wheel and the keys ────────────────────────────
-
-  const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const gesture = useRef<{ moved: boolean; distance: number | null } | null>(null)
-  const [armed, setArmed] = useState(false)
-  const [dragging, setDragging] = useState(false)
-  const [hint, setHint] = useState(false)
-  const hintTimer = useRef<number | null>(null)
-
-  const localPoint = (e: { clientX: number; clientY: number }) => {
-    const r = frameRef.current?.getBoundingClientRect()
-    return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) }
-  }
-
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button, [data-map-popover]')) return
-    frameRef.current?.setPointerCapture?.(e.pointerId)
-    pointers.current.set(e.pointerId, localPoint(e))
-    gesture.current = { moved: false, distance: null }
-    setArmed(true)
-  }
-
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const prev = pointers.current.get(e.pointerId)
-    if (!prev || !gesture.current) return
-    const next = localPoint(e)
-    pointers.current.set(e.pointerId, next)
-    const all = [...pointers.current.values()]
-    if (all.length >= 2) {
-      // Two fingers: zoom by how far apart they move, about the point between them.
-      const [a, b] = all
-      const distance = Math.hypot(a.x - b.x, a.y - b.y)
-      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-      if (gesture.current.distance) {
-        const factor = distance / gesture.current.distance
-        follow((v) => zoomAbout(v, factor, mid.x, mid.y, width, height))
-      }
-      gesture.current = { moved: true, distance }
-      return
-    }
-    const dx = next.x - prev.x
-    const dy = next.y - prev.y
-    if (!gesture.current.moved && Math.hypot(dx, dy) < 2) return
-    if (!gesture.current.moved) setDragging(true)
-    gesture.current.moved = true
-    follow((v) => clampView({ k: v.k, tx: v.tx + dx, ty: v.ty + dy }, width, height))
-  }
-
-  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    pointers.current.delete(e.pointerId)
-    setDragging(false)
-    if (pointers.current.size === 0) gesture.current = null
-    else if (gesture.current) gesture.current.distance = null
-  }
-
-  // The wheel zooms only with Ctrl or Command held (a trackpad's pinch sends Ctrl), or once the map was clicked.
-  useEffect(() => {
-    const el = frameRef.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      if (!(e.ctrlKey || e.metaKey || armed)) {
-        setHint(true)
-        if (hintTimer.current) window.clearTimeout(hintTimer.current)
-        hintTimer.current = window.setTimeout(() => setHint(false), 1600)
-        return
-      }
-      e.preventDefault()
-      const p = localPoint(e)
-      const factor = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0022))
-      follow((v) => zoomAbout(v, factor, p.x, p.y, width, height))
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [armed, width, height, follow])
-  useEffect(() => () => { if (hintTimer.current) window.clearTimeout(hintTimer.current) }, [])
-
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return
-    const step = 80
-    const pan = (dx: number, dy: number) => moveTo(clampView({ ...viewRef.current, tx: viewRef.current.tx + dx, ty: viewRef.current.ty + dy }, width, height))
-    const keys: Record<string, () => void> = {
-      ArrowLeft: () => pan(step, 0), ArrowRight: () => pan(-step, 0), ArrowUp: () => pan(0, step), ArrowDown: () => pan(0, -step),
-      '+': () => zoomBy(1.5), '=': () => zoomBy(1.5), '-': () => zoomBy(1 / 1.5), _: () => zoomBy(1 / 1.5), '0': fitPins,
-    }
-    const act = keys[e.key]
-    if (!act) return
-    e.preventDefault()
-    act()
-  }
-
   // ── Drawing ───────────────────────────────────────────────────────────────
 
   const total = tournaments.length
@@ -443,23 +274,9 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
   const summary = total === 0
     ? 'No tournaments match these filters'
     : `${plural(placed, 'tournament', 'tournaments')} in ${plural(pins.length, 'town', 'towns')}`
-  const transition = eased ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none'
-  /** A thing drawn at a screen point, moved there by a transform so a move can be eased. */
-  const at = (x: number, y: number) => ({ transform: `translate(${x}px, ${y}px)`, transition })
-  // The late fade: after the move's ease (340 milliseconds), none for less motion.
-  const reveal = 'animate-in fade-in-0 motion-reduce:animate-none'
-  const revealTiming = { animationDelay: '260ms', animationDuration: '160ms', animationFillMode: 'both' as const }
-  const line = { fill: 'none', vectorEffect: 'non-scaling-stroke' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const }
-
-  // Where the open popover sits: above its pin when there is room, else below, never past the frame's edges.
-  const popoverWidth = Math.min(300, width - 16)
-  const popoverAbove = openMark ? openMark.sy > height * 0.55 : false
-  const popoverLeft = openMark ? Math.min(Math.max(8, openMark.sx - popoverWidth / 2), width - popoverWidth - 8) : 0
-  const popoverRoom = openMark ? (popoverAbove ? openMark.sy - 32 - 8 : height - openMark.sy - 32 - 8) : 0
-
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
-      <section aria-labelledby={headingId} data-map-part="map" className="min-w-0 overflow-hidden rounded-xl border border-border bg-card lg:col-start-1 lg:row-start-1">
+    <div className="grid grid-cols-1 gap-6 lg:h-[clamp(600px,calc(100vh-7rem),780px)] lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_440px]">
+      <section aria-labelledby={headingId} data-map-part="map" className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:min-h-0">
         <div className="flex items-center justify-between gap-x-4 border-b border-border py-2 pl-4 pr-2.5">
           <div className="min-w-0">
             <h2 id={headingId} className="text-sm font-semibold text-ink">Tournament map</h2>
@@ -470,209 +287,107 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
           </Button>
         </div>
 
-        <div
-          ref={frameRef}
-          role="group"
-          aria-roledescription="map"
-          aria-label="Tournament map"
-          aria-describedby={hintId}
-          tabIndex={0}
-          onKeyDown={onKeyDown}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onPointerLeave={() => { if (pointers.current.size === 0) setArmed(false) }}
-          data-view-k={view.k.toFixed(3)}
-          className="relative h-[420px] touch-none select-none overflow-hidden outline-offset-[-3px] sm:h-[480px] lg:h-[540px] xl:h-[580px]"
-          style={{ backgroundColor: colors.water, cursor: dragging ? 'grabbing' : 'grab' }}
-        >
-          <p id={hintId} className="sr-only">
-            Drag or use the arrow keys to move the map, and the zoom buttons or plus and minus to zoom. Each pin is a button: pressing it zooms in on its town and lists the town&apos;s tournaments, and pressing a pin for several nearby towns zooms in until each town has its own pin. The same tournaments are listed by town below the map.
-          </p>
-          <p className="sr-only" aria-live="polite">{zoomNote}</p>
-          <svg width={width} height={height} className="absolute inset-0 block" aria-hidden="true" focusable="false">
-            <g style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.k})`, transformOrigin: '0 0', transition }}>
-              <rect x={-MAP_SIZE.width} y={-MAP_SIZE.height} width={MAP_SIZE.width * 3} height={MAP_SIZE.height * 3} fill={colors.water} />
-              <path d={GULF_PATHS.abroad} fill={colors.abroad} stroke={colors.waterEdge} strokeWidth={0.6} vectorEffect="non-scaling-stroke" />
-              <path d={GULF_PATHS.land} fill={colors.land} />
-              <path d={GULF_PATHS.louisiana} fill={colors.louisiana} />
-              <path d={GULF_PATHS.parishes} stroke={colors.parish} strokeWidth={0.75} {...line} />
-              <path d={GULF_PATHS.lakes} fill={colors.water} stroke={colors.waterEdge} strokeWidth={0.75} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-              <path d={GULF_PATHS.stateLines} stroke={colors.stateLine} strokeWidth={1.1} strokeDasharray="5 3" {...line} />
-              <path d={GULF_PATHS.coast} stroke={colors.waterEdge} strokeWidth={0.9} {...line} />
-              <path d={GULF_PATHS.louisiana} stroke={colors.louisianaEdge} strokeOpacity={0.55} strokeWidth={1.4} {...line} />
-            </g>
-            <g style={{ fontFamily: 'inherit' }}>
-              {names.states.map((s) => (
-                <g key={s.code} style={at(s.x, s.y)}>
-                  <text textAnchor="middle" dominantBaseline="central" fill={colors.stateName} fontSize={10.5} fontWeight={600} letterSpacing="0.22em" opacity={0.95}>
-                    {s.text}
-                  </text>
-                </g>
-              ))}
-              {names.towns.map((n) => (
-                <g key={n.key} style={at(n.x, n.y)}>
-                  <circle r={2.6} fill={colors.townDot} stroke={colors.halo} strokeWidth={1.2} />
-                  <text
-                    x={n.side === 'right' ? 6 : -6}
-                    textAnchor={n.side === 'right' ? 'start' : 'end'}
-                    dominantBaseline="central"
-                    fill={colors.townName}
-                    stroke={colors.halo}
-                    strokeWidth={3}
-                    strokeLinejoin="round"
-                    paintOrder="stroke"
-                    fontSize={n.rank === 1 ? 12 : 11}
-                    fontWeight={n.rank === 1 ? 600 : 500}
-                  >
-                    {n.text}
-                  </text>
-                </g>
-              ))}
-              {names.pinNames.map((n) => (
-                <g key={n.key} style={at(n.x, n.y)}>
-                  <text textAnchor={n.anchor} dominantBaseline="central" fill={colors.townName} stroke={colors.halo} strokeWidth={3.5} strokeLinejoin="round" paintOrder="stroke" fontSize={12.5} fontWeight={700}>
-                    {n.text}
-                  </text>
-                </g>
-              ))}
-            </g>
-          </svg>
-
-          {/* The pins: buttons over the map, in the order of the list below it. */}
-          {marks.map((m) => {
-            const open = m.key === openKey
-            const current = m.pins.some((p) => p.key === selectedTown)
-            return (
-              <div key={m.key} className="contents">
-                <button
-                  ref={(el) => { if (el) pinRefs.current.set(m.key, el); else pinRefs.current.delete(m.key) }}
-                  type="button"
-                  aria-label={markName(m)}
-                  aria-expanded={open}
-                  aria-haspopup="dialog"
-                  data-pin={m.anchor.town.key}
-                  data-lca={m.lca ? 'true' : 'false'}
-                  onClick={() => pressMark(m)}
-                  onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpenTown(null) } }}
-                  onFocus={() => showMark(m)}
-                  className={cn(
-                    'absolute flex items-center justify-center rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink',
-                    open || current ? 'z-20' : 'z-10',
-                  )}
-                  style={{ left: 0, top: 0, width: TARGET, height: TARGET, ...at(m.sx - TARGET / 2, m.sy - TARGET / 2) }}
-                >
-                  <PinFace lca={m.lca} count={m.count} stack={m.pins.length > 1} current={open || current} />
-                </button>
-                {open && (
-                  // The caret: a turned square in the popover's colour, drawn over its edge, pointing at the pin.
-                  <span
-                    aria-hidden="true"
-                    className={cn('absolute z-40 size-3 rotate-45 border-border bg-popover', popoverAbove ? 'border-b border-r' : 'border-l border-t', lateReveal && reveal)}
-                    style={{
-                      ...(lateReveal ? revealTiming : {}),
-                      left: Math.min(Math.max(m.sx, popoverLeft + 16), popoverLeft + popoverWidth - 16) - 6,
-                      top: popoverAbove ? m.sy - 32 - 6.5 : m.sy + 32 - 5.5,
-                    }}
-                  />
-                )}
-                {open && (
-                  <div
-                    ref={popoverRef}
-                    role="dialog"
-                    aria-label={m.pins.length === 1 ? `Tournaments in ${townLabel(m.anchor)}` : `Tournaments in ${townLabel(m.anchor)} and nearby`}
-                    data-map-popover=""
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        e.stopPropagation()
-                        closePopover(true)
-                      }
-                    }}
-                    className={cn('absolute z-30 flex flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl', lateReveal && reveal)}
-                    style={{
-                      ...(lateReveal ? revealTiming : {}),
-                      left: popoverLeft,
-                      width: popoverWidth,
-                      maxHeight: Math.max(160, Math.min(360, popoverRoom)),
-                      ...(popoverAbove ? { bottom: height - m.sy + 32 } : { top: m.sy + 32 }),
-                    }}
-                  >
-                    <div className="flex items-start justify-between gap-2 border-b border-border py-1.5 pl-3.5 pr-1">
-                      <div className="min-w-0 py-1.5">
-                        <h3 className="truncate text-sm font-semibold text-ink">{townLabel(m.anchor)}{m.pins.length > 1 ? ' and nearby' : ''}</h3>
-                        <p className="text-xs text-muted-foreground">{plural(m.count, 'tournament', 'tournaments')}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => closePopover(true)}
-                        aria-label="Close"
-                        className="inline-flex size-11 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                      >
-                        <X className="size-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="overflow-y-auto overscroll-contain p-1.5">
-                      {m.pins.map((pin) => (
-                        <div key={pin.key}>
-                          {m.pins.length > 1 && (
-                            <p className="px-2.5 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{townLabel(pin)}</p>
-                          )}
-                          <ul>
-                            {pin.events.map((t) => (
-                              <li key={keyOf(t)}>
-                                <EventRow t={t} selected={keyOf(t) === selectedKey} onSelect={choose} />
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )
-          })}
-
-          {/* Zoom. */}
-          <div className="absolute right-3 top-3 z-20 flex flex-col overflow-hidden rounded-lg border border-border bg-card shadow-sm">
-            <button type="button" aria-label="Zoom in" onClick={() => zoomBy(1.6)} disabled={view.k >= kMax - 1e-6} className="inline-flex size-11 items-center justify-center text-ink transition-colors hover:bg-muted/60 disabled:opacity-40">
-              <Plus className="size-4" aria-hidden="true" />
-            </button>
-            <span className="h-px bg-border" aria-hidden="true" />
-            <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.6)} disabled={view.k <= kMin + 1e-6} className="inline-flex size-11 items-center justify-center text-ink transition-colors hover:bg-muted/60 disabled:opacity-40">
-              <Minus className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* What the pins mean. */}
-          <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-col gap-1.5 rounded-lg border border-border bg-card/95 px-3 py-2 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm" aria-hidden="true">
-            <span className="flex items-center gap-2"><PinFace lca count={null} stack={false} small /> LCA hosted</span>
-            <span className="flex items-center gap-2"><PinFace lca={false} count={null} stack={false} small /> Other organizers</span>
-            <span className="text-[10.5px]">Press a pin to zoom in</span>
-          </div>
-
-          {/* The wheel, unarmed: how to zoom with it. */}
-          <div
-            aria-hidden="true"
-            className={cn(
-              'pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto w-fit -translate-y-1/2 rounded-full bg-brand-navy/90 px-4 py-2 text-xs font-medium text-white shadow-lg transition-opacity duration-200 motion-reduce:transition-none',
-              hint ? 'opacity-100' : 'opacity-0',
-            )}
+        <div className="flex min-h-0 flex-1 flex-col">
+          <MapSurface
+            surface={surface}
+            label="Tournament map"
+            hintId={hintId}
+            hintText="Drag or use the arrow keys to move the map, and the zoom buttons or plus and minus to zoom. Each pin is a button: pressing it zooms in on its town and lists the town's tournaments, and pressing a pin for several nearby towns zooms in until each town has its own pin. The same tournaments are listed by town beside the map, or below it on a phone."
+            zoomNote={zoomNote}
+            names={names}
+            onFit={fitPins}
+            heightClass="h-[420px] sm:h-[480px] lg:h-auto lg:min-h-[420px] lg:flex-1"
           >
-            Hold Ctrl or ⌘ and scroll to zoom, or click the map first
-          </div>
+            {/* The pins: buttons over the map, in the order of the list beside it. */}
+            {marks.map((m) => {
+              const open = m.key === openKey
+              const current = m.pins.some((p) => p.key === selectedTown)
+              return (
+                <div key={m.key} className="contents">
+                  <button
+                    ref={(el) => { if (el) pinRefs.current.set(m.key, el); else pinRefs.current.delete(m.key) }}
+                    type="button"
+                    aria-label={markName(m)}
+                    aria-expanded={open}
+                    aria-haspopup="dialog"
+                    data-pin={m.anchor.town.key}
+                    data-lca={m.lca ? 'true' : 'false'}
+                    onClick={() => pressMark(m)}
+                    onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpenTown(null) } }}
+                    onFocus={() => showMark(m)}
+                    className={cn(
+                      'absolute flex items-center justify-center rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-ink',
+                      open || current ? 'z-20' : 'z-10',
+                    )}
+                    style={{ left: 0, top: 0, width: TARGET, height: TARGET, ...at(m.sx - TARGET / 2, m.sy - TARGET / 2) }}
+                  >
+                    <PinFace lca={m.lca} count={m.count} stack={m.pins.length > 1} current={open || current} />
+                  </button>
+                  {open && (
+                    <MapPopover
+                      sx={m.sx}
+                      sy={m.sy}
+                      width={width}
+                      height={height}
+                      label={m.pins.length === 1 ? `Tournaments in ${townLabel(m.anchor)}` : `Tournaments in ${townLabel(m.anchor)} and nearby`}
+                      lateReveal={lateReveal}
+                      popoverRef={popoverRef}
+                      onEscape={() => closePopover(true)}
+                    >
+                      <div className="flex items-start justify-between gap-2 border-b border-border py-1.5 pl-3.5 pr-1">
+                        <div className="min-w-0 py-1.5">
+                          <h3 className="truncate text-sm font-semibold text-ink">{townLabel(m.anchor)}{m.pins.length > 1 ? ' and nearby' : ''}</h3>
+                          <p className="text-xs text-muted-foreground">{plural(m.count, 'tournament', 'tournaments')}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => closePopover(true)}
+                          aria-label="Close"
+                          className="inline-flex size-11 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                        >
+                          <X className="size-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <div className="overflow-y-auto overscroll-contain p-1.5">
+                        {m.pins.map((pin) => (
+                          <div key={pin.key}>
+                            {m.pins.length > 1 && (
+                              <p className="px-2.5 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{townLabel(pin)}</p>
+                            )}
+                            <ul>
+                              {pin.events.map((t) => (
+                                <li key={keyOf(t)}>
+                                  <EventRow t={t} selected={keyOf(t) === selectedKey} onSelect={choose} />
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    </MapPopover>
+                  )}
+                </div>
+              )
+            })}
 
-          {total === 0 && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/45 p-6">
-              <div className="flex max-w-xs flex-col items-center gap-2 rounded-xl border border-border bg-card px-6 py-5 text-center shadow-lg">
-                <MapPinOff className="size-5 text-muted-foreground" aria-hidden="true" />
-                <p className="text-sm font-medium text-foreground">No tournaments match these filters</p>
-                <p className="text-xs text-muted-foreground">Try another date range or type, or clear the filters.</p>
-                <Button type="button" variant="outline" size="sm" className="mt-1 min-h-11 text-xs" onClick={onClearFilters}>Clear filters</Button>
-              </div>
+            {/* What the pins mean. */}
+            <div className="pointer-events-none absolute bottom-3 left-3 z-20 flex flex-col gap-1.5 rounded-lg border border-border bg-card/95 px-3 py-2 text-[11px] text-muted-foreground shadow-sm backdrop-blur-sm" aria-hidden="true">
+              <span className="flex items-center gap-2"><PinFace lca count={null} stack={false} small /> LCA hosted</span>
+              <span className="flex items-center gap-2"><PinFace lca={false} count={null} stack={false} small /> Other organizers</span>
+              <span className="text-[10.5px]">Press a pin to zoom in</span>
             </div>
-          )}
+
+            {total === 0 && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/45 p-6">
+                <div className="flex max-w-xs flex-col items-center gap-2 rounded-xl border border-border bg-card px-6 py-5 text-center shadow-lg">
+                  <MapPinOff className="size-5 text-muted-foreground" aria-hidden="true" />
+                  <p className="text-sm font-medium text-foreground">No tournaments match these filters</p>
+                  <p className="text-xs text-muted-foreground">Try another date range or type, or clear the filters.</p>
+                  <Button type="button" variant="outline" size="sm" className="mt-1 min-h-11 text-xs" onClick={onClearFilters}>Clear filters</Button>
+                </div>
+              </div>
+            )}
+          </MapSurface>
         </div>
 
         {unplaced.length > 0 && (
@@ -695,38 +410,40 @@ export function TournamentMap({ tournaments, frameState, fitKey, selectedKey, on
         )}
       </section>
 
-      <div className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">{details}</div>
+      {/* Beside the map on a computer, below it on a phone: the selected tournament, then the list by town, which
+          takes the rest of the column and scrolls inside it, so the column is as tall as the map and holds no empty space. */}
+      <div className="flex min-w-0 flex-col gap-6 lg:min-h-0 lg:gap-4">
+        <div className="min-w-0 lg:max-h-[58%] lg:flex-none lg:overflow-y-auto lg:rounded-xl">{details}</div>
 
-      {pins.length > 0 && (
-        <section aria-labelledby={`${ids}-towns`} data-map-part="towns" className="min-w-0 overflow-hidden rounded-xl border border-border bg-card lg:col-start-1 lg:row-start-2">
-          <div className="border-b border-border px-4 py-3">
-            <h2 id={`${ids}-towns`} className="text-sm font-semibold text-ink">By town</h2>
-            <p className="text-xs text-muted-foreground">Every tournament on the map, listed by its town.</p>
-          </div>
-          <ul className="columns-1 gap-0 p-1.5 sm:columns-2 sm:[column-rule:1px_solid_var(--color-border)]">
-            {pins.map((pin) => (
-              <li key={pin.key} className="break-inside-avoid px-1.5 pb-2 pt-2.5">
-                <h3 className="flex items-center justify-between gap-2 px-2.5 pb-1 text-[13px] font-semibold text-ink">
-                  <span className="flex min-w-0 items-center gap-2">
-                    {pin.lca
-                      ? <PinFace lca count={null} stack={false} small />
-                      : <PinFace lca={false} count={null} stack={false} small />}
-                    <span className="truncate">{townLabel(pin)}</span>
-                  </span>
-                  <span className="flex-shrink-0 text-[11px] font-medium text-muted-foreground">{plural(pin.events.length, 'tournament', 'tournaments')}</span>
-                </h3>
-                <ul>
-                  {pin.events.map((t) => (
-                    <li key={keyOf(t)}>
-                      <EventRow t={t} selected={keyOf(t) === selectedKey} onSelect={onSelect} />
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {pins.length > 0 && (
+          <section aria-labelledby={`${ids}-towns`} data-map-part="towns" className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:min-h-[10rem] lg:flex-1">
+            <div className="border-b border-border px-4 py-3">
+              <h2 id={`${ids}-towns`} className="text-base font-semibold text-ink">By town</h2>
+              <p className="text-sm text-muted-foreground">Every tournament on the map, listed by its town.</p>
+            </div>
+            <ul className="columns-1 gap-0 p-1.5 sm:columns-2 sm:[column-rule:1px_solid_var(--color-border)] lg:min-h-0 lg:flex-1 lg:columns-1 lg:overflow-y-auto">
+              {pins.map((pin) => (
+                <li key={pin.key} className="break-inside-avoid px-1.5 pb-2 pt-2.5">
+                  <h3 className="flex items-center justify-between gap-2 px-2.5 pb-1 text-sm font-semibold text-ink">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <PinFace lca={pin.lca} count={null} stack={false} small />
+                      <span className="truncate">{townLabel(pin)}</span>
+                    </span>
+                    <span className="flex-shrink-0 text-xs font-medium text-muted-foreground">{plural(pin.events.length, 'tournament', 'tournaments')}</span>
+                  </h3>
+                  <ul>
+                    {pin.events.map((t) => (
+                      <li key={keyOf(t)}>
+                        <EventRow t={t} selected={keyOf(t) === selectedKey} onSelect={onSelect} />
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </div>
   )
 }

@@ -120,6 +120,59 @@ export function clearedQuery(query: TournamentQuery): TournamentQuery {
   return { ...DEFAULT_QUERY, view: query.view }
 }
 
+// ── The active filters, as chips (decision 120) ──────────────────────────────
+
+export type FilterKey = 'state' | 'when' | 'type' | 'lcaOnly' | 'rated' | 'here' | 'q'
+
+/** One filter that narrows the list: the words of its chip, and the name of the button that removes it. */
+export interface ActiveFilter {
+  key: FilterKey
+  label: string
+  removeLabel: string
+}
+
+/**
+ * The filters that narrow the list, in the order of the controls (State, When,
+ * Type, then the search words), each worded for a chip and for the button that
+ * removes it. A State of Louisiana counts, though it is the page's default: the
+ * chip is what makes it plain that the list is only Louisiana's. `quick` adds
+ * the two quick filters, which the page draws only while its switch is on.
+ */
+export function activeFilters(query: TournamentQuery, quick = false): ActiveFilter[] {
+  const out: ActiveFilter[] = []
+  const add = (key: FilterKey, label: string, what: string) => out.push({ key, label, removeLabel: `Remove ${what} filter: ${label.replace(/^[^:]+: /, '')}` })
+  if (query.state !== 'all') add('state', `State: ${STATE_OPTIONS.find((o) => o.value === query.state)?.label ?? query.state}`, 'State')
+  if (query.when !== 'any') add('when', `When: ${WHEN_OPTIONS.find((o) => o.value === query.when)?.label ?? query.when}`, 'When')
+  if (query.type !== 'all') add('type', `Type: ${TYPE_OPTIONS.find((o) => o.value === query.type)?.label ?? query.type}`, 'Type')
+  if (query.lcaOnly) add('lcaOnly', 'Type: LCA hosted only', 'LCA hosted only')
+  if (quick && query.rated) add('rated', 'Type: US Chess rated', 'US Chess rated')
+  if (quick && query.here) add('here', 'Type: Register on this site', 'Register on this site')
+  if (query.q.trim() !== '') add('q', `Search: ${query.q.trim()}`, 'Search')
+  return out
+}
+
+/**
+ * The filters with one taken off: State and the rest go to "all", "any date" or
+ * off. Taking State off is "All" in the address (?state=all), not the page's
+ * default, so a person who took it off finds it off again on a reload.
+ */
+export function withoutFilter(query: TournamentQuery, key: FilterKey): TournamentQuery {
+  switch (key) {
+    case 'state': return { ...query, state: 'all' }
+    case 'when': return { ...query, when: 'any' }
+    case 'type': return { ...query, type: 'all' }
+    case 'lcaOnly': return { ...query, lcaOnly: false }
+    case 'rated': return { ...query, rated: false }
+    case 'here': return { ...query, here: false }
+    case 'q': return { ...query, q: '' }
+  }
+}
+
+/** Every filter off, State included, keeping the view: what "Clear all" does. */
+export function allFiltersOff(query: TournamentQuery): TournamentQuery {
+  return { ...DEFAULT_QUERY, state: 'all', view: query.view }
+}
+
 // ── Days in Central time ──────────────────────────────────────────────────────
 
 const pad = (n: number) => String(n).padStart(2, '0')
