@@ -1,12 +1,16 @@
 // src/pages/SupportPage.tsx
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { MessageSquare, Plus } from 'lucide-react'
+import { ArrowLeft, MessageSquare, Plus } from 'lucide-react'
+import { PageHero } from '@/components/PageHero'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/auth-context'
+import { ACTION_SIZE, GOLD_BUTTON } from '@/lib/brand'
+import { cn } from '@/lib/utils'
+import { usePageTitle } from '@/hooks/usePageTitle'
 import { formatDate, formatTime } from '@/lib/format'
 import {
   createSupportTicket,
@@ -28,11 +32,12 @@ const statusLabels: Record<string, string> = {
   open: 'New',
   new: 'New',
   answered: 'Answered',
-  in_progress: 'In Progress',
+  in_progress: 'In progress',
   resolved: 'Resolved',
 }
 
 export function SupportPage() {
+  usePageTitle('Support')
   const { user, member } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [view, setView] = useState<'list' | 'new' | 'ticket'>('list')
@@ -187,29 +192,33 @@ export function SupportPage() {
   )
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-ink">Support</h1>
-          <p className="text-muted-foreground mt-1">
-            Get help from the LCA team
-          </p>
+    <div>
+      <PageHero title="Support" subtitle="Get help from the LCA team with your account, a membership or the website." />
+
+      {/* One column of reading width under the hero, its left edge on the hero's (decision 119). */}
+      <div className="mx-auto max-w-6xl px-6 py-8">
+      <div className="max-w-3xl">
+      {(view !== 'list' || user) && (
+        <div className="mb-6 flex items-center justify-between gap-4">
+          {view === 'list' ? (
+            <h2 className="text-xl font-bold text-ink">Your tickets</h2>
+          ) : (
+            <Button variant="outline" className={ACTION_SIZE} onClick={backToList}>
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Back to tickets
+            </Button>
+          )}
+          {view === 'list' && (
+            <Button
+              className={cn(ACTION_SIZE, GOLD_BUTTON)}
+              onClick={() => { setView('new'); setSubmitStatus('idle') }}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              New ticket
+            </Button>
+          )}
         </div>
-        {view === 'list' && (
-          <Button
-            className="bg-lca-gold text-brand-navy hover:bg-lca-gold/90 font-semibold"
-            onClick={() => { setView('new'); setSubmitStatus('idle') }}
-          >
-            <Plus className="size-4 mr-2" />
-            New ticket
-          </Button>
-        )}
-        {view !== 'list' && (
-          <Button variant="outline" onClick={backToList}>
-            ← Back
-          </Button>
-        )}
-      </div>
+      )}
 
       {ticketError && view === 'list' && (
         <p className="mb-6 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -220,25 +229,26 @@ export function SupportPage() {
       {view === 'list' && (
         <div className="space-y-8">
           {!user && (
-            <div className="rounded-lg border p-6 text-center text-muted-foreground">
-              <MessageSquare className="size-8 mx-auto mb-3 text-gold-ink" />
-              <p className="font-medium text-foreground mb-1">
-                Sign in to view your tickets
-              </p>
-              <p className="text-sm mb-4">
-                Sign in to track your support tickets. You can also create a
-                ticket as a guest but you won't be able to track it later.
-              </p>
-              <div className="flex gap-3 justify-center">
-                <Button asChild variant="outline">
-                  <Link to="/login">Sign in</Link>
-                </Button>
-                <Button
-                  className="bg-lca-gold text-brand-navy font-semibold"
-                  onClick={() => setView('new')}
-                >
-                  Continue as guest
-                </Button>
+            <div className="flex items-start gap-4 rounded-xl border bg-card p-6 shadow-sm">
+              <MessageSquare className="mt-0.5 size-6 shrink-0 text-gold-ink" aria-hidden="true" />
+              <div>
+                <h2 className="text-lg font-semibold text-ink">Log in to see your tickets</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Logged in, you can follow each ticket and read our replies here.
+                  You can also write to us as a guest, and we will reply by email.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Button asChild className={cn(ACTION_SIZE, GOLD_BUTTON)}>
+                    <Link to="/login">Log in</Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className={ACTION_SIZE}
+                    onClick={() => { setView('new'); setSubmitStatus('idle') }}
+                  >
+                    Continue as guest
+                  </Button>
+                </div>
               </div>
             </div>
           )}
@@ -248,19 +258,19 @@ export function SupportPage() {
           )}
 
           {user && !loading && tickets.length === 0 && (
-            <div className="rounded-lg border p-6 text-center text-muted-foreground">
-              <p>No support tickets yet.</p>
-              <p className="text-sm mt-1">
-                Click <strong>New ticket</strong> to get help from the LCA team.
+            <div className="rounded-xl border bg-card p-6 text-muted-foreground">
+              <p className="font-medium text-ink">No support tickets yet.</p>
+              <p className="mt-1 text-sm">
+                Choose <strong>New ticket</strong> to get help from the LCA team.
               </p>
             </div>
           )}
 
           {user && !loading && newTickets.length > 0 && (
             <div>
-              <h2 className="text-lg font-semibold text-ink mb-3">
-                New tickets
-              </h2>
+              <h3 className="mb-3 text-base font-semibold text-ink">
+                Waiting for a reply
+              </h3>
               <div className="space-y-3">
                 {newTickets.map(ticket => (
                   <TicketRow
@@ -275,9 +285,9 @@ export function SupportPage() {
 
           {user && !loading && answeredTickets.length > 0 && (
             <div>
-              <h2 className="text-lg font-semibold text-ink mb-3">
-                Answered tickets
-              </h2>
+              <h3 className="mb-3 text-base font-semibold text-ink">
+                Answered
+              </h3>
               <div className="space-y-3">
                 {answeredTickets.map(ticket => (
                   <TicketRow
@@ -293,11 +303,11 @@ export function SupportPage() {
       )}
 
       {view === 'new' && (
-        <div className="max-w-lg">
+        <div className="max-w-xl">
           {submitStatus === 'success' ? (
-            <div className="rounded-lg bg-ok-50 border border-ok-200 p-6 text-center">
+            <div className="rounded-xl bg-ok-50 border border-ok-200 p-6">
               <p className="text-ok font-medium text-lg">
-                Ticket created!
+                Ticket created
               </p>
               <p className="text-ok-700 text-sm mt-1">
                 We'll respond as soon as possible.
@@ -305,15 +315,15 @@ export function SupportPage() {
               {!user && (
                 <p className="text-sm text-ok-700 mt-2">
                   <Link to="/login" className="underline font-medium">
-                    Sign in
+                    Log in
                   </Link>{' '}
-                  to track this ticket and receive replies on the site.
+                  to follow this ticket and read replies on the site.
                   A confirmation has been sent to your email.
                 </p>
               )}
               {user && (
                 <Button
-                  className="mt-4"
+                  className={cn('mt-4', ACTION_SIZE)}
                   variant="outline"
                   onClick={backToList}
                 >
@@ -322,14 +332,15 @@ export function SupportPage() {
               )}
             </div>
           ) : (
-            <form onSubmit={handleCreateTicket} className="space-y-4">
+            <form onSubmit={handleCreateTicket} className="space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+              <h2 className="text-xl font-bold text-ink">New ticket</h2>
               {!user && (
                 <div className="rounded-lg bg-info-50 border border-info-200 p-4 text-sm text-info-800">
                   <Link to="/login" className="font-medium underline">
-                    Sign in
+                    Log in
                   </Link>{' '}
-                  to track this ticket and get replies on the site.
-                  Otherwise we'll only be able to reply by email.
+                  to follow this ticket and read replies on the site.
+                  Otherwise we can reply only by email.
                 </div>
               )}
               <div className="space-y-2">
@@ -378,7 +389,7 @@ export function SupportPage() {
               </div>
               <Button
                 type="submit"
-                className="w-full bg-brand-navy hover:bg-brand-navy/90 dark:text-white"
+                className={cn('w-full', ACTION_SIZE, GOLD_BUTTON)}
                 disabled={sending}
               >
                 {sending ? 'Creating ticket…' : 'Create ticket'}
@@ -437,7 +448,7 @@ export function SupportPage() {
             />
             <Button
               type="submit"
-              className="bg-brand-navy hover:bg-brand-navy/90 dark:text-white"
+              className={cn(ACTION_SIZE, GOLD_BUTTON)}
               disabled={sending}
             >
               {sending ? 'Sending…' : 'Send reply'}
@@ -445,6 +456,8 @@ export function SupportPage() {
           </form>
         </div>
       )}
+      </div>
+      </div>
     </div>
   )
 }
@@ -459,7 +472,7 @@ function TicketRow({
   return (
     <button
       onClick={onClick}
-      className="w-full text-left rounded-lg border p-4 hover:bg-muted/50 transition-colors"
+      className="w-full text-left rounded-xl border bg-card p-4 hover:bg-muted/50 transition-colors"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
