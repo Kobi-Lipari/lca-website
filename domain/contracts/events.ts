@@ -532,6 +532,11 @@ const gameRowShape = {
   black_member_id: idSchema.nullable(),
   result: gameResultSchema,
   created_at: storedTimestampSchema,
+  /** The section row of `section` (0094). */
+  section_id: idSchema.nullable(),
+  /** The director or admin who confirmed or entered the result, and when (0094). */
+  result_confirmed_by: idSchema.nullable(),
+  result_confirmed_at: storedTimestampSchema.nullable(),
 }
 
 /**
