@@ -138,7 +138,7 @@ export function FilterDropdown<T extends string>({
           aria-label={clearLabel ?? `Remove ${label ?? 'this'} filter`}
           onClick={() => { setOpen(false); onClear?.() }}
           className={cn(
-            'inline-flex min-h-11 w-9 items-center justify-center rounded-r-md border border-l-0 transition-colors',
+            'inline-flex min-h-11 w-11 items-center justify-center rounded-r-md border border-l-0 transition-colors',
             triggerClass,
             marked && 'ring-1 ring-inset ring-lca-gold/70',
           )}
