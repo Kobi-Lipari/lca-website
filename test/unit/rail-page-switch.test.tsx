@@ -3,7 +3,7 @@
 // My LCA with dashboardRail (decision 126, step 3), drawn whole by the real
 // page with fetch stubbed: off, the page is the tabs page it was; on, from
 // 768 pixels, the rail; on, below 768, still the tabs page. An address that
-// opens an item the rail does not draw yet, and "More of My LCA", draw the
+// opens an item the rail does not draw yet (none for this person now), and "More of My LCA", draw the
 // tabs page of the same person. Failed loads show one alert and Try again
 // asks again. No request leaves the test.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -135,13 +135,55 @@ describe('dashboardRail', () => {
     expect(await screen.findByRole('button', { name: 'Robin Sample' })).toBeTruthy()
   })
 
-  it('an address that opens an item the rail does not draw yet draws the tabs page', async () => {
-    for (const entry of ['/dashboard?tab=profile', '/dashboard#security', '/dashboard?tab=support']) {
+  it('the old addresses of Profile, Security and Support open their rail items, and classic still draws the tabs', async () => {
+    tickets = [{ id: 'tk-1', subject: 'Cannot see my entry', status: 'answered', last_message: 'Fixed', message_count: 2, updated_at: '2026-12-01 10:00:00' }]
+    for (const [entry, name] of [['/dashboard?tab=profile', 'Profile'], ['/dashboard#security', 'Security'], ['/dashboard?tab=support', 'Support'], ['/dashboard?tab=security', 'Security']] as const) {
       draw(entry)
-      await tabs()
-      expect(screen.queryByRole('navigation', { name: 'My LCA sections' })).toBeNull()
+      await rail()
+      expect(screen.queryByRole('tablist', { name: 'My LCA' })).toBeNull()
+      expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy()
+      expect(screen.getByRole('link', { name: new RegExp(`^${name}`) }).getAttribute('aria-current')).toBe('page')
       cleanup()
     }
+    draw('/dashboard?view=classic&tab=profile')
+    await tabs()
+  })
+
+  it('Account: Profile edits in place, Security asks for the passwords and points to two-factor, Support lists tickets one level under its heading', async () => {
+    tickets = [{ id: 'tk-1', subject: 'Cannot see my entry', status: 'answered', last_message: 'Fixed', message_count: 2, updated_at: '2026-12-01 10:00:00' }]
+    draw('/dashboard?tab=profile')
+    await rail()
+    expect(screen.getByRole('heading', { level: 3, name: 'Profile' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(await screen.findByRole('button', { name: /Save/ })).toBeTruthy()
+    cleanup()
+
+    draw('/dashboard?tab=security')
+    await rail()
+    expect(screen.getByRole('heading', { level: 3, name: 'Security' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Manage two-factor' }).getAttribute('href')).toBe('/account/security')
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(screen.getByLabelText('Current Password')).toBeTruthy()
+    expect(screen.getByLabelText('New Password')).toBeTruthy()
+    cleanup()
+
+    draw('/dashboard?tab=support')
+    await rail()
+    expect(screen.getByRole('heading', { level: 3, name: 'My Support Tickets' })).toBeTruthy()
+    expect((await screen.findByRole('link', { name: /Cannot see my entry/ })).getAttribute('href')).toBe('/support?ticket=tk-1')
+    expect(screen.getByRole('link', { name: /New ticket/ }).getAttribute('href')).toBe('/support?new=1')
+    expect(await screen.findByRole('link', { name: 'Support, 1 waiting' })).toBeTruthy()
+  })
+
+  it('the rail has an Account group with Profile, Security and Support, and the tabs page keeps its own headings', async () => {
+    draw()
+    const nav = await rail()
+    const account = nav.querySelector('ul[aria-labelledby="rail-group-account"]') as HTMLElement
+    expect(account.querySelectorAll('li a')).toHaveLength(3)
+    cleanup()
+    draw('/dashboard?view=classic&tab=security')
+    await tabs()
+    expect(screen.getByRole('heading', { level: 2, name: 'Security' })).toBeTruthy()
   })
 
   it('"More of My LCA" opens the tabs page of the same person', async () => {

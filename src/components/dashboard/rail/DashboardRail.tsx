@@ -6,12 +6,12 @@
 // 2 with payment pending") and drawn in a pill that is hidden from a screen
 // reader so it is heard once. A count that is not known is left out, never 0.
 //
-// Steps 3 of the build draws the Me group only. The model keeps a slot for
-// every role group and Account (railModel.ts); they come in steps 4 and 5.
+// Steps 3 and 4 of the build draw the Me group and Account. The model keeps a
+// slot for every role group (railModel.ts); they come in step 5.
 // TEMPORARY: until then the last item, "More of My LCA", opens the tabs page of
 // the same person (the page as it is with the switch off), so nothing that
 // the tabs hold is out of reach. It goes when the groups it stands in for do.
-import { CalendarDays, CreditCard, Home, LayoutList, Users } from 'lucide-react'
+import { CalendarDays, CreditCard, Home, KeyRound, LayoutList, LifeBuoy, User, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
@@ -20,7 +20,7 @@ import type { RailGroup } from '@/components/dashboard/rail/railModel'
 import { itemLabel } from '@/components/dashboard/rail/railWords'
 import { cn } from '@/lib/utils'
 
-const ICONS: Partial<Record<RailItemId, typeof Home>> = { home: Home, registrations: CalendarDays, membership: CreditCard, family: Users }
+const ICONS: Partial<Record<RailItemId, typeof Home>> = { home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, support: LifeBuoy }
 
 /** The address of the tabs page of the same person, while the groups it holds are not in the rail. TEMPORARY. */
 export const CLASSIC_VIEW_HREF = '/dashboard?view=classic'
@@ -68,7 +68,7 @@ export function DashboardRail({ groups, current, counts, onChoose }: {
           </ul>
         </div>
       ))}
-      {/* TEMPORARY (steps 4 and 5): the role groups and Account are not in the rail yet. */}
+      {/* TEMPORARY (step 5): the role groups are not in the rail yet. */}
       <div className="border-t pt-3">
         <Link to={CLASSIC_VIEW_HREF} className={cn(row, 'border-l-transparent hover:bg-card/70')}>
           <LayoutList className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

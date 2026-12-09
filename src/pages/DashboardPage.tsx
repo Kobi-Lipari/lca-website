@@ -305,6 +305,20 @@ export function DashboardPage() {
     managedClubs: managedClubs.length,
   }
   const tabIds = dashboardTabs(tabsHolder)
+  // With dashboardRail on, 768 pixels and wider, the rail draws the items it has so far (decision 126); an address that
+  // opens any other item, and "More of My LCA" (?view=classic), draw the tabs page, as with the switch off.
+  const railPerson: RailPerson = {
+    ...tabsHolder,
+    childAccount: !!member?.guardian_id,
+    sendsNewsletter: !!sendsNewsletter,
+    mailAsk: FEATURES.mailAsk,
+    mailOnePage: FEATURES.mailOnePage,
+    boardEntryOn: FEATURES.boardBios || FEATURES.boardPhotosSelf,
+  }
+  const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
+  const railDraws = FEATURES.dashboardRail && tablet && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
+  // The Account cards sit under the item's own h2 in the rail, so their own names are one level down there.
+  const AccountHeading = railDraws ? 'h3' : 'h2'
   const sections = roleTabs(tabsHolder)
   const rolesLabel = tabLabel('roles', sections)
   const current = tabFromAddress(location.search, location.hash, tabIds)
@@ -440,7 +454,7 @@ export function DashboardPage() {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <User className="size-5 text-gold-ink" />
-          <h2 className="text-lg font-bold text-ink">Profile</h2>
+          <AccountHeading className="text-lg font-bold text-ink">Profile</AccountHeading>
         </div>
         {!editing && (
           <Button
@@ -547,7 +561,7 @@ export function DashboardPage() {
           <UscfSearchInput
             onSelect={(player) => setUscfPlayer(player)}
             onIdChange={setUscfIdDraft}
-            initialUscfId={member?.uscf_id ?? ''}
+            initialUscfId={uscfPlayer?.uscfId ?? uscfIdDraft}
           />
 
           {/* Show current USCF ID if they haven't changed it */}
@@ -701,11 +715,11 @@ export function DashboardPage() {
   const newsletterCard = sendsNewsletter && <NewsletterCard headingLevel={cardLevel} />
 
   const securityCard = (
-    <div id="security" className="mt-6 scroll-mt-24 rounded-xl border bg-card p-6 shadow-sm">
+    <div id="security" className={cn(railDraws ? '' : 'mt-6', 'scroll-mt-24 rounded-xl border bg-card p-6 shadow-sm')}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <KeyRound className="size-5 text-gold-ink" />
-          <h2 className="text-lg font-bold text-ink">Security</h2>
+          <AccountHeading className="text-lg font-bold text-ink">Security</AccountHeading>
         </div>
         {!changingPassword && (
           <Button
@@ -815,6 +829,20 @@ export function DashboardPage() {
     </div>
   )
 
+  // A seat holder's photo and bio for the Board page are in the Board part of the roles tab.
+  const boardNote = has('board') && (
+    <p className="mt-6 text-sm text-muted-foreground">
+      You hold a seat on the LCA Board. Your photo and bio for the Board page are on the{' '}
+      <Link
+        to={{ search: searchForTab(location.search, 'roles'), hash: `#${roleSectionId('board')}` }}
+        className="font-medium text-ink underline underline-offset-4"
+      >
+        {rolesLabel === 'Board' ? 'Board tab' : `${rolesLabel} tab, under Board`}
+      </Link>
+      .
+    </p>
+  )
+
   /** What each role's part of the roles tab holds: its head, then the cards the role tab of before held. */
   function roleSection(section: RoleSection): ReactNode {
     switch (section) {
@@ -882,19 +910,7 @@ export function DashboardPage() {
         return (
           <>
             {profileCard}
-            {/* A seat holder's photo and bio for the Board page are in the Board part of the roles tab. */}
-            {has('board') && (
-              <p className="mt-6 text-sm text-muted-foreground">
-                You hold a seat on the LCA Board. Your photo and bio for the Board page are on the{' '}
-                <Link
-                  to={{ search: searchForTab(location.search, 'roles'), hash: `#${roleSectionId('board')}` }}
-                  className="font-medium text-ink underline underline-offset-4"
-                >
-                  {rolesLabel === 'Board' ? 'Board tab' : `${rolesLabel} tab, under Board`}
-                </Link>
-                .
-              </p>
-            )}
+            {boardNote}
             {familyCard}
           </>
         )
@@ -913,49 +929,43 @@ export function DashboardPage() {
   // With dashboardRail on, 768 pixels and wider, the rail draws the Me group (Home, Registrations, Membership and
   // Family). Until the other groups are in it (decision 126, steps 4 and 5), an address that opens anything else, and
   // "More of My LCA" (?view=classic), draw the tabs page below, as with the switch off. Below 768 the tabs page stays.
-  if (FEATURES.dashboardRail && tablet && new URLSearchParams(location.search).get('view') !== 'classic') {
-    const railPerson: RailPerson = {
-      ...tabsHolder,
-      childAccount: !!member?.guardian_id,
-      sendsNewsletter: !!sendsNewsletter,
-      mailAsk: FEATURES.mailAsk,
-      mailOnePage: FEATURES.mailOnePage,
-      boardEntryOn: FEATURES.boardBios || FEATURES.boardPhotosSelf,
+  if (railDraws) {
+    const settled = !loadingData && !loadError
+    const facts: TodoFacts = {
+      ...NO_FACTS,
+      member: settled ? member : null,
+      registrations: settled ? registrations : null,
+      childCount: settled ? children.length : null,
+      canAddChildren: !!member && member.role !== 'guest' && !member.guardian_id,
+      answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
     }
-    const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
-    if (railDrawn(railCurrent)) {
-      const settled = !loadingData && !loadError
-      const facts: TodoFacts = {
-        ...NO_FACTS,
-        member: settled ? member : null,
-        registrations: settled ? registrations : null,
-        childCount: settled ? children.length : null,
-        canAddChildren: !!member && member.role !== 'guest' && !member.guardian_id,
-        answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
-      }
-      return (
-        <RailPage
-          person={railPerson}
-          facts={facts}
-          current={railCurrent}
-          displayName={displayName}
-          member={member}
-          registrations={registrations}
-          children={children}
-          loading={loadingData}
-          error={loadError}
-          onRetry={reload}
-          hash={location.hash}
-          family={{
-            planActive: member?.membership_type === 'family' && member?.membership_status === 'active',
-            openToAll: FEATURES.familyView && !!member && !member.guardian_id && member.role !== 'guest',
-            hadFamilyPlan: member?.membership_type === 'family',
-            setup: new URLSearchParams(location.search).get('family') === 'setup',
-            onChildrenChange: setChildren,
-          }}
-        />
-      )
-    }
+    return (
+      <RailPage
+        person={railPerson}
+        facts={facts}
+        current={railCurrent}
+        displayName={displayName}
+        member={member}
+        registrations={registrations}
+        children={children}
+        loading={loadingData}
+        error={loadError}
+        onRetry={reload}
+        hash={location.hash}
+        account={{
+          profile: <>{profileCard}{boardNote}</>,
+          security: securityCard,
+          support: <SupportBlock tickets={tickets} headingLevel={3} ticketsState={ticketsState} />,
+        }}
+        family={{
+          planActive: member?.membership_type === 'family' && member?.membership_status === 'active',
+          openToAll: FEATURES.familyView && !!member && !member.guardian_id && member.role !== 'guest',
+          hadFamilyPlan: member?.membership_type === 'family',
+          setup: new URLSearchParams(location.search).get('family') === 'setup',
+          onChildrenChange: setChildren,
+        }}
+      />
+    )
   }
 
   return (
@@ -1116,7 +1126,8 @@ function RegistrationsBlock({ registrations: upcomingRegistrations, heading = 'M
 }
 
 /** My Support Tickets: the three most recently updated, and the way to the rest. */
-function SupportBlock({ tickets }: { tickets: ApiSupportTicket[] }) {
+function SupportBlock({ tickets, headingLevel = 2, ticketsState = 'ready' }: { tickets: ApiSupportTicket[]; headingLevel?: 2 | 3; ticketsState?: 'loading' | 'ready' | 'failed' }) {
+  const Title = headingLevel === 3 ? 'h3' : 'h2'
   // Most recently updated first; the dashboard shows the top 3.
   const recentTickets = [...tickets]
     .sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))
@@ -1130,7 +1141,7 @@ function SupportBlock({ tickets }: { tickets: ApiSupportTicket[] }) {
         <div>
           <div className="flex items-center gap-2">
             <MessageSquare className="size-6 text-gold-ink" />
-            <h2 className="text-2xl font-bold text-ink">My Support Tickets</h2>
+            <Title className="text-2xl font-bold text-ink">My Support Tickets</Title>
             {openCount > 0 && (
               <span className="rounded-full bg-lca-gold/20 px-2.5 py-0.5 text-xs font-semibold text-ink">
                 {openCount} open
@@ -1141,7 +1152,7 @@ function SupportBlock({ tickets }: { tickets: ApiSupportTicket[] }) {
             Questions and issues you've raised with the LCA team, and our replies.
           </p>
         </div>
-        <Button asChild className={goldButtonClass}>
+        <Button asChild className={cn(goldButtonClass, headingLevel === 3 && 'min-h-11')}>
           <Link to="/support?new=1">
             <Plus className="size-4" />
             New ticket
@@ -1192,13 +1203,29 @@ function SupportBlock({ tickets }: { tickets: ApiSupportTicket[] }) {
             </p>
           )}
         </>
+      ) : ticketsState !== 'ready' ? (
+        <div className="mt-6 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          {ticketsState === 'loading' ? (
+            <p role="status">Loading your tickets…</p>
+          ) : (
+            <p role="alert">
+              We could not load your tickets.{' '}
+              <Link to="/support" className="font-medium text-ink underline underline-offset-4">
+                View them on the Support page
+              </Link>
+              .
+            </p>
+          )}
+        </div>
       ) : (
         <div className="mt-6 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No support tickets yet. If you hit a problem or have a question,{' '}
-          <Link to="/support?new=1" className="font-medium text-ink underline underline-offset-4">
-            open a ticket
-          </Link>{' '}
-          and the LCA team will get back to you.
+          <p>
+            No support tickets yet. If you hit a problem or have a question,{' '}
+            <Link to="/support?new=1" className="font-medium text-ink underline underline-offset-4">
+              open a ticket
+            </Link>{' '}
+            and the LCA team will get back to you.
+          </p>
         </div>
       )}
     </div>
