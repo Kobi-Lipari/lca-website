@@ -10,6 +10,11 @@
 //   maps script is not there, so the map shows its loading note): the Clubs
 //   page's map of every club, today's club page's map of one club, and the
 //   new club page's map of its places.
+// Since decision 120 the page draws its map with ClubSvgMap on the Tournaments
+// map's base map, not LCAMap's Google map, so the page's markup was drawn again
+// for it: the map's place is its frame, the zoom buttons and the pins, with no
+// maps key asked for; LCAMap's "all" mode is still drawn as it was, below, by
+// the callers' tests, though no page asks for it now.
 // Any change to what these draw fails here. Every club and name is made up.
 // The page's markup was drawn again for the member pages' target change: the
 // region chips, the club's name, Visit club, Directions, Clubs near me,
@@ -71,6 +76,8 @@ async function todaysPage(): Promise<string> {
     </MemoryRouter>,
   )
   await screen.findByText('Example Rooks Club')
+  // The map is a chunk of its own (decision 120): drawn once it has come.
+  await screen.findByRole('group', { name: 'Club map' })
   return view.container.innerHTML
 }
 

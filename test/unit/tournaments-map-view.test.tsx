@@ -143,11 +143,12 @@ describe('the header\'s filters', () => {
     expect(button('All (1)')).toBeTruthy()
   })
 
-  it('clears every filter at once, keeping the view', async () => {
+  it('clears every filter at once, State included, keeping the view', async () => {
     const router = drawPage('/tournaments?view=map&when=weekend&type=open&state=all&q=fixture')
-    const clear = await screen.findByRole('button', { name: 'Clear filters' })
+    const clear = await screen.findByRole('button', { name: 'Clear all' })
     fireEvent.click(clear)
-    await waitFor(() => expect(router.state.location.search).toBe('?view=map'))
+    // State goes to All in the address, so it stays off on a reload (decision 120).
+    await waitFor(() => expect(router.state.location.search).toBe('?view=map&state=all'))
     expect(button('When: Any date')).toBeTruthy()
     expect(button('Type: All types')).toBeTruthy()
     expect((screen.getByRole('searchbox', { name: 'Search tournaments' }) as HTMLInputElement).value).toBe('')

@@ -2,7 +2,7 @@
 import { Suspense, lazy, useCallback, useMemo, useRef, useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  Calendar, CalendarDays, Map as MapIcon, MapPin, RotateCcw, Shapes, Trophy, Clock, Building2, ExternalLink, Globe, Search, Users, X,
+  Calendar, CalendarDays, Map as MapIcon, MapPin, Shapes, Trophy, Clock, Building2, ExternalLink, Globe, Search, Users, X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PageHero } from '@/components/PageHero'
@@ -14,8 +14,8 @@ import { AgendaList } from '@/areas/events/components/AgendaList'
 import { getClearinghouse } from '@/areas/events/api'
 import { formatDate, isPastTournament, registrationSummary, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import {
-  STATE_OPTIONS, TYPE_OPTIONS, WHEN_OPTIONS, centralToday, clearedQuery, eventDays, hasActiveFilters, matchesAllButState,
-  matchesState, parseTournamentQuery, tournamentQueryString, type StateFilter, type TournamentQuery,
+  STATE_OPTIONS, TYPE_OPTIONS, WHEN_OPTIONS, activeFilters, allFiltersOff, centralToday, eventDays, hasActiveFilters, matchesAllButState,
+  matchesState, withoutFilter, parseTournamentQuery, tournamentQueryString, type StateFilter, type TournamentQuery,
 } from '@/areas/events/tournamentFilters'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
@@ -41,80 +41,102 @@ const FRAMED_STATES = new Set<StateFilter>(['LA', 'MS', 'AL', 'TX', 'FL'])
 /** The Map view, fetched only when it is first opened (decision 116), so the Calendar view never loads the map's outlines. */
 const TournamentMap = lazy(() => import('@/areas/events/components/TournamentMap'))
 
+// ── Detail panes ──────────────────────────────────────────────────────────────
+
+/**
+ * The details' type and spacing: the Calendar view's small panel as it is, and
+ * the Map view's larger one (decision 120), whose body is 16 pixels or more,
+ * its name a clear heading and its buttons 44 pixels tall.
+ */
+const PANE = {
+  small: {
+    pad: 'p-4', name: 'mb-3 text-[15px] font-semibold leading-snug', rows: 'space-y-2', row: 'gap-2 text-xs', icon: 'size-3.5', chip: 'px-2 py-0.5 text-[11px]',
+    note: 'text-xs', button: 'text-xs', gap: 'mt-3',
+  },
+  large: {
+    pad: 'p-5 sm:p-6', name: 'mb-4 text-xl font-bold leading-snug sm:text-2xl', rows: 'space-y-3', row: 'gap-2.5 text-base', icon: 'size-4', chip: 'px-2.5 py-1 text-sm',
+    note: 'text-base', button: 'text-base', gap: 'mt-4',
+  },
+} as const
+
+type PaneSize = keyof typeof PANE
+
 // ── LCA Detail pane ───────────────────────────────────────────────────────────
 
-function LCADetailPane({ t }: { t: UnifiedTournament }) {
+function LCADetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?: PaneSize }) {
   const finishProfile = useFinishProfileFirst()
   const color = t.club_color || LCA_GOLD
   const regOpen = t.registration_status === 'open'
   const isPast = t.status === 'completed'
   const sections = t.sections ?? []
+  const z = PANE[size]
+  const large = size === 'large'
 
   return (
-    <div className="p-4">
-      <h3 className="mb-3 text-[15px] font-semibold leading-snug">
+    <div className={z.pad}>
+      <h3 className={z.name}>
         <Link to={`/tournaments/${t.id}`} className="-my-3 block w-fit py-3 text-ink hover:underline transition-colors">
           {t.name}
         </Link>
       </h3>
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Calendar className="size-3.5 flex-shrink-0 text-gold-ink" />
+      <div className={z.rows}>
+        <div className={cn('flex items-center text-muted-foreground', z.row)}>
+          <Calendar className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
           {formatDate(t.start_date)}
         </div>
         {t.city && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <MapPin className="size-3.5 flex-shrink-0 text-gold-ink" />
+          <div className={cn('flex items-center text-muted-foreground', z.row)}>
+            <MapPin className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
             {t.city}
           </div>
         )}
         {t.time_control && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Clock className="size-3.5 flex-shrink-0 text-gold-ink" />
+          <div className={cn('flex items-center text-muted-foreground', z.row)}>
+            <Clock className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
             {t.time_control}
           </div>
         )}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Building2 className="size-3.5 flex-shrink-0 text-gold-ink" />
+        <div className={cn('flex items-center text-muted-foreground', z.row)}>
+          <Building2 className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
           <span className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full" style={{ backgroundColor: color }} />
+            <span className={cn('rounded-full', large ? 'size-2.5' : 'size-1.5')} style={{ backgroundColor: color }} />
             {t.club_name ?? 'LCA event'}
           </span>
         </div>
       </div>
       {sections.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className={cn('flex flex-wrap gap-1.5', z.gap)}>
           {sections.map(s => {
             const name = s.name
             return (
-              <span key={name} className="rounded-full border border-ink/20 bg-ink/8 px-2 py-0.5 text-[11px] font-medium text-ink">
+              <span key={name} className={cn('rounded-full border border-ink/20 bg-ink/8 font-medium text-ink', z.chip)}>
                 {name}
               </span>
             )
           })}
           {t.is_rated === 1 && (
-            <span className="rounded-full border border-info-200 bg-info-50 px-2 py-0.5 text-[11px] font-medium text-info-800">
+            <span className={cn('rounded-full border border-info-200 bg-info-50 font-medium text-info-800', z.chip)}>
               US Chess Rated
             </span>
           )}
         </div>
       )}
       {t.entry_fee != null && (
-        <p className="mt-3 text-xs text-muted-foreground">${t.entry_fee} entry</p>
+        <p className={cn(z.gap, z.note, large ? 'font-medium text-foreground' : 'text-muted-foreground')}>${t.entry_fee} entry</p>
       )}
-      {regOpen && !isPast && <p className="mt-0.5 text-xs font-medium text-ok-600">Registration open</p>}
+      {regOpen && !isPast && <p className={cn('mt-0.5 font-medium text-ok-600', z.note)}>Registration open</p>}
       {registrationSummary(t) && (
-        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Users className="size-3.5 text-gold-ink" /> {registrationSummary(t)}
+        <p className={cn('mt-0.5 flex items-center gap-1.5 text-muted-foreground', z.note)}>
+          <Users className={cn(z.icon, 'text-gold-ink')} /> {registrationSummary(t)}
         </p>
       )}
-      <div className="mt-3.5 flex flex-wrap items-center gap-2">
+      <div className={cn('flex flex-wrap items-center gap-2', large ? 'mt-5' : 'mt-3.5')}>
         {regOpen && !isPast && (
-          <Button asChild size="sm" className="min-h-11 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
+          <Button asChild size={large ? 'default' : 'sm'} className={cn('min-h-11 bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90', z.button)}>
             <Link to={`/tournaments/${t.id}`}>Register</Link>
           </Button>
         )}
-        <Button asChild size="sm" variant="outline" className="min-h-11 text-xs">
+        <Button asChild size={large ? 'default' : 'sm'} variant="outline" className={cn('min-h-11', z.button)}>
           <Link to={`/tournaments/${t.id}`}>
             {isPast ? 'View results' : 'Full details'}
           </Link>
@@ -127,55 +149,57 @@ function LCADetailPane({ t }: { t: UnifiedTournament }) {
 
 // ── External detail pane ──────────────────────────────────────────────────────
 
-function ExternalDetailPane({ t }: { t: UnifiedTournament }) {
+function ExternalDetailPane({ t, size = 'small' }: { t: UnifiedTournament; size?: PaneSize }) {
+  const z = PANE[size]
+  const large = size === 'large'
   return (
-    <div className="p-4">
+    <div className={z.pad}>
       <div className="mb-2 flex items-center gap-1.5">
         {FEATURES.externalTags && (
-          <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">External</span>
+          <span className={cn('rounded-full border border-border px-1.5 py-0.5 text-muted-foreground', large ? 'text-xs' : 'text-[10px]')}>External</span>
         )}
         {t.state && t.state !== 'LA' && (
-          <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">{t.state}</span>
+          <span className={cn('rounded-full border border-border px-1.5 py-0.5 text-muted-foreground', large ? 'text-xs' : 'text-[10px]')}>{t.state}</span>
         )}
       </div>
-      <h3 className="mb-3 text-[15px] font-semibold leading-snug text-ink">{t.name}</h3>
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Calendar className="size-3.5 flex-shrink-0 text-gold-ink" />
+      <h3 className={cn(z.name, 'text-ink')}>{t.name}</h3>
+      <div className={z.rows}>
+        <div className={cn('flex items-center text-muted-foreground', z.row)}>
+          <Calendar className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
           {formatDate(t.start_date)}
           {t.end_date && t.end_date !== t.start_date ? ` to ${formatDate(t.end_date)}` : ''}
         </div>
         {(t.venue || t.city) && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <MapPin className="size-3.5 flex-shrink-0 text-gold-ink" />
+          <div className={cn('flex items-center text-muted-foreground', z.row)}>
+            <MapPin className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
             {t.venue ?? t.city}{t.state ? `, ${t.state}` : ''}
           </div>
         )}
         {t.organizer && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Users className="size-3.5 flex-shrink-0 text-gold-ink" />
+          <div className={cn('flex items-center text-muted-foreground', z.row)}>
+            <Users className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
             {t.organizer}
           </div>
         )}
         {t.rating_system && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Trophy className="size-3.5 flex-shrink-0 text-gold-ink" />
+          <div className={cn('flex items-center text-muted-foreground', z.row)}>
+            <Trophy className={cn('flex-shrink-0 text-gold-ink', z.icon)} />
             {t.rating_system}
             {t.eligibility && t.eligibility !== 'All ages' ? ` · ${t.eligibility}` : ''}
           </div>
         )}
         {t.contact && (
-          <div className="flex items-start gap-2 text-xs text-muted-foreground">
-            <Globe className="mt-0.5 size-3.5 flex-shrink-0 text-gold-ink" />
+          <div className={cn('flex items-start text-muted-foreground', z.row)}>
+            <Globe className={cn('mt-0.5 flex-shrink-0 text-gold-ink', z.icon)} />
             <span className="break-all">{t.contact}</span>
           </div>
         )}
       </div>
       {t.link && (
-        <div className="mt-3.5">
-          <Button asChild size="sm" className="min-h-11 bg-lca-gold text-xs font-semibold text-brand-navy hover:bg-lca-gold/90">
+        <div className={large ? 'mt-5' : 'mt-3.5'}>
+          <Button asChild size={large ? 'default' : 'sm'} className={cn('min-h-11 bg-lca-gold font-semibold text-brand-navy hover:bg-lca-gold/90', z.button)}>
             <a href={t.link} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="mr-1.5 size-3" />
+              <ExternalLink className={cn('mr-1.5', large ? 'size-4' : 'size-3')} />
               Register / Details
             </a>
           </Button>
@@ -291,7 +315,7 @@ function RightColumn({ lcaClubs, lcaDirectCount, selection, onSelect, otherLaCou
  * rather than as one more filter.
  */
 const VIEW_BUTTON = 'flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors sm:px-3'
-const VIEW_ON = 'bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4'
+const VIEW_ON = 'bg-lca-gold text-brand-navy'
 const VIEW_OFF = 'text-white/70 hover:text-white'
 
 /** A month on the calendar, and the filters it was chosen under. */
@@ -356,9 +380,11 @@ export function TournamentsPage() {
   }
 
   const filtersActive = hasActiveFilters(query) || rightSelection !== null
+  const chips = activeFilters(query, FEATURES.tournamentQuickFilters)
 
+  /** Every filter off, State included (decision 120): what "Clear all" and the map's "Clear filters" do. */
   function clearFilters() {
-    setQuery(clearedQuery(query))
+    setQuery(allFiltersOff(query))
     setRightSelection(null)
     setSelectedId(null)
   }
@@ -498,18 +524,19 @@ export function TournamentsPage() {
 
   const emptyWords = past && activeSet.length === 0 ? 'No past tournaments yet.' : 'No tournaments match these filters.'
 
-  const details = (
+  /** The selected tournament's panel: the Calendar view's small one, or the Map view's larger one (decision 120). */
+  const detailsFor = (size: PaneSize) => (
     <div ref={detailRef} className="scroll-mt-20 overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex items-center gap-1.5 border-b border-border bg-muted/20 px-4 py-2.5">
-        <Trophy className="size-3.5 text-muted-foreground" aria-hidden="true" />
-        <h2 className="text-xs font-semibold text-foreground">Selected tournament</h2>
+      <div className={cn('flex items-center gap-1.5 border-b border-border bg-muted/20', size === 'large' ? 'px-5 py-3 sm:px-6' : 'px-4 py-2.5')}>
+        <Trophy className={cn('text-muted-foreground', size === 'large' ? 'size-4' : 'size-3.5')} aria-hidden="true" />
+        <h2 className={cn('font-semibold text-foreground', size === 'large' ? 'text-base' : 'text-xs')}>Selected tournament</h2>
       </div>
       {selected ? (
         selected.is_lca === 1
-          ? <LCADetailPane t={selected} />
-          : <ExternalDetailPane t={selected} />
+          ? <LCADetailPane t={selected} size={size} />
+          : <ExternalDetailPane t={selected} size={size} />
       ) : (
-        <p className="px-4 py-8 text-center text-xs text-muted-foreground">
+        <p className={cn('text-center text-muted-foreground', size === 'large' ? 'px-5 py-10 text-base' : 'px-4 py-8 text-xs')}>
           {filtered.length === 0 ? 'Nothing to show yet.' : 'Select a tournament to see details.'}
         </p>
       )}
@@ -573,6 +600,7 @@ export function TournamentsPage() {
               align="left"
               value={query.state}
               onChange={handleState}
+              active={query.state !== 'all'}
               icon={<MapPin className="hidden size-3 lg:block" aria-hidden="true" />}
               options={STATE_OPTIONS.map(s => ({
                 value: s.value,
@@ -586,6 +614,7 @@ export function TournamentsPage() {
               label="When"
               value={query.when}
               onChange={(when) => update({ when })}
+              active={query.when !== 'any'}
               icon={<Calendar className="hidden size-3 lg:block" aria-hidden="true" />}
               options={WHEN_OPTIONS.map(o => ({ ...o, dividerBefore: o.value === 'past' }))}
             />
@@ -595,6 +624,7 @@ export function TournamentsPage() {
               label="Type"
               value={query.type}
               onChange={(type) => update({ type })}
+              active={query.type !== 'all' || query.lcaOnly || query.rated || query.here}
               display={typeDisplay}
               icon={<Shapes className="hidden size-3 lg:block" aria-hidden="true" />}
               options={[...TYPE_OPTIONS]}
@@ -609,15 +639,31 @@ export function TournamentsPage() {
                   : []),
               ]}
             />
-            {filtersActive && (
+          </div>
+
+          {/* The filters in force, each a chip that takes just it off, and Clear all from two (decision 120). */}
+          <div className="order-last flex w-full flex-wrap items-center gap-x-2 gap-y-1" aria-label="Active filters" role="group">
+            <p role="status" className="sr-only">{activeLoading ? '' : `Showing ${filtered.length} ${filtered.length === 1 ? 'tournament' : 'tournaments'}`}</p>
+            {chips.map((chip) => (
+              <span key={chip.key} className="inline-flex min-h-8 items-center rounded-full border border-white/40 pl-3 text-xs font-medium text-white">
+                {chip.label}
+                <button
+                  type="button"
+                  aria-label={chip.removeLabel}
+                  onClick={() => (chip.key === 'state' ? handleState('all') : update(withoutFilter(query, chip.key), chip.key === 'q'))}
+                  className="-my-1.5 inline-flex size-11 items-center justify-center rounded-full text-white/80 transition-colors hover:text-white"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+            {chips.length >= 2 && (
               <button
                 type="button"
                 onClick={clearFilters}
-                aria-label="Clear filters"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium text-white/70 transition-colors hover:text-white"
+                className="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium text-white/80 underline underline-offset-2 transition-colors hover:text-white"
               >
-                <RotateCcw className="size-3" aria-hidden="true" />
-                <span>Clear<span className="hidden sm:inline"> filters</span></span>
+                Clear all
               </button>
             )}
           </div>
@@ -658,7 +704,7 @@ export function TournamentsPage() {
               fitKey={filterKey}
               selectedKey={selectedKey}
               onSelect={handleSelect}
-              details={details}
+              details={detailsFor('large')}
               onClearFilters={clearFilters}
             />
           </Suspense>
@@ -733,7 +779,7 @@ export function TournamentsPage() {
                 onNext={() => moveMonth(1)}
                 onSelectDay={(day) => setCalendarPick({ ...shown, day: shown.day === day ? null : day })}
               />
-              {details}
+              {detailsFor('small')}
               {/* Hidden until clubs can run their own tournaments; turn it
                   back on with FEATURES.clubTournaments in src/lib/features.ts. */}
               {FEATURES.clubTournaments && (

@@ -1,4 +1,4 @@
-// src/areas/events/map/gulfMapData.ts
+// src/components/map/gulfMapData.ts
 //
 // Written by scripts/map/gulf-outlines.ts; do not edit by hand. The outlines
 // of the Tournaments map (decision 116) as SVG path text in map units (see

@@ -3012,8 +3012,8 @@ const ONE_LABEL = [
 /** The links the a11y-on build leaves out of the footer, since it turns none of their switches on, and the pages they wait for. */
 const FOOTER_WAITING = ['Calendar', 'Results', 'Suggest a club'] as const
 const NOT_BUILT = ['/tournaments?view=calendar', '/results', '/clubs/suggest', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions', '/give'] as const
-/** The map's place as the test builds draw it, which hold no maps key (test/a11y/global-setup.ts): there once the clubs have loaded. */
-const MAP_STAND_IN = /to enable the map\.$/
+/** The Clubs page's map as the page draws it (decision 120): its own labelled group, drawn from the page's code with no map service. */
+const MAP_NAME = 'Club map'
 
 /** A footer control as the focus names it: a link by its words, or a button by its words when it has no address. */
 const stopName = (words: string, href: string | null) => `${href === null ? 'button' : 'a'} ${words}`
@@ -3844,7 +3844,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
   test('a11y-on at 390 by 844 and 1280 by 800: the clubs page, /clubs#map bringing the map\'s wrapper, the page\'s one #map, under the header once the clubs load, a press on the footer\'s Club map bringing it back, and /clubs alone staying at the top', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new footer comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'footer', [390, 1280], 'the new footer\'s Club map')
-    const standIn = page.locator('main').getByText(MAP_STAND_IN)
+    const standIn = page.locator('main').getByRole('group', { name: MAP_NAME })
     /** The map's wrapper against the header: how far below the header's foot its top is, and how far the page is scrolled. */
     const mapAt = () =>
       page.evaluate((site) => {
@@ -3862,7 +3862,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await page.setViewportSize({ width, height })
       await openDrawn(page, '/clubs#map', [standIn])
       await expect(page.locator('#map'), `${width}: one #map`).toHaveCount(1)
-      await expect(page.locator('#map').getByText(MAP_STAND_IN), `${width}: the map's wrapper`).toBeVisible()
+      await expect(page.locator('#map').getByRole('group', { name: MAP_NAME }), `${width}: the map's wrapper`).toBeVisible()
       // Under the header, by the wrapper's own 80 pixel margin, and the page scrolled to it.
       await expect.poll(async () => (await mapAt())?.gap, `${width}: the map under the header`).toBe(80)
       const arrived = (await mapAt())!
@@ -3888,7 +3888,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     only(testInfo, OFF, 'today\'s site, on a11y-off')
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height })
-      await openDrawn(page, '/clubs#map', [page.locator('main').getByText(MAP_STAND_IN)])
+      await openDrawn(page, '/clubs#map', [page.locator('main').getByRole('group', { name: MAP_NAME })])
       await frames(page)
       await page.waitForTimeout(300)
       await expect(page.locator('#map'), `${width}: no #map`).toHaveCount(0)

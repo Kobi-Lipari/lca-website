@@ -1,6 +1,6 @@
 // scripts/map/gulf-outlines.ts
 //
-// Writes src/areas/events/map/gulfMapData.ts, the outlines the Tournaments
+// Writes src/components/map/gulfMapData.ts, the outlines the Tournaments
 // map draws (decision 116): the land of Louisiana and its neighbors, the
 // state lines, the coast with its bays and lakes, and Louisiana's parish
 // lines, as SVG path text in the map's own units, plus the box that frames
@@ -43,7 +43,7 @@
 //     lines between them.
 //   - d3-geo 3.1.1 (ISC): clips the shapes to the map's box and writes them
 //     as path text.
-// The projection is the page's own (src/areas/events/map/gulfProjection.ts),
+// The projection is the page's own (src/components/map/gulfProjection.ts),
 // so a pin placed by the page sits where these outlines put its town.
 //
 // Usage:
@@ -58,10 +58,10 @@ import { read } from 'shapefile'
 import { merge, mesh } from 'topojson-client'
 import { topology } from 'topojson-server'
 import { filter, filterAttachedWeight, presimplify, simplify, sphericalRingArea, sphericalTriangleArea } from 'topojson-simplify'
-import { MAP_SIZE, project } from '../../src/areas/events/map/gulfProjection.ts'
+import { MAP_SIZE, project } from '../../src/components/map/gulfProjection.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
-const OUT = join(ROOT, 'src/areas/events/map/gulfMapData.ts')
+const OUT = join(ROOT, 'src/components/map/gulfMapData.ts')
 
 /** The states the map's box touches, by their Census code. */
 const STATES: Record<string, string> = {
@@ -243,7 +243,7 @@ const labels = Object.entries(STATE_LABELS).map(([code, { name, at }]) => {
 })
 
 const chars = Object.values(paths).reduce((n, p) => n + p.length, 0)
-const file = `// src/areas/events/map/gulfMapData.ts
+const file = `// src/components/map/gulfMapData.ts
 //
 // Written by scripts/map/gulf-outlines.ts; do not edit by hand. The outlines
 // of the Tournaments map (decision 116) as SVG path text in map units (see

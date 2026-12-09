@@ -485,8 +485,8 @@ async function renderTournaments() {
 
 /**
  * The classes of a view button and of a row in the list. A view button has
- * gained min-h-11 (the member pages' target change) and the chosen one an
- * underline since the step; the row is the Calendar view's, the List view
+ * gained min-h-11 (the member pages' target change), and the chosen one lost its
+ * underline (decision 120); the row is the Calendar view's, the List view
  * being gone (decision 116), laid out for the wider left column.
  */
 const VIEW = 'flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold transition-colors sm:px-3'
@@ -502,12 +502,12 @@ describe('the other buttons on /tournaments that show which is picked say it, wi
       const view = (name: string) => screen.getByRole('button', { name })
       // Calendar is the default view; Map the other (decision 116).
       expect([view('Calendar').getAttribute('aria-pressed'), view('Map').getAttribute('aria-pressed')]).toEqual(['true', 'false'])
-      expect(view('Calendar').className).toBe(`${VIEW} bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4`)
+      expect(view('Calendar').className).toBe(`${VIEW} bg-lca-gold text-brand-navy`)
       expect(view('Map').className).toBe(`${VIEW} text-white/70 hover:text-white`)
       fireEvent.click(view('Map'))
       await waitFor(() => expect(view('Map').getAttribute('aria-pressed')).toBe('true'))
       expect(view('Calendar').getAttribute('aria-pressed')).toBe('false')
-      expect(view('Map').className).toBe(`${VIEW} bg-lca-gold text-brand-navy underline decoration-2 underline-offset-4`)
+      expect(view('Map').className).toBe(`${VIEW} bg-lca-gold text-brand-navy`)
       expect(screen.queryByRole('button', { name: 'List' })).toBeNull()
     })
 
