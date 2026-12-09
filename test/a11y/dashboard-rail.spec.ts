@@ -264,16 +264,23 @@ for (const scheme of ['light', 'dark'] as const) {
         })
       }
 
-      test('the bar is above the site tab bar and neither covers the page: the last line scrolls clear of both', async ({ page, baseURL }) => {
+      test('the bar is above the site tab bar where the site has one, in the flow at the foot where it has none, and neither covers the page: the last line scrolls clear', async ({ page, baseURL }) => {
         await open(page, baseURL!, 'parent-pending')
         const bar = page.getByRole('navigation', { name: 'My LCA sections' })
         await expect(bar).toBeVisible({ timeout: 15_000 })
         const main = page.getByRole('navigation', { name: 'Main' })
-        await expect(main).toBeVisible()
-        const a = (await bar.boundingBox())!
-        const b = (await main.boundingBox())!
-        expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1)
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        const a = (await bar.boundingBox())!
+        if (await main.count()) {
+          // The site's dock: both bars fixed at the window's foot, the rail's directly above the site's.
+          const b = (await main.boundingBox())!
+          expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1)
+          expect(await bar.evaluate((el) => !!el.closest('[data-slot="bottom-dock"]'))).toBe(true)
+        } else {
+          // No dock: the bar is the page's last block, in the flow, inside the window once scrolled to the end.
+          expect(a.y + a.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1)
+          expect(await bar.evaluate((el) => getComputedStyle(el.parentElement!).position)).not.toBe('fixed')
+        }
         const last = await page.evaluate(() => {
           const els = Array.from(document.querySelectorAll('#my-lca-content *')).filter((e) => (e as HTMLElement).offsetHeight > 0)
           return els[els.length - 1].getBoundingClientRect().bottom
@@ -289,6 +296,7 @@ for (const scheme of ['light', 'dark'] as const) {
         const sheet = page.getByRole('dialog')
         await expect(sheet).toBeVisible()
         await expect(sheet.getByText('Account', { exact: true })).toBeVisible()
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
         for (const el of await sheet.locator('a, button').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44)
         expect(await axeFaults(page)).toEqual([])
         await sheet.getByRole('link', { name: 'Profile' }).click()
