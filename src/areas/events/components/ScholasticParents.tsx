@@ -1,0 +1,253 @@
+// src/areas/events/components/ScholasticParents.tsx
+//
+// The Scholastic page for parents (Schol-Final): one page, seven jump links in
+// page order, no hero, no doors and no audience switch. It reads today's
+// clearinghouse feed for the upcoming events and the champions list for the
+// honor roll, and sends Ask a person through the board contact. The look
+// (Bright Scholastic) is put on by the page that draws this, never here.
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ExternalLink } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { DateBlock } from '@/components/DateBlock'
+import { StatusBadge } from '@/components/StatusBadge'
+import { usePageTitle } from '@/hooks/usePageTitle'
+import { submitContact } from '@/lib/api'
+import { FEATURES } from '@/lib/features'
+import { GOLD_BUTTON } from '@/lib/brand'
+import { cn } from '@/lib/utils'
+import { getChampions, getClearinghouse, type ApiChampion } from '@/areas/events/api'
+import type { UnifiedTournament } from '@/areas/events/clearinghouse'
+import { eventStatus, placesLeft, scholasticEvents } from '@/areas/events/scholasticEvents'
+import { FAMILY_PRICE, GRADE_BANDS, KEPT_ABOUT_CHILD, QUESTIONS, SCHOLASTIC_PRICE } from '@/areas/events/scholasticGuide'
+import { AskAPerson } from '@/areas/events/components/AskAPerson'
+import { DayTimeline } from '@/areas/events/components/DayTimeline'
+import { Glossary } from '@/areas/events/components/Glossary'
+import { HonorRollByBand } from '@/areas/events/components/HonorRollByBand'
+import { SeasonSchedule } from '@/areas/events/components/SeasonSchedule'
+import { WhatToBring } from '@/areas/events/components/WhatToBring'
+
+const JUMPS = [
+  ['first-tournament', "Your child's first tournament"],
+  ['questions', 'Before your first event'],
+  ['events', 'Upcoming events'],
+  ['season', "This season's schedule"],
+  ['clubs', 'Clubs near you'],
+  ['honor-roll', 'Honor roll'],
+  ['ask', 'Ask a person'],
+] as const
+
+const SEASON = '2026 to 2027'
+const FIRST_SHOWN = 4
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 py-8">
+      <h2 id={`${id}-h`} className="mb-4 text-3xl font-bold text-ink">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function EventRow({ t }: { t: UnifiedTournament }) {
+  const lca = t.is_lca === 1
+  const left = lca ? placesLeft(t) : null
+  const place = t.city ?? t.venue
+  return (
+    <li className="flex gap-4 rounded-2xl border border-hairline bg-surface p-4">
+      <DateBlock value={t.start_date} />
+      <div className="min-w-0 flex-1">
+        <p className="text-lg font-bold text-ink">{t.name}</p>
+        <p className="text-base text-ink-muted">
+          {place}{t.state && t.state !== 'LA' ? `, ${t.state}` : ''}
+          {!lca && t.organizer ? ` · ${t.organizer}` : ''}
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          {lca ? (
+            <>
+              <StatusBadge status={eventStatus(t)} on="light" />
+              {left !== null && <span className="text-base text-ink">{left} {left === 1 ? 'place' : 'places'} left</span>}
+              {t.entry_fee != null && <span className="text-base text-ink">${t.entry_fee} entry</span>}
+              <Button asChild size="sm" className={cn('min-h-11', GOLD_BUTTON)}>
+                <Link to={`/tournaments/${t.id}`}>{t.registration_status === 'open' ? 'Register' : 'View'}</Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <StatusBadge status="partner" on="light" />
+              {t.link ? (
+                <a href={t.link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-base font-semibold text-ink underline underline-offset-2">
+                  Registers on the organizer's site <ExternalLink className="size-4" aria-hidden="true" />
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                <span className="text-base text-ink">Registers on the organizer's site</span>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </li>
+  )
+}
+
+function UpcomingEvents({ events, loading }: { events: UnifiedTournament[]; loading: boolean }) {
+  const [more, setMore] = useState(false)
+  const [nearby, setNearby] = useState(false)
+  const inState = events.filter((t) => !t.state || t.state === 'LA')
+  const away = events.filter((t) => t.state && t.state !== 'LA')
+  const list = nearby ? events : inState
+  const shown = more ? list : list.slice(0, FIRST_SHOWN)
+  if (loading) return <p role="status" className="text-base text-ink-muted">Loading events</p>
+  if (events.length === 0) {
+    return <p className="rounded-2xl border border-hairline bg-surface p-5 text-base text-ink">No upcoming scholastic events are listed right now. Check back soon.</p>
+  }
+  return (
+    <div>
+      <ul className="space-y-3">{shown.map((t) => <EventRow key={`${t.source}-${t.id}`} t={t} />)}</ul>
+      <div className="mt-4 flex flex-wrap gap-3">
+        {!more && list.length > FIRST_SHOWN && (
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => setMore(true)}>Show {list.length - FIRST_SHOWN} more</Button>
+        )}
+        {away.length > 0 && (
+          <Button type="button" variant="outline" className="min-h-11" aria-pressed={nearby} onClick={() => setNearby(!nearby)}>
+            {nearby ? 'Hide nearby-state events' : 'Show nearby-state events'}
+          </Button>
+        )}
+        <Button asChild variant="outline" className="min-h-11"><Link to="/tournaments">All tournaments</Link></Button>
+      </div>
+    </div>
+  )
+}
+
+export function ScholasticParents() {
+  usePageTitle('Scholastic chess')
+  const [events, setEvents] = useState<UnifiedTournament[]>([])
+  const [loading, setLoading] = useState(true)
+  const [champions, setChampions] = useState<ApiChampion[]>([])
+
+  useEffect(() => {
+    getClearinghouse(true)
+      .then((d) => setEvents(scholasticEvents(d.tournaments ?? [])))
+      .catch(() => setEvents([]))
+      .finally(() => setLoading(false))
+    getChampions().then((d) => setChampions(d.champions ?? [])).catch(() => setChampions([]))
+  }, [])
+
+  const card = 'rounded-2xl border border-hairline bg-surface p-5'
+  return (
+    <div data-page="scholastic" className="mx-auto max-w-5xl px-4 pb-16 sm:px-6">
+      <header className="pt-10 pb-2">
+        <h1 className="text-5xl font-extrabold text-ink">Scholastic chess</h1>
+        <p className="mt-2 text-xl text-ink-muted">For parents of K-12 players</p>
+        <nav aria-label="On this page" className="mt-5">
+          <ul className="flex flex-wrap gap-2">
+            {JUMPS.map(([id, label]) => (
+              <li key={id}>
+                <a href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full border border-field bg-surface px-4 text-base font-semibold text-ink hover:bg-surface-2">{label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+
+      <Section id="first-tournament" title="Your child's first tournament">
+        <div className="space-y-8">
+          <div>
+            <h3 className="mb-2 text-2xl font-bold text-ink">The day</h3>
+            <DayTimeline />
+          </div>
+          <div>
+            <h3 className="mb-2 text-2xl font-bold text-ink">What to bring</h3>
+            <WhatToBring />
+          </div>
+          <div>
+            <h3 className="mb-2 text-2xl font-bold text-ink">Chess words, in plain English</h3>
+            <Glossary />
+          </div>
+          <div>
+            <h3 className="mb-2 text-2xl font-bold text-ink">Sections by grade band</h3>
+            <div className={card}>
+              <ul className="flex flex-wrap gap-2">
+                {GRADE_BANDS.map((b) => (
+                  <li key={b.id} className="inline-flex items-center gap-2 rounded-sm px-3 py-1 text-base font-bold text-ink" style={{ background: `var(--${b.hue}-tile)` }}>
+                    <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: `var(--${b.hue})` }} />
+                    {b.label}
+                    <span className="font-normal text-ink-muted">{b.note}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-base text-ink">When you register, eligibility is one yes or no box: "Is your child in the section's grades or below this school year?" No grade, no birthdate.</p>
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-2xl font-bold text-ink">What it costs</h3>
+            <div className={card}>
+              <ul className="space-y-2 text-base text-ink">
+                <li>A Scholastic membership is ${SCHOLASTIC_PRICE} a year; a Family membership is ${FAMILY_PRICE} a year.</li>
+                <li>Each event has one entry fee, the same for everyone. It is on the event's page.</li>
+                <li>LCA-run events need an LCA membership, which you can add at checkout.</li>
+                <li>Partner events set their own fees on the organizer's site.</li>
+              </ul>
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-2xl font-bold text-ink">Safety</h3>
+            <div className={card}>
+              <p className="text-base text-ink">Parents and coaches wait outside the playing room during games. A tournament director runs every event, and children raise a hand for help. LCA events follow US Chess rules and its safe-play policy.</p>
+              <p className="mt-3"><a href="#ask" className="font-semibold text-ink underline underline-offset-2">Report a concern</a></p>
+            </div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-2xl font-bold text-ink">What LCA keeps about your child</h3>
+            <div className={card}>
+              <ul className="list-disc space-y-1 pl-5 text-base text-ink">
+                {KEPT_ABOUT_CHILD.map((k) => <li key={k}>{k}</li>)}
+              </ul>
+              <p className="mt-3 text-base text-ink">Nothing else. Kids under 13 get no login.</p>
+            </div>
+          </div>
+        </div>
+      </Section>
+
+      <Section id="questions" title="Before your first event">
+        <div className="divide-y divide-hairline rounded-2xl border border-hairline bg-surface">
+          {QUESTIONS.map((x, i) => (
+            <details key={x.q} open={i < 2} className="group">
+              <summary className="flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2 text-lg font-bold text-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-focus">
+                <span>{x.q}</span>
+                <span aria-hidden="true" className="text-ink-muted group-open:rotate-45">+</span>
+              </summary>
+              <p className="px-4 pb-3 text-base text-ink-muted">{x.a}</p>
+            </details>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="events" title="Upcoming events">
+        <UpcomingEvents events={events} loading={loading} />
+      </Section>
+
+      <Section id="season" title="This season's schedule">
+        <SeasonSchedule season={SEASON} />
+      </Section>
+
+      <Section id="clubs" title="Clubs near you">
+        <div className={card}>
+          <p className="text-base text-ink">A club night is an easy way to try chess before an event.</p>
+          <Button asChild variant="outline" className="mt-3 min-h-11"><Link to="/clubs">Find a club</Link></Button>
+          <p className="mt-3 text-sm text-ink-muted">LCA lists clubs; it doesn't vet or certify them.</p>
+        </div>
+      </Section>
+
+      <Section id="honor-roll" title="Honor roll">
+        <HonorRollByBand champions={champions} allYearsTo={FEATURES.newNews ? '/about/champions?title=scholastic' : '/champions'} />
+      </Section>
+
+      <Section id="ask" title="Still unsure? Ask a person">
+        <AskAPerson send={submitContact} />
+      </Section>
+    </div>
+  )
+}

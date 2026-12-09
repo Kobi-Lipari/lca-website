@@ -20,9 +20,8 @@
 // A look's own fonts load the first time that look renders, from a CSS file
 // imported on demand, each in a file of its own that no other page fetches:
 // src/styles/themes/heritage.css for heritage (its faces, and the type rules
-// its pages opt into) and src/styles/themes/live.css for live. Scholastic's
-// arrive with the Scholastic work; until then that look changes colours
-// only. The file loads whatever the switches say: its rules apply only under
+// its pages opt into) and src/styles/themes/live.css for live, and
+// src/styles/themes/scholastic.css for scholastic (Baloo 2 and Nunito). The file loads whatever the switches say: its rules apply only under
 // the new look, as the scope colours do, so this component reads no switch.
 // The loader, src/lib/scopeStylesheets.ts, asks for each file once and
 // handles a failed load itself. A scope asks for its file in an effect,

@@ -77,16 +77,17 @@ function under(path: string, prefix: string): boolean {
 
 /**
  * The look a page is drawn in, from its address. The working pages are
- * always base, the six heritage pages are heritage, and everything else is
- * base. React Router matches addresses without regard to case, so this does
- * too. The live and scholastic looks are not chosen by address here: live
- * follows an event's state, and the Scholastic pages get their look when the
- * Scholastic work adds it.
+ * always base, the six heritage pages are heritage, /scholastic is scholastic
+ * when the caller says its look is on, and everything else is base. React Router matches addresses without regard to case, so this does
+ * too. The live look is not chosen by address here: it follows an event's
+ * state.
  */
-export function routeScope(pathname: string): ThemeScopeName {
+export function routeScope(pathname: string, on: { scholastic?: boolean } = {}): ThemeScopeName {
   const path = normalise(pathname)
   if (ALWAYS_BASE_PREFIXES.some((prefix) => under(path, prefix))) return 'base'
   if (HERITAGE_ROUTES.includes(path)) return 'heritage'
+  // Only the Scholastic page itself, and only once its look is switched on: never registration, checkout, an event page, pairings or standings.
+  if (on.scholastic && path === '/scholastic') return 'scholastic'
   return 'base'
 }
 

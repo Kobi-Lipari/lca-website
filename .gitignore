@@ -34,6 +34,7 @@ dist-a11y-off/
 dist-a11y-clubs/
 dist-a11y-email/
 dist-a11y-home/
+dist-a11y-scholastic/
 .wrangler/a11y/
 test-results/
 playwright-report/

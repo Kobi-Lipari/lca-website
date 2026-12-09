@@ -65,7 +65,7 @@ describe('the new components are drawn on the fixture page only', () => {
     // Moved at WS09 step 31: the four answers of Ask to be its named rep are filter chips too.
     // Moved at WS09 step 34: the Clubs directory's filters are filter chips, drawn only with newClubs and newLook on.
     // Moved at WS03 step 2: the new homepage's hero and its upcoming rows each draw a date tile, drawn only with newHome and newLook on.
-    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', FIXTURE].sort())
+    expect(importersOf(name)).toEqual(name === 'DateBlock' ? [CLUB_EVENTS, 'src/areas/events/components/ScholasticParents.tsx', 'src/components/home/HomeHero.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort() : ['src/areas/clubs/components/ClubFilters.tsx', 'src/areas/clubs/components/RepRequestSheet.tsx', 'src/areas/clubs/components/SuggestClubForm.tsx', 'src/areas/clubs/components/SuggestUpdateSheet.tsx', 'src/areas/events/components/HonorRollByBand.tsx', FIXTURE].sort())
   })
 
   it('ScrollPanel is imported by the fixture page, the Menu sheet and the club editor, and nothing else under src', () => {
@@ -75,12 +75,12 @@ describe('the new components are drawn on the fixture page only', () => {
   })
 
   it('the statuses and their words are read by StatusBadge, the fixture page and the new club page\'s rows only', () => {
-    expect(importersOf('badgeStatus')).toEqual(['src/areas/clubs/clubPageRows.ts', 'src/components/StatusBadge.tsx', FIXTURE].sort())
+    expect(importersOf('badgeStatus')).toEqual(['src/areas/clubs/clubPageRows.ts', 'src/areas/events/scholasticEvents.ts', 'src/components/StatusBadge.tsx', FIXTURE].sort())
   })
 
   it('only the fixture page and the new club page\'s events draw a status tag', () => {
     // WS03 step 2: the new homepage's upcoming rows draw a tag each (LCA or Partner, and how full), drawn only with newHome and newLook on.
-    expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, 'src/components/home/UpcomingList.tsx', FIXTURE].sort())
+    expect(drawnIn(/<StatusBadge\b[^>]*\bstatus=/)).toEqual([CLUB_EVENTS, 'src/areas/events/components/ScholasticParents.tsx', 'src/components/home/UpcomingList.tsx', FIXTURE].sort())
   })
 
   it('only the fixture page, the new header, the Menu sheet, the new footer, the fee notice, the two email choice pages, the member delete window and the Page not found page draw the gold Button', () => {

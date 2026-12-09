@@ -839,6 +839,8 @@ describe('the gold guard on the tree', () => {
     expect(clubEvents).toBeGreaterThan(0)
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
+      // The Scholastic page for parents draws a tag on each event row, on the page's light ground.
+      ...[69, 78].map((n) => `src/areas/events/components/ScholasticParents.tsx:${n} <StatusBadge> on=light -> light`),
       // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
       ...[27, 28, 29, 30].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
@@ -846,7 +848,7 @@ describe('the gold guard on the tree', () => {
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
       // Merged with the Not delivered panel, which moved Group email's three menus to lines 767, 769 and 776: the menus went
       // with the member groups (decision 107), so neither side's lines stand and none is pinned here.
-      'src/pages/ScholasticPage.tsx:65 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out
+      'src/pages/ScholasticPage.tsx:68 <StatusBadge> on=light -> light', // 70 until decision 119 took the External badge out, then 65 until the parents' page's imports
       // The State, When and Type filters in the hero (decision 116 put When and Type beside State).
       'src/pages/TournamentsPage.tsx:598 <FilterDropdown> on=navy -> navy',
       'src/pages/TournamentsPage.tsx:613 <FilterDropdown> on=navy -> navy',
@@ -1259,7 +1261,7 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'the scholastic page\'s badge told it sits on navy',
       { file: 'src/pages/ScholasticPage.tsx', from: '<StatusBadge tone={status.tone} on="light">', to: '<StatusBadge tone={status.tone} on="navy">' },
-      'src/pages/ScholasticPage.tsx:65 ', // 70 until decision 119 took the External badge out
+      'src/pages/ScholasticPage.tsx:68 ', // 70 until decision 119 took the External badge out, then 65 until the parents' page's imports
       'is drawn with on="navy" on a light ground',
     ],
     [
