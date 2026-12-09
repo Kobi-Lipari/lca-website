@@ -11,10 +11,10 @@
 // The pairs are the ones the owner's brief names: body text on the page, the
 // card and the raised surface, muted text on every surface and on each status
 // tint, the words on each fixed navy band, on the gold button and on the map,
-// and the lines (dividers, card and field borders, outlined controls, the
+// and the lines (the borders of the status notices and badges, dividers, card and field borders, outlined controls, the
 // white-on-navy lines) and the focus ring against the surface each sits on.
 // Floors: body words 7:1 and never under 4.5:1, muted words 4.5:1, words on
-// a navy band 7:1, lines and the ring 3:1, icons and fills 3:1.
+// a navy band 7:1, lines, status borders and the ring 3:1, icons and fills 3:1.
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -72,6 +72,16 @@ export function rows(): Row[] {
     add('Status', `${name}: words on its tint`, get(words), get(tint), 4.5)
     add('Status', `${name}: muted text on its tint`, get('--ink-muted'), get(tint), 4.5)
     add('Status', `${name}: body text on its tint`, get('--ink'), get(tint), 7)
+  }
+  const lines: Array<[string, string, string]> = [
+    ['open and success', '--status-open-line', '--status-open-tint'],
+    ['soon and warning', '--status-soon-line', '--status-soon-tint'],
+    ['full, waitlist and error', '--status-full-line', '--status-full-tint'],
+    ['partner and info', '--status-partner-line', '--status-partner-tint'],
+  ]
+  for (const [name, line, tint] of lines) {
+    for (const [surface, bg] of surfaces) add('Status borders', `${name}: border on ${surface}`, get(line), bg, 3)
+    add('Status borders', `${name}: border on its own tint`, get(line), get(tint), 3)
   }
   for (const [name, bg] of surfaces) add('Status', `ok words on ${name}`, get('--ok'), bg, 4.5)
   for (const [name, bg] of surfaces) add('Status', `error words on ${name}`, get('--bad'), bg, 4.5)

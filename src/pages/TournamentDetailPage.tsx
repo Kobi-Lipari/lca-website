@@ -26,6 +26,7 @@ import {
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { FEATURES } from '@/lib/features'
+import { HeroTrail, WithSeal } from '@/components/PageSeal'
 import { describeRules, effectiveRules, eligibilityProblem, gradeRangeText, needsGrade, parseGradeRange } from '@/lib/sectionRules'
 import { GradeConfirm } from '@/areas/events/components/GradeConfirm'
 import { asksGrade, confirmedRange, NO_TICKS, type GradeTicks } from '@/areas/events'
@@ -499,7 +500,7 @@ export function TournamentDetailPage() {
   } as Record<typeof stage, React.ReactNode>)[stage]
   const subNav: SubNavItem[] = [
     { id: 'overview', label: 'Overview' },
-    { id: 'sections', label: 'Sections and prizes' },
+    ...(tournament.sections.length > 0 ? [{ id: 'sections', label: 'Sections and prizes' }] : []),
     ...((tournament.schedules ?? []).some((sc) => sc.rounds.length > 0) ? [{ id: 'schedule', label: 'Schedule' }] : []),
     { id: 'whos-coming', label: "Who's coming" },
     { id: 'venue', label: 'Venue and travel' },
@@ -586,15 +587,19 @@ export function TournamentDetailPage() {
       ) : (
       <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
         <div className="mx-auto max-w-6xl px-6 py-10">
-          <Link
-            to="/tournaments"
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
-          >
-            <ArrowLeft className="size-3.5" /> All tournaments
-          </Link>
+          {FEATURES.pageHeaderSeal ? (
+            <HeroTrail trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments', to: '/tournaments' }, { label: tournament.name }]} />
+          ) : (
+            <Link
+              to="/tournaments"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/55 hover:text-lca-gold transition-colors"
+            >
+              <ArrowLeft className="size-3.5" /> All tournaments
+            </Link>
+          )}
 
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
+            <WithSeal>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
                   {tournament.name}
@@ -641,7 +646,7 @@ export function TournamentDetailPage() {
                     : `${activeRoster.length} registered`}
                 </span>
               </div>
-            </div>
+            </WithSeal>
 
             {/* Pairings / Results button. Under the new look its words are
                 white, as the hero's are: text-ink is navy in the light look,
@@ -885,7 +890,7 @@ export function TournamentDetailPage() {
 
             {FEATURES.newEventPage && (
               <EventFactsCard
-                date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
+                name={tournament.name} date={tournament.date} endDate={tournament.end_date} venue={tournament.venue} location={tournament.location}
                 organizer={tournament.organizer ?? null}
                 fees={feeLadder(tournament.sections, tournament, nowMs)}
                 over={stage === 'live' || stage === 'finished'}
@@ -1054,7 +1059,7 @@ export function TournamentDetailPage() {
                         <Label htmlFor="section">Section</Label>
                         <select
                           id="section"
-                          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                          className={cn('w-full rounded-md border bg-background px-3 py-2 text-sm', FEATURES.newEventPage && 'min-h-11')}
                           value={selectedSection}
                           onChange={(e) => { setSelectedSection(e.target.value); setGradeTicks(NO_TICKS); refreshNow() }}
                           required
