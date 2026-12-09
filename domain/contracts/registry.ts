@@ -77,6 +77,8 @@ import {
   adminTournamentResponseSchema,
   clearinghouseQuerySchema,
   clearinghouseResponseSchema,
+  eventsQuerySchema,
+  eventsResponseSchema,
   createTournamentRequestSchema,
   ratingReportResponseSchema,
   registrationSettingsRequestSchema,
@@ -352,6 +354,9 @@ export const contracts = {
   },
   clearinghouse: {
     GET: { query: clearinghouseQuerySchema, response: clearinghouseResponseSchema },
+  },
+  events: {
+    GET: { query: eventsQuerySchema, response: eventsResponseSchema },
   },
   clubs: {
     GET: { response: clubsAnswerSchema },

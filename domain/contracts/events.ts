@@ -898,6 +898,59 @@ export const clearinghouseQuerySchema = z.looseObject({
   view: z.literal('home').optional(),
 })
 
+/**
+ * GET /api/events (WS04): the one list the Tournaments page draws, the LCA's
+ * listed events and the Gulf South partners' listings in one shape, by start
+ * date. Counts and prices appear on LCA rows only; a partner row never has
+ * them. A hidden draft and a member-created event are never in it (listedWhere).
+ * `view` and `event` are the page's own state and are never sent; `rated`
+ * and `source` are not filters.
+ */
+const eventRowBaseShape = {
+  id: idSchema,
+  slug: z.string().nullable(),
+  name: z.string(),
+  start_date: z.string(),
+  end_date: z.string().nullable(),
+  city: z.string().nullable(),
+  state: z.string().nullable(),
+  venue: z.string().nullable(),
+  type: z.enum(['classical', 'quick', 'blitz', 'scholastic', 'fide']),
+  rating_system: z.string().nullable(),
+  eligibility: z.string().nullable(),
+  organizer: z.string().nullable(),
+  status: z.enum(['announced', 'open', 'full', 'closed', 'in_progress', 'completed', 'listed']),
+  external_url: z.string().nullable(),
+}
+const eventLcaRowSchema = z.strictObject({
+  ...eventRowBaseShape,
+  source: z.literal('lca'),
+  registered_count: z.number().int().nonnegative(),
+  capacity: z.number().int().positive().nullable(),
+  price_now: z.number().nonnegative().nullable(),
+  price_next: z.number().nonnegative().nullable(),
+  next_price_change: isoDateSchema.nullable(),
+})
+const eventPartnerRowSchema = z.strictObject({
+  ...eventRowBaseShape,
+  source: z.literal('partner'),
+})
+export const eventRowSchema = z.discriminatedUnion('source', [eventLcaRowSchema, eventPartnerRowSchema])
+export const eventsResponseSchema = z.strictObject({
+  events: z.array(eventRowSchema),
+  /** The day the answer counts "today" from, in Central time. */
+  today: isoDateSchema,
+})
+export const eventsQuerySchema = z.looseObject({
+  from: z.string().optional(),
+  to: z.string().optional(),
+  when: z.string().optional(),
+  type: z.string().optional(),
+  state: z.string().optional(),
+  region: z.string().optional(),
+  sort: z.string().optional(),
+})
+
 export type TournamentStatus = z.infer<typeof tournamentStatusSchema>
 export type TournamentSection = z.infer<typeof tournamentSectionSchema>
 export type TournamentListItem = z.infer<typeof tournamentListItemSchema>
@@ -918,6 +971,8 @@ export type TournamentManageResponse = z.infer<typeof tournamentManageResponseSc
 export type RegistrationSettingsRequest = z.infer<typeof registrationSettingsRequestSchema>
 export type RatingReportResponse = z.infer<typeof ratingReportResponseSchema>
 export type ClearinghouseResponse = z.infer<typeof clearinghouseResponseSchema>
+export type EventRow = z.infer<typeof eventRowSchema>
+export type EventsResponse = z.infer<typeof eventsResponseSchema>
 export type TournamentDirectorRequest = z.infer<typeof tournamentDirectorRequestSchema>
 export type TournamentDirectorsResponse = z.infer<typeof tournamentDirectorsResponseSchema>
 export type TournamentApprovalRequest = z.infer<typeof tournamentApprovalRequestSchema>
