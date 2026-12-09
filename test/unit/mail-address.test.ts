@@ -28,7 +28,7 @@ describe('normalizeAddress', () => {
 
 describe('isSendableAddress and isListAddress', () => {
   it('takes an ordinary address for both, however it is written', () => {
-    for (const address of ['pat.member@example.org', 'kim@mail.example.org', '  Kim.Parent@Example.org ', 'player@test.lca', 'r0@campaign.test.lca']) {
+    for (const address of ['pat.member@members.lca', 'kim@mail.members.lca', '  Kim.Parent@Parents.LCA ', 'player@test.lca', 'r0@campaign.test.lca']) {
       expect(isSendableAddress(address), address).toBe(true)
       expect(isListAddress(address), address).toBe(true)
     }
