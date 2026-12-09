@@ -83,6 +83,9 @@ const ROUND_GAP_OPTIONS = [
   { label: '4 hours', minutes: 240 },
 ]
 
+/** A date or time box takes the focus into its parts, and a keyboard's focus there does not match focus-visible on the box, so the site's ring does not show; this draws an outline while the box holds the focus at all. */
+const DATE_RING = 'focus-within:ring-3 focus-within:ring-focus'
+
 const VALID_TABS = ['details', 'registration', 'rounds', 'standings', 'email'] as const
 type TabId = (typeof VALID_TABS)[number]
 
@@ -1423,6 +1426,7 @@ export function TournamentManagePage() {
               key={t.id}
               type="button"
               onClick={() => selectTab(t.id)}
+              aria-current={activeTab === t.id ? 'true' : undefined}
               className={cn(
                 'relative whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors',
                 activeTab === t.id
@@ -1478,12 +1482,12 @@ export function TournamentManagePage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="d-date">Start date</Label>
-                  <Input id="d-date" type="date" value={date} required
+                  <Input id="d-date" type="date" className={DATE_RING} value={date} required
                     onChange={(e) => setDate(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="d-end-date">End date (optional)</Label>
-                  <Input id="d-end-date" type="date" value={endDate}
+                  <Input id="d-end-date" type="date" className={DATE_RING} value={endDate}
                     onChange={(e) => setEndDate(e.target.value)} />
                   <p className="text-xs text-muted-foreground">Leave blank for one-day events.</p>
                 </div>
@@ -1516,27 +1520,27 @@ export function TournamentManagePage() {
                         !isRated ? 'border-brand-navy bg-brand-navy text-white' : 'border-border text-muted-foreground')}
                     >Unrated</button>
                   </div>
-                  <label className="flex items-center gap-2 text-sm text-ink">
+                  <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
                     <input type="checkbox" checked={stateChampionship} onChange={(e) => setStateChampionship(e.target.checked)} />
                     State championship
                     <span className="text-xs text-muted-foreground">(badged, and listed on the State champions page)</span>
                   </label>
                   <details className="text-xs text-muted-foreground">
-                    <summary className="cursor-pointer select-none">
+                    <summary className="min-h-11 cursor-pointer select-none py-3.5">
                       Pairing rules: {pairingSystem === 'fide' ? 'FIDE-style' : 'US Chess'}
                       {accelerated ? ' · accelerated' : ''}
                       {keepApart === 'none' ? '' : keepApart === 'family_club' && !clubPagesOn() ? ' · keep families and clubmates apart' : ' · keep families apart'}
                     </summary>
                     <div className="mt-2 space-y-1.5">
-                      <label className="flex items-center gap-2">
+                      <label className="flex min-h-11 items-center gap-2">
                         <input type="radio" name="pairing-system" checked={pairingSystem === 'uscf'} onChange={() => setPairingSystem('uscf')} />
                         US Chess (recommended for US Chess-rated events)
                       </label>
-                      <label className="flex items-center gap-2">
+                      <label className="flex min-h-11 items-center gap-2">
                         <input type="radio" name="pairing-system" checked={pairingSystem === 'fide'} onChange={() => setPairingSystem('fide')} />
                         FIDE-style (strict color rules; for FIDE-rated or international-format events)
                       </label>
-                      <label className="mt-3 flex items-start gap-2">
+                      <label className="mt-3 flex min-h-11 items-start gap-2">
                         <input type="checkbox" className="mt-0.5" checked={accelerated} onChange={(e) => setAccelerated(e.target.checked)} />
                         <span>
                           Accelerated pairings for rounds 1 and 2
@@ -1552,7 +1556,7 @@ export function TournamentManagePage() {
                             drawn, an event stored as family_club shows Family members and pairs as one, and the
                             stored value is written over only when the director picks Nobody. */}
                         {([['family', 'Family members (parents, children, siblings on one account)'], ['family_club', 'Family members and players from the same club'], ['none', 'Nobody']] as const).filter(([v]) => v !== 'family_club' || !clubPagesOn()).map(([v, label]) => (
-                          <label key={v} className="flex items-center gap-2">
+                          <label key={v} className="flex min-h-11 items-center gap-2">
                             <input
                               type="radio"
                               name="keep-apart"
@@ -1602,6 +1606,7 @@ export function TournamentManagePage() {
                 <div className="flex gap-2">
                   <Input
                     placeholder="Custom time control (e.g. G/45+15)…"
+                    aria-label="Custom time control"
                     value={customTimeControl}
                     onChange={(e) => {
                       setCustomTimeControl(e.target.value)
@@ -1640,6 +1645,7 @@ export function TournamentManagePage() {
                 <div className="flex gap-2">
                   <Input
                     placeholder="Custom section name…"
+                    aria-label="Custom section name"
                     value={customPreset}
                     onChange={(e) => setCustomPreset(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSection() } }}
@@ -1680,6 +1686,7 @@ export function TournamentManagePage() {
                                 type="number"
                                 min={0}
                                 className="h-8 w-24"
+                                aria-label={`Entry fee for ${s.name}`}
                                 value={s.entryFee}
                                 onChange={(e) => updateSectionFee(s.name, e.target.value)}
                               />
@@ -1704,7 +1711,8 @@ export function TournamentManagePage() {
                               <button
                                 type="button"
                                 onClick={() => removeSection(s.name)}
-                                className="text-muted-foreground hover:text-destructive"
+                                aria-label={`Remove section ${s.name}`}
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center text-muted-foreground hover:text-destructive"
                               >
                                 <Trash2 className="size-4" />
                               </button>
@@ -1740,6 +1748,7 @@ export function TournamentManagePage() {
                     <div className="flex items-center gap-2">
                       <Input
                         placeholder="Section title (e.g. Prizes)"
+                        aria-label={`Additional section ${i + 1} title`}
                         value={cd.title}
                         onChange={(e) => setCustomDetails((prev) =>
                           prev.map((d, j) => j === i ? { ...d, title: e.target.value } : d)
@@ -1748,7 +1757,8 @@ export function TournamentManagePage() {
                       <button
                         type="button"
                         onClick={() => setCustomDetails((prev) => prev.filter((_, j) => j !== i))}
-                        className="text-muted-foreground hover:text-destructive shrink-0"
+                        aria-label={`Remove additional section ${i + 1}`}
+                        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -1756,6 +1766,7 @@ export function TournamentManagePage() {
                     <textarea
                       className="w-full rounded-md border bg-background px-3 py-2 text-sm min-h-[80px]"
                       placeholder="Details…"
+                      aria-label={`Additional section ${i + 1} details`}
                       value={cd.body}
                       onChange={(e) => setCustomDetails((prev) =>
                         prev.map((d, j) => j === i ? { ...d, body: e.target.value } : d)
@@ -1875,6 +1886,7 @@ export function TournamentManagePage() {
                   <Input
                     id="reg-closes"
                     type="datetime-local"
+                    className={DATE_RING}
                     value={registrationClosesAt}
                     onChange={(e) => setRegistrationClosesAt(e.target.value)}
                   />
@@ -1893,7 +1905,7 @@ export function TournamentManagePage() {
                     <Label htmlFor="p-early" className="text-xs">Early-entry discount ($)</Label>
                     <Input id="p-early" ref={earlyBox} type="number" min={0} placeholder="0" value={pricing.earlyDiscount}
                       onChange={(e) => setPricing((p) => ({ ...p, earlyDiscount: e.target.value }))} />
-                    <Input type="datetime-local" aria-label="Early entry ends" value={pricing.earlyDeadline}
+                    <Input type="datetime-local" className={DATE_RING} aria-label="Early entry ends" value={pricing.earlyDeadline}
                       onChange={(e) => setPricing((p) => ({ ...p, earlyDeadline: e.target.value }))} />
                     <p className="text-[11px] text-muted-foreground">Until this time.</p>
                   </div>
@@ -1901,7 +1913,7 @@ export function TournamentManagePage() {
                     <Label htmlFor="p-late" className="text-xs">Late fee ($)</Label>
                     <Input id="p-late" ref={lateBox} type="number" min={0} placeholder="0" value={pricing.lateFee}
                       onChange={(e) => setPricing((p) => ({ ...p, lateFee: e.target.value }))} />
-                    <Input type="datetime-local" aria-label="Late fee starts" value={pricing.lateAfter}
+                    <Input type="datetime-local" className={DATE_RING} aria-label="Late fee starts" value={pricing.lateAfter}
                       onChange={(e) => setPricing((p) => ({ ...p, lateAfter: e.target.value }))} />
                     <p className="text-[11px] text-muted-foreground">From this time on.</p>
                   </div>
@@ -1919,7 +1931,7 @@ export function TournamentManagePage() {
               {showMembershipSwitch && (
                 <div className="space-y-2 border-t pt-5">
                   <Label>LCA membership</Label>
-                  <label className="flex items-start gap-2 text-sm text-ink">
+                  <label className="flex min-h-11 items-start gap-2 text-sm text-ink">
                     <input
                       type="checkbox"
                       className="mt-0.5"
@@ -2280,6 +2292,8 @@ export function TournamentManagePage() {
                     <span className="text-sm font-medium text-ink">Round {rs.round}</span>
                     <Input
                       type="date"
+                      className={DATE_RING}
+                      aria-label={`Round ${rs.round} date`}
                       value={rs.date}
                       onChange={(e) => setRoundSchedule((prev) =>
                         prev.map((r, j) => j === i ? { ...r, date: e.target.value } : r)
@@ -2287,6 +2301,8 @@ export function TournamentManagePage() {
                     />
                     <Input
                       type="time"
+                      className={DATE_RING}
+                      aria-label={`Round ${rs.round} time`}
                       value={rs.time}
                       onChange={(e) => setRoundSchedule((prev) =>
                         prev.map((r, j) => j === i ? { ...r, time: e.target.value } : r)
@@ -2378,7 +2394,7 @@ export function TournamentManagePage() {
                         : `Pair round ${nextRoundFor(generateForm.section)}`}
                   </Button>
                 </div>
-                <label className="flex items-center gap-2 text-sm text-muted-foreground sm:col-span-3">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground sm:col-span-3">
                   <input
                     type="checkbox"
                     checked={onlyCheckedIn}
@@ -2404,14 +2420,14 @@ export function TournamentManagePage() {
 
             {/* Manual pairing */}
             <details className="rounded-xl border bg-card p-6 shadow-sm">
-              <summary className="cursor-pointer text-lg font-bold text-ink">
+              <summary className="min-h-11 cursor-pointer py-2 text-lg font-bold text-ink">
                 Manual pairing override
               </summary>
               <form onSubmit={handleAddPairing} className="mt-4">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div className="space-y-2">
                     <Label>Round</Label>
-                    <Input type="number" min={1} value={pairingForm.round}
+                    <Input type="number" min={1} aria-label="Round" value={pairingForm.round}
                       onChange={(e) => setPairingForm((p) => ({ ...p, round: e.target.value }))} required />
                   </div>
                   <div className="space-y-2">
@@ -2426,7 +2442,7 @@ export function TournamentManagePage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Board</Label>
-                    <Input type="number" min={1} value={pairingForm.board}
+                    <Input type="number" min={1} aria-label="Board" value={pairingForm.board}
                       onChange={(e) => setPairingForm((p) => ({ ...p, board: e.target.value }))} required />
                   </div>
                   <div className="space-y-2">
