@@ -11,7 +11,7 @@ import type { ApiRegistration } from '@/areas/registration/api'
 import { Button } from '@/components/ui/button'
 import { EntryList, EntryRow } from '@/components/dashboard/rail/RailParts'
 import { PayNowNotice } from '@/components/dashboard/rail/payNow'
-import { usePayNow, type PayNow } from '@/components/dashboard/rail/usePayNow'
+import type { PayNow } from '@/components/dashboard/rail/usePayNow'
 import { splitRegistrations } from '@/components/dashboard/rail/railWords'
 import { owesPayment } from '@/components/dashboard/rail/todoRules'
 
@@ -64,9 +64,8 @@ function Section({ id, title, entries, empty, pay, now }: { id: string; title: s
 }
 
 /** Registrations: the person's entries and their children's. */
-export function RegistrationsPanel({ registrations, now }: { registrations: ReadonlyArray<ApiRegistration>; now: Date }) {
+export function RegistrationsPanel({ registrations, now, pay }: { registrations: ReadonlyArray<ApiRegistration>; now: Date; pay: PayNow }) {
   const { upcoming, past } = splitRegistrations(registrations, now)
-  const pay = usePayNow()
   return (
     <div id="registrations" className="scroll-mt-24 space-y-10">
       <p className="text-muted-foreground">Tournaments you and your children are registered for.</p>

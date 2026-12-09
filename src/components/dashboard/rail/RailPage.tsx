@@ -7,7 +7,7 @@
 // says "Loading your page" to a screen reader; a failed load is one alert with
 // "Try again". Every number comes from the rules (todoRules.ts, railModel.ts).
 //
-// Step 3 draws Home, Registrations, Membership and Family. An address that
+// Steps 3 and 4 draw Home, Registrations, Membership and Family, then Profile, Security and Support. An address that
 // opens anything else is not drawn here: DashboardPage draws the tabs page for
 // it instead (see railDrawn), so no address stops working.
 import { useEffect, useRef, type ReactNode } from 'react'
@@ -24,6 +24,7 @@ import { MembershipPanel } from '@/components/dashboard/rail/MembershipPanel'
 import { RailSkeleton } from '@/components/dashboard/rail/RailParts'
 import { RegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
+import { usePayNow } from '@/components/dashboard/rail/usePayNow'
 import { railDrawn } from '@/components/dashboard/rail/railDrawn'
 import { RAIL_ITEM_LABELS, railCounts, railGroups, type RailPerson } from '@/components/dashboard/rail/railModel'
 import { dayWords } from '@/components/dashboard/rail/railWords'
@@ -40,6 +41,8 @@ export interface RailPageProps {
   readonly loading: boolean
   readonly error: string | null
   readonly onRetry: () => void
+  /** Reads the entries again; called when Back brings the page out of memory, so a paid entry stops offering Pay now. */
+  readonly onRefresh?: () => void
   /** What the family card needs; the page holds the switches that decide them. */
   readonly family: {
     readonly planActive: boolean
@@ -48,17 +51,24 @@ export interface RailPageProps {
     readonly setup: boolean
     readonly onChildrenChange: (children: Array<{ id: string; full_name: string }>) => void
   }
+  /**
+   * The Account items' blocks, as My LCA draws them on the tabs page (the page holds the state they read, so the
+   * sign in and profile calls are the same ones): Profile, Security and Support.
+   */
+  readonly account: { readonly profile: ReactNode; readonly security: ReactNode; readonly support: ReactNode }
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
   readonly now?: Date
 }
 
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, hash } = props
+  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, hash, onRefresh } = props
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const chose = useRef(false)
+  // One Pay now guard for the whole page, whichever panel is open.
+  const pay = usePayNow(onRefresh)
 
   // Choosing an item moves the focus to its heading; a first visit, or a Back, leaves it where it is.
   useEffect(() => {
@@ -90,9 +100,12 @@ export function RailPage(props: RailPageProps) {
   const through = member?.membership_status === 'active' ? dayOf(member.membership_expiry) : null
 
   let panel: ReactNode = null
-  if (current === 'home') panel = <HomePanel rows={rows} registrations={registrations} now={now} />
-  else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} />
+  if (current === 'home') panel = <HomePanel rows={rows} registrations={registrations} now={now} pay={pay} />
+  else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} pay={pay} />
   else if (current === 'membership') panel = <MembershipPanel member={member} />
+  else if (current === 'profile') panel = account.profile
+  else if (current === 'security') panel = account.security
+  else if (current === 'support') panel = account.support
   else if (current === 'family') panel = <FamilyPanel children={children} registrations={registrations} now={now} {...family} />
 
   return (

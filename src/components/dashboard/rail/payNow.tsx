@@ -19,15 +19,17 @@ export function PayNowButton({ pay, registrationId, label, variant = 'outline', 
   children?: React.ReactNode
 }) {
   const opening = pay.busy === registrationId
+  // The entry named in the alert: the label without its leading button words.
+  const subject = label.replace(/^[^,]*, /, '')
   return (
     <Button
       type="button"
       variant={variant}
       className={cn('min-h-11 shrink-0', className)}
-      disabled={pay.busy !== null}
+      aria-disabled={pay.busy !== null || undefined}
       aria-busy={opening || undefined}
-      aria-label={label}
-      onClick={() => pay.start(registrationId)}
+      aria-label={opening ? `Opening the payment page, ${label}` : label}
+      onClick={() => pay.start(registrationId, subject)}
     >
       {opening ? 'Opening…' : children}
     </Button>
@@ -37,6 +39,7 @@ export function PayNowButton({ pay, registrationId, label, variant = 'outline', 
 /** One alert for a Pay now that failed, with Try again; one status while the page opens. */
 export function PayNowNotice({ pay }: { pay: PayNow }) {
   const alert = useRef<HTMLDivElement>(null)
+  // Each failure (a new object) takes the focus; a retry that is out leaves the alert, and the focus, where they are.
   useEffect(() => {
     if (pay.failed) alert.current?.focus()
   }, [pay.failed])
@@ -45,8 +48,11 @@ export function PayNowNotice({ pay }: { pay: PayNow }) {
       <p role="status" aria-live="polite" className={pay.busy ? 'mb-3 text-sm text-muted-foreground' : 'sr-only'}>{pay.busy ? 'Opening the payment page…' : ''}</p>
       {pay.failed && (
         <div ref={alert} tabIndex={-1} role="alert" className="mb-4 flex flex-col gap-3 rounded-xl border border-destructive bg-card p-4 text-ink shadow-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="break-words font-semibold">{pay.failed.message}</p>
-          <Button type="button" variant="outline" className="min-h-11 shrink-0 self-start" disabled={pay.busy !== null} onClick={() => pay.start(pay.failed!.id)}>Try again</Button>
+          <div className="min-w-0">
+            <p className="break-words font-semibold">{pay.failed.message}</p>
+            <p className="break-words text-sm text-muted-foreground">{pay.failed.subject}</p>
+          </div>
+          <Button type="button" variant="outline" className="min-h-11 shrink-0 self-start" aria-disabled={pay.busy !== null || undefined} aria-label={`Try again, ${pay.failed.subject}`} onClick={() => pay.start(pay.failed!.id, pay.failed!.subject)}>Try again</Button>
         </div>
       )}
     </>

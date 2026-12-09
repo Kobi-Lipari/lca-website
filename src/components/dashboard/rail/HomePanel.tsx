@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Chip, EntryList, EntryRow, StatusChip } from '@/components/dashboard/rail/RailParts'
 import { searchForItem } from '@/components/dashboard/rail/railAddress'
 import { PayNowButton, PayNowNotice } from '@/components/dashboard/rail/payNow'
-import { usePayNow, type PayNow } from '@/components/dashboard/rail/usePayNow'
+import type { PayNow } from '@/components/dashboard/rail/usePayNow'
 import { rowHref } from '@/components/dashboard/rail/railLinks'
 import { dateBlock, entryStatus, eventHref, eventNameOf, nextStep, payDetail, rangeWords, splitRegistrations, whenParts } from '@/components/dashboard/rail/railWords'
 import { dayOf, nextEntry, splitTodo, type TodoRow } from '@/components/dashboard/rail/todoRules'
@@ -24,6 +24,9 @@ function TodoRowView({ row, registrations, hero, pay }: { row: TodoRow; registra
   const action = row.action
   const reg = action.kind === 'pay' ? registrations.find((r) => r.id === action.registrationId) : undefined
   const detail = reg ? payDetail(reg) : null
+  // A second Pay now row names whom it is for on the button itself ("Pay now for Ada"); the hero's reads as it did.
+  const entrant = !hero && reg?.is_child_entry && reg?.player_name?.trim() ? reg.player_name.trim().split(/\s+/)[0] : null
+  const button = entrant ? `${row.button} for ${entrant}` : row.button
   return (
     <li
       className={cn(
@@ -42,10 +45,10 @@ function TodoRowView({ row, registrations, hero, pay }: { row: TodoRow; registra
         {detail && <p className="mt-1 break-words text-sm text-muted-foreground">{detail}</p>}
       </div>
       {action.kind === 'pay' && reg ? (
-        <PayNowButton pay={pay} registrationId={reg.id} label={`${row.button}, ${row.words}`} variant={hero ? 'gold' : 'outline'} className="self-start sm:self-center">{row.button}</PayNowButton>
+        <PayNowButton pay={pay} registrationId={reg.id} label={`${button}, ${row.words}`} variant={hero ? 'gold' : 'outline'} className="self-start sm:self-center">{button}</PayNowButton>
       ) : (
         <Button asChild variant={hero ? 'gold' : 'outline'} className="min-h-11 shrink-0 self-start sm:self-center">
-          <Link to={rowHref(row, registrations)} aria-label={`${row.button}, ${row.words}`}>{row.button}</Link>
+          <Link to={rowHref(row, registrations)} aria-label={`${button}, ${row.words}`}>{button}</Link>
         </Button>
       )}
     </li>
@@ -123,15 +126,15 @@ export function NextEventCard({ reg, now, primary }: { reg: ApiRegistration; now
 }
 
 /** Home: To do, then Coming up. */
-export function HomePanel({ rows, registrations, now }: {
+export function HomePanel({ rows, registrations, now, pay }: {
   rows: ReadonlyArray<TodoRow>
   registrations: ReadonlyArray<ApiRegistration>
   now: Date
+  pay: PayNow
 }) {
   const next = nextEntry(registrations, now)
   const { upcoming } = splitRegistrations(registrations, now)
   const also = upcoming.filter((reg) => reg.id !== next?.id).slice(0, 2)
-  const pay = usePayNow()
   const waiting = rows.length
   const heroTaken = waiting > 0
   return (

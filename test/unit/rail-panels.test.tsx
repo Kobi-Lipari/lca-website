@@ -13,12 +13,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiRegistration } from '@/areas/registration/api'
 import { DashboardRail } from '@/components/dashboard/rail/DashboardRail'
 import { FamilyPanel } from '@/components/dashboard/rail/FamilyPanel'
-import { HomePanel } from '@/components/dashboard/rail/HomePanel'
+import { HomePanel as RawHomePanel } from '@/components/dashboard/rail/HomePanel'
 import { MembershipPanel } from '@/components/dashboard/rail/MembershipPanel'
 import { RailPage, type RailPageProps } from '@/components/dashboard/rail/RailPage'
-import { RegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
+import { RegistrationsPanel as RawRegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
 import { railCounts, railGroups } from '@/components/dashboard/rail/railModel'
 import { todoRows } from '@/components/dashboard/rail/todoRules'
+import { usePayNow } from '@/components/dashboard/rail/usePayNow'
 import { navPersona } from './fixtures/navPersonas'
 import { NOW, railCase, reg } from './fixtures/railPersonas'
 
@@ -45,6 +46,14 @@ beforeEach(() => {
   payApi.payRegistration.mockReset()
 })
 
+// The page holds Pay now (usePayNow in RailPage); the panels alone get it from here.
+function HomePanel(props: Omit<React.ComponentProps<typeof RawHomePanel>, 'pay'>) {
+  return <RawHomePanel {...props} pay={usePayNow()} />
+}
+function RegistrationsPanel(props: Omit<React.ComponentProps<typeof RawRegistrationsPanel>, 'pay'>) {
+  return <RawRegistrationsPanel {...props} pay={usePayNow()} />
+}
+
 const wrap = (node: React.ReactNode, entry = '/dashboard') => render(<MemoryRouter initialEntries={[entry]}>{node}</MemoryRouter>)
 
 function pageProps(key: Parameters<typeof railCase>[0], over: Partial<RailPageProps> = {}): RailPageProps {
@@ -62,6 +71,7 @@ function pageProps(key: Parameters<typeof railCase>[0], over: Partial<RailPagePr
     onRetry: () => {},
     family: { planActive: true, openToAll: true, hadFamilyPlan: true, setup: false, onChildrenChange: () => {} },
     now: NOW,
+    account: { profile: null, security: null, support: null },
     ...over,
   }
 }
@@ -71,8 +81,13 @@ describe('Home', () => {
     const c = railCase('parent-pending')
     wrap(<HomePanel rows={todoRows(c.facts, NOW)} registrations={c.facts.registrations!} now={NOW} />)
     const todo = screen.getByRole('region', { name: 'To do' })
-    const pay = within(todo).getAllByRole('button', { name: /^Pay now, / })
+    const pay = [
+      ...within(todo).getAllByRole('button', { name: /^Pay now, / }),
+      ...within(todo).getAllByRole('button', { name: /^Pay now for \w+, / }),
+    ]
     expect(pay).toHaveLength(2)
+    // The second row names whom it is for on the button itself, not only in its spoken name.
+    expect(pay[1].textContent).toMatch(/^Pay now for \w+$/)
     expect(pay[0].className).toContain('bg-lca-gold')
     expect(pay[1].className).not.toContain('bg-lca-gold')
     expect(screen.getByText('Pay for Robin Fixture’s entry in Fixture Fall Open')).toBeTruthy()
@@ -353,12 +368,12 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
     let resolve!: (v: { paymentUrl: string }) => void
     payApi.payRegistration.mockReturnValue(new Promise((r) => { resolve = r }))
     home()
-    const buttons = screen.getAllByRole('button', { name: /Pay now, / })
+    const buttons = screen.getAllByRole('button', { name: /Pay now( for \w+)?, / })
     fireEvent.click(buttons[0])
     fireEvent.click(buttons[0])
     fireEvent.click(buttons[1])
     expect(payApi.payRegistration).toHaveBeenCalledTimes(1)
-    for (const b of screen.getAllByRole('button', { name: /Pay now, / })) expect((b as HTMLButtonElement).disabled).toBe(true)
+    for (const b of screen.getAllByRole('button', { name: /Pay now( for \w+)?, / })) expect(b.getAttribute('aria-disabled')).toBe('true')
     expect(screen.getByRole('status').textContent).toContain('Opening the payment page')
     resolve({ paymentUrl: 'https://pay.example.test/c/2' })
     await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
@@ -367,15 +382,15 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
   it('shows one alert with Try again on failure, turns the buttons on, and Try again asks again for the same entry', async () => {
     payApi.payRegistration.mockRejectedValueOnce(new Error('Payment is not available right now.'))
     home()
-    fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[1])
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pay now( for \w+)?, / })[1])
     const alert = await screen.findByRole('alert')
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(alert.textContent).toContain('Payment is not available right now.')
     expect(document.activeElement).toBe(alert)
-    for (const b of screen.getAllByRole('button', { name: /^Pay now, / })) expect((b as HTMLButtonElement).disabled).toBe(false)
+    for (const b of screen.getAllByRole('button', { name: /^Pay now( for \w+)?, / })) expect(b.getAttribute('aria-disabled')).toBeNull()
     const firstId = payApi.payRegistration.mock.calls[0][0]
     payApi.payRegistration.mockResolvedValueOnce({ paymentUrl: 'https://pay.example.test/c/3' })
-    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
+    fireEvent.click(within(alert).getByRole('button', { name: /^Try again, / }))
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.example.test/c/3'))
     expect(payApi.payRegistration.mock.calls[1][0]).toBe(firstId)
     expect(screen.queryByRole('alert')).toBeNull()
@@ -394,9 +409,9 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
     home()
     fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[0])
     await waitFor(() => expect(assign).toHaveBeenCalled())
-    expect((screen.getAllByRole('button', { name: /Pay now, / })[0] as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getAllByRole('button', { name: /Pay now, / })[0].getAttribute('aria-disabled')).toBe('true')
     act(() => { window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })) })
-    for (const b of screen.getAllByRole('button', { name: /^Pay now, / })) expect((b as HTMLButtonElement).disabled).toBe(false)
+    for (const b of screen.getAllByRole('button', { name: /^Pay now( for \w+)?, / })) expect(b.getAttribute('aria-disabled')).toBeNull()
     payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/5' })
     fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[0])
     await waitFor(() => expect(payApi.payRegistration).toHaveBeenCalledTimes(2))
@@ -413,6 +428,120 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
     fireEvent.click(buttons[0])
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://pay.example.test/c/6'))
     expect(owing.map((r) => r.id)).toContain(payApi.payRegistration.mock.calls[0][0])
+  })
+
+  it('Registrations: only the 2 upcoming pending entries have Pay now, not a past, withdrawn or $0 one', () => {
+    const regs = [
+      reg({ id: 'u1', tournamentName: 'Upcoming One', date: '2026-12-20', playerName: 'A', memberId: 'm', paid: false, amount: 20 }),
+      reg({ id: 'u2', tournamentName: 'Upcoming Two', date: '2027-01-10', playerName: 'B', memberId: 'm', paid: false, amount: 20 }),
+      reg({ id: 'past', tournamentName: 'Past Pending', date: '2026-11-01', playerName: 'C', memberId: 'm', paid: false, amount: 20 }),
+      reg({ id: 'gone', tournamentName: 'Withdrawn Open', date: '2026-12-22', playerName: 'D', memberId: 'm', paid: false, amount: 20, withdrawn: true }),
+      reg({ id: 'free', tournamentName: 'Free Open', date: '2026-12-24', playerName: 'E', memberId: 'm', paid: false, amount: 0 }),
+    ]
+    wrap(<RegistrationsPanel registrations={regs} now={NOW} />)
+    const buttons = screen.getAllByRole('button', { name: /^Pay now, / })
+    expect(buttons).toHaveLength(2)
+    expect(buttons.map((b) => b.getAttribute('aria-label')).join('|')).toMatch(/Upcoming One.*Upcoming Two/)
+  })
+
+  it('keeps focus on the button while it is busy (aria-disabled, not disabled), and its name starts with the visible words', async () => {
+    let resolve!: (v: { paymentUrl: string }) => void
+    payApi.payRegistration.mockReturnValue(new Promise((r) => { resolve = r }))
+    home()
+    const first = screen.getAllByRole('button', { name: /^Pay now, / })[0]
+    first.focus()
+    fireEvent.click(first)
+    expect((first as HTMLButtonElement).disabled).toBe(false)
+    expect(document.activeElement).toBe(first)
+    expect(first.textContent).toBe('Opening…')
+    expect(first.getAttribute('aria-label')).toMatch(/^Opening the payment page, Pay now, /)
+    resolve({ paymentUrl: 'https://pay.example.test/c/7' })
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps the alert while a retry is out, names the entry, and does not start a second call from Try again', async () => {
+    payApi.payRegistration.mockRejectedValueOnce(new Error('Payment is not available right now.'))
+    home()
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[0])
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('Pay for ')
+    let resolve!: (v: { paymentUrl: string }) => void
+    payApi.payRegistration.mockReturnValue(new Promise((r) => { resolve = r }))
+    const retry = within(alert).getByRole('button', { name: /^Try again, Pay for / })
+    retry.focus()
+    fireEvent.click(retry)
+    fireEvent.click(retry)
+    expect(payApi.payRegistration).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('alert')).toBe(alert)
+    expect(document.activeElement).toBe(retry)
+    resolve({ paymentUrl: 'https://pay.example.test/c/8' })
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+  })
+
+  it('refuses an address that is not a string, does not parse, or is not https', async () => {
+    for (const bad of [undefined, 42, 'not a url', 'http://pay.example.test/c', 'javascript:alert(1)']) {
+      payApi.payRegistration.mockReset()
+      payApi.payRegistration.mockResolvedValueOnce({ paymentUrl: bad })
+      const { unmount } = wrap(<HomePanel rows={todoRows(railCase('parent-pending').facts, NOW)} registrations={railCase('parent-pending').facts.registrations!} now={NOW} />)
+      fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[0])
+      expect((await screen.findByRole('alert')).textContent).toContain('The payment page could not be opened.')
+      unmount()
+    }
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('one guard covers both panels of the page: switching panels while a call is out starts no second checkout', async () => {
+    let resolve!: (v: { paymentUrl: string }) => void
+    payApi.payRegistration.mockReturnValue(new Promise((r) => { resolve = r }))
+    const { rerender } = wrap(<RailPage {...pageProps('parent-pending')} />)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[0])
+    rerender(<MemoryRouter initialEntries={['/dashboard']}><RailPage {...pageProps('parent-pending', { current: 'registrations' })} /></MemoryRouter>)
+    const others = screen.getAllByRole('button', { name: /Pay now, / })
+    expect(others.every((b) => b.getAttribute('aria-disabled') === 'true')).toBe(true)
+    fireEvent.click(others[0])
+    expect(payApi.payRegistration).toHaveBeenCalledTimes(1)
+    resolve({ paymentUrl: 'https://pay.example.test/c/9' })
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+  })
+
+  it('does not go to the payment page when the page is gone before the call answers', async () => {
+    let resolve!: (v: { paymentUrl: string }) => void
+    payApi.payRegistration.mockReturnValue(new Promise((r) => { resolve = r }))
+    const view = wrap(<RailPage {...pageProps('parent-pending')} />)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[0])
+    view.unmount()
+    resolve({ paymentUrl: 'https://pay.example.test/c/10' })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('reads the entries again when the page comes back from memory, and not for an ordinary pageshow', async () => {
+    const onRefresh = vi.fn()
+    payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/11' })
+    wrap(<RailPage {...pageProps('parent-pending', { onRefresh })} />)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[0])
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+    act(() => { window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false })) })
+    expect(onRefresh).not.toHaveBeenCalled()
+    act(() => { window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })) })
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('turns the buttons on again after about 10 seconds if the browser did not leave', async () => {
+    vi.useFakeTimers()
+    try {
+      payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/12' })
+      home()
+      fireEvent.click(screen.getAllByRole('button', { name: /^Pay now, / })[0])
+      await act(async () => { await vi.advanceTimersByTimeAsync(50) })
+      expect(assign).toHaveBeenCalledTimes(1)
+      expect(screen.getAllByRole('button', { name: /Pay now, / })[0].getAttribute('aria-disabled')).toBe('true')
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
+      for (const b of screen.getAllByRole('button', { name: /^Pay now( for \w+)?, / })) expect(b.getAttribute('aria-disabled')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('Registrations: a paid entry has no Pay now', () => {
