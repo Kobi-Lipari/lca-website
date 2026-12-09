@@ -51,7 +51,6 @@ function draw(at = '/tournaments') {
   render(<AuthContext.Provider value={value}><RouterProvider router={router} /></AuthContext.Provider>)
   return router
 }
-const chips = () => within(screen.getByRole('group', { name: 'Active filters' }))
 
 describe('the filters as data', () => {
   it('words one chip per filter in force, State\'s default among them, with the button that takes it off', () => {
@@ -76,69 +75,75 @@ describe('the filters as data', () => {
   })
 })
 
-describe('the chips on the page', () => {
-  it('shows State: Louisiana at the start, with no Clear all while it is the only one', async () => {
+describe('the x on each active filter', () => {
+  const remove = (name: string) => screen.getByRole('button', { name })
+
+  it('shows an x on State while Louisiana is chosen, and no row of chips and no Clear all', async () => {
     draw()
     await screen.findByRole('button', { name: 'Louisiana (1)' })
-    expect(chips().getByText('State: Louisiana')).toBeTruthy()
-    expect(chips().getByRole('button', { name: 'Remove State filter: Louisiana' })).toBeTruthy()
-    expect(chips().queryByRole('button', { name: 'Clear all' })).toBeNull()
+    expect(remove('Remove State filter: Louisiana')).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Active filters' })).toBeNull()
+    expect(screen.queryByText('State: Louisiana')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
   })
 
-  it('removes only the filter whose chip is pressed, and the address follows', async () => {
+  it('removes only the filter whose x is pressed, and the address follows', async () => {
     const router = draw('/tournaments?when=30-days&type=scholastic')
-    await screen.findByText('When: Next 30 days')
-    expect(chips().getByText('Type: Scholastic')).toBeTruthy()
-    fireEvent.click(chips().getByRole('button', { name: 'Remove Type filter: Scholastic' }))
+    await screen.findByRole('button', { name: 'Remove When filter: Next 30 days' })
+    fireEvent.click(remove('Remove Type filter: Scholastic'))
     await waitFor(() => expect(router.state.location.search).toBe('?when=30-days'))
-    expect(chips().queryByText('Type: Scholastic')).toBeNull()
-    expect(chips().getByText('When: Next 30 days')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Remove Type filter: Scholastic' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Remove When filter: Next 30 days' })).toBeTruthy()
   })
 
   it('shows every state once State is taken off, writes state=all, and keeps it off on a reload', async () => {
     const router = draw()
     await screen.findByRole('button', { name: 'Louisiana (1)' })
-    fireEvent.click(chips().getByRole('button', { name: 'Remove State filter: Louisiana' }))
+    fireEvent.click(remove('Remove State filter: Louisiana'))
     await waitFor(() => expect(router.state.location.search).toBe('?state=all'))
-    expect(chips().queryByText(/^State:/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Remove State filter/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'All (2)' })).toBeTruthy()
     cleanup()
-    // A reload opens at the address: still every state, no chip.
+    // A reload opens at the address: still every state, no x.
     draw('/tournaments?state=all')
     await screen.findByRole('button', { name: 'All (2)' })
-    expect(chips().queryByText(/^State:/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Remove State filter/ })).toBeNull()
   })
 
-  it('offers Clear all from two chips, which takes every one off, State too, keeping the view', async () => {
+  it('offers Clear all from two filters, in the same row as the controls, which takes every one off, State too, keeping the view', async () => {
     const router = draw('/tournaments?view=map&when=weekend')
-    await screen.findByText('When: This weekend')
-    fireEvent.click(chips().getByRole('button', { name: 'Clear all' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear all' }))
     await waitFor(() => expect(router.state.location.search).toBe('?view=map&state=all'))
-    expect(chips().queryByText(/^(State|When):/)).toBeNull()
-    expect(chips().queryByRole('button', { name: 'Clear all' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
   })
 
-  it('makes each remove button a 44 pixel target by its class, with the chip words beside it', async () => {
+  it('takes the Type menu\'s whole choice off with its one x, the switches too', async () => {
+    const router = draw('/tournaments?state=all&type=scholastic&lca=1')
+    const x = await screen.findByRole('button', { name: /^Remove Type filter/ })
+    fireEvent.click(x)
+    await waitFor(() => expect(router.state.location.search).toBe('?state=all'))
+  })
+
+  it('makes each x a 44 pixel tall target by its class, joined to its filter button', async () => {
     draw('/tournaments?when=weekend')
-    const remove = await screen.findByRole('button', { name: 'Remove When filter: This weekend' })
-    expect(remove.className).toMatch(/\bsize-11\b/)
-    expect(remove.parentElement?.textContent).toContain('When: This weekend')
+    const x = await screen.findByRole('button', { name: 'Remove When filter: This weekend' })
+    expect(x.className).toMatch(/\bmin-h-11\b/)
+    expect(x.previousElementSibling?.getAttribute('aria-label')).toBe('When: This weekend')
   })
 
   it('says how many tournaments show, in a polite status, after the events are in', async () => {
     draw('/tournaments?state=all')
     await screen.findByRole('button', { name: 'All (2)' })
-    const status = chips().getByRole('status')
-    expect(status.textContent).toBe('Showing 2 tournaments')
+    expect(screen.getByRole('status').textContent).toBe('Showing 2 tournaments')
     fireEvent.click(screen.getByRole('button', { name: 'All (2)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Louisiana (1)' }))
-    await waitFor(() => expect(chips().getByRole('status').textContent).toBe('Showing 1 tournament'))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Showing 1 tournament'))
   })
 
   it('works in the Map view as in the Calendar', async () => {
     const router = draw('/tournaments?view=map&type=scholastic')
-    await screen.findByText('Type: Scholastic')
-    fireEvent.click(chips().getByRole('button', { name: 'Remove State filter: Louisiana' }))
+    await screen.findByRole('button', { name: 'Remove Type filter: Scholastic' })
+    fireEvent.click(remove('Remove State filter: Louisiana'))
     await waitFor(() => expect(router.state.location.search).toBe('?view=map&state=all&type=scholastic'))
   })
 })

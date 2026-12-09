@@ -22,6 +22,9 @@ function TodoRowView({ row, registrations, hero }: { row: TodoRow; registrations
   const action = row.action
   const reg = action.kind === 'pay' ? registrations.find((r) => r.id === action.registrationId) : undefined
   const detail = reg ? payDetail(reg) : null
+  // A second Pay now row names whom it is for on the button itself ("Pay now for Ada"); the hero's reads as it did.
+  const entrant = !hero && reg?.is_child_entry && reg?.player_name?.trim() ? reg.player_name.trim().split(/\s+/)[0] : null
+  const button = entrant ? `${row.button} for ${entrant}` : row.button
   return (
     <li
       className={cn(
@@ -40,7 +43,7 @@ function TodoRowView({ row, registrations, hero }: { row: TodoRow; registrations
         {detail && <p className="mt-1 break-words text-sm text-muted-foreground">{detail}</p>}
       </div>
       <Button asChild variant={hero ? 'gold' : 'outline'} className="min-h-11 shrink-0 self-start sm:self-center">
-        <Link to={rowHref(row, registrations)} aria-label={`${row.button}, ${row.words}`}>{row.button}</Link>
+        <Link to={rowHref(row, registrations)} aria-label={`${button}, ${row.words}`}>{button}</Link>
       </Button>
     </li>
   )
