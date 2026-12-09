@@ -7,7 +7,7 @@
 // says "Loading your page" to a screen reader; a failed load is one alert with
 // "Try again". Every number comes from the rules (todoRules.ts, railModel.ts).
 //
-// Step 3 draws Home, Registrations, Membership and Family. An address that
+// Steps 3 and 4 draw Home, Registrations, Membership and Family, then Profile, Security and Support. An address that
 // opens anything else is not drawn here: DashboardPage draws the tabs page for
 // it instead (see railDrawn), so no address stops working.
 import { useEffect, useRef, type ReactNode } from 'react'
@@ -48,13 +48,18 @@ export interface RailPageProps {
     readonly setup: boolean
     readonly onChildrenChange: (children: Array<{ id: string; full_name: string }>) => void
   }
+  /**
+   * The Account items' blocks, as My LCA draws them on the tabs page (the page holds the state they read, so the
+   * sign in and profile calls are the same ones): Profile, Security and Support.
+   */
+  readonly account: { readonly profile: ReactNode; readonly security: ReactNode; readonly support: ReactNode }
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
   readonly now?: Date
 }
 
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, hash } = props
+  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, hash } = props
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -93,6 +98,9 @@ export function RailPage(props: RailPageProps) {
   if (current === 'home') panel = <HomePanel rows={rows} registrations={registrations} now={now} />
   else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} />
   else if (current === 'membership') panel = <MembershipPanel member={member} />
+  else if (current === 'profile') panel = account.profile
+  else if (current === 'security') panel = account.security
+  else if (current === 'support') panel = account.support
   else if (current === 'family') panel = <FamilyPanel children={children} registrations={registrations} now={now} {...family} />
 
   return (
