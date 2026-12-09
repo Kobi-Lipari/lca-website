@@ -58,8 +58,8 @@ const LOADING = 'Loading…'
 const PHONES = [320, 360, 390] as const
 const TABLETS = [768, 1023] as const
 const HEIGHT = 844
-/** The tab bar's height as drawn: its row of 56 pixels and the hairline above it, with no safe area in these windows. */
-const TAB_BAR_H = 57
+/** The tab bar's height as drawn: its row of 56 pixels and the hairline above it (1 pixel in light, 2 in dark mode, decision 124), with no safe area in these windows. */
+const TAB_BAR_HEIGHTS = { light: 57, dark: 58 } as const
 /** The action bar fixture's height. */
 const ACTION_BAR_H = 64
 
@@ -324,6 +324,7 @@ test.describe('the dock\'s room on the page with the chrome on (WS02 step 7)', (
       const seen: Record<string, unknown> = {}
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme })
+        const TAB_BAR_H = TAB_BAR_HEIGHTS[scheme]
         for (const route of ['/', '/forgot-password']) {
           await openPage(page, route)
           const before = await dockNow(page)

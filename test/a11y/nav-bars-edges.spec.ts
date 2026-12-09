@@ -891,7 +891,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
         })
         const what = `${scheme} ${width}`
         seen[what] = drawn
-        expect(drawn.line, `${what}: the hairline above the tab bar`).toEqual(['1px', 'solid', HAIRLINE[scheme]])
+        expect(drawn.line, `${what}: the hairline above the tab bar`).toEqual([scheme === 'dark' ? '2px' : '1px', 'solid', HAIRLINE[scheme]])
         expect(drawn.tabs.map((t) => t.words), what).toEqual(words)
         for (const tab of drawn.tabs) {
           expect(tab.size, `${what}: ${tab.words}`).toBe(width < 360 ? '11px' : '12px')
