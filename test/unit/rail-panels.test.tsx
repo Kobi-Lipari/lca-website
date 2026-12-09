@@ -64,8 +64,13 @@ describe('Home', () => {
     const c = railCase('parent-pending')
     wrap(<HomePanel rows={todoRows(c.facts, NOW)} registrations={c.facts.registrations!} now={NOW} />)
     const todo = screen.getByRole('region', { name: 'To do' })
-    const pay = within(todo).getAllByRole('link', { name: /^Pay now, / })
+    const pay = [
+      ...within(todo).getAllByRole('link', { name: /^Pay now, / }),
+      ...within(todo).getAllByRole('link', { name: /^Pay now for \w+, / }),
+    ]
     expect(pay).toHaveLength(2)
+    // The second row names whom it is for on the button itself, not only in its spoken name.
+    expect(pay[1].textContent).toMatch(/^Pay now for \w+$/)
     expect(pay[0].getAttribute('href')).toMatch(/^\/tournaments\//)
     expect(pay[0].className).toContain('bg-lca-gold')
     expect(pay[1].className).not.toContain('bg-lca-gold')

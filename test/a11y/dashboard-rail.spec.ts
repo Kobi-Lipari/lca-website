@@ -1,6 +1,6 @@
 // test/a11y/dashboard-rail.spec.ts
 //
-// My LCA with the rail on (decision 126, step 3: dashboardRail, shipped off),
+// My LCA with the rail on (decision 126, steps 3 and 4: dashboardRail, shipped off),
 // on a computer's width (1280) and a tablet's (1024), in light and in dark, in
 // both test builds, for a member with a child and a payment pending, a brand
 // new member and a member with nothing waiting. Axe finds nothing at WCAG 2.2
@@ -9,8 +9,10 @@
 // button on the page, every link and button in the rail and the content is 44
 // pixels tall, the skip link comes first, choosing an item moves the focus to
 // its heading and puts it in the address, and the page never scrolls sideways.
-// At 767 pixels, and for an address the rail does not draw yet (?tab=profile),
-// the tabs page is still drawn.
+// Step 4 adds the Account items (Profile, Security, Support) at 1280 and 768,
+// light and dark, the old addresses ?tab=profile, #security and ?tab=support
+// opening them, and the tabs page still drawn at 767 pixels and for
+// ?view=classic.
 //
 // dashboardRail ships off, so the switches file the build serves is rewritten
 // in the browser to turn it on, checked to hold it off exactly once. The
@@ -53,6 +55,13 @@ async function open(page: Page, baseURL: string, key: RailPersonaKey, address = 
   const person = personFor(key)
   await page.route((url) => url.pathname === '/api/me/children', (route) => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ children: person.answers?.me.children ?? [] }),
+  }))
+  // Support's tickets: made up, one answered and one resolved, so the list and its count are drawn.
+  await page.route((url) => url.pathname === '/api/support', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ tickets: key === 'member' ? [] : [
+      { id: 'fx-tk-1', subject: 'Question about my entry', status: 'answered', last_message: 'Thanks, it is fixed.', message_count: 2, updated_at: '2026-12-07 15:00:00' },
+      { id: 'fx-tk-2', subject: 'Receipt for my membership', status: 'resolved', last_message: 'Sent.', message_count: 3, updated_at: '2026-11-20 12:00:00' },
+    ] }),
   }))
   const visit = await signInAs(page, person, baseURL)
   await page.goto(address)
@@ -111,6 +120,62 @@ for (const scheme of ['light', 'dark'] as const) {
   }
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+  for (const width of [1280, 768]) {
+    test.describe(`the Account items at ${width} pixels, ${scheme}`, () => {
+      test.use({ colorScheme: scheme, reducedMotion: 'reduce' })
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+      })
+
+      for (const key of ['parent-pending', 'member'] as RailPersonaKey[]) {
+        for (const [item, address, extra] of [
+          ['Profile', '/dashboard?tab=profile', 'Edit'],
+          ['Security', '/dashboard?tab=security', 'Change password'],
+          ['Support', '/dashboard?tab=support', null],
+        ] as const) {
+          test(`${key}: ${item} is clean under axe, one h1, its name an h2, 44 pixel targets, no sideways scroll`, async ({ page, baseURL }) => {
+            const visit = await open(page, baseURL!, key, address)
+            const nav = page.getByRole('navigation', { name: 'My LCA sections' })
+            await expect(nav).toBeVisible({ timeout: 15_000 })
+            await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+            await expect(page.getByRole('heading', { level: 2, name: item })).toBeVisible()
+            await expect(nav.getByRole('link', { name: new RegExp(`^${item}`) })).toHaveAttribute('aria-current', 'page')
+            await expect(nav.getByRole('link', { name: /^Home/ })).not.toHaveAttribute('aria-current', 'page')
+            // The group is named Account and holds the three items.
+            await expect(nav.getByText('Account', { exact: true })).toBeVisible()
+            await expect(nav.locator('ul[aria-labelledby="rail-group-account"] a')).toHaveCount(3)
+            if (item === 'Profile') await expect(page.getByRole('heading', { level: 3, name: 'Profile' })).toBeVisible()
+            if (item === 'Security') {
+              await expect(page.getByRole('heading', { level: 3, name: 'Security' })).toBeVisible()
+              await expect(page.getByRole('link', { name: 'Manage two-factor' })).toHaveAttribute('href', '/account/security')
+            }
+            if (item === 'Support') {
+              await expect(page.getByRole('heading', { level: 3, name: 'My Support Tickets' })).toBeVisible()
+              await expect(page.getByRole('link', { name: /New ticket/ })).toHaveAttribute('href', '/support?new=1')
+            }
+            const small = await page.locator('nav[aria-label="My LCA sections"] a, #my-lca-content a:not(p a), #my-lca-content button').evaluateAll((els) =>
+              els.filter((el) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().height < 43.5).map((el) => `${el.textContent?.trim()} ${el.getBoundingClientRect().height}`))
+            expect(small).toEqual([])
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+            expect(await axeFaults(page)).toEqual([])
+            // The form each card opens is clean too.
+            if (extra) {
+              await page.getByRole('button', { name: extra }).click()
+              if (item === 'Security') await expect(page.getByLabel('Current Password')).toBeVisible()
+              else await expect(page.getByRole('button', { name: /Save/ })).toBeVisible()
+              expect(await axeFaults(page)).toEqual([])
+              expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+            }
+            // Drawing the page and opening a form makes no sign in call.
+            expect(visit.signInCalls).toEqual([])
+          })
+        }
+      }
+    })
+  }
+}
+
 test.describe('the rail, keys and focus', () => {
   test.use({ reducedMotion: 'reduce' })
   test.beforeEach(async ({ page }) => {
@@ -147,13 +212,19 @@ test.describe('the rail, keys and focus', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Registrations' })).toBeVisible()
   })
 
-  test('an old address still lands: #registrations and ?tab=membership open their items, ?tab=profile draws the tabs page', async ({ page, baseURL }) => {
+  test('an old address still lands: #registrations, ?tab=membership, ?tab=profile, #security and ?tab=support open their items, ?view=classic draws the tabs page', async ({ page, baseURL }) => {
     await open(page, baseURL!, 'member', '/dashboard#registrations')
     await expect(page.getByRole('heading', { level: 2, name: 'Registrations' })).toBeVisible({ timeout: 15_000 })
     await page.goto('/dashboard?tab=membership')
     await expect(page.getByRole('heading', { level: 2, name: 'Membership' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('heading', { level: 3, name: 'US Chess membership' })).toBeVisible()
-    await page.goto('/dashboard?tab=profile')
+    for (const [address, name] of [['/dashboard?tab=profile', 'Profile'], ['/dashboard#security', 'Security'], ['/dashboard?tab=support', 'Support']] as const) {
+      await page.goto(address)
+      await expect(page.getByRole('heading', { level: 2, name })).toBeVisible({ timeout: 15_000 })
+      await expect(page.getByRole('navigation', { name: 'My LCA sections' }).getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByRole('tablist', { name: 'My LCA' })).toHaveCount(0)
+    }
+    await page.goto('/dashboard?view=classic&tab=profile')
     await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('navigation', { name: 'My LCA sections' })).toHaveCount(0)
     await page.goto('/dashboard')
