@@ -47,31 +47,35 @@ export interface RailPageProps {
     readonly setup: boolean
     readonly onChildrenChange: (children: Array<{ id: string; full_name: string }>) => void
   }
-  /**
-   * The Account items' blocks, as My LCA draws them on the tabs page (the page holds the state they read, so the
-   * sign in and profile calls are the same ones): Profile, Security and Support.
-   */
   /** The role items' blocks, the page's own role cards as the roles tab draws them (null for an item the person does not have). */
   readonly roles: Partial<Record<RailItemId, ReactNode>>
   /** The events the person directs, for the Events you direct count. */
   readonly directed: ReadonlyArray<{ readonly date: string; readonly status: string }>
+  /**
+   * The Account items' blocks, as My LCA draws them on the tabs page (the page holds the state they read, so the
+   * sign in and profile calls are the same ones): Profile, Security and Support.
+   */
   readonly account: { readonly profile: ReactNode; readonly security: ReactNode; readonly support: ReactNode }
+  /** Your tools, or the tools card, drawn under Home: the links the tabs page's Overview offered that no item holds (null for none). */
+  readonly tools?: ReactNode
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
   readonly now?: Date
 }
 
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash } = props
+  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools } = props
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
-  const chose = useRef(false)
+  const drawn = useRef<RailItemId | null>(null)
 
-  // Choosing an item moves the focus to its heading; a first visit, or a Back, leaves it where it is.
+  // A change of the open item after the first draw (a click in the rail, or a link in a panel such as the Profile note
+  // or a To do button) moves the focus to the new item's heading; a first visit leaves it where it is.
   useEffect(() => {
-    if (chose.current) {
-      chose.current = false
+    const before = drawn.current
+    drawn.current = current
+    if (before !== null && before !== current) {
       heading.current?.focus()
     }
   }, [current])
@@ -98,7 +102,7 @@ export function RailPage(props: RailPageProps) {
   const through = member?.membership_status === 'active' ? dayOf(member.membership_expiry) : null
 
   let panel: ReactNode = null
-  if (current === 'home') panel = <HomePanel rows={rows} registrations={registrations} now={now} />
+  if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} />{tools && <div className="mt-8">{tools}</div>}</>
   else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} />
   else if (current === 'membership') panel = <MembershipPanel member={member} />
   else if (current === 'profile') panel = account.profile
@@ -140,7 +144,7 @@ export function RailPage(props: RailPageProps) {
         )}
         {!loading && !error && (
           <div className="grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]">
-            <DashboardRail groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} />
+            <DashboardRail groups={groups} current={current} counts={counts} />
             <div id="my-lca-content" ref={content} tabIndex={-1} className="min-w-0 outline-none">
               <h2 ref={heading} tabIndex={-1} className="mb-5 text-2xl font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                 {RAIL_ITEM_LABELS[current]}

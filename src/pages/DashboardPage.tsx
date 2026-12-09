@@ -38,13 +38,14 @@ import { BoardEntryPrompt } from '@/areas/governance/components/BoardEntryPrompt
 import { UsChessBadge, UsChessMembershipDetail } from '@/areas/membership/components/UsChessMembership'
 import { usChessState } from '@/areas/membership/usChess'
 import { YourTools } from '@/components/dashboard/YourTools'
-import { EMAIL_REQUESTS_HREF, REGION_CARD_ID, mayAsk } from '@/components/dashboard/yourTools'
+import { EMAIL_REQUESTS_HREF, REGION_CARD_ID } from '@/components/dashboard/yourTools'
 import { DashboardTabList } from '@/components/dashboard/DashboardTabList'
 import {
   AdminTabHead,
   AttentionList,
   BoardTabHead,
   ClubTabHead,
+  EmailTabHead,
   MailTabHead,
   RegionTabHead,
   RoleSectionFrame,
@@ -73,8 +74,8 @@ import { AnnouncePanel } from '@/components/dashboard/rail/AnnouncePanel'
 import { useAnnounceEvents } from '@/components/dashboard/rail/useAnnounceEvents'
 import { RailPage } from '@/components/dashboard/rail/RailPage'
 import { railDrawn } from '@/components/dashboard/rail/railDrawn'
-import { railItemFromAddress, searchForItem } from '@/components/dashboard/rail/railAddress'
-import { railItemIds, type RailPerson } from '@/components/dashboard/rail/railModel'
+import { railItemFromAddress, searchForItem, type RailItemId } from '@/components/dashboard/rail/railAddress'
+import { RAIL_ITEM_LABELS, railItemIds, type RailPerson } from '@/components/dashboard/rail/railModel'
 import { NO_FACTS, type TodoFacts } from '@/components/dashboard/rail/todoRules'
 import { useTabletScreen } from '@/hooks/useWideScreen'
 import { formatDate } from '@/lib/format'
@@ -307,8 +308,8 @@ export function DashboardPage() {
     managedClubs: managedClubs.length,
   }
   const tabIds = dashboardTabs(tabsHolder)
-  // With dashboardRail on, 768 pixels and wider, the rail draws the items it has so far (decision 126); an address that
-  // opens any other item, and "More of My LCA" (?view=classic), draw the tabs page, as with the switch off.
+  // With dashboardRail on, 768 pixels and wider, the rail draws every item (decision 126): the Me group, each role's
+  // group and Account. Only "More of My LCA" (?view=classic) draws the tabs page, as with the switch off; below 768 the tabs page stays.
   const railPerson: RailPerson = {
     ...tabsHolder,
     childAccount: !!member?.guardian_id,
@@ -321,8 +322,12 @@ export function DashboardPage() {
   const railDraws = FEATURES.dashboardRail && tablet && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
   // The Account cards sit under the item's own h2 in the rail, so their own names are one level down there.
   const AccountHeading = railDraws ? 'h3' : 'h2'
-  // The events a club rep or director may ask LCA to announce: asked only for a person with that item, while the rail is drawn.
-  const announceItem = railItemIds(railPerson).includes('announce') && mayAsk({ role, accountRole: authMember?.role ?? null, clubId: authMember?.club_id ?? null, isBoardMember, president: holdsPresidentSeat(seats), mediaManager: holdsMediaManager, directedTournaments, managedClubs: managedClubs.length })
+  // The events a club rep or director may ask LCA to announce: asked only for a person with that item (the item's rule is
+  // mayAsk's), while the rail is drawn.
+  const announceItem = railItemIds(railPerson).includes('announce')
+  // The Email item holds the announce requests and the not delivered addresses its count is made of; the Admin and Mail
+  // items do not list them while the rail is drawn.
+  const emailItem = railDraws && railItemIds(railPerson).includes('email')
   const announceEvents = useAnnounceEvents(railDraws && announceItem)
   const sections = roleTabs(tabsHolder)
   const rolesLabel = tabLabel('roles', sections)
@@ -350,7 +355,9 @@ export function DashboardPage() {
     notDelivered: counts.notDelivered,
     notDeliveredSection: role === 'lca_admin' ? 'admin' : holdsMediaManager ? 'mail' : null,
   })
-  const itemsIn = (section: RoleSection) => items.filter((item) => item.section === section)
+  const EMAIL_ITEMS = ['announce-requests', 'not-delivered']
+  const itemsIn = (section: RoleSection) => items.filter((item) => item.section === section && !(emailItem && EMAIL_ITEMS.includes(item.id)))
+  const emailWaiting = items.filter((item) => EMAIL_ITEMS.includes(item.id))
 
   /** Opens a tab: a click is a step Back returns from; a key press only replaces the open tab. */
   function selectTab(id: TabId, how: 'key' | 'click') {
@@ -367,9 +374,9 @@ export function DashboardPage() {
   const toolsOffered = canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0
   const toolsCard = (
     <div className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
-      <h2 className="text-lg font-bold text-ink">
+      <AccountHeading className="text-lg font-bold text-ink">
         {role === 'member' ? 'Event director' : ROLE_LABELS[role]} tools
-      </h2>
+      </AccountHeading>
       <div className="mt-4 flex flex-wrap gap-3">
         {canAccessAdmin(role) ? (
           <Button asChild className={goldButtonClass}>
@@ -835,16 +842,17 @@ export function DashboardPage() {
   )
 
   // A seat holder's photo and bio for the Board page are in the Board part of the roles tab.
+  const boardNoteTarget: RailItemId = railItemIds(railPerson).includes('entry') ? 'entry' : 'inbox'
   const boardNote = has('board') && (
     <p className="mt-6 text-sm text-muted-foreground">
       You hold a seat on the LCA Board. Your photo and bio for the Board page are on the{' '}
       <Link
         to={railDraws
-          ? { search: searchForItem(location.search, railItemIds(railPerson).includes('entry') ? 'entry' : 'inbox') }
+          ? { search: searchForItem(location.search, boardNoteTarget) }
           : { search: searchForTab(location.search, 'roles'), hash: `#${roleSectionId('board')}` }}
         className="font-medium text-ink underline underline-offset-4"
       >
-        {railDraws ? 'Board page entry' : rolesLabel === 'Board' ? 'Board tab' : `${rolesLabel} tab, under Board`}
+        {railDraws ? RAIL_ITEM_LABELS[boardNoteTarget] : rolesLabel === 'Board' ? 'Board tab' : `${rolesLabel} tab, under Board`}
       </Link>
       .
     </p>
@@ -933,9 +941,8 @@ export function DashboardPage() {
     }
   }
 
-  // With dashboardRail on, 768 pixels and wider, the rail draws the Me group (Home, Registrations, Membership and
-  // Family). Until the other groups are in it (decision 126, steps 4 and 5), an address that opens anything else, and
-  // "More of My LCA" (?view=classic), draw the tabs page below, as with the switch off. Below 768 the tabs page stays.
+  // With dashboardRail on, 768 pixels and wider, the rail draws every item (decision 126). "More of My LCA"
+  // (?view=classic) draws the tabs page below, as with the switch off, and below 768 the tabs page stays.
   if (railDraws) {
     const settled = !loadingData && !loadError
     const facts: TodoFacts = {
@@ -950,7 +957,7 @@ export function DashboardPage() {
       announceRequests: counts.announceRequests,
       announceHref: FEATURES.mailOnePage ? EMAIL_REQUESTS_HREF : '/admin/newsletter',
       announceOn: announceItem,
-      announceEvents: announceEvents ? announceEvents.map((e) => ({ id: e.eventId, name: e.eventName, date: e.startDate, canAnnounce: e.canAsk, hasRequest: e.state !== 'none' })) : null,
+      announceEvents: announceEvents.state === 'ready' ? announceEvents.events.map((e) => ({ id: e.eventId, name: e.eventName, date: e.startDate, canAnnounce: e.canAsk, hasRequest: e.state !== 'none' })) : null,
       notDelivered: counts.notDelivered,
       answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
     }
@@ -967,13 +974,16 @@ export function DashboardPage() {
         error={loadError}
         onRetry={reload}
         hash={location.hash}
+        tools={FEATURES.mailOnePage ? <YourTools headingLevel={3} clubsAddress={`${location.pathname}${searchForItem(location.search, 'clubs')}`} /> : toolsCardOnOverview(tabsHolder) && toolsOffered ? toolsCard : null}
         directed={directedTournaments.filter((t) => !!t.date).map((t) => ({ date: t.date as string, status: 'upcoming' }))}
         roles={{
           admin: <AdminTabHead viewOnly={role !== 'lca_admin'} items={itemsIn('admin')} boardInbox={isBoardMember && !has('board')} />,
-          email: newsletterCard,
+          email: <>{newsletterCard}<EmailTabHead items={emailWaiting} /></>,
           inbox: <BoardTabHead seats={seats} boardInbox={isBoardMember} groupEmail={holdsPresidentSeat(seats) && !canAccessAdmin(role)} />,
-          entry: <>{boardEntryPrompt}{boardPhotoCard}</>,
-          review: <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} />,
+          entry: boardEntryPrompt || boardPhotoCard
+            ? <>{boardEntryPrompt}{boardPhotoCard}</>
+            : <p className="text-sm text-muted-foreground">Nothing to set up here yet. Your photo and bio for the Board page appear here once your profile is ready.</p>,
+          review: <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} clubsLink={{ search: searchForItem(location.search, 'clubs') }} />,
           clubs: regionClubsCard,
           events: <TournamentsTabHead events={directedTournaments} standing={FEATURES.standingDirectors && role === 'tournament_director'} />,
           club: authMember?.club_id ? <ClubTabHead clubId={authMember.club_id} creates={role === 'club_rep' && !!authMember.id} /> : null,
