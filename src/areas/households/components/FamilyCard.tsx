@@ -32,7 +32,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
   none: { label: 'No family membership', className: 'bg-muted text-muted-foreground' },
 }
 
-export function FamilyCard({ planActive, setup = false, openToAll = false, hadFamilyPlan = true, onChildrenChange }: {
+export function FamilyCard({ planActive, setup = false, openToAll = false, hadFamilyPlan = true, onChildrenChange, headingLevel = 2 }: {
   /** The member has an active family membership. */
   planActive: boolean
   /** Just bought one: open ready to add the children. */
@@ -43,7 +43,10 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
   hadFamilyPlan?: boolean
   /** Told the list each time it loads or changes. */
   onChildrenChange?: (children: ApiChild[]) => void
+  /** The level of the card's name: 2 on the long page, 3 under the rail's item heading. */
+  headingLevel?: 2 | 3
 }) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const [children, setChildren] = useState<ApiChild[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(setup && planActive)
@@ -169,7 +172,7 @@ export function FamilyCard({ planActive, setup = false, openToAll = false, hadFa
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Users className="size-5 text-gold-ink" />
-          <h2 className="text-lg font-bold text-ink">My family</h2>
+          <Heading className="text-lg font-bold text-ink">My family</Heading>
           {planActive && children && (
             <span className="rounded-full bg-ink/[0.06] px-2 py-0.5 text-xs font-medium text-ink">
               {covered} of {LIMIT} added
