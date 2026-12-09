@@ -12,7 +12,7 @@ const light = rootTokens(rules, { look: true, dark: false })
 const dark = rootTokens(rules, { look: true, dark: true })
 
 describe('the dark look\'s contrast table (decision 124)', () => {
-  it('holds every pair to its floor: body 7:1, muted 4.5:1, navy bands 7:1, lines and the ring 3:1', () => {
+  it('holds every pair to its floor: body 7:1, muted 4.5:1, navy bands 7:1, lines, status borders and the ring 3:1', () => {
     const failing = rows().filter((r) => r.ratio < r.floor).map((r) => `${r.group}: ${r.pair}: ${r.ratio.toFixed(2)}:1 under ${r.floor}:1`)
     expect(failing).toEqual([])
   })
@@ -26,6 +26,27 @@ describe('the dark look\'s contrast table (decision 124)', () => {
     expect(pairs).toContain('Navy bands white on navy (header, heroes, footer)')
     expect(pairs).toContain('Gold button navy words on the brand gold fill')
     expect(rows().filter((r) => r.group === 'Map').length).toBeGreaterThanOrEqual(10)
+  })
+
+  it('has the status borders, each of the four tones on the page, the card, the muted panel, the raised surface and its own tint, at 3:1', () => {
+    const borders = rows().filter((r) => r.group === 'Status borders')
+    expect(borders).toHaveLength(20)
+    for (const r of borders) expect(r.floor, r.pair).toBe(3)
+    for (const tone of ['open and success', 'soon and warning', 'full, waitlist and error', 'partner and info']) {
+      for (const on of ['page', 'card', 'muted panel', 'raised', 'its own tint']) expect(borders.map((r) => r.pair), `${tone} on ${on}`).toContain(`${tone}: border on ${on}`)
+    }
+  })
+
+  it('draws a status box\'s dark border from the status line tokens, in the dark utilities block, with no colour of its own', () => {
+    const css = read('src/index.css')
+    const at = css.indexOf('Dark mode: lines and white-on-navy words (decision 124)')
+    const block = css.slice(at, css.indexOf('Focus, new look only', at))
+    for (const n of ['open', 'soon', 'full', 'partner']) {
+      expect(dark.get(`--status-${n}-line`), n).toMatch(/^#[0-9a-f]{6}$/)
+      expect(light.get(`--status-${n}-line`), n).toBeUndefined()
+      expect(block, n).toContain(`var(--status-${n}-line)`)
+    }
+    for (const cls of ['border-ok-200', 'border-warn-300', 'border-info-200', 'border-bad-200', 'border-destructive\\/30']) expect(block, cls).toContain(`.${cls}`)
   })
 
   it('is the table recorded under decision 124 in REDESIGN_STATUS.md', () => {

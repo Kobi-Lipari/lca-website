@@ -10346,6 +10346,26 @@ Status | partner and info: body text on its tint | `#e4e8f1` | `#2d4070` | 8.23:
 Status | closed: words on its tint | `#a6b1c8` | `#243253` | 5.88:1 | 4.5:1 |
 Status | closed: muted text on its tint | `#a6b1c8` | `#243253` | 5.88:1 | 4.5:1 |
 Status | closed: body text on its tint | `#e4e8f1` | `#243253` | 10.33:1 | 7:1 |
+Status borders | open and success: border on page | `#34a373` | `#131c31` | 5.36:1 | 3:1 |
+Status borders | open and success: border on card | `#34a373` | `#1a2540` | 4.80:1 | 3:1 |
+Status borders | open and success: border on muted panel | `#34a373` | `#1f2b4b` | 4.41:1 | 3:1 |
+Status borders | open and success: border on raised | `#34a373` | `#243253` | 4.00:1 | 3:1 |
+Status borders | open and success: border on its own tint | `#34a373` | `#12362d` | 4.17:1 | 3:1 |
+Status borders | soon and warning: border on page | `#b39a38` | `#131c31` | 6.14:1 | 3:1 |
+Status borders | soon and warning: border on card | `#b39a38` | `#1a2540` | 5.49:1 | 3:1 |
+Status borders | soon and warning: border on muted panel | `#b39a38` | `#1f2b4b` | 5.05:1 | 3:1 |
+Status borders | soon and warning: border on raised | `#b39a38` | `#243253` | 4.59:1 | 3:1 |
+Status borders | soon and warning: border on its own tint | `#b39a38` | `#3a3219` | 4.60:1 | 3:1 |
+Status borders | full, waitlist and error: border on page | `#e06b73` | `#131c31` | 5.27:1 | 3:1 |
+Status borders | full, waitlist and error: border on card | `#e06b73` | `#1a2540` | 4.72:1 | 3:1 |
+Status borders | full, waitlist and error: border on muted panel | `#e06b73` | `#1f2b4b` | 4.33:1 | 3:1 |
+Status borders | full, waitlist and error: border on raised | `#e06b73` | `#243253` | 3.94:1 | 3:1 |
+Status borders | full, waitlist and error: border on its own tint | `#e06b73` | `#4a1d24` | 4.37:1 | 3:1 |
+Status borders | partner and info: border on page | `#8a9dd0` | `#131c31` | 6.31:1 | 3:1 |
+Status borders | partner and info: border on card | `#8a9dd0` | `#1a2540` | 5.65:1 | 3:1 |
+Status borders | partner and info: border on muted panel | `#8a9dd0` | `#1f2b4b` | 5.19:1 | 3:1 |
+Status borders | partner and info: border on raised | `#8a9dd0` | `#243253` | 4.72:1 | 3:1 |
+Status borders | partner and info: border on its own tint | `#8a9dd0` | `#2d4070` | 3.76:1 | 3:1 |
 Status | ok words on page | `#5be0a3` | `#131c31` | 10.21:1 | 4.5:1 |
 Status | ok words on card | `#5be0a3` | `#1a2540` | 9.14:1 | 4.5:1 |
 Status | ok words on muted panel | `#5be0a3` | `#1f2b4b` | 8.39:1 | 4.5:1 |
@@ -10397,6 +10417,8 @@ Map | the water against the card around it | `#0c1426` | `#1a2540` | 1.21:1 | 1.
 
 - **Tests.** New: `test/unit/dark-contrast.test.ts` (the table above and its floors, the palette, the line width token and the layer rules, the maps' twelve tokens in light and dark, and the maps reading them), and `test/a11y/dark-axe.spec.ts` (axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules in dark mode at 390 and 1280 pixels on home, the Tournaments calendar and map, Clubs, Membership, About, Board & Regions, News, Contact, Log in, Register and the signed-in dashboard, plus a check that no border on those pages is drawn under 3:1 on its ground; the admin pages were already read in dark mode by `admin-lists-names.spec.ts`). Pinned values brought to the new palette, none loosened and none skipped: `test/unit/tokens.test.ts` (the dark palette, the status tones, the Facebook blue, the marks and the check-in fill, the new gold badge words, the menu ring ground, the printed contrast figures 2.16:1 and 1.23:1, and the list of rules that apply on a screen only, which gains live's lines in dark mode), `test/unit/tokens-scopes.test.ts` (live gives the same tokens in both modes except the two strengthened lines and what the dark class itself sets and live does not set for itself), `test/unit/contrast.test.ts` (the raised surface and the figures of the muted words on the club map's paper, 1.87:1 and 1.04:1), `test/unit/heritage-controls-tokens.test.tsx`, `test/unit/semantic-map.test.ts` (a club's gold words are the gold-ink of the look, `#d8bf6a` in dark mode), `test/unit/semantic-map-grounds.test.ts` (the check-in fill now follows the mode), `test/unit/theme-color.test.tsx` and `test/unit/redesign-status-ws02-step3.test.ts` (the dark browser bar), `test/unit/redesign-status-phase0-preview-notes.test.ts` (decision 124's section is now the last of the file), and in the browser specs the pinned dark grounds, surfaces, ink, muted words and hairline (`dark-spot`, `dark-grounds`, `tokens`, `scopes`, `heritage`, `clubs-matrix`, `brand`, `brand-edges`, `chess-data`, `chess-data-edges`, `nav`, `nav-bars-edges` and `print-look`). The WS02 step 3 bullet "The browser bar colour" names the dark bar as `#131c31` now; AC20's own sentence, written when the bar was `#0b1220`, is left as it was written.
 - **Verification.** Light mode: eleven pages (home, Tournaments calendar and map, Clubs, Membership, About, Board & Regions, News, Contact, Log in, Register; the calendar and the map are two shots) photographed at 1280 and 390 pixels before and after the change and compared pixel by pixel, 22 images, 0 differing pixels (a control run of the same build twice also gave 0). Dark mode: axe with the WCAG 2.0, 2.1 and 2.2 A and AA rules at 390 and 1280 on the public pages above and the dashboard (`test/a11y/dark-axe.spec.ts`, 24 tests, no findings) and on the admin fixtures in `admin-lists-names.spec.ts`. Browser specs that touch colors, the footer's Appearance control, the nav and the Tournaments map ran on a11y-on (185 passed), and on a11y-off and a11y-clubs (52 passed, the rest skipped as a11y-on only); a11y-off has no dark mode, so none of its checks changed. Contrast of the white-on-navy words, lines and map follows from the table above. Light-mode islands and the Google Maps styles were left as they are on purpose.
+
+- **Status borders (follow up).** In dark mode a status box's border was its tint (`border-ok-200`, `border-warn-300`, `border-info-200`, `border-bad-200` and the like all resolve to the tint), so it did not read against the card. Four dark tokens, `--status-open-line`, `--status-soon-line`, `--status-full-line` and `--status-partner-line` in `src/index.css`, now colour those borders, the error notices' `border-destructive/30` and `/40`, and a 1px inset line on the open, soon, full, waitlist and partner tags, in the dark utilities block. Each reads 3:1 or more on the page, the card, the muted panel, the raised surface and its own tint (the "Status borders" rows of the table above, recomputed, no floor lowered). The light look and the printed page are unchanged, and no component spells a colour.
 
 ## Decision 126: the signed in dashboard as a left rail, steps 1 to 5
 
