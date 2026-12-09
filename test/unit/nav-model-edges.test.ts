@@ -60,6 +60,7 @@ import {
   searchPages,
   sectionFor,
   sheetRowLabel,
+  tileEntry,
   switchOn,
   type MyLcaPerson,
   type NavId,
@@ -348,30 +349,24 @@ describe('the word Workspace once myLcaRail is on', () => {
   })
 })
 
-describe('the sheet\'s About rows', () => {
-  it('open where the About menu, the footer and the trust line open them, with newAbout and newNews each off and on', () => {
+describe('the sheet\'s About tile', () => {
+  it('has no level, and goes where the More menu\'s Governance row goes, with newAbout and newNews each off and on', () => {
     for (const features of [ALL_OFF, withOn('newAbout'), withOn('newNews'), withOn('newAbout', 'newNews')]) {
-      // The menu's page rows but Contact and Website Help, and its Donate, which are rows of the sheet's More card
-      // instead; the menu groups them in its own order, so the two are read as sets.
-      const menu = aboutMenu().rows.filter((id) => id !== 'contact' && id !== 'websiteHelp' && id !== 'donate' && id !== 'scanner').map((id) => navEntry(id, features).href)
+      // Governance is the one About page of the More menu the tile reaches; the tabs of its pages reach the rest (decisions 123 and 125).
       for (const pathname of ['/', '/governance/minutes', '/about/minutes']) {
         const about = navSheet({ pathname, signedIn: false }, features).sections.find((s) => s.section === 'about')!
-        expect(about.rows.map((r) => navEntry(r.entry, features).href).sort()).toEqual([...menu].sort())
-        // Governance is the level's one row, and no row says "All of" (decision 123).
-        expect(about.rows.map(sheetRowLabel)).toEqual(labelsOf(ABOUT_ROWS.filter((id) => id !== 'contact')))
-        expect(about.rows.map(sheetRowLabel)).toEqual([navLabel('governance')])
+        expect(about.rows, pathname).toEqual([])
         expect(about.current, pathname).toBe(pathname !== '/')
+        expect(tileEntry('about', features).href, pathname).toBe(navEntry('governance', features).href)
       }
+      const menu = aboutMenu().rows.map((id) => navEntry(id, features).href)
+      expect(menu).toContain(tileEntry('about', features).href)
       for (const id of [...footerColumns(features).flatMap((c) => c.links), ...TRUST_LINE_LINKS]) {
         if ((ABOUT_ROWS as readonly NavId[]).includes(id) && id !== 'contact') expect(menu, id).toContain(navEntry(id, features).href)
       }
     }
   })
 })
-
-function labelsOf(ids: readonly NavId[]): string[] {
-  return ids.map(navLabel)
-}
 
 describe('the phone\'s tab bar on the routes of src/App.tsx', () => {
   it('hides on exactly the three routes the brief names, whatever the value in their ":id", and on no other route', () => {
