@@ -141,10 +141,13 @@ describe('REDESIGN_STATUS.md, the notes from the preview: where the section stan
     // Decision 124's section follows decision 120's.
     const dark = status.indexOf('\n## ', lastOne + 1)
     expect(status.slice(dark).startsWith('\n## Decision 124:')).toBe(true)
-    // Moved again by decision 126, the signed in dashboard's rail: its section follows decision 124's, and is the last of the file.
+    // Moved again by decision 126, the signed in dashboard's rail: its section follows decision 124's, and is followed by one more.
     const rail = status.indexOf('\n## ', dark + 1)
     expect(status.slice(rail).startsWith('\n## Decision 126:')).toBe(true)
-    expect(status.indexOf('\n## ', rail + 1)).toBe(-1)
+    // Moved again by the accessibility sweep's second part: its section follows decision 126's, and is the last of the file.
+    const sweep = status.indexOf('\n## ', rail + 1)
+    expect(status.slice(sweep).startsWith('\n## Accessibility sweep, part 2: the signed in manage pages\n')).toBe(true)
+    expect(status.indexOf('\n## ', sweep + 1)).toBe(-1)
     expect(lines.filter((l) => l.startsWith('#'))).toEqual([HEADING])
     expect(lines.filter((l) => l.startsWith('|'))).toEqual([])
   })
