@@ -10,7 +10,9 @@
 //   LCA newsletter as the media manager and whether their session carries a
 //   second factor;
 // - GET /api/me/children/:id (decision 104), one of the person's own
-//   children, with the child's entries, for the child's page.
+//   children, with the child's entries, for the child's page;
+// - the four read-only fields GET /api/me adds to each registration row
+//   (decision 126), for the signed-in dashboard's To do and Coming up.
 //
 // Response schemas are strict, like the other contracts: a field the
 // endpoint starts or stops sending fails its contract test until the schema
@@ -127,6 +129,28 @@ export const childPageResponseSchema = z.strictObject({
   registrations: z.array(childPageEntrySchema),
 })
 
+/**
+ * The four fields GET /api/me adds to each registration row (decision 126),
+ * all read-only and all null when there is nothing to say; the rest of the row
+ * (SELECT r.* and the event and player columns) is as it was.
+ * - payment_amount: the amount of the entry's payment row (type tournament,
+ *   reference_id the entry), the same row Pay now reads; null when the entry
+ *   has none, such as an entry made before payments were kept.
+ * - registration_closes_at: when entry closes, as the event stores it
+ *   (tournaments.registration_closes_at), or null when none is set.
+ * - tournament_end_date: the event's last day, or null for a one-day event.
+ * - first_round_at: round 1 of the entry's own schedule (its primary one when
+ *   the entry has none), as the setup wrote it and never reformatted: the date
+ *   and a space and the time ("2026-10-24 10:00"), or the date alone while the
+ *   time is not set; null while the round has no date.
+ */
+export const myRegistrationExtrasSchema = z.strictObject({
+  payment_amount: z.number().nullable(),
+  registration_closes_at: z.string().nullable(),
+  tournament_end_date: z.string().nullable(),
+  first_round_at: z.string().nullable(),
+})
+
 export type CreationGrant = z.infer<typeof creationGrantSchema>
 export type TournamentCreationResponse = z.infer<typeof tournamentCreationResponseSchema>
 export type PayoutRequestRequest = z.infer<typeof payoutRequestRequestSchema>
@@ -134,3 +158,4 @@ export type PayoutRequestResponse = z.infer<typeof payoutRequestResponseSchema>
 export type MediaManagerResponse = z.infer<typeof mediaManagerResponseSchema>
 export type ChildPageEntry = z.infer<typeof childPageEntrySchema>
 export type ChildPageResponse = z.infer<typeof childPageResponseSchema>
+export type MyRegistrationExtras = z.infer<typeof myRegistrationExtrasSchema>

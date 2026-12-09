@@ -158,7 +158,7 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'Renew', off: '/membership' },
     { label: 'My LCA', off: '/dashboard' },
     { label: 'Family', off: '/dashboard', moves: ['dashboardTabs', '/dashboard?tab=profile#family'] },
-    { label: 'Membership card', off: '/dashboard/you', opens: 'newMembership' },
+    { label: 'Membership card', off: '/dashboard?tab=membership', opens: 'newMembership' },
     { label: 'Workspace', off: '/workspace', retires: 'myLcaRail' },
     { label: 'Board inbox', off: '/board/inbox', retires: 'myLcaRail' },
     { label: 'My region’s clubs', off: '/dashboard', retires: 'myLcaRail', moves: ['dashboardTabs', '/dashboard?tab=roles#region-clubs'] },
