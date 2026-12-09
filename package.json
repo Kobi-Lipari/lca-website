@@ -34,7 +34,8 @@
     "scanner:metrics": "node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/runProfile.ts clean && node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/runProfile.ts typical && node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/runProfile.ts timepressure && node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/printTable.ts",
     "scanner:bench": "node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/bench.ts",
     "scanner:snapshot": "node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/snapshot.ts",
-    "scanner:perft": "node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/perft.ts"
+    "scanner:perft": "node --no-warnings --experimental-strip-types --import ./scanner/sandbox/register.mjs scanner/sandbox/perft.ts",
+    "test:a11y:event": "node --no-warnings --experimental-strip-types test/a11y-event/setup.ts && playwright test -c playwright.event.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.9",
