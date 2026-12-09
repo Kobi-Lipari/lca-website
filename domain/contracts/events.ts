@@ -246,6 +246,14 @@ const managedTournamentListItemSchema = z.strictObject({
   approved_at: storedTimestampSchema.nullable(),
   /** The LCA admin who approved it; null until then. */
   approved_by: idSchema.nullable(),
+  /** Live mode (0094): 'idle' until a round is published, then 'live', then 'finished'. */
+  live_state: z.enum(['idle', 'live', 'finished']),
+  /** The round last published; null until one is. */
+  current_round: z.number().int().nullable(),
+  /** The hall TV: one section at a time ('cycle') or every section on one screen ('all'). */
+  tv_layout: z.enum(['cycle', 'all']),
+  /** 1: the hall TV also shows the standings. */
+  tv_show_standings: flagSchema,
   /** 1: entering needs a current LCA membership (domain/membership/requirement.ts). */
   requires_lca_membership: flagSchema,
   /** When the D22 notice went to the LCA admins, at the event's first publish; null until then. */
