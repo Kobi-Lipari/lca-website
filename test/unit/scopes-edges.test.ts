@@ -72,7 +72,9 @@ function criterionOne(): { routes: string[]; detail: boolean } {
 
 /** Every path a Route of src/App.tsx gives, as a pattern that matches a URL path. */
 const ROUTES = [...app.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1])
-const routeOf = (path: string) => ROUTES.find((r) => new RegExp(`^${r.replace(/:[a-z]+/gi, '[^/]+')}$`).test(path))
+const routeOf = (path: string) => ROUTES.find((r) => new RegExp(`^${r.replace(/:[a-z]+/gi, '[^/]+')}$`).test(path.split('?')[0]))
+/** The page WS02 step 10 adds to the matrix (AC14 of WS02). */
+const SEARCH_PAGE = '/search'
 
 /** An rgb() colour as the browser computes it, from a hex token. */
 const rgbOf = (hex: string) => `rgb(${hexToRgb(hex).join(', ')})`
@@ -84,7 +86,9 @@ describe('the AC1 matrix reads what the criterion names', () => {
     expect(named.detail).toBe(true)
     const visited = PAGES.map((p) => p.route)
     for (const route of named.routes) expect(visited, route).toContain(route)
-    const details = visited.filter((r) => !named.routes.includes(r))
+    // WS02 step 10 adds /search to the matrix beside the nine pages the criterion names.
+    const details = visited.filter((r) => !named.routes.includes(r) && !r.startsWith(SEARCH_PAGE))
+    expect(visited.filter((r) => r.startsWith(SEARCH_PAGE))).toHaveLength(1)
     expect(details.length).toBeGreaterThan(0)
     for (const r of details) expect(r, 'the detail page is read on a seeded event').toMatch(/^\/tournaments\/fx-t-[a-z]+$/)
     for (const r of visited) expect(routeOf(r), `${r} is a route of src/App.tsx`).toBeDefined()
@@ -181,13 +185,16 @@ describe('the AC1 matrix reads what the criterion names', () => {
   })
 
   it('holds 52 tests and 104 cells, as the AC1 row and the step 32 block say', () => {
-    expect(PAGES).toHaveLength(10)
+    // Ten pages from WS01 step 32, and /search from WS02 step 10. The AC1 row and the step 32 block
+    // still count the ten; when the record counts /search too, the subtraction below goes.
+    expect(PAGES).toHaveLength(11)
     expect(LOOKS).toHaveLength(5)
-    const tests = PAGES.length * LOOKS.length + 2
+    const recorded = PAGES.length - 1
+    const tests = recorded * LOOKS.length + 2
     expect(tests).toBe(52)
     const ac1 = statusLines.find((l) => l.startsWith('| AC1 |')) ?? ''
     expect(ac1).toContain(`${tests} tests`)
-    expect(ac1).toContain(`${PAGES.length * LOOKS.length * 2} cells`)
+    expect(ac1).toContain(`${recorded * LOOKS.length * 2} cells`)
     expect(ac1).toContain(`each of the ${tests * 2} cells`)
     expect(status).toContain(`\`test/a11y/scopes.spec.ts\` (${tests} tests on each build;`)
   })

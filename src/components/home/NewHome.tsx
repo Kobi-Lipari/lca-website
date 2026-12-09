@@ -14,6 +14,7 @@ import { joinSlotOf } from '@/components/layout/headerParts'
 import { getChampions, getClearinghouse, getPosts, type ApiChampion, type ApiPost } from '@/areas/events/api'
 import { louisianaFirst, type UnifiedTournament } from '@/areas/events/clearinghouse'
 import { selectHomeHero } from '@domain/events/homeHero'
+import { HomeSearchBand } from '@/components/search/HomeSearchBand'
 import { HomeHero, HomeHeroSkeleton } from '@/components/home/HomeHero'
 import { NewsBand } from '@/components/home/NewsBand'
 import { DoorsBand } from '@/components/home/DoorsBand'
@@ -45,6 +46,7 @@ export function NewHome() {
   return (
     <div>
       {pick ? <HomeHero pick={pick} /> : <HomeHeroSkeleton />}
+      <HomeSearchBand />
       <NewsBand posts={posts ?? []} loading={posts === null} />
       {pick && pick.mode !== 'quiet' && pick.mode !== 'clubs' && <DoorsBand />}
       <UpcomingList rows={rows} loading={events === null} />
