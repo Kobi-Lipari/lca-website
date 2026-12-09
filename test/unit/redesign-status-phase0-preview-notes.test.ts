@@ -138,7 +138,10 @@ describe('REDESIGN_STATUS.md, the notes from the preview: where the section stan
     expect(status.slice(last + 1).startsWith("## Phase 0: the club page's one contact line\n")).toBe(true)
     const lastOne = status.indexOf('\n## ', last + 1)
     expect(status.slice(lastOne).startsWith('\n## Decision 120:')).toBe(true)
-    expect(status.indexOf('\n## ', lastOne + 1)).toBe(-1)
+    // Moved again by decision 127, the Seal Left page header: its section follows decision 120's and is the last of the file.
+    const finalOne = status.indexOf('\n## ', lastOne + 1)
+    expect(status.slice(finalOne).startsWith('\n## Decision 127:')).toBe(true)
+    expect(status.indexOf('\n## ', finalOne + 1)).toBe(-1)
     expect(lines.filter((l) => l.startsWith('#'))).toEqual([HEADING])
     expect(lines.filter((l) => l.startsWith('|'))).toEqual([])
   })
