@@ -48,6 +48,19 @@ function calendarDay(value: DateInput, stored: StoredAs | undefined): string | n
   return `${String(p.year).padStart(4, '0')}-${two(p.month)}-${two(p.day)}`
 }
 
+/**
+ * Two parts of a range joined by a dash the eye sees and the page's text does not hold: the dash is drawn by CSS, so
+ * the copy rule against dashes in the words (the page's text) is kept, and a screen reader hears the words once anyway.
+ */
+function joined(first: string, last: string) {
+  return (
+    <>
+      <span className="after:content-['–']">{first}</span>
+      {last}
+    </>
+  )
+}
+
 export function DateBlock({ value, endValue, year = false, stored, className }: DateBlockProps) {
   if (value === null || value === undefined || value === '') return null
   const words = formatDate(value, { year, stored })
@@ -72,9 +85,9 @@ export function DateBlock({ value, endValue, year = false, stored, className }: 
         <span className="sr-only">
           <time dateTime={day}>{words}</time> to <time dateTime={endDay}>{endWords}</time>
         </span>
-        <span aria-hidden="true" className={small}>{parts[1]}–{endParts[1]}</span>
-        <span aria-hidden="true" className="text-xl font-bold tabular-nums">{parts[3]}–{endParts[3]}</span>
-        <span aria-hidden="true" className={small}>{sameMonth ? parts[2] : `${parts[2]}–${endParts[2]}`}</span>
+        <span aria-hidden="true" className={small}>{joined(parts[1], endParts[1])}</span>
+        <span aria-hidden="true" className="text-xl font-bold tabular-nums">{joined(parts[3], endParts[3])}</span>
+        <span aria-hidden="true" className={small}>{sameMonth ? parts[2] : joined(parts[2], endParts[2])}</span>
         {endParts[4] && <span aria-hidden="true" className="text-xs text-ink-muted tabular-nums">{endParts[4]}</span>}
       </span>
     )

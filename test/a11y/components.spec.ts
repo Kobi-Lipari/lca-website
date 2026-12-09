@@ -273,8 +273,8 @@ for (const scheme of ['light', 'dark'] as const) {
         width: el.getBoundingClientRect().width,
       })))
       expect(read).toEqual([
-        { heard: 'Sat, Oct 24 to Sun, Oct 25', dates: ['2026-10-24', '2026-10-25'], seen: ['Sat–Sun', '24–25', 'Oct'], width: 64 },
-        { heard: 'Sat, Oct 31 to Sun, Nov 1', dates: ['2026-10-31', '2026-11-01'], seen: ['Sat–Sun', '31–1', 'Oct–Nov'], width: 64 },
+        { heard: 'Sat, Nov 14 to Sun, Nov 15', dates: ['2026-11-14', '2026-11-15'], seen: ['SatSun', '1415', 'Nov'], width: 64 },
+        { heard: 'Sat, Oct 31 to Sun, Nov 1', dates: ['2026-10-31', '2026-11-01'], seen: ['SatSun', '311', 'OctNov'], width: 64 },
       ])
     })
 

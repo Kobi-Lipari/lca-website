@@ -26,7 +26,8 @@ describe('DateBlock with an end date', () => {
   it('draws one tile with both weekdays and both days for a weekend', () => {
     const t = tile('2026-10-24', '2026-10-25')
     expect(t.root?.getAttribute('data-slot')).toBe('date-block')
-    expect(t.seen).toEqual(['Sat–Sun', '24–25', 'Oct'])
+    // The dash between the two parts is drawn by CSS, so the text holds the parts side by side.
+    expect(t.seen).toEqual(['SatSun', '2425', 'Oct'])
   })
 
   it('says both dates, with their weekdays, once, each in a <time> of its own', () => {
@@ -38,7 +39,7 @@ describe('DateBlock with an end date', () => {
 
   it('names both months when the event crosses a month', () => {
     const t = tile('2026-10-31', '2026-11-01')
-    expect(t.seen).toEqual(['Sat–Sun', '31–1', 'Oct–Nov'])
+    expect(t.seen).toEqual(['SatSun', '311', 'OctNov'])
     expect(t.heard).toBe('Sat, Oct 31 to Sun, Nov 1')
   })
 

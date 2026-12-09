@@ -283,6 +283,8 @@ test.describe('every image on / has a width and a height', () => {
     testInfo.annotations.push({ type: 'measured', description: note })
     expect(images).toEqual([
       { where: 'header', width: null, height: null, className: 'h-11 w-11 rounded-lg object-contain' },
+      // The hero's still picture, drawn in every look since WS03 deleted the slideshow, at the photo's own shape.
+      { where: 'page', width: '2048', height: '1237', className: 'absolute inset-0 h-full w-full object-cover' },
       { where: 'footer', width: null, height: null, className: 'h-14 w-14 rounded-xl object-contain' },
     ])
   })
