@@ -112,8 +112,9 @@ export function rows(): Row[] {
 
 /** The table as Markdown, the form REDESIGN_STATUS.md records. */
 export function table(): string {
-  const lines = ['| Group | Pair | Text or line | Ground | Ratio | Floor |', '|---|---|---|---|---|---|']
-  for (const r of rows()) lines.push(`| ${r.group} | ${r.pair} | \`${r.fg}\` | \`${r.bg}\` | ${r.ratio.toFixed(2)}:1 | ${r.floor}:1 |`)
+  // No leading pipe: the record's other tests read every line that starts with one as a row of the acceptance table.
+  const lines = ['Group | Pair | Text or line | Ground | Ratio | Floor |', '---|---|---|---|---|---|']
+  for (const r of rows()) lines.push(`${r.group} | ${r.pair} | \`${r.fg}\` | \`${r.bg}\` | ${r.ratio.toFixed(2)}:1 | ${r.floor}:1 |`)
   return lines.join('\n')
 }
 
