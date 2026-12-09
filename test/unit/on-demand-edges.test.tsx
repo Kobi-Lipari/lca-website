@@ -100,7 +100,7 @@ function pageStands() {
  * 68); gives back the About button.
  */
 function donateFromTheAboutMenu() {
-  const about = banner().getByRole('button', { name: 'About' })
+  const about = banner().getByRole('button', { name: 'More' })
   fireEvent.click(about)
   press(within(document.getElementById(about.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Donate' }))
   return about

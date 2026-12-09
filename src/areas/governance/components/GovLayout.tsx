@@ -7,24 +7,31 @@ import { cn } from '@/lib/utils'
 
 /**
  * The governance links, named as the header and footer name them, so one
- * page never goes by two names: with the new navigation on, the About menu's
- * own labels (Board & regions, Minutes) from src/lib/nav.ts; with it off,
- * today's header and footer labels (decision 119).
+ * page never goes by two names: with the new navigation on, the More menu's
+ * own labels (Board & Regions, Minutes) from src/lib/nav.ts; with it off,
+ * today's header and footer labels in Title Case (decisions 119 and 121).
+ * Annual Meeting and State Champions are the last two tabs: the menu holds
+ * one Governance row (decisions 121 and 123), so the tabs are the way on to
+ * the meeting page and the honor roll too.
  */
 function govLinks() {
   if (!chromeOn()) {
     return [
       { label: 'About LCA',        href: '/about' },
-      { label: 'Board members',    href: '/governance/board' },
-      { label: 'Bylaws & rules',   href: '/governance/bylaws' },
-      { label: 'Meeting minutes',  href: '/governance/minutes' },
+      { label: 'Board Members',    href: '/governance/board' },
+      { label: 'Bylaws & Rules',   href: '/governance/bylaws' },
+      { label: 'Meeting Minutes',  href: '/governance/minutes' },
+      { label: 'Annual Meeting',   href: '/meeting' },
+      { label: 'State Champions',  href: '/champions' },
     ]
   }
   return [
-    { label: navLabel('aboutLca'),     href: '/about' },
-    { label: navLabel('boardRegions'), href: '/governance/board' },
-    { label: navLabel('bylawsRules'),  href: '/governance/bylaws' },
-    { label: navLabel('minutes'),      href: '/governance/minutes' },
+    { label: navLabel('aboutLca'),       href: '/about' },
+    { label: navLabel('boardRegions'),   href: '/governance/board' },
+    { label: navLabel('bylawsRules'),    href: '/governance/bylaws' },
+    { label: navLabel('minutes'),        href: '/governance/minutes' },
+    { label: navLabel('annualMeeting'),  href: '/meeting' },
+    { label: navLabel('stateChampions'), href: '/champions' },
   ]
 }
 
@@ -91,10 +98,16 @@ function GovTabs() {
 export function GovLayout({
   title,
   subtitle,
+  eyebrow,
+  meta,
   children,
 }: {
   title: string
   subtitle: string
+  /** The hero's gold pill, for a page that shows one. */
+  eyebrow?: string | null
+  /** The hero's row of icon facts under the title, for a page that has one. */
+  meta?: React.ReactNode
   children: React.ReactNode
 }) {
   // Inside HeritageLayout its column is a plain element, since the site's
@@ -105,7 +118,7 @@ export function GovLayout({
   const Column = useInHeritageLayout() ? 'div' : 'main'
   return (
     <div>
-      <PageHero title={title} subtitle={subtitle} />
+      <PageHero title={title} subtitle={subtitle} eyebrow={eyebrow} meta={meta} />
       <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="flex gap-8">
           <GovSidebar />

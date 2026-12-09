@@ -131,7 +131,7 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'News', off: '/news' },
     { label: 'Membership', off: '/membership' },
     { label: 'About', off: null },
-    { label: 'Scoresheet scanner', off: '/scanner' },
+    { label: 'Scoresheet Scanner', off: '/scanner' },
     { label: 'This weekend', off: '/tournaments?when=weekend', opens: 'newTournaments' },
     { label: 'Calendar', off: '/tournaments?view=calendar', opens: 'newTournaments' },
     { label: 'Results', off: '/results', opens: 'newNews' },
@@ -139,16 +139,18 @@ describe('the destinations brief 1.4 lists', () => {
     { label: 'List or update your club', off: '/contact?subject=club' },
     { label: 'Suggest a club', off: '/clubs/suggest', opens: 'newClubs' },
     { label: 'About LCA', off: '/about' },
-    { label: 'Board & regions', off: '/governance/board', moves: ['newAbout', '/about/board'] },
-    { label: 'Bylaws & rules', off: '/governance/bylaws', moves: ['newAbout', '/about/bylaws'] },
+    // Governance, the More menu's one governance row, opens the first page (decision 121).
+    { label: 'Governance', off: '/governance/board', moves: ['newAbout', '/about/board'] },
+    { label: 'Board & Regions', off: '/governance/board', moves: ['newAbout', '/about/board'] },
+    { label: 'Bylaws & Rules', off: '/governance/bylaws', moves: ['newAbout', '/about/bylaws'] },
     { label: 'Minutes', off: '/governance/minutes', moves: ['newAbout', '/about/minutes'] },
-    { label: 'Annual meeting', off: '/meeting' },
-    { label: 'State champions', off: '/champions', moves: ['newNews', '/about/champions'] },
+    { label: 'Annual Meeting', off: '/meeting' },
+    { label: 'State Champions', off: '/champions', moves: ['newNews', '/about/champions'] },
     { label: 'Contact', off: '/contact' },
     { label: 'LCA on Facebook ↗', off: 'https://www.facebook.com/LouisianaChessAssociation' },
     { label: 'LouisianaChess@gmail.com', off: 'mailto:LouisianaChess@gmail.com' },
-    { label: 'Membership help', off: '/contact?subject=membership' },
-    { label: 'Website help', off: '/support' },
+    { label: 'Membership Help', off: '/contact?subject=membership' },
+    { label: 'Website Help', off: '/support' },
     { label: 'Search', off: '/search', opens: 'siteSearch' },
     { label: 'Donate', off: null, moves: ['newMembership', '/give'] },
     { label: 'Log in', off: '/login' },
@@ -254,10 +256,10 @@ describe('each page under one section', () => {
           expect(sectionFor(pathOf(href)), `${row.entry} at ${href}`).toBe(owner)
         }
       }
-      // The About menu holds every page of the About section, Website help, which no section owns, and Donate, its
+      // The More menu holds every page of the About section, the Scoresheet Scanner (decision 113), which Tournaments owns, Website Help, which no section owns, and Donate, its
       // Support LCA group's one row (decision 68), which has no page until newMembership is on, and whose page is not
       // About's then either.
-      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'websiteHelp', 'donate'].sort())
+      expect([...aboutMenu().rows].sort()).toEqual([...ABOUT_ROWS, 'scanner', 'websiteHelp', 'donate'].sort())
       for (const id of ABOUT_ROWS) expect(sectionFor(pathOf(navEntry(id, features).href!)), id).toBe('about')
       expect(sectionFor(pathOf(navEntry('websiteHelp', features).href!))).toBeNull()
       // Donate's page, once it has one, is Membership's.
@@ -349,14 +351,15 @@ describe('the word Workspace once myLcaRail is on', () => {
 describe('the sheet\'s About rows', () => {
   it('open where the About menu, the footer and the trust line open them, with newAbout and newNews each off and on', () => {
     for (const features of [ALL_OFF, withOn('newAbout'), withOn('newNews'), withOn('newAbout', 'newNews')]) {
-      // The menu's page rows but Contact and Website help, and its Donate, which are rows of the sheet's More card
+      // The menu's page rows but Contact and Website Help, and its Donate, which are rows of the sheet's More card
       // instead; the menu groups them in its own order, so the two are read as sets.
-      const menu = aboutMenu().rows.filter((id) => id !== 'contact' && id !== 'websiteHelp' && id !== 'donate').map((id) => navEntry(id, features).href)
+      const menu = aboutMenu().rows.filter((id) => id !== 'contact' && id !== 'websiteHelp' && id !== 'donate' && id !== 'scanner').map((id) => navEntry(id, features).href)
       for (const pathname of ['/', '/governance/minutes', '/about/minutes']) {
         const about = navSheet({ pathname, signedIn: false }, features).sections.find((s) => s.section === 'about')!
         expect(about.rows.map((r) => navEntry(r.entry, features).href).sort()).toEqual([...menu].sort())
-        // About LCA is the level's own page, so it reads "All of About LCA" there (decision 118).
-        expect(about.rows.map(sheetRowLabel)).toEqual([`All of ${navLabel('aboutLca')}`, ...labelsOf(ABOUT_ROWS.slice(1).filter((id) => id !== 'contact'))])
+        // Governance is the level's one row, and no row says "All of" (decision 123).
+        expect(about.rows.map(sheetRowLabel)).toEqual(labelsOf(ABOUT_ROWS.filter((id) => id !== 'contact')))
+        expect(about.rows.map(sheetRowLabel)).toEqual([navLabel('governance')])
         expect(about.current, pathname).toBe(pathname !== '/')
       }
       for (const id of [...footerColumns(features).flatMap((c) => c.links), ...TRUST_LINE_LINKS]) {

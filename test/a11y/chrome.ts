@@ -138,6 +138,13 @@ export const TODAYS_NAMES = {
 } as const
 
 /**
+ * The header's My LCA control: the link to the dashboard in the desktop form,
+ * the button of the menu in the tablet form (decision 121). Found by its
+ * words alone, so a spec reads it the same at either width.
+ */
+export const myLcaControl = (page: Page): Locator => siteHeader(page).locator('a, button').filter({ hasText: /^My LCA$/ }).first()
+
+/**
  * Names only the new chrome's bars and its sheet give (brief 1.4's WS02
  * section): the brand link, named for the home page; the About and My LCA
  * menus' buttons; Donate; Renew, in the Join slot once a membership has
@@ -149,7 +156,7 @@ export const TODAYS_NAMES = {
  */
 export const NEW_NAMES = {
   home: 'Louisiana Chess Association, home',
-  about: 'About',
+  about: 'More',
   myLca: 'My LCA',
   donate: 'Donate',
   renew: 'Renew',

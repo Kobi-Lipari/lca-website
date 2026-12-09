@@ -99,7 +99,7 @@ const PAGES: readonly AcPage[] = [
   { route: '/scholastic', heritage: false, drawn: (page) => [heading(page, 'Chess in Louisiana schools'), words(page, 'Fixture Fall Open')] },
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/governance/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
-  { route: '/champions', heritage: true, drawn: (page) => [heading(page, 'State champions'), words(page, 'Avery Fixture')] },
+  { route: '/champions', heritage: true, drawn: (page) => [heading(page, 'State Champions'), words(page, 'Avery Fixture')] },
 ]
 
 /** The scholastic token fixture page, which draws its own scholastic scope. */

@@ -11,7 +11,7 @@
 // into the app, or dial in. That fallback is the whole reason for the page.
 import { useEffect, useState } from 'react'
 import { Calendar, Clock, ExternalLink, Phone, Video } from 'lucide-react'
-import { PageHero } from '@/components/PageHero'
+import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { Button } from '@/components/ui/button'
 import { useHeritageHook } from '@/contexts/heritage-layout'
 import { GOLD_BUTTON } from '@/lib/brand'
@@ -107,12 +107,11 @@ export function AnnualMeetingPage() {
   const hook = useHeritageHook()
 
   return (
-    <div>
-      <PageHero
-        eyebrow="Louisiana Chess Association"
-        title="Annual business meeting"
-        subtitle="Open to all members and anyone interested in chess in Louisiana. Join online from anywhere in the state."
-        meta={
+    <GovLayout
+      eyebrow="Louisiana Chess Association"
+      title="Annual business meeting"
+      subtitle="Open to all members and anyone interested in chess in Louisiana. Join online from anywhere in the state."
+      meta={
           <>
             <span className="flex items-center gap-1.5">
               <Calendar className="size-4 text-lca-gold" />
@@ -127,9 +126,8 @@ export function AnnualMeetingPage() {
             </span>
           </>
         }
-      />
-
-      <section className="mx-auto max-w-3xl px-6 py-8">
+    >
+      <div className="max-w-3xl">
         {/* ── Join ── */}
         <div data-heritage={hook('card')} className="rounded-xl border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-2">
@@ -248,7 +246,7 @@ export function AnnualMeetingPage() {
           )}
         </div>
         */}
-      </section>
-    </div>
+      </div>
+    </GovLayout>
   )
 }

@@ -15,7 +15,7 @@
 // - an address that only starts like a section's or a row's, as /aboutus
 //   or /contacts, marks nothing; a query, a hash or a trailing slash change
 //   nothing; Donate, as the About menu's last row, is never "You are here",
-//   and the About menu marks Website help on /support;
+//   and the About menu marks Website Help on /support;
 // - the Join slot by the member's status alone, whatever the end date says,
 //   following the member as it arrives and the session as it ends;
 // - Log in on /login with no page handed to it hands none on, never /login
@@ -92,11 +92,11 @@ function Where() {
   return <output data-testid="where">{`${location.pathname}${location.search}${location.hash} from ${from ?? 'nothing'}`}</output>
 }
 
-function Page({ path, auth }: { path: string | { pathname: string; state?: unknown }; auth: AuthContextValue }) {
+function Page({ path, auth, form = 'desktop' }: { path: string | { pathname: string; state?: unknown }; auth: AuthContextValue; form?: 'desktop' | 'tablet' }) {
   return (
     <AuthContext.Provider value={auth}>
       <MemoryRouter initialEntries={[path]}>
-        <SiteHeader />
+        <SiteHeader form={form} />
         <Routes>
           <Route path="*" element={<Where />} />
         </Routes>
@@ -106,7 +106,7 @@ function Page({ path, auth }: { path: string | { pathname: string; state?: unkno
   )
 }
 
-const draw = (path: string | { pathname: string; state?: unknown } = '/', auth: AuthContextValue = visitor()) => render(<Page path={path} auth={auth} />)
+const draw = (path: string | { pathname: string; state?: unknown } = '/', auth: AuthContextValue = visitor(), form: 'desktop' | 'tablet' = 'desktop') => render(<Page path={path} auth={auth} form={form} />)
 
 const header = () => screen.getByRole('banner')
 const bar = () => within(header())
@@ -116,7 +116,7 @@ const panelOf = (button: HTMLElement) => document.getElementById(button.getAttri
 /** The utilities' names in their order, read from the whole group the account sits in: Log in or My LCA, then the slot. */
 function utilities(): string[] {
   const group = header().querySelector('[data-slot="site-header-account"]')!.parentElement!
-  return [...group.querySelectorAll('a, button')].filter((el) => !el.closest('[hidden]')).map((el) => el.textContent ?? '')
+  return [...group.querySelectorAll('a, button')].filter((el) => !el.closest('[hidden]') && el.textContent !== 'Log out').map((el) => el.textContent ?? '')
 }
 
 // ── Stand-ins for what jsdom does not lay out ─────────────────────────────
@@ -154,8 +154,13 @@ function stubWidths(room: number, account = ACCOUNT.signedOut) {
   return now
 }
 
-/** Each level's natural width with those widths, the name shown and then hidden: jsdom gives no gaps or padding. */
-const natural = (account: number) => [30 + 124 + 530 + account, 30 + 530 + account]
+/**
+ * Each level's natural width with those widths, the name shown and then
+ * hidden: jsdom gives no gaps or padding. The sections sit at the bar's
+ * center, so the room holds them and twice the wider of the brand and the
+ * account.
+ */
+const natural = (account: number) => [530 + 2 * Math.max(30 + 124, account), 530 + 2 * Math.max(30, account)]
 
 /** The level the row shows: 0 with the two-line name shown, 1 with it hidden. */
 function levelShown(): 0 | 1 {
@@ -358,12 +363,14 @@ describe('the row\'s classes in every state it is drawn in (AC4)', () => {
   it('draws the menus\' panels with no hex but the current About row\'s tint and its "You are here", and nothing else the row may not carry', () => {
     // On an About page: the current row's two hex classes and nothing else.
     draw('/governance/minutes', visitor({ status: 'active', end: dayFrom(200) }))
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
     const aboutPanel = panelOf(about)!
     expect(panelFaults(aboutPanel)).toEqual([])
-    expect(hexesIn(aboutPanel)).toEqual(['bg-[#f3eedc] on MinutesYou are here', 'text-[#705718] on You are here'])
-    fireEvent.click(about)
+    expect(hexesIn(aboutPanel)).toEqual(['bg-[#f3eedc] on GovernanceYou are here', 'text-[#705718] on You are here'])
+    cleanup()
+    // The My LCA menu is the tablet's row alone since decision 121.
+    draw('/governance/minutes', visitor({ status: 'active', end: dayFrom(200) }), 'tablet')
     const my = bar().getByRole('button', { name: 'My LCA' })
     fireEvent.click(my)
     const myPanel = panelOf(my)!
@@ -375,7 +382,7 @@ describe('the row\'s classes in every state it is drawn in (AC4)', () => {
     // Off the pages the About menu opens no row is current, so it holds no hex at all.
     for (const path of ['/', '/tournaments', '/dashboard']) {
       draw(path)
-      const button = bar().getByRole('button', { name: 'About' })
+      const button = bar().getByRole('button', { name: 'More' })
       fireEvent.click(button)
       expect(hexesIn(panelOf(button)!), path).toEqual([])
       expect(panelFaults(panelOf(button)!), path).toEqual([])
@@ -385,8 +392,8 @@ describe('the row\'s classes in every state it is drawn in (AC4)', () => {
 
   it('gives the current About row its dark ground and words as plain tokens, with no opacity form, so dark mode needs no colour mixing', () => {
     draw('/champions')
-    fireEvent.click(bar().getByRole('button', { name: 'About' }))
-    const row = bar().getByRole('link', { name: 'State champions' })
+    fireEvent.click(bar().getByRole('button', { name: 'More' }))
+    const row = bar().getByRole('link', { name: 'Governance' })
     const dark = [row, ...row.querySelectorAll('*')].flatMap((el) => classesOf(el).filter((c) => c.startsWith('dark:')))
     expect(dark.sort()).toEqual(['dark:bg-muted', 'dark:text-ink'])
   })
@@ -399,7 +406,7 @@ function marksAt(path: string): { section: string | null; aboutCurrent: boolean;
   draw(path)
   const nav = screen.getByRole('navigation', { name: 'Main' })
   const sections = [...nav.querySelectorAll(':scope > a, :scope > div > button')].filter((el) => el.getAttribute('aria-current') === 'page')
-  const about = bar().getByRole('button', { name: 'About' })
+  const about = bar().getByRole('button', { name: 'More' })
   fireEvent.click(about)
   const panel = panelOf(about)!
   const row = panel.querySelector('[aria-current="page"]')
@@ -421,22 +428,23 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
   })
 
   it.each([
-    ['/governance/minutes?year=2025#march', 'About', 'Minutes'],
-    ['/about/', 'About', 'About LCA'],
-    ['/champions#records', 'About', 'State champions'],
-    ['/contact?subject=club', 'About', 'Contact'],
+    ['/governance/minutes?year=2025#march', 'More', 'Governance'],
+    ['/about/', 'More', 'Governance'],
+    ['/champions#records', 'More', 'Governance'],
+    ['/meeting/', 'More', 'Governance'],
+    ['/contact?subject=club', 'More', 'Contact'],
     ['/tournaments?when=weekend#list', 'Tournaments', null],
     ['/clubs#map', 'Clubs', null],
   ] as const)('%s: a query, a hash or a trailing slash leave the section (%s) and the row (%s) as the page\'s own', (path, section, row) => {
-    expect(marksAt(path)).toEqual({ section, aboutCurrent: section === 'About', row, here: row ? 1 : 0 })
+    expect(marksAt(path)).toEqual({ section, aboutCurrent: section === 'More', row, here: row ? 1 : 0 })
   })
 
   it('with newAbout and newNews on, the old governance and champions addresses mark the About section and no row, since the rows have moved', () => {
     Object.assign(flags, { newAbout: true, newNews: true })
     for (const path of ['/governance/board', '/governance/minutes', '/champions']) {
-      expect(marksAt(path), path).toEqual({ section: 'About', aboutCurrent: true, row: null, here: 0 })
+      expect(marksAt(path), path).toEqual({ section: 'More', aboutCurrent: true, row: null, here: 0 })
     }
-    expect(marksAt('/about/bylaws/2024')).toEqual({ section: 'About', aboutCurrent: true, row: 'Bylaws & rules', here: 1 })
+    expect(marksAt('/about/bylaws/2024')).toEqual({ section: 'More', aboutCurrent: true, row: 'Governance', here: 1 })
   })
 
   it('never marks Donate, the About menu\'s last row, as the page a visitor is on, even on /give with newMembership on', () => {
@@ -444,7 +452,7 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
       flags.newMembership = newMembership
       for (const path of ['/give', '/donate/success', '/about']) {
         draw(path)
-        const about = bar().getByRole('button', { name: 'About' })
+        const about = bar().getByRole('button', { name: 'More' })
         fireEvent.click(about)
         const panel = panelOf(about)!
         const donate = within(panel).getByText('Donate').closest('a, button')!
@@ -462,7 +470,7 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
   it('with newMembership on, the About menu\'s Donate row is a link to /give that opens no dialog', () => {
     flags.newMembership = true
     draw('/')
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
     fireEvent.click(within(panelOf(about)!).getByRole('link', { name: 'Donate' }))
     expect(where()).toBe('/give from nothing')
@@ -470,11 +478,11 @@ describe('addresses at the edges of a section and of a row (AC6)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('marks Website help on /support, the Get in touch group\'s second row (the chrome design review that followed decision 118)', () => {
+  it('marks Website Help on /support, the Get in Touch group\'s second row (the chrome design review that followed decision 118)', () => {
     draw('/support')
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
-    expect([...panelOf(about)!.querySelectorAll('[aria-current="page"]')].map((el) => el.querySelector('span')!.textContent)).toEqual(['Website help'])
+    expect([...panelOf(about)!.querySelectorAll('[aria-current="page"]')].map((el) => el.querySelector('span')!.textContent)).toEqual(['Website Help'])
   })
 })
 
@@ -548,7 +556,7 @@ describe('Log in and the page it hands /login (AC7)', () => {
 describe('the one donation dialog (AC9)', () => {
   it('opened from the About menu\'s Donate row, gives the focus back to About when it closes, though no press focused either, as some browsers leave a pressed button', async () => {
     draw('/')
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     expect(document.activeElement).toBe(document.body)
     fireEvent.click(about)
     fireEvent.click(within(panelOf(about)!).getByRole('button', { name: 'Donate' }))
@@ -560,7 +568,7 @@ describe('the one donation dialog (AC9)', () => {
 
   it('opened from the About menu\'s Donate row pressed with the focus on it, gives the focus back to About, the row being gone with the menu', async () => {
     draw('/')
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
     const donate = within(panelOf(about)!).getByRole('button', { name: 'Donate' })
     donate.focus()
@@ -579,7 +587,7 @@ describe('the one donation dialog (AC9)', () => {
     draw('/')
     observer.resized()
     expect(levelShown()).toBe(0)
-    const about = bar().getByRole('button', { name: 'About' })
+    const about = bar().getByRole('button', { name: 'More' })
     fireEvent.click(about)
     fireEvent.click(within(panelOf(about)!).getByRole('button', { name: 'Donate' }))
     await screen.findByRole('dialog', { name: DIALOG })
@@ -640,7 +648,7 @@ describe('the squeeze as someone signs in and out (AC10)', () => {
     observer.resized()
     expect(levelShown()).toBe(1)
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect([...nav.querySelectorAll(':scope > a, :scope > div > button')].map((el) => el.textContent)).toEqual(['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership', 'About'])
+    expect([...nav.querySelectorAll(':scope > a, :scope > div > button')].map((el) => el.textContent)).toEqual(['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership', 'More'])
     expect(utilities()).toEqual([...account])
     expect(bar().getByRole('link', { name: HOME }).getAttribute('href')).toBe('/')
   })
@@ -671,7 +679,7 @@ describe('the My LCA menu for every role and holding (AC8)', () => {
           directedTournamentIds: Array.from({ length: holds.directedEvents }, (_, i) => `fx-t-${i}`),
         } as Partial<AuthContextValue>,
       )
-      draw('/', auth)
+      draw('/', auth, 'tablet')
       const my = bar().getByRole('button', { name: 'My LCA' })
       fireEvent.click(my)
       const drawn = [...panelOf(my)!.querySelectorAll('a, button')].map((el) => [el.textContent, el.getAttribute('href'), el.tagName])

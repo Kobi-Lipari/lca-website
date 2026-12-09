@@ -49,13 +49,13 @@ import { cn } from '@/lib/utils'
 // ── Page ─────────────────────────────────────────────────────────────
 
 export function ScannerPage() {
-  usePageTitle('Scoresheet scanner')
+  usePageTitle('Scoresheet Scanner')
   const { user, loading } = useAuth()
 
   return (
     <div>
       <PageHero
-        title="Scoresheet scanner"
+        title="Scoresheet Scanner"
         subtitle="Photograph a handwritten scoresheet and get the game back as moves you can replay, check, and analyze on lichess."
       />
       <section className="mx-auto max-w-6xl px-6 py-10">

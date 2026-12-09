@@ -101,10 +101,10 @@ const HOLD_MS = 3000
 const PAGES = [
   { route: '/about', heading: 'About LCA', drawn: 'Who we are' },
   { route: '/governance/board', heading: 'Board & regional leadership', drawn: 'Fixture Secretary' },
-  { route: '/governance/bylaws', heading: 'Bylaws & rules', drawn: 'Fixture bylaws' },
+  { route: '/governance/bylaws', heading: 'Bylaws & Rules', drawn: 'Fixture bylaws' },
   { route: '/governance/minutes', heading: 'Meeting minutes', drawn: 'Fixture board meeting minutes' },
   { route: '/meeting', heading: 'Annual business meeting', drawn: 'Join the meeting' },
-  { route: '/champions', heading: 'State champions', drawn: 'Avery Fixture' },
+  { route: '/champions', heading: 'State Champions', drawn: 'Avery Fixture' },
 ] as const
 type HeritagePage = (typeof PAGES)[number]
 const pageAt = (route: string): HeritagePage => PAGES.find((p) => p.route === route)!

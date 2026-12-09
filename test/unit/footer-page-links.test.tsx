@@ -6,7 +6,7 @@
 //
 // - the contact page, src/pages/ContactPage.tsx: ?subject=club and
 //   ?subject=membership, the addresses of the footer's List or update your
-//   club and Membership help, fill the subject field with those entries'
+//   club and Membership Help, fill the subject field with those entries'
 //   own labels, read back from src/lib/nav.ts so the two cannot drift; any
 //   other value, or none, leaves it empty, as today; a new address while
 //   the page stays fills it again, and the person's own words stay until
@@ -125,7 +125,7 @@ describe('the contact page with the chrome on', () => {
       cleanup()
     }
     expect([navEntry('listClub').href, navEntry('membershipHelp').href]).toEqual(['/contact?subject=club', '/contact?subject=membership'])
-    expect([navLabel('listClub'), navLabel('membershipHelp')]).toEqual(['List or update your club', 'Membership help'])
+    expect([navLabel('listClub'), navLabel('membershipHelp')]).toEqual(['List or update your club', 'Membership Help'])
   })
 
   it.each(['/contact', '/contact?subject=', '/contact?subject=other', '/contact?subject=Club', '/contact?subject=toString', '/contact?to=president'])('leaves the subject empty at %s, as today', (path) => {
@@ -137,7 +137,7 @@ describe('the contact page with the chrome on', () => {
     drawContact('/contact')
     expect(subject().value).toBe('')
     fireEvent.click(screen.getByText('to membership help'))
-    expect(subject().value).toBe('Membership help')
+    expect(subject().value).toBe('Membership Help')
     fireEvent.change(subject(), { target: { value: 'A question about my renewal' } })
     fireEvent.click(screen.getByText('to the contact page alone'))
     expect(subject().value).toBe('A question about my renewal')

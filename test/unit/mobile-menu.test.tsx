@@ -38,7 +38,7 @@
 //   and a link to /give with it on; Log in handing /login the page;
 // - LCA on Facebook in a new tab, with noopener noreferrer, the external
 //   link icon in place of the arrow its label ends with, and "opens in a new
-//   tab" for a screen reader; Contact and Website help on the site;
+//   tab" for a screen reader; Contact and Website Help on the site;
 // - the theme switch: the footer's control in its compact segmented form,
 //   with a label id of its own, the new footer's another again, and a pick
 //   in one shown in the other;
@@ -294,7 +294,8 @@ describe('what the sheet holds, for each of the twelve people', () => {
     for (const section of model.sections.filter((s) => s.rows.length > 0)) {
       openLevel(section.section)
       expect(levelRows(), section.section).toEqual(section.rows.map(sheetRowLabel))
-      expect(levelRows()[0]).toBe(`All of ${section.title}`)
+      // The About level has Governance alone (decision 123); the others open on "All of" their section.
+      expect(levelRows()[0]).toBe(section.section === 'about' ? 'Governance' : `All of ${section.title}`)
       fireEvent.click(inSheet().getByRole('button', { name: 'Back' }))
     }
     // This weekend, Results and Suggest a club wait for their switches.
@@ -480,7 +481,7 @@ describe('the second levels', () => {
     expect(words(heading.nextElementSibling)).toBe('Calendar, map and results')
     const list = shown.querySelector('[data-slot="menu-sheet-rows"]')!
     expect(list.getAttribute('aria-labelledby')).toBe(heading.id)
-    expect(levelRows()).toEqual(['All of Tournaments', 'Scoresheet scanner'])
+    expect(levelRows()).toEqual(['All of Tournaments', 'Scoresheet Scanner'])
     expect(tiles()).toEqual([])
     expect(sheet().querySelector('[data-slot="menu-sheet-band"]')).toBeNull()
     // A gold rule under the band's top row stands for the band's own while the level is shown.
@@ -502,12 +503,13 @@ describe('the second levels', () => {
 
   it.each([
     ['/tournaments', 'tournaments', 'All of Tournaments'],
-    ['/scanner', 'tournaments', 'Scoresheet scanner'],
+    ['/scanner', 'tournaments', 'Scoresheet Scanner'],
     ['/clubs', 'clubs', 'All of Clubs'],
-    ['/about', 'about', 'All of About LCA'],
-    ['/governance/minutes', 'about', 'Minutes'],
-    ['/champions', 'about', 'State champions'],
-    ['/Governance/Minutes', 'about', 'Minutes'],
+    ['/about', 'about', 'Governance'],
+    ['/meeting', 'about', 'Governance'],
+    ['/governance/minutes', 'about', 'Governance'],
+    ['/champions', 'about', 'Governance'],
+    ['/Governance/Minutes', 'about', 'Governance'],
   ] as const)('at %s marks the page\'s own row of the %s level, and it alone, "You are here" on its tint and aria-current="page"', (path, section, row) => {
     draw(path)
     openLevel(section)
@@ -533,7 +535,7 @@ describe('the second levels', () => {
     draw('/contact')
     expect(tileOf('about').getAttribute('aria-current')).toBe('true')
     openLevel('about')
-    expect(levelRows()).toEqual(['All of About LCA', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting', 'State champions'])
+    expect(levelRows()).toEqual(['Governance'])
     expect(level()!.querySelectorAll('[aria-current]')).toHaveLength(0)
   })
 
@@ -551,7 +553,7 @@ describe('the second levels', () => {
   it('closes when a row is followed, and the row\'s page opens', async () => {
     const { onOpenChange } = draw('/')
     openLevel('tournaments')
-    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet scanner' }))
+    fireEvent.click(inSheet().getByRole('link', { name: 'Scoresheet Scanner' }))
     expect(where()).toBe('/scanner from nothing')
     expect(onOpenChange).toHaveBeenCalledWith(false)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -992,11 +994,11 @@ describe('the More card\'s links', () => {
     expect(sheet().textContent).not.toContain('↗')
   })
 
-  it('opens Contact and Website help on the site, each with its icon and a chevron', () => {
+  it('opens Contact and Website Help on the site, each with its icon and a chevron', () => {
     draw('/')
     const more = within(sheet().querySelector<HTMLElement>('[data-slot="menu-sheet-more"]')!)
     // CircleHelp is drawn by the icon set's question mark in a circle, whose class says so.
-    for (const [name, href, icon] of [['Contact', '/contact', 'lucide-mail'], ['Website help', '/support', 'lucide-circle-question-mark']]) {
+    for (const [name, href, icon] of [['Contact', '/contact', 'lucide-mail'], ['Website Help', '/support', 'lucide-circle-question-mark']]) {
       const link = more.getByRole('link', { name })
       expect(link.getAttribute('href')).toBe(href)
       expect(link.hasAttribute('target')).toBe(false)
@@ -1012,7 +1014,7 @@ describe('the More card\'s links', () => {
     expect(cardRows('menu-sheet-more').slice(0, 5)).toEqual([
       'Donate',
       'Contact',
-      'Website help',
+      'Website Help',
       'LCA on Facebook (opens in a new tab)',
       'LCA on Instagram (opens in a new tab)',
     ])

@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Calendar, Crown, MapPin, Search, Trophy } from 'lucide-react'
 
-import { PageHero } from '@/components/PageHero'
+import { GovLayout } from '@/areas/governance/components/GovLayout'
 import { ThickThinRule } from '@/components/ThickThinRule'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
 import { getChampions, type ApiChampion, type ApiChampionshipEvent } from '@/lib/api'
@@ -23,7 +23,7 @@ import { tabForKey } from '@/components/dashboard/dashboardTabs'
 const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 
 export function ChampionsPage() {
-  usePageTitle('State champions')
+  usePageTitle('State Champions')
   const [champions, setChampions] = useState<ApiChampion[]>([])
   const [upcoming, setUpcoming] = useState<ApiChampionshipEvent[]>([])
   const [loading, setLoading] = useState(true)
@@ -97,13 +97,11 @@ export function ChampionsPage() {
     : tab
 
   return (
-    <div>
-      <PageHero
-        title="State champions"
-        subtitle="Louisiana's state champions since 1915, the scholastic section champions since 2009, and the championships coming up."
-      />
-
-      <div className="mx-auto max-w-6xl space-y-12 px-6 py-10">
+    <GovLayout
+      title="State Champions"
+      subtitle="Louisiana's state champions since 1915, the scholastic section champions since 2009, and the championships coming up."
+    >
+      <div className="space-y-12">
         {ornaments && <ThickThinRule />}
         {loading && <p className="text-sm text-muted-foreground">Loading…</p>}
         {error && <p className="text-sm text-destructive">{error}</p>}
@@ -234,7 +232,7 @@ export function ChampionsPage() {
           </div>
         )}
       </div>
-    </div>
+    </GovLayout>
   )
 }
 

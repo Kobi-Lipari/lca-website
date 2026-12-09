@@ -32,7 +32,7 @@
 // here that would write is refused, so nothing is written to either
 // project's local database.
 import type { Locator, Page } from '@playwright/test'
-import { CHROME_NAMES, NEW_NAMES, TODAYS_NAMES, ifNew, ifToday, siteHeader, widthOf } from './chrome'
+import { CHROME_NAMES, NEW_NAMES, TODAYS_NAMES, ifNew, ifToday, siteHeader, widthOf, myLcaControl } from './chrome'
 import { expect, test } from './support'
 import { A11Y_VARIANTS } from './global-setup'
 import { PLANTED_MARK, sessionInPage, signInAs, waitForMemberAnswers } from './signedIn'
@@ -46,13 +46,15 @@ async function accountLinks(page: Page): Promise<Locator> {
   return menu.getByRole('menuitem').filter({ hasText: new RegExp(`^(?:${TODAYS_ACCOUNT_LINKS.join('|')})$`) })
 }
 
-/** The new header's My LCA menu, opened by a click unless it is open, and its rows. */
-async function openMyLca(page: Page): Promise<Locator> {
-  const button = siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })
-  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
-  const menu = siteHeader(page).locator('[data-slot="my-lca-menu"]')
-  await expect(menu).toBeVisible()
-  return menu.getByRole('listitem')
+/**
+ * The new desktop header's signed-in account (decision 121): My LCA is one link to the dashboard with no menu, and a
+ * small Log out button stands beside it. The menu and its rows, for each person, are the tablet's, read in
+ * nav-bars-edges.spec.ts.
+ */
+async function expectAccount(page: Page): Promise<void> {
+  await expect(myLcaControl(page)).toHaveAttribute('href', '/dashboard')
+  await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.logOut })).toBeVisible()
+  await expect(siteHeader(page).locator('[data-slot="my-lca-menu"]')).toHaveCount(0)
 }
 
 test('plants the session on the build\'s own address only', async ({ page, external, baseURL }, testInfo) => {
@@ -65,7 +67,7 @@ test('plants the session on the build\'s own address only', async ({ page, exter
     await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile })).toHaveCount(0)
   }, other.name)
   await ifNew(testInfo, 'header', widthOf(page), 'no My LCA in the other build\'s header', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })).toHaveCount(0)
+    await expect(myLcaControl(page)).toHaveCount(0)
   }, other.name)
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('sb-')))).toEqual([])
   expect(await page.evaluate((mark) => sessionStorage.getItem(mark), PLANTED_MARK)).toBeNull()
@@ -77,14 +79,14 @@ test('plants the session on the build\'s own address only', async ({ page, exter
     await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile }), visit.notRead).toBeVisible()
   })
   await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header once the session is read', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+    await expect(myLcaControl(page), visit.notRead).toBeVisible()
   })
   await waitForMemberAnswers(visit)
   await ifToday(testInfo, 'header', widthOf(page), 'today\'s account links in the More menu', async () => {
     await expect(await accountLinks(page)).toHaveText(['Admin panel', 'Board inbox'])
   })
   await ifNew(testInfo, 'header', widthOf(page), 'the My LCA menu\'s rows for an LCA admin', async () => {
-    await expect(await openMyLca(page)).toHaveText([...navPersona('admin').myLcaMenuRows])
+    await expectAccount(page)
   })
   expect(await sessionInPage(page)).not.toBeNull()
   expect(visit.signInCalls).toEqual([])
@@ -112,14 +114,14 @@ test('waits for the member\'s answers, not for Profile, which shows before them'
     await expect(siteHeader(page).getByRole('button', { name: TODAYS_NAMES.logOut })).toBeVisible()
   })
   await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header before the member\'s answers', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+    await expect(myLcaControl(page), visit.notRead).toBeVisible()
   })
   // Signed in, but the member and the seats have not arrived: no account link yet.
   await ifToday(testInfo, 'header', widthOf(page), 'no account link yet in today\'s More menu', async () => {
     await expect(await accountLinks(page)).toHaveCount(0)
   })
   await ifNew(testInfo, 'header', widthOf(page), 'no role row yet in the My LCA menu, only My LCA and Log out', async () => {
-    await expect(await openMyLca(page)).toHaveText([NEW_NAMES.myLca, NEW_NAMES.logOut])
+    await expectAccount(page)
   })
   expect(visit.answered.filter((call) => call !== 'GET /api/live/now')).toEqual([])
   await expect(waitForMemberAnswers(visit, 1_500)).rejects.toThrow(/were not both answered within 1\.5 s/)
@@ -130,7 +132,7 @@ test('waits for the member\'s answers, not for Profile, which shows before them'
     await expect(await accountLinks(page)).toHaveText(['Admin panel', 'Board inbox'])
   })
   await ifNew(testInfo, 'header', widthOf(page), 'the My LCA menu\'s rows for an LCA admin, once the answers arrive', async () => {
-    await expect(await openMyLca(page)).toHaveText([...navPersona('admin').myLcaMenuRows])
+    await expectAccount(page)
   })
   expect(visit.signInCalls).toEqual([])
   expect(visit.apiErrors).toEqual([])
@@ -145,14 +147,14 @@ test('waits for each page\'s own answers: a new page waits again, a link the sit
     await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile }), visit.notRead).toBeVisible()
   })
   await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header once the session is read', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+    await expect(myLcaControl(page), visit.notRead).toBeVisible()
   })
   await waitForMemberAnswers(visit)
   await ifToday(testInfo, 'header', widthOf(page), 'today\'s account links in the More menu', async () => {
     await expect(await accountLinks(page)).toHaveText(['Admin panel', 'Board inbox'])
   })
   await ifNew(testInfo, 'header', widthOf(page), 'the My LCA menu\'s rows for an LCA admin', async () => {
-    await expect(await openMyLca(page)).toHaveText([...navPersona('admin').myLcaMenuRows])
+    await expectAccount(page)
   })
 
   // The header's Clubs link changes the address without loading a page: the
@@ -180,8 +182,8 @@ test('waits for each page\'s own answers: a new page waits again, a link the sit
     await expect(await accountLinks(page)).toHaveCount(0)
   })
   await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header, and no role row yet in its menu', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })).toBeVisible()
-    await expect(await openMyLca(page)).toHaveText([NEW_NAMES.myLca, NEW_NAMES.logOut])
+    await expect(myLcaControl(page)).toBeVisible()
+    await expectAccount(page)
   })
   expect(visit.answeredOnThisPage.filter((call) => call !== 'GET /api/live/now')).toEqual([])
   expect(visit.answered).toEqual(expect.arrayContaining(['GET /api/me', 'GET /api/board/my-seats']))
@@ -193,7 +195,7 @@ test('waits for each page\'s own answers: a new page waits again, a link the sit
     await expect(await accountLinks(page)).toHaveText(['Admin panel', 'Board inbox'])
   })
   await ifNew(testInfo, 'header', widthOf(page), 'the My LCA menu\'s rows for an LCA admin, once this page\'s answers arrive', async () => {
-    await expect(await openMyLca(page)).toHaveText([...navPersona('admin').myLcaMenuRows])
+    await expectAccount(page)
   })
   expect(visit.signInCalls).toEqual([])
   expect(visit.apiErrors).toEqual([])
@@ -207,7 +209,7 @@ test('opens nothing on the server, and a refused call is listed', async ({ page,
     await expect(siteHeader(page).getByRole('link', { name: TODAYS_NAMES.profile }), visit.notRead).toBeVisible()
   })
   await ifNew(testInfo, 'header', widthOf(page), 'My LCA in the new header once the session is read', async () => {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+    await expect(myLcaControl(page), visit.notRead).toBeVisible()
   })
   await waitForMemberAnswers(visit)
   const token = (await sessionInPage(page))!.access_token

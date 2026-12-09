@@ -1,24 +1,27 @@
 // src/components/layout/AboutMenu.tsx
 //
-// The new header's About menu (WS02): About ▾ in the row of sections, and
-// the panel it opens, with the association's pages from src/lib/nav.ts in
-// the groups the chrome design review that followed decision 118 set
-// (aboutMenu): About LCA and State champions at the top, then Governance
-// (Board & regions, Bylaws & rules, Minutes, Annual meeting) and Get in
-// touch (Contact, Website help), each under a small heading, and "LCA on
-// Facebook ↗" below them, with "LCA on Instagram ↗" under it while the
-// instagram switch is on. Board & regions, Bylaws & rules and Minutes open
-// the About page's tabs once newAbout is on, and State champions its
-// champions tab once newNews is on; until then each opens today's page.
-// Donate is the menu's last group, Support LCA, since the header's bar never
-// holds it (decision 68); it opens the donation dialog until the Give page
-// exists, then goes to /give.
+// The new header's More menu (WS02; the About menu until decision 121):
+// More ▾ in the row of sections, and the panel it opens, with the
+// association's pages from src/lib/nav.ts (aboutMenu). Decision 123 trimmed
+// it: Governance and Scoresheet Scanner at the top under no heading, then
+// Get in Touch (Contact, Website Help), Support LCA (Donate) and Follow LCA
+// ("LCA on Facebook ↗", and "LCA on Instagram ↗" while the instagram switch
+// is on), each under a small heading, a hairline between groups. Governance
+// is the one governance row: it opens Board & Regions, and the governance
+// pages' own side tabs reach About LCA, Annual Meeting and State Champions.
+// Board & Regions opens the About page's tab once newAbout is on, and State
+// Champions its champions tab once newNews is on; until then each opens
+// today's page. Donate sits in the menu, since the header's bar never holds
+// it (decision 68); it opens the donation dialog until the Give page exists,
+// then goes to /give. The panel is 272 pixels wide, every row 44 pixels
+// tall, and its right edge lines up with the More button's, so it never runs
+// past the window at 1024.
 //
 // The row of the page a visitor is on is marked "You are here", beside its
 // title, and carries aria-current="page", which a screen reader announces in
 // place of the words, so they are hidden from it: the one row whose address
-// the path is at or under, the longest when several are, so About LCA is
-// the current row only when no other row is. The menu opens on a click and by
+// the path is at or under, the longest when several are, so Governance
+// is the current row on every page its side tabs reach. The menu opens on a click and by
 // the keyboard, as src/components/layout/navMenu.ts sets out, never on hover.
 // The panel is a light surface inside the navy header, so it gives its
 // controls the look's own focus ring back (data-ring-ground, src/index.css).
@@ -36,7 +39,7 @@ import { useId, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { useNavMenu } from '@/components/layout/navMenu'
-import { aboutMenu, navEntry, navLabel, pathIsUnder, type NavEntry, type NavId } from '@/lib/nav'
+import { ABOUT_FOOTER_TITLE, MORE_LABEL, aboutMenu, navEntry, pathIsUnder, rowAddresses, type NavEntry, type NavId } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
 interface AboutMenuProps {
@@ -53,8 +56,9 @@ function currentRow(pathname: string, rows: readonly NavEntry[]): NavId | null {
   let best: { id: NavId; length: number } | null = null
   for (const row of rows) {
     if (row.id === 'donate' || row.href === null || row.leavesSite) continue
-    const address = row.href.split(/[?#]/)[0]
-    if (pathIsUnder(pathname, address) && (!best || address.length > best.length)) best = { id: row.id, length: address.length }
+    for (const address of rowAddresses(row.id)) {
+      if (pathIsUnder(pathname, address) && (!best || address.length > best.length)) best = { id: row.id, length: address.length }
+    }
   }
   return best?.id ?? null
 }
@@ -82,7 +86,7 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
         onKeyDown={menu.onButtonKeyDown}
         className={buttonClassName}
       >
-        {navLabel('about')}
+        {MORE_LABEL}
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', menu.open && 'rotate-180')} />
       </button>
       {menu.open && (
@@ -91,14 +95,14 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
           id={menu.panelId}
           data-slot="about-menu"
           data-ring-ground="light"
-          className="absolute left-0 top-full z-50 mt-3 w-[340px] rounded-xl border border-hairline bg-raised p-2 text-ink shadow-xl"
+          className="absolute right-0 top-full z-50 mt-3 w-[272px] max-w-[calc(100vw-2rem)] rounded-xl border border-hairline bg-raised p-2 text-ink shadow-xl"
         >
           {groups.map((group, i) => {
             const headingId = group.title ? `${headings}-${i}` : undefined
             return (
-              <div key={group.title ?? 'top'} className={cn(i > 0 && 'mt-1.5 border-t border-hairline pt-1.5')}>
+              <div key={group.title ?? 'top'} className={cn(i > 0 && 'mt-2 border-t border-hairline pt-2')}>
                 {group.title && (
-                  <p id={headingId} data-slot="about-menu-group" className="px-3 pt-1.5 pb-1 text-[11.5px] font-semibold tracking-[0.1em] text-ink-muted uppercase">
+                  <p id={headingId} data-slot="about-menu-group" className="px-3 pb-1 text-[11.5px] font-semibold tracking-[0.1em] text-ink-muted uppercase">
                     {group.title}
                   </p>
                 )}
@@ -150,19 +154,25 @@ export function AboutMenu({ current, buttonClassName, onDonate }: AboutMenuProps
               </div>
             )
           })}
-          <div className="mt-1.5 border-t border-hairline pt-1.5">
-            {outside.map((entry) => (
-              <a
-                key={entry.id}
-                href={entry.href ?? undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={menu.close}
-                className="flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium hover:bg-muted"
-              >
-                {entry.label}
-              </a>
-            ))}
+          <div className="mt-2 border-t border-hairline pt-2">
+            <p id={`${headings}-follow`} data-slot="about-menu-group" className="px-3 pb-1 text-[11.5px] font-semibold tracking-[0.1em] text-ink-muted uppercase">
+              {ABOUT_FOOTER_TITLE}
+            </p>
+            <ul aria-labelledby={`${headings}-follow`}>
+              {outside.map((entry) => (
+                <li key={entry.id}>
+                  <a
+                    href={entry.href ?? undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={menu.close}
+                    className="flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium hover:bg-muted"
+                  >
+                    {entry.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}

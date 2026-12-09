@@ -59,6 +59,8 @@ export interface JsxNode {
   /** The component function the element is drawn in, or null. */
   component: string | null
   parent: JsxNode | null
+  /** The name of the parent's attribute the element is written in, such as meta, or null for a child. */
+  via: string | null
   children: JsxNode[]
 }
 
@@ -249,7 +251,7 @@ function mayBeText(e: ts.Expression, sf: ts.SourceFile): boolean {
 export function jsxTree(file: string, source = readFileSync(join(ROOT, file), 'utf8')): JsxNode[] {
   const ctx = context(file, source)
   const all: JsxNode[] = []
-  const visit = (n: ts.Node, parent: JsxNode | null) => {
+  const visit = (n: ts.Node, parent: JsxNode | null, via: string | null = null) => {
     const opening = ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
     let next = parent
     if (opening) {
@@ -265,6 +267,7 @@ export function jsxTree(file: string, source = readFileSync(join(ROOT, file), 'u
         text: false,
         component: componentOf(n),
         parent,
+        via,
         children: [],
       }
       for (const a of opening.attributes.properties) {
@@ -285,7 +288,8 @@ export function jsxTree(file: string, source = readFileSync(join(ROOT, file), 'u
       all.push(node)
       next = node
     }
-    ts.forEachChild(n, (c) => visit(c, next))
+    const inside = opening ? null : ts.isJsxAttribute(n) ? n.name.getText(ctx.sf) : via
+    ts.forEachChild(n, (c) => visit(c, next, inside))
   }
   visit(ctx.sf, null)
   return all

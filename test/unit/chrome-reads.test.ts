@@ -521,7 +521,7 @@ describe('the checks marked as today\'s, or as the new chrome\'s', () => {
 describe('the header\'s names', () => {
   it('are the helper\'s three lists, which hold the twelve names the specs read the header by, each once, Menu among them since WS02 step 6', () => {
     expect(helperNames()).toHaveLength(13)
-    expect([...NAMES].sort()).toEqual(['About', 'Clubs', 'Donate', 'Join LCA', 'Log in', 'Log out', 'Louisiana Chess Association, home', 'Menu', 'More', 'My LCA', 'Profile', 'Renew'])
+    expect([...NAMES].sort()).toEqual(['Clubs', 'Donate', 'Join LCA', 'Log in', 'Log out', 'Louisiana Chess Association, home', 'Menu', 'More', 'My LCA', 'Profile', 'Renew'])
   })
 
   it('are read from the lists, never written out in a read of the header', () => {

@@ -276,7 +276,7 @@ function markedInAboutMenu(path: string): string[] {
       <AboutMenu current buttonClassName="" onDonate={() => {}} />
     </MemoryRouter>,
   )
-  fireEvent.click(within(view.container).getByRole('button', { name: 'About' }))
+  fireEvent.click(within(view.container).getByRole('button', { name: 'More' }))
   const panel = view.container.querySelector('[data-slot="about-menu"]')!
   const marked = [...panel.querySelectorAll('[aria-current]')].map((el) => `${el.querySelector('span')!.textContent} ${el.getAttribute('aria-current')}`)
   view.unmount()
@@ -337,7 +337,7 @@ describe('what the sheet marks as current', () => {
     ['/clubs/fx-club-north', {}, 'clubs', 'All of Clubs'],
     ['/tournaments', { newTournaments: true }, 'tournaments', 'All of Tournaments'],
     ['/tournaments/fx-open-2026', { newTournaments: true, newNews: true }, 'tournaments', 'All of Tournaments'],
-    ['/scanner', { newTournaments: true }, 'tournaments', 'Scoresheet scanner'],
+    ['/scanner', { newTournaments: true }, 'tournaments', 'Scoresheet Scanner'],
   ] as const)('at %s with %j is, in the %s level, %s alone: the first of the rows that tie for the longest address the path sits under', (path, switches, section, expected) => {
     Object.assign(flags, A11Y_ON, switches)
     draw(path)

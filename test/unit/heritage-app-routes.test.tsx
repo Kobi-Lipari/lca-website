@@ -63,10 +63,10 @@ const { visitor } = await import('./helpers/heritagePages')
 const HEADINGS: Record<string, string> = {
   '/about': 'About LCA',
   '/governance/board': 'Board & regional leadership',
-  '/governance/bylaws': 'Bylaws & rules',
+  '/governance/bylaws': 'Bylaws & Rules',
   '/governance/minutes': 'Meeting minutes',
   '/meeting': 'Annual business meeting',
-  '/champions': 'State champions',
+  '/champions': 'State Champions',
 }
 /** The old addresses that send a visitor to a heritage page. */
 const REDIRECTS: Record<string, string> = {
@@ -74,7 +74,7 @@ const REDIRECTS: Record<string, string> = {
   '/state-champions': '/champions',
   '/governance/rules': '/governance/bylaws',
 }
-const GOV_LAYOUT_PAGES = ['/about', '/governance/board', '/governance/bylaws', '/governance/minutes']
+const GOV_LAYOUT_PAGES = ['/about', '/governance/board', '/governance/bylaws', '/governance/minutes', '/meeting', '/champions']
 
 let navigate: NavigateFunction | null = null
 /** Hands the router's navigate to the test, as a link would use it. */
@@ -236,7 +236,7 @@ describe('themeHeritage on: the six pages in the layout\'s scope', () => {
     await act(async () => {
       navigate!('/champions')
     })
-    await heading('State champions')
+    await heading('State Champions')
     expect(container.querySelector('[data-layout="heritage"]')).toBe(first)
     expect(container.querySelectorAll('[data-layout="heritage"]')).toHaveLength(1)
 
@@ -275,7 +275,7 @@ describe('themeHeritage off: the six pages as they always were', () => {
     const h1 = await heading(HEADINGS[path])
     expect(container.querySelectorAll('[data-theme], [data-layout], [data-heritage], [data-slot="thick-thin-rule"], [data-slot="seal"]')).toHaveLength(0)
     expect(h1.hasAttribute('data-heritage')).toBe(false)
-    // GovLayout's own main sits inside the site's, as it always has; the other two pages have the site's alone.
+    // GovLayout's own main sits inside the site's, as it always has; the other page has the site's alone.
     const mains = container.querySelectorAll('main')
     expect(mains).toHaveLength(GOV_LAYOUT_PAGES.includes(path) ? 2 : 1)
     expect(mains[0].contains(h1)).toBe(true)

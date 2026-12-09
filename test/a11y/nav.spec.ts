@@ -201,10 +201,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Browser, Locator, Page, Response, Route, TestInfo } from '@playwright/test'
-import {
-  CHROME_NAMES, NEW_NAMES, SITE, TODAYS_NAMES, appearanceControl, brandLink, ifNew, ifToday, menuControl, menuSheet, menuTab, onlyNew, onlyToday,
-  rookMark, sheetAppearance, siteFooter, siteHeader, tabBar, widthOf, type SiteSelectors,
-} from './chrome'
+import { CHROME_NAMES, NEW_NAMES, SITE, TODAYS_NAMES, appearanceControl, brandLink, ifNew, ifToday, menuControl, menuSheet, menuTab, onlyNew, onlyToday, rookMark, sheetAppearance, siteFooter, siteHeader, tabBar, widthOf, type SiteSelectors, myLcaControl } from './chrome'
 import { sessionInPage, signInAs, waitForMemberAnswers } from './signedIn'
 import { expect, openDrawn, prepareLocalPage, test } from './support'
 import { navPersona } from '../unit/fixtures/navPersonas'
@@ -918,7 +915,7 @@ const CLEAR = 'rgba(0, 0, 0, 0)'
 /** The shadows of a computed box-shadow that draw something: Tailwind writes its ring layers too, clear until a ring is asked for. */
 const drawnShadows = (shadow: string) => (shadow === 'none' ? [] : shadow.split(/,(?![^(]*\))/).map((layer) => layer.trim()).filter((layer) => !layer.startsWith(CLEAR)))
 /** The six sections in their order, as src/lib/nav.ts lists them; test/unit/site-header.test.tsx holds the header to that file. */
-const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership', 'About'] as const
+const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership', 'More'] as const
 /**
  * The About menu's rows on the a11y-on build, with newAbout and newNews
  * off, as src/lib/nav.ts gives them in their groups (the chrome design
@@ -927,18 +924,14 @@ const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership
  * test/unit/site-header-menus.test.tsx holds the menu to it.
  */
 const ABOUT_ROWS = [
-  ['About LCA', '/about'],
-  ['State champions', '/champions'],
-  ['Board & regions', '/governance/board'],
-  ['Bylaws & rules', '/governance/bylaws'],
-  ['Minutes', '/governance/minutes'],
-  ['Annual meeting', '/meeting'],
+  ['Governance', '/governance/board'],
+  ['Scoresheet Scanner', '/scanner'],
   ['Contact', '/contact'],
-  ['Website help', '/support'],
+  ['Website Help', '/support'],
 ] as const
 /** The About menu's group headings, in order. */
-const ABOUT_GROUPS = ['Governance', 'Get in touch', 'Support LCA'] as const
-/** The About menu's last row, below a line: the association's Facebook page, in a new tab. */
+const ABOUT_GROUPS = ['Get in Touch', 'Support LCA', 'Follow LCA'] as const
+/** The About menu's last row, in its own group under Follow LCA: the association's Facebook page, in a new tab. */
 const FACEBOOK_ROW = ['LCA on Facebook ↗', 'https://www.facebook.com/LouisianaChessAssociation'] as const
 /** Today's header's menu button below 1024 pixels, while its drawer is shut. */
 const OPEN_MENU = 'Open menu'
@@ -1168,7 +1161,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its eight rows in their groups, every one a link, then Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗, Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its six rows in their groups, Governance and Scoresheet Scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     const seen: Record<string, unknown> = {}
@@ -1193,16 +1186,27 @@ test.describe('the new desktop header with the chrome on', () => {
       expect(await about.getAttribute('aria-controls')).toBe(await panel.getAttribute('id'))
       const rows = await rowsOf(panel)
       // The rows in their groups, every one a link, then Donate, the Support LCA group's one row, a button that opens the donation dialog.
-      expect(rows.map((r) => [r.words, r.href]), scheme).toEqual([...ABOUT_ROWS.map(([words, href]) => [words, href]), [NEW_NAMES.donate, null]])
+      expect(rows.map((r) => [r.words, r.href]), scheme).toEqual([...ABOUT_ROWS.map(([words, href]) => [words, href]), [NEW_NAMES.donate, null], [...FACEBOOK_ROW]])
       expect(rows.filter((r) => r.kind !== 'a').map((r) => r.words), `${scheme}: Donate the one button among the rows`).toEqual([NEW_NAMES.donate])
-      expect(rows.at(-1), `${scheme}: Donate, never marked as the page`).toEqual({ words: NEW_NAMES.donate, href: null, current: null, kind: 'button' })
+      expect(rows.at(-2), `${scheme}: Donate, never marked as the page`).toEqual({ words: NEW_NAMES.donate, href: null, current: null, kind: 'button' })
+      // The panel's box: 272 pixels, its right edge on the button's, inside the window, every row a 44 pixel target.
+      const box = await panel.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const b = el.parentElement!.querySelector('button')!.getBoundingClientRect()
+        return { width: r.width, right: r.right, buttonRight: b.right, left: r.left, window: innerWidth, rows: [...el.querySelectorAll('li > a, li > button')].map((c) => c.getBoundingClientRect().height) }
+      })
+      expect(box.width, `${scheme}: the panel's width`).toBe(272)
+      expect(Math.abs(box.right - box.buttonRight), `${scheme}: right aligned under More`).toBeLessThanOrEqual(1)
+      expect(box.left, `${scheme}: inside the window`).toBeGreaterThanOrEqual(0)
+      expect(box.right, `${scheme}: inside the window`).toBeLessThanOrEqual(box.window)
+      for (const height of box.rows) expect(height, `${scheme}: a row's height`).toBeGreaterThanOrEqual(44)
       await expect(panel.locator('[data-slot="about-menu-group"]'), `${scheme}: the group headings`).toHaveText([...ABOUT_GROUPS])
-      expect(rows.filter((r) => r.current === 'page').map((r) => r.words), `${scheme}: the one current row`).toEqual(['Minutes'])
+      expect(rows.filter((r) => r.current === 'page').map((r) => r.words), `${scheme}: the one current row`).toEqual(['Governance'])
       const facebook = panel.getByRole('link', { name: FACEBOOK_ROW[0] })
       await expect(facebook).toHaveAttribute('href', FACEBOOK_ROW[1])
       await expect(facebook).toHaveAttribute('target', '_blank')
       // The current row's name is its title alone: "You are here" is for the eye, and aria-current says it to a screen reader.
-      await expect(panel.getByRole('link', { name: 'Minutes', exact: true })).toHaveAttribute('aria-current', 'page')
+      await expect(panel.getByRole('link', { name: 'Governance', exact: true })).toHaveAttribute('aria-current', 'page')
       const here = await panel.locator('[aria-current="page"]').evaluate((row) => {
         const words = row.querySelector('[aria-hidden="true"]')!
         const s = getComputedStyle(words)
@@ -1307,8 +1311,8 @@ test.describe('the new desktop header with the chrome on', () => {
       const panel = aboutPanel(page)
       await expect(panel).toBeVisible()
       const rows = await rowsOf(panel)
-      expect(rows.map((r) => r.words), at).toEqual([...ABOUT_ROWS.map(([title]) => title), NEW_NAMES.donate])
-      expect(rows.at(-1)?.kind, at).toBe('button')
+      expect(rows.map((r) => r.words), at).toEqual([...ABOUT_ROWS.map(([title]) => title), NEW_NAMES.donate, FACEBOOK_ROW[0]])
+      expect(rows.at(-2)?.kind, at).toBe('button')
       await expect(panel.getByRole('link', { name: FACEBOOK_ROW[0] })).toBeVisible()
       await panel.getByRole('button', { name: NEW_NAMES.donate }).click()
       const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
@@ -1391,7 +1395,7 @@ test.describe('the new desktop header with the chrome on', () => {
       }
       await page.goto('/')
       if (person.user) {
-        await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+        await expect(myLcaControl(page), visit.notRead).toBeVisible()
         if (holding) {
           await expect(joinLca, 'while the member loads').toHaveCount(0)
           await expect(renew, 'while the member loads').toHaveCount(0)
@@ -1417,35 +1421,35 @@ test.describe('the new desktop header with the chrome on', () => {
 
   for (const key of ['active-member', 'director', 'admin'] as const) {
     const person = navPersona(key)
-    test(`a11y-on at 1280, ${person.title}: the My LCA menu holds the person's rows with Log out last, opens and shuts by the keys About has, and Log out from it signs the person out and goes to the home page`, async ({ page, external, baseURL }, testInfo) => {
+    test(`a11y-on at 1280, ${person.title}: My LCA is one link to the dashboard with no menu, a small Log out button stands past a thin divider, and Log out from the keyboard signs the person out and goes to the home page (decision 121)`, async ({ page, external, baseURL }, testInfo) => {
       only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
-      onlyNew(testInfo, 'header', [1280], 'the new header\'s My LCA menu')
+      onlyNew(testInfo, 'header', [1280], 'the new header\'s My LCA link and Log out')
       const visit = await signInAs(page, person, baseURL!)
       await page.goto('/tournaments')
-      const myLca = siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })
-      const panel = myLcaPanel(page)
+      const myLca = myLcaControl(page)
       await expect(myLca, visit.notRead).toBeVisible()
       await waitForMemberAnswers(visit)
       await expect(siteHeader(page).getByRole('link', { name: CHROME_NAMES.logIn })).toHaveCount(0)
-      await expect(myLca).toHaveAttribute('aria-expanded', 'false')
-      await myLca.click()
-      await expect(panel).toBeVisible()
-      expect(await myLca.getAttribute('aria-controls')).toBe(await panel.getAttribute('id'))
-      const rows = await rowsOf(panel)
-      expect(rows.map((r) => r.words)).toEqual([...person.myLcaMenuRows])
-      expect(rows.at(-1)).toEqual({ words: NEW_NAMES.logOut, href: null, current: null, kind: 'button' })
-      for (const r of rows.slice(0, -1)) expect(r.kind, r.words).toBe('a')
-      expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE)
-      // Esc shuts it and gives the focus back; ArrowDown opens it on its first row, End reaches Log out.
-      await page.keyboard.press('Escape')
-      await expect(myLca).toHaveAttribute('aria-expanded', 'false')
-      await expect(myLca).toBeFocused()
-      await page.keyboard.press('ArrowDown')
-      await expect(panel.getByRole('link').first()).toBeFocused()
-      await page.keyboard.press('End')
-      const logOut = panel.getByRole('button', { name: NEW_NAMES.logOut })
+      // One link, no menu: no aria-expanded, no panel, and the person's other rows are not in the header.
+      await expect(myLca).toHaveAttribute('href', '/dashboard')
+      await expect(myLca).not.toHaveAttribute('aria-expanded', /.*/)
+      await expect(myLcaPanel(page)).toHaveCount(0)
+      const logOut = siteHeader(page).getByRole('button', { name: NEW_NAMES.logOut })
+      await expect(logOut).toBeVisible()
+      // The small control: 12 pixels of light gray blue on the navy, 44 pixels high by its padding, a thin divider before it.
+      const look = await logOut.evaluate((el) => {
+        const s = getComputedStyle(el)
+        const divider = el.previousElementSibling as HTMLElement
+        const d = getComputedStyle(divider)
+        return { size: s.fontSize, height: el.getBoundingClientRect().height, divider: [d.width, d.height, divider.getAttribute('aria-hidden')] }
+      })
+      expect(look.size).toBe('12px')
+      expect(look.height).toBeGreaterThanOrEqual(44)
+      expect(look.divider).toEqual(['1px', '22px', 'true'])
+      // Tab reaches My LCA, then Log out; Enter signs out and goes to the home page.
+      await keyboardFocus(page, myLca)
+      await page.keyboard.press('Tab')
       await expect(logOut).toBeFocused()
-      // Log out, from the keyboard.
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(new URL('/', baseURL).href)
       await expect(siteHeader(page).getByRole('link', { name: CHROME_NAMES.logIn })).toBeVisible()
@@ -1652,13 +1656,24 @@ function rowRoom(page: Page) {
     const header = document.querySelector(site.header)!
     const row = header.querySelector('[data-slot="site-header-row"]') as HTMLElement
     const name = header.querySelector('[data-slot="site-header-name"]') as HTMLElement
+    const brand = header.querySelector('[data-slot="site-header-brand"]') as HTMLElement
+    const nav = header.querySelector('[data-slot="site-header-sections"]') as HTMLElement
     const utilities = row.lastElementChild as HTMLElement
-    const end = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight)
+    const style = getComputedStyle(row)
+    const end = row.getBoundingClientRect().right - parseFloat(style.paddingRight)
+    const room = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const gap = parseFloat(style.columnGap)
+    const width = (el: Element) => el.getBoundingClientRect().width
+    // The sections sit at the bar's center: each side column is as wide as the wider of the brand and the account, so what is
+    // free is, for one side, half of what the sections and their two gaps leave, less the wider of the two.
+    const side = (room - width(nav) - 2 * gap) / 2
     return {
       level: name.hidden ? 1 : 0,
-      free: parseFloat(getComputedStyle(utilities).marginLeft),
+      free: side - Math.max(width(brand), width(utilities)),
       over: utilities.getBoundingClientRect().right - end,
-      name: name.getBoundingClientRect().width,
+      name: width(name),
+      // The width the name takes when the brand fills the side column exactly: the one step's edge, whichever side is wider before it.
+      edge: side - (width(brand) - (name.hidden ? 0 : width(name))),
     }
   }, SITE)
 }
@@ -1719,7 +1734,7 @@ test.describe('the new desktop header at its edges', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280, signed in as an LCA admin, light and dark: axe finds nothing in the header with the My LCA menu open', async ({ page, external, baseURL }, testInfo) => {
+  test('a11y-on at 1280, signed in as an LCA admin, light and dark: axe finds nothing in the header with My LCA and Log out', async ({ page, external, baseURL }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s My LCA menu')
     const visit = await signInAs(page, navPersona('admin'), baseURL!)
@@ -1728,15 +1743,14 @@ test.describe('the new desktop header at its edges', () => {
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
       await page.goto('/tournaments')
-      const myLca = siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })
+      const myLca = myLcaControl(page)
       await expect(myLca, visit.notRead).toBeVisible()
       await waitForMemberAnswers(visit)
       await page.evaluate(() => document.fonts.ready)
-      await myLca.click()
-      await expect(myLca).toHaveAttribute('aria-expanded', 'true')
-      await expect(siteHeader(page).locator('[data-slot="my-lca-menu"]')).toBeVisible()
+      // The desktop's signed-in account has no menu to open since decision 121: the link and the Log out button are in the header.
+      await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.logOut })).toBeVisible()
       const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).include(SITE.header).analyze()
-      report.push(`axe on the header with the My LCA menu open (${scheme}): ${results.passes.length} rules passed, ${results.violations.length} with findings.`)
+      report.push(`axe on the signed-in header with My LCA and Log out (${scheme}): ${results.passes.length} rules passed, ${results.violations.length} with findings.`)
       found.push(...axeFindings(results).map((f) => `${scheme}: ${f}`))
       const ran = new Set([...results.passes, ...results.incomplete, ...results.inapplicable].map((r) => r.id))
       for (const rule of ['color-contrast', 'link-name', 'button-name']) expect(ran, `${scheme}: ${rule}`).toContain(rule)
@@ -1888,7 +1902,7 @@ test.describe('the new desktop header at its edges', () => {
       for (const [step, level] of [[0, 1]] as const) {
         const at = await rowRoom(page)
         expect(at.level).toBe(step)
-        const edge = at.name + at.free
+        const edge = at.edge
         await widen(edge - 0.5)
         const short = await rowRoom(page)
         seen.push({ step, edge, short })
@@ -1974,7 +1988,7 @@ const SHEET_TILES = [
   ['About LCA', 'Board, bylaws and minutes'],
 ] as const
 /** The More card's rows, as src/lib/nav.ts gives them, LCA on Facebook drawn without the arrow its label ends with. */
-const SHEET_MORE = ['Donate', 'Contact', 'Website help', 'LCA on Facebook']
+const SHEET_MORE = ['Donate', 'Contact', 'Website Help', 'LCA on Facebook']
 
 /**
  * The control that opens the Menu sheet: the bordered Menu button of the
@@ -2201,7 +2215,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
           await openHeader(page, route)
           if (person.user) {
             await waitForMemberAnswers(visit)
-            await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca }), visit.notRead).toBeVisible()
+            await expect(myLcaControl(page), visit.notRead).toBeVisible()
           }
           const where = `${width} on ${route}`
           await expect(siteHeader(page), `${where}: one header`).toHaveCount(1)
@@ -2477,7 +2491,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       await expect(sheet.locator('[data-slot="menu-sheet-tile"]').filter({ hasText: 'Clubs' })).toBeFocused()
       await openLevel(sheet, 'Tournaments')
       const tournaments = await sheetRows(sheet)
-      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet scanner'])
+      expect(tournaments.rows, scheme).toEqual(['All of Tournaments', 'Scoresheet Scanner'])
       expect([...level.rows, ...tournaments.rows].filter((row) => WAITING_ROWS.includes(row)), scheme).toEqual([])
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)
@@ -2977,16 +2991,16 @@ const EMAIL = 'LouisianaChess@gmail.com'
  * the footer to it, entry by entry.
  */
 const FOOTER_COLUMNS = [
-  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State champions', '/champions'], ['Scoresheet scanner', '/scanner']]],
+  ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State Champions', '/champions'], ['Scoresheet Scanner', '/scanner']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['News', '/news'], FACEBOOK_ROW]],
-  ['About LCA', [['About LCA', '/about'], ['Board & regions', '/governance/board'], ['Bylaws & rules', '/governance/bylaws'], ['Minutes', '/governance/minutes'], ['Annual meeting', '/meeting']]],
-  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership help', '/contact?subject=membership'], ['Website help', '/support']]],
+  ['Governance', [['About LCA', '/about'], ['Board & Regions', '/governance/board'], ['Bylaws & Rules', '/governance/bylaws'], ['Minutes', '/governance/minutes'], ['Annual Meeting', '/meeting']]],
+  ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership Help', '/contact?subject=membership'], ['Website Help', '/support']]],
 ] as const
 /** The brand block's two buttons for a visitor signed out: the join slot, Join LCA, and Donate. */
 const FOOTER_BRAND = [['Join LCA', '/membership'], ['Donate', null]] as const
 /**
  * The trust line's links: none since the chrome design review that followed
- * decision 118, as Bylaws & rules and Minutes are the About LCA column's.
+ * decision 118, as the Governance column holds the governance pages' one way in (decision 121).
  */
 const FOOTER_TRUST: readonly (readonly [string, string])[] = []
 /** The trust line's facts, before its links. */
@@ -2999,10 +3013,7 @@ const APPEARANCE_BUTTONS = ['System', 'Light', 'Dark'] as const
  * words are the label, and no link with those words goes anywhere else.
  */
 const ONE_LABEL = [
-  ['Board & regions', '/governance/board'],
-  ['Bylaws & rules', '/governance/bylaws'],
-  ['Minutes', '/governance/minutes'],
-  ['State champions', '/champions'],
+  ['State Champions', '/champions'],
   ['Scholastic', '/scholastic'],
   ['Contact', '/contact'],
 ] as const
@@ -3405,16 +3416,16 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         await expect(menuSheet(page)).toHaveCount(0)
       }
     }
-    // How many links each part draws to each of the six pages, in ONE_LABEL's order: the tab bar draws none of them,
+    // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
     // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in its About level
-    // (decision 118), the footer's Bylaws & rules and Minutes in its About LCA column alone since the chrome design
-    // review that followed decision 118 took them out of its trust line.
+    // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State Champions is
+    // the footer's alone, the More menu and the sheet's About level leaving it to Governance's tabs (decision 123).
     const drawnTo: Record<string, readonly number[]> = {
-      'the footer at 390': [1, 1, 1, 1, 1, 1],
-      'the tab bar at 390': [0, 0, 0, 0, 0, 0],
-      'the sheet at 390, at its top and on its About level': [1, 1, 1, 1, 1, 1],
-      'the footer at 1280': [1, 1, 1, 1, 1, 1],
-      'the header at 1280, its About menu open': [1, 1, 1, 1, 1, 1],
+      'the footer at 390': [1, 1, 1],
+      'the tab bar at 390': [0, 0, 0],
+      'the sheet at 390, at its top and on its About level': [0, 1, 1],
+      'the footer at 1280': [1, 1, 1],
+      'the header at 1280, its About menu open': [0, 1, 1],
     }
     expect(Object.keys(places)).toEqual(Object.keys(drawnTo))
     for (const [where, links] of Object.entries(places)) {
@@ -3649,20 +3660,21 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     const drawn = await footerAsDrawn(page)
     const links = [...drawn.brand, ...drawn.columns.flatMap((c) => c.links), ...drawn.trust.links]
     const to = (words: string) => links.filter((l) => l.words === words).map((l) => l.href)
-    expect(to('Board & regions')).toEqual(['/governance/board'])
-    // Once each, in the About LCA column: the trust line has held no link since the chrome design review that followed decision 118.
-    expect(to('Bylaws & rules'), 'the column\'s').toEqual(['/governance/bylaws'])
+    expect(to('Board & Regions')).toEqual(['/governance/board'])
+    // Once each, in the Governance column, which holds no link called Governance (decision 121): the trust line has held no link since the chrome design review that followed decision 118.
+    expect(to('Bylaws & Rules'), 'the column\'s').toEqual(['/governance/bylaws'])
     expect(to('Minutes'), 'the column\'s').toEqual(['/governance/minutes'])
+    expect(to('Governance'), 'no link under its own title').toEqual([])
     expect(drawn.trust.links, 'no link in the trust line').toEqual([])
-    expect(to('State champions')).toEqual(['/champions'])
+    expect(to('State Champions')).toEqual(['/champions'])
     for (const words of FOOTER_WAITING) expect(to(words), `${words}, waiting for its switch`).toEqual([])
     expect(links.filter((l) => (NOT_BUILT as readonly (string | null)[]).includes(l.href)), 'no link to a page that is not built').toEqual([])
     // Each followed from the footer reaches its page, with its own heading.
     const pages = [
-      [SITE.footerColumn, 'Board & regions', '/governance/board', 'Board & regional leadership'],
-      [SITE.footerColumn, 'Bylaws & rules', '/governance/bylaws', 'Bylaws & rules'],
+      [SITE.footerColumn, 'Board & Regions', '/governance/board', 'Board & regional leadership'],
+      [SITE.footerColumn, 'Bylaws & Rules', '/governance/bylaws', 'Bylaws & Rules'],
       [SITE.footerColumn, 'Minutes', '/governance/minutes', 'Meeting minutes'],
-      [SITE.footerColumn, 'State champions', '/champions', 'State champions'],
+      [SITE.footerColumn, 'State Champions', '/champions', 'State Champions'],
     ] as const
     for (const [part, words, path, heading] of pages) {
       await openQuiet(page, '/')
@@ -3732,13 +3744,13 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
         await openQuiet(page, '/')
         const footer = siteFooter(page)
         const brand = footer.locator(SITE.footerBrand)
-        // Contact's fold opened below 768 pixels, where every fold starts closed, so Website help is on the screen.
+        // Contact's fold opened below 768 pixels, where every fold starts closed, so Website Help is on the screen.
         if (width < 768) await foldButtons(page).nth(3).click()
         const controls = [
           brand.getByRole('link', { name: FOOTER_BRAND[0][0], exact: true }),
           brand.getByRole('button', { name: FOOTER_BRAND[1][0], exact: true }),
           ...(width < 768 ? [foldButtons(page).first()] : []),
-          footer.locator(SITE.footerColumn).getByRole('link', { name: 'Website help', exact: true }),
+          footer.locator(SITE.footerColumn).getByRole('link', { name: 'Website Help', exact: true }),
           appearanceControl(page).getByRole('button', { name: APPEARANCE_BUTTONS[0], exact: true }),
         ]
         for (const control of controls) {
@@ -3803,7 +3815,7 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await page.setViewportSize({ width, height })
       const addresses = [
         ['/contact?subject=club', 'List or update your club'],
-        ['/contact?subject=membership', 'Membership help'],
+        ['/contact?subject=membership', 'Membership Help'],
         ['/contact', ''],
         ['/contact?subject=news', ''],
       ] as const
@@ -3816,9 +3828,9 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       await subject.fill('A question about my rating')
       // Below 768 pixels every column starts closed, Contact's too since the chrome design review that followed decision 118.
       if (width < 768) await siteFooter(page).getByRole('button', { name: 'Contact', exact: true }).click()
-      await siteFooter(page).getByRole('link', { name: 'Membership help', exact: true }).click()
+      await siteFooter(page).getByRole('link', { name: 'Membership Help', exact: true }).click()
       await expect(page).toHaveURL(/\/contact\?subject=membership$/)
-      await expect(subject, `${width}: Membership help pressed`).toHaveValue('Membership help')
+      await expect(subject, `${width}: Membership help pressed`).toHaveValue('Membership Help')
       // Below 768 pixels the Community column starts closed.
       if (width < 768) await siteFooter(page).getByRole('button', { name: 'Community', exact: true }).click()
       await siteFooter(page).getByRole('link', { name: 'List or update your club', exact: true }).click()

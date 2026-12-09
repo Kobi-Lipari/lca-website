@@ -388,7 +388,7 @@ function drawBar(bar: 'tablet' | 'app bar', auth: AuthContextValue): HTMLElement
 
 /** The role a spec reads each name of the third list by. */
 const ROLES: Record<string, 'link' | 'button'> = {
-  'Louisiana Chess Association, home': 'link', About: 'button', 'My LCA': 'button', Donate: 'button', Renew: 'link', 'Log out': 'button', Menu: 'button',
+  'Louisiana Chess Association, home': 'link', More: 'button', 'My LCA': 'link', Donate: 'button', Renew: 'link', 'Log out': 'button', Menu: 'button',
 }
 const banner = () => within(screen.getByRole('banner'))
 /** A name of the third list in the banner, by the role a spec reads it by. */
@@ -412,7 +412,7 @@ describe('what the helper finds in the new header', () => {
     expect(all(headerImages(page))).toHaveLength(0)
   })
 
-  it('finds each name of its third list in the new header, with the role a spec reads it by, signed out and with a membership that has expired, Donate once the About menu is open and Log out once the My LCA menu is open', () => {
+  it('finds each name of its third list in the new header, with the role a spec reads it by, signed out and with a membership that has expired, Donate once the More menu is open and Log out beside the My LCA link', () => {
     expect(Object.values(NEW_NAMES).sort()).toEqual(Object.keys(ROLES).sort())
 
     drawNewHeader(SIGNED_OUT)
@@ -421,8 +421,8 @@ describe('what the helper finds in the new header', () => {
     for (const name of [NEW_NAMES.donate, NEW_NAMES.myLca, NEW_NAMES.renew, NEW_NAMES.logOut, NEW_NAMES.menu]) expect(seen(name), `signed out: ${name}`).toHaveLength(0)
     // The names any header gives: Log in and Join LCA signed out, and Clubs among the sections.
     for (const name of [CHROME_NAMES.logIn, CHROME_NAMES.joinLca, CHROME_NAMES.clubs]) expect(anyHeader(name), `signed out: ${name}`).toHaveLength(1)
-    // Today's names are not the new header's.
-    for (const name of [TODAYS_NAMES.profile, TODAYS_NAMES.more]) expect(banner().queryAllByRole(name === TODAYS_NAMES.more ? 'button' : 'link', { name }), name).toHaveLength(0)
+    // Today's Profile is not the new header's. Today's More button and the new header's share their words since decision 121.
+    expect(banner().queryAllByRole('link', { name: TODAYS_NAMES.profile }), TODAYS_NAMES.profile).toHaveLength(0)
     fireEvent.click(seen(NEW_NAMES.about)[0])
     expect(seen(NEW_NAMES.donate), 'the About menu\'s last row').toHaveLength(1)
     cleanup()
@@ -431,9 +431,8 @@ describe('what the helper finds in the new header', () => {
     for (const name of [NEW_NAMES.home, NEW_NAMES.about, NEW_NAMES.myLca, NEW_NAMES.renew]) expect(seen(name), `expired: ${name}`).toHaveLength(1)
     for (const name of [CHROME_NAMES.logIn, CHROME_NAMES.joinLca]) expect(anyHeader(name), `expired: ${name}`).toHaveLength(0)
     expect(seen(NEW_NAMES.donate), 'with the About menu shut').toHaveLength(0)
-    expect(seen(NEW_NAMES.logOut), 'with the My LCA menu shut').toHaveLength(0)
-    fireEvent.click(seen(NEW_NAMES.myLca)[0])
-    expect(seen(NEW_NAMES.logOut), 'the My LCA menu\'s last row').toHaveLength(1)
+    // My LCA is one link and Log out a small button beside it, with no menu (decision 121).
+    expect(seen(NEW_NAMES.logOut), 'the desktop row\'s Log out button').toHaveLength(1)
   })
 
   it('finds Menu once in the tablet header, and of the names today\'s header gives too, Log in and Clubs once each and no Join LCA, signed out', () => {

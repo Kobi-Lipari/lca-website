@@ -78,7 +78,7 @@ describe('the navigation model with the instagram switch', () => {
   it('puts it under LCA on Facebook in the About menu, the Menu sheet and the footer\'s Community column, with the switch on only', () => {
     expect(aboutMenu(withSwitch(true)).footerRows).toEqual(['facebook', 'instagram'])
     expect(aboutMenu(withSwitch(false)).footerRows).toEqual(['facebook'])
-    // In the sheet's More card since decision 118, after Donate, Contact and Website help.
+    // In the sheet's More card since decision 118, after Donate, Contact and Website Help.
     expect(navSheet({ pathname: '/', signedIn: false }, withSwitch(true)).more).toEqual(['donate', 'contact', 'websiteHelp', 'facebook', 'instagram'])
     expect(navSheet({ pathname: '/', signedIn: false }, withSwitch(false)).more).toEqual(['donate', 'contact', 'websiteHelp', 'facebook'])
     const community = (f: Features) => footerColumns(f).find((c) => c.title === 'Community')!.links
@@ -130,20 +130,22 @@ describe('today\'s footer with the instagram switch', () => {
 })
 
 describe('the About menu with the instagram switch', () => {
-  it('lists LCA on Instagram under LCA on Facebook, below the rule', () => {
+  it('lists LCA on Instagram under LCA on Facebook, in the last group under Follow LCA', () => {
     draw(<AboutMenu current={false} buttonClassName="" onDonate={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: /About/ }))
+    fireEvent.click(screen.getByRole('button', { name: /More/ }))
     const facebook = screen.getByRole('link', { name: 'LCA on Facebook ↗' })
     const instagram = screen.getByRole('link', { name: 'LCA on Instagram ↗' })
     expect(instagram.getAttribute('href')).toBe(INSTAGRAM_URL)
     opensOutside(instagram)
-    expect(within(facebook.parentElement!).getAllByRole('link').map((a) => a.textContent)).toEqual(['LCA on Facebook ↗', 'LCA on Instagram ↗'])
+    const group = facebook.closest('ul')!
+    expect(within(group).getAllByRole('link').map((a) => a.textContent)).toEqual(['LCA on Facebook ↗', 'LCA on Instagram ↗'])
+    expect(screen.getByRole('list', { name: 'Follow LCA' })).toBe(group)
   })
 
   it('lists LCA on Facebook alone with the switch off', () => {
     flags.instagram = false
     draw(<AboutMenu current={false} buttonClassName="" onDonate={() => {}} />)
-    fireEvent.click(screen.getByRole('button', { name: /About/ }))
+    fireEvent.click(screen.getByRole('button', { name: /More/ }))
     expect(screen.getByRole('link', { name: 'LCA on Facebook ↗' })).toBeTruthy()
     expect(instagramLinks()).toEqual([])
   })

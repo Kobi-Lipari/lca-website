@@ -23,7 +23,7 @@ export function BylawsPage() {
 
   return (
     <GovLayout
-      title="Bylaws & rules"
+      title="Bylaws & Rules"
       subtitle="The LCA constitution, amendments, and tournament rules"
     >
       <div className="space-y-8">

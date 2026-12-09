@@ -16,9 +16,9 @@
 //   go to the ends, Esc closes it and gives the focus back to the button,
 //   and the focus leaving it for the rest of the page closes it; Enter and
 //   Space are a button's own click, which the browser test presses;
-// - the About menu's rows in their groups (About LCA and State champions,
-//   then Governance, Get in touch and Support LCA under their headings, each
-//   list named by its heading) and LCA on Facebook ↗, from src/lib/nav.ts,
+// - the About menu's rows in their groups (Governance and Scoresheet Scanner,
+//   then Get in Touch, Support LCA and Follow LCA under their headings, each
+//   list named by its heading), LCA on Facebook ↗ last, from src/lib/nav.ts,
 //   with newAbout and newNews off and on, Donate the Support LCA group's one
 //   row, since the bar never holds it (decision 68), and "You are here" on
 //   the one current row, the longest address the path is at or under; and
@@ -80,11 +80,11 @@ function Where() {
   return <output data-testid="where">{`${location.pathname}${location.search}`}</output>
 }
 
-function draw(path = '/', auth: AuthContextValue = visitor(null)) {
+function draw(path = '/', auth: AuthContextValue = visitor(null), form: 'desktop' | 'tablet' = 'desktop') {
   return render(
     <AuthContext.Provider value={auth}>
       <MemoryRouter initialEntries={[path]}>
-        <SiteHeader />
+        <SiteHeader form={form} />
         <Routes>
           <Route path="*" element={<Where />} />
         </Routes>
@@ -93,6 +93,9 @@ function draw(path = '/', auth: AuthContextValue = visitor(null)) {
     </AuthContext.Provider>,
   )
 }
+
+/** The tablet's row, which keeps the My LCA menu; the desktop's has a link and a Log out button instead (decision 121). */
+const drawTablet = (path = '/', auth: AuthContextValue = visitor(null)) => draw(path, auth, 'tablet')
 
 const header = () => screen.getByRole('banner')
 const button = (name: string) => within(header()).getByRole('button', { name })
@@ -114,17 +117,17 @@ afterEach(() => {
 describe('the About menu by mouse', () => {
   it('draws no panel while closed, and says so: aria-expanded false and no aria-controls', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     expect(about.getAttribute('aria-expanded')).toBe('false')
     expect(about.hasAttribute('aria-controls')).toBe(false)
     expect(about.hasAttribute('aria-haspopup')).toBe(false)
     expect(header().querySelector('[data-slot="about-menu"]')).toBeNull()
-    expect(within(header()).queryByRole('link', { name: 'Minutes' })).toBeNull()
+    expect(within(header()).queryByRole('link', { name: 'Governance' })).toBeNull()
   })
 
   it('opens on a click, naming its panel, on the look\'s raised ground with its ink and the look\'s own ring', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     fireEvent.click(about)
     expect(about.getAttribute('aria-expanded')).toBe('true')
     const panel = panelOf(about)!
@@ -141,7 +144,7 @@ describe('the About menu by mouse', () => {
 
   it('never opens on hover', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     fireEvent.mouseEnter(about)
     fireEvent.mouseOver(about)
     fireEvent.pointerEnter(about)
@@ -150,7 +153,7 @@ describe('the About menu by mouse', () => {
 
   it('closes on a press outside it, on a touch outside it, and not on a press inside it', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     fireEvent.click(about)
     fireEvent.mouseDown(panelOf(about)!)
     expect(about.getAttribute('aria-expanded')).toBe('true')
@@ -163,16 +166,16 @@ describe('the About menu by mouse', () => {
 
   it('closes when a row is chosen, and the page is the row\'s', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     fireEvent.click(about)
-    fireEvent.click(within(panelOf(about)!).getByRole('link', { name: 'Minutes' }))
-    expect(where()).toBe('/governance/minutes')
+    fireEvent.click(within(panelOf(about)!).getByRole('link', { name: 'Governance' }))
+    expect(where()).toBe('/governance/board')
     expect(about.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('closes on a change of page that came from elsewhere', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     fireEvent.click(about)
     // A click with no press first, so only the change of page can close it.
     fireEvent.click(within(header()).getByRole('link', { name: 'Tournaments' }))
@@ -185,12 +188,12 @@ describe('the About menu by mouse', () => {
 describe('the About menu by keyboard', () => {
   it('opens on its first row with ArrowDown and its last with ArrowUp; the arrows move and wrap, Home and End go to the ends, Esc gives the focus back', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     about.focus()
     fireEvent.keyDown(about, { key: 'ArrowDown' })
     expect(about.getAttribute('aria-expanded')).toBe('true')
     const rows = rowsOf(panelOf(about)!)
-    expect(names(rows)).toEqual(['About LCA', 'State champions', 'Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting', 'Contact', 'Website help', 'Donate', 'LCA on Facebook ↗'])
+    expect(names(rows)).toEqual(['Governance', 'Scoresheet Scanner', 'Contact', 'Website Help', 'Donate', 'LCA on Facebook ↗'])
     expect(document.activeElement).toBe(rows[0])
     fireEvent.keyDown(rows[0], { key: 'ArrowDown' })
     expect(document.activeElement).toBe(rows[1])
@@ -218,7 +221,7 @@ describe('the About menu by keyboard', () => {
 
   it('is a button of its own, so Enter and Space give it its click: one shows the panel and the next hides it', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     expect(about.tagName).toBe('BUTTON')
     expect(about.getAttribute('type')).toBe('button')
     // Its key handler leaves Enter and Space to the button.
@@ -231,7 +234,7 @@ describe('the About menu by keyboard', () => {
 
   it('closes once the focus has gone to the rest of the page, as Tab past the last row sends it, and stays open while it moves inside', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     about.focus()
     fireEvent.keyDown(about, { key: 'ArrowUp' })
     const rows = rowsOf(panelOf(about)!)
@@ -246,7 +249,7 @@ describe('the About menu by keyboard', () => {
 
   it('closes on Esc wherever the focus is', () => {
     draw()
-    const about = button('About')
+    const about = button('More')
     fireEvent.click(about)
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(about.getAttribute('aria-expanded')).toBe('false')
@@ -257,7 +260,7 @@ describe('the About menu by keyboard', () => {
 describe('the About menu\'s rows', () => {
   const at = (path: string) => {
     draw(path)
-    const about = button('About')
+    const about = button('More')
     fireEvent.click(about)
     const panel = panelOf(about)!
     const links = [...panel.querySelectorAll('a')]
@@ -277,31 +280,29 @@ describe('the About menu\'s rows', () => {
   }
 
   it.each([
-    [false, false, ['/governance/board', '/governance/bylaws', '/governance/minutes', '/champions']],
-    [true, false, ['/about/board', '/about/bylaws', '/about/minutes', '/champions']],
-    [false, true, ['/governance/board', '/governance/bylaws', '/governance/minutes', '/about/champions']],
-    [true, true, ['/about/board', '/about/bylaws', '/about/minutes', '/about/champions']],
-  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, four of them moving, Donate the last, a button, and LCA on Facebook below in a new tab', (newAbout, newNews, moved) => {
+    [false, false, '/governance/board'],
+    [true, false, '/about/board'],
+    [false, true, '/governance/board'],
+    [true, true, '/about/board'],
+  ] as const)('with newAbout %s and newNews %s: the rows from src/lib/nav.ts in their groups, Governance the one that moves, Donate a button, and LCA on Facebook last in a new tab (decision 123)', (newAbout, newNews, moved) => {
     Object.assign(flags, { newAbout, newNews })
     const { rows, footer, groups, buttons } = at('/')
     expect(rows).toEqual([
-      ['About LCA', '/about'],
-      ['State champions', moved[3]],
-      ['Board & regions', moved[0]],
-      ['Bylaws & rules', moved[1]],
-      ['Minutes', moved[2]],
-      ['Annual meeting', '/meeting'],
+      ['Governance', moved],
+      ['Scoresheet Scanner', '/scanner'],
       ['Contact', '/contact'],
-      ['Website help', '/support'],
+      ['Website Help', '/support'],
       ['LCA on Facebook ↗', FACEBOOK_URL],
     ])
     // Each group after the first under its heading, which names its list; the first has none.
     expect(groups).toEqual([
-      [null, ['About LCA', 'State champions']],
-      ['Governance', ['Board & regions', 'Bylaws & rules', 'Minutes', 'Annual meeting']],
-      ['Get in touch', ['Contact', 'Website help']],
+      [null, ['Governance', 'Scoresheet Scanner']],
+      ['Get in Touch', ['Contact', 'Website Help']],
       ['Support LCA', ['Donate']],
+      ['Follow LCA', ['LCA on Facebook ↗']],
     ])
+    // The rows About LCA, Annual Meeting and State Champions are the governance pages' tabs, not the menu's (decision 123).
+    for (const name of ['About LCA', 'Annual Meeting', 'State Champions']) expect(rows.map(([words]) => words), name).not.toContain(name)
     // Donate opens the donation dialog, a button, the one among the rows (decision 68).
     expect(buttons).toEqual(['Donate'])
     expect(footer.getAttribute('target')).toBe('_blank')
@@ -309,34 +310,33 @@ describe('the About menu\'s rows', () => {
   })
 
   it.each([
-    ['/about', 'About LCA'],
-    ['/governance/board', 'Board & regions'],
-    ['/governance/bylaws', 'Bylaws & rules'],
-    ['/governance/minutes', 'Minutes'],
-    ['/meeting', 'Annual meeting'],
-    ['/champions', 'State champions'],
+    // Governance is current on every governance page and every page its side tabs reach (decisions 121 and 123).
+    ['/about', 'Governance'],
+    ['/governance/board', 'Governance'],
+    ['/governance/bylaws', 'Governance'],
+    ['/governance/minutes', 'Governance'],
+    ['/scanner', 'Scoresheet Scanner'],
+    ['/meeting', 'Governance'],
+    ['/champions', 'Governance'],
     ['/contact', 'Contact'],
-    // Website help, in the Get in touch group since the chrome design review that followed decision 118.
-    ['/support', 'Website help'],
+    // Website Help, in the Get in Touch group since the chrome design review that followed decision 118.
+    ['/support', 'Website Help'],
     // In any letter case, as the router reads the address, since WS02 step 8.
-    ['/Governance/Minutes', 'Minutes'],
-    ['/CHAMPIONS', 'State champions'],
+    ['/Governance/Minutes', 'Governance'],
+    ['/CHAMPIONS', 'Governance'],
   ] as const)('at %s, "You are here" on %s alone, with aria-current', (path, current) => {
     const { current: marked, here } = at(path)
     expect(marked).toEqual([current])
     expect(here).toEqual([YOU_ARE_HERE])
   })
 
-  it('with newAbout and newNews on, one current row each under /about: the longest address the path is under, so About LCA only when no other row is', () => {
+  it('with newAbout and newNews on, Governance is the one current row under /about, and on /meeting', () => {
     Object.assign(flags, { newAbout: true, newNews: true })
-    expect(at('/about/board').current).toEqual(['Board & regions'])
-    expect(at('/about/champions').current).toEqual(['State champions'])
-    expect(at('/about/minutes').current).toEqual(['Minutes'])
-    expect(at('/about').current).toEqual(['About LCA'])
+    for (const path of ['/about/board', '/about/champions', '/about/minutes', '/about', '/meeting']) expect(at(path).current, path).toEqual(['Governance'])
   })
 
-  it('marks no row on a page no row opens, outside the About section, and on /governance', () => {
-    for (const path of ['/', '/tournaments', '/governance', '/dashboard']) {
+  it('marks no row on a page no row opens, and outside the About section', () => {
+    for (const path of ['/', '/tournaments', '/dashboard']) {
       const { current, here } = at(path)
       expect(current, path).toEqual([])
       expect(here, path).toEqual([])
@@ -345,12 +345,12 @@ describe('the About menu\'s rows', () => {
 
   it('writes "You are here" at 13 pixels and weight 600 beside the current row\'s title, the words src/lib/nav.ts gives, which aria-current says for a screen reader', () => {
     draw('/governance/minutes')
-    fireEvent.click(button('About'))
+    fireEvent.click(button('More'))
     // The row is named by its title alone: aria-current="page" says it is the page a visitor is on.
-    const row = within(header()).getByRole('link', { name: 'Minutes' })
+    const row = within(header()).getByRole('link', { name: 'Governance' })
     expect(row.getAttribute('aria-current')).toBe('page')
     const [title, label] = [...row.querySelectorAll('span')]
-    expect(title.textContent).toBe('Minutes')
+    expect(title.textContent).toBe('Governance')
     expect(label.textContent?.trim()).toBe(YOU_ARE_HERE)
     expect(label.getAttribute('aria-hidden')).toBe('true')
     expect(label.className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[13px]', 'font-semibold']))
@@ -366,7 +366,7 @@ describe('the About menu\'s Donate row', () => {
         <AboutMenu current={false} buttonClassName="" onDonate={(from) => asked.push(from)} />
       </MemoryRouter>,
     )
-    const about = screen.getByRole('button', { name: 'About' })
+    const about = screen.getByRole('button', { name: 'More' })
     fireEvent.click(about)
     const donate = within(panelOf(about)!).getByRole('button', { name: 'Donate' })
     // A press as a person makes it: the focus on the row, then the click.
@@ -379,7 +379,7 @@ describe('the About menu\'s Donate row', () => {
   })
 })
 
-describe('the My LCA menu', () => {
+describe('the My LCA menu in the tablet\'s row', () => {
   const PEOPLE = [
     ['an active member', holding('member'), ['My LCA', 'Log out']],
     ['the director of an event', holding('tournament_director', { directedEvents: 1 }), ['My LCA', 'Workspace', 'Log out']],
@@ -390,17 +390,17 @@ describe('the My LCA menu', () => {
 
   /** The menu's rows for a person, opened by a click. */
   function rowsFor(holds: MyLcaPerson): HTMLElement[] {
-    draw('/', visitor(holds))
+    drawTablet('/', visitor(holds))
     const my = button('My LCA')
     fireEvent.click(my)
     return rowsOf(panelOf(my)!)
   }
 
   it('is drawn for someone signed in only, in Log in\'s place', () => {
-    draw()
+    drawTablet()
     expect(within(header()).queryByRole('button', { name: 'My LCA' })).toBeNull()
     cleanup()
-    draw('/', visitor(holding('member')))
+    drawTablet('/', visitor(holding('member')))
     expect(within(header()).queryByRole('link', { name: 'Log in' })).toBeNull()
     expect(button('My LCA').getAttribute('aria-expanded')).toBe('false')
   })
@@ -428,7 +428,7 @@ describe('the My LCA menu', () => {
   })
 
   it('has the About menu\'s keys and grounds', () => {
-    draw('/', visitor(holding('lca_admin', { isBoardMember: true })))
+    drawTablet('/', visitor(holding('lca_admin', { isBoardMember: true })))
     const my = button('My LCA')
     expect(my.hasAttribute('aria-controls')).toBe(false)
     my.focus()
@@ -450,7 +450,7 @@ describe('the My LCA menu', () => {
 
   it('logs the person out from its last row and goes to the home page', async () => {
     const signOut = vi.fn(async () => {})
-    draw('/tournaments', visitor(holding('member'), signOut))
+    drawTablet('/tournaments', visitor(holding('member'), signOut))
     const my = button('My LCA')
     fireEvent.click(my)
     fireEvent.click(within(panelOf(my)!).getByRole('button', { name: 'Log out' }))
@@ -459,14 +459,37 @@ describe('the My LCA menu', () => {
     expect(my.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('takes the place of Log in, and only one menu is open at a time', () => {
-    draw('/', visitor(holding('member')))
-    const about = button('About')
-    const my = button('My LCA')
-    fireEvent.click(about)
-    fireEvent.mouseDown(my)
-    fireEvent.click(my)
-    expect(about.getAttribute('aria-expanded')).toBe('false')
-    expect(my.getAttribute('aria-expanded')).toBe('true')
+})
+
+describe('the signed-in desktop account (decision 121)', () => {
+  it('is one My LCA link to the dashboard and a small Log out button past a divider, with no menu', () => {
+    draw('/', visitor(holding('lca_admin', { isBoardMember: true })))
+    const my = within(header()).getByRole('link', { name: 'My LCA' })
+    expect(my.getAttribute('href')).toBe('/dashboard')
+    expect(within(header()).queryByRole('button', { name: 'My LCA' })).toBeNull()
+    expect(header().querySelector('[data-slot="my-lca-menu"]')).toBeNull()
+    expect(my.hasAttribute('aria-expanded')).toBe(false)
+    const divider = header().querySelector('[data-slot="account-divider"]')!
+    expect(divider.getAttribute('aria-hidden')).toBe('true')
+    expect(divider.className.split(/\s+/)).toEqual(expect.arrayContaining(['h-[22px]', 'w-px']))
+    const out = within(header()).getByRole('button', { name: 'Log out' })
+    expect(out.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-11', 'text-xs', 'text-white/70', 'hover:text-white']))
+    // My LCA, the divider and Log out stand in that order.
+    expect(my.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(divider.compareDocumentPosition(out) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('holds no Log out for someone signed out, who has Log in', () => {
+    draw('/')
+    expect(within(header()).queryByRole('button', { name: 'Log out' })).toBeNull()
+    expect(within(header()).getByRole('link', { name: 'Log in' })).toBeTruthy()
+  })
+
+  it('signs the person out and goes to the home page, as the menu\'s row did', async () => {
+    const signOut = vi.fn(async () => {})
+    draw('/tournaments', visitor(holding('member'), signOut))
+    fireEvent.click(within(header()).getByRole('button', { name: 'Log out' }))
+    await waitFor(() => expect(where()).toBe('/'))
+    expect(signOut).toHaveBeenCalledTimes(1)
   })
 })

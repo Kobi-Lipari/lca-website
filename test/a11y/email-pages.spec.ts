@@ -17,7 +17,7 @@
 // the browser, since the test server cannot read the planted session. Nothing reaches a database or another host.
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { NEW_NAMES, ifNew, menuSheet, siteHeader } from './chrome'
+import { NEW_NAMES, ifNew, menuSheet, myLcaControl } from './chrome'
 import { A11Y_EMAIL_VARIANT } from './global-setup'
 import { signInAs, waitForMemberAnswers } from './signedIn'
 import { expect, test } from './support'
@@ -169,7 +169,7 @@ const CHROME_BUILD = 'a11y-on'
  */
 async function expectMyLcaInHeader(page: Page, width: number) {
   if (width >= 1024) {
-    await expect(siteHeader(page).getByRole('button', { name: NEW_NAMES.myLca })).toBeVisible()
+    await expect(myLcaControl(page)).toBeVisible()
     return
   }
   await page.getByRole('button', { name: NEW_NAMES.menu, exact: true }).first().click()

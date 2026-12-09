@@ -115,6 +115,7 @@ import {
   navLabel,
   navSheet,
   pathIsUnder,
+  rowAddresses,
   plainLabel,
   sheetRowLabel,
   type NavEntry,
@@ -193,8 +194,9 @@ function currentLink(pathname: string, entries: readonly NavEntry[]): NavEntry |
   let best: { entry: NavEntry; length: number } | null = null
   for (const entry of entries) {
     if (entry.href === null || entry.leavesSite) continue
-    const address = entry.href.split(/[?#]/)[0]
-    if (pathIsUnder(pathname, address) && (!best || address.length > best.length)) best = { entry, length: address.length }
+    for (const address of rowAddresses(entry.id)) {
+      if (pathIsUnder(pathname, address) && (!best || address.length > best.length)) best = { entry, length: address.length }
+    }
   }
   return best?.entry ?? null
 }

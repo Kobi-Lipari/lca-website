@@ -67,6 +67,13 @@ describe('the roles tab cards', () => {
     expect(within(card).queryByRole('heading', { name: 'Admin' })).toBeNull()
   })
 
+  it('adds the Board inbox, outlined, to the Admin card for someone with no Board part, since the header\'s menu no longer holds it (decision 121)', () => {
+    inRouter(<AdminTabHead viewOnly={false} items={[]} boardInbox />)
+    const card = screen.getByRole('region', { name: 'Your admin tools' })
+    expect(actions(card)).toEqual({ gold: ['Admin Panel'], outlined: ['Board inbox'] })
+    expect(within(card).getByRole('link', { name: 'Board inbox' }).getAttribute('href')).toBe('/board/inbox')
+  })
+
   it('makes the Board inbox the Board card\'s one gold action and Group email outlined', () => {
     inRouter(<BoardTabHead seats={[]} boardInbox groupEmail />)
     expect(actions(screen.getByRole('region', { name: 'Your Board seat' }))).toEqual({ gold: ['Board inbox'], outlined: ['Group email'] })
