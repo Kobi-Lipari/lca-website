@@ -33,6 +33,8 @@ dist-a11y-on/
 dist-a11y-off/
 dist-a11y-clubs/
 dist-a11y-email/
+dist-a11y-seal/
+dist-a11y-seal-event/
 .wrangler/a11y/
 test-results/
 playwright-report/

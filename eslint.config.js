@@ -70,6 +70,8 @@ export default defineConfig([
     'dist-a11y-off',
     'dist-a11y-clubs',
     'dist-a11y-email',
+    'dist-a11y-seal',
+    'dist-a11y-seal-event',
     '.wrangler',
     'test-results',
     'playwright-report',
