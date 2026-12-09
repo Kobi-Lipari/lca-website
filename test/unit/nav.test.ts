@@ -41,6 +41,7 @@ import {
   ABOUT_FOOTER_ROW,
   ABOUT_FOOTER_TITLE,
   ABOUT_ROWS,
+  tileEntry,
   FACEBOOK_URL,
   INSTAGRAM_URL,
   FOOTER_BRAND_ACTIONS,
@@ -354,7 +355,7 @@ describe('sections, the header and the sheet', () => {
     }
   })
 
-  it('opens second levels under Tournaments, Clubs and About, each its own page first as "All of", adding the later rows only while they are live', () => {
+  it('opens second levels under Tournaments and Clubs, each its own page first as "All of", adding the later rows only while they are live', () => {
     const rows = (features: Features, section: string) =>
       navSheet({ pathname: '/', signedIn: false }, features).sections.find((s) => s.section === section)!.rows.map(sheetRowLabel)
     expect(rows(ALL_OFF, 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet Scanner'])
@@ -362,9 +363,9 @@ describe('sections, the header and the sheet', () => {
     expect(rows(withOn('newNews'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet Scanner', 'Results'])
     expect(rows(ALL_OFF, 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club'])
     expect(rows(withOn('newClubs'), 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club'])
-    // About's rows are the About menu's but Contact, which is the More card's: no row is in the sheet twice. Governance is the one row (decision 123).
-    expect(rows(ALL_OFF, 'about')).toEqual(labels(ABOUT_ROWS.filter((id) => id !== 'contact')))
-    expect(rows(ALL_OFF, 'about')).toEqual(['Governance'])
+    // About has no level: its tile goes straight to Governance (decision 125), so it holds no rows.
+    expect(rows(ALL_OFF, 'about')).toEqual([])
+    expect(rows(ALL_ON, 'about')).toEqual([])
     const sheetIds = (sheet: ReturnType<typeof navSheet>) => [...sheet.utilities, ...sheet.join, ...sheet.sections.flatMap((s) => s.rows.map((r) => r.entry)), ...sheet.roles, ...sheet.more, ...sheet.logOut]
     for (const signedIn of [false, true]) {
       const ids = sheetIds(navSheet({ pathname: '/', signedIn, joinSlot: 'renew', person: SIGNED_IN.at(-1)!.holds }, ALL_ON))
@@ -372,10 +373,16 @@ describe('sections, the header and the sheet', () => {
     }
     // Scholastic, News and Membership have no rows: their tiles go straight to their pages.
     for (const section of ['scholastic', 'news', 'membership']) expect(rows(ALL_ON, section), section).toEqual([])
+    // The tiles with no level link to their own page, About's to Governance (decision 125), with newAbout off and on.
+    for (const features of [ALL_OFF, withOn('newAbout'), ALL_ON]) {
+      expect(tileEntry('about', features).href).toBe(navEntry('governance', features).href)
+      expect(tileEntry('about', features).label).toBe('Governance')
+      for (const section of ['tournaments', 'clubs', 'scholastic', 'news', 'membership'] as const) expect(tileEntry(section, features).id).toBe(section)
+    }
     // "All of" is built from the entry of the level's own page, its section's title, not stored as a second label.
     const sheet = navSheet({ pathname: '/', signedIn: false }, ALL_OFF)
     for (const section of sheet.sections) {
-      // The About level has Governance alone and no "All of" row (decision 123).
+      // About has no level, so no "All of" row either (decision 125).
       const all = section.rows.filter((r) => r.all)
       const hasAll = section.rows.length > 0 && section.section !== 'about'
       expect(all.length, section.section).toBe(hasAll ? 1 : 0)

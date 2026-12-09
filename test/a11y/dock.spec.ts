@@ -58,8 +58,8 @@ const LOADING = 'Loading…'
 const PHONES = [320, 360, 390] as const
 const TABLETS = [768, 1023] as const
 const HEIGHT = 844
-/** The tab bar's height as drawn: its row of 56 pixels and the hairline above it, with no safe area in these windows. */
-const TAB_BAR_H = 57
+/** The tab bar's height as drawn: its row of 56 pixels and the hairline above it (1 pixel in light, 2 in dark mode, decision 124), with no safe area in these windows. */
+const TAB_BAR_HEIGHTS = { light: 57, dark: 58 } as const
 /** The action bar fixture's height. */
 const ACTION_BAR_H = 64
 
@@ -324,6 +324,7 @@ test.describe('the dock\'s room on the page with the chrome on (WS02 step 7)', (
       const seen: Record<string, unknown> = {}
       for (const scheme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: scheme })
+        const TAB_BAR_H = TAB_BAR_HEIGHTS[scheme]
         for (const route of ['/', '/forgot-password']) {
           await openPage(page, route)
           const before = await dockNow(page)
@@ -705,6 +706,8 @@ const NAVY = 'rgb(26, 39, 68)'
 const GOLD = 'rgb(200, 169, 74)'
 /** gold-ink in the light look, #866a1e. */
 const GOLD_INK = 'rgb(134, 106, 30)'
+/** gold-ink in dark mode, #d8bf6a (decision 124); it was brand gold. */
+const GOLD_INK_DARK = 'rgb(216, 191, 106)'
 
 /** The tab bar as drawn: its ground, and each tab's words, their colour, weight and size, whether it is current, and its bar where it is. */
 const tabsAsDrawn = (page: Page) =>
@@ -760,7 +763,7 @@ test.describe('the tab bar\'s colours and rings with the chrome on (WS02 step 7)
         }
         const mark = here[0].mark
         expect(mark, `${what}: the current tab's bar`).not.toBeNull()
-        expect(mark!, what).toEqual({ colour: scheme === 'light' ? GOLD_INK : GOLD, width: '3px' })
+        expect(mark!, what).toEqual({ colour: scheme === 'light' ? GOLD_INK : GOLD_INK_DARK, width: '3px' })
         expect(ratio(mark!.colour, drawn.ground), `${what}: the bar on the tab bar's ground`).toBeGreaterThanOrEqual(3)
       }
       // With the sheet open above it, the tab bar keeps its words in the same colours, the Menu tab drawn as the one current tab (decision 118).

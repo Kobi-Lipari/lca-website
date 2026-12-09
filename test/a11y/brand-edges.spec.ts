@@ -295,7 +295,7 @@ test.describe('the LCA tag grows by its rook and nothing else', () => {
 test.describe('/about\'s frame in the looks', () => {
   const GROUNDS = {
     light: { base: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'], heritage: ['rgb(255, 255, 255)', 'rgb(229, 231, 237)'] },
-    dark: { base: ['rgb(17, 26, 44)', 'rgba(255, 255, 255, 0.08)'], heritage: ['rgb(17, 26, 44)', 'rgba(255, 255, 255, 0.08)'] },
+    dark: { base: ['rgb(26, 37, 64)', 'rgb(118, 134, 170)'], heritage: ['rgb(26, 37, 64)', 'rgb(118, 134, 170)'] },
   } as const
   /** The frame's corners: the base look's rounded-xl, the heritage look's too since decision 119. */
   const CORNERS = { base: '14px', heritage: '14px' } as const

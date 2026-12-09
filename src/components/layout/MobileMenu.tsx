@@ -45,13 +45,13 @@
 //   passed, Your next event: its name, its date with its weekday and its
 //   town, a link to the event; nothing when there is none;
 // - Explore: the six sections as tiles, two to a row, each an icon, a title
-//   and a line. Tournaments, Clubs and About, whose sections have pages of
-//   their own, open a second level inside the sheet, which swaps in with a
+//   and a line. Tournaments and Clubs, whose sections have pages of their
+//   own, open a second level inside the sheet, which swaps in with a
 //   short slide (none with reduced motion): Back, the section's title and
 //   line, and its rows, "All of" the section first, the row of the page
-//   itself marked "You are here" and aria-current="page"; About's are the
-//   About menu's but Contact, the More card's, so no row is in the sheet
-//   twice. The other three go straight to their pages. The tile of the
+//   itself marked "You are here" and aria-current="page". The other four go
+//   straight to their pages, About's to Governance (decision 125), whose
+//   tabs reach the rest of the section. The tile of the
 //   section the page is in carries aria-current, a filled chip and a firmer
 //   border, never a ring, which is the focus's alone;
 // - Your tools, for someone signed in who holds them: today's role rows and
@@ -113,6 +113,7 @@ import { mayLeavePage } from '@/lib/leaveGuard'
 import {
   navEntry,
   navLabel,
+  tileEntry,
   navSheet,
   pathIsUnder,
   rowAddresses,
@@ -342,10 +343,13 @@ interface TileProps {
  * "true" elsewhere in the section.
  */
 function Tile({ section, pathname, onOpen, onFollow, tileRef }: TileProps) {
-  const page = navEntry(section.section)
+  // About, a menu with no page of its own, goes straight to Governance
+  // (decision 125); its tile says it is current on every page of the
+  // section, as it did when it opened a level.
+  const page = tileEntry(section.section)
   const Icon = NAV_ICONS[section.icon]
   const opens = section.rows.length > 0
-  const marked = section.current && !opens ? currentLink(pathname, [page]) : null
+  const marked = section.current && !opens && section.section !== 'about' ? currentLink(pathname, [page]) : null
   const look = cn(
     'group relative flex h-full min-h-[104px] w-full flex-col items-start gap-2.5 rounded-[14px] border bg-surface p-3 text-left shadow-xs transition-colors hover:bg-surface-2',
     // The current tile's cue is its filled chip, with a firmer border; a ring is the focus's alone.

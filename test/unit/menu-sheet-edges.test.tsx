@@ -77,9 +77,8 @@ vi.mock('@/lib/features', async (importOriginal) => {
 vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
 const { MobileMenu } = await import('@/components/layout/MobileMenu')
-const { AboutMenu } = await import('@/components/layout/AboutMenu')
 const { FEATURES } = await import('@/lib/features')
-const { FACEBOOK_URL, navEntry, navSheet, plainLabel, sheetRowLabel } = await import('@/lib/nav')
+const { FACEBOOK_URL, navEntry, navSheet, plainLabel, sheetRowLabel, tileEntry } = await import('@/lib/nav')
 const { THEME_COLOR_ATTRIBUTE, THEME_COLOR_DARK, THEME_COLOR_LIGHT } = await import('@/lib/colorScheme')
 
 /** The sign-in context for one of the twelve people, as the site's own context holds them. */
@@ -206,7 +205,7 @@ describe('the page behind the sheet', () => {
   it.each([
     ['Esc', () => fireEvent.keyDown(sheet(), { key: 'Escape' })],
     ['Esc from a second level', () => {
-      openLevel('about')
+      openLevel('clubs')
       fireEvent.keyDown(sheet(), { key: 'Escape' })
     }],
     ['the close control', () => fireEvent.click(inSheet().getByRole('button', { name: 'Close menu' }))],
@@ -269,20 +268,6 @@ const markWords = (el: Element) => words(el.querySelector(':scope > span:not([ar
 /** The controls the sheet marks as current, by their words. */
 const markedIn = (root: Element) => [...root.querySelectorAll('[aria-current]')].map((el) => `${markWords(el)} ${el.getAttribute('aria-current')}`)
 
-/** The row the About menu marks as the page at a path, by its words, drawn on its own as the header draws it. */
-function markedInAboutMenu(path: string): string[] {
-  const view = render(
-    <MemoryRouter initialEntries={[path]}>
-      <AboutMenu current buttonClassName="" onDonate={() => {}} />
-    </MemoryRouter>,
-  )
-  fireEvent.click(within(view.container).getByRole('button', { name: 'More' }))
-  const panel = view.container.querySelector('[data-slot="about-menu"]')!
-  const marked = [...panel.querySelectorAll('[aria-current]')].map((el) => `${el.querySelector('span')!.textContent} ${el.getAttribute('aria-current')}`)
-  view.unmount()
-  return marked
-}
-
 describe('what the sheet marks as current', () => {
   const ABOUT_PATHS = [
     '/about',
@@ -305,28 +290,15 @@ describe('what the sheet marks as current', () => {
     ['newAbout and newNews on', { newAbout: true, newNews: true }],
   ] as const
 
-  it.each(MIXES)('in the About level is the row the About menu marks, at every About page, with %s', (mix, switches) => {
+  it.each(MIXES)('has the About tile current, a link to Governance and never a level, at every About page, with %s', (mix, switches) => {
     Object.assign(flags, A11Y_ON, switches)
     for (const path of ABOUT_PATHS) {
-      const menu = markedInAboutMenu(path)
       draw(path)
-      // The About tile is the current one at the top.
+      // The About tile is the current one at the top, and the only one.
       expect(markedIn(sheet()), `${path}, ${mix}`).toEqual(['About LCA true'])
-      openLevel('about')
-      // One row at most: none where a switch has moved the page's row to an address of its own, and none for Contact,
-      // the More card's row rather than the level's. The level's own page reads "All of About LCA" where the About
-      // menu's row reads "About LCA".
-      expect(menu.length, `${path}, ${mix}`).toBeLessThanOrEqual(1)
-      expect(markedIn(level()!).map((m) => m.replace(/^All of /, '')), `${path}, ${mix}`).toEqual(menu.filter((m) => m !== 'Contact page'))
-      cleanup()
-    }
-  })
-
-  it('in the About level marks a row at every About page but Contact while newAbout and newNews are off, as the site runs today', () => {
-    for (const path of ABOUT_PATHS.filter((p) => p !== '/contact')) {
-      draw(path)
-      openLevel('about')
-      expect(markedIn(level()!), path).toHaveLength(1)
+      const tile = tileOf('about')
+      expect([tile.tagName, tile.getAttribute('href')], `${path}, ${mix}`).toEqual(['A', navEntry('governance', FEATURES).href])
+      expect(level(), `${path}, ${mix}`).toBeNull()
       cleanup()
     }
   })
@@ -415,7 +387,7 @@ function modelLinks(person: NavPersona, pathname: string, next: [string, string]
     model.utilities.forEach(link)
   }
   if (next) out.push(next)
-  for (const section of model.sections) if (section.rows.length === 0) out.push([`${section.title} ${section.note}`, entry(section.section).href])
+  for (const section of model.sections) if (section.rows.length === 0) out.push([`${section.title} ${section.note}`, tileEntry(section.section, FEATURES).href])
   model.roles.forEach(link)
   model.more.forEach(link)
   for (const section of model.sections) for (const row of section.rows) out.push([sheetRowLabel(row), entry(row.entry).href])
@@ -466,7 +438,7 @@ describe('every link\'s address', () => {
 describe('the sheet opening again', () => {
   it('is at its top after the page changed while it was closed, the new page\'s tile marked, never the level left open before', async () => {
     draw('/tournaments')
-    openLevel('about')
+    openLevel('tournaments')
     fireEvent.keyDown(sheet(), { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'Go to the clubs page' }))

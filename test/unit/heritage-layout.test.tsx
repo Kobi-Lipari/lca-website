@@ -187,6 +187,14 @@ function withoutHeritage(scope: HTMLElement): string {
   return copy.innerHTML
 }
 
+/** The hero's gold pill, which a page drawn on its own has and the layout leaves out under the new look (decision 125). */
+function withoutPill(html: string): string {
+  const holder = document.createElement('div')
+  holder.innerHTML = html
+  for (const el of holder.querySelectorAll('section > div > div.rounded-full.border-lca-gold\\/50')) el.remove()
+  return holder.innerHTML
+}
+
 describe('inside HeritageLayout', () => {
   it.each(HERITAGE_PAGES.map((p) => p.name))('%s is drawn in the heritage look, in a div that is no main, on the look\'s ground and ink', async (name) => {
     const { container } = await inLayout(name)
@@ -214,6 +222,9 @@ describe('inside HeritageLayout', () => {
     expect(h1.getAttribute('data-heritage')).toBe('display')
     const band = h1.closest('section')!
     expect(band.classList.contains('bg-brand-navy')).toBe(true)
+    // The band holds the Since 1915 mark and never the gold pill beside it: one gold mark, on every page (decision 125).
+    expect(band.querySelectorAll('[data-slot="since-1915"]')).toHaveLength(1)
+    expect(band.querySelectorAll('div.rounded-full.border-lca-gold\\/50')).toHaveLength(0)
     // The rules: decoration, thin lines of brand gold on the light ground (decision 119); on the pages that open with one, the first right under the heading band.
     const rules = [...scope.querySelectorAll('[data-slot="thick-thin-rule"]')]
     expect(rules).toHaveLength(INSIDE[name].rules)
@@ -250,8 +261,10 @@ describe('inside HeritageLayout', () => {
         flags.newLook = look
         const inside = withoutHeritage(scopeOf((await inLayout(name, role)).container))
         cleanup()
-        const own = (await onItsOwn(name, role)).container.innerHTML
+        const alone = (await onItsOwn(name, role)).container.innerHTML
         cleanup()
+        // Under the new look the layout's one Since 1915 mark is the hero's only gold mark, so a page's own pill is left out (decision 125).
+        const own = look ? withoutPill(alone) : alone
         expect(inside, `${name} for ${role}, newLook ${look ? 'on' : 'off'}`).toBe(own)
       }
     }
@@ -263,6 +276,8 @@ describe('inside HeritageLayout', () => {
     const scope = scopeOf(container)
     expect(scope.getAttribute('data-theme')).toBe('heritage')
     expect(scope.querySelectorAll('[data-slot="thick-thin-rule"], [data-slot="seal"], [data-slot="since-1915"]')).toHaveLength(0)
+    // With the look off the Since 1915 mark is not drawn, so the page's own pill stays where it has one.
+    expect(scope.querySelectorAll('section.bg-brand-navy div.rounded-full.border-lca-gold\\/50')).toHaveLength(name === 'meeting' ? 1 : 0)
     const hooks = [...scope.querySelectorAll('[data-heritage]')].map((el) => `${el.tagName.toLowerCase()} ${el.getAttribute('data-heritage')}`)
     expect(hooks).toEqual(INSIDE[name].hooks)
     // The heading band's title row keeps the classes it has on its own.
