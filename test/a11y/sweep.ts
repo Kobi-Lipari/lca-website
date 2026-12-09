@@ -90,12 +90,11 @@ export async function tabWalk(page: Page, steps: number): Promise<Stop[]> {
   for (let i = 0; i < steps; i++) {
     await page.keyboard.press('Tab')
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-    const stop = await page.evaluate((): Stop | null => {
+    const sample = () => page.evaluate((): Stop | null => {
       const el = document.activeElement as HTMLElement | null
       if (!el || el === document.body) return null
       const w = window as unknown as { __prevStop?: HTMLElement }
       const prev = w.__prevStop
-      w.__prevStop = el
       const box = el.getBoundingClientRect()
       const style = getComputedStyle(el)
       // A ring on the control, or on a box around it (up to four up) that draws it while the control has the focus.
@@ -112,11 +111,21 @@ export async function tabWalk(page: Page, steps: number): Promise<Stop[]> {
         name: `${el.tagName.toLowerCase()} "${name.slice(0, 50)}"`,
         inMain: !!el.closest('main'),
         ringed: ring,
-        detail: `outline ${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}; shadow ${style.boxShadow.slice(-120)}; fv ${el.matches(':focus-visible')}`,
+        detail: `outline ${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}; shadow ${style.boxShadow.slice(-120)}; fv ${el.matches(':focus-visible')}; parent ${el.parentElement?.tagName.toLowerCase()} within ${el.parentElement?.matches(':focus-within')} shadow ${el.parentElement ? getComputedStyle(el.parentElement).boxShadow.slice(-100) : ''}`,
         top: Math.round(box.top + window.scrollY),
         left: Math.round(box.left + window.scrollX),
         backwards: !!(prev && prev !== el && prev.isConnected && el.compareDocumentPosition(prev) & Node.DOCUMENT_POSITION_FOLLOWING),
       }
+    })
+    let stop = await sample()
+    // A frame's ring is drawn by the box around it once the frame holds the focus; a slow page can be a beat behind the key.
+    for (let wait = 0; stop && !stop.ringed && wait < 4; wait++) {
+      await page.waitForTimeout(150)
+      stop = await sample()
+    }
+    await page.evaluate(() => {
+      const w = window as unknown as { __prevStop?: HTMLElement }
+      w.__prevStop = document.activeElement as HTMLElement
     })
     if (stop === null) break
     stops.push(stop)

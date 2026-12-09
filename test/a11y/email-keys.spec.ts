@@ -97,7 +97,9 @@ for (const scheme of ['light', 'dark'] as const) {
           expect(small).toEqual([])
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
-          const stops = await tabWalk(page, 70)
+          // The letter's preview frame is drawn a moment after the page; the walk waits for it, so it meets the frame every time.
+          if (size.width >= 1024 && view.name.includes('chosen people')) await expect(page.locator(PREVIEW_FRAME + '[data-shown]')).toBeVisible({ timeout: 15_000 })
+          const stops = await tabWalk(page, 90)
           expect(outOfOrder(stops)).toEqual([])
           // The letter's own writing box draws no ring: it shows the caret and the part being typed in outlined with its "Editing" chip
           // (src/areas/admin/newsletter/LetterEditor.tsx, LETTER_CLASSES), which that file's board decides; every other stop shows one.
