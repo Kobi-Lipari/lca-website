@@ -565,6 +565,94 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
     }
   })
 
+  it('a press on another entry after the 10 seconds goes to that entry\'s own address, never the first one', async () => {
+    vi.useFakeTimers()
+    try {
+      payApi.payRegistration.mockImplementation(async (id: string) => ({ paymentUrl: `https://pay.example.test/c/${id}` }))
+      wrap(<RailPage {...pageProps('parent-pending', { current: 'registrations' })} />)
+      const [a, b] = payButtons()
+      const idA = a.getAttribute('data-registration-id')!
+      const idB = b.getAttribute('data-registration-id')!
+      expect(idA).not.toBe(idB)
+      fireEvent.click(a)
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_050) })
+      fireEvent.click(payButtons()[1])
+      await act(async () => { await vi.advanceTimersByTimeAsync(50) })
+      expect(payApi.payRegistration).toHaveBeenCalledTimes(2)
+      expect(payApi.payRegistration).toHaveBeenLastCalledWith(idB)
+      expect(assign).toHaveBeenLastCalledWith(`https://pay.example.test/c/${idB}`)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a press after the stored address is older than 3 minutes asks again', async () => {
+    vi.useFakeTimers()
+    try {
+      payApi.payRegistration.mockResolvedValueOnce({ paymentUrl: 'https://pay.example.test/c/30' })
+      home()
+      fireEvent.click(payButtons()[0])
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_050) })
+      // Still under three minutes: the same address, no new call.
+      await act(async () => { await vi.advanceTimersByTimeAsync(100_000) })
+      fireEvent.click(payButtons()[0])
+      expect(payApi.payRegistration).toHaveBeenCalledTimes(1)
+      expect(assign).toHaveBeenLastCalledWith('https://pay.example.test/c/30')
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_050) })
+      // Over three minutes since the first send.
+      await act(async () => { await vi.advanceTimersByTimeAsync(100_000) })
+      payApi.payRegistration.mockResolvedValueOnce({ paymentUrl: 'https://pay.example.test/c/31' })
+      fireEvent.click(payButtons()[0])
+      await act(async () => { await vi.advanceTimersByTimeAsync(50) })
+      expect(payApi.payRegistration).toHaveBeenCalledTimes(2)
+      expect(assign).toHaveBeenLastCalledWith('https://pay.example.test/c/31')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a persisted pageshow clears the stored address', async () => {
+    payApi.payRegistration.mockResolvedValueOnce({ paymentUrl: 'https://pay.example.test/c/32' })
+    home()
+    fireEvent.click(payButtons()[0])
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(1))
+    pageshow(true)
+    payApi.payRegistration.mockResolvedValueOnce({ paymentUrl: 'https://pay.example.test/c/33' })
+    fireEvent.click(payButtons()[0])
+    await waitFor(() => expect(assign).toHaveBeenCalledTimes(2))
+    expect(payApi.payRegistration).toHaveBeenCalledTimes(2)
+    expect(assign).toHaveBeenLastCalledWith('https://pay.example.test/c/33')
+  })
+
+  it('focus goes back to the pressed button after a click that gave it no focus (the page has it), without scrolling', async () => {
+    const onRefresh = vi.fn(async () => {})
+    payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/34' })
+    wrap(<RailPage {...pageProps('parent-pending', { onRefresh })} />)
+    const first = payButtons()[0]
+    const spy = vi.spyOn(first, 'focus')
+    // Safari and Firefox on a Mac, iOS: a click does not focus the button.
+    expect(document.activeElement).toBe(document.body)
+    fireEvent.click(first)
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+    pageshow(true)
+    await waitFor(() => expect(document.activeElement).toBe(first))
+    expect(spy).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
+  it('does not move the focus if the person has moved it on since', async () => {
+    const onRefresh = vi.fn(async () => {})
+    payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/35' })
+    wrap(<RailPage {...pageProps('parent-pending', { onRefresh })} />)
+    fireEvent.click(payButtons()[0])
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+    const other = Array.from(document.querySelectorAll<HTMLElement>('a[href], button')).find((b) => !b.hasAttribute('data-registration-id'))!
+    other.focus()
+    pageshow(true)
+    await waitFor(() => expect(onRefresh).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(document.activeElement).toBe(other)
+  })
+
   it('a return from memory with no payment started does nothing', async () => {
     const onRefresh = vi.fn()
     wrap(<RailPage {...pageProps('parent-pending', { onRefresh })} />)

@@ -46,17 +46,22 @@ export interface PayNowOptions {
   focusFallback?: () => HTMLElement | null
 }
 
-export function usePayNow(options: PayNowOptions | (() => void) = {}): PayNow {
-  const opts = typeof options === 'function' ? { onReturn: options } : options
+/** How long the checkout address of an entry is reused; the server closes a checkout when a new one is made, on withdrawal, on a new price and after 24 hours. */
+export const CHECKOUT_REUSE_MS = 3 * 60_000
+
+export function usePayNow(opts: PayNowOptions = {}): PayNow {
   const [busy, setBusy] = useState<string | null>(null)
   const [failed, setFailed] = useState<PayNow['failed']>(null)
   const inFlight = useRef(false)
   const mounted = useRef(true)
   const giveUp = useRef<ReturnType<typeof setTimeout> | null>(null)
   const due = useRef(false)
-  // The entry and address the browser was last sent to; set only while that checkout may still be loading.
-  const sent = useRef<{ registrationId: string; address: string } | null>(null)
-  const pressed = useRef<HTMLElement | null>(null)
+  // The entry and address the browser was last sent to, and when. Reused only while under three minutes old (a checkout may still be loading); after that a press asks for a new one, since the server may have closed this one.
+  const sent = useRef<{ registrationId: string; address: string; at: number } | null>(null)
+  // The entry whose Pay now was pressed (its id, not the focused element, which is the page after a click on Safari and Firefox on a Mac and on iOS).
+  const pressedId = useRef<string | null>(null)
+  // Goes up when a return has read the entries again; the focus is put back in an effect, once they are drawn.
+  const [returned, setReturned] = useState(0)
   const latest = useRef(opts)
   useEffect(() => {
     latest.current = opts
@@ -80,14 +85,7 @@ export function usePayNow(options: PayNowOptions | (() => void) = {}): PayNow {
       if (!wasSent) return
       const done = latest.current.onReturn?.()
       Promise.resolve(done).then(() => {
-        // Let the entries draw, then keep the focus from falling to the page: the pressed button, else the item's heading.
-        setTimeout(() => {
-          if (!mounted.current) return
-          const active = document.activeElement
-          if (active && active !== document.body) return
-          const target = pressed.current?.isConnected ? pressed.current : latest.current.focusFallback?.()
-          target?.focus()
-        }, 0)
+        if (mounted.current) setReturned((n) => n + 1)
       })
     }
     // The timer came due while the page was hidden: the buttons come back when it is seen again.
@@ -107,9 +105,20 @@ export function usePayNow(options: PayNowOptions | (() => void) = {}): PayNow {
       document.removeEventListener('visibilitychange', seen)
     }
   }, [])
+  // After a return, once the entries are drawn: the pressed entry's Pay now, else the item's heading, unless the person has moved the focus on.
+  useEffect(() => {
+    if (returned === 0) return
+    const id = pressedId.current
+    const button = id ? Array.from(document.querySelectorAll<HTMLElement>('[data-registration-id]')).find((el) => el.dataset.registrationId === id) ?? null : null
+    const active = document.activeElement
+    if (active && active !== document.body && active !== button) return
+    const target = button ?? latest.current.focusFallback?.()
+    target?.focus({ preventScroll: true })
+  }, [returned])
   // If the browser never left (cancelled) and the page is still in view, the buttons come back.
-  const goTo = useCallback((registrationId: string, address: string) => {
-    sent.current = { registrationId, address }
+  const goTo = useCallback((registrationId: string, address: string, at = Date.now()) => {
+    // A reuse keeps the time the checkout was made, so its age is never restarted by a press.
+    sent.current = { registrationId, address, at }
     window.location.assign(address)
     stopTimer()
     giveUp.current = setTimeout(() => {
@@ -127,12 +136,11 @@ export function usePayNow(options: PayNowOptions | (() => void) = {}): PayNow {
     if (inFlight.current) return
     inFlight.current = true
     setBusy(registrationId)
-    const active = document.activeElement
-    pressed.current = active instanceof HTMLElement && active !== document.body ? active : null
-    // The checkout of this entry may still be loading: go to it again, never make a second one (that expires the first).
-    if (sent.current && sent.current.registrationId === registrationId) {
+    pressedId.current = registrationId
+    // The checkout of this entry may still be loading: go to it again, never make a second one (that expires the first), but only while it is under three minutes old.
+    if (sent.current && sent.current.registrationId === registrationId && Date.now() - sent.current.at < CHECKOUT_REUSE_MS) {
       setFailed(null)
-      goTo(registrationId, sent.current.address)
+      goTo(registrationId, sent.current.address, sent.current.at)
       return
     }
     payRegistration(registrationId)

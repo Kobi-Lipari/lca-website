@@ -28,6 +28,7 @@ export function PayNowButton({ pay, registrationId, label, variant = 'outline', 
       className={cn('min-h-11 shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50', className)}
       aria-disabled={pay.busy !== null || undefined}
       aria-busy={opening || undefined}
+      data-registration-id={registrationId}
       aria-label={opening ? `Opening the payment page, ${label}` : label}
       onClick={() => pay.start(registrationId, subject)}
     >
