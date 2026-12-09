@@ -90,8 +90,9 @@ describe('the new components are drawn on the fixture page only', () => {
     // Admin's member delete window (decision 95) draws its one action, Delete member, as the gold Button.
     // The Page not found page, drawn only with the chrome on, draws Home as the gold Button (the chrome design review that followed decision 118).
     // WS03 step 2: the new homepage's hero and its membership band draw their one action as the gold Button, drawn only with newHome and newLook on.
+    // Decision 126 step 3: the rail's Membership panel draws Join LCA and Renew membership as the gold Button, drawn only with dashboardRail on.
     expect(drawnIn(/\bvariant=(?:"gold"|'gold'|\{\s*['"]gold['"]\s*\})/)).toEqual(
-      ['src/areas/admin/components/FeeNotice.tsx', 'src/areas/admin/components/MemberDeleteDialog.tsx', 'src/components/home/HomeHero.tsx', 'src/components/home/MembershipBand.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/SiteHeader.tsx', 'src/pages/EmailPreferencesPage.tsx', 'src/pages/EmailUnsubscribePage.tsx', 'src/pages/NotFoundPage.tsx', FIXTURE].sort(),
+      ['src/areas/admin/components/FeeNotice.tsx', 'src/areas/admin/components/MemberDeleteDialog.tsx', 'src/components/dashboard/rail/MembershipPanel.tsx', 'src/components/home/HomeHero.tsx', 'src/components/home/MembershipBand.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/SiteHeader.tsx', 'src/pages/EmailPreferencesPage.tsx', 'src/pages/EmailUnsubscribePage.tsx', 'src/pages/NotFoundPage.tsx', FIXTURE].sort(),
     )
   })
 
