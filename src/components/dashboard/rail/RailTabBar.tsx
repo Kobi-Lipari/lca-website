@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils'
 
 const ICONS: Partial<Record<RailItemId, typeof Home>> = { home: Home, registrations: CalendarDays, membership: CreditCard, family: Users, profile: User, security: KeyRound, support: LifeBuoy }
 
-const TAB = 'relative flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-[3px] border-t-4 px-1 text-xs leading-[1.2] text-ink max-[360px]:text-[11px]'
+const TAB = 'relative flex min-h-14 min-w-11 flex-auto flex-col items-center justify-center gap-[3px] border-t-4 px-2 text-xs leading-[1.2] text-ink max-[360px]:text-[11px]'
 
 /** The ids of the group the bar holds as tabs: Me. Every other group is in the More sheet. */
 const TAB_GROUP = 'me'
@@ -62,7 +62,7 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
           const count = counts[item.id] ?? null
           const Icon = ICONS[item.id]
           return (
-            <li key={item.id} className="flex min-w-0 flex-1">
+            <li key={item.id} className="flex flex-auto">
               <Link
                 to={{ pathname: '/dashboard', search: searchForItem('', item.id) }}
                 aria-current={on ? 'page' : undefined}
@@ -78,13 +78,13 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
                     </span>
                   )}
                 </span>
-                <span className="max-w-full break-words text-center">{item.label}</span>
+                <span className="text-center">{item.label}</span>
               </Link>
             </li>
           )
         })}
         {more.length > 0 && (
-          <li className="flex min-w-0 flex-1">
+          <li className="flex flex-auto">
             <button
               type="button"
               aria-haspopup="dialog"
