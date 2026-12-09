@@ -49,7 +49,7 @@ export function HeroTrail({ trail, className }: { trail: readonly TrailStep[]; c
       {parent.to && (
         <Link
           to={parent.to}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-lca-gold sm:hidden"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-white sm:hidden"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" /> {parent.label}
         </Link>
@@ -60,7 +60,7 @@ export function HeroTrail({ trail, className }: { trail: readonly TrailStep[]; c
             <li key={`${i}-${step.label}`} className="inline-flex items-center gap-1.5">
               {i > 0 && <ChevronRight className="size-3.5 text-white/45" aria-hidden="true" />}
               {step.to && i < trail.length - 1 ? (
-                <Link to={step.to} className="inline-flex min-h-11 items-center transition-colors hover:text-lca-gold">{step.label}</Link>
+                <Link to={step.to} className="inline-flex min-h-11 items-center transition-colors hover:text-white">{step.label}</Link>
               ) : (
                 <span aria-current="page" className="font-medium text-white">{step.label}</span>
               )}

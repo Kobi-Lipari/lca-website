@@ -108,8 +108,7 @@ export function NewsPage() {
     <div>
       {/* ── Hero ── */}
       <PageHero
-        title="News & updates"
-        trail={[{ label: 'Home', to: '/' }, { label: 'News' }]}
+        title="News & updates" trail={[{ label: 'Home', to: '/' }, { label: 'News' }]}
         subtitle="The latest from the LCA, our clubs, and the Louisiana chess community."
       />
 
