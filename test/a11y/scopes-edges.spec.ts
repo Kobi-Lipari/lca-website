@@ -625,10 +625,10 @@ async function twoClubs(page: Page) {
   await search.focus()
 }
 
-/** The Tab stops from the first club's control on, six of them. */
+/** The Tab stops from the first club's control on, six of them: the regions, the map's pins and controls come first, so the count of presses allows for them. */
 async function clubStops(page: Page): Promise<string[]> {
   const stops: string[] = []
-  for (let i = 0; i < 16 && stops.length < 6; i++) {
+  for (let i = 0; i < 30 && stops.length < 6; i++) {
     await page.keyboard.press('Tab')
     const at = await stop(page)
     if (stops.length > 0 || at.includes('Show Fixture Capital Chess Club on the map')) stops.push(at)

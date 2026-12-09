@@ -1,6 +1,6 @@
 // scripts/map/gulf-towns.ts
 //
-// Writes src/areas/events/map/mapTowns.ts, the table of towns the
+// Writes src/components/map/mapTowns.ts, the table of towns the
 // Tournaments map places pins by (decision 116): every Louisiana city, town,
 // village and census-designated place, and the larger cities of the Gulf
 // South states around it, each with its latitude and longitude.
@@ -21,10 +21,10 @@
 //   node --no-warnings --experimental-strip-types scripts/map/gulf-towns.ts <path to 2023_Gaz_place_national.txt>
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { MAP_SIZE, project } from '../../src/areas/events/map/gulfProjection.ts'
+import { MAP_SIZE, project } from '../../src/components/map/gulfProjection.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
-const OUT = join(ROOT, 'src/areas/events/map/mapTowns.ts')
+const OUT = join(ROOT, 'src/components/map/mapTowns.ts')
 
 /** The larger cities of the states around Louisiana that the map's box holds, by state. Every name must be in the gazetteer. */
 const NEIGHBORS: Record<string, string[]> = {
@@ -158,7 +158,7 @@ if (missing.length > 0) {
 
 const count = Object.values(table).reduce((n, rows) => n + rows.length, 0)
 const rows = (state: string) => table[state].map(([n, lat, lng]) => `    [${JSON.stringify(n)}, ${lat}, ${lng}],`).join('\n')
-const file = `// src/areas/events/map/mapTowns.ts
+const file = `// src/components/map/mapTowns.ts
 //
 // Written by scripts/map/gulf-towns.ts; do not edit by hand. The towns the
 // Tournaments map can place a pin at (decision 116), ${count} in all: every

@@ -44,6 +44,7 @@ export function FilterDropdown<T extends string>({
   label,
   icon,
   align = 'right',
+  active,
 }: {
   value: T
   options: FilterOption<T>[]
@@ -55,11 +56,19 @@ export function FilterDropdown<T extends string>({
   label?: string
   icon?: ReactNode
   align?: 'left' | 'right'
+  /**
+   * Whether the filter is narrowing the list, where that is not "the first
+   * option is off" (the Tournaments page's State, whose first option is its
+   * default, Louisiana). When given, an active button is drawn with a ring and
+   * a check as well as a tint, so it is not told by colour alone.
+   */
+  active?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-  const isActive = value !== options[0]?.value || (toggles ?? []).some((t) => t.checked)
+  const marked = active !== undefined
+  const isActive = active ?? (value !== options[0]?.value || (toggles ?? []).some((t) => t.checked))
   const current = options.find((o) => o.value === value)
   const words = display ?? current?.label ?? 'Choose'
 
@@ -101,8 +110,10 @@ export function FilterDropdown<T extends string>({
         className={cn(
           'flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors',
           triggerClass,
+          marked && isActive && 'font-semibold ring-1 ring-inset ring-lca-gold/70',
         )}
       >
+        {marked && isActive && <Check className="size-3" aria-hidden="true" />}
         {icon}
         {words}
         <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />

@@ -1,4 +1,4 @@
-// src/areas/events/map/gulfProjection.ts
+// src/components/map/gulfProjection.ts
 //
 // The one projection of the Tournaments map (decision 116): a Lambert
 // conformal conic, the projection Louisiana's own state plane uses, with its

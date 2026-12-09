@@ -1,14 +1,13 @@
 // src/pages/ClubsPage.tsx
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { Calendar, Check, LocateFixed, MapPin, Search, X } from 'lucide-react'
+import { Calendar, LocateFixed, MapPin, Search, X } from 'lucide-react'
 
 import { getClubs, type ApiClubListItem } from '@/lib/api'
 import { PageHero } from '@/components/PageHero'
 import { clubColorTint, clubTextColor, clubTextOnDark } from '@/areas/clubs/clubColors'
 import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { LCAMap } from '@/areas/clubs/components/LCAMap'
 import { clubLocation, directionsUrl } from '@/areas/clubs/clubMap'
 import { LCA } from '@/lib/brand'
 import { FEATURES } from '@/lib/features'
@@ -16,6 +15,12 @@ import { chromeOn } from '@/lib/nav'
 import { REGIONS } from '@/lib/regions'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
+
+/**
+ * The map: the Tournaments map's own base map with a pin for each club
+ * (decision 120), needing no maps key, fetched once the clubs are drawn.
+ */
+const ClubSvgMap = lazy(() => import('@/areas/clubs/components/ClubSvgMap'))
 
 const LCA_GOLD = LCA.gold
 
@@ -95,6 +100,58 @@ function milesBetween(a: LatLng, b: LatLng): number {
   const dLng = rad(b.lng - a.lng)
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
   return 3958.8 * 2 * Math.asin(Math.sqrt(h))
+}
+
+// ── The regions, in one row ────────────────────────────────────────────────────
+
+/** The row of region buttons: one line, scrolling sideways with snap, and a fade on each side that has more beyond it. */
+function RegionRow({ active, onChange }: { active: string | null; onChange: (region: string | null) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ before: false, after: false })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const read = () => setMore({ before: el.scrollLeft > 4, after: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
+    read()
+    el.addEventListener('scroll', read, { passive: true })
+    if (typeof ResizeObserver === 'undefined') return () => el.removeEventListener('scroll', read)
+    const observer = new ResizeObserver(read)
+    observer.observe(el)
+    return () => {
+      el.removeEventListener('scroll', read)
+      observer.disconnect()
+    }
+  }, [])
+  const fade = `linear-gradient(to right, ${more.before ? 'transparent, black 32px' : 'black, black'}, ${more.after ? 'black calc(100% - 32px), transparent' : 'black, black'})`
+  return (
+    <div
+      ref={ref}
+      className="flex min-w-0 flex-1 snap-x snap-proximity items-center gap-1.5 overflow-x-auto scroll-px-3"
+      style={{ scrollbarWidth: 'none', maskImage: fade, WebkitMaskImage: fade }}
+      role="group"
+      aria-label="Region"
+      data-more-before={more.before}
+      data-more-after={more.after}
+    >
+      {REGIONS.map((r) => (
+        <button
+          key={r}
+          type="button"
+          aria-pressed={active === r}
+          onClick={() => onChange(active === r ? null : r)}
+          className={cn(
+            'inline-flex min-h-11 flex-shrink-0 snap-start items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+            active === r
+              ? 'border-brand-navy bg-brand-navy text-white'
+              : 'border-border bg-card text-muted-foreground hover:border-lca-gold/60 hover:text-foreground',
+          )}
+        >
+          {abbreviateRegion(r)}
+          {active === r && <X className="size-3.5" aria-hidden="true" />}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 // ── Club card (list beside the map) ───────────────────────────────────────────
@@ -336,70 +393,35 @@ export function ClubsPage() {
         }
       />
 
-      {/* ── Filter bar: region pills + search ── */}
+      {/* ── Filter bar: search, then the regions in one row (decision 120) ── */}
       <div className="border-b border-border bg-muted/20">
         <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
-          <div className={FEATURES.newLook ? 'flex flex-col gap-2.5 sm:flex-row sm:items-start sm:gap-3' : 'flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3'}>
-            {/* Under the new look the chips scroll on a phone with a fade at the edge that says there are more, and wrap from 640 pixels, so none is cut off (decision 119). */}
-            <div
-              className={cn('flex flex-1 items-center gap-1.5 overflow-x-auto', FEATURES.newLook && 'pr-6 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]')}
-              style={{ scrollbarWidth: 'none' }}
-              role="group"
-              aria-label="Region"
-            >
-              <button
-                type="button"
-                onClick={() => setActiveRegion(null)}
-                aria-pressed={activeRegion === null}
-                className={cn(
-                  'inline-flex min-h-11 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                  activeRegion === null
-                    ? 'border-brand-navy bg-brand-navy text-white'
-                    : 'border-border bg-card text-muted-foreground hover:border-lca-gold/60 hover:text-foreground',
-                )}
-              >
-                {activeRegion === null && <Check className="size-3.5" aria-hidden="true" />}
-                All regions
-              </button>
-              {REGIONS.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={activeRegion === r}
-                  onClick={() => setActiveRegion(activeRegion === r ? null : r)}
-                  className={cn(
-                    'inline-flex min-h-11 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                    activeRegion === r
-                      ? 'border-brand-navy bg-brand-navy text-white'
-                      : 'border-border bg-card text-muted-foreground hover:border-lca-gold/60 hover:text-foreground',
-                  )}
-                >
-                  {activeRegion === r && <Check className="size-3.5" aria-hidden="true" />}
-                  {abbreviateRegion(r)}
-                </button>
-              ))}
-            </div>
-            <div className="relative flex-shrink-0">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+            {/* The search, full width above the regions on a phone and at the left of the row from 640 pixels, with its icon and its name. */}
+            <div className="relative sm:w-64 sm:flex-shrink-0">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by club or city…"
                 aria-label="Search clubs"
-                className="h-9 w-full rounded-full border border-border bg-background pl-8 pr-7 text-sm outline-none transition-colors focus:border-lca-gold sm:h-8 sm:w-56 sm:text-xs"
+                className="h-11 w-full rounded-full border border-border bg-background pl-9 pr-11 text-sm outline-none transition-colors focus:border-lca-gold"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute right-0 top-0 inline-flex size-11 items-center justify-center text-muted-foreground hover:text-foreground"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-4" aria-hidden="true" />
                 </button>
               )}
             </div>
+            {/* The regions: one row that scrolls sideways, on a phone and on a computer alike, with a fade at an edge that has more beyond it.
+                None is chosen to begin with, which shows every region; pressing the chosen one again takes it off. */}
+            <RegionRow active={activeRegion} onChange={setActiveRegion} />
           </div>
         </div>
       </div>
@@ -415,17 +437,17 @@ export function ClubsPage() {
             {/* Map: on top for phones, on the right and pinned in place on desktop. */}
             <div ref={mapWrapRef} {...(chrome ? { id: 'map' } : {})} className="scroll-mt-20 lg:order-2">
               <div className="lg:sticky lg:top-20">
-                <div className="h-[320px] sm:h-[400px] lg:h-[calc(100vh-7rem)] lg:max-h-[720px] lg:min-h-[480px]">
-                  <LCAMap
-                    mode="all"
-                    height="100%"
-                    clubs={displayedClubs}
-                    selectedId={selectedId}
-                    hoveredId={hoveredId}
-                    onSelect={(id) => select(id, 'map')}
-                    userLocation={userLocation}
-                    frame={isFiltered ? 'clubs' : 'state'}
-                  />
+                <div className="h-[460px] sm:h-[480px] lg:h-[calc(100vh-7rem)] lg:max-h-[720px] lg:min-h-[480px]">
+                  <Suspense fallback={<div className="h-full rounded-xl border border-border bg-muted/30" aria-hidden="true" />}>
+                    <ClubSvgMap
+                      clubs={displayedClubs}
+                      selectedId={selectedId}
+                      hoveredId={hoveredId}
+                      onSelect={(id) => select(id, 'map')}
+                      userLocation={userLocation}
+                      frame={isFiltered ? 'clubs' : 'state'}
+                    />
+                  </Suspense>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   {mappedCount === displayedClubs.length

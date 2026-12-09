@@ -1,4 +1,4 @@
-// src/areas/events/map/mapPlaces.ts
+// src/components/map/mapPlaces.ts
 //
 // The Tournaments map as plain data (decision 116), so the map, the list
 // beside it and the tests read the same data. No clock and no random source: the
@@ -124,11 +124,11 @@ export function locateTournament(t: Pick<UnifiedTournament, 'city' | 'state'>): 
 // ── Pins ──────────────────────────────────────────────────────────────────────
 
 /** A town with events: one pin. */
-export interface TownPin {
+export interface TownPin<E = UnifiedTournament> {
   key: string
   town: Town
-  /** The town's events, by date and then name. */
-  events: UnifiedTournament[]
+  /** The town's events, by date and then name (the Clubs map uses the same pin for one club, whose "events" are the club itself). */
+  events: E[]
   /** Any of its events is hosted by the LCA. */
   lca: boolean
 }
@@ -166,13 +166,13 @@ export interface MapView {
 export const toScreen = (view: MapView, x: number, y: number): [number, number] => [view.k * x + view.tx, view.k * y + view.ty]
 
 /** Pins drawn as one mark: one town, or a cluster of towns too close to tell apart at this zoom. */
-export interface PinMark {
+export interface PinMark<E = UnifiedTournament> {
   /** The town's key for one town, "cluster:" and its first town's key for several. */
   key: string
   /** The town with the most events, where the mark is drawn. */
-  anchor: TownPin
+  anchor: TownPin<E>
   /** Its towns, the anchor first and then by name. */
-  pins: TownPin[]
+  pins: TownPin<E>[]
   count: number
   lca: boolean
   /** Screen pixels in the frame. */
@@ -188,9 +188,9 @@ export interface PinMark {
  * from every other and the same pins always give the same marks. Marks come
  * back by town name, the order the list beside the map uses.
  */
-export function clusterPins(pins: TownPin[], view: MapView, spacing: number): PinMark[] {
+export function clusterPins<E>(pins: TownPin<E>[], view: MapView, spacing: number): PinMark<E>[] {
   const order = [...pins].sort((a, b) => b.events.length - a.events.length || a.town.name.localeCompare(b.town.name))
-  const marks: PinMark[] = []
+  const marks: PinMark<E>[] = []
   for (const pin of order) {
     const [sx, sy] = toScreen(view, pin.town.x, pin.town.y)
     const near = marks.find((m) => Math.hypot(m.sx - sx, m.sy - sy) < spacing)
@@ -215,7 +215,7 @@ export function clusterPins(pins: TownPin[], view: MapView, spacing: number): Pi
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** "New Orleans, LA". */
-export const townLabel = (pin: TownPin) => `${pin.town.name}, ${pin.town.state}`
+export const townLabel = (pin: TownPin<unknown>) => `${pin.town.name}, ${pin.town.state}`
 
 /** A pin's name for a screen reader: "New Orleans, LA, 7 tournaments", or with its nearby towns for a stack. */
 export function markName(mark: PinMark): string {
@@ -314,8 +314,8 @@ export function zoomToTown(view: MapView, town: { x: number; y: number }, width:
  * They do not only when they sit too close to tell apart even at the closest
  * zoom; the page then opens their joined list instead.
  */
-export function zoomToStack(
-  mark: PinMark, pins: TownPin[], view: MapView, width: number, height: number, spacing: number, padding = 64,
+export function zoomToStack<E>(
+  mark: PinMark<E>, pins: TownPin<E>[], view: MapView, width: number, height: number, spacing: number, padding = 64,
 ): { view: MapView; splits: boolean } {
   const box = boxOf(mark.pins.map((p) => p.town))!
   const k = Math.max(view.k, fitBox(box, width, height, padding, 0).k)
@@ -462,8 +462,8 @@ export interface MapNames {
  *   2. the states' names, where they touch nothing;
  *   3. the big towns' names (placeTownNames), skipping towns with a pin.
  */
-export function placeMapNames(marks: PinMark[], pins: TownPin[], view: MapView, width: number, height: number): MapNames {
-  const boxOfMark = (m: PinMark): ScreenBox => [m.sx - TARGET / 2, m.sy - TARGET / 2, m.sx + TARGET / 2, m.sy + TARGET / 2]
+export function placeMapNames<E>(marks: PinMark<E>[], pins: TownPin<E>[], view: MapView, width: number, height: number): MapNames {
+  const boxOfMark = (m: PinMark<E>): ScreenBox => [m.sx - TARGET / 2, m.sy - TARGET / 2, m.sx + TARGET / 2, m.sy + TARGET / 2]
   const taken: Array<{ box: ScreenBox; owner: string }> = marks.map((m) => ({ box: boxOfMark(m), owner: m.key }))
   const inside = (b: ScreenBox) => b[0] >= 2 && b[2] <= width - 2 && b[1] >= 2 && b[3] <= height - 2
   const pinNames: PinName[] = []
