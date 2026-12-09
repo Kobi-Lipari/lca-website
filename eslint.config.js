@@ -70,6 +70,7 @@ export default defineConfig([
     'dist-a11y-off',
     'dist-a11y-clubs',
     'dist-a11y-email',
+    'dist-a11y-home',
     'dist-a11y-event',
     'dist-a11y-event-old',
     'test-results-event',
