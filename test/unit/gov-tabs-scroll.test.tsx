@@ -2,14 +2,16 @@
 //
 // The phone's row of governance tabs scrolls sideways, so the current tab is
 // brought into view on load and when the route changes (decision 125): centered
-// across and nearest down, so only the row moves and never the page, with no
-// animation when the visitor asks for reduced motion.
+// across by moving the row's own scroll, never by scrollIntoView, which would
+// move the keyboard's starting point and send the first Tab past the skip link,
+// with no animation when the visitor asks for reduced motion.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GovLayout } from '@/areas/governance/components/GovLayout'
 
 const scrolled: Array<{ text: string; options: unknown }> = []
+let intoView = 0
 
 function Page() {
   const navigate = useNavigate()
@@ -43,9 +45,12 @@ function reduceMotion(on: boolean) {
 
 beforeEach(() => {
   scrolled.length = 0
-  Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
-    scrolled.push({ text: this.textContent ?? '', options })
-  }
+  intoView = 0
+  Element.prototype.scrollIntoView = function () { intoView += 1 }
+  // The row's own scroll: the text is the row's current tab.
+  Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number) {
+    scrolled.push({ text: this.querySelector('[aria-current="page"]')?.textContent ?? '', options })
+  } as typeof Element.prototype.scrollTo
   reduceMotion(false)
 })
 afterEach(() => {
@@ -56,7 +61,8 @@ afterEach(() => {
 describe('the phone\'s governance tabs', () => {
   it('bring the current tab into view on load, centered across and nearest down, only for the row\'s own current tab', () => {
     draw('/meeting')
-    expect(scrolled).toEqual([{ text: 'Annual Meeting', options: { inline: 'center', block: 'nearest', behavior: 'smooth' } }])
+    expect(scrolled).toEqual([{ text: 'Annual Meeting', options: { left: 0, behavior: 'smooth' } }])
+    expect(intoView, 'scrollIntoView is never used, so the keyboard starts at the top').toBe(0)
     const tabs = screen.getByRole('navigation', { name: 'Governance' })
     expect(within(tabs).getByRole('link', { current: 'page' }).textContent).toBe('Annual Meeting')
   })
@@ -71,7 +77,7 @@ describe('the phone\'s governance tabs', () => {
   it('do not animate with reduced motion, and still centre the tab', () => {
     reduceMotion(true)
     draw('/meeting')
-    expect(scrolled).toEqual([{ text: 'Annual Meeting', options: { inline: 'center', block: 'nearest', behavior: 'instant' } }])
+    expect(scrolled).toEqual([{ text: 'Annual Meeting', options: { left: 0, behavior: 'instant' } }])
   })
 
   it('scroll nothing on a page that is none of the tabs', () => {

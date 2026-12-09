@@ -74,17 +74,23 @@ export function GovSidebar() {
 function GovTabs() {
   const { pathname } = useLocation()
   const current = useRef<HTMLAnchorElement>(null)
+  const row = useRef<HTMLElement>(null)
   // The row scrolls sideways, so the current tab is brought into view on
-  // load and on a change of page (decision 125): centered across, nearest
-  // down, so only the row moves and never the page. Reduced motion jumps.
+  // load and on a change of page (decision 125): centered across by moving
+  // the row's own scroll, never by scrollIntoView, which would also move the
+  // keyboard's starting point and send the first Tab past the skip link. The
+  // page never moves. Reduced motion jumps.
   useEffect(() => {
     const tab = current.current
-    if (!tab || typeof tab.scrollIntoView !== 'function') return
+    const scroller = row.current
+    if (!tab || !scroller) return
+    const left = Math.max(0, tab.offsetLeft - (scroller.clientWidth - tab.offsetWidth) / 2)
     const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    tab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'instant' : 'smooth' })
+    if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ left, behavior: calm ? 'instant' : 'smooth' })
+    else scroller.scrollLeft = left
   }, [pathname])
   return (
-    <nav aria-label="Governance" className="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
+    <nav ref={row} aria-label="Governance" className="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
       <div className="flex w-max gap-2">
         {govLinks().map((link) => (
           <Link
