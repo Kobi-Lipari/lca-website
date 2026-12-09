@@ -124,7 +124,7 @@ const CHANGED = [
 const UNCHANGED = ['test/unit/heritage-layout.test.tsx', 'test/unit/goldText.test.ts']
 
 describe('REDESIGN_STATUS.md, the notes from the preview: where the section stands and what it opens with', () => {
-  it('is one section, straight after the News posts\' links and fields\' section, the last but one of the file, the one Email page in the browser\'s section after it, with no subsection and no table of its own', () => {
+  it('is one section, straight after the News posts\' links and fields\' section, the last but one of the file, the one Email page in the browser\'s section and the club page\'s one contact line after it, with no subsection and no table of its own', () => {
     expect(status.split(`\n${HEADING}\n`)).toHaveLength(2)
     const fields = status.indexOf(`\n${FIELDS}\n`)
     expect(fields).toBeGreaterThan(0)
@@ -133,7 +133,10 @@ describe('REDESIGN_STATUS.md, the notes from the preview: where the section stan
     // Moved by the one Email page's browser test: its section follows this one, and is the last of the file.
     expect(next).toBeGreaterThan(at)
     expect(status.slice(next + 1).startsWith('## Phase 0: the one Email page in the browser\n')).toBe(true)
-    expect(status.indexOf('\n## ', next + 1)).toBe(-1)
+    // Moved again by the club page's one contact line: its section follows the Email page's, and is the last of the file.
+    const last = status.indexOf('\n## ', next + 1)
+    expect(status.slice(last + 1).startsWith("## Phase 0: the club page's one contact line\n")).toBe(true)
+    expect(status.indexOf('\n## ', last + 1)).toBe(-1)
     expect(lines.filter((l) => l.startsWith('#'))).toEqual([HEADING])
     expect(lines.filter((l) => l.startsWith('|'))).toEqual([])
   })

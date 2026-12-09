@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useAuth } from '@/contexts/auth-context'
 import { joinSlotOf } from '@/components/layout/headerParts'
+import { NewHome } from '@/components/home/NewHome'
 
 import slide1 from '@/assets/LCA_Slide_1.jpg'
 import slide2 from '@/assets/LCA_Slide_2.jpg'
@@ -204,7 +205,12 @@ function HeroSlideshow() {
  */
 const PREVIEW_COUNT = 5
 
+/** The page: the new homepage once newHome is on (with the new look), else today's page below. */
 export function HomePage() {
+  return FEATURES.newHome && FEATURES.newLook ? <NewHome /> : <TodaysHomePage />
+}
+
+function TodaysHomePage() {
   usePageTitle('Home')
   const auth = useAuth()
   const { user } = auth

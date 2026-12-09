@@ -2,8 +2,8 @@
 //
 // Today's club page with clubEmailHidden off and on (the Phase 0 trim, D29;
 // assumed, Q14). Off, the page is as it was: the club's address in the
-// header strip and as a mail link under Contact, both only when the club
-// has one. On, both places offer "Contact this club through LCA", a link to
+// header strip and as a mail link on its own line in Visit us, with no label, both only when the club
+// has one. On, both places offer "Ask LCA about this club", a link to
 // the contact form, whether or not the answer carries an address, and the
 // address is drawn nowhere, even from an answer that still carries it. The
 // switch is flipped inside this one file, through a getter on the mocked
@@ -41,7 +41,7 @@ vi.mock('@/areas/clubs/components/LCAMap', () => ({ LCAMap: () => null }))
 const { ClubDetailPage } = await import('@/pages/ClubDetailPage')
 
 const ADDRESS = 'capital-club@example.org'
-const LINK = 'Contact this club through LCA'
+const LINK = 'Ask LCA about this club'
 
 /** A made-up club with a meeting time, a place and an address. */
 const CLUB: ApiClubDetail = {
@@ -89,12 +89,12 @@ afterEach(() => {
 })
 
 describe('today\'s club page with clubEmailHidden off', () => {
-  it('draws the address in the header strip and as a mail link under Contact, as before', async () => {
+  it('draws the address in the header strip and as a mail link on its own line in Visit us, as before', async () => {
     await renderClubPage({})
     expect(within(hero()).getByText(ADDRESS)).toBeTruthy()
     const mail = within(visitUs()).getByRole('link', { name: ADDRESS })
     expect(mail.getAttribute('href')).toBe(`mailto:${ADDRESS}`)
-    expect(within(visitUs()).getByText('Contact')).toBeTruthy()
+    expect(within(visitUs()).queryByText('Contact')).toBeNull()
     expect(screen.queryByText(LINK)).toBeNull()
   })
 
@@ -115,7 +115,7 @@ describe('today\'s club page with clubEmailHidden on', () => {
     for (const link of links) expect(link.getAttribute('href')).toBe('/contact')
     expect(within(hero()).getByRole('link', { name: LINK })).toBeTruthy()
     expect(within(visitUs()).getByRole('link', { name: LINK })).toBeTruthy()
-    expect(within(visitUs()).getByText('Contact')).toBeTruthy()
+    expect(within(visitUs()).queryByText('Contact')).toBeNull()
     expect(document.body.textContent).not.toContain(ADDRESS)
     expect(document.body.innerHTML).not.toContain(ADDRESS)
     expect(document.querySelector('a[href^="mailto:"]')).toBeNull()

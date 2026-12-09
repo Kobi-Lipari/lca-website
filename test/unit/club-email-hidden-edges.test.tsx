@@ -45,7 +45,7 @@ vi.mock('@/areas/clubs/components/LCAMap', () => ({ LCAMap: () => null }))
 const { ClubDetailPage } = await import('@/pages/ClubDetailPage')
 
 const ADDRESS = 'pelican-club@example.org'
-const LINK = 'Contact this club through LCA'
+const LINK = 'Ask LCA about this club'
 
 /** A made-up club that meets on Thursday evenings and gave an address. */
 const CLUB: ApiClubDetail = {
