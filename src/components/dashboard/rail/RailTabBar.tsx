@@ -17,7 +17,7 @@
 // is open, the window is very short, the chrome is off) the bar is drawn at the
 // page's foot in the flow, with the safe area under it.
 import { useRef, useState } from 'react'
-import { CalendarDays, CreditCard, Ellipsis, Home, KeyRound, LayoutList, LifeBuoy, User, Users, X } from 'lucide-react'
+import { CalendarDays, CreditCard, Ellipsis, Home, KeyRound, LifeBuoy, User, Users, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { DockBar } from '@/components/layout/BottomDock'
@@ -25,7 +25,6 @@ import { useDock } from '@/components/layout/dockParts'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
 import { searchForItem } from '@/components/dashboard/rail/railAddress'
-import { CLASSIC_VIEW_HREF } from '@/components/dashboard/rail/DashboardRail'
 import type { RailGroup } from '@/components/dashboard/rail/railModel'
 import { itemLabel } from '@/components/dashboard/rail/railWords'
 import { cn } from '@/lib/utils'
@@ -42,7 +41,7 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
   current: RailItemId
   counts: Partial<Record<RailItemId, number | null>>
   /** Told when a person picks an item, so the page can move the focus to its heading. */
-  onChoose: () => void
+  onChoose?: () => void
   /** Moves the focus to the open item's heading, once the sheet has closed. */
   focusHeading: () => void
 }) {
@@ -67,7 +66,7 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
                 to={{ pathname: '/dashboard', search: searchForItem('', item.id) }}
                 aria-current={on ? 'page' : undefined}
                 aria-label={count !== null ? itemLabel(item.label, item.id, count) : undefined}
-                onClick={onChoose}
+                onClick={() => onChoose?.()}
                 className={cn(TAB, on ? 'border-t-lca-gold font-bold' : 'border-t-transparent')}
               >
                 <span className="relative">
@@ -142,7 +141,7 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
                           to={{ pathname: '/dashboard', search: searchForItem('', item.id) }}
                           aria-current={on ? 'page' : undefined}
                           aria-label={count !== null ? itemLabel(item.label, item.id, count) : undefined}
-                          onClick={() => { chose.current = true; onChoose(); setOpen(false) }}
+                          onClick={() => { chose.current = true; onChoose?.(); setOpen(false) }}
                           className={cn('flex min-h-11 items-center gap-3 rounded-lg border-l-4 px-3 py-2 text-sm text-ink', on ? 'border-l-lca-gold bg-card font-bold' : 'border-l-transparent')}
                         >
                           {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
@@ -159,13 +158,6 @@ export function RailTabBar({ groups, current, counts, onChoose, focusHeading }: 
                 </ul>
               </div>
             ))}
-            {/* TEMPORARY (step 5): the role groups are not in the rail yet, so the tabs page stays one tap away. */}
-            <div className="mt-2 border-t pt-2">
-              <Link to={CLASSIC_VIEW_HREF} className="flex min-h-11 items-center gap-3 rounded-lg border-l-4 border-l-transparent px-3 py-2 text-sm text-ink">
-                <LayoutList className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="min-w-0 flex-1">More of My LCA</span>
-              </Link>
-            </div>
           </div>
         </DialogContent>
       </Dialog>

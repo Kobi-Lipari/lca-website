@@ -11,7 +11,7 @@
 // Admin already offers the same person, by the same check; none opens a page
 // to anyone it did not open to before.
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, type To } from 'react-router-dom'
 import { Bell, Building2, CheckCircle2, Mail, Shield, Trophy, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getTournamentCreation } from '@/areas/membership/api'
@@ -181,13 +181,19 @@ export function BoardTabHead({ seats, boardInbox, groupEmail }: { seats: Readonl
 }
 
 /** The My region part's head: what waits for review in the region. The clubs follow it. */
-export function RegionTabHead({ items, regionOpen }: { items: ReadonlyArray<AttentionItem>; regionOpen: boolean }) {
+export function RegionTabHead({ items, regionOpen, clubsLink }: { items: ReadonlyArray<AttentionItem>; regionOpen: boolean; clubsLink?: To }) {
   return (
     <PanelCard icon={<Building2 className="size-5 text-ink" aria-hidden="true" />} title="Waiting for your review">
       {regionOpen ? (
         <WaitingList items={items} empty="Nothing in your region is waiting for your review right now." />
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Your region’s clubs are listed below.</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {clubsLink ? (
+            <>Your region’s clubs are on <Link to={clubsLink} className="font-medium text-ink underline underline-offset-4">Clubs in your region</Link>.</>
+          ) : (
+            <>Your region’s clubs are listed below.</>
+          )}
+        </p>
       )}
     </PanelCard>
   )
@@ -297,6 +303,18 @@ export function MailTabHead({ items }: { items: ReadonlyArray<AttentionItem> }) 
         )}
       </div>
       <WaitingList items={items} empty="Nothing is waiting for you in mail right now." />
+    </PanelCard>
+  )
+}
+
+/**
+ * The Email item's list under its newsletter card, with the rail: the announce requests from clubs and the addresses on
+ * the Not delivered list, the two things the item's count is made of.
+ */
+export function EmailTabHead({ items }: { items: ReadonlyArray<AttentionItem> }) {
+  return (
+    <PanelCard icon={<Mail className="size-5 text-ink" aria-hidden="true" />} title="Waiting in Email">
+      <WaitingList items={items} empty="Nothing is waiting in Email right now." />
     </PanelCard>
   )
 }

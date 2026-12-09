@@ -7,9 +7,9 @@
 // says "Loading your page" to a screen reader; a failed load is one alert with
 // "Try again". Every number comes from the rules (todoRules.ts, railModel.ts).
 //
-// Steps 3 and 4 draw Home, Registrations, Membership and Family, then Profile, Security and Support. An address that
-// opens anything else is not drawn here: DashboardPage draws the tabs page for
-// it instead (see railDrawn), so no address stops working.
+// Steps 3 to 5 draw every item: the Me group, the role groups a person holds (their cards are the page's own, passed
+// as `roles`) and Account. ?view=classic still draws the tabs page. On a phone (step 6) the same items are a bar of
+// tabs (Me) and a More sheet (the role groups, then Account).
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 
@@ -34,6 +34,8 @@ export interface RailPageProps {
   readonly person: RailPerson
   readonly facts: TodoFacts
   readonly current: RailItemId
+  /** The address's history key: the focus moves only when this changes with the open item (a click, a link or Back), not when the item list arrives late. */
+  readonly navKey?: string
   readonly displayName: string
   readonly member: ApiMember | null
   readonly registrations: ReadonlyArray<ApiRegistration>
@@ -49,11 +51,17 @@ export interface RailPageProps {
     readonly setup: boolean
     readonly onChildrenChange: (children: Array<{ id: string; full_name: string }>) => void
   }
+  /** The role items' blocks, the page's own role cards as the roles tab draws them (null for an item the person does not have). */
+  readonly roles: Partial<Record<RailItemId, ReactNode>>
+  /** The events the person directs, for the Events you direct count. */
+  readonly directed: ReadonlyArray<{ readonly date: string; readonly status: string }>
   /**
    * The Account items' blocks, as My LCA draws them on the tabs page (the page holds the state they read, so the
    * sign in and profile calls are the same ones): Profile, Security and Support.
    */
   readonly account: { readonly profile: ReactNode; readonly security: ReactNode; readonly support: ReactNode }
+  /** Your tools, or the tools card, drawn under Home: the links the tabs page's Overview offered that no item holds (null for none). */
+  readonly tools?: ReactNode
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
   /** Below 768 pixels: the Me group as a bar of tabs with a More sheet, one column, no side rail. */
@@ -62,20 +70,22 @@ export interface RailPageProps {
 }
 
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, hash } = props
+  const { person, facts, current, navKey, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools } = props
   const phone = props.phone ?? false
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
-  const chose = useRef(false)
+  const drawn = useRef<{ item: RailItemId; key: string | undefined } | null>(null)
 
-  // Choosing an item moves the focus to its heading; a first visit, or a Back, leaves it where it is.
+  // A change of the open item after the first draw (a click in the rail, or a link in a panel such as the Profile note
+  // or a To do button) moves the focus to the new item's heading; a first visit leaves it where it is.
   useEffect(() => {
-    if (chose.current) {
-      chose.current = false
+    const before = drawn.current
+    drawn.current = { item: current, key: navKey }
+    if (before !== null && before.item !== current && before.key !== navKey) {
       heading.current?.focus()
     }
-  }, [current])
+  }, [current, navKey])
 
   // The address's "#" part, such as #family, scrolls to its place once the page is drawn.
   useEffect(() => {
@@ -93,18 +103,19 @@ export function RailPage(props: RailPageProps) {
   const groups = railGroups(person)
     .map((group) => ({ ...group, items: group.items.filter((item) => railDrawn(item.id)) }))
     .filter((group) => group.items.length > 0)
-  const counts = railCounts(person, facts, now)
+  const counts = railCounts(person, facts, now, directed)
   const rows = todoRows(facts, now)
 
   const through = member?.membership_status === 'active' ? dayOf(member.membership_expiry) : null
 
   let panel: ReactNode = null
-  if (current === 'home') panel = <HomePanel rows={rows} registrations={registrations} now={now} />
+  if (current === 'home') panel = <><HomePanel rows={rows} registrations={registrations} now={now} />{tools && <div className="mt-8">{tools}</div>}</>
   else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} />
   else if (current === 'membership') panel = <MembershipPanel member={member} />
   else if (current === 'profile') panel = account.profile
   else if (current === 'security') panel = account.security
   else if (current === 'support') panel = account.support
+  else if (current in roles) panel = roles[current]
   else if (current === 'family') panel = <FamilyPanel children={children} registrations={registrations} now={now} {...family} />
 
   return (
@@ -140,14 +151,14 @@ export function RailPage(props: RailPageProps) {
         )}
         {!loading && !error && (
           <div className={phone ? 'block' : 'grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]'}>
-            {!phone && <DashboardRail groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} />}
+            {!phone && <DashboardRail groups={groups} current={current} counts={counts} />}
             <div id="my-lca-content" ref={content} tabIndex={-1} className="min-w-0 outline-none">
               <h2 ref={heading} tabIndex={-1} className="mb-5 text-2xl font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                 {RAIL_ITEM_LABELS[current]}
               </h2>
               {panel}
             </div>
-            {phone && <RailTabBar groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} focusHeading={() => heading.current?.focus()} />}
+            {phone && <RailTabBar groups={groups} current={current} counts={counts} focusHeading={() => heading.current?.focus()} />}
           </div>
         )}
       </div>
