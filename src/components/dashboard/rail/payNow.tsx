@@ -40,9 +40,12 @@ export function PayNowButton({ pay, registrationId, label, variant = 'outline', 
 /** One alert for a Pay now that failed, with Try again; one status while the page opens. */
 export function PayNowNotice({ pay }: { pay: PayNow }) {
   const alert = useRef<HTMLDivElement>(null)
-  // Each failure (a new object) takes the focus; a retry that is out leaves the alert, and the focus, where they are.
+  // Each failure (a new object) takes the focus from the page or from a Pay now button, which is where a press leaves it. This runs after the alert is drawn, so by then the person may have moved on, to Try again or anything else: focus in a control is never taken.
   useEffect(() => {
-    if (pay.failed) alert.current?.focus()
+    if (!pay.failed) return
+    const active = document.activeElement
+    const onPage = !active || active === document.body || active.hasAttribute('data-registration-id')
+    if (onPage) alert.current?.focus()
   }, [pay.failed])
   return (
     <>
