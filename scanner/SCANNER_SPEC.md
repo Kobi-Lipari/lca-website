@@ -6,29 +6,29 @@
 
 ---
 
-## 0. How to use this document (read first, every session)
+## 0. Working agreements
 
-1. At the start of every session, paste (or read) this spec's relevant week section **plus `STATUS.md`** (see §0.2). Do not start coding from memory of a previous chat — you have none.
-2. **Ask before guessing.** If you are about to write code that imports from, calls into, or must match the shape of a file you have not seen in THIS conversation, stop and ask for that file to be pasted. This is a standing rule after a previous incident where a guessed handler used the wrong function-signature convention. It applies especially to anything under `functions/`.
-3. **Check before building.** This codebase has had features rebuilt from scratch that already existed (a whole parallel notification system was once built and discarded). Before creating any new endpoint, table, component, or utility, ask whether something similar exists, or ask to see `src/lib/api.ts` and the relevant directory listing.
-4. **Never rewrite a previously-corrected file from scratch.** Edit the existing file. Rewriting from scratch has re-introduced the same import-depth bug twice in this repo's history.
-5. End every session by updating `STATUS.md` and stating the exact commands to run to verify (tests, typecheck, dev server).
+1. Start each work session from the relevant week section of this spec plus `STATUS.md` (see §0.2); do not rely on memory of earlier work.
+2. **Check the real code first.** Code that imports from, calls into, or must match the shape of a file has to be written against that file as it is now. This rule exists because a handler written from memory once used the wrong function-signature convention. It applies especially to anything under `functions/`.
+3. **Look for existing code before building.** Features have been rebuilt that already existed (a whole parallel notification system was once built and discarded). Before adding an endpoint, table, component or utility, check `src/lib/api.ts` and the relevant directory for something similar.
+4. **Edit corrected files in place; do not rewrite them from scratch.** Rewriting from scratch has re-introduced the same import-depth bug twice in this repo's history.
+5. End each work session by updating `STATUS.md` and recording the exact commands that verify the work (tests, typecheck, dev server).
 
-### 0.1 Environment & repo gotchas (violating these has burned whole sessions before)
+### 0.1 Environment & repo gotchas (each of these has cost real time before)
 
 - **Stack:** React 19 + TypeScript + Vite + Tailwind + shadcn/ui frontend; Cloudflare Pages Functions backend; D1 (SQLite) database `lca-db`; Supabase Auth (Bearer JWT); Resend email; R2 for images. Colors: Navy `#1a2744`, Gold `#c8a94a`. Font: Geist.
 - **There is no Python at runtime.** Cloudflare Workers/Pages Functions run JS/TS only. All chess logic must be TypeScript (see §2.1). Python may be used only as a local dev-time scripting tool.
-- **Pages Functions conventions:** handlers are `PagesFunction<Env>` exports (`onRequestGet`, `onRequestPost`, ...). Use the existing helpers from `functions/utils/response` (`jsonResponse`, `errorResponse`, `parseJsonBody`, `isResponse`, `handleOptions`) and auth from `functions/utils/auth.ts` (`requireAuthedMember`, `requireAdmin`, etc.). **Ask for these files before writing a handler** — do not guess their signatures.
+- **Pages Functions conventions:** handlers are `PagesFunction<Env>` exports (`onRequestGet`, `onRequestPost`, ...). Use the existing helpers from `functions/utils/response` (`jsonResponse`, `errorResponse`, `parseJsonBody`, `isResponse`, `handleOptions`) and auth from `functions/utils/auth.ts` (`requireAuthedMember`, `requireAdmin`, etc.). Read these files before writing a handler; do not work from remembered signatures.
 - **Import depth bugs are the #1 recurring typecheck failure** in `functions/`. Always run `npm run typecheck:functions` before declaring backend work done.
-- **The full gate** before "done": unit + integration tests (`@cloudflare/vitest-pool-workers` harness — 50 integration + 62 unit tests passing at last count), `typecheck:functions`, and a build. Integration tests use an `invoke(handler, {...})` harness with seed factories (`seedMember`, `seedAdmin`, ...) — ask to see an existing test file before writing new integration tests.
+- **The full gate** before "done": unit + integration tests (`@cloudflare/vitest-pool-workers` harness — 50 integration + 62 unit tests passing at last count), `typecheck:functions`, and a build. Integration tests use an `invoke(handler, {...})` harness with seed factories (`seedMember`, `seedAdmin`, ...) — read an existing test file before writing new integration tests.
 - **Preview deploys share the PRODUCTION D1 database.** There is no isolated preview DB. Never treat a branch deploy as a sandbox for destructive testing.
-- **Dev happens in GitHub Codespaces.** `CLOUDFLARE_API_TOKEN` must be re-exported each session. The Codespace terminal **drops short lines on multi-line paste** (confirmed repeatedly, including inside python3 patch scripts) — for any paste-based edit, use the Codespaces GUI editor, or write files via a `python3` script with triple-quoted strings. **Never use bash heredocs for TSX** (special characters break).
+- **Dev happens in GitHub Codespaces.** `CLOUDFLARE_API_TOKEN` must be re-exported each session. The Codespace terminal **drops short lines on multi-line paste** (confirmed repeatedly, including inside python3 patch scripts) — for any paste-based edit, use the Codespaces GUI editor, or write files with a `python3` script that uses triple-quoted strings. **Never use bash heredocs for TSX** (special characters break).
 - **Deploy bypass** if Git integration hiccups: `npm run build && npx wrangler pages deploy dist --project-name=lca-website`. Note: local builds bake in `.env.local` values, not Cloudflare dashboard vars — a manual deploy once broke login and Maps for this reason. Prefer pushing and letting Cloudflare build.
-- Client-side image resizing already exists in this repo (`src/lib/resizeImage.ts`, built for club logos). Reuse/extend the pattern rather than writing a new resizer from nothing — ask to see it first.
+- Client-side image resizing already exists in this repo (`src/lib/resizeImage.ts`, built for club logos). Reuse/extend the pattern rather than writing a new resizer from nothing; read it first.
 
 ### 0.2 STATUS.md protocol (create in Week 1, Session 1)
 
-A file at repo root (or `docs/scanner/STATUS.md`) with: current week/session, what is DONE (with test evidence), what is IN PROGRESS, open questions, and any decisions made that deviate from this spec (with one-line rationale). Keep it under ~150 lines; prune aggressively. This file is the memory between sessions — write it for a model with zero context.
+A file at repo root (or `docs/scanner/STATUS.md`) with: current week/session, what is DONE (with test evidence), what is IN PROGRESS, open questions, and any decisions made that deviate from this spec (with one-line rationale). Keep it under ~150 lines; prune aggressively. This file is the record that carries over between work sessions, so write it for a reader with no other context.
 
 ---
 
@@ -217,7 +217,7 @@ Build `corrupt(pgn, seed, profile)`: takes a real PGN, renders it into a synthet
 
 ### 6.1 Mechanics
 
-- Pages Function receives image(s) (base64 or multipart — match how the repo already handles uploads in the club-logo R2 endpoint; ask to see it). Client resizes before upload: longest edge ~1568px, JPEG quality ~0.8 (extend the existing `resizeImage.ts` contain-fit approach — but for scans use plain downscale, no padding). ⚠️ iPhone HEIC: the canvas-based resize pipeline outputs JPEG regardless, which sidesteps HEIC — verify on a real iPhone in Week 3.
+- Pages Function receives image(s) (base64 or multipart — match how the repo already handles uploads in the club-logo R2 endpoint). Client resizes before upload: longest edge ~1568px, JPEG quality ~0.8 (extend the existing `resizeImage.ts` contain-fit approach — but for scans use plain downscale, no padding). ⚠️ iPhone HEIC: the canvas-based resize pipeline outputs JPEG regardless, which sidesteps HEIC — verify on a real iPhone in Week 3.
 - Calls Anthropic Messages API with the image + extraction prompt, `ANTHROPIC_API_KEY` as a Cloudflare secret (set in dashboard for prod AND in `.dev.vars` locally — `.dev.vars` is gitignored; confirm before adding).
 - Model: make it a config constant. Start with the current mid-tier vision-capable model; test the small model in Week 4 for cost (only downgrade if eval numbers hold).
 - Response must be JSON-only (instruct: no markdown fences, no preamble); strip fences defensively anyway; validate against §3.1's shape with a hand-rolled validator (don't add zod unless it's already in the repo — check).
@@ -254,15 +254,15 @@ Reported table (this goes in the README verbatim): per profile/dataset → raw e
 - Screen 3 — review: move list in two-column White/Black layout mirroring a scoresheet; confidence coloring (subtle — gold underline for corrected, red-ish flag for flagged; keep palette navy/gold-compatible); tap any move → side panel/bottom sheet with `react-chessboard` showing `fenBefore`, the raw transcription, candidate alternatives as tap targets, and a text input fallback (accept any legal SAN/UCI, validate live). Fixing a move re-decodes downstream client-side immediately. Truncation shown as an honest banner with "import first N moves".
 - Screen 4 — done: PGN preview (collapsed), buttons: Analyze on lichess / Copy PGN / Download .pgn. Header fields editable before export (names often illegible).
 
-### 7.2 Backend endpoints (final shapes negotiated against real files — ask first)
+### 7.2 Backend endpoints (final shapes to be checked against the real files)
 
-- `POST /api/scan` — auth `requireAuthedMember`, body {image}, returns `RawScan`. Per-member daily rate limit (simple D1 counter table or KV — ask the preference; a tiny migration is acceptable if D1: `scan_usage(member_id, day, count)`).
+- `POST /api/scan` — auth `requireAuthedMember`, body {image}, returns `RawScan`. Per-member daily rate limit (simple D1 counter table or KV, to be decided; a tiny migration is acceptable if D1: `scan_usage(member_id, day, count)`).
 - `POST /api/scan/lichess` — auth, body {pgn}, calls lichess import (§8), returns {url}.
 - No image persistence (§1.2).
 
 ### 7.3 Integration tests
 
-Extraction endpoint: mock the Anthropic fetch (do NOT call the real API in tests — follow however the repo mocks Resend/Stripe; ask to see one such test). Test auth required, rate limit, oversize rejection, malformed-JSON-from-model recovery. Decoder: already unit-tested from Week 1; add a route-audit entry if the repo's route-audit test requires it (it parses `src/lib/api.ts` fetch calls — new API wrappers must have matching handler files or that test fails).
+Extraction endpoint: mock the Anthropic fetch (do NOT call the real API in tests — follow however the repo mocks Resend/Stripe in an existing test). Test auth required, rate limit, oversize rejection, malformed-JSON-from-model recovery. Decoder: already unit-tested from Week 1; add a route-audit entry if the repo's route-audit test requires it (it parses `src/lib/api.ts` fetch calls — new API wrappers must have matching handler files or that test fails).
 
 ---
 
@@ -289,14 +289,14 @@ Work in a `scanner/` workspace inside the repo (or a scratch package — to conf
 - **S5:** Structural ops (§5.5) + timepressure profile + truncation behavior + descriptive detection (§5.7). DoD: skipped-move-pair games recover; metrics across all 3 profiles recorded in STATUS.md as the Week-1 baseline.
 
 ### Week 2 — Vision + real-data eval
-- **S1:** `POST /api/scan` function w/ mocked-model integration tests; client resize pipeline. (Ask for: response utils, auth.ts, an existing upload endpoint, an existing mocked-external-API test.) DoD: gate green incl. typecheck:functions.
+- **S1:** `POST /api/scan` function w/ mocked-model integration tests; client resize pipeline. (Reference files: response utils, auth.ts, an existing upload endpoint, an existing mocked-external-API test.) DoD: gate green incl. typecheck:functions.
 - **S2:** Extraction prompt v1 (§6.2) + JSON validator + live test against 2–3 of the real photos (manual, via the dev server). DoD: valid RawScan from a real photo.
 - **S3:** Labeling kit: `eval/` layout, gitignore rules (§6.3), a tiny local labeling helper (even a CLI that steps through rows is fine), the first 10 sheets are labeled. DoD: 10 labeled sheets in the local set.
 - **S4:** End-to-end eval runner (photo → extraction → decode → score vs ground truth); first real-data numbers; start a confusion log (actual misread pairs observed → feed back into §4.3 table). DoD: the §6.4 table exists with real numbers.
 - **S5:** Iteration day: prompt tweaks + confusion-table/threshold tuning against dev split ONLY; re-measure. DoD: improved dev numbers, holdout untouched, decisions logged in STATUS.md.
 
 ### Week 3 — Product build & site integration
-- **S1:** `/scanner` route, capture screen, wiring to /api/scan, processing states. (Ask for: App.tsx routes, Navbar.tsx, PageHero usage example.) DoD: photo → raw decode result renders (ugly is fine).
+- **S1:** `/scanner` route, capture screen, wiring to /api/scan, processing states. (Reference files: App.tsx routes, Navbar.tsx, a PageHero usage example.) DoD: photo → raw decode result renders (ugly is fine).
 - **S2:** Review screen: move list, confidence coloring, flagged-move panel w/ board preview + alternatives + manual entry, client-side re-decode on fix. DoD: end-to-end fix-up of a real flagged sheet works on desktop.
 - **S3:** Export screen + lichess endpoint (§8) + copy/download; editable headers. DoD: real scoresheet → lichess analysis page in one flow.
 - **S4:** Mobile pass on the actual iPhone (Brave + Safari): camera capture, HEIC/resize verification, layout, touch targets; rate limiting + members-only gating + nav placement. DoD: full flow works on phone; gate green.
@@ -311,12 +311,12 @@ Work in a `scanner/` workspace inside the repo (or a scratch package — to conf
 
 ---
 
-## 10. Known ways models mess this up (executor: re-read weekly)
+## 10. Known pitfalls (review weekly)
 
 1. Mixing chess.js 0.x and 1.x APIs (§2.1). Pin and verify against the installed version's types, not memory.
 2. Writing Python for anything that must run on Cloudflare (§0.1).
-3. Guessing `functions/` conventions instead of asking for the real files (§0, a hard rule).
-4. Rebuilding something that exists — check `api.ts` and ask (§0.3).
+3. Guessing `functions/` conventions instead of reading the real files (§0, a hard rule).
+4. Rebuilding something that exists — check `api.ts` first (§0.3).
 5. Letting the vision model correct moves, silently destroying the eval story (§2.3, §6.2).
 6. Bash heredocs for TSX / multi-line terminal pastes in the Codespace (§0.1) — GUI editor or python3 script.
 7. Skipping `typecheck:functions` (import-depth bugs) before "done".
@@ -327,4 +327,4 @@ Work in a `scanner/` workspace inside the repo (or a scratch package — to conf
 12. Chasing the worst handwriting to 99% — truncate-and-flag is the designed behavior (§1.2, the explicit product stance).
 13. Forgetting the route-audit test when adding `api.ts` wrappers (§7.3).
 14. Using check/mate marks as matching evidence (§4.2 — decoration only).
-15. Ending a session without updating STATUS.md and giving verification commands.
+15. Ending a work session without updating STATUS.md and recording the verification commands.

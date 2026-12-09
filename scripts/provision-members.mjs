@@ -12,16 +12,16 @@
 //   export SUPABASE_SERVICE_ROLE_KEY=…     # service role, NOT anon
 //   export CLOUDFLARE_API_TOKEN=…          # you re-export this each session anyway
 //   export CF_ACCOUNT_ID=…                 # dashboard → Workers & Pages → right sidebar
-//   node scripts/provision-members.mjs --dry-run   # ALWAYS dry-run first
-//   node scripts/provision-members.mjs             # real run
+//   export D1_DATABASE_ID=…               # the lca-db database id (see the dashboard)
+//   node scripts/provision-members.mjs             # dry run: nothing is written
+//   node scripts/provision-members.mjs --apply     # the real run
 //
 // Do NOT commit this script's TSV once you consider it stale — the DB is truth after import.
 
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
-const D1_DATABASE_ID = 'e891b93f-e7fe-48d0-9afc-8570d805ef08' // lca-db
-const DRY = process.argv.includes('--dry-run')
+const DRY = !process.argv.includes('--apply') // a run without --apply writes nothing
 
 const need = (k) => {
   const v = process.env[k]
@@ -32,6 +32,7 @@ const SUPABASE_URL = need('SUPABASE_URL')
 const SERVICE_KEY = need('SUPABASE_SERVICE_ROLE_KEY')
 const CF_TOKEN = need('CLOUDFLARE_API_TOKEN')
 const CF_ACCOUNT = need('CF_ACCOUNT_ID')
+const D1_DATABASE_ID = need('D1_DATABASE_ID')
 
 const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -72,7 +73,7 @@ const rows = lines.slice(1).map((l) => {
   const cells = l.split('\t')
   return Object.fromEntries(header.map((h, i) => [h, (cells[i] ?? '').trim()]))
 })
-console.log(`${rows.length} rows loaded${DRY ? ' — DRY RUN, nothing will be written' : ''}\n`)
+console.log(`${rows.length} rows loaded${DRY ? ' — DRY RUN, nothing will be written; run again with --apply to write' : ''}\n`)
 
 const summary = { created: 0, skipped: 0, failed: 0 }
 const failures = []
