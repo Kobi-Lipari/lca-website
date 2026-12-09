@@ -863,7 +863,7 @@ describe('a status tag\'s words sit on their own tint (step 24)', () => {
       'src/components/StatusBadge.tsx:65 text-status-partner',
       'src/components/StatusBadge.tsx:66 text-status-lca',
       'src/components/ui/filter-chip.tsx:63 text-status-soon',
-      'src/pages/TournamentDetailPage.tsx:852 text-status-open',
+      'src/pages/TournamentDetailPage.tsx:932 text-status-open',
     ])
     expect(lonely).toEqual([])
   })
@@ -1063,7 +1063,8 @@ describe('every pair the gold work writes reaches its ratio in every look (step 
     // The light gold of a pill is drawn on a dark ground every time: the navy, or the home page hero's photo.
     const pills = pairs.filter((p) => p.words === 'text-gold-on-dark-badge')
     // Decision 119 adds a Board photo's stand-in, the initials in the pill's light gold on the brand navy, and takes the contact page's pill away.
-    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx']))
+    expect(new Set(pills.map((p) => p.where.split(':')[0]))).toEqual(new Set(['src/components/PageHero.tsx', 'src/components/FilterDropdown.tsx', 'src/components/MultiSelectDropdown.tsx', 'src/pages/HomePage.tsx', 'src/areas/governance/components/OfficerPhoto.tsx', 'src/components/home/HomeHero.tsx']))
+    // WS03 step 2 adds the new homepage hero's eyebrow, in the pill's light gold on the brand navy.
     for (const p of pills) expect(p.dark !== null || !p.open, p.where).toBe(true)
     expect(pills.filter((p) => p.dark === 'photo').map((p) => p.where.split(':')[0])).toEqual(['src/pages/HomePage.tsx'])
   })
@@ -1285,9 +1286,10 @@ describe('the brand gold step 25 keeps reaches its ratio on the ground it is kep
     // design (decision 118) adds two in a 23rd file, its band's Association and the account card's Join LCA or
     // Renew, on the band's navy through the same variable. Decision 119 takes the gold icon out of the heroes of
     // Membership, Log in, Create account and My LCA, one use in each of four files, which leaves 52 in 19.
-    expect(kept).toHaveLength(52)
+    // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
+    expect(kept).toHaveLength(57)
     const files = new Set(kept.map((k) => k.where.split(':')[0]))
-    expect(files.size).toBe(19)
+    expect(files.size).toBe(20)
     for (const file of ['src/components/layout/Navbar.tsx', 'src/components/layout/Footer.tsx', 'src/components/layout/SiteFooter.tsx', 'src/components/layout/MobileMenu.tsx', 'src/components/PageHero.tsx', 'src/pages/ClubDetailPage.tsx', 'src/pages/TournamentsPage.tsx']) expect(files, file).toContain(file)
     expect(kept.filter((k) => k.string).map((k) => k.where.split(':')[0]).sort()).toEqual(GOLD_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => e.file)).sort())
     // The forms the header uses: hover forms and the one /90.
