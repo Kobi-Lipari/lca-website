@@ -49,8 +49,8 @@ describe('the palette of option A', () => {
     expect(dark.get('--gold')).toBe('#c8a94a')
   })
 
-  it('draws lines at the line width token, 1px in the light look and 1.5px in dark mode, in colours that read 3:1', () => {
-    expect([light.get('--border-width'), dark.get('--border-width')]).toEqual(['1px', '1.5px'])
+  it('draws lines at the line width token, 1px in the light look and 2px in dark mode, in colours that read 3:1', () => {
+    expect([light.get('--border-width'), dark.get('--border-width')]).toEqual(['1px', '2px'])
     const css = read('src/index.css')
     expect(css).toMatch(/\.border:where\(:not\(\[class\*="border-0"\]/)
     for (const side of ['t', 'b', 'l', 'r', 'x', 'y']) expect(css, `border-${side}`).toContain(`.border-${side}:where(`)

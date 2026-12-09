@@ -321,7 +321,7 @@ describe('the new look: newLook on', () => {
     expect(dark.get('--focus')).toBe('#c8a94a')
     // Lines are solid and 3:1 on every surface, drawn 1.5px wide (1px in the light look).
     expect(dark.get('--hairline')).toBe('#7686aa')
-    expect(dark.get('--border-width')).toBe('1.5px')
+    expect(dark.get('--border-width')).toBe('2px')
     expect(base.get('--border-width')).toBe('1px')
   })
 

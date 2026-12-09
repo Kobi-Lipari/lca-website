@@ -516,7 +516,7 @@
         --gold-ink-badge: #d8bf6a;
         --gold-ink-badge-club: #d8bf6a;
         --focus: #c8a94a;
-        --border-width: 1.5px;
+        --border-width: 2px;
         --on-navy: #fff;
         --on-navy-muted: #c4ccdf;
         --line-on-navy: #7686aa;
@@ -868,7 +868,7 @@
 /*
  * Dark mode: lines and white-on-navy words (decision 124).
  *
- * Dark mode draws every line at --border-width (1.5px, 1px elsewhere) in a
+ * Dark mode draws every line at --border-width (2px, 1px elsewhere) in a
  * colour that reaches 3:1 on the page, the card, the raised surface and the
  * navy, and the words that the pages spell as white at a fraction (text-white
  * with an opacity under 70 per cent) and the lines they spell as white at a
