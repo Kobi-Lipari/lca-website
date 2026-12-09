@@ -143,7 +143,7 @@ export const OLD_TABS: Readonly<Record<string, { readonly tab: TabId; readonly a
 }
 
 /** The parts of the page an address can point at with "#", and the tab each is on. */
-const ANCHOR_TABS: Record<string, TabId> = {
+export const ANCHOR_TABS: Record<string, TabId> = {
   'your-tools-heading': 'overview',
   'your-tools-help': 'overview',
   attention: 'overview',

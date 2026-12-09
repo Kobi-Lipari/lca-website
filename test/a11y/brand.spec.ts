@@ -318,7 +318,7 @@ test.describe('/about', () => {
     await openAbout(page, 1280)
     expect(await page.locator('html').evaluate((el) => el.classList.contains('dark'))).toBe(true)
     const mat = page.locator('main [data-slot="lca-logo-mat"]')
-    expect(await mat.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(17, 26, 44)')
+    expect(await mat.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(26, 37, 64)')
     const drawn = await logoAsDrawn(mat.locator('img'))
     expect(drawn.natural).toEqual([400, 399])
     expect(drawn.recolour).toEqual([])

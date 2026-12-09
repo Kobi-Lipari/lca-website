@@ -860,7 +860,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
     onlyNew(testInfo, 'header', [320, 359, 360, 390], 'the tab bar beside the app bar')
     const words = ['Tournaments', CHROME_NAMES.clubs, CHROME_NAMES.logIn, NEW_NAMES.menu]
     /** The look's hairline as the browser computes it, light and dark; the board's line, #d9d8d1, would be rgb(217, 216, 209). */
-    const HAIRLINE = { light: 'rgb(229, 231, 237)', dark: 'rgba(255, 255, 255, 0.08)' } as const
+    const HAIRLINE = { light: 'rgb(229, 231, 237)', dark: 'rgb(118, 134, 170)' } as const
     const seen: Record<string, unknown> = {}
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
@@ -891,7 +891,7 @@ test.describe('the phone\'s dock and the tab bar at their edges (WS02 step 7)', 
         })
         const what = `${scheme} ${width}`
         seen[what] = drawn
-        expect(drawn.line, `${what}: the hairline above the tab bar`).toEqual(['1px', 'solid', HAIRLINE[scheme]])
+        expect(drawn.line, `${what}: the hairline above the tab bar`).toEqual([scheme === 'dark' ? '2px' : '1px', 'solid', HAIRLINE[scheme]])
         expect(drawn.tabs.map((t) => t.words), what).toEqual(words)
         for (const tab of drawn.tabs) {
           expect(tab.size, `${what}: ${tab.words}`).toBe(width < 360 ? '11px' : '12px')

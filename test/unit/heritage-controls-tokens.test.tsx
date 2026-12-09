@@ -232,8 +232,8 @@ describe('the rest of a heritage page takes the scope\'s tokens, the base look\'
   it('the layout\'s own scope element draws the site\'s white ground, and in dark mode the dark look\'s ground', () => {
     const markup = '<div data-theme="heritage" data-layout="heritage" class="bg-ground text-foreground" data-probe></div>'
     expect(tokensOf(probe(LIGHT, markup), LIGHT).get('--ground')).toBe('#fff')
-    expect(tokensOf(probe(DARK, markup), DARK).get('--ground')).toBe('#0b1220')
-    expect(tokensOf(probe(DARK, '<div data-theme="" data-probe></div>'), DARK).get('--ground')).toBe('#0b1220')
+    expect(tokensOf(probe(DARK, markup), DARK).get('--ground')).toBe('#131c31')
+    expect(tokensOf(probe(DARK, '<div data-theme="" data-probe></div>'), DARK).get('--ground')).toBe('#131c31')
   })
 })
 

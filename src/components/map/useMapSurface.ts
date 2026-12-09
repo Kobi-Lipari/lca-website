@@ -7,38 +7,38 @@
 // and the wheel with Ctrl or Command held (or once the map was clicked). The
 // drawing is MapSurface.tsx; each map keeps its own pins, its own list and
 // its own words, and reads the view from here to place them.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { STATE_FRAMES } from '@/components/map/gulfMapData'
 import { clampView, fitBox, zoomAbout, zoomLimits, type MapView } from '@/components/map/mapPlaces'
 
 // ── Look ──────────────────────────────────────────────────────────────────────
 
 /**
- * The map's own colours. The map is a picture, so it is drawn in colours of
- * its own rather than the page's tokens: a warm paper land, Louisiana a shade
- * lighter with a navy edge, and soft blue water in the light look; deep navy
- * water, slate land and a gold edge in dark mode. The words on it reach 4.5:1
- * on the land they sit on in both.
+ * The map's own colours, as the CSS variables that hold them (decision 124).
+ * The map is a picture, so it is drawn in colours of its own rather than the
+ * page's ground and ink tokens: a warm paper land, Louisiana a shade lighter
+ * with a navy edge, and soft blue water in the light look; deep navy water,
+ * slate land and a gold edge in dark mode. The values live in
+ * src/index.css, once for the light look and once for dark mode, so the
+ * drawing follows the look with no code of its own (the SVG reads the
+ * variables as it paints, with no subscription to the dark class). The words
+ * on it reach 4.5:1 on the land they sit on in both
+ * (scripts/darkContrast.ts and test/unit/contrast.test.ts).
  */
-export const PALETTES = {
-  light: {
-    water: '#d4e0eb', waterEdge: '#97afc5', abroad: '#e3dfd4', land: '#ece8de', louisiana: '#fbfaf6', louisianaEdge: '#1a2744',
-    parish: '#d9d1bf', stateLine: '#9d9586', stateName: '#5f5b53', townDot: '#1a2744', townName: '#2b3549', halo: '#fbfaf6',
-  },
-  dark: {
-    water: '#0a1628', waterEdge: '#34507c', abroad: '#151f31', land: '#1a2539', louisiana: '#22304d', louisianaEdge: '#c8a94a',
-    parish: '#33415f', stateLine: '#66738f', stateName: '#9aa6bf', townDot: '#c8a94a', townName: '#e3e8f1', halo: '#1a2539',
-  },
+export const MAP_COLORS = {
+  water: 'var(--map-water)',
+  waterEdge: 'var(--map-water-edge)',
+  abroad: 'var(--map-abroad)',
+  land: 'var(--map-land)',
+  louisiana: 'var(--map-state)',
+  louisianaEdge: 'var(--map-state-edge)',
+  parish: 'var(--map-parish)',
+  stateLine: 'var(--map-state-line)',
+  stateName: 'var(--map-state-name)',
+  townDot: 'var(--map-town-dot)',
+  townName: 'var(--map-town-name)',
+  halo: 'var(--map-halo)',
 } as const
-
-/** Dark mode is the .dark class on <html> (src/lib/colorScheme.ts), set only under the new look. */
-function subscribeDark(onChange: () => void): () => void {
-  if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return () => {}
-  const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  return () => observer.disconnect()
-}
-const isDark = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
 
 export const lessMotion = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,8 +70,7 @@ function useFrameSize(ref: React.RefObject<HTMLDivElement | null>) {
 // ── The view and its gestures ─────────────────────────────────────────────────
 
 export function useMapSurface() {
-  const dark = useSyncExternalStore(subscribeDark, isDark, () => false)
-  const colors = dark ? PALETTES.dark : PALETTES.light
+  const colors = MAP_COLORS
   const frameRef = useRef<HTMLDivElement>(null)
   const size = useFrameSize(frameRef)
   const width = size?.width ?? FALLBACK.width

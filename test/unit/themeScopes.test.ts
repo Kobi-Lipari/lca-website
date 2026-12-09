@@ -71,9 +71,9 @@ describe('--gold-ink in each scope (src/index.css)', () => {
     expect(scopeTokens(rules, LIGHT, 'live').get('--gold-ink')).toBe('#c8a94a')
   })
 
-  it('in dark mode the base and heritage gold ink is brand gold, on the dark grounds', () => {
-    expect(rootTokens(rules, DARK).get('--gold-ink')).toBe('#c8a94a')
-    expect(scopeTokens(rules, DARK, 'heritage').get('--gold-ink')).toBe('#c8a94a')
+  it('in dark mode the base and heritage gold ink is #d8bf6a (decision 124), on the dark grounds', () => {
+    expect(rootTokens(rules, DARK).get('--gold-ink')).toBe('#d8bf6a')
+    expect(scopeTokens(rules, DARK, 'heritage').get('--gold-ink')).toBe('#d8bf6a')
   })
 
   it('with newLook off, no scope changes --gold-ink or any other token', () => {
@@ -88,7 +88,7 @@ describe('--gold-ink in each scope (src/index.css)', () => {
 describe('the gold words tokens in each scope (step 25)', () => {
   const BADGE = ['--gold-ink-badge', '--gold-ink-badge-club']
 
-  it('the dark gold of badges is #705718 in base, heritage and scholastic, and brand gold in live and in dark mode', () => {
+  it('the dark gold of badges is #705718 in base, heritage and scholastic, and brand gold in live, #d8bf6a in dark mode', () => {
     const heritage = scopeTokens(rules, LIGHT, 'heritage')
     for (const name of BADGE) {
       expect(rootTokens(rules, LIGHT).get(name), name).toBe('#705718')
@@ -96,8 +96,8 @@ describe('the gold words tokens in each scope (step 25)', () => {
       expect(heritage.get(name), name).toBe('#705718')
       expect(scopeTokens(rules, LIGHT, 'scholastic').get(name), name).toBe('#705718')
       expect(scopeTokens(rules, LIGHT, 'live').get(name), name).toBe('#c8a94a')
-      expect(rootTokens(rules, DARK).get(name), name).toBe('#c8a94a')
-      expect(scopeTokens(rules, DARK, 'heritage').get(name), name).toBe('#c8a94a')
+      expect(rootTokens(rules, DARK).get(name), name).toBe('#d8bf6a')
+      expect(scopeTokens(rules, DARK, 'heritage').get(name), name).toBe('#d8bf6a')
       // Scholastic is light in dark mode too, and live dark on a light device:
       // each sets its own, so neither takes the device's from <html>.
       expect(scopeTokens(rules, DARK, 'scholastic').get(name), name).toBe('#705718')

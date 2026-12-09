@@ -51,6 +51,13 @@ const PHASE_0 = [
   'rosterShortNames',
 ] as const
 
+/**
+ * The signed-in dashboard's left rail (decision 126): held off until it is built and checked on a preview, and turned on
+ * together with the My LCA menu's rail switch. Turning it on means taking its name out of this list in the same change; site only, with no
+ * server constant.
+ */
+const DASHBOARD_RAIL = ['dashboardRail'] as const
+
 const EARLIER = ['clubTournaments', 'tournamentQuickFilters', 'externalTags'] as const
 
 /** The first part of WS08, tournament creation: its switch, held off until that part is done. */
@@ -139,6 +146,12 @@ const LOOK_AND_NAV = ['newLook', 'themeHeritage', 'newNav'] as const
 
 describe('feature switches', () => {
   it.each(PHASE_0)('%s exists, is a boolean and is off', (key) => {
+    expect(Object.hasOwn(FEATURES, key)).toBe(true)
+    expect(typeof FEATURES[key]).toBe('boolean')
+    expect(FEATURES[key]).toBe(false)
+  })
+
+  it.each(DASHBOARD_RAIL)('%s exists, is a boolean and is off', (key) => {
     expect(Object.hasOwn(FEATURES, key)).toBe(true)
     expect(typeof FEATURES[key]).toBe('boolean')
     expect(FEATURES[key]).toBe(false)
@@ -266,7 +279,7 @@ describe('feature switches', () => {
 
   // A subset check, not an exact one: later work adds its own switches here.
   it('holds every earlier switch, every Phase 0 switch, WS08\'s, WS16\'s and WS09\'s, the Board page photo and bios switches, Add past members\', the mail tools\', the one mail page\'s, Group email\'s stop, the letter\'s pictures\' and the family view\'s', () => {
-    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...PAGE_HEADER_SEAL, ...LOOK_AND_NAV]))
+    expect(Object.keys(FEATURES)).toEqual(expect.arrayContaining([...EARLIER, ...PHASE_0, ...WS08, ...WS16, ...WS16_TOURNAMENTS, ...WS09, ...CLUB_PHOTOS, ...BOARD_PHOTOS, ...BOARD_BIOS, ...SHIPPED_ON, ...TYPED_LIMIT, ...ASK, ...MAIL_TOOLS, ...MAIL_ONE_PAGE, ...GROUP_EMAIL_STOP, ...LETTER_PICTURES, ...MEMBER_IMPORT, ...FAMILY_VIEW, ...NAME_PARTS, ...LOOK_AND_NAV, ...DASHBOARD_RAIL, ...PAGE_HEADER_SEAL]))
   })
 
   it('runs in node, the default test environment', () => {

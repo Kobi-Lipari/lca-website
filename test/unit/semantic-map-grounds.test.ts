@@ -429,9 +429,10 @@ describe('each check finds what it looks for', () => {
   })
 
   it('reads from the stylesheet which colours follow the look', () => {
-    for (const u of ['text-ink', 'text-muted-foreground', 'text-foreground', 'text-ok', 'text-ok-700', 'text-status-open', 'bg-muted', 'bg-card', 'bg-ok-50']) expect(followsLook(u), u).toBe(true)
+    for (const u of ['text-ink', 'text-muted-foreground', 'text-foreground', 'text-ok', 'text-ok-700', 'text-status-open', 'bg-muted', 'bg-card', 'bg-ok-50', 'bg-ok-fill']) expect(followsLook(u), u).toBe(true)
+    // The check-in fill is a green of its own in dark mode (decision 124), so it follows the mode and keeps white words at 4.5:1 and 3:1 on the card in both.
     // The veil as the clubs map writes it, and a hex colour put together when the test runs, so Tailwind, which reads this file, builds no CSS for it.
-    const fixed = ['text-muted-on-light', parseToken('bg-veil-on-light/30').utility, 'text-white', 'text-brand-navy', 'bg-brand-navy', 'text-lca-gold', 'text-gold-on-dark', 'bg-ok-fill', ['text-[#', '123456]'].join('')]
+    const fixed = ['text-muted-on-light', parseToken('bg-veil-on-light/30').utility, 'text-white', 'text-brand-navy', 'bg-brand-navy', 'text-lca-gold', 'text-gold-on-dark', ['text-[#', '123456]'].join('')]
     for (const u of fixed) expect(followsLook(u), u).toBe(false)
   })
 })

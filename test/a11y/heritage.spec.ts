@@ -443,7 +443,7 @@ const CONTROLS: Sample[] = [
 ]
 
 /** The plain box behind every copy, the same in both looks. */
-const GROUND = { light: 'rgb(255, 255, 255)', dark: 'rgb(11, 18, 32)' } as const
+const GROUND = { light: 'rgb(255, 255, 255)', dark: 'rgb(19, 28, 49)' } as const
 /** Where each copy sits, in whole pixels; its cell's padding leaves room for the focus ring, 2px outside the control. */
 const AT = 16
 
@@ -979,7 +979,7 @@ function readOrnaments() {
 const NAVY = 'rgb(26, 39, 68)'
 const GOLD = 'rgb(200, 169, 74)'
 /** The ground the scope paints since decision 119: the base look's white, and the dark look's ground in dark mode. */
-const GROUND_OF_LOOK = { light: 'rgb(255, 255, 255)', dark: 'rgb(11, 18, 32)' } as const
+const GROUND_OF_LOOK = { light: 'rgb(255, 255, 255)', dark: 'rgb(19, 28, 49)' } as const
 
 test.describe('the ornaments and the cards as drawn', () => {
   for (const scheme of ['light', 'dark'] as const) {

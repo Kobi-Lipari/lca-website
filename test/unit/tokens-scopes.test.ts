@@ -41,7 +41,16 @@ describe('scopes', () => {
   it('live is dark in a light and in a dark mode alike, and the two give the same tokens', () => {
     const light = scopeTokens(rules, LIGHT, 'live')
     const dark = scopeTokens(rules, DARK, 'live')
-    for (const [name, value] of light) expect(dark.get(name), name).toBe(value)
+    // Except what dark mode itself sets and live does not set for itself (decision 124): the two lines
+    // strengthened to 3:1 and what follows them, the check-in fill, the line width and the white-on-navy
+    // and map tokens, which every scope inherits.
+    const FOLLOWS_MODE = ['--hairline', '--field', '--border', '--input', '--sidebar-border', '--ok-fill', '--border-width', '--on-navy', '--on-navy-muted', '--line-on-navy', '--gold-line']
+    for (const [name, value] of light) {
+      if (FOLLOWS_MODE.includes(name) || name.startsWith('--map-')) continue
+      expect(dark.get(name), name).toBe(value)
+    }
+    expect(dark.get('--hairline')).toBe('#7686aa')
+    expect(dark.get('--field')).toBe('#8392b5')
   })
 
   it('the base gold ink is the one that reaches text contrast; brand gold is its fill only', () => {

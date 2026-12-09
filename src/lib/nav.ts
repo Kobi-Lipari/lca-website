@@ -180,8 +180,9 @@ const ENTRIES = {
   joinLca: { label: 'Join LCA', kind: 'action', href: '/membership' },
   renew: { label: 'Renew', kind: 'action', href: '/membership' },
 
-  // The My LCA menu. The card has no address yet; /dashboard/you is this
-  // model's choice, the part of the new My LCA page that shows it. The three
+  // The My LCA menu. The card has no page of its own: it opens the Membership
+  // part of My LCA, /dashboard?tab=membership (decision 126; /dashboard/you
+  // was a first choice and never had a route). The three
   // role rows are today's More menu links, kept until the volunteer rail.
   // My registrations is the Menu sheet's second quick button for someone
   // signed in (decision 118): the registrations on My LCA's Overview.
@@ -189,7 +190,7 @@ const ENTRIES = {
   myRegistrations: { label: 'My registrations', kind: 'account', href: '/dashboard#registrations' },
   // With dashboardTabs on, Family and My region's clubs open their own tabs of My LCA.
   family: { label: 'Family', kind: 'account', href: '/dashboard', moves: { when: 'dashboardTabs', href: '/dashboard?tab=profile#family' } },
-  membershipCard: { label: 'Membership card', kind: 'account', href: '/dashboard/you', liveWith: 'newMembership' },
+  membershipCard: { label: 'Membership card', kind: 'account', href: '/dashboard?tab=membership', liveWith: 'newMembership' },
   workspace: { label: 'Workspace', kind: 'account', href: '/workspace', goneWith: 'myLcaRail' },
   boardInbox: { label: 'Board inbox', kind: 'account', href: '/board/inbox', goneWith: 'myLcaRail' },
   myRegionClubs: { label: 'My region’s clubs', kind: 'account', href: '/dashboard', goneWith: 'myLcaRail', moves: { when: 'dashboardTabs', href: '/dashboard?tab=roles#region-clubs' } },
