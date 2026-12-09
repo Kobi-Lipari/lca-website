@@ -110,7 +110,7 @@ export function ClubFilters({ clubs, filters, onChange, sheet = false }: {
               count={count}
               pressed={filters.region === region}
               onPressedChange={(on) => onChange({ ...filters, region: on ? region : null })}
-              className="max-w-full"
+              className="min-h-11 max-w-full [&>button]:min-h-11"
             />
           ))}
         </div>
@@ -118,8 +118,8 @@ export function ClubFilters({ clubs, filters, onChange, sheet = false }: {
       <fieldset className="mt-3">
         <legend className="text-sm font-semibold text-ink">{OWN_WORD}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
-          <FilterChip label={WEEKENDS} count={weekends} pressed={filters.weekends} onPressedChange={(on) => onChange({ ...filters, weekends: on })} />
-          <FilterChip label={SCHOLASTIC} count={scholastic} pressed={filters.scholastic} onPressedChange={(on) => onChange({ ...filters, scholastic: on })} />
+          <FilterChip label={WEEKENDS} count={weekends} pressed={filters.weekends} onPressedChange={(on) => onChange({ ...filters, weekends: on })} className="min-h-11 [&>button]:min-h-11" />
+          <FilterChip label={SCHOLASTIC} count={scholastic} pressed={filters.scholastic} onPressedChange={(on) => onChange({ ...filters, scholastic: on })} className="min-h-11 [&>button]:min-h-11" />
         </div>
       </fieldset>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
