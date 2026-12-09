@@ -81,7 +81,19 @@ export function TournamentList({
     // With none left the button goes: the focus moves to the first row it brought, or, when it brought none, to the
     // Show or Hide button above.
     if (!failed && left === 0) {
-      setTimeout(() => (document.getElementById(`completed-row-${first}`) ?? document.getElementById('completed-toggle'))?.focus())
+      // The rows the page brought are drawn a moment after its read settles, so look for the first one again a few
+      // times before falling back to the Show or Hide button (a slow machine drew them after the first look).
+      let tries = 0
+      const focusFirst = () => {
+        const row = document.getElementById(`completed-row-${first}`)
+        if (row || tries >= 20) {
+          ;(row ?? document.getElementById('completed-toggle'))?.focus()
+          return
+        }
+        tries += 1
+        setTimeout(focusFirst, 25)
+      }
+      setTimeout(focusFirst)
     }
   }
 
