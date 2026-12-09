@@ -372,6 +372,9 @@ export function DashboardPage() {
   // dashboardTabs on, on Overview only for someone whose role has no part of
   // the roles tab to hold its links.
   const toolsOffered = canAccessAdmin(role) || role === 'club_rep' || role === 'tournament_director' || role === 'lca_auditor' || directedTournaments.length > 0
+  // The rail items that link to /workspace: Events you direct and My club. Without either (and without Your tools),
+  // someone the tools card offers Open workspace to would have no way in, so Home draws the card.
+  const railHoldsWorkspace = canAccessAdmin(role) || railItemIds(railPerson).some((id) => id === 'events' || id === 'club')
   const toolsCard = (
     <div className="mb-8 rounded-xl border bg-card p-6 shadow-sm">
       <AccountHeading className="text-lg font-bold text-ink">
@@ -966,6 +969,7 @@ export function DashboardPage() {
         person={railPerson}
         facts={facts}
         current={railCurrent}
+        navKey={location.key}
         displayName={displayName}
         member={member}
         registrations={registrations}
@@ -974,15 +978,13 @@ export function DashboardPage() {
         error={loadError}
         onRetry={reload}
         hash={location.hash}
-        tools={FEATURES.mailOnePage ? <YourTools headingLevel={3} clubsAddress={`${location.pathname}${searchForItem(location.search, 'clubs')}`} /> : toolsCardOnOverview(tabsHolder) && toolsOffered ? toolsCard : null}
+        tools={FEATURES.mailOnePage ? <YourTools headingLevel={3} askable={announceEvents.state === 'ready' ? announceEvents.events : []} clubsAddress={`${location.pathname}${searchForItem(location.search, 'clubs')}`} /> : toolsOffered && (toolsCardOnOverview(tabsHolder) || !railHoldsWorkspace) ? toolsCard : null}
         directed={directedTournaments.filter((t) => !!t.date).map((t) => ({ date: t.date as string, status: 'upcoming' }))}
         roles={{
           admin: <AdminTabHead viewOnly={role !== 'lca_admin'} items={itemsIn('admin')} boardInbox={isBoardMember && !has('board')} />,
           email: <>{newsletterCard}<EmailTabHead items={emailWaiting} /></>,
           inbox: <BoardTabHead seats={seats} boardInbox={isBoardMember} groupEmail={holdsPresidentSeat(seats) && !canAccessAdmin(role)} />,
-          entry: boardEntryPrompt || boardPhotoCard
-            ? <>{boardEntryPrompt}{boardPhotoCard}</>
-            : <p className="text-sm text-muted-foreground">Nothing to set up here yet. Your photo and bio for the Board page appear here once your profile is ready.</p>,
+          entry: <><p className="mb-4 text-sm text-muted-foreground">Your photo and bio for the Board page. Anything left to add shows below once your profile is ready.</p>{boardEntryPrompt}{boardPhotoCard}</>,
           review: <RegionTabHead items={itemsIn('region')} regionOpen={FEATURES.clubKeepers && regionalSeat} clubsLink={{ search: searchForItem(location.search, 'clubs') }} />,
           clubs: regionClubsCard,
           events: <TournamentsTabHead events={directedTournaments} standing={FEATURES.standingDirectors && role === 'tournament_director'} />,

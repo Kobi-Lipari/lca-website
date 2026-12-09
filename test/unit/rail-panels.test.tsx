@@ -286,10 +286,10 @@ describe('the page', () => {
 
   it('moves the focus to the heading when an item is chosen, and not on first arrival', () => {
     const props = pageProps('parent-pending')
-    const { rerender } = wrap(<RailPage {...props} />)
+    const { rerender } = wrap(<RailPage {...props} navKey="first" />)
     expect(document.activeElement).toBe(document.body)
     fireEvent.click(screen.getByRole('link', { name: /^Registrations/ }))
-    rerender(<MemoryRouter><RailPage {...props} current="registrations" /></MemoryRouter>)
+    rerender(<MemoryRouter><RailPage {...props} current="registrations" navKey="second" /></MemoryRouter>)
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Registrations' }))
   })
 

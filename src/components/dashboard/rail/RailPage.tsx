@@ -32,6 +32,8 @@ export interface RailPageProps {
   readonly person: RailPerson
   readonly facts: TodoFacts
   readonly current: RailItemId
+  /** The address's history key: the focus moves only when this changes with the open item (a click, a link or Back), not when the item list arrives late. */
+  readonly navKey?: string
   readonly displayName: string
   readonly member: ApiMember | null
   readonly registrations: ReadonlyArray<ApiRegistration>
@@ -64,21 +66,21 @@ export interface RailPageProps {
 }
 
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools } = props
+  const { person, facts, current, navKey, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash, tools } = props
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
-  const drawn = useRef<RailItemId | null>(null)
+  const drawn = useRef<{ item: RailItemId; key: string | undefined } | null>(null)
 
   // A change of the open item after the first draw (a click in the rail, or a link in a panel such as the Profile note
   // or a To do button) moves the focus to the new item's heading; a first visit leaves it where it is.
   useEffect(() => {
     const before = drawn.current
-    drawn.current = current
-    if (before !== null && before !== current) {
+    drawn.current = { item: current, key: navKey }
+    if (before !== null && before.item !== current && before.key !== navKey) {
       heading.current?.focus()
     }
-  }, [current])
+  }, [current, navKey])
 
   // The address's "#" part, such as #family, scrolls to its place once the page is drawn.
   useEffect(() => {

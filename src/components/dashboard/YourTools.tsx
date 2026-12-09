@@ -154,10 +154,12 @@ function ToolName({ row }: { row: ToolRow }) {
  * `headingLevel` is the card's heading level (2 on the page, 3 under the rail's Home heading). `clubsAddress`, with the
  * rail, is where the region clubs are drawn, since the page's own #region-clubs place is not on Home.
  */
-export function YourTools({ headingLevel = 2, clubsAddress }: { headingLevel?: 2 | 3; clubsAddress?: string } = {}) {
+export function YourTools({ headingLevel = 2, clubsAddress, askable }: { headingLevel?: 2 | 3; clubsAddress?: string; askable?: readonly AskableEvent[] } = {}) {
   const Heading = headingLevel === 3 ? 'h3' : 'h2'
   const holder = useToolsHolder()
-  const asks = useAskableEvents(mayAsk(holder))
+  // With `askable` given (the rail's page-level read), no read of its own is made.
+  const ownAsks = useAskableEvents(askable === undefined && mayAsk(holder))
+  const asks = askable ?? ownAsks
   const rows = [...yourToolsRows(holder), ...askerRows(asks)].map((row) =>
     clubsAddress && row.href === `#${REGION_CARD_ID}` ? { ...row, href: clubsAddress, line: 'The clubs in your region, on Clubs in your region.' } : row,
   )

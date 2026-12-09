@@ -19,6 +19,12 @@ export type AnnounceEvents =
 export function useAnnounceEvents(asked: boolean): AnnounceEvents {
   const [answer, setAnswer] = useState<{ state: 'loading' } | { state: 'failed' } | { state: 'ready'; events: ReadonlyArray<AskableEvent> }>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  // Asked turning false and then true (a resize, or ?view=classic and back) starts again, so a stale failure is not kept.
+  const [askedFor, setAskedFor] = useState(asked)
+  if (askedFor !== asked) {
+    setAskedFor(asked)
+    if (asked) setAnswer({ state: 'loading' })
+  }
   const retry = useCallback(() => {
     setAnswer({ state: 'loading' })
     setAttempt((n) => n + 1)
