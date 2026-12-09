@@ -213,10 +213,14 @@ const SKIP = 'Skip to content'
 const LOADING = 'Loading…'
 
 const NAVY = 'rgb(26, 39, 68)'
+/** The raised surface in dark mode, #243253: what a light surface of the chrome is there (it was the navy until decision 124). */
+const RAISED_DARK = 'rgb(36, 50, 83)'
+/** gold-ink in dark mode, #d8bf6a (decision 124); it was brand gold. */
+const GOLD_INK_DARK = 'rgb(216, 191, 106)'
 const GOLD = 'rgb(200, 169, 74)'
 const WHITE = 'rgb(255, 255, 255)'
 /** The browser bar's two colours, as index.html and src/lib/colorScheme.ts give them. */
-const BAR = { light: '#1a2744', dark: '#0b1220' } as const
+const BAR = { light: '#1a2744', dark: '#131c31' } as const
 
 const SIZES = [
   [390, 844],
@@ -390,7 +394,7 @@ test.describe('the skip link with the chrome on', () => {
           expect(drawn.ring.width).toBe('2px')
           expect(drawn.ring.offset).toBe('-4px')
           expect(drawn.ring.colour, scheme).toBe(scheme === 'light' ? NAVY : GOLD)
-          expect(drawn.ground, scheme).toBe(scheme === 'light' ? WHITE : NAVY)
+          expect(drawn.ground, scheme).toBe(scheme === 'light' ? WHITE : RAISED_DARK)
           expect(ratio(drawn.ring.colour, drawn.ground), scheme).toBeGreaterThanOrEqual(3)
 
           // Enter moves the focus to the main and changes nothing in the address.
@@ -860,7 +864,7 @@ test.describe('the rings on the banners\' gold and on the chrome', () => {
       await keyboardFocus(page, row)
       const onLight = await ringOf(row)
       const lightGround = await page.locator('#fixture-light-surface').evaluate((el) => getComputedStyle(el).backgroundColor)
-      expect(lightGround, scheme).toBe(scheme === 'light' ? WHITE : NAVY)
+      expect(lightGround, scheme).toBe(scheme === 'light' ? WHITE : RAISED_DARK)
       expect(onLight.colour, `${scheme}: on the light surface`).toBe(scheme === 'light' ? NAVY : GOLD)
       expect(ratio(onLight.colour, lightGround), scheme).toBeGreaterThanOrEqual(3)
       seen[scheme] = { onNavy, navyGround, onLight, lightGround }
@@ -1225,7 +1229,7 @@ test.describe('the new desktop header with the chrome on', () => {
         // In dark mode the row takes the look's muted ground and the words the menu's ink, never the gold.
         expect(here.colour, 'the menu\'s ink').toBe(here.ink)
         expect(here.row).not.toBe(HERE_ROW)
-        expect(here.ground).toBe(NAVY)
+        expect(here.ground).toBe(RAISED_DARK)
       }
       expect(ratio(here.colour, here.row), scheme).toBeGreaterThanOrEqual(4.5)
       // A click outside closes it.
@@ -2455,7 +2459,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       const rows = await sheetRows(sheet)
       expect(rows.level, scheme).toBe('top')
       expect(rows.tiles.map((t) => [t.title, t.note]), scheme).toEqual(SHEET_TILES.map(([title, note]) => [title, note]))
-      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, true])
+      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, false])
       expect(rows.tiles.filter((t) => t.current).map((t) => [t.title, t.current]), `${scheme}: Clubs current`).toEqual([['Clubs', 'true']])
       expect(rows.buttons, scheme).toEqual([CHROME_NAMES.joinLca, CHROME_NAMES.logIn])
       expect([rows.membership, rows.join, rows.next, rows.roles], `${scheme}: nothing of an account for someone signed out`).toEqual([null, [], null, []])
@@ -2483,7 +2487,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       } else {
         // In dark mode the row takes the look's raised navy and the words the sheet's ink, never the gold.
         expect(here.colour, 'the sheet\'s ink').toBe(here.ink)
-        expect(here.row).toBe(NAVY)
+        expect(here.row).toBe(RAISED_DARK)
       }
       expect(ratio(here.colour, here.row), scheme).toBeGreaterThanOrEqual(4.5)
       // Back, then the Tournaments level: no row the build's switches leave out, in either level.
@@ -2529,7 +2533,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       const words = await sheet.evaluate((el) => el.textContent ?? '')
       expect(words).not.toContain(person.user!.email)
       expect(words).not.toContain(person.user!.fullName)
-      for (const tile of ['Tournaments', 'Clubs', 'About LCA']) {
+      for (const tile of ['Tournaments', 'Clubs']) {
         await openLevel(sheet, tile)
         const level = await sheetRows(sheet)
         expect(level.rows.filter((row) => WAITING_ROWS.includes(row)), tile).toEqual([])
@@ -2661,7 +2665,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     expect(external).toEqual([])
   })
 
-  test('a11y-on, light and dark: axe, with the WCAG 2.0 to 2.2 A and AA rules, finds nothing in the app bar at 390, in its sheet open at its top and on its About level, in the tablet header at 900 or in its drawer open the same two ways, on /tournaments', async ({ page, external }, testInfo) => {
+  test('a11y-on, light and dark: axe, with the WCAG 2.0 to 2.2 A and AA rules, finds nothing in the app bar at 390, in its sheet open at its top and on its Tournaments level, in the tablet header at 900 or in its drawer open the same two ways, on /tournaments', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new chrome\'s bars come with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390, 900], 'the app bar, the tablet header and the Menu sheet')
     const report: string[] = []
@@ -2681,8 +2685,8 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
         await run(bar, scheme, SITE.header)
         const { sheet } = await openSheet(page)
         await run(`${bar}'s ${width < 768 ? 'sheet' : 'drawer'} open`, scheme, '[data-slot="menu-sheet"]')
-        await openLevel(sheet, 'About LCA')
-        await run(`${bar}'s ${width < 768 ? 'sheet' : 'drawer'} on its About level`, scheme, '[data-slot="menu-sheet"]')
+        await openLevel(sheet, 'Tournaments')
+        await run(`${bar}'s ${width < 768 ? 'sheet' : 'drawer'} on its Tournaments level`, scheme, '[data-slot="menu-sheet"]')
         await page.keyboard.press('Escape')
         await expect(menuSheet(page)).toHaveCount(0)
       }
@@ -2901,7 +2905,7 @@ test.describe('the phone\'s tab bar and the Menu tab with the chrome on (WS02 st
           // The tab keeps its word, is drawn as the current tab and names the sheet, behind the sheet and hidden from screen readers with the rest of the page.
           expect(await tabState(page), `${scheme}, ${way}: open`).toEqual({ words: NEW_NAMES.menu, expanded: 'true', controls: await sheet.getAttribute('id'), hidden: true, marked: [NEW_NAMES.menu] })
           // Its icon in the gold-ink token: #866a1e in the light look, brand gold in dark mode.
-          expect(await menuTab(page).locator('svg').evaluate((icon) => getComputedStyle(icon).color), `${scheme}: the gold icon`).toBe(scheme === 'light' ? SHEET_HERE_WORDS : GOLD)
+          expect(await menuTab(page).locator('svg').evaluate((icon) => getComputedStyle(icon).color), `${scheme}: the gold icon`).toBe(scheme === 'light' ? SHEET_HERE_WORDS : GOLD_INK_DARK)
           // The focus stays inside: Tab from its last control comes back to its first, and Shift+Tab goes the other way.
           await last.focus()
           await page.keyboard.press('Tab')
@@ -3409,21 +3413,19 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       } else {
         places[`the tab bar ${where}`] = await namedLinks(tabBar(page))
         const { sheet } = await openSheet(page)
-        const top = await namedLinks(sheet)
-        await openLevel(sheet, 'About LCA')
-        places[`the sheet ${where}, at its top and on its About level`] = [...top, ...(await namedLinks(sheet.locator('[data-slot="menu-sheet-level"]')))]
+        places[`the sheet ${where}, at its top`] = await namedLinks(sheet)
         await page.keyboard.press('Escape')
         await expect(menuSheet(page)).toHaveCount(0)
       }
     }
     // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
-    // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in its About level
+    // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in a level
     // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State Champions is
-    // the footer's alone, the More menu and the sheet's About level leaving it to Governance's tabs (decision 123).
+    // the footer's alone, the More menu and the sheet leaving it to Governance's tabs (decisions 123 and 125).
     const drawnTo: Record<string, readonly number[]> = {
       'the footer at 390': [1, 1, 1],
       'the tab bar at 390': [0, 0, 0],
-      'the sheet at 390, at its top and on its About level': [0, 1, 1],
+      'the sheet at 390, at its top': [0, 1, 1],
       'the footer at 1280': [1, 1, 1],
       'the header at 1280, its About menu open': [0, 1, 1],
     }

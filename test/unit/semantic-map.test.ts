@@ -1234,7 +1234,7 @@ describe('a club\'s colour as words paints what it painted before step 25, with 
     const dark = rootTokens(rules, { look: true, dark: true })
     for (const value of [null, '', LCA.gold, LCA.gold.toUpperCase()]) {
       expect(substitute(clubTextColor(value), light), String(value)).toBe('#866a1e')
-      expect(substitute(clubTextColor(value), dark), String(value)).toBe('#c8a94a')
+      expect(substitute(clubTextColor(value), dark), String(value)).toBe('#d8bf6a')
     }
     expect(substitute(clubTextColor('#1e4d7b'), light)).toBe('#1e4d7b')
   })

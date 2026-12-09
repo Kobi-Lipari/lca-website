@@ -405,9 +405,10 @@ export function headerUtilities(account: NavAccount): NavId[] {
 // The More menu (the desktop header's About menu until decision 121)
 
 /**
- * The About level's rows in the Menu sheet, in order, before the More card's
- * Contact is taken out: Governance is the one row, since its tabs reach
- * About LCA, Annual Meeting and State Champions (decision 123).
+ * The More menu's page rows, in order: Governance is the one row for the
+ * governance pages, since its tabs reach About LCA, Annual Meeting and State
+ * Champions (decision 123). The sheet's About tile goes straight to
+ * Governance (decision 125), so the sheet has no About level.
  */
 export const ABOUT_ROWS = ['governance', 'contact'] as const satisfies readonly NavId[]
 
@@ -646,9 +647,8 @@ const MORE_ROWS: readonly NavId[] = ['donate', 'contact', 'websiteHelp', 'facebo
 /**
  * The rows of each section's second level, before the live check: the
  * section's own page first, then its pages. Scholastic, News and Membership
- * have none, so their tiles go straight to their pages. About's are the
- * More menu's, but Contact, which is the More card's: no row is in the
- * sheet twice.
+ * have none, so their tiles go straight to their pages, and so does About's,
+ * to Governance (decision 125), so its list is empty too.
  */
 const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
   tournaments: [
@@ -666,7 +666,19 @@ const SHEET_ROWS: { readonly [S in SectionId]: readonly SheetRow[] } = {
   scholastic: [],
   news: [],
   membership: [],
-  about: ABOUT_ROWS.filter((entry) => !MORE_ROWS.includes(entry)).map((entry) => ({ entry, all: false })),
+  about: [],
+}
+
+/**
+ * The page a tile with no second level goes to, when it is not the section's
+ * own entry: About, a menu with no page of its own, goes straight to
+ * Governance (decision 125), whose side tabs reach the rest of the section.
+ */
+const TILE_LINKS: { readonly [S in SectionId]?: NavId } = { about: 'governance' }
+
+/** The entry a section's tile links to: the section itself, but About, which links to Governance. */
+export function tileEntry(section: SectionId, features: Features = FEATURES): NavEntry {
+  return navEntry(TILE_LINKS[section] ?? section, features)
 }
 
 /** The words of a row of a second level: the entry's label, or "All of" and the entry's label for the section's own page. */

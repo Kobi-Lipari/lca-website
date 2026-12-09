@@ -12,7 +12,7 @@
 //   navy left on these pages is the navy on gold, at 6.51:1;
 // - no element has an opaque white ground, apart from a mat behind an image;
 // - the navy bands (bg-brand-navy) are still #1a2744 and text-ink is the
-//   dark ink #e8ecf4, so what the page shows is the move to the tokens.
+//   dark ink #e4e8f1, so what the page shows is the move to the tokens.
 //
 // Each ground is worked out by laying the element's background over its
 // ancestors' until an opaque one, the page's own ground at the bottom. A
@@ -132,7 +132,7 @@ function scan(page: Page): Promise<Scan> {
       }
       if (el.classList.contains('text-ink')) {
         out.counts.inks++
-        if (s.color !== 'rgb(232, 236, 244)') out.inks.push(`${label(el)} is ${s.color}`)
+        if (s.color !== 'rgb(228, 232, 241)') out.inks.push(`${label(el)} is ${s.color}`)
       }
       if (el instanceof SVGElement && !(el instanceof SVGSVGElement)) {
         for (const prop of ['stroke', 'fill'] as const) {

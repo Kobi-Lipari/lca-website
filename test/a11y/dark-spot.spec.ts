@@ -63,7 +63,7 @@ for (const route of ['/', '/tournaments', '/membership']) {
       dark: document.documentElement.classList.contains('dark'),
       body: getComputedStyle(document.body).backgroundColor,
     }))
-    expect(html).toEqual({ look: 'new', dark: true, body: 'rgb(11, 18, 32)' })
+    expect(html).toEqual({ look: 'new', dark: true, body: 'rgb(19, 28, 49)' })
 
     const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
     const contrast: Contrast[] = []
