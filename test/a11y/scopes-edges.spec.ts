@@ -998,9 +998,9 @@ test.describe('"Skip the map" on /clubs under the keyboard', () => {
       expect(box && box.width > 40 && box.height >= 44, 'shown, and 44 pixels tall').toBe(true)
       await page.keyboard.press('Enter')
       await expect(list).toBeFocused()
-      // The next Tab reaches the first club, not the map.
+      // The next Tab reaches the list's own first control, Clubs near me, not the map.
       await page.keyboard.press('Tab')
-      expect(await stop(page)).toMatch(/Show .* on the map|Visit club|Directions/)
+      expect(await stop(page)).toBe('BUTTON Clubs near me')
       expect(external).toEqual([])
     })
   }

@@ -24,19 +24,6 @@ const ClubSvgMap = lazy(() => import('@/areas/clubs/components/ClubSvgMap'))
 
 const LCA_GOLD = LCA.gold
 
-/** The link before the map that takes a keyboard past its pins and controls to the list of clubs. */
-const SKIP_MAP_ID = 'club-cards'
-const SKIP_MAP_HREF = `#${SKIP_MAP_ID}`
-const SKIP_MAP_WORDS = 'Skip the map'
-
-/** Moves the focus to the list and scrolls it into view; the address is left as it is. */
-function skipMap(event: MouseEvent<HTMLAnchorElement>) {
-  event.preventDefault()
-  const list = document.getElementById(SKIP_MAP_ID)
-  list?.focus({ preventScroll: true })
-  list?.scrollIntoView({ block: 'start' })
-}
-
 
 function abbreviateRegion(region: string): string {
   return region.replace(/\bLouisiana\b/, 'LA')
@@ -446,15 +433,16 @@ export function ClubsPage() {
         ) : error ? (
           <p className="text-sm text-destructive">{error}</p>
         ) : (
+          <>
+          {/* A link past the map's pins and controls to the list, seen only while it has the focus. */}
+          <a
+            href={SKIP_MAP_HREF}
+            onClick={skipMap}
+            className="sr-only rounded-md bg-brand-navy text-sm font-semibold text-white outline-none focus:not-sr-only focus:px-4 focus:py-2 focus:fixed focus:left-4 focus:top-20 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus-visible:ring-3 focus-visible:ring-focus"
+          >
+            {SKIP_MAP_WORDS}
+          </a>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:gap-6">
-            {/* A link past the map's pins and controls to the list, seen only while it has the focus. */}
-            <a
-              href={SKIP_MAP_HREF}
-              onClick={skipMap}
-              className="sr-only rounded-md bg-brand-navy px-4 py-2 text-sm font-semibold text-white outline-none focus:not-sr-only focus:fixed focus:left-4 focus:top-20 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus-visible:ring-3 focus-visible:ring-focus"
-            >
-              {SKIP_MAP_WORDS}
-            </a>
             {/* Map: on top for phones, on the right and pinned in place on desktop. */}
             <div ref={mapWrapRef} {...(chrome ? { id: 'map' } : {})} className="scroll-mt-20 lg:order-2">
               <div className="lg:sticky lg:top-20">
@@ -479,7 +467,7 @@ export function ClubsPage() {
             </div>
 
             {/* List */}
-            <div id={SKIP_MAP_ID} tabIndex={-1} className="scroll-mt-20 outline-none lg:order-1">
+            <div id={SKIP_MAP_ID} tabIndex={-1} style={{ outline: 'none', scrollMarginTop: '5rem' }} className="lg:order-1">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-bold text-ink">
@@ -551,6 +539,7 @@ export function ClubsPage() {
               )}
             </div>
           </div>
+          </>
         )}
       </section>
 
@@ -586,4 +575,17 @@ export function ClubsPage() {
       </section>
     </div>
   )
+}
+
+/** The link before the map that takes a keyboard past its pins and controls to the list of clubs. */
+const SKIP_MAP_ID = 'club-cards'
+const SKIP_MAP_HREF = `#${SKIP_MAP_ID}`
+const SKIP_MAP_WORDS = 'Skip the map'
+
+/** Moves the focus to the list and scrolls it into view; the address is left as it is. */
+function skipMap(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault()
+  const list = document.getElementById(SKIP_MAP_ID)
+  list?.focus({ preventScroll: true })
+  list?.scrollIntoView({ block: 'start' })
 }
