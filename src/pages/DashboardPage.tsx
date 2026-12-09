@@ -69,6 +69,12 @@ import {
 } from '@/components/dashboard/dashboardTabs'
 import { useWaitingCounts } from '@/components/dashboard/useWaitingCounts'
 import { useDashboardData } from '@/components/dashboard/useDashboardData'
+import { RailPage } from '@/components/dashboard/rail/RailPage'
+import { railDrawn } from '@/components/dashboard/rail/railDrawn'
+import { railItemFromAddress } from '@/components/dashboard/rail/railAddress'
+import { railItemIds, type RailPerson } from '@/components/dashboard/rail/railModel'
+import { NO_FACTS, type TodoFacts } from '@/components/dashboard/rail/todoRules'
+import { useTabletScreen } from '@/hooks/useWideScreen'
 import { formatDate } from '@/lib/format'
 import { partsOf } from '@domain/members/nameParts'
 
@@ -132,7 +138,7 @@ export function DashboardPage() {
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
-  const { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError } = useDashboardData(user?.id, (loaded) => {
+  const { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload } = useDashboardData(user?.id, (loaded) => {
     setFullName(loaded.full_name)
     setFirstName(partsOf(loaded).first)
     setLastName(partsOf(loaded).last)
@@ -141,6 +147,8 @@ export function DashboardPage() {
   })
 
   usePageTitle('My LCA')
+  // With dashboardRail on, a window 768 pixels wide or more draws the rail (decision 126).
+  const tablet = useTabletScreen()
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -899,6 +907,54 @@ export function DashboardPage() {
             </div>
           </>
         )
+    }
+  }
+
+  // With dashboardRail on, 768 pixels and wider, the rail draws the Me group (Home, Registrations, Membership and
+  // Family). Until the other groups are in it (decision 126, steps 4 and 5), an address that opens anything else, and
+  // "More of My LCA" (?view=classic), draw the tabs page below, as with the switch off. Below 768 the tabs page stays.
+  if (FEATURES.dashboardRail && tablet && new URLSearchParams(location.search).get('view') !== 'classic') {
+    const railPerson: RailPerson = {
+      ...tabsHolder,
+      childAccount: !!member?.guardian_id,
+      sendsNewsletter: !!sendsNewsletter,
+      mailAsk: FEATURES.mailAsk,
+      mailOnePage: FEATURES.mailOnePage,
+      boardEntryOn: FEATURES.boardBios || FEATURES.boardPhotosSelf,
+    }
+    const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
+    if (railDrawn(railCurrent)) {
+      const settled = !loadingData && !loadError
+      const facts: TodoFacts = {
+        ...NO_FACTS,
+        member: settled ? member : null,
+        registrations: settled ? registrations : null,
+        childCount: settled ? children.length : null,
+        canAddChildren: !!member && member.role !== 'guest' && !member.guardian_id,
+        answeredTickets: ticketsState === 'ready' ? tickets.filter((t) => t.status === 'answered').map((t) => ({ id: t.id, answeredAt: t.updated_at })) : null,
+      }
+      return (
+        <RailPage
+          person={railPerson}
+          facts={facts}
+          current={railCurrent}
+          displayName={displayName}
+          member={member}
+          registrations={registrations}
+          children={children}
+          loading={loadingData}
+          error={loadError}
+          onRetry={reload}
+          hash={location.hash}
+          family={{
+            planActive: member?.membership_type === 'family' && member?.membership_status === 'active',
+            openToAll: FEATURES.familyView && !!member && !member.guardian_id && member.role !== 'guest',
+            hadFamilyPlan: member?.membership_type === 'family',
+            setup: new URLSearchParams(location.search).get('family') === 'setup',
+            onChildrenChange: setChildren,
+          }}
+        />
+      )
     }
   }
 

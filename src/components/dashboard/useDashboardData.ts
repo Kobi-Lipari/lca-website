@@ -30,6 +30,10 @@ export interface DashboardData {
   readonly tickets: ApiSupportTicket[]
   readonly loadingData: boolean
   readonly loadError: string | null
+  /** Where the tickets stand: they load apart, so a failed read is told from none (the rail never counts it as 0). */
+  readonly ticketsState: 'loading' | 'ready' | 'failed'
+  /** Reads the page's answers again ("Try again" after a failed load). */
+  readonly reload: () => void
 }
 
 /**
@@ -44,6 +48,9 @@ export function useDashboardData(userId: string | undefined, onMemberLoaded: (me
   const [tickets, setTickets] = useState<ApiSupportTicket[]>([])
   const [loadingData, setLoadingData] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [ticketsState, setTicketsState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  // Goes up for each "Try again"; the first load is attempt 0.
+  const [attempt, setAttempt] = useState(0)
 
   // Always the latest callback, so the load below need not restart when the page draws again.
   const loaded = useRef(onMemberLoaded)
@@ -79,12 +86,21 @@ export function useDashboardData(userId: string | undefined, onMemberLoaded: (me
       try {
         const t = await getMyTickets()
         setTickets(t.tickets)
+        setTicketsState('ready')
       } catch {
         // leave tickets empty; the section still links to /support
+        setTicketsState('failed')
       }
     }
     load()
-  }, [userId])
+  }, [userId, attempt])
 
-  return { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError }
+  const reload = () => {
+    setLoadingData(true)
+    setLoadError(null)
+    setTicketsState('loading')
+    setAttempt((n) => n + 1)
+  }
+
+  return { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload }
 }

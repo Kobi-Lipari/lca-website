@@ -1,0 +1,170 @@
+// test/a11y/dashboard-rail.spec.ts
+//
+// My LCA with the rail on (decision 126, step 3: dashboardRail, shipped off),
+// on a computer's width (1280) and a tablet's (1024), in light and in dark, in
+// both test builds, for a member with a child and a payment pending, a brand
+// new member and a member with nothing waiting. Axe finds nothing at WCAG 2.2
+// AA; there is one h1, a navigation named "My LCA sections" with the open item
+// marked current, the counts are spoken in the items' names, there is one gold
+// button on the page, every link and button in the rail and the content is 44
+// pixels tall, the skip link comes first, choosing an item moves the focus to
+// its heading and puts it in the address, and the page never scrolls sideways.
+// At 767 pixels, and for an address the rail does not draw yet (?tab=profile),
+// the tabs page is still drawn.
+//
+// dashboardRail ships off, so the switches file the build serves is rewritten
+// in the browser to turn it on, checked to hold it off exactly once. The
+// people are those of test/unit/fixtures/railPersonas.ts (made up), answered
+// in the browser at the day those fixtures are set on (the page's clock is
+// fixed there); nothing reaches a database and no payment call is made.
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { signInAs, waitForMemberAnswers } from './signedIn'
+import { expect, test } from './support'
+import { navPersona, type NavPersona } from '../unit/fixtures/navPersonas'
+import { NOW, railCase, type RailPersonaKey } from '../unit/fixtures/railPersonas'
+
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+const KEYS: RailPersonaKey[] = ['parent-pending', 'new-member', 'member']
+
+/** Turns dashboardRail on in the build's switches file, once, and serves it otherwise unchanged. */
+async function switchOn(page: Page) {
+  await page.route((url) => /\/assets\/features-[^/]+\.js$/.test(url.pathname), async (route) => {
+    const response = await route.fetch()
+    const text = await response.text()
+    const found = text.match(/dashboardRail:!1/g) ?? []
+    if (found.length !== 1) throw new Error(`expected dashboardRail:!1 once in the switches file, found it ${found.length} times`)
+    await route.fulfill({ response, body: text.replace('dashboardRail:!1', 'dashboardRail:!0') })
+  })
+}
+
+/** The person of a fixture case, with its member and its entries as the case gives them. */
+function personFor(key: RailPersonaKey): NavPersona {
+  const c = railCase(key)
+  const base = navPersona(key === 'parent-pending' ? 'parent' : 'active-member', NOW)
+  const answers = base.answers!
+  const member = { ...answers.me.member, ...c.facts.member! }
+  return { ...base, answers: { ...answers, synced: { member }, me: { ...answers.me, member, registrations: [...(c.facts.registrations ?? [])] } } } as NavPersona
+}
+
+async function open(page: Page, baseURL: string, key: RailPersonaKey, address = '/dashboard') {
+  await switchOn(page)
+  await page.clock.setFixedTime(NOW)
+  const person = personFor(key)
+  await page.route((url) => url.pathname === '/api/me/children', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ children: person.answers?.me.children ?? [] }),
+  }))
+  const visit = await signInAs(page, person, baseURL)
+  await page.goto(address)
+  await waitForMemberAnswers(visit)
+  return visit
+}
+
+const axeFaults = async (page: Page) => {
+  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+  return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} at ${n.target.map(String).join(' ')}: ${n.html.slice(0, 160)}`))
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const width of [1280, 1024]) {
+    test.describe(`the rail at ${width} pixels, ${scheme}`, () => {
+      test.use({ colorScheme: scheme, reducedMotion: 'reduce' })
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+      })
+
+      for (const key of KEYS) {
+        test(`${key}: clean under axe, named landmarks, one gold button, 44 pixel targets, no sideways scroll`, async ({ page, baseURL }) => {
+          const visit = await open(page, baseURL!, key)
+          const nav = page.getByRole('navigation', { name: 'My LCA sections' })
+          await expect(nav).toBeVisible({ timeout: 15_000 })
+          await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+          await expect(page.getByRole('heading', { level: 1 })).toHaveText('My LCA')
+          await expect(page.getByRole('heading', { level: 2, name: 'Home' })).toBeVisible()
+          await expect(nav.getByRole('link', { name: /^Home/ })).toHaveAttribute('aria-current', 'page')
+          await expect(page.getByRole('heading', { level: 3, name: 'To do' })).toBeVisible()
+          await expect(page.getByRole('heading', { level: 3, name: 'Coming up' })).toBeVisible()
+          if (key === 'parent-pending') {
+            await expect(nav.getByRole('link', { name: 'Registrations, 2 with payment pending' })).toBeVisible()
+            await expect(page.getByRole('link', { name: 'Pay now' }).first()).toHaveAttribute('href', /^\/tournaments\//)
+          }
+          if (key === 'new-member') await expect(page.locator('#my-lca-content').getByRole('link', { name: 'Join LCA' })).toBeVisible()
+          if (key === 'member') await expect(page.getByText(/Nothing is waiting on you/)).toBeVisible()
+          expect(await page.locator('#my-lca-content a.bg-lca-gold, #my-lca-content button.bg-lca-gold').count()).toBe(1)
+          // The rail's width is 232 pixels, with the content beside it.
+          const rail = await nav.boundingBox()
+          const content = await page.locator('#my-lca-content').boundingBox()
+          expect(Math.round(rail!.width)).toBe(232)
+          expect(content!.x).toBeGreaterThan(rail!.x + rail!.width)
+          // 44 pixel targets, in the rail and in the content.
+          const small = await page.locator('nav[aria-label="My LCA sections"] a, #my-lca-content a:not(p a), #my-lca-content button').evaluateAll((els) =>
+            els.filter((el) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().height < 43.5).map((el) => `${el.textContent?.trim()} ${el.getBoundingClientRect().height}`))
+          expect(small).toEqual([])
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+          expect(await axeFaults(page)).toEqual([])
+          expect(visit.signInCalls).toEqual([])
+          // No payment call is made by drawing the page.
+          expect(visit.apiErrors.filter((e) => /\/pay\b/.test(e))).toEqual([])
+        })
+      }
+    })
+  }
+}
+
+test.describe('the rail, keys and focus', () => {
+  test.use({ reducedMotion: 'reduce' })
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+  })
+
+  test('the skip link is first, choosing an item moves the focus to its heading and the address, Back returns', async ({ page, baseURL }) => {
+    await open(page, baseURL!, 'parent-pending')
+    await expect(page.getByRole('navigation', { name: 'My LCA sections' })).toBeVisible({ timeout: 15_000 })
+    // It is the first stop of the page's own content: ahead of the rail and everything in it .
+    const skip = page.getByRole('link', { name: 'Skip to My LCA content' })
+    expect(await skip.evaluate((el) => {
+      const first = document.querySelector('nav[aria-label="My LCA sections"] a, #my-lca-content a, #my-lca-content button')!
+      return !!(el.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING)
+    })).toBe(true)
+    await skip.focus()
+    await expect(skip).toBeFocused()
+    expect(await skip.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#my-lca-content')).toBeFocused()
+
+    await page.getByRole('link', { name: /^Registrations/ }).click()
+    await expect(page).toHaveURL(/\/dashboard\?tab=registrations$/)
+    await expect(page.getByRole('heading', { level: 2, name: 'Registrations' })).toBeFocused()
+    await expect(page.getByRole('link', { name: /^Registrations/ })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { level: 3, name: 'Upcoming' })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Family' }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Family' })).toBeFocused()
+    await expect(page.getByRole('group', { name: 'Your children' }).getByRole('button')).toHaveCount(2)
+    await expect(page.getByRole('link', { name: 'Open Robin’s page' })).toHaveAttribute('href', '/family/fx-m-child-1')
+
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 2, name: 'Registrations' })).toBeVisible()
+  })
+
+  test('an old address still lands: #registrations and ?tab=membership open their items, ?tab=profile draws the tabs page', async ({ page, baseURL }) => {
+    await open(page, baseURL!, 'member', '/dashboard#registrations')
+    await expect(page.getByRole('heading', { level: 2, name: 'Registrations' })).toBeVisible({ timeout: 15_000 })
+    await page.goto('/dashboard?tab=membership')
+    await expect(page.getByRole('heading', { level: 2, name: 'Membership' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { level: 3, name: 'US Chess membership' })).toBeVisible()
+    await page.goto('/dashboard?tab=profile')
+    await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('navigation', { name: 'My LCA sections' })).toHaveCount(0)
+    await page.goto('/dashboard')
+    await page.getByRole('link', { name: 'More of My LCA' }).click()
+    await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('below 768 pixels the tabs page is drawn, with the switch on', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 767, height: 900 })
+    await open(page, baseURL!, 'member')
+    await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('navigation', { name: 'My LCA sections' })).toHaveCount(0)
+  })
+})

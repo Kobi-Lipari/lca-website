@@ -1,0 +1,184 @@
+// @vitest-environment jsdom
+//
+// My LCA with dashboardRail (decision 126, step 3), drawn whole by the real
+// page with fetch stubbed: off, the page is the tabs page it was; on, from
+// 768 pixels, the rail; on, below 768, still the tabs page. An address that
+// opens an item the rail does not draw yet, and "More of My LCA", draw the
+// tabs page of the same person. Failed loads show one alert and Try again
+// asks again. No request leaves the test.
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AuthContext } from '@/contexts/auth-context'
+import type { AuthContextValue } from '@/contexts/AuthContext'
+
+const flags = vi.hoisted(() => ({ dashboardTabs: true, dashboardRail: false, mailOnePage: false }))
+vi.mock('@/lib/features', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/lib/features')>()
+  return {
+    ...real,
+    FEATURES: new Proxy(real.FEATURES, {
+      get: (target, key) => (typeof key === 'string' && key in flags ? flags[key as keyof typeof flags] : Reflect.get(target, key)),
+    }),
+  }
+})
+vi.mock('@/lib/supabase', () => ({
+  supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'tok-rail' } } }) } },
+}))
+
+const { DashboardPage } = await import('@/pages/DashboardPage')
+
+const ME = {
+  id: 'm-rail-1', email: 'm-rail-1@example.org', full_name: 'Sample Person', first_name: 'Sample', last_name: 'Person', uscf_id: null, uscf_rating: null,
+  uscf_rating_updated_at: null, membership_status: 'active', membership_expiry: '2027-12-31', membership_type: 'adult', guardian_id: null,
+  uscf_expiration: null, club_id: null, created_at: '2025-01-04 18:00:00', role: 'member',
+}
+const ENTRY = {
+  id: 'r-1', tournament_id: 't-1', section: 'Open', payment_status: 'pending', withdrawn_at: null, waitlisted_at: null, registered_at: '2026-11-01 15:00:00',
+  tournament_name: 'Sample Winter Open', tournament_date: '2099-01-09', tournament_location: 'Example City, LA', member_id: 'm-rail-1',
+  payment_amount: 25, tournament_end_date: null, tournament_is_rated: 1, first_round_at: '2099-01-09 09:30', registration_closes_at: null, is_child_entry: 0, player_name: 'Sample Person',
+}
+
+let wide = true
+let meFails = 0
+let tickets: unknown[] = []
+
+beforeEach(() => {
+  flags.dashboardTabs = true
+  flags.dashboardRail = true
+  wide = true
+  meFails = 0
+  tickets = []
+  Element.prototype.scrollIntoView = vi.fn()
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('min-width: 768px') ? wide : false,
+    media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null,
+  }))
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const path = url.split('?')[0]
+    const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
+    if (path === '/api/me') {
+      if (meFails > 0) { meFails -= 1; return reply(500, { error: 'The server is down' }) }
+      return reply(200, { member: ME, registrations: [ENTRY], directedTournaments: [], children: [{ id: 'c-1', full_name: 'Robin Sample' }] })
+    }
+    if (path === '/api/support') return reply(200, { tickets })
+    if (path === '/api/me/children') return reply(200, { children: [{ id: 'c-1', full_name: 'Robin Sample', uscf_id: null, uscf_rating: null, membership_status: 'none', membership_expiry: null, membership_type: null, created_at: '2026-01-01' }] })
+    if (path === '/api/me/media-manager') return reply(200, { mediaManager: false, secondFactor: false })
+    return reply(404, { error: 'Not found' })
+  }))
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function draw(entry = '/dashboard') {
+  const auth = {
+    user: { id: ME.id, email: ME.email }, member: ME, session: null, role: 'member', loading: false, memberLoading: false, seats: [], managedClubs: [],
+    isBoardMember: false, assuranceLevel: 'aal1', mfaRequired: false, impersonating: null, directedTournaments: [], directedTournamentIds: [],
+  } as unknown as AuthContextValue
+  render(
+    <AuthContext.Provider value={auth}>
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes><Route path="/dashboard" element={<DashboardPage />} /></Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  )
+}
+
+const rail = () => screen.findByRole('navigation', { name: 'My LCA sections' }, { timeout: 5000 })
+const tabs = () => screen.findByRole('tablist', { name: 'My LCA' }, { timeout: 5000 })
+
+describe('dashboardRail', () => {
+  it('off: the tabs page, and no rail', async () => {
+    flags.dashboardRail = false
+    draw()
+    await tabs()
+    expect(screen.queryByRole('navigation', { name: 'My LCA sections' })).toBeNull()
+  })
+
+  it('on, 768 pixels and wider: the rail with Home, the pay row and the next event', async () => {
+    draw()
+    const nav = await rail()
+    expect(nav.textContent).toContain('Registrations')
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(await screen.findByText('Pay for your entry in Sample Winter Open')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /^Pay now, Pay for your entry/ }).getAttribute('href')).toBe('/tournaments/t-1')
+    expect(screen.getByRole('link', { name: /^Registrations, 1 with payment pending$/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My LCA')
+  })
+
+  it('on, below 768 pixels: still the tabs page', async () => {
+    wide = false
+    draw()
+    await tabs()
+    expect(screen.queryByRole('navigation', { name: 'My LCA sections' })).toBeNull()
+  })
+
+  it('opens an item by its address, and Registrations by #registrations too', async () => {
+    draw('/dashboard?tab=registrations')
+    await rail()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Registrations' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /^Registrations/ }).getAttribute('aria-current')).toBe('page')
+    cleanup()
+    draw('/dashboard#registrations')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Registrations' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard?tab=membership')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Membership' })).toBeTruthy()
+  })
+
+  it('?family=setup opens Family with its add form', async () => {
+    draw('/dashboard?tab=family&family=setup')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Family' })).toBeTruthy()
+    // A member with an adult plan and no family plan: the card still shows with familyView; it holds the children list.
+    expect(await screen.findByRole('button', { name: 'Robin Sample' })).toBeTruthy()
+  })
+
+  it('an address that opens an item the rail does not draw yet draws the tabs page', async () => {
+    for (const entry of ['/dashboard?tab=profile', '/dashboard#security', '/dashboard?tab=support']) {
+      draw(entry)
+      await tabs()
+      expect(screen.queryByRole('navigation', { name: 'My LCA sections' })).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('"More of My LCA" opens the tabs page of the same person', async () => {
+    draw()
+    const link = await screen.findByRole('link', { name: 'More of My LCA' })
+    expect(link.getAttribute('href')).toBe('/dashboard?view=classic')
+    cleanup()
+    draw('/dashboard?view=classic')
+    await tabs()
+  })
+
+  it('a failed load is one alert with Try again, which asks again', async () => {
+    meFails = 1
+    draw()
+    const alert = await screen.findByRole('alert')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(alert.textContent).toContain('The server is down')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await rail()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows the loading shape first, spoken as "Loading your page"', async () => {
+    draw()
+    expect(screen.getByRole('status').textContent).toContain('Loading your page')
+    await rail()
+  })
+
+  it('a failed tickets read is left out, never drawn as 0', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const path = url.split('?')[0]
+      if (path === '/api/me') return new Response(JSON.stringify({ member: ME, registrations: [], directedTournaments: [], children: [] }), { status: 200 })
+      return new Response('{}', { status: 500 })
+    }))
+    draw()
+    await rail()
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy())
+    expect(document.body.textContent).not.toMatch(/\b0 waiting\b/)
+  })
+})
