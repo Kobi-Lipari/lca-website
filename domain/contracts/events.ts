@@ -196,6 +196,8 @@ const wallClockTextSchema = z.string()
  */
 const managedTournamentListItemSchema = z.strictObject({
   id: idSchema,
+  /** The event's address part for the events list (0093): its id until set; null for an event made after it. */
+  slug: z.string().nullable(),
   name: z.string(),
   location: z.string(),
   venue: z.string().nullable(),

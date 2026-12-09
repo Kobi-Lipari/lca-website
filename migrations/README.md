@@ -60,8 +60,8 @@ To change the schema:
    newsletter's logo `0086`, a member's first and last name `0087`, the
    Instagram feed's copy `0089`, a letter to chosen people sent later
    `0090`, the rating's checked time `0091`, each player's US Chess state
-   `0092`; `0093` is next), adds a header and writes it here as
-   `0093_club_notes.sql`. Commit it together with the new snapshot in
+   `0092`, the events' address parts `0093`; `0094` is next), adds a header and writes it here as
+   `0094_club_notes.sql`. Commit it together with the new snapshot in
    `drizzle/meta`.
 3. Read the file, run `npm run db:migrate:local` and `npm run test:all`.
 
@@ -70,7 +70,7 @@ To give the file a number of its own, add `--number` and four digits
 The script refuses a number that is not four digits, or that a file here
 already has, says why, and writes nothing; without `--number` it numbers
 the file as in step 2, the highest prefix here plus one, so with
-`0092_uscf_state.sql` in this folder it gives `0093` next. Two streams of
+`0093_events_slug.sql` in this folder it gives `0094` next. Two streams of
 work share this folder: `0061` to `0064` are kept for the mail work and
 `0065` to `0071` for the clubs work, and each stream makes its files with
 `--number`, so that once a clubs file is on `main` nobody is handed a number
@@ -108,8 +108,10 @@ as `0084`, which other work had taken by the time it merged. The mail work took
 `0091`, the rating's checked time, with `--number`, the number its lead gave
 the same day. `0092`, each player's US Chess state for the rating report's
 upload file, was made with `--number`, the number the project owner gave the same day,
-and its drizzle snapshot follows `0091`'s. A file made without `--number`
-gets `0093`, the highest prefix here plus one.
+and its drizzle snapshot follows `0091`'s. The events work took `0093`, the
+events' address parts, with `--number`, the number reserved for it on
+Wednesday, December 9, 2026, and its drizzle snapshot follows `0092`'s. A file
+made without `--number` gets `0094`, the highest prefix here plus one.
 
 The script refuses, writes nothing and puts `drizzle/` back when the file
 would contain `DROP TABLE`, a `__new_` table or `PRAGMA foreign_keys`. That
