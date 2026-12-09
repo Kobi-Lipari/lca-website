@@ -72,10 +72,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function draw(entry = '/dashboard') {
+function draw(entry = '/dashboard', as: Record<string, unknown> = {}) {
   const auth = {
     user: { id: ME.id, email: ME.email }, member: ME, session: null, role: 'member', loading: false, memberLoading: false, seats: [], managedClubs: [],
-    isBoardMember: false, assuranceLevel: 'aal1', mfaRequired: false, impersonating: null, directedTournaments: [], directedTournamentIds: [],
+    isBoardMember: false, assuranceLevel: 'aal1', mfaRequired: false, impersonating: null, directedTournaments: [], directedTournamentIds: [], ...as,
   } as unknown as AuthContextValue
   render(
     <AuthContext.Provider value={auth}>
@@ -186,10 +186,10 @@ describe('dashboardRail', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Security' })).toBeTruthy()
   })
 
-  it('"More of My LCA" opens the tabs page of the same person', async () => {
+  it('the temporary "More of My LCA" item is gone, and ?view=classic still draws the tabs page of the same person', async () => {
     draw()
-    const link = await screen.findByRole('link', { name: 'More of My LCA' })
-    expect(link.getAttribute('href')).toBe('/dashboard?view=classic')
+    await rail()
+    expect(screen.queryByRole('link', { name: 'More of My LCA' })).toBeNull()
     cleanup()
     draw('/dashboard?view=classic')
     await tabs()
@@ -222,5 +222,49 @@ describe('dashboardRail', () => {
     await rail()
     await waitFor(() => expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy())
     expect(document.body.textContent).not.toMatch(/\b0 waiting\b/)
+  })
+
+  it('a club rep has the My club group, and the old roles addresses open its item', async () => {
+    const rep = { role: 'club_rep', member: { ...ME, role: 'club_rep', club_id: 'club-1' } }
+    draw('/dashboard?tab=roles', rep)
+    const nav = await rail()
+    expect(nav.textContent).toContain('My club')
+    expect(await screen.findByRole('heading', { level: 2, name: 'My club' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Edit club page' }).getAttribute('href')).toBe('/admin/clubs/club-1')
+    expect(screen.getByRole('link', { name: 'My club' }).getAttribute('aria-current')).toBe('page')
+    cleanup()
+    draw('/dashboard#role-club', rep)
+    await rail()
+    expect(await screen.findByRole('heading', { level: 2, name: 'My club' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard?tab=club', rep)
+    await rail()
+    expect(await screen.findByRole('link', { name: 'Edit club page' })).toBeTruthy()
+  })
+
+  it('a person with no role sees no role group, and a role address opens Home', async () => {
+    draw('/dashboard?tab=roles')
+    const nav = await rail()
+    expect(nav.textContent).not.toContain('My club')
+    expect(nav.textContent).not.toContain('Admin')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Home' })).toBeTruthy()
+  })
+
+  it('a tournament director has Events you direct, drawn from the same card as the roles tab', async () => {
+    const director = { role: 'tournament_director', directedTournaments: [{ id: 't-9', name: 'Sample Open', date: '2099-02-01' }] }
+    draw('/dashboard?tab=tournaments', director)
+    const nav = await rail()
+    expect(nav.textContent).toContain('Tournaments')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Events you direct' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Manage Sample Open' }).getAttribute('href')).toBe('/admin/tournaments/t-9')
+    expect(screen.getByRole('link', { name: /^Events you direct, 1 waiting$/ })).toBeTruthy()
+  })
+
+  it('an unknown role queue is not drawn as 0: an admin whose region answer fails gets no count on Waiting for an admin', async () => {
+    draw('/dashboard?tab=admin', { role: 'lca_admin', member: { ...ME, role: 'lca_admin' } })
+    const nav = await rail()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Waiting for an admin' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Waiting for an admin' })).toBeTruthy()
+    expect(nav.textContent).not.toMatch(/Waiting for an admin\s*0/)
   })
 })

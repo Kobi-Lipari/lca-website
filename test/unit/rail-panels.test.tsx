@@ -55,6 +55,8 @@ function pageProps(key: Parameters<typeof railCase>[0], over: Partial<RailPagePr
     onRetry: () => {},
     family: { planActive: true, openToAll: true, hadFamilyPlan: true, setup: false, onChildrenChange: () => {} },
     now: NOW,
+    roles: {},
+    directed: [],
     account: { profile: null, security: null, support: null },
     ...over,
   }
@@ -257,7 +259,8 @@ describe('the rail', () => {
     expect(within(nav).getByRole('link', { name: 'Home, 3 to do' }).getAttribute('aria-current')).toBe('page')
     expect(within(nav).getByRole('link', { name: 'Registrations, 2 with payment pending' }).getAttribute('aria-current')).toBeNull()
     expect(nav.querySelectorAll('[aria-hidden="true"].rounded-full').length).toBeGreaterThan(0)
-    expect(within(nav).getByRole('link', { name: 'More of My LCA' }).getAttribute('href')).toBe('/dashboard?view=classic')
+    // The temporary item is gone: every address is drawn by the rail itself.
+    expect(within(nav).queryByRole('link', { name: 'More of My LCA' })).toBeNull()
   })
 
   it('leaves a failed count out and never draws 0', () => {

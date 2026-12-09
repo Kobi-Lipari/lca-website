@@ -7,9 +7,8 @@
 // says "Loading your page" to a screen reader; a failed load is one alert with
 // "Try again". Every number comes from the rules (todoRules.ts, railModel.ts).
 //
-// Steps 3 and 4 draw Home, Registrations, Membership and Family, then Profile, Security and Support. An address that
-// opens anything else is not drawn here: DashboardPage draws the tabs page for
-// it instead (see railDrawn), so no address stops working.
+// Steps 3 to 5 draw every item: the Me group, the role groups a person holds (their cards are the page's own, passed
+// as `roles`) and Account. ?view=classic still draws the tabs page.
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 
@@ -52,6 +51,10 @@ export interface RailPageProps {
    * The Account items' blocks, as My LCA draws them on the tabs page (the page holds the state they read, so the
    * sign in and profile calls are the same ones): Profile, Security and Support.
    */
+  /** The role items' blocks, the page's own role cards as the roles tab draws them (null for an item the person does not have). */
+  readonly roles: Partial<Record<RailItemId, ReactNode>>
+  /** The events the person directs, for the Events you direct count. */
+  readonly directed: ReadonlyArray<{ readonly date: string; readonly status: string }>
   readonly account: { readonly profile: ReactNode; readonly security: ReactNode; readonly support: ReactNode }
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
@@ -59,7 +62,7 @@ export interface RailPageProps {
 }
 
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, hash } = props
+  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, roles, directed, hash } = props
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -89,7 +92,7 @@ export function RailPage(props: RailPageProps) {
   const groups = railGroups(person)
     .map((group) => ({ ...group, items: group.items.filter((item) => railDrawn(item.id)) }))
     .filter((group) => group.items.length > 0)
-  const counts = railCounts(person, facts, now)
+  const counts = railCounts(person, facts, now, directed)
   const rows = todoRows(facts, now)
 
   const through = member?.membership_status === 'active' ? dayOf(member.membership_expiry) : null
@@ -101,6 +104,7 @@ export function RailPage(props: RailPageProps) {
   else if (current === 'profile') panel = account.profile
   else if (current === 'security') panel = account.security
   else if (current === 'support') panel = account.support
+  else if (current in roles) panel = roles[current]
   else if (current === 'family') panel = <FamilyPanel children={children} registrations={registrations} now={now} {...family} />
 
   return (
