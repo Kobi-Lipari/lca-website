@@ -11,17 +11,17 @@
 //
 // Usage:
 //   export SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… RESEND_API_KEY=…
-//   node scripts/send-launch-emails.mjs --dry-run     # ALWAYS first
-//   node scripts/send-launch-emails.mjs               # real send
-//   node scripts/send-launch-emails.mjs --only you@example.com   # test on yourself first!
+//   node scripts/send-launch-emails.mjs               # dry run: nothing is sent
+//   node scripts/send-launch-emails.mjs --apply       # real send
+//   node scripts/send-launch-emails.mjs --only you@example.com --apply   # test on yourself first!
 //
-// Recommended order: real run with --only <your own email> (add yourself to the
+// Recommended order: real run (--apply) with --only <your own email> (add yourself to the
 // TSV temporarily), confirm it in Resend Logs and your inbox, THEN the full run.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
-const DRY = process.argv.includes('--dry-run')
+const DRY = !process.argv.includes('--apply') // a run without --apply sends nothing
 const onlyIdx = process.argv.indexOf('--only')
 const ONLY = onlyIdx > -1 ? process.argv[onlyIdx + 1]?.toLowerCase() : null
 

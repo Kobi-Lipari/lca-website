@@ -6,8 +6,8 @@
 //   1. provision — create Supabase Auth users (email pre-confirmed) and emit
 //      provision.sql with D1 upserts for the members table. Nothing is emailed.
 //
-//        node scripts/provision-users.mjs provision members.tsv --dry-run
-//        node scripts/provision-users.mjs provision members.tsv
+//        node scripts/provision-users.mjs provision members.tsv            # dry run
+//        node scripts/provision-users.mjs provision members.tsv --apply
 //        npx wrangler d1 execute lca-db --remote --file=scripts/provision.sql
 //
 //   2. announce — later, when the board says go: generate a password-reset
@@ -15,9 +15,11 @@
 //      Resend. Tracks sends in scripts/launch-emails-sent.json so re-running
 //      never double-emails anyone.
 //
-//        node scripts/provision-users.mjs announce members.tsv --dry-run
-//        node scripts/provision-users.mjs announce members.tsv --limit=5   # pilot batch
-//        node scripts/provision-users.mjs announce members.tsv
+//        node scripts/provision-users.mjs announce members.tsv            # dry run
+//        node scripts/provision-users.mjs announce members.tsv --limit=5 --apply   # pilot batch
+//        node scripts/provision-users.mjs announce members.tsv --apply
+//
+// Without --apply both commands are a dry run and write or send nothing.
 //
 // Input: a UTF-8 TSV with a header row. Recognized columns (order-free):
 //   email (required) · full_name (required) · role (member|club_rep|lca_admin,
@@ -38,7 +40,7 @@ import { createClient } from '@supabase/supabase-js'
 // ── CLI parsing ───────────────────────────────────────────────────────────────
 
 const [, , command, tsvPath, ...rest] = process.argv
-const DRY_RUN = rest.includes('--dry-run')
+const DRY_RUN = !rest.includes('--apply')
 const LIMIT = (() => {
   const arg = rest.find((a) => a.startsWith('--limit='))
   return arg ? Number(arg.split('=')[1]) : Infinity
@@ -52,7 +54,7 @@ const SITE_URL = process.env.SITE_URL ?? 'https://lca-website.pages.dev'
 const SENT_LOG = 'scripts/launch-emails-sent.json'
 
 if (!['provision', 'announce'].includes(command) || !tsvPath) {
-  console.error('Usage: node scripts/provision-users.mjs <provision|announce> <members.tsv> [--dry-run] [--limit=N]')
+  console.error('Usage: node scripts/provision-users.mjs <provision|announce> <members.tsv> [--apply] [--limit=N]')
   process.exit(1)
 }
 
@@ -171,7 +173,7 @@ async function provision(rows) {
   if (DRY_RUN) {
     toCreate.slice(0, 10).forEach((r) => console.log(`  would create: ${r.email} (${r.full_name}, ${r.role})`))
     if (toCreate.length > 10) console.log(`  … and ${toCreate.length - 10} more`)
-    console.log('\n--dry-run: no users created, no SQL written.')
+    console.log('\ndry run (no --apply): no users created, no SQL written.')
     return
   }
 
@@ -257,7 +259,7 @@ async function announce(rows) {
   if (DRY_RUN) {
     pending.slice(0, 10).forEach((r) => console.log(`  would email: ${r.email}`))
     if (pending.length > 10) console.log(`  … and ${pending.length - 10} more`)
-    console.log('\n--dry-run: no links generated, no emails sent.')
+    console.log('\ndry run (no --apply): no links generated, no emails sent.')
     return
   }
 

@@ -101,13 +101,13 @@ newsletter's logo, with `--number`, the number its lead gave on Friday,
 December 4, 2026. The members work took `0087`, a member's first and last
 name, with `--number` and `--custom`, the number its lead gave the same day.
 `0089`, the Instagram feed's copy for the home page's Instagram section, was
-made with `--number`, the number the lead gave the same day; `0088` is left
+made with `--number`, the number the project owner gave the same day; `0088` is left
 for other open work. The mail work took `0090`, a letter to chosen people
 sent later, with `--number` on Monday, December 7, 2026; it was first made
 as `0084`, which other work had taken by the time it merged. The mail work took
 `0091`, the rating's checked time, with `--number`, the number its lead gave
 the same day. `0092`, each player's US Chess state for the rating report's
-upload file, was made with `--number`, the number the lead gave the same day,
+upload file, was made with `--number`, the number the project owner gave the same day,
 and its drizzle snapshot follows `0091`'s. A file made without `--number`
 gets `0093`, the highest prefix here plus one.
 
