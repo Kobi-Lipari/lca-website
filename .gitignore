@@ -54,3 +54,6 @@ lca-db-backup-*.sql
 # The SQLite file drizzle-kit introspects, rebuilt from migrations/ by
 # scripts/db/build-local-sqlite.ts.
 .drizzle/
+dist-a11y-event/
+test-results-event/
+dist-a11y-event-old/

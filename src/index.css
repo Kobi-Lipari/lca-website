@@ -521,6 +521,16 @@
         --on-navy-muted: #c4ccdf;
         --line-on-navy: #7686aa;
         --gold-line: #a89040;
+        /* The lines of a status box (a notice, a badge) in dark mode: each is
+         * the status's own hue, drawn 3:1 or more against the page, the card,
+         * the muted panel and the raised surface it sits on and against its
+         * own tint (scripts/darkContrast.ts). In the light look a status box's
+         * line is its tint, which is not a line on a white card; nothing
+         * there changes. */
+        --status-open-line: #34a373;
+        --status-soon-line: #b39a38;
+        --status-full-line: #e06b73;
+        --status-partner-line: #8a9dd0;
         --status-open: #5be0a3;
         --status-open-tint: #12362d;
         --status-soon: #e9cf78;
@@ -946,6 +956,38 @@
         :where(:root[data-look="new"].dark) .border-lca-gold\/60,
         :where(:root[data-look="new"].dark) .border-lca-gold\/70 {
             border-color: var(--gold-line);
+        }
+        :where(:root[data-look="new"].dark) .border-ok-200,
+        :where(:root[data-look="new"].dark) .border-ok-green-200 {
+            border-color: var(--status-open-line);
+        }
+        :where(:root[data-look="new"].dark) .border-warn-200,
+        :where(:root[data-look="new"].dark) .border-warn-300,
+        :where(:root[data-look="new"].dark) .border-warn-yellow-200 {
+            border-color: var(--status-soon-line);
+        }
+        :where(:root[data-look="new"].dark) .border-bad-200,
+        :where(:root[data-look="new"].dark) .border-bad-800,
+        :where(:root[data-look="new"].dark) .border-destructive\/30,
+        :where(:root[data-look="new"].dark) .border-destructive\/40 {
+            border-color: var(--status-full-line);
+        }
+        :where(:root[data-look="new"].dark) .border-info-200,
+        :where(:root[data-look="new"].dark) .border-blue-200 {
+            border-color: var(--status-partner-line);
+        }
+        :where(:root[data-look="new"].dark) [data-slot="status-badge"][data-status="open"] {
+            box-shadow: inset 0 0 0 1px var(--status-open-line);
+        }
+        :where(:root[data-look="new"].dark) [data-slot="status-badge"][data-status="soon"] {
+            box-shadow: inset 0 0 0 1px var(--status-soon-line);
+        }
+        :where(:root[data-look="new"].dark) [data-slot="status-badge"][data-status="full"],
+        :where(:root[data-look="new"].dark) [data-slot="status-badge"][data-status="waitlist"] {
+            box-shadow: inset 0 0 0 1px var(--status-full-line);
+        }
+        :where(:root[data-look="new"].dark) [data-slot="status-badge"][data-status="partner"] {
+            box-shadow: inset 0 0 0 1px var(--status-partner-line);
         }
         :where(:root[data-look="new"].dark) .text-white\/30,
         :where(:root[data-look="new"].dark) .text-white\/40,

@@ -375,7 +375,7 @@ export function ClubsPage() {
       {/* ── Hero ── */}
       <PageHero
         size="compact"
-        title="Find your chess community"
+        title="Find your chess community" trail={[{ label: 'Home', to: '/' }, { label: 'Clubs' }]}
         subtitle="Clubs across Louisiana host weekly meetings, lessons, and local tournaments."
         asideAlign="end"
         aside={

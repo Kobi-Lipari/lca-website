@@ -9,6 +9,8 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Calendar, ChevronRight, Clock, MapPin, Users } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { HeroTrail, WithSeal } from '@/components/PageSeal'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 import { daysToStart, eventDatesText, type EventStage } from '@domain/events/eventPage'
 
@@ -58,12 +60,16 @@ export function EventBand(p: EventBandProps) {
   return (
     <section className="border-b-[3px] border-lca-gold bg-brand-navy text-white">
       <div className="mx-auto max-w-6xl px-6 py-8 sm:py-10">
-        <Link to="/tournaments" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-lca-gold">
-          <ArrowLeft className="size-3.5" /> All tournaments
-        </Link>
+        {FEATURES.pageHeaderSeal ? (
+          <HeroTrail trail={[{ label: 'Home', to: '/' }, { label: 'Tournaments', to: '/tournaments' }, { label: p.name }]} />
+        ) : (
+          <Link to="/tournaments" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-lca-gold">
+            <ArrowLeft className="size-3.5" /> All tournaments
+          </Link>
+        )}
 
         <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
+          <WithSeal>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className={tag.strong ? TAG_STRONG : TAG_QUIET}>{tag.label}</span>
               <span className={TAG_QUIET}>{p.isRated ? 'US Chess rated' : 'Unrated'}</span>
@@ -97,7 +103,7 @@ export function EventBand(p: EventBandProps) {
                 <dd>{p.limit ? `${p.entered} of ${p.limit} spots filled` : `${p.entered} registered`}</dd>
               </div>
             </dl>
-          </div>
+          </WithSeal>
 
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             {left && <p className="text-sm font-medium text-white/80">{left}</p>}
