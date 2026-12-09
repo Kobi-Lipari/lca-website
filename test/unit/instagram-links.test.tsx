@@ -130,14 +130,16 @@ describe('today\'s footer with the instagram switch', () => {
 })
 
 describe('the About menu with the instagram switch', () => {
-  it('lists LCA on Instagram under LCA on Facebook, below the rule', () => {
+  it('lists LCA on Instagram under LCA on Facebook, in the last group under Follow LCA', () => {
     draw(<AboutMenu current={false} buttonClassName="" onDonate={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: /More/ }))
     const facebook = screen.getByRole('link', { name: 'LCA on Facebook ↗' })
     const instagram = screen.getByRole('link', { name: 'LCA on Instagram ↗' })
     expect(instagram.getAttribute('href')).toBe(INSTAGRAM_URL)
     opensOutside(instagram)
-    expect(within(facebook.parentElement!).getAllByRole('link').map((a) => a.textContent)).toEqual(['LCA on Facebook ↗', 'LCA on Instagram ↗'])
+    const group = facebook.closest('ul')!
+    expect(within(group).getAllByRole('link').map((a) => a.textContent)).toEqual(['LCA on Facebook ↗', 'LCA on Instagram ↗'])
+    expect(screen.getByRole('list', { name: 'Follow LCA' })).toBe(group)
   })
 
   it('lists LCA on Facebook alone with the switch off', () => {

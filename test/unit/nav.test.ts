@@ -39,6 +39,7 @@ import { MEMBER_ROLES, isViewOnlyAdmin, type MemberRole } from '@/areas/admin/ro
 import { REGIONS } from '@/lib/regions'
 import {
   ABOUT_FOOTER_ROW,
+  ABOUT_FOOTER_TITLE,
   ABOUT_ROWS,
   FACEBOOK_URL,
   INSTAGRAM_URL,
@@ -361,8 +362,9 @@ describe('sections, the header and the sheet', () => {
     expect(rows(withOn('newNews'), 'tournaments')).toEqual(['All of Tournaments', 'Scoresheet Scanner', 'Results'])
     expect(rows(ALL_OFF, 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club'])
     expect(rows(withOn('newClubs'), 'clubs')).toEqual(['All of Clubs', 'Club map', 'List or update your club', 'Suggest a club'])
-    // About's rows are the About menu's but Contact, which is the More card's: no row is in the sheet twice.
-    expect(rows(ALL_OFF, 'about')).toEqual(['All of About LCA', ...labels(ABOUT_ROWS.slice(1).filter((id) => id !== 'contact'))])
+    // About's rows are the About menu's but Contact, which is the More card's: no row is in the sheet twice. Governance is the one row (decision 123).
+    expect(rows(ALL_OFF, 'about')).toEqual(labels(ABOUT_ROWS.filter((id) => id !== 'contact')))
+    expect(rows(ALL_OFF, 'about')).toEqual(['Governance'])
     const sheetIds = (sheet: ReturnType<typeof navSheet>) => [...sheet.utilities, ...sheet.join, ...sheet.sections.flatMap((s) => s.rows.map((r) => r.entry)), ...sheet.roles, ...sheet.more, ...sheet.logOut]
     for (const signedIn of [false, true]) {
       const ids = sheetIds(navSheet({ pathname: '/', signedIn, joinSlot: 'renew', person: SIGNED_IN.at(-1)!.holds }, ALL_ON))
@@ -373,11 +375,13 @@ describe('sections, the header and the sheet', () => {
     // "All of" is built from the entry of the level's own page, its section's title, not stored as a second label.
     const sheet = navSheet({ pathname: '/', signedIn: false }, ALL_OFF)
     for (const section of sheet.sections) {
+      // The About level has Governance alone and no "All of" row (decision 123).
       const all = section.rows.filter((r) => r.all)
-      expect(all.length, section.section).toBe(section.rows.length > 0 ? 1 : 0)
-      expect(section.rows.findIndex((r) => r.all), section.section).toBe(section.rows.length > 0 ? 0 : -1)
+      const hasAll = section.rows.length > 0 && section.section !== 'about'
+      expect(all.length, section.section).toBe(hasAll ? 1 : 0)
+      expect(section.rows.findIndex((r) => r.all), section.section).toBe(hasAll ? 0 : -1)
       for (const row of all) {
-        expect(row.entry).toBe(section.section === 'about' ? 'aboutLca' : section.section)
+        expect(row.entry).toBe(section.section)
         expect(sheetRowLabel(row)).toBe(`All of ${section.title}`)
       }
     }
@@ -583,16 +587,19 @@ describe('the About menu and Donate', () => {
     }
   })
 
-  it('groups its rows, About LCA, State Champions, Governance, Annual Meeting and Scoresheet Scanner, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and LCA on Facebook below them (the chrome design review that followed decision 118)', () => {
+  it('groups its rows, Governance and Scoresheet Scanner under no heading, then Get in Touch and Support LCA with Donate, which is never in the bar (decision 68), and LCA on Facebook below them under Follow LCA (decision 123)', () => {
     const menu = aboutMenu()
     expect(menu.groups.map((g) => [g.title, labels(g.rows)])).toEqual([
-      [null, ['About LCA', 'State Champions', 'Governance', 'Annual Meeting', 'Scoresheet Scanner']],
+      [null, ['Governance', 'Scoresheet Scanner']],
       ['Get in Touch', ['Contact', 'Website Help']],
       ['Support LCA', ['Donate']],
     ])
     expect(menu.rows).toEqual(menu.groups.flatMap((g) => g.rows))
     expect(menu.rows.at(-1)).toBe('donate')
     expect(navLabel(menu.footer)).toBe('LCA on Facebook ↗')
+    expect(ABOUT_FOOTER_TITLE).toBe('Follow LCA')
+    // No page the governance pages' side tabs reach is a row of its own: About LCA, State Champions and Annual Meeting (decision 123).
+    for (const id of ['aboutLca', 'stateChampions', 'annualMeeting'] as const) expect(menu.rows, id).not.toContain(id)
     // Every page of the About section is a row, and the rows beyond them are the scanner (decision 113), Website Help and Donate.
     expect([...ABOUT_ROWS].every((id) => menu.rows.includes(id))).toBe(true)
     expect(menu.rows.filter((id) => !(ABOUT_ROWS as readonly NavId[]).includes(id))).toEqual(['scanner', 'websiteHelp', 'donate'])

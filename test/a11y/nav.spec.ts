@@ -924,17 +924,14 @@ const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership
  * test/unit/site-header-menus.test.tsx holds the menu to it.
  */
 const ABOUT_ROWS = [
-  ['About LCA', '/about'],
-  ['State Champions', '/champions'],
   ['Governance', '/governance/board'],
-  ['Annual Meeting', '/meeting'],
   ['Scoresheet Scanner', '/scanner'],
   ['Contact', '/contact'],
   ['Website Help', '/support'],
 ] as const
 /** The About menu's group headings, in order. */
-const ABOUT_GROUPS = ['Get in Touch', 'Support LCA'] as const
-/** The About menu's last row, below a line: the association's Facebook page, in a new tab. */
+const ABOUT_GROUPS = ['Get in Touch', 'Support LCA', 'Follow LCA'] as const
+/** The About menu's last row, in its own group under Follow LCA: the association's Facebook page, in a new tab. */
 const FACEBOOK_ROW = ['LCA on Facebook ↗', 'https://www.facebook.com/LouisianaChessAssociation'] as const
 /** Today's header's menu button below 1024 pixels, while its drawer is shut. */
 const OPEN_MENU = 'Open menu'
@@ -1164,7 +1161,7 @@ test.describe('the new desktop header with the chrome on', () => {
     expect(external).toEqual([])
   })
 
-  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its eight rows in their groups, every one a link, then Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗, Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
+  test('a11y-on at 1280 on /governance/minutes, light and dark: a click opens the About menu, with aria-expanded and aria-controls naming its panel; its six rows in their groups, Governance and Scoresheet Scanner first, every one a link but Donate under Support LCA, a button never marked as the page, then LCA on Facebook ↗ under Follow LCA, 272 pixels wide with every row 44 pixels tall and its right edge on the More button\'s (decision 123), Minutes marked "You are here", rgb(112, 87, 24) on rgb(243, 238, 220) at 13 pixels and weight 600 in the light look, and in the menu\'s ink in dark mode, on a white or a #1a2744 ground; a hover opens nothing; a click outside and a change of page close it', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
     const seen: Record<string, unknown> = {}
@@ -1189,9 +1186,20 @@ test.describe('the new desktop header with the chrome on', () => {
       expect(await about.getAttribute('aria-controls')).toBe(await panel.getAttribute('id'))
       const rows = await rowsOf(panel)
       // The rows in their groups, every one a link, then Donate, the Support LCA group's one row, a button that opens the donation dialog.
-      expect(rows.map((r) => [r.words, r.href]), scheme).toEqual([...ABOUT_ROWS.map(([words, href]) => [words, href]), [NEW_NAMES.donate, null]])
+      expect(rows.map((r) => [r.words, r.href]), scheme).toEqual([...ABOUT_ROWS.map(([words, href]) => [words, href]), [NEW_NAMES.donate, null], [...FACEBOOK_ROW]])
       expect(rows.filter((r) => r.kind !== 'a').map((r) => r.words), `${scheme}: Donate the one button among the rows`).toEqual([NEW_NAMES.donate])
-      expect(rows.at(-1), `${scheme}: Donate, never marked as the page`).toEqual({ words: NEW_NAMES.donate, href: null, current: null, kind: 'button' })
+      expect(rows.at(-2), `${scheme}: Donate, never marked as the page`).toEqual({ words: NEW_NAMES.donate, href: null, current: null, kind: 'button' })
+      // The panel's box: 272 pixels, its right edge on the button's, inside the window, every row a 44 pixel target.
+      const box = await panel.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const b = el.parentElement!.querySelector('button')!.getBoundingClientRect()
+        return { width: r.width, right: r.right, buttonRight: b.right, left: r.left, window: innerWidth, rows: [...el.querySelectorAll('li > a, li > button')].map((c) => c.getBoundingClientRect().height) }
+      })
+      expect(box.width, `${scheme}: the panel's width`).toBe(272)
+      expect(Math.abs(box.right - box.buttonRight), `${scheme}: right aligned under More`).toBeLessThanOrEqual(1)
+      expect(box.left, `${scheme}: inside the window`).toBeGreaterThanOrEqual(0)
+      expect(box.right, `${scheme}: inside the window`).toBeLessThanOrEqual(box.window)
+      for (const height of box.rows) expect(height, `${scheme}: a row's height`).toBeGreaterThanOrEqual(44)
       await expect(panel.locator('[data-slot="about-menu-group"]'), `${scheme}: the group headings`).toHaveText([...ABOUT_GROUPS])
       expect(rows.filter((r) => r.current === 'page').map((r) => r.words), `${scheme}: the one current row`).toEqual(['Governance'])
       const facebook = panel.getByRole('link', { name: FACEBOOK_ROW[0] })
@@ -1303,8 +1311,8 @@ test.describe('the new desktop header with the chrome on', () => {
       const panel = aboutPanel(page)
       await expect(panel).toBeVisible()
       const rows = await rowsOf(panel)
-      expect(rows.map((r) => r.words), at).toEqual([...ABOUT_ROWS.map(([title]) => title), NEW_NAMES.donate])
-      expect(rows.at(-1)?.kind, at).toBe('button')
+      expect(rows.map((r) => r.words), at).toEqual([...ABOUT_ROWS.map(([title]) => title), NEW_NAMES.donate, FACEBOOK_ROW[0]])
+      expect(rows.at(-2)?.kind, at).toBe('button')
       await expect(panel.getByRole('link', { name: FACEBOOK_ROW[0] })).toBeVisible()
       await panel.getByRole('button', { name: NEW_NAMES.donate }).click()
       const dialog = page.getByRole('dialog', { name: 'Support the Louisiana Chess Association' })
@@ -3410,13 +3418,14 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     }
     // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
     // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in its About level
-    // (decision 118), the footer's governance pages in its Governance column alone (decision 121).
+    // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State Champions is
+    // the footer's alone, the More menu and the sheet's About level leaving it to Governance's tabs (decision 123).
     const drawnTo: Record<string, readonly number[]> = {
       'the footer at 390': [1, 1, 1],
       'the tab bar at 390': [0, 0, 0],
-      'the sheet at 390, at its top and on its About level': [1, 1, 1],
+      'the sheet at 390, at its top and on its About level': [0, 1, 1],
       'the footer at 1280': [1, 1, 1],
-      'the header at 1280, its About menu open': [1, 1, 1],
+      'the header at 1280, its About menu open': [0, 1, 1],
     }
     expect(Object.keys(places)).toEqual(Object.keys(drawnTo))
     for (const [where, links] of Object.entries(places)) {

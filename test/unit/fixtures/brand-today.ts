@@ -198,6 +198,7 @@ export const ABOUT_TODAY = `
             <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/board" data-discover="true">Board Members</a>
             <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; Rules</a>
             <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting Minutes</a>
+            <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/meeting" data-discover="true">Annual Meeting</a>
             <a class="flex min-h-11 items-center border-l-2 px-4 py-2.5 text-sm transition-colors border-transparent text-muted-foreground hover:border-border hover:text-foreground" href="/champions" data-discover="true">State Champions</a>
           </nav>
         </div>
@@ -209,6 +210,7 @@ export const ABOUT_TODAY = `
             <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/board" data-discover="true">Board Members</a>
             <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/bylaws" data-discover="true">Bylaws &amp; Rules</a>
             <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/governance/minutes" data-discover="true">Meeting Minutes</a>
+            <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/meeting" data-discover="true">Annual Meeting</a>
             <a class="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors border-border bg-card text-muted-foreground hover:border-ink/40 hover:text-foreground" href="/champions" data-discover="true">State Champions</a>
           </div>
         </nav>

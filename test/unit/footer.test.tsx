@@ -335,12 +335,12 @@ describe('the four columns and every link an entry by id', () => {
 // ── One label per destination ──────────────────────────────────────────────
 
 describe('one label per destination', () => {
-  it('State Champions, Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet, and the governance pages read as their entries say: Governance in the menus, the pages themselves in the footer', async () => {
+  it('Scholastic and Contact read the same in the footer as in the new header, its More menu and the Menu sheet, State Champions is in the footer alone, and the governance pages read as their entries say: Governance in the menus, the pages themselves in the footer', async () => {
     const auth = visitor()
     const words = (root: Element) => [...root.querySelectorAll('a, button')].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
     // A control's own words, then at most what follows them in a span of its own: the "You are here" a current row carries, or a section's note.
     const holds = (all: string[], label: string) => all.some((w) => w === label || (w.startsWith(label) && /^[ A-Z]/.test(w.slice(label.length))))
-    const IDS = ['stateChampions', 'scholastic', 'contact'] as const
+    const IDS = ['scholastic', 'contact'] as const
     // The header, its About menu open, and the footer, on a page the About menu holds.
     render(
       <AuthContext.Provider value={auth}>
@@ -372,7 +372,11 @@ describe('one label per destination', () => {
       expect(holds(inHeader, label), `header: ${label}`).toBe(true)
       expect(holds(inSheet, label), `sheet: ${label}`).toBe(true)
     }
-    // Governance is the menus' one row; the footer's column lists the pages it opens (decision 121).
+    // State Champions is in the footer and on the governance pages' tabs, not in the More menu or the sheet's About level (decision 123).
+    expect(inFooter, 'footer: State Champions').toContain(navLabel('stateChampions'))
+    expect(holds(inHeader, navLabel('stateChampions')), 'header: State Champions').toBe(false)
+    expect(holds(inSheet, navLabel('stateChampions')), 'sheet: State Champions').toBe(false)
+    // Governance is the menus' one row; the footer's column lists the pages it opens (decisions 121 and 123).
     expect(holds(inHeader, navLabel('governance')), 'header: Governance').toBe(true)
     expect(holds(inSheet, navLabel('governance')), 'sheet: Governance').toBe(true)
     for (const id of ['boardRegions', 'bylawsRules', 'minutes'] as const) expect(inFooter, `footer: ${navLabel(id)}`).toContain(navLabel(id))
