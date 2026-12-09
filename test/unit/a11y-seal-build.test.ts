@@ -36,7 +36,7 @@ const sealSpecs = specs.filter((f) => /seal-[^/]*\.spec\.ts$/.test(f))
 describe('the seal builds', () => {
   it('are the fifth and sixth entries, after the four that keep their names', () => {
     expect(A11Y_VARIANTS.map((v) => v.name)).toEqual(['a11y-on', 'a11y-off'])
-    expect(A11Y_ALL_VARIANTS.slice(4).map((v) => v.name)).toEqual(['a11y-seal', 'a11y-seal-event'])
+    expect(A11Y_ALL_VARIANTS.slice(5).map((v) => v.name)).toEqual(['a11y-seal', 'a11y-seal-event'])
   })
 
   it('turn on the a11y-on build\'s switches and pageHeaderSeal (the second adds newEventPage), nothing else', () => {
@@ -46,8 +46,8 @@ describe('the seal builds', () => {
   })
 
   it('each have a folder, port, inspector port and database of their own', () => {
-    expect([A11Y_SEAL_VARIANT.dist, A11Y_SEAL_VARIANT.port, A11Y_SEAL_VARIANT.inspectorPort, A11Y_SEAL_VARIANT.persist]).toEqual(['dist-a11y-seal', 8805, 9235, `${A11Y_PERSIST}/seal`])
-    expect([A11Y_SEAL_EVENT_VARIANT.dist, A11Y_SEAL_EVENT_VARIANT.port, A11Y_SEAL_EVENT_VARIANT.inspectorPort, A11Y_SEAL_EVENT_VARIANT.persist]).toEqual(['dist-a11y-seal-event', 8806, 9236, `${A11Y_PERSIST}/seal-event`])
+    expect([A11Y_SEAL_VARIANT.dist, A11Y_SEAL_VARIANT.port, A11Y_SEAL_VARIANT.inspectorPort, A11Y_SEAL_VARIANT.persist]).toEqual(['dist-a11y-seal', 8807, 9237, `${A11Y_PERSIST}/seal`])
+    expect([A11Y_SEAL_EVENT_VARIANT.dist, A11Y_SEAL_EVENT_VARIANT.port, A11Y_SEAL_EVENT_VARIANT.inspectorPort, A11Y_SEAL_EVENT_VARIANT.persist]).toEqual(['dist-a11y-seal-event', 8808, 9238, `${A11Y_PERSIST}/seal-event`])
     for (const key of ['dist', 'port', 'inspectorPort', 'persist'] as const) {
       expect(new Set(A11Y_ALL_VARIANTS.map((v) => v[key])).size, key).toBe(A11Y_ALL_VARIANTS.length)
     }
@@ -80,14 +80,14 @@ describe('the seal projects', () => {
     }
   })
 
-  it('point at the servers on 8805 and 8806, started only when the project is asked for', async () => {
+  it('point at the servers on 8807 and 8808, started only when the project is asked for', async () => {
     const without = await configFor('a11y-on,a11y-off')
-    expect(without.webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8805/')
-    expect(without.webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8806/')
+    expect(without.webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8807/')
+    expect(without.webServer.map((s) => s.url)).not.toContain('http://127.0.0.1:8808/')
     const { projects, webServer } = await configFor('a11y-seal,a11y-seal-event')
-    expect(projects.find((p) => p.name === 'a11y-seal')!.use?.baseURL).toBe('http://127.0.0.1:8805')
-    expect(projects.find((p) => p.name === 'a11y-seal-event')!.use?.baseURL).toBe('http://127.0.0.1:8806')
-    expect(webServer.find((s) => s.url === 'http://127.0.0.1:8805/')!.command).toContain('pages dev dist-a11y-seal ')
-    expect(webServer.find((s) => s.url === 'http://127.0.0.1:8806/')!.command).toContain('pages dev dist-a11y-seal-event ')
+    expect(projects.find((p) => p.name === 'a11y-seal')!.use?.baseURL).toBe('http://127.0.0.1:8807')
+    expect(projects.find((p) => p.name === 'a11y-seal-event')!.use?.baseURL).toBe('http://127.0.0.1:8808')
+    expect(webServer.find((s) => s.url === 'http://127.0.0.1:8807/')!.command).toContain('pages dev dist-a11y-seal ')
+    expect(webServer.find((s) => s.url === 'http://127.0.0.1:8808/')!.command).toContain('pages dev dist-a11y-seal-event ')
   })
 })

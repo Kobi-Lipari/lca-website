@@ -20,6 +20,8 @@
 // region chips, the club's name, Visit club, Directions, Clubs near me,
 // Contact LCA and Join LCA gained a 44 pixel box, and the chosen region chip
 // a check. Nothing else in it moved.
+// The page's markup was drawn again for the "Skip the map" link: the link before the grid, and the
+// list's id, tabindex and style. Nothing else in it moved.
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'

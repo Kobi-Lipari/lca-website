@@ -7,7 +7,7 @@
 // says "Loading your page" to a screen reader; a failed load is one alert with
 // "Try again". Every number comes from the rules (todoRules.ts, railModel.ts).
 //
-// Step 3 draws Home, Registrations, Membership and Family. An address that
+// Steps 3 and 4 draw Home, Registrations, Membership and Family, then Profile, Security and Support. An address that
 // opens anything else is not drawn here: DashboardPage draws the tabs page for
 // it instead (see railDrawn), so no address stops working.
 import { useEffect, useRef, type ReactNode } from 'react'
@@ -21,6 +21,7 @@ import { DashboardRail } from '@/components/dashboard/rail/DashboardRail'
 import { FamilyPanel } from '@/components/dashboard/rail/FamilyPanel'
 import { HomePanel } from '@/components/dashboard/rail/HomePanel'
 import { MembershipPanel } from '@/components/dashboard/rail/MembershipPanel'
+import { RailTabBar } from '@/components/dashboard/rail/RailTabBar'
 import { RailSkeleton } from '@/components/dashboard/rail/RailParts'
 import { RegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
@@ -48,13 +49,21 @@ export interface RailPageProps {
     readonly setup: boolean
     readonly onChildrenChange: (children: Array<{ id: string; full_name: string }>) => void
   }
+  /**
+   * The Account items' blocks, as My LCA draws them on the tabs page (the page holds the state they read, so the
+   * sign in and profile calls are the same ones): Profile, Security and Support.
+   */
+  readonly account: { readonly profile: ReactNode; readonly security: ReactNode; readonly support: ReactNode }
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
+  /** Below 768 pixels: the Me group as a bar of tabs with a More sheet, one column, no side rail. */
+  readonly phone?: boolean
   readonly now?: Date
 }
 
 export function RailPage(props: RailPageProps) {
-  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, hash } = props
+  const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, hash } = props
+  const phone = props.phone ?? false
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -93,11 +102,14 @@ export function RailPage(props: RailPageProps) {
   if (current === 'home') panel = <HomePanel rows={rows} registrations={registrations} now={now} />
   else if (current === 'registrations') panel = <RegistrationsPanel registrations={registrations} now={now} />
   else if (current === 'membership') panel = <MembershipPanel member={member} />
+  else if (current === 'profile') panel = account.profile
+  else if (current === 'security') panel = account.security
+  else if (current === 'support') panel = account.support
   else if (current === 'family') panel = <FamilyPanel children={children} registrations={registrations} now={now} {...family} />
 
   return (
     <div>
-      <a
+      {!phone && <a
         href="#my-lca-content"
         onClick={(event) => {
           event.preventDefault()
@@ -106,7 +118,7 @@ export function RailPage(props: RailPageProps) {
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:font-semibold focus:text-ink focus:shadow-lg focus:ring-2 focus:ring-ring"
       >
         Skip to My LCA content
-      </a>
+      </a>}
       <PageHero
         title="My LCA"
         subtitle={<>Welcome back, {displayName}.</>}
@@ -117,7 +129,7 @@ export function RailPage(props: RailPageProps) {
           </p>
         ) : undefined}
       />
-      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className={phone ? 'mx-auto max-w-6xl px-[max(1rem,env(safe-area-inset-left))] py-6' : 'mx-auto max-w-6xl px-6 py-10'}>
         {loading && <RailSkeleton />}
         {!loading && error && (
           <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-ink">
@@ -127,14 +139,15 @@ export function RailPage(props: RailPageProps) {
           </div>
         )}
         {!loading && !error && (
-          <div className="grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]">
-            <DashboardRail groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} />
+          <div className={phone ? 'block' : 'grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]'}>
+            {!phone && <DashboardRail groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} />}
             <div id="my-lca-content" ref={content} tabIndex={-1} className="min-w-0 outline-none">
               <h2 ref={heading} tabIndex={-1} className="mb-5 text-2xl font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                 {RAIL_ITEM_LABELS[current]}
               </h2>
               {panel}
             </div>
+            {phone && <RailTabBar groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} focusHeading={() => heading.current?.focus()} />}
           </div>
         )}
       </div>

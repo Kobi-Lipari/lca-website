@@ -104,9 +104,11 @@ function useFacebookPosts(limit: number) {
 interface FacebookFeedProps {
   variant: 'compact' | 'full'
   limit?: number
+  /** Draws the Follow us link as a 44 pixel high target (the new home page); today's home keeps its small link. */
+  tallLink?: boolean
 }
 
-export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }: FacebookFeedProps) {
+export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6, tallLink = false }: FacebookFeedProps) {
   const { posts, error, savedAt } = useFacebookPosts(limit)
 
   if (variant === 'compact') {
@@ -116,7 +118,7 @@ export function FacebookFeed({ variant, limit = variant === 'compact' ? 5 : 6 }:
         href={FACEBOOK_PAGE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center gap-0.5 text-xs text-ink hover:underline"
+        className={`flex items-center gap-0.5 text-xs text-ink hover:underline${tallLink ? ' min-h-11' : ''}`}
       >
         Follow us <ArrowRight className="size-3" />
       </a>

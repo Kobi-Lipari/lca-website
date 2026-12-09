@@ -126,8 +126,8 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
   serveFrom: string
 }
 
-/** Any of the four builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11ySealVariant
+/** Any of the builds. */
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -169,13 +169,33 @@ export const A11Y_EMAIL_VARIANT: A11yEmailVariant = {
   persist: `${A11Y_PERSIST}/email`,
 }
 
+/** The home build's type, apart from A11yVariant for the same reason as the email build's. */
+export interface A11yHomeVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-home'
+}
+
+/**
+ * The fifth build, for the new home page alone: the a11y-on build's seven switches and newHome, nothing else, on its own
+ * port, inspector port and database, served from the tree's functions/. Only test/a11y/home-new.spec.ts runs on it.
+ * newHome stays off in the app itself; only this build turns it on.
+ */
+export const A11Y_HOME_VARIANT: A11yHomeVariant = {
+  name: 'a11y-home',
+  dist: 'dist-a11y-home',
+  flags: `${a11yOnFlags()},newHome`,
+  port: 8805,
+  inspectorPort: 9235,
+  persist: `${A11Y_PERSIST}/home`,
+}
+
+
 /** The Seal Left header builds' type, apart from A11yVariant for the same reason as the clubs build's. */
 export interface A11ySealVariant extends Omit<A11yVariant, 'name'> {
   name: 'a11y-seal' | 'a11y-seal-event'
 }
 
 /**
- * The fifth build, for the Seal Left page header (decision 127) alone: the a11y-on build's switches and pageHeaderSeal,
+ * The sixth build, for the Seal Left page header (decision 127) alone: the a11y-on build's switches and pageHeaderSeal,
  * nothing else, on its own port, inspector port and database. Only the header's own spec files (test/a11y/seal-*.spec.ts)
  * run on it. The switch stays off in the app itself; only this build turns it on.
  */
@@ -183,23 +203,23 @@ export const A11Y_SEAL_VARIANT: A11ySealVariant = {
   name: 'a11y-seal',
   dist: 'dist-a11y-seal',
   flags: `${a11yOnFlags()},pageHeaderSeal`,
-  port: 8805,
-  inspectorPort: 9235,
+  port: 8807,
+  inspectorPort: 9237,
   persist: `${A11Y_PERSIST}/seal`,
 }
 
-/** The sixth build: the fifth's switches and newEventPage, so the new event page's band wears the seal too. Same spec files. */
+/** The seventh build: the sixth's switches and newEventPage, so the new event page's band wears the seal too. Same spec files. */
 export const A11Y_SEAL_EVENT_VARIANT: A11ySealVariant = {
   name: 'a11y-seal-event',
   dist: 'dist-a11y-seal-event',
   flags: `${a11yOnFlags()},pageHeaderSeal,newEventPage`,
-  port: 8806,
-  inspectorPort: 9236,
+  port: 8808,
+  inspectorPort: 9238,
   persist: `${A11Y_PERSIST}/seal-event`,
 }
 
-/** All six builds: the two, the clubs build, the email build, then the two Seal Left builds. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT]
+/** All seven builds: the two, the clubs build, the email build, the home build, then the two Seal Left builds. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

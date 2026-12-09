@@ -83,6 +83,8 @@ describe('the scripts', () => {
     expect(script).toContain('--project=a11y-clubs')
     // A fourth project, the one Email page's, is named too (test/unit/a11y-email-build.test.ts holds its wiring).
     expect(script).toContain('--project=a11y-email')
+    // A fifth, the new home page's, is named too (test/a11y/home-new.spec.ts).
+    expect(script).toContain('--project=a11y-home')
     // And the two Seal Left header projects (test/unit/a11y-seal-build.test.ts).
     expect(script).toContain('--project=a11y-seal')
     expect(script).toContain('--project=a11y-seal-event')

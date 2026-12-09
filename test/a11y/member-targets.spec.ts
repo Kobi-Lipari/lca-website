@@ -38,6 +38,8 @@ function measure(page: Page, targets: string) {
     for (const el of Array.from(document.querySelectorAll(targets))) {
       const box = el.getBoundingClientRect()
       if (box.width === 0 && box.height === 0) continue
+      // A link kept out of sight until it has the keyboard's focus (visually hidden, one pixel) is not drawn.
+      if (box.width <= 1 && box.height <= 1) continue
       const style = getComputedStyle(el)
       if (style.visibility === 'hidden' || style.display === 'none') continue
       if (el.tagName === 'A' && style.display === 'inline') {

@@ -37,7 +37,7 @@
 // a11y-seal and a11y-seal-event (npm run test:a11y)
 //   The Seal Left page header (decision 127): the a11y-on build's switches and
 //   pageHeaderSeal (dist-a11y-seal), and the same with newEventPage
-//   (dist-a11y-seal-event), each on its own port (8805, 8806) and local
+//   (dist-a11y-seal-event), each on its own port (8807, 8808) and local
 //   database, served from the tree's functions/. Only the header's own spec
 //   files (test/a11y/seal-*.spec.ts) run on them.
 //
@@ -63,13 +63,16 @@
 // PW_CHROMIUM_PATH to its executable to use that one instead.
 import { defineConfig, devices } from '@playwright/test'
 import { join } from 'node:path'
-import { A11Y_ALL_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SEAL_VARIANT, A11Y_SERVER_ENV, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
+import { A11Y_ALL_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_SEAL_VARIANT, A11Y_SERVER_ENV, ROOT, a11yServerArgs } from './test/a11y/global-setup.ts'
 
 /** The clubs pages' own spec files, which only the a11y-clubs project runs. */
 const CLUBS_SPECS = /(^|[\\/])clubs-[^\\/]*\.spec\.ts$/
 
 /** The Email page's own spec files, which only the a11y-email project runs. */
 const EMAIL_SPECS = /(^|[\\/])email-[^\\/]*\.spec\.ts$/
+
+/** The new home page's own spec file, which only the a11y-home project runs. */
+const HOME_SPECS = /(^|[\\/])home-new\.spec\.ts$/
 
 /** The Seal Left header's own spec files, which only the two seal projects run. */
 const SEAL_SPECS = /(^|[\\/])seal-[^\\/]*\.spec\.ts$/
@@ -158,8 +161,8 @@ export default defineConfig({
       // build with no switches on runs it. The clubs build runs the clubs
       // pages' own specs and nothing else; the two builds run every spec but
       // those.
-      testMatch: variant.name === A11Y_CLUBS_VARIANT.name ? [CLUBS_SPECS] : variant.name === A11Y_EMAIL_VARIANT.name ? [EMAIL_SPECS] : SEAL_NAMES.includes(variant.name) ? [SEAL_SPECS] : variant.name === 'a11y-off' ? [/\.spec\.ts$/, /baseline\.ts$/] : [/\.spec\.ts$/],
-      testIgnore: variant.name === A11Y_CLUBS_VARIANT.name || variant.name === A11Y_EMAIL_VARIANT.name || SEAL_NAMES.includes(variant.name) ? [] : [CLUBS_SPECS, EMAIL_SPECS, SEAL_SPECS],
+      testMatch: variant.name === A11Y_CLUBS_VARIANT.name ? [CLUBS_SPECS] : variant.name === A11Y_EMAIL_VARIANT.name ? [EMAIL_SPECS] : variant.name === A11Y_HOME_VARIANT.name ? [HOME_SPECS] : SEAL_NAMES.includes(variant.name) ? [SEAL_SPECS] : variant.name === 'a11y-off' ? [/\.spec\.ts$/, /baseline\.ts$/] : [/\.spec\.ts$/],
+      testIgnore: variant.name === A11Y_CLUBS_VARIANT.name || variant.name === A11Y_EMAIL_VARIANT.name || variant.name === A11Y_HOME_VARIANT.name || SEAL_NAMES.includes(variant.name) ? [] : [CLUBS_SPECS, EMAIL_SPECS, HOME_SPECS, SEAL_SPECS],
       use: { baseURL: `http://127.0.0.1:${variant.port}` },
     })),
     {
@@ -173,7 +176,7 @@ export default defineConfig({
     },
   ],
   webServer: wants('a11y')
-    ? A11Y_ALL_VARIANTS.filter((variant) => (variant.name !== A11Y_CLUBS_VARIANT.name || wants(A11Y_CLUBS_VARIANT.name)) && (variant.name !== A11Y_EMAIL_VARIANT.name || wants(A11Y_EMAIL_VARIANT.name)) && (!SEAL_NAMES.includes(variant.name) || wants(variant.name))).map((variant) => {
+    ? A11Y_ALL_VARIANTS.filter((variant) => (variant.name !== A11Y_CLUBS_VARIANT.name || wants(A11Y_CLUBS_VARIANT.name)) && (variant.name !== A11Y_EMAIL_VARIANT.name || wants(A11Y_EMAIL_VARIANT.name)) && (variant.name !== A11Y_HOME_VARIANT.name || wants(A11Y_HOME_VARIANT.name)) && (!SEAL_NAMES.includes(variant.name) || wants(variant.name))).map((variant) => {
       // The clubs server runs from its copy of functions/, so it reaches the
       // build and its database by their full paths.
       const from = 'serveFrom' in variant ? variant.serveFrom : null

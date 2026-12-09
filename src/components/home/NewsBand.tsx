@@ -17,7 +17,7 @@ export function NewsBand({ posts, loading }: { posts: ApiPost[]; loading: boolea
         <div>
           <div className="flex items-end justify-between gap-4">
             <h2 id="news-heading" className="text-xl font-bold text-ink sm:text-2xl">News</h2>
-            <Link to="/news" className="inline-flex items-center gap-1 text-sm font-medium text-ink hover:underline">All news <ArrowRight aria-hidden="true" className="size-3.5" /></Link>
+            <Link to="/news" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink hover:underline">All news <ArrowRight aria-hidden="true" className="size-3.5" /></Link>
           </div>
           <div className="mt-5 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface">
             {loading ? (
@@ -36,7 +36,7 @@ export function NewsBand({ posts, loading }: { posts: ApiPost[]; loading: boolea
           </div>
         </div>
         <div className="self-start overflow-hidden rounded-xl border border-hairline bg-surface">
-          <FacebookFeed variant="compact" limit={4} />
+          <FacebookFeed variant="compact" limit={4} tallLink />
         </div>
       </div>
     </section>
