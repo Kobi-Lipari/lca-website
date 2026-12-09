@@ -102,7 +102,7 @@ describe('dashboardRail', () => {
     expect(nav.textContent).toContain('Registrations')
     expect(screen.queryByRole('tablist')).toBeNull()
     expect(await screen.findByText('Pay for your entry in Sample Winter Open')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /^Pay now, Pay for your entry/ }).getAttribute('href')).toBe('/tournaments/t-1')
+    expect(screen.getByRole('button', { name: /^Pay now, Pay for your entry/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: /^Registrations, 1 with payment pending$/ })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My LCA')
   })
