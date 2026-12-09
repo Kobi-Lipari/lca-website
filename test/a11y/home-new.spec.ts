@@ -37,7 +37,8 @@ async function openHome(page: Page, width: number, scheme: 'light' | 'dark'): Pr
   await page.setViewportSize({ width, height: width === 390 ? 844 : 800 })
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await page.waitForLoadState('networkidle')
+  // The page with an event today keeps asking for its live state, so it may never go idle: wait a few seconds, no longer.
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined)
 }
 
 /** The links and buttons of the page body (not the header, footer or dock) with their boxes, words and whether they sit inside a sentence. */
