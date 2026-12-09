@@ -127,7 +127,7 @@ export interface A11yClubsVariant extends Omit<A11yVariant, 'name'> {
 }
 
 /** Any of the builds. */
-export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant
+export type AnyA11yVariant = A11yVariant | A11yClubsVariant | A11yEmailVariant | A11yHomeVariant | A11ySealVariant | A11yTournamentsVariant
 
 /**
  * The third build, for the new club pages alone: the a11y-on build's seven
@@ -218,8 +218,28 @@ export const A11Y_SEAL_EVENT_VARIANT: A11ySealVariant = {
   persist: `${A11Y_PERSIST}/seal-event`,
 }
 
-/** All seven builds: the two, the clubs build, the email build, the home build, then the two Seal Left builds. The setup's loops and playwright.config.ts's projects and servers read this. */
-export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT]
+/** The new Tournaments page's build type, apart from A11yVariant for the same reason as the clubs build's. */
+export interface A11yTournamentsVariant extends Omit<A11yVariant, 'name'> {
+  name: 'a11y-tournaments'
+}
+
+/**
+ * The eighth build, for the new Tournaments page and its partner pages (WS04): the a11y-on build's switches and
+ * newTournaments, nothing else, on its own port, inspector port and database, served from the tree's functions/. Only
+ * test/a11y/tournaments-new.spec.ts, and the pages of scopes.spec.ts that name this build, run on it. newTournaments
+ * stays off in the app itself; only this build turns it on.
+ */
+export const A11Y_TOURNAMENTS_VARIANT: A11yTournamentsVariant = {
+  name: 'a11y-tournaments',
+  dist: 'dist-a11y-tournaments',
+  flags: `${a11yOnFlags()},newTournaments`,
+  port: 8809,
+  inspectorPort: 9239,
+  persist: `${A11Y_PERSIST}/tournaments`,
+}
+
+/** All eight builds: the two, the clubs build, the email build, the home build, the two Seal Left builds, then the tournaments build. The setup's loops and playwright.config.ts's projects and servers read this. */
+export const A11Y_ALL_VARIANTS: readonly AnyA11yVariant[] = [...A11Y_VARIANTS, A11Y_CLUBS_VARIANT, A11Y_EMAIL_VARIANT, A11Y_HOME_VARIANT, A11Y_SEAL_VARIANT, A11Y_SEAL_EVENT_VARIANT, A11Y_TOURNAMENTS_VARIANT]
 
 /** The environment every wrangler command here runs with. */
 export const WRANGLER_ENV = { WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', CI: process.env.CI ?? '1' }

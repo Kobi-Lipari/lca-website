@@ -50,6 +50,8 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, openDrawn, test } from './support'
 
 const ON = 'a11y-on'
+/** The build with newTournaments on: the new Tournaments page's views and preview are read there, in the same looks. */
+const TOURNAMENTS = 'a11y-tournaments'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const WIDTHS = [1280, 390] as const
 
@@ -84,6 +86,8 @@ interface AcPage {
   heritage: boolean
   /** What the page shows once it is drawn: its heading and words of its data. */
   drawn: (page: Page) => Locator[]
+  /** The build that reads it; the a11y-on build when not named. */
+  build?: string
 }
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
@@ -100,6 +104,12 @@ const PAGES: readonly AcPage[] = [
   { route: '/about', heritage: true, drawn: (page) => [heading(page, 'About LCA'), words(page, 'Who we are')] },
   { route: '/governance/minutes', heritage: true, drawn: (page) => [heading(page, 'Meeting minutes'), words(page, 'Fixture board meeting minutes')] },
   { route: '/champions', heritage: true, drawn: (page) => [heading(page, 'State Champions'), words(page, 'Avery Fixture')] },
+  // The new Tournaments page (WS04, newTournaments): each view, and the preview, on the a11y-tournaments build.
+  { route: '/tournaments', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('button', { name: /Fixture Fall Open/ })] },
+  { route: '/tournaments?view=table', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('rowheader', { name: 'Fixture Fall Open' })] },
+  { route: '/tournaments?view=calendar', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('grid')] },
+  { route: '/tournaments?view=map', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), words(page, 'Fixture Fall Open')] },
+  { route: '/tournaments?event=fx-t-open', build: TOURNAMENTS, heritage: false, drawn: (page) => [heading(page, 'Tournaments'), page.locator('main').getByRole('complementary', { name: /Fixture Fall Open, preview/ })] },
 ]
 
 /** The scholastic token fixture page, which draws its own scholastic scope. */
@@ -186,8 +196,8 @@ test.use({ reducedMotion: 'reduce' })
 test.describe('AC1: the listed pages in every look', () => {
   for (const p of PAGES) {
     for (const look of LOOKS) {
-      test(`${p.route}, ${look.name}, at 1280 and 390 pixels`, async ({ page, external }, testInfo) => {
-        test.skip(testInfo.project.name !== ON, 'the looks are drawn on the a11y-on build only')
+      test(`${p.route}${p.build ? ` (${p.build})` : ''}, ${look.name}, at 1280 and 390 pixels`, async ({ page, external }, testInfo) => {
+        test.skip(testInfo.project.name !== (p.build ?? ON), `the looks of this page are drawn on the ${p.build ?? ON} build only`)
         const errors: string[] = []
         page.on('pageerror', (e) => errors.push(e.message))
         await page.emulateMedia({ colorScheme: look.scheme })
@@ -207,7 +217,7 @@ test.describe('AC1: the listed pages in every look', () => {
         }
         const text = report(cells)
         console.log(text)
-        await testInfo.attach(`ac1${p.route.replace(/\//g, '-')}-${look.name.replace(/ /g, '-')}.json`, { body: JSON.stringify(cells, null, 2), contentType: 'application/json' })
+        await testInfo.attach(`ac1${p.route.replace(/[^\w]+/g, '-')}-${look.name.replace(/ /g, '-')}.json`, { body: JSON.stringify(cells, null, 2), contentType: 'application/json' })
         expect(wrong, 'the look is not the one asked for').toEqual([])
         expect(cells.flatMap((c) => c.findings.map((f) => `${c.width} pixels: ${f}`)), text).toEqual([])
         expect(errors, 'script errors on the page').toEqual([])

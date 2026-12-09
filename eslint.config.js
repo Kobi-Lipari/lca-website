@@ -76,6 +76,7 @@ export default defineConfig([
     'test-results-event',
     'dist-a11y-seal',
     'dist-a11y-seal-event',
+    'dist-a11y-tournaments',
     '.wrangler',
     'test-results',
     'playwright-report',
