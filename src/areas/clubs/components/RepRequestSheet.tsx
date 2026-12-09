@@ -179,7 +179,7 @@ export function RepRequestSheet({ open, onClose, clubName, address, hasReps = fa
                         setConnection(choice.key)
                         if (errors.connection) setErrors((now) => ({ ...now, connection: undefined }))
                       }}
-                      className="h-auto min-h-8 whitespace-normal"
+                      className="h-auto min-h-11 whitespace-normal [&>button]:min-h-11"
                     />
                   ))}
                 </div>
