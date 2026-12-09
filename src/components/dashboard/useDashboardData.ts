@@ -5,7 +5,7 @@
 // their three latest support tickets, which load separately and never block
 // the page. Taken out of the page unchanged, so the rail can read the same
 // answers; the page and the hook behave exactly as the page did before.
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
 import {
   ApiError,
@@ -34,6 +34,8 @@ export interface DashboardData {
   readonly ticketsState: 'loading' | 'ready' | 'failed'
   /** Reads the page's answers again ("Try again" after a failed load). */
   readonly reload: () => void
+  /** Reads GET /api/me again without a skeleton: only the member, entries and children are set; the profile form and the focus stay as they are. */
+  readonly refresh: () => Promise<void>
 }
 
 /**
@@ -102,5 +104,25 @@ export function useDashboardData(userId: string | undefined, onMemberLoaded: (me
     setAttempt((n) => n + 1)
   }
 
-  return { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload }
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+  const refresh = useCallback(() => {
+    return getMe()
+      .then((data) => {
+        if (!alive.current) return
+        setMember(data.member)
+        setRegistrations(data.registrations)
+        setChildren(data.children ?? [])
+      })
+      .catch(() => {
+        // A quiet read that fails leaves what is drawn as it was.
+      })
+  }, [])
+
+  return { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload, refresh }
 }

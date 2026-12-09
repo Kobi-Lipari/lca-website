@@ -213,7 +213,7 @@ export function SuggestClubForm({ kind, onKind }: {
                 pressed={kind === side}
                 // A press always chooses: exactly one side is pressed.
                 onPressedChange={() => { if (kind !== side && !busy.current) onKind(side) }}
-                className="h-auto min-h-11 whitespace-normal"
+                className="h-auto min-h-11 whitespace-normal [&>button]:min-h-11"
               />
             ))}
           </div>

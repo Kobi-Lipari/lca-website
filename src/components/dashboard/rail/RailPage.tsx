@@ -21,6 +21,7 @@ import { DashboardRail } from '@/components/dashboard/rail/DashboardRail'
 import { FamilyPanel } from '@/components/dashboard/rail/FamilyPanel'
 import { HomePanel } from '@/components/dashboard/rail/HomePanel'
 import { MembershipPanel } from '@/components/dashboard/rail/MembershipPanel'
+import { RailTabBar } from '@/components/dashboard/rail/RailTabBar'
 import { RailSkeleton } from '@/components/dashboard/rail/RailParts'
 import { RegistrationsPanel } from '@/components/dashboard/rail/RegistrationsPanel'
 import type { RailItemId } from '@/components/dashboard/rail/railAddress'
@@ -28,7 +29,7 @@ import { usePayNow } from '@/components/dashboard/rail/usePayNow'
 import { railDrawn } from '@/components/dashboard/rail/railDrawn'
 import { RAIL_ITEM_LABELS, railCounts, railGroups, type RailPerson } from '@/components/dashboard/rail/railModel'
 import { dayWords } from '@/components/dashboard/rail/railWords'
-import { dayOf, todoRows, type TodoFacts } from '@/components/dashboard/rail/todoRules'
+import { dayOf, owesPayment, todoRows, type TodoFacts } from '@/components/dashboard/rail/todoRules'
 
 export interface RailPageProps {
   readonly person: RailPerson
@@ -42,7 +43,7 @@ export interface RailPageProps {
   readonly error: string | null
   readonly onRetry: () => void
   /** Reads the entries again; called when Back brings the page out of memory, so a paid entry stops offering Pay now. */
-  readonly onRefresh?: () => void
+  readonly onRefresh?: () => void | Promise<unknown>
   /** What the family card needs; the page holds the switches that decide them. */
   readonly family: {
     readonly planActive: boolean
@@ -58,17 +59,24 @@ export interface RailPageProps {
   readonly account: { readonly profile: ReactNode; readonly security: ReactNode; readonly support: ReactNode }
   /** The address's "#" part, scrolled to once the page is drawn. */
   readonly hash?: string
+  /** Below 768 pixels: the Me group as a bar of tabs with a More sheet, one column, no side rail. */
+  readonly phone?: boolean
   readonly now?: Date
 }
 
 export function RailPage(props: RailPageProps) {
   const { person, facts, current, displayName, member, registrations, children, loading, error, onRetry, family, account, hash, onRefresh } = props
+  const phone = props.phone ?? false
   const now = props.now ?? new Date()
   const heading = useRef<HTMLHeadingElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const chose = useRef(false)
   // One Pay now guard for the whole page, whichever panel is open.
-  const pay = usePayNow(onRefresh)
+  const pay = usePayNow({
+    onReturn: onRefresh,
+    owes: (id) => registrations.some((reg) => reg.id === id && owesPayment(reg, now)),
+    focusFallback: () => heading.current,
+  })
 
   // Choosing an item moves the focus to its heading; a first visit, or a Back, leaves it where it is.
   useEffect(() => {
@@ -110,7 +118,7 @@ export function RailPage(props: RailPageProps) {
 
   return (
     <div>
-      <a
+      {!phone && <a
         href="#my-lca-content"
         onClick={(event) => {
           event.preventDefault()
@@ -119,7 +127,7 @@ export function RailPage(props: RailPageProps) {
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2 focus:font-semibold focus:text-ink focus:shadow-lg focus:ring-2 focus:ring-ring"
       >
         Skip to My LCA content
-      </a>
+      </a>}
       <PageHero
         title="My LCA"
         subtitle={<>Welcome back, {displayName}.</>}
@@ -130,7 +138,7 @@ export function RailPage(props: RailPageProps) {
           </p>
         ) : undefined}
       />
-      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className={phone ? 'mx-auto max-w-6xl px-[max(1rem,env(safe-area-inset-left))] py-6' : 'mx-auto max-w-6xl px-6 py-10'}>
         {loading && <RailSkeleton />}
         {!loading && error && (
           <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-ink">
@@ -140,14 +148,15 @@ export function RailPage(props: RailPageProps) {
           </div>
         )}
         {!loading && !error && (
-          <div className="grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]">
-            <DashboardRail groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} />
+          <div className={phone ? 'block' : 'grid gap-8 md:grid-cols-[232px_minmax(0,1fr)]'}>
+            {!phone && <DashboardRail groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} />}
             <div id="my-lca-content" ref={content} tabIndex={-1} className="min-w-0 outline-none">
               <h2 ref={heading} tabIndex={-1} className="mb-5 text-2xl font-bold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                 {RAIL_ITEM_LABELS[current]}
               </h2>
               {panel}
             </div>
+            {phone && <RailTabBar groups={groups} current={current} counts={counts} onChoose={() => { chose.current = true }} focusHeading={() => heading.current?.focus()} />}
           </div>
         )}
       </div>

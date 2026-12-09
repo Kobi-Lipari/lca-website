@@ -5,13 +5,15 @@
 // link to copy. It sits above the registration card and changes nothing in it.
 
 import { useState } from 'react'
-import { Link2 } from 'lucide-react'
+import { CalendarPlus, Link2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { eventDatesText, type FeeLine } from '@domain/events/eventPage'
+import { eventIcs } from '@/lib/eventCalendar'
 
 export interface EventFactsProps {
+  name: string
   date: string
   endDate: string | null
   venue: string | null
@@ -53,6 +55,26 @@ function CopyLink() {
   )
 }
 
+/** Saves the event as a calendar file (all day, every day of the event), made in the browser; nothing is sent anywhere. */
+function AddToCalendar({ name, date, endDate, place }: { name: string; date: string; endDate: string | null; place: string }) {
+  function save() {
+    const blob = new Blob([eventIcs({ name, date, endDate, place, url: `${window.location.origin}${window.location.pathname}` })], { type: 'text/calendar;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'event'}.ics`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }
+  return (
+    <Button type="button" variant="outline" size="sm" className="min-h-11 w-full" onClick={save}>
+      <CalendarPlus className="size-4" aria-hidden /> Add to calendar
+    </Button>
+  )
+}
+
 export function EventFactsCard(p: EventFactsProps) {
   return (
     <section aria-label="Event facts" className="rounded-xl border bg-card p-5 shadow-xs">
@@ -79,7 +101,10 @@ export function EventFactsCard(p: EventFactsProps) {
           </Fact>
         )}
       </dl>
-      <div className="mt-5 border-t pt-4"><CopyLink /></div>
+      <div className="mt-5 space-y-3 border-t pt-4">
+        <AddToCalendar name={p.name} date={p.date} endDate={p.endDate} place={[p.venue, p.location].filter(Boolean).join(', ')} />
+        <CopyLink />
+      </div>
     </section>
   )
 }

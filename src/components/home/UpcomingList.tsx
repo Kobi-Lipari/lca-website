@@ -47,7 +47,7 @@ export function UpcomingList({ rows, loading }: { rows: UnifiedTournament[]; loa
       <div className="mx-auto max-w-6xl">
         <div className="flex items-end justify-between gap-4">
           <h2 id="upcoming-heading" className="text-xl font-bold text-ink sm:text-2xl">Upcoming in Louisiana</h2>
-          <Link to="/tournaments" className="inline-flex items-center gap-1 text-sm font-medium text-ink hover:underline">All tournaments <ArrowRight aria-hidden="true" className="size-3.5" /></Link>
+          <Link to="/tournaments" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink hover:underline">All tournaments <ArrowRight aria-hidden="true" className="size-3.5" /></Link>
         </div>
         <div className="mt-5 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface">
           {loading ? (

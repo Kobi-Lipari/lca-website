@@ -138,7 +138,7 @@ export function DashboardPage() {
   const [passwordNotice, setPasswordNotice] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
-  const { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload } = useDashboardData(user?.id, (loaded) => {
+  const { member, setMember, registrations, children, setChildren, tickets, loadingData, loadError, ticketsState, reload, refresh } = useDashboardData(user?.id, (loaded) => {
     setFullName(loaded.full_name)
     setFirstName(partsOf(loaded).first)
     setLastName(partsOf(loaded).last)
@@ -316,7 +316,7 @@ export function DashboardPage() {
     boardEntryOn: FEATURES.boardBios || FEATURES.boardPhotosSelf,
   }
   const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
-  const railDraws = FEATURES.dashboardRail && tablet && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
+  const railDraws = FEATURES.dashboardRail && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
   // The Account cards sit under the item's own h2 in the rail, so their own names are one level down there.
   const AccountHeading = railDraws ? 'h3' : 'h2'
   const sections = roleTabs(tabsHolder)
@@ -951,8 +951,9 @@ export function DashboardPage() {
         loading={loadingData}
         error={loadError}
         onRetry={reload}
-        onRefresh={reload}
+        onRefresh={refresh}
         hash={location.hash}
+        phone={!tablet}
         account={{
           profile: <>{profileCard}{boardNote}</>,
           security: securityCard,

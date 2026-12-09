@@ -25,7 +25,7 @@ export function PayNowButton({ pay, registrationId, label, variant = 'outline', 
     <Button
       type="button"
       variant={variant}
-      className={cn('min-h-11 shrink-0', className)}
+      className={cn('min-h-11 shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50', className)}
       aria-disabled={pay.busy !== null || undefined}
       aria-busy={opening || undefined}
       aria-label={opening ? `Opening the payment page, ${label}` : label}
@@ -52,7 +52,7 @@ export function PayNowNotice({ pay }: { pay: PayNow }) {
             <p className="break-words font-semibold">{pay.failed.message}</p>
             <p className="break-words text-sm text-muted-foreground">{pay.failed.subject}</p>
           </div>
-          <Button type="button" variant="outline" className="min-h-11 shrink-0 self-start" aria-disabled={pay.busy !== null || undefined} aria-label={`Try again, ${pay.failed.subject}`} onClick={() => pay.start(pay.failed!.id, pay.failed!.subject)}>Try again</Button>
+          <Button type="button" variant="outline" className="min-h-11 shrink-0 self-start aria-disabled:cursor-not-allowed aria-disabled:opacity-50" aria-disabled={pay.busy !== null || undefined} aria-label={`Try again, ${pay.failed.subject}`} onClick={() => pay.start(pay.failed!.id, pay.failed!.subject)}>Try again</Button>
         </div>
       )}
     </>

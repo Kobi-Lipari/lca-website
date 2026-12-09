@@ -6,7 +6,7 @@
 // opens an item the rail does not draw yet (none for this person now), and "More of My LCA", draw the
 // tabs page of the same person. Failed loads show one alert and Try again
 // asks again. No request leaves the test.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext } from '@/contexts/auth-context'
@@ -108,11 +108,44 @@ describe('dashboardRail', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('My LCA')
   })
 
-  it('on, below 768 pixels: still the tabs page', async () => {
+  it('on, below 768 pixels: one column with a bar of four tabs and More, no side rail and no tablist', async () => {
     wide = false
     draw()
+    const nav = await rail()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getAllByRole('navigation', { name: 'My LCA sections' })).toHaveLength(1)
+    const names = Array.from(nav.querySelectorAll('a, button')).map((el) => el.textContent?.replace(/^\d+/, '').trim())
+    expect(names).toEqual(['Home', 'Registrations', 'Membership', 'Family', 'More'])
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: 'Skip to My LCA content' })).toBeNull()
+    expect(screen.getByRole('link', { name: /^Home/ }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('on, below 768 pixels: More opens a sheet with Account and the way to the tabs page; choosing Profile opens it and focuses its heading', async () => {
+    wide = false
+    draw()
+    await rail()
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByText('Account')).toBeTruthy()
+    expect(within(sheet).getByRole('link', { name: 'More of My LCA' }).getAttribute('href')).toBe('/dashboard?view=classic')
+    fireEvent.click(within(sheet).getByRole('link', { name: 'Profile' }))
+    const h2 = await screen.findByRole('heading', { level: 2, name: 'Profile' })
+    await waitFor(() => expect(document.activeElement).toBe(h2))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('on, below 768 pixels, old addresses still open their items', async () => {
+    wide = false
+    draw('/dashboard?tab=membership')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Membership' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard#security')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Security' })).toBeTruthy()
+    cleanup()
+    draw('/dashboard?view=classic')
     await tabs()
-    expect(screen.queryByRole('navigation', { name: 'My LCA sections' })).toBeNull()
   })
 
   it('opens an item by its address, and Registrations by #registrations too', async () => {

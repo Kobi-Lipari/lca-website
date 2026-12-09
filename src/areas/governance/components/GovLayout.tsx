@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
+import type { TrailStep } from '@/components/PageSeal'
 import { useHeritageOrnaments, useInHeritageLayout } from '@/contexts/heritage-layout'
 import { chromeOn, navLabel } from '@/lib/nav'
 import { cn } from '@/lib/utils'
@@ -118,6 +119,7 @@ export function GovLayout({
   subtitle,
   eyebrow,
   meta,
+  trail,
   children,
 }: {
   title: string
@@ -126,6 +128,8 @@ export function GovLayout({
   eyebrow?: string | null
   /** The hero's row of icon facts under the title, for a page that has one. */
   meta?: React.ReactNode
+  /** The hero's breadcrumbs with pageHeaderSeal on: Home, About and the page by default; the About page passes Home and About. */
+  trail?: readonly TrailStep[]
   children: React.ReactNode
 }) {
   // Inside HeritageLayout its column is a plain element, since the site's
@@ -140,7 +144,7 @@ export function GovLayout({
   const since = useHeritageOrnaments()
   return (
     <div>
-      <PageHero title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} />
+      <PageHero title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} trail={trail ?? [{ label: 'Home', to: '/' }, { label: 'About', to: '/about' }, { label: title }]} />
       <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="flex gap-8">
           <GovSidebar />

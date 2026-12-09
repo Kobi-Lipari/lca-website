@@ -12,7 +12,7 @@
 // - no @import, so no package stylesheet comes in with the look.
 //
 // The reading itself still works: a planted face, a planted import of the
-// serif package, or a fallback face of the device's own is found and named.
+// font package, or a fallback face of the device's own is found and named.
 import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -42,8 +42,8 @@ describe('the heritage look\'s fonts as they stand', () => {
 })
 
 describe('the reading still finds a face that comes back', () => {
-  it('finds the faces and files of a planted import of the serif package, and their bytes', () => {
-    const planted = `@import "@fontsource/libre-caslon-display/latin-400.css";\n${read(SHEET)}`
+  it('finds the faces and files of a planted import of an installed font package, and their bytes', () => {
+    const planted = `@import "@fontsource/instrument-serif/latin-400.css";\n${read(SHEET)}`
     const { faces, files, bytes } = cost(planted)
     expect(faces.length).toBeGreaterThan(0)
     expect(files.length).toBeGreaterThan(0)

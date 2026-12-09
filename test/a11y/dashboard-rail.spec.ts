@@ -1,6 +1,6 @@
 // test/a11y/dashboard-rail.spec.ts
 //
-// My LCA with the rail on (decision 126, steps 3 and 4: dashboardRail, shipped off),
+// My LCA with the rail on (decision 126, steps 3 to 6: dashboardRail, shipped off),
 // on a computer's width (1280) and a tablet's (1024), in light and in dark, in
 // both test builds, for a member with a child and a payment pending, a brand
 // new member and a member with nothing waiting. Axe finds nothing at WCAG 2.2
@@ -11,8 +11,8 @@
 // its heading and puts it in the address, and the page never scrolls sideways.
 // Step 4 adds the Account items (Profile, Security, Support) at 1280 and 768,
 // light and dark, the old addresses ?tab=profile, #security and ?tab=support
-// opening them, and the tabs page still drawn at 767 pixels and for
-// ?view=classic.
+// opening them, and the tabs page still drawn for ?view=classic. Step 6 adds the
+// phone at 390 and 360 pixels (tab bar and More sheet), light and dark, with axe.
 //
 // dashboardRail ships off, so the switches file the build serves is rewritten
 // in the browser to turn it on, checked to hold it off exactly once. The
@@ -232,12 +232,6 @@ test.describe('the rail, keys and focus', () => {
     await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
   })
 
-  test('below 768 pixels the tabs page is drawn, with the switch on', async ({ page, baseURL }) => {
-    await page.setViewportSize({ width: 767, height: 900 })
-    await open(page, baseURL!, 'member')
-    await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('navigation', { name: 'My LCA sections' })).toHaveCount(0)
-  })
 })
 
 test.describe('Pay now on the rail starts the existing payment call from the entry', () => {
@@ -306,3 +300,86 @@ test.describe('Pay now on the rail starts the existing payment call from the ent
     await expect(page.getByRole('heading', { name: 'A made-up payment page' })).toBeVisible()
   })
 })
+// Step 6: the phone layout. Under 768 pixels the Me group is a bar of tabs and the other groups are in a More sheet; the
+// bar stands in the site's dock above its own tab bar, so the two bars never cover each other or the page.
+for (const scheme of ['light', 'dark'] as const) {
+  for (const width of [390, 360]) {
+    test.describe(`the rail on a phone at ${width} pixels, ${scheme}`, () => {
+      test.use({ colorScheme: scheme, reducedMotion: 'reduce' })
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 })
+      })
+
+      for (const key of KEYS) {
+        test(`${key}: axe finds nothing, one h1, the four tabs and More at 44 pixels, no sideways scroll`, async ({ page, baseURL }) => {
+          await open(page, baseURL!, key)
+          const bar = page.getByRole('navigation', { name: 'My LCA sections' })
+          await expect(bar).toBeVisible({ timeout: 15_000 })
+          await expect(page.getByRole('tablist', { name: 'My LCA' })).toHaveCount(0)
+          await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+          await expect(bar.getByRole('link', { name: /^Home/ })).toHaveAttribute('aria-current', 'page')
+          await expect(bar.getByRole('link')).toHaveCount(4)
+          await expect(bar.getByRole('button', { name: 'More' })).toBeVisible()
+          for (const el of await bar.locator('a, button').all()) {
+            const box = (await el.boundingBox())!
+            expect(box.width).toBeGreaterThanOrEqual(44)
+            expect(box.height).toBeGreaterThanOrEqual(44)
+          }
+          expect(await axeFaults(page)).toEqual([])
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+        })
+      }
+
+      test('the bar is above the site tab bar where the site has one, in the flow at the foot where it has none, and neither covers the page: the last line scrolls clear', async ({ page, baseURL }) => {
+        await open(page, baseURL!, 'parent-pending')
+        const bar = page.getByRole('navigation', { name: 'My LCA sections' })
+        await expect(bar).toBeVisible({ timeout: 15_000 })
+        const main = page.getByRole('navigation', { name: 'Main' })
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        const a = (await bar.boundingBox())!
+        if (await main.count()) {
+          // The site's dock: both bars fixed at the window's foot, the rail's directly above the site's.
+          const b = (await main.boundingBox())!
+          expect(a.y + a.height).toBeLessThanOrEqual(b.y + 1)
+          expect(await bar.evaluate((el) => !!el.closest('[data-slot="bottom-dock"]'))).toBe(true)
+        } else {
+          // No dock: the bar is the page's last block, in the flow, inside the window once scrolled to the end.
+          expect(a.y + a.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1)
+          expect(await bar.evaluate((el) => getComputedStyle(el.parentElement!).position)).not.toBe('fixed')
+        }
+        const last = await page.evaluate(() => {
+          const els = Array.from(document.querySelectorAll('#my-lca-content *')).filter((e) => (e as HTMLElement).offsetHeight > 0)
+          return els[els.length - 1].getBoundingClientRect().bottom
+        })
+        expect(last).toBeLessThanOrEqual(a.y + 1)
+      })
+
+      test('More opens a sheet with Account; choosing Profile closes it, opens Profile and moves the focus to its heading; axe finds nothing in the sheet', async ({ page, baseURL }) => {
+        await open(page, baseURL!, 'member')
+        const bar = page.getByRole('navigation', { name: 'My LCA sections' })
+        await expect(bar).toBeVisible({ timeout: 15_000 })
+        await bar.getByRole('button', { name: 'More' }).click()
+        const sheet = page.getByRole('dialog')
+        await expect(sheet).toBeVisible()
+        await expect(sheet.getByText('Account', { exact: true })).toBeVisible()
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)))
+        for (const el of await sheet.locator('a, button').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+        expect(await axeFaults(page)).toEqual([])
+        await sheet.getByRole('link', { name: 'Profile' }).click()
+        await expect(page).toHaveURL(/\/dashboard\?tab=profile$/)
+        await expect(sheet).toHaveCount(0)
+        await expect(page.getByRole('heading', { level: 2, name: 'Profile' })).toBeFocused()
+        await expect(bar.getByRole('button', { name: 'More' })).toHaveAttribute('aria-current', 'page')
+      })
+
+      test('old addresses open their items and ?view=classic draws the tabs page', async ({ page, baseURL }) => {
+        await open(page, baseURL!, 'member', '/dashboard?tab=membership')
+        await expect(page.getByRole('heading', { level: 2, name: 'Membership' })).toBeVisible({ timeout: 15_000 })
+        await page.goto('/dashboard#security')
+        await expect(page.getByRole('heading', { level: 2, name: 'Security' })).toBeVisible({ timeout: 15_000 })
+        await page.goto('/dashboard?view=classic')
+        await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
+      })
+    })
+  }
+}

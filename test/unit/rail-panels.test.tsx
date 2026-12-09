@@ -544,6 +544,110 @@ describe('Pay now starts the existing payment flow from the entry\'s id', () => 
     }
   })
 
+  const pageshow = (persisted: boolean) => act(() => { window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted })) })
+  const payButtons = () => screen.getAllByRole('button', { name: /^Pay now( for \w+)?, / })
+
+  it('a second press after the 10 seconds goes to the same address and makes no second checkout', async () => {
+    vi.useFakeTimers()
+    try {
+      payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/20' })
+      home()
+      fireEvent.click(payButtons()[0])
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_050) })
+      expect(assign).toHaveBeenCalledTimes(1)
+      expect(payButtons()[0].getAttribute('aria-disabled')).toBeNull()
+      fireEvent.click(payButtons()[0])
+      expect(assign).toHaveBeenCalledTimes(2)
+      expect(assign).toHaveBeenLastCalledWith('https://pay.example.test/c/20')
+      expect(payApi.payRegistration).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a return from memory with no payment started does nothing', async () => {
+    const onRefresh = vi.fn()
+    wrap(<RailPage {...pageProps('parent-pending', { onRefresh })} />)
+    pageshow(true)
+    await Promise.resolve()
+    expect(onRefresh).not.toHaveBeenCalled()
+  })
+
+  it('after a payment was started a return refreshes quietly and the focus is not dropped to the page', async () => {
+    const onRefresh = vi.fn(async () => {})
+    payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/21' })
+    wrap(<RailPage {...pageProps('parent-pending', { onRefresh })} />)
+    const first = payButtons()[0]
+    first.focus()
+    fireEvent.click(first)
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+    // The browser drops the focus to the page when the document is restored.
+    ;(document.activeElement as HTMLElement).blur()
+    pageshow(true)
+    expect(onRefresh).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(document.activeElement).toBe(first))
+  })
+
+  it('puts the focus on the item heading when the pressed button is gone after a return', async () => {
+    const regs = pageProps('parent-pending').registrations
+    const onRefresh = vi.fn(async () => { view.rerender(<MemoryRouter><RailPage {...pageProps('parent-pending', { onRefresh, registrations: [] })} /></MemoryRouter>) })
+    payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/23' })
+    const view = wrap(<RailPage {...pageProps('parent-pending', { onRefresh, registrations: regs })} />)
+    const first = payButtons()[0]
+    first.focus()
+    fireEvent.click(first)
+    await waitFor(() => expect(assign).toHaveBeenCalled())
+    ;(document.activeElement as HTMLElement).blur()
+    pageshow(true)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 })))
+  })
+
+  it('when the 10 seconds come due while the page is hidden, the buttons come back when it is seen again', async () => {
+    vi.useFakeTimers()
+    const state = vi.spyOn(document, 'visibilityState', 'get')
+    try {
+      payApi.payRegistration.mockResolvedValue({ paymentUrl: 'https://pay.example.test/c/24' })
+      home()
+      fireEvent.click(payButtons()[0])
+      await act(async () => { await vi.advanceTimersByTimeAsync(50) })
+      state.mockReturnValue('hidden')
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
+      expect(payButtons()[0].getAttribute('aria-disabled')).toBe('true')
+      state.mockReturnValue('visible')
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      for (const b of payButtons()) expect(b.getAttribute('aria-disabled')).toBeNull()
+    } finally {
+      state.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it('drops an old failure alert on a return, and when its entry no longer owes a payment', async () => {
+    payApi.payRegistration.mockRejectedValue(new Error('Down.'))
+    const props = pageProps('parent-pending')
+    const view = wrap(<RailPage {...props} />)
+    fireEvent.click(payButtons()[0])
+    await screen.findByRole('alert')
+    // The entry is paid or withdrawn in the entries as they are now.
+    view.rerender(<MemoryRouter><RailPage {...pageProps('parent-pending', { registrations: [] })} /></MemoryRouter>)
+    expect(screen.queryByRole('alert')).toBeNull()
+    view.rerender(<MemoryRouter><RailPage {...props} /></MemoryRouter>)
+    await screen.findByRole('alert')
+    pageshow(true)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('looks off while it is off: Pay now and Try again carry the aria-disabled styles', async () => {
+    payApi.payRegistration.mockRejectedValue(new Error('Down.'))
+    home()
+    expect(payButtons()[0].className).toMatch(/aria-disabled:opacity-50/)
+    expect(payButtons()[0].className).toMatch(/aria-disabled:cursor-not-allowed/)
+    fireEvent.click(payButtons()[0])
+    const again = await screen.findByRole('button', { name: /^Try again, / })
+    expect(again.className).toMatch(/aria-disabled:opacity-50/)
+    expect(again.className).toMatch(/aria-disabled:cursor-not-allowed/)
+  })
+
   it('Registrations: a paid entry has no Pay now', () => {
     const regs = [reg({ id: 'p', tournamentName: 'Paid Open', date: '2026-12-20', playerName: 'R', memberId: 'm', paid: true })]
     wrap(<RegistrationsPanel registrations={regs} now={NOW} />)
