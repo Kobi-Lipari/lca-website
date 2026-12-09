@@ -6,7 +6,7 @@ import { searchForItem } from '@/components/dashboard/rail/railAddress'
 import { eventHref } from '@/components/dashboard/rail/railWords'
 import type { TodoRow } from '@/components/dashboard/rail/todoRules'
 
-/** Where a row's button goes. Pay now is the event's page for now; the item rows open the item (or, for an item the rail does not draw yet, the page that holds it). */
+/** Where a row's button goes. Pay now is the event's page here, the fallback when its entry is not in the list (the buttons themselves start the payment, payNow.tsx); the item rows open the item (or, for an item the rail does not draw yet, the page that holds it). */
 export function rowHref(row: TodoRow, registrations: ReadonlyArray<ApiRegistration>): string {
   const action = row.action
   if (action.kind === 'link') return action.href

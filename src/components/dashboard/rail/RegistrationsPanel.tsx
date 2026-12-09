@@ -10,12 +10,15 @@ import { Link } from 'react-router-dom'
 import type { ApiRegistration } from '@/areas/registration/api'
 import { Button } from '@/components/ui/button'
 import { EntryList, EntryRow } from '@/components/dashboard/rail/RailParts'
+import { PayNowNotice } from '@/components/dashboard/rail/payNow'
+import { usePayNow, type PayNow } from '@/components/dashboard/rail/usePayNow'
 import { splitRegistrations } from '@/components/dashboard/rail/railWords'
+import { owesPayment } from '@/components/dashboard/rail/todoRules'
 
 /** How many entries a list shows at first and each time "Show more" is pressed. */
 export const PAGE_SIZE = 20
 
-function Section({ id, title, entries, empty }: { id: string; title: string; entries: ApiRegistration[]; empty: string }) {
+function Section({ id, title, entries, empty, pay, now }: { id: string; title: string; entries: ApiRegistration[]; empty: string; pay: PayNow; now: Date }) {
   const [shown, setShown] = useState(PAGE_SIZE)
   const firstNew = useRef<HTMLAnchorElement | null>(null)
   const grew = useRef(false)
@@ -39,7 +42,7 @@ function Section({ id, title, entries, empty }: { id: string; title: string; ent
       ) : (
         <>
           <EntryList label={title}>
-            {visible.map((reg, i) => <EntryRow key={reg.id} reg={reg} linkRef={i === startOfNew && startOfNew > 0 ? (el) => { firstNew.current = el } : undefined} />)}
+            {visible.map((reg, i) => <EntryRow key={reg.id} reg={reg} pay={owesPayment(reg, now) ? pay : undefined} linkRef={i === startOfNew && startOfNew > 0 ? (el) => { firstNew.current = el } : undefined} />)}
           </EntryList>
           {left > 0 && (
             <Button
@@ -63,19 +66,23 @@ function Section({ id, title, entries, empty }: { id: string; title: string; ent
 /** Registrations: the person's entries and their children's. */
 export function RegistrationsPanel({ registrations, now }: { registrations: ReadonlyArray<ApiRegistration>; now: Date }) {
   const { upcoming, past } = splitRegistrations(registrations, now)
+  const pay = usePayNow()
   return (
     <div id="registrations" className="scroll-mt-24 space-y-10">
       <p className="text-muted-foreground">Tournaments you and your children are registered for.</p>
+      <PayNowNotice pay={pay} />
       <Section
         id="registrations-upcoming"
         title="Upcoming"
         entries={upcoming}
         empty="Nothing upcoming yet."
+        pay={pay}
+        now={now}
       />
       {upcoming.length === 0 && (
         <Link to="/tournaments" className="-mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4">Browse tournaments</Link>
       )}
-      <Section id="registrations-past" title="Past" entries={past} empty="No past registrations." />
+      <Section id="registrations-past" title="Past" entries={past} empty="No past registrations." pay={pay} now={now} />
     </div>
   )
 }

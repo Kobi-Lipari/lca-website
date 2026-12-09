@@ -86,7 +86,7 @@ for (const scheme of ['light', 'dark'] as const) {
           await expect(page.getByRole('heading', { level: 3, name: 'Coming up' })).toBeVisible()
           if (key === 'parent-pending') {
             await expect(nav.getByRole('link', { name: 'Registrations, 2 with payment pending' })).toBeVisible()
-            await expect(page.getByRole('link', { name: 'Pay now' }).first()).toHaveAttribute('href', /^\/tournaments\//)
+            await expect(page.getByRole('button', { name: /^Pay now, / }).first()).toBeEnabled()
           }
           if (key === 'new-member') await expect(page.locator('#my-lca-content').getByRole('link', { name: 'Join LCA' })).toBeVisible()
           if (key === 'member') await expect(page.getByText(/Nothing is waiting on you/)).toBeVisible()
@@ -166,5 +166,62 @@ test.describe('the rail, keys and focus', () => {
     await open(page, baseURL!, 'member')
     await expect(page.getByRole('tablist', { name: 'My LCA' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('navigation', { name: 'My LCA sections' })).toHaveCount(0)
+  })
+})
+
+test.describe('Pay now on the rail starts the existing payment call from the entry', () => {
+  test.use({ reducedMotion: 'reduce' })
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+  })
+
+  /** The pay call answered in the browser with a made-up page of the site's own address: nothing is written, nothing outside is asked. */
+  async function mockPay(page: Page, baseURL: string, mode: 'ok' | 'fail' | 'hold') {
+    const own = new URL(baseURL).origin
+    const asked: string[] = []
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await page.route((url) => url.origin === own && /^\/api\/registrations\/[^/]+\/pay$/.test(url.pathname), async (route) => {
+      asked.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`)
+      if (mode === 'hold') await held
+      if (mode === 'fail') return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Payment is not available right now.' }) })
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ paymentUrl: `${own}/fx-payment-page?session=fx-rail` }) })
+    })
+    await page.route((url) => url.origin === own && url.pathname === '/fx-payment-page',
+      (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html lang="en"><title>Payment</title><h1>A made-up payment page</h1></html>' }))
+    return { asked, release }
+  }
+
+  test('Home: one press asks once, the buttons are off while it is out, and this tab goes to the payment page', async ({ page, baseURL }) => {
+    const pay = await mockPay(page, baseURL!, 'hold')
+    await open(page, baseURL!, 'parent-pending')
+    const buttons = page.locator('#my-lca-content').getByRole('button', { name: /^Pay now, / })
+    await expect(buttons.first()).toBeEnabled({ timeout: 15_000 })
+    await buttons.first().dblclick()
+    await expect(buttons.first()).toBeDisabled()
+    await expect(buttons.nth(1)).toBeDisabled()
+    await expect(page.getByRole('status').filter({ hasText: 'Opening the payment page' })).toBeVisible()
+    expect(pay.asked).toEqual([expect.stringMatching(/^POST \/api\/registrations\/.+\/pay$/)])
+    pay.release()
+    await expect(page.getByRole('heading', { name: 'A made-up payment page' })).toBeVisible()
+    expect(pay.asked).toHaveLength(1)
+  })
+
+  test('Registrations: a failure shows one alert with Try again, and Try again goes on to the payment page', async ({ page, baseURL }) => {
+    await open(page, baseURL!, 'parent-pending', '/dashboard?tab=registrations')
+    await expect(page.getByRole('heading', { level: 2, name: 'Registrations' })).toBeVisible({ timeout: 15_000 })
+    const failing = await mockPay(page, baseURL!, 'fail')
+    const buttons = page.locator('#my-lca-content').getByRole('button', { name: /^Pay now, / })
+    await buttons.first().click()
+    const alert = page.getByRole('alert')
+    await expect(alert).toHaveCount(1)
+    await expect(alert).toContainText('Payment is not available right now.')
+    await expect(alert).toBeFocused()
+    await expect(buttons.first()).toBeEnabled()
+    expect(failing.asked).toHaveLength(1)
+    await page.unroute((url) => /\/pay$/.test(url.pathname))
+    await mockPay(page, baseURL!, 'ok')
+    await alert.getByRole('button', { name: 'Try again' }).click()
+    await expect(page.getByRole('heading', { name: 'A made-up payment page' })).toBeVisible()
   })
 })
