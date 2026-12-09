@@ -364,8 +364,9 @@ describe('one label per destination', () => {
     )
     const sheet = await screen.findByRole('dialog', { name: navLabel('menu') })
     const inSheet = words(sheet)
-    fireEvent.click(sheet.querySelector('[data-slot="menu-sheet-tile"][data-section="about"]')!)
-    inSheet.push(...words(sheet))
+    // Since decision 125 the About tile is a link straight to Governance, so the sheet has no second level to open.
+    const aboutTile = sheet.querySelector('[data-slot="menu-sheet-tile"][data-section="about"]') as HTMLAnchorElement
+    expect(aboutTile.getAttribute('href'), 'sheet: About tile').toBe('/governance/board')
     for (const id of IDS) {
       const label = navLabel(id)
       expect(inFooter, `footer: ${label}`).toContain(label)
@@ -378,7 +379,8 @@ describe('one label per destination', () => {
     expect(holds(inSheet, navLabel('stateChampions')), 'sheet: State Champions').toBe(false)
     // Governance is the menus' one row; the footer's column lists the pages it opens (decisions 121 and 123).
     expect(holds(inHeader, navLabel('governance')), 'header: Governance').toBe(true)
-    expect(holds(inSheet, navLabel('governance')), 'sheet: Governance').toBe(true)
+    // The sheet's About tile opens Governance itself (decision 125), so the word Governance is not drawn there.
+    expect(holds(inSheet, navLabel('governance')), 'sheet: Governance').toBe(false)
     for (const id of ['boardRegions', 'bylawsRules', 'minutes'] as const) expect(inFooter, `footer: ${navLabel(id)}`).toContain(navLabel(id))
   })
 })

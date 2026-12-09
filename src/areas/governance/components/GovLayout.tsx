@@ -1,7 +1,8 @@
 // src/areas/governance/components/GovLayout.tsx
+import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { PageHero } from '@/components/PageHero'
-import { useInHeritageLayout } from '@/contexts/heritage-layout'
+import { useHeritageOrnaments, useInHeritageLayout } from '@/contexts/heritage-layout'
 import { chromeOn, navLabel } from '@/lib/nav'
 import { cn } from '@/lib/utils'
 
@@ -72,13 +73,30 @@ export function GovSidebar() {
  */
 function GovTabs() {
   const { pathname } = useLocation()
+  const current = useRef<HTMLAnchorElement>(null)
+  const row = useRef<HTMLElement>(null)
+  // The row scrolls sideways, so the current tab is brought into view on
+  // load and on a change of page (decision 125): centered across by moving
+  // the row's own scroll, never by scrollIntoView, which would also move the
+  // keyboard's starting point and send the first Tab past the skip link. The
+  // page never moves. Reduced motion jumps.
+  useEffect(() => {
+    const tab = current.current
+    const scroller = row.current
+    if (!tab || !scroller) return
+    const left = Math.max(0, tab.offsetLeft - (scroller.clientWidth - tab.offsetWidth) / 2)
+    const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (typeof scroller.scrollTo === 'function') scroller.scrollTo({ left, behavior: calm ? 'instant' : 'smooth' })
+    else scroller.scrollLeft = left
+  }, [pathname])
   return (
-    <nav aria-label="Governance" className="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
+    <nav ref={row} aria-label="Governance" className="-mx-6 mb-6 overflow-x-auto px-6 lg:hidden">
       <div className="flex w-max gap-2">
         {govLinks().map((link) => (
           <Link
             key={link.href}
             to={link.href}
+            ref={pathname === link.href ? current : undefined}
             aria-current={pathname === link.href ? 'page' : undefined}
             className={cn(
               'inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm transition-colors',
@@ -104,7 +122,7 @@ export function GovLayout({
 }: {
   title: string
   subtitle: string
-  /** The hero's gold pill, for a page that shows one. */
+  /** The hero's gold pill, for a page that shows one; left out where the hero carries the "Since 1915" mark. */
   eyebrow?: string | null
   /** The hero's row of icon facts under the title, for a page that has one. */
   meta?: React.ReactNode
@@ -116,9 +134,13 @@ export function GovLayout({
   // the page under its heading band: the hero's gold line is the one
   // (decision 119).
   const Column = useInHeritageLayout() ? 'div' : 'main'
+  // Under the new look the hero carries the "Since 1915" mark, so a page's own
+  // gold pill would stack a second mark over it: it is left out then, and
+  // drawn as before everywhere else (decision 125).
+  const since = useHeritageOrnaments()
   return (
     <div>
-      <PageHero title={title} subtitle={subtitle} eyebrow={eyebrow} meta={meta} />
+      <PageHero title={title} subtitle={subtitle} eyebrow={since ? null : eyebrow} meta={meta} />
       <section className="mx-auto max-w-6xl px-6 py-10">
         <div className="flex gap-8">
           <GovSidebar />

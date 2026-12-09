@@ -279,7 +279,7 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
     })
   }
 
-  test('a11y-on at 320 by 568, signed out: everything in the sheet sits inside it, at its top and on its About level, its two band buttons each on one line, every control 44 pixels or more, the theme switch\'s three on screen, and its list scrolls up and down alone, never sideways', async ({ page, external }, testInfo) => {
+  test('a11y-on at 320 by 568, signed out: everything in the sheet sits inside it, at its top and on its Tournaments level, its two band buttons each on one line, every control 44 pixels or more, the theme switch\'s three on screen, and its list scrolls up and down alone, never sideways', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the Menu sheet comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [320], 'the app bar\'s sheet on a small phone')
     await page.setViewportSize({ width: 320, height: 568 })
@@ -329,11 +329,11 @@ test.describe('the tablet header, the app bar and the Menu sheet at their edges'
     }
     expect(fit.list.sideways, 'the list never scrolls sideways').toBeLessThanOrEqual(0)
     expect(fit.list.room, 'the list is longer than the sheet, so it scrolls').toBeGreaterThan(0)
-    // The About level, the longest, the same way.
-    await sheet.locator('[data-slot="menu-sheet-tile"][data-section="about"]').click()
+    // The Tournaments level, the longest now that About has none (decision 125), the same way.
+    await sheet.locator('[data-slot="menu-sheet-tile"][data-section="tournaments"]').click()
     await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeFocused()
     const level = await fits()
-    expect([level.outside, level.small, level.list.sideways > 0], 'the About level inside the sheet, every control 44 pixels or more').toEqual([[], [], false])
+    expect([level.outside, level.small, level.list.sideways > 0], 'the Tournaments level inside the sheet, every control 44 pixels or more').toEqual([[], [], false])
     await sheet.getByRole('button', { name: 'Back', exact: true }).click()
     // The theme switch, last in the list, scrolled to, is on screen whole.
     const dark = sheetAppearance(page).getByRole('button', { name: 'Dark' })

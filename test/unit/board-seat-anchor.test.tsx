@@ -29,7 +29,8 @@ const { adminUpdateBoardMember } = await import('@/lib/api')
 let scrolled: Element[] = []
 beforeEach(() => {
   scrolled = []
-  Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
+  // The governance tab row scrolls its current tab into view (decision 125); only a seat card's scroll is under test here.
+  Element.prototype.scrollIntoView = function (this: Element) { if (!this.matches('a[aria-current="page"]')) scrolled.push(this) }
 })
 afterEach(() => {
   cleanup()

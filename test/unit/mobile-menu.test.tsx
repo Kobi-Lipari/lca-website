@@ -294,8 +294,8 @@ describe('what the sheet holds, for each of the twelve people', () => {
     for (const section of model.sections.filter((s) => s.rows.length > 0)) {
       openLevel(section.section)
       expect(levelRows(), section.section).toEqual(section.rows.map(sheetRowLabel))
-      // The About level has Governance alone (decision 123); the others open on "All of" their section.
-      expect(levelRows()[0]).toBe(section.section === 'about' ? 'Governance' : `All of ${section.title}`)
+      // About has no level (decision 125); the others open on "All of" their section.
+      expect(levelRows()[0]).toBe(`All of ${section.title}`)
       fireEvent.click(inSheet().getByRole('button', { name: 'Back' }))
     }
     // This weekend, Results and Suggest a club wait for their switches.
@@ -409,7 +409,7 @@ describe('the tiles', () => {
     }
   })
 
-  it('opens a second level from Tournaments, Clubs and About, each a button with a chevron, and goes straight to the page from the other three', () => {
+  it('opens a second level from Tournaments and Clubs, each a button with a chevron, and goes straight to the page from the other four, About\'s to Governance', () => {
     draw('/')
     expect(tiles().map((tile) => [tile.getAttribute('data-section'), tile.tagName, tile.getAttribute('href')])).toEqual([
       ['tournaments', 'BUTTON', null],
@@ -417,7 +417,7 @@ describe('the tiles', () => {
       ['scholastic', 'A', '/scholastic'],
       ['news', 'A', '/news'],
       ['membership', 'A', '/membership'],
-      ['about', 'BUTTON', null],
+      ['about', 'A', '/governance/board'],
     ])
     for (const tile of tiles()) {
       const chevron = tile.querySelector('svg.lucide-chevron-right')
@@ -490,7 +490,7 @@ describe('the second levels', () => {
     expect(shown.className.split(/\s+/)).toEqual(expect.arrayContaining(['animate-in', 'slide-in-from-right-6']))
   })
 
-  it.each(['tournaments', 'clubs', 'about'])('goes Back from %s to the top, with the focus on the tile that opened it', async (section) => {
+  it.each(['tournaments', 'clubs'])('goes Back from %s to the top, with the focus on the tile that opened it', async (section) => {
     draw('/')
     openLevel(section)
     await waitFor(() => expect(document.activeElement).toBe(inSheet().getByRole('button', { name: 'Back' })))
@@ -505,11 +505,6 @@ describe('the second levels', () => {
     ['/tournaments', 'tournaments', 'All of Tournaments'],
     ['/scanner', 'tournaments', 'Scoresheet Scanner'],
     ['/clubs', 'clubs', 'All of Clubs'],
-    ['/about', 'about', 'Governance'],
-    ['/meeting', 'about', 'Governance'],
-    ['/governance/minutes', 'about', 'Governance'],
-    ['/champions', 'about', 'Governance'],
-    ['/Governance/Minutes', 'about', 'Governance'],
   ] as const)('at %s marks the page\'s own row of the %s level, and it alone, "You are here" on its tint and aria-current="page"', (path, section, row) => {
     draw(path)
     openLevel(section)
@@ -531,12 +526,18 @@ describe('the second levels', () => {
     }
   })
 
-  it('holds no Contact in the About level, Contact being the More card\'s row, so at /contact the About tile is current and no row of its level', () => {
-    draw('/contact')
-    expect(tileOf('about').getAttribute('aria-current')).toBe('true')
-    openLevel('about')
-    expect(levelRows()).toEqual(['Governance'])
-    expect(level()!.querySelectorAll('[aria-current]')).toHaveLength(0)
+  it.each(['/about', '/about/board', '/governance/board', '/governance/minutes', '/meeting', '/champions', '/contact'])('goes straight to Governance from the About tile, a link and not a button, current as before at %s', (path) => {
+    const { onOpenChange } = draw(path)
+    const tile = tileOf('about')
+    expect(tile.tagName).toBe('A')
+    expect(tile.getAttribute('href')).toBe('/governance/board')
+    expect(tile.getAttribute('aria-current')).toBe('true')
+    expect(tile.querySelector('svg.lucide-chevron-right')).toBeNull()
+    expect(tileWords(tile)).toEqual(['About LCA', 'Board, bylaws and minutes'])
+    expect(sheet().getAttribute('data-level')).toBe('top')
+    fireEvent.click(tile)
+    expect(where()).toBe('/governance/board from nothing')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
   it.each([
@@ -858,7 +859,7 @@ describe('the dialog', () => {
     const outside = () => [...sheet().querySelectorAll('a, button')].filter((el) => !region.contains(el))
     expect(outside()).toEqual([inSheet().getByRole('button', { name: 'Close menu' })])
     expect(sheet().querySelectorAll('a, button').length).toBeGreaterThan(15)
-    openLevel('about')
+    openLevel('clubs')
     expect(outside()).toEqual([inSheet().getByRole('button', { name: 'Close menu' })])
   })
 

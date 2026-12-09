@@ -2455,7 +2455,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       const rows = await sheetRows(sheet)
       expect(rows.level, scheme).toBe('top')
       expect(rows.tiles.map((t) => [t.title, t.note]), scheme).toEqual(SHEET_TILES.map(([title, note]) => [title, note]))
-      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, true])
+      expect(rows.tiles.map((t) => t.opens), scheme).toEqual([true, true, false, false, false, false])
       expect(rows.tiles.filter((t) => t.current).map((t) => [t.title, t.current]), `${scheme}: Clubs current`).toEqual([['Clubs', 'true']])
       expect(rows.buttons, scheme).toEqual([CHROME_NAMES.joinLca, CHROME_NAMES.logIn])
       expect([rows.membership, rows.join, rows.next, rows.roles], `${scheme}: nothing of an account for someone signed out`).toEqual([null, [], null, []])
@@ -2529,7 +2529,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
       const words = await sheet.evaluate((el) => el.textContent ?? '')
       expect(words).not.toContain(person.user!.email)
       expect(words).not.toContain(person.user!.fullName)
-      for (const tile of ['Tournaments', 'Clubs', 'About LCA']) {
+      for (const tile of ['Tournaments', 'Clubs']) {
         await openLevel(sheet, tile)
         const level = await sheetRows(sheet)
         expect(level.rows.filter((row) => WAITING_ROWS.includes(row)), tile).toEqual([])
@@ -2661,7 +2661,7 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
     expect(external).toEqual([])
   })
 
-  test('a11y-on, light and dark: axe, with the WCAG 2.0 to 2.2 A and AA rules, finds nothing in the app bar at 390, in its sheet open at its top and on its About level, in the tablet header at 900 or in its drawer open the same two ways, on /tournaments', async ({ page, external }, testInfo) => {
+  test('a11y-on, light and dark: axe, with the WCAG 2.0 to 2.2 A and AA rules, finds nothing in the app bar at 390, in its sheet open at its top and on its Tournaments level, in the tablet header at 900 or in its drawer open the same two ways, on /tournaments', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new chrome\'s bars come with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [390, 900], 'the app bar, the tablet header and the Menu sheet')
     const report: string[] = []
@@ -2681,8 +2681,8 @@ test.describe('the tablet header, the phone\'s app bar and the Menu sheet with t
         await run(bar, scheme, SITE.header)
         const { sheet } = await openSheet(page)
         await run(`${bar}'s ${width < 768 ? 'sheet' : 'drawer'} open`, scheme, '[data-slot="menu-sheet"]')
-        await openLevel(sheet, 'About LCA')
-        await run(`${bar}'s ${width < 768 ? 'sheet' : 'drawer'} on its About level`, scheme, '[data-slot="menu-sheet"]')
+        await openLevel(sheet, 'Tournaments')
+        await run(`${bar}'s ${width < 768 ? 'sheet' : 'drawer'} on its Tournaments level`, scheme, '[data-slot="menu-sheet"]')
         await page.keyboard.press('Escape')
         await expect(menuSheet(page)).toHaveCount(0)
       }
@@ -3409,21 +3409,19 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
       } else {
         places[`the tab bar ${where}`] = await namedLinks(tabBar(page))
         const { sheet } = await openSheet(page)
-        const top = await namedLinks(sheet)
-        await openLevel(sheet, 'About LCA')
-        places[`the sheet ${where}, at its top and on its About level`] = [...top, ...(await namedLinks(sheet.locator('[data-slot="menu-sheet-level"]')))]
+        places[`the sheet ${where}, at its top`] = await namedLinks(sheet)
         await page.keyboard.press('Escape')
         await expect(menuSheet(page)).toHaveCount(0)
       }
     }
     // How many links each part draws to each of the three pages, in ONE_LABEL's order: the tab bar draws none of them,
-    // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in its About level
+    // and the footer and the sheet draw each once, the sheet's Contact in its More card and not in a level
     // (decision 118), the footer's governance pages in its Governance column alone (decision 121); State Champions is
-    // the footer's alone, the More menu and the sheet's About level leaving it to Governance's tabs (decision 123).
+    // the footer's alone, the More menu and the sheet leaving it to Governance's tabs (decisions 123 and 125).
     const drawnTo: Record<string, readonly number[]> = {
       'the footer at 390': [1, 1, 1],
       'the tab bar at 390': [0, 0, 0],
-      'the sheet at 390, at its top and on its About level': [0, 1, 1],
+      'the sheet at 390, at its top': [0, 1, 1],
       'the footer at 1280': [1, 1, 1],
       'the header at 1280, its About menu open': [0, 1, 1],
     }
