@@ -227,7 +227,7 @@ export function SuggestUpdateSheet({
                         setField(choice.key)
                         if (errors.field) setErrors((now) => ({ ...now, field: undefined }))
                       }}
-                      className="h-auto min-h-8 whitespace-normal"
+                      className="h-auto min-h-11 whitespace-normal [&>button]:min-h-11"
                     />
                   ))}
                 </div>

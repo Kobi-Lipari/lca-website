@@ -12,7 +12,7 @@ export function AboutPage() {
   // In the heritage layout, under the new look, a thick-thin rule sets the page's words apart from its call to join.
   const ornaments = useHeritageOrnaments()
   return (
-    <GovLayout title="About LCA" subtitle="The Louisiana Chess Association">
+    <GovLayout title="About LCA" subtitle="The Louisiana Chess Association" trail={[{ label: 'Home', to: '/' }, { label: 'About' }]}>
       <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
         {/* Under the new look the official logo heads the page's words (decision
             D1 gives it the About and history pages), framed on the surface:

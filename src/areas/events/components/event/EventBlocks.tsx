@@ -43,6 +43,7 @@ export function SectionsGrid({ sections, entered, feeNow, prizeLabel }: {
   feeNow: (section: Section) => number
   prizeLabel: (section: Section) => string | null
 }) {
+  if (sections.length === 0) return null
   return (
     <Block id="sections" title="Sections and prizes">
       <ul className="grid gap-4 sm:grid-cols-2">

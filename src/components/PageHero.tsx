@@ -29,6 +29,8 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useHeritageHook, useHeritageOrnaments } from '@/contexts/heritage-layout'
+import { HeroTrail, PageSeal, type TrailStep } from '@/components/PageSeal'
+import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
 export interface PageHeroProps {
@@ -37,6 +39,8 @@ export interface PageHeroProps {
   eyebrow?: string | null
   subtitle?: ReactNode
   backTo?: { to: string; label: string }
+  /** The page's breadcrumbs, Home first and the page itself last (with no `to`). Read only with pageHeaderSeal on. */
+  trail?: readonly TrailStep[]
   badges?: ReactNode
   meta?: ReactNode
   aside?: ReactNode
@@ -51,6 +55,7 @@ export function PageHero({
   eyebrow,
   subtitle,
   backTo,
+  trail,
   badges,
   meta,
   aside,
@@ -61,16 +66,18 @@ export function PageHero({
 }: PageHeroProps) {
   const hook = useHeritageHook()
   const since = useHeritageOrnaments()
+  const seal = FEATURES.pageHeaderSeal
   return (
     <section className={cn('border-b-[3px] border-lca-gold bg-brand-navy text-white', className)}>
       <div
         className={cn(
           'mx-auto max-w-6xl px-6',
-          size === 'compact' ? 'pt-8' : 'pt-10',
+          seal ? (size === 'compact' ? 'pt-5' : 'pt-6') : size === 'compact' ? 'pt-8' : 'pt-10',
           children ? 'pb-0' : size === 'compact' ? 'pb-8' : 'pb-10',
         )}
       >
-        {backTo && (
+        {seal && trail && trail.length > 1 && <HeroTrail trail={trail} />}
+        {backTo && !(seal && trail && trail.length > 1) && (
           <Link
             to={backTo.to}
             className="inline-flex items-center gap-1.5 text-sm text-white/55 transition-colors hover:text-lca-gold"
@@ -92,14 +99,22 @@ export function PageHero({
 
         <div
           className={cn(
-            (backTo && !eyebrow) && 'mt-4',
-            aside && cn(
-              'flex flex-col gap-4 sm:flex-row sm:justify-between',
-              asideAlign === 'end' ? 'sm:items-end' : 'sm:items-start',
-            ),
+            seal
+              ? cn(
+                  'mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-7 sm:gap-y-1',
+                  eyebrow && 'mt-2',
+                )
+              : cn(
+                  (backTo && !eyebrow) && 'mt-4',
+                  aside && cn(
+                    'flex flex-col gap-4 sm:flex-row sm:justify-between',
+                    asideAlign === 'end' ? 'sm:items-end' : 'sm:items-start',
+                  ),
+                ),
           )}
         >
-          <div className="min-w-0">
+          {seal && <div className="sm:row-span-3 sm:self-center"><PageSeal /></div>}
+          <div className={cn('min-w-0', seal && 'sm:col-start-2')}>
             {since && (
               <p data-slot="since-1915" className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/70">
                 <span aria-hidden="true" className="h-px w-6 bg-lca-gold" />
@@ -107,23 +122,33 @@ export function PageHero({
               </p>
             )}
             {badges ? (
-              <div className="mb-2 flex flex-wrap items-center gap-2">
+              <div className={cn(!seal && 'mb-2', 'flex flex-wrap items-center gap-2')}>
                 <h1 data-heritage={hook('display')} className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
                 {badges}
               </div>
             ) : (
               <h1 data-heritage={hook('display')} className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
             )}
-            {subtitle && (
+            {!seal && subtitle && (
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{subtitle}</p>
             )}
-            {meta && (
+            {!seal && meta && (
               <div className="mt-2 flex flex-col gap-2 text-sm text-white/70 sm:flex-row sm:flex-wrap sm:gap-x-6">
                 {meta}
               </div>
             )}
           </div>
-          {aside && <div className="flex-shrink-0">{aside}</div>}
+          {seal && subtitle && (
+            <p className="col-span-full max-w-xl text-sm leading-relaxed text-white/60 sm:col-span-1 sm:col-start-2">{subtitle}</p>
+          )}
+          {seal && meta && (
+            <div className="col-span-full flex flex-col gap-2 text-sm text-white/70 sm:col-span-1 sm:col-start-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+              {meta}
+            </div>
+          )}
+          {aside && (
+            <div className={cn('flex-shrink-0', seal && cn('col-span-full min-w-0 sm:col-span-1 sm:col-start-3 sm:row-span-3 sm:row-start-1', asideAlign === 'end' ? 'sm:self-end' : 'sm:self-start'))}>{aside}</div>
+          )}
         </div>
 
         {children && (
