@@ -199,7 +199,7 @@ describe('the chrome\'s own rings, set by data-ring-ground (WS02 step 3)', () =>
     const ring = chromeRing('light', true)
     expect(ring).toBe(get(LOOKS.dark, '--focus'))
     const raised = get(LOOKS.dark, '--raised')
-    expect(raised).toBe('#1a2744')
+    expect(raised).toBe('#243253')
     for (const ground of [raised, over('#ffffff', 0.1, raised)]) {
       expect(contrast(ring, ground), ground).toBeGreaterThanOrEqual(3)
     }
@@ -670,8 +670,8 @@ describe('words on a ground that stays put in every look reach 4.5:1 in every lo
   // A hex ground follows no look: the club map's paper (#f2efe6) stays
   // light, and the urgent and info banners (#9b1c1c, #1e4d7b) stay dark. So
   // the words on one, and any veil laid over it, must hold in every look and
-  // mode: muted words that followed the look would read 2.13:1 on the paper
-  // in dark mode, and 1.09:1 under a muted veil that followed it too. The
+  // mode: muted words that followed the look would read 1.87:1 on the paper
+  // in dark mode, and 1.04:1 under a muted veil that followed it too. The
   // map's loading notes take text-muted-on-light and bg-veil-on-light/30, which
   // stay as the light look draws them.
   const pairs = fixedGroundPairs()
@@ -695,8 +695,8 @@ describe('words on a ground that stays put in every look reach 4.5:1 in every lo
     const pair = (words: string, ...grounds: Layer[]): Pair => ({ where: 'planted', words, icon: false, layers: [{ ...anyWordsOf(t(words))!, icon: false }, ...grounds], open: false, written: false })
     const paper = anyGroundOf(t('bg-[#f2efe6]')) as Layer
     const muted = anyGroundOf(t('bg-muted/30')) as Layer
-    expect(ratio(pair('text-muted-foreground', paper), LOOKS.dark, '#000000')).toBeCloseTo(2.13, 2)
-    expect(ratio(pair('text-muted-foreground', muted, paper), LOOKS.dark, '#000000')).toBeCloseTo(1.09, 2)
+    expect(ratio(pair('text-muted-foreground', paper), LOOKS.dark, '#000000')).toBeCloseTo(1.87, 2)
+    expect(ratio(pair('text-muted-foreground', muted, paper), LOOKS.dark, '#000000')).toBeCloseTo(1.04, 2)
   })
 
   it.each(Object.entries(LOOKS))('%s: each reaches 4.5:1', (_look, tokens) => {

@@ -161,7 +161,7 @@ export function ContactPage() {
                 <MessageSquare className="mt-0.5 size-5 flex-shrink-0 text-gold-ink" />
                 <div>
                   <p className="font-medium text-foreground">Technical support</p>
-                  <p className="text-muted-foreground">Site problems go to the same place: use the form above, or the <a href="/support" className="text-ink hover:underline">support ticket system</a>.</p>
+                  <p className="text-muted-foreground">Site problems go to the same place: use the form above, or the <a href="/support" className="text-ink hover:underline dark:underline">support ticket system</a>.</p>
                 </div>
               </div>
             </div>

@@ -81,7 +81,7 @@ export function MiniCalendar({
               <span
                 className={cn(
                   'flex size-8 items-center justify-center rounded-full text-xs tabular-nums transition-colors',
-                  !hasEvent && 'text-muted-foreground/50',
+                  !hasEvent && 'text-muted-foreground/50 dark:text-muted-foreground/70',
                   hasEvent && !isSelected && 'font-medium text-ink bg-lca-gold/25 group-hover:bg-lca-gold/40',
                   isSelected && 'bg-brand-navy font-semibold text-white',
                   isToday && !isSelected && 'ring-1 ring-lca-gold',

@@ -17,7 +17,7 @@
 // - index.html's two metas hold the module's two colours, so the three
 //   places cannot drift apart
 // - from the first paint and after a change, for System, Light and Dark on a
-//   light and on a dark device: Light's #1a2744 or Dark's #0b1220 for a
+//   light and on a dark device: Light's #1a2744 or Dark's #131c31 for a
 //   pick, the device's own meta for System; the meta the choice owns is
 //   first in the head, never doubled, and gone for System
 // - storage that throws, or a getter that throws, leaves System and adds
@@ -165,7 +165,7 @@ describe('index.html and the module agree on the two colours', () => {
       [SYSTEM_DARK_QUERY, THEME_COLOR_DARK],
     ])
     expect(metas.some((m) => m.hasAttribute(THEME_COLOR_ATTRIBUTE))).toBe(false)
-    expect([THEME_COLOR_LIGHT, THEME_COLOR_DARK]).toEqual(['#1a2744', '#0b1220'])
+    expect([THEME_COLOR_LIGHT, THEME_COLOR_DARK]).toEqual(['#1a2744', '#131c31'])
   })
 
   it('a pick of Light or Dark asks for that look\'s colour, and System for none', () => {

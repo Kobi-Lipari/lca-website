@@ -78,6 +78,9 @@
     --color-gold-ink-badge-club: var(--gold-ink-badge-club);
     --color-gold-on-dark-badge: var(--gold-on-dark-badge);
     --color-focus: var(--focus);
+    --color-on-navy: var(--on-navy);
+    --color-on-navy-muted: var(--on-navy-muted);
+    --color-line-on-navy: var(--line-on-navy);
     --color-status-open: var(--status-open);
     --color-status-open-tint: var(--status-open-tint);
     --color-status-soon: var(--status-soon);
@@ -350,6 +353,32 @@
      * ground the map's loading note drew (text-muted-foreground, bg-muted). */
     --muted-on-light: oklch(0.556 0 0);
     --veil-on-light: oklch(0.97 0 0);
+    /* Line width (decision 124): the width the dark look draws its dividers,
+     * card borders, field borders and outlined buttons at, and the words and
+     * lines it gives the white-on-navy classes. In today's look and the light
+     * look the width is 1px and the words and lines are the white the classes
+     * name, so nothing changes; the dark look sets them below. */
+    --border-width: 1px;
+    --on-navy: #fff;
+    --on-navy-muted: rgb(255 255 255 / 70%);
+    --line-on-navy: rgb(255 255 255 / 20%);
+    --gold-line: rgb(200 169 74 / 50%);
+    /* The map's own colours (decision 124), read by the SVG of both maps
+     * (src/components/map/useMapSurface.ts) so the light and dark looks are
+     * one set of tokens, each given here in the light look and, below, in
+     * dark mode. The light values are the ones the maps drew from the code. */
+    --map-water: #d4e0eb;
+    --map-water-edge: #97afc5;
+    --map-abroad: #e3dfd4;
+    --map-land: #ece8de;
+    --map-state: #fbfaf6;
+    --map-state-edge: #1a2744;
+    --map-parish: #d9d1bf;
+    --map-state-line: #9d9586;
+    --map-state-name: #5f5b53;
+    --map-town-dot: #1a2744;
+    --map-town-name: #2b3549;
+    --map-halo: #fbfaf6;
 }
 
 .dark {
@@ -446,8 +475,8 @@
     --mark-warn: #fee685;
     --mark-ok: #bcf7db;
     /* A checked check-in toggle: a dark green under white words (5.48:1),
-     * the same in every look and in dark mode, where the ok words colour
-     * would be too light under white. */
+     * the same in every look and in the light mode; dark mode's own is below
+     * (decision 124), since #047857 is 2.77:1 on its card. */
     --ok-fill: #047857;
     /* Light islands: the light look's muted words and muted ground, the same
      * in every look and in dark mode, because the ground under them stays
@@ -465,42 +494,74 @@
     :root[data-look="new"].dark,
     :root[data-look="new"].dark [data-theme=""] {
         color-scheme: dark;
-        --ground: #0b1220;
-        --surface: #111a2c;
-        --surface-2: #0b1220;
-        --raised: #1a2744;
-        --ink: #e8ecf4;
-        --ink-muted: #9aa6bf;
-        --hairline: rgb(255 255 255 / 8%);
-        --field: #5f6d89;
-        --ok: #3ecf8e;
-        --bad: #ff6b6b;
-        --gold-ink: #c8a94a;
-        --gold-ink-badge: #c8a94a;
-        --gold-ink-badge-club: #c8a94a;
+        /* Dark, option A "navy continuity" (decision 124): the page, the card
+         * and the raised surface are three steps of the brand navy's own blue,
+         * the header and the heroes stay brand navy #1a2744, and the gold the
+         * words and links take is a lighter shade of the brand gold. Every
+         * pair is measured by scripts/darkContrast.ts and recorded in
+         * REDESIGN_STATUS.md. Lines are solid colours that reach 3:1 on the
+         * page, the card, the raised surface and the navy, drawn --border-width
+         * wide. */
+        --ground: #131c31;
+        --surface: #1a2540;
+        --surface-2: #1f2b4b;
+        --raised: #243253;
+        --ink: #e4e8f1;
+        --ink-muted: #a6b1c8;
+        --hairline: #7686aa;
+        --field: #8392b5;
+        --ok: #5be0a3;
+        --bad: #ff9a9a;
+        --gold-ink: #d8bf6a;
+        --gold-ink-badge: #d8bf6a;
+        --gold-ink-badge-club: #d8bf6a;
         --focus: #c8a94a;
-        --status-open: #3ecf8e;
-        --status-open-tint: #0d2b22;
-        --status-soon: #c8a94a;
-        --status-soon-tint: #2a2412;
-        --status-full: #ff6b6b;
-        --status-full-tint: #3a1619;
-        --status-waitlist: #ff6b6b;
-        --status-waitlist-tint: #3a1619;
-        --status-closed: #9aa6bf;
-        --status-closed-tint: #1a2744;
+        --border-width: 1.5px;
+        --on-navy: #fff;
+        --on-navy-muted: #c4ccdf;
+        --line-on-navy: #7686aa;
+        --gold-line: #a89040;
+        --status-open: #5be0a3;
+        --status-open-tint: #12362d;
+        --status-soon: #e9cf78;
+        --status-soon-tint: #3a3219;
+        --status-full: #ff9a9a;
+        --status-full-tint: #4a1d24;
+        --status-waitlist: #ff9a9a;
+        --status-waitlist-tint: #4a1d24;
+        --status-closed: #a6b1c8;
+        --status-closed-tint: #243253;
         --status-live: #fff;
         --status-live-tint: #c0362c;
-        --status-partner: #e8ecf4;
-        --status-partner-tint: #1a2744;
-        --status-lca: #0b1220;
+        --status-partner: #d3dcf2;
+        --status-partner-tint: #2d4070;
+        --status-lca: #131c31;
         --status-lca-tint: #c8a94a;
-        --facebook-link: #4599ff;
+        --facebook-link: #93c5ff;
         /* The scanner's marks: a quarter of the gold and of the ok green over
          * the card, so each stands out from it with its words at 4.5:1 (the
          * live look's below are worked out the same way over its panel). */
-        --mark-warn: #3f3e34;
-        --mark-ok: #1c4745;
+        --mark-warn: #464643;
+        --mark-ok: #2a5459;
+        /* A checked check-in toggle: a green that reaches 4.5:1 under white
+         * words and 3:1 against the card (white on the light look's #047857
+         * is 5.48:1, but that green is 2.77:1 on the dark card). */
+        --ok-fill: #08865c;
+        /* The map's colours in dark mode: deep navy water under slate land,
+         * Louisiana a step lighter with a gold edge. The names reach 4.5:1 on
+         * the land they sit on (scripts/darkContrast.ts). */
+        --map-water: #0c1426;
+        --map-water-edge: #5a76a6;
+        --map-abroad: #17223b;
+        --map-land: #1f2c4a;
+        --map-state: #2b3c63;
+        --map-state-edge: #d8bf6a;
+        --map-parish: #4d5f89;
+        --map-state-line: #8d9bbb;
+        --map-state-name: #b4bfd6;
+        --map-town-dot: #d8bf6a;
+        --map-town-name: #eef1f7;
+        --map-halo: #1f2c4a;
     }
 }
 
@@ -551,6 +612,16 @@
         --facebook-link: #4599ff;
         --mark-warn: #3d3a2f;
         --mark-ok: #184543;
+    }
+}
+
+/* Live in dark mode (decision 124): the panel stays the live look's own
+ * night, but its lines are the dark look's, solid and 3:1 on its grounds.
+ * Light mode keeps the 8 per cent lines. */
+@media screen {
+    :root[data-look="new"].dark [data-theme="live"] {
+        --hairline: #7686aa;
+        --field: #8392b5;
     }
 }
 
@@ -629,15 +700,15 @@
  * like the dark look (step 24). */
 @media screen {
     :root[data-look="new"].dark [data-theme="heritage"] {
-        --ground: #0b1220;
-        --surface: #111a2c;
-        --surface-2: #0b1220;
-        --raised: #1a2744;
-        --ink: #e8ecf4;
-        --ink-muted: #9aa6bf;
-        --hairline: rgb(255 255 255 / 8%);
-        --field: #5f6d89;
-        --gold-ink: #c8a94a;
+        --ground: #131c31;
+        --surface: #1a2540;
+        --surface-2: #1f2b4b;
+        --raised: #243253;
+        --ink: #e4e8f1;
+        --ink-muted: #a6b1c8;
+        --hairline: #7686aa;
+        --field: #8392b5;
+        --gold-ink: #d8bf6a;
     }
 }
 
@@ -792,6 +863,100 @@
     --sidebar-accent-foreground: var(--ink);
     --sidebar-border: var(--hairline);
     --sidebar-ring: var(--focus);
+}
+
+/*
+ * Dark mode: lines and white-on-navy words (decision 124).
+ *
+ * Dark mode draws every line at --border-width (1.5px, 1px elsewhere) in a
+ * colour that reaches 3:1 on the page, the card, the raised surface and the
+ * navy, and the words that the pages spell as white at a fraction (text-white
+ * with an opacity under 70 per cent) and the lines they spell as white at a
+ * fraction (border-white with an opacity under 30 per cent) take the tokens
+ * below, so no white-on-navy word falls under 7:1 nor any white line under
+ * 3:1. They are written once here and not in every component: the rules sit
+ * in the utilities layer after Tailwind's own with the specificity of one
+ * class (:where holds the dark selector at zero), so a hover, focus or
+ * responsive class on the same element still wins. Light mode and the printed
+ * page are untouched: every rule is for the dark class on a screen only.
+ *
+ * Width: an element that carries a width class of its own beside the plain
+ * one (border-0 and the border-t-0 forms, which take a side off, or the 2px,
+ * 4px and 8px forms, as in a ticket's border-l-4) keeps Tailwind's widths, so
+ * a zero never turns into a line and a thick edge is never made thinner.
+ */
+@media screen {
+    @layer utilities {
+        :where(:root[data-look="new"].dark) .border:where(:not([class*="border-0"]):not([class*="border-2"]):not([class*="border-4"]):not([class*="border-8"]):not([class*="border-t-0"]):not([class*="border-t-2"]):not([class*="border-t-4"]):not([class*="border-t-8"]):not([class*="border-b-0"]):not([class*="border-b-2"]):not([class*="border-b-4"]):not([class*="border-b-8"]):not([class*="border-l-0"]):not([class*="border-l-2"]):not([class*="border-l-4"]):not([class*="border-l-8"]):not([class*="border-r-0"]):not([class*="border-r-2"]):not([class*="border-r-4"]):not([class*="border-r-8"]):not([class*="border-x-0"]):not([class*="border-x-2"]):not([class*="border-x-4"]):not([class*="border-x-8"]):not([class*="border-y-0"]):not([class*="border-y-2"]):not([class*="border-y-4"]):not([class*="border-y-8"]):not([class*="border-s-0"]):not([class*="border-s-2"]):not([class*="border-s-4"]):not([class*="border-s-8"]):not([class*="border-e-0"]):not([class*="border-e-2"]):not([class*="border-e-4"]):not([class*="border-e-8"])) {
+            border-width: var(--border-width);
+        }
+        :where(:root[data-look="new"].dark) .border-t:where(:not([class*="border-t-0"]):not([class*="border-t-2"]):not([class*="border-t-4"]):not([class*="border-t-8"]):not([class*="border-y-0"]):not([class*="border-y-2"]):not([class*="border-y-4"]):not([class*="border-y-8"]):not([class*="border-0"]):not([class*="border-2"]):not([class*="border-4"]):not([class*="border-8"])) {
+            border-top-width: var(--border-width);
+        }
+        :where(:root[data-look="new"].dark) .border-b:where(:not([class*="border-b-0"]):not([class*="border-b-2"]):not([class*="border-b-4"]):not([class*="border-b-8"]):not([class*="border-y-0"]):not([class*="border-y-2"]):not([class*="border-y-4"]):not([class*="border-y-8"]):not([class*="border-0"]):not([class*="border-2"]):not([class*="border-4"]):not([class*="border-8"])) {
+            border-bottom-width: var(--border-width);
+        }
+        :where(:root[data-look="new"].dark) .border-l:where(:not([class*="border-l-0"]):not([class*="border-l-2"]):not([class*="border-l-4"]):not([class*="border-l-8"]):not([class*="border-x-0"]):not([class*="border-x-2"]):not([class*="border-x-4"]):not([class*="border-x-8"]):not([class*="border-0"]):not([class*="border-2"]):not([class*="border-4"]):not([class*="border-8"])) {
+            border-left-width: var(--border-width);
+        }
+        :where(:root[data-look="new"].dark) .border-r:where(:not([class*="border-r-0"]):not([class*="border-r-2"]):not([class*="border-r-4"]):not([class*="border-r-8"]):not([class*="border-x-0"]):not([class*="border-x-2"]):not([class*="border-x-4"]):not([class*="border-x-8"]):not([class*="border-0"]):not([class*="border-2"]):not([class*="border-4"]):not([class*="border-8"])) {
+            border-right-width: var(--border-width);
+        }
+        :where(:root[data-look="new"].dark) .border-x:where(:not([class*="border-x-0"]):not([class*="border-x-2"]):not([class*="border-x-4"]):not([class*="border-x-8"]):not([class*="border-l-0"]):not([class*="border-l-2"]):not([class*="border-l-4"]):not([class*="border-l-8"]):not([class*="border-r-0"]):not([class*="border-r-2"]):not([class*="border-r-4"]):not([class*="border-r-8"]):not([class*="border-0"]):not([class*="border-2"]):not([class*="border-4"]):not([class*="border-8"])) {
+            border-left-width: var(--border-width);
+            border-right-width: var(--border-width);
+        }
+        :where(:root[data-look="new"].dark) .border-y:where(:not([class*="border-y-0"]):not([class*="border-y-2"]):not([class*="border-y-4"]):not([class*="border-y-8"]):not([class*="border-t-0"]):not([class*="border-t-2"]):not([class*="border-t-4"]):not([class*="border-t-8"]):not([class*="border-b-0"]):not([class*="border-b-2"]):not([class*="border-b-4"]):not([class*="border-b-8"]):not([class*="border-0"]):not([class*="border-2"]):not([class*="border-4"]):not([class*="border-8"])) {
+            border-top-width: var(--border-width);
+            border-bottom-width: var(--border-width);
+        }
+        :where(:root[data-look="new"].dark) .divide-y > :where(:not(:last-child)) {
+            border-top-width: calc(var(--border-width) * var(--tw-divide-y-reverse));
+            border-bottom-width: calc(var(--border-width) * calc(1 - var(--tw-divide-y-reverse)));
+        }
+        :where(:root[data-look="new"].dark) .divide-x > :where(:not(:last-child)) {
+            border-right-width: calc(var(--border-width) * var(--tw-divide-x-reverse));
+            border-left-width: calc(var(--border-width) * calc(1 - var(--tw-divide-x-reverse)));
+        }
+        :where(:root[data-look="new"].dark) .h-px.bg-border,
+        :where(:root[data-look="new"].dark) .h-px.bg-hairline,
+        :where(:root[data-look="new"].dark) .h-px.bg-muted {
+            height: var(--border-width);
+        }
+        :where(:root[data-look="new"].dark) .border-white\/10,
+        :where(:root[data-look="new"].dark) .border-white\/15,
+        :where(:root[data-look="new"].dark) .border-white\/20,
+        :where(:root[data-look="new"].dark) .border-white\/25 {
+            border-color: var(--line-on-navy);
+        }
+        :where(:root[data-look="new"].dark) .border-ink\/10,
+        :where(:root[data-look="new"].dark) .border-ink\/15,
+        :where(:root[data-look="new"].dark) .border-ink\/20,
+        :where(:root[data-look="new"].dark) .border-brand-navy\/30 {
+            border-color: var(--hairline);
+        }
+        :where(:root[data-look="new"].dark) .border-ink\/40,
+        :where(:root[data-look="new"].dark) .hover\:border-ink\/40:hover,
+        :where(:root[data-look="new"].dark) .hover\:border-ink\/30:hover {
+            border-color: var(--field);
+        }
+        :where(:root[data-look="new"].dark) .border-lca-gold\/30,
+        :where(:root[data-look="new"].dark) .border-lca-gold\/40,
+        :where(:root[data-look="new"].dark) .border-lca-gold\/50,
+        :where(:root[data-look="new"].dark) .border-lca-gold\/60,
+        :where(:root[data-look="new"].dark) .border-lca-gold\/70 {
+            border-color: var(--gold-line);
+        }
+        :where(:root[data-look="new"].dark) .text-white\/30,
+        :where(:root[data-look="new"].dark) .text-white\/40,
+        :where(:root[data-look="new"].dark) .text-white\/45,
+        :where(:root[data-look="new"].dark) .text-white\/50,
+        :where(:root[data-look="new"].dark) .text-white\/55,
+        :where(:root[data-look="new"].dark) .text-white\/60,
+        :where(:root[data-look="new"].dark) .text-white\/65 {
+            color: var(--on-navy-muted);
+        }
+    }
 }
 
 /*

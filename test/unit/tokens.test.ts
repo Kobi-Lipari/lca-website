@@ -307,22 +307,26 @@ describe('the new look: newLook on', () => {
   })
 
   it('dark is the Looks-3 dark palette', () => {
-    expect(dark.get('--ground')).toBe('#0b1220')
-    expect(dark.get('--surface')).toBe('#111a2c')
-    expect(dark.get('--raised')).toBe('#1a2744')
-    expect(dark.get('--ink')).toBe('#e8ecf4')
-    expect(dark.get('--ink-muted')).toBe('#9aa6bf')
+    // Option A, navy continuity (decision 124): page, card and raised are three steps of the brand navy's blue.
+    expect(dark.get('--ground')).toBe('#131c31')
+    expect(dark.get('--surface')).toBe('#1a2540')
+    expect(dark.get('--raised')).toBe('#243253')
+    expect(dark.get('--ink')).toBe('#e4e8f1')
+    expect(dark.get('--ink-muted')).toBe('#a6b1c8')
     expect(dark.get('--gold')).toBe('#c8a94a')
-    expect(dark.get('--gold-ink')).toBe('#c8a94a')
-    expect(dark.get('--field')).toBe('#5f6d89')
-    expect(dark.get('--ok')).toBe('#3ecf8e')
-    expect(dark.get('--bad')).toBe('#ff6b6b')
+    expect(dark.get('--gold-ink')).toBe('#d8bf6a')
+    expect(dark.get('--field')).toBe('#8392b5')
+    expect(dark.get('--ok')).toBe('#5be0a3')
+    expect(dark.get('--bad')).toBe('#ff9a9a')
     expect(dark.get('--focus')).toBe('#c8a94a')
-    expect(dark.get('--hairline')).toBe('rgb(255 255 255 / 8%)')
+    // Lines are solid and 3:1 on every surface, drawn 1.5px wide (1px in the light look).
+    expect(dark.get('--hairline')).toBe('#7686aa')
+    expect(dark.get('--border-width')).toBe('1.5px')
+    expect(base.get('--border-width')).toBe('1px')
   })
 
   it('the shadcn variables point at the tokens, and outrank the stock .dark block', () => {
-    for (const [tokens, ground, ink] of [[base, '#fff', '#1a2744'], [dark, '#0b1220', '#e8ecf4']] as const) {
+    for (const [tokens, ground, ink] of [[base, '#fff', '#1a2744'], [dark, '#131c31', '#e4e8f1']] as const) {
       expect(tokens.get('--background')).toBe(ground)
       expect(tokens.get('--foreground')).toBe(ink)
       expect(tokens.get('--card')).toBe(tokens.get('--surface'))
@@ -400,7 +404,7 @@ describe('the new look: newLook on', () => {
     for (const name of ['--ground', '--surface', '--surface-2', '--raised', '--ink', '--ink-muted', '--hairline', '--field', '--gold-ink', '--focus']) {
       expect(heritageDark.get(name), name).toBe(dark.get(name))
     }
-    expect(heritageDark.get('--background')).toBe('#0b1220')
+    expect(heritageDark.get('--background')).toBe('#131c31')
   })
 
   it('data-theme="" is the base look again, light and dark', () => {
@@ -424,7 +428,7 @@ describe('the new look: newLook on', () => {
 describe('a printed page takes the light look (step 24)', () => {
   // Paper is white, and a browser prints no background unless asked, so the
   // dark look's light words would print light on white: the dark muted
-  // #9aa6bf at 2.45:1 and the dark ink #e8ecf4 at 1.18:1, as on the print
+  // #a6b1c8 at 2.16:1 and the dark ink #e4e8f1 at 1.23:1, as on the print
   // page's pairing sheet and crosstable printed from a dark device.
   const PRINT_LIGHT: RootState = { look: true, dark: false, print: true }
   const PRINT_DARK: RootState = { look: true, dark: true, print: true }
@@ -434,6 +438,8 @@ describe('a printed page takes the light look (step 24)', () => {
     expect(rules.filter((r) => r.within === SCREEN_ONLY).map((r) => r.selectors)).toEqual([
       [':root[data-look="new"].dark', ':root[data-look="new"].dark [data-theme=""]'],
       [':root[data-look="new"] [data-theme="live"]'],
+      // Live's lines in dark mode are the dark look's (decision 124).
+      [':root[data-look="new"].dark [data-theme="live"]'],
       [':root[data-look="new"].dark [data-theme="heritage"]'],
       // Heritage's controls in dark mode take the page's tokens again (step 31, AC13), the muted pill found by its two classes.
       ['button', 'status-badge', 'status-dot', 'filter-chip', 'date-block'].map((slot) => `:root[data-look="new"].dark [data-theme="heritage"] [data-slot="${slot}"]`)
@@ -443,6 +449,8 @@ describe('a printed page takes the light look (step 24)', () => {
     ])
     // No other rule of the new look names .dark or the live look, and only a screen-only rule sets a dark colour scheme.
     for (const rule of rules.filter((r) => r.within !== SCREEN_ONLY)) {
+      // Except decision 124's dark-mode lines and white classes, written in the utilities layer inside @media screen, with :where holding the dark selector at zero specificity.
+      if (rule.within === '@layer utilities' && rule.selectors.every((sel) => sel.startsWith(':where(:root[data-look="new"].dark)'))) continue
       for (const sel of rule.selectors.filter((s) => s.includes('data-look'))) expect(sel).not.toMatch(/\.dark|\[data-theme="live"\]/)
       expect(rule.decls.get('color-scheme'), rule.selector).not.toBe('dark')
     }
@@ -470,8 +478,8 @@ describe('a printed page takes the light look (step 24)', () => {
     expect(printed.get('--quiet-600')).toBe('#5b6478')
     // On the screen the dark look keeps its light words, which would print far below 4.5:1.
     const screen = rootTokens(rules, DARK)
-    expect(contrast(screen.get('--quiet-600')!, '#ffffff')).toBeCloseTo(2.45, 2)
-    expect(contrast(screen.get('--ink')!, '#ffffff')).toBeCloseTo(1.18, 2)
+    expect(contrast(screen.get('--quiet-600')!, '#ffffff')).toBeCloseTo(2.16, 2)
+    expect(contrast(screen.get('--ink')!, '#ffffff')).toBeCloseTo(1.23, 2)
   })
 
   it('with newLook off, a printed page is today\'s look, as on a screen', () => {
@@ -548,11 +556,11 @@ describe('the tone tokens (step 24)', () => {
     expect(pair(base, 'warn')).toEqual(['#705718', '#fbf7e9'])
     expect([base.get('--info-800'), base.get('--info-100')]).toEqual(['#1a2744', '#eef1f6'])
     expect(pair(base, 'quiet')).toEqual(['#5b6478', '#f7f8fa'])
-    expect(pair(dark, 'ok')).toEqual(['#3ecf8e', '#0d2b22'])
-    expect(pair(dark, 'bad')).toEqual(['#ff6b6b', '#3a1619'])
-    expect(pair(dark, 'warn')).toEqual(['#c8a94a', '#2a2412'])
-    expect([dark.get('--info-800'), dark.get('--info-100')]).toEqual(['#e8ecf4', '#1a2744'])
-    expect(pair(dark, 'quiet')).toEqual(['#9aa6bf', '#1a2744'])
+    expect(pair(dark, 'ok')).toEqual(['#5be0a3', '#12362d'])
+    expect(pair(dark, 'bad')).toEqual(['#ff9a9a', '#4a1d24'])
+    expect(pair(dark, 'warn')).toEqual(['#e9cf78', '#3a3219'])
+    expect([dark.get('--info-800'), dark.get('--info-100')]).toEqual(['#d3dcf2', '#2d4070'])
+    expect(pair(dark, 'quiet')).toEqual(['#a6b1c8', '#243253'])
   })
 
   it('heritage restyles no tone, as it restyles no status tag', () => {
@@ -566,14 +574,14 @@ describe('the tone tokens (step 24)', () => {
     const value = (tokens: Map<string, string>) => tokens.get('--facebook-link')
     expect(LOOKS.map(([look, tokens]) => [look, value(tokens)])).toEqual([
       ['base', '#1668d8'],
-      ['dark', '#4599ff'],
+      ['dark', '#93c5ff'],
       ['live', '#4599ff'],
       ['live in dark mode', '#4599ff'],
       ['scholastic', '#1668d8'],
       ['scholastic in dark mode', '#1668d8'],
       ['heritage', '#1668d8'],
-      ['heritage in dark mode', '#4599ff'],
-      ['base inside a scope', '#4599ff'],
+      ['heritage in dark mode', '#93c5ff'],
+      ['base inside a scope', '#93c5ff'],
     ])
   })
 
@@ -599,17 +607,17 @@ describe('the tone tokens (step 24)', () => {
     for (const name of Object.keys(NOT_TAGS)) expect(tones.some((t) => t.name === name), name).toBe(false)
   })
 
-  it('under the new look the marks are a highlighter on the light looks and a quarter of their words over the card on the dark ones, and the check-in fill is #047857 everywhere', () => {
+  it('under the new look the marks are a highlighter on the light looks and a quarter of their words over the card on the dark ones, and the check-in fill is #047857 on the light looks and #08865c in dark mode (decision 124)', () => {
     expect(LOOKS.map(([look, tokens]) => [look, tokens.get('--mark-warn'), tokens.get('--mark-ok'), tokens.get('--ok-fill')])).toEqual([
       ['base', '#fee685', '#bcf7db', '#047857'],
-      ['dark', '#3f3e34', '#1c4745', '#047857'],
+      ['dark', '#464643', '#2a5459', '#08865c'],
       ['live', '#3d3a2f', '#184543', '#047857'],
-      ['live in dark mode', '#3d3a2f', '#184543', '#047857'],
+      ['live in dark mode', '#3d3a2f', '#184543', '#08865c'],
       ['scholastic', '#fee685', '#bcf7db', '#047857'],
-      ['scholastic in dark mode', '#fee685', '#bcf7db', '#047857'],
+      ['scholastic in dark mode', '#fee685', '#bcf7db', '#08865c'],
       ['heritage', '#fee685', '#bcf7db', '#047857'],
-      ['heritage in dark mode', '#3f3e34', '#1c4745', '#047857'],
-      ['base inside a scope', '#3f3e34', '#1c4745', '#047857'],
+      ['heritage in dark mode', '#464643', '#2a5459', '#08865c'],
+      ['base inside a scope', '#464643', '#2a5459', '#08865c'],
     ])
     // The dark marks are the gold and the ok green at a quarter over the card, rounded to the nearest hex.
     const quarter = (colour: string, card: string) => {
@@ -714,14 +722,14 @@ describe('the gold words tokens (step 25)', () => {
   it('under the new look the badge words are the soon tag\'s words on the light looks and brand gold on the dark ones, the club badge\'s the same', () => {
     expect(LOOKS.map(([look, t]) => [look, t.get('--gold-ink-badge'), t.get('--gold-ink-badge-club')])).toEqual([
       ['base', '#705718', '#705718'],
-      ['dark', '#c8a94a', '#c8a94a'],
+      ['dark', '#d8bf6a', '#d8bf6a'],
       ['live', '#c8a94a', '#c8a94a'],
       ['live in dark mode', '#c8a94a', '#c8a94a'],
       ['scholastic', '#705718', '#705718'],
       ['scholastic in dark mode', '#705718', '#705718'],
       ['heritage', '#705718', '#705718'],
-      ['heritage in dark mode', '#c8a94a', '#c8a94a'],
-      ['base inside a scope', '#c8a94a', '#c8a94a'],
+      ['heritage in dark mode', '#d8bf6a', '#d8bf6a'],
+      ['base inside a scope', '#d8bf6a', '#d8bf6a'],
       ['printed from a dark device', '#705718', '#705718'],
     ])
     // On the light looks that is the Looks-3 soon tag's words, heritage's too since decision 119 gave it the base look's tokens.
@@ -784,8 +792,8 @@ describe('focus and motion under the new look', () => {
     // One class more than the gold rule, and after it, so it wins inside the menu.
     for (const s of back[0].selectors) expect(specificity(s), s).toBe(specificity(gold.selectors[0]) + 1)
     expect(back[0].order).toBeGreaterThan(gold.order)
-    // The menu is --popover, which the new look points at --raised: navy on #fff, gold on #1a2744 in dark mode.
-    for (const [state, focus, ground] of [[LIGHT, '#1a2744', '#fff'], [DARK, '#c8a94a', '#1a2744']] as const) {
+    // The menu is --popover, which the new look points at --raised: navy on #fff, gold on #243253 in dark mode.
+    for (const [state, focus, ground] of [[LIGHT, '#1a2744', '#fff'], [DARK, '#c8a94a', '#243253']] as const) {
       const t = rootTokens(rules, state)
       expect([t.get('--focus'), t.get('--popover')]).toEqual([focus, ground])
       expect(contrast(focus, ground)).toBeGreaterThanOrEqual(3)

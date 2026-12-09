@@ -355,7 +355,7 @@ describe('REDESIGN_STATUS.md, WS02 step 3: plain language', () => {
 
 describe('REDESIGN_STATUS.md, WS02 step 3: its claims against the files', () => {
   it('names the two browser bar colours the module exports and index.html\'s two metas hold', () => {
-    expect([THEME_COLOR_LIGHT, THEME_COLOR_DARK]).toEqual(['#1a2744', '#0b1220'])
+    expect([THEME_COLOR_LIGHT, THEME_COLOR_DARK]).toEqual(['#1a2744', '#131c31'])
     const colour = bullet(block, '- **The browser bar colour.**')
     expect(colour).toContain(`\`${THEME_COLOR_LIGHT}\` for Light and \`${THEME_COLOR_DARK}\` for Dark`)
     expect(colour).toContain('`THEME_COLOR_LIGHT` and `THEME_COLOR_DARK`')

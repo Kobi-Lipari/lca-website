@@ -213,10 +213,12 @@ const SKIP = 'Skip to content'
 const LOADING = 'Loading…'
 
 const NAVY = 'rgb(26, 39, 68)'
+/** The raised surface in dark mode, #243253: what a light surface of the chrome is there (it was the navy until decision 124). */
+const RAISED_DARK = 'rgb(36, 50, 83)'
 const GOLD = 'rgb(200, 169, 74)'
 const WHITE = 'rgb(255, 255, 255)'
 /** The browser bar's two colours, as index.html and src/lib/colorScheme.ts give them. */
-const BAR = { light: '#1a2744', dark: '#0b1220' } as const
+const BAR = { light: '#1a2744', dark: '#131c31' } as const
 
 const SIZES = [
   [390, 844],
@@ -390,7 +392,7 @@ test.describe('the skip link with the chrome on', () => {
           expect(drawn.ring.width).toBe('2px')
           expect(drawn.ring.offset).toBe('-4px')
           expect(drawn.ring.colour, scheme).toBe(scheme === 'light' ? NAVY : GOLD)
-          expect(drawn.ground, scheme).toBe(scheme === 'light' ? WHITE : NAVY)
+          expect(drawn.ground, scheme).toBe(scheme === 'light' ? WHITE : RAISED_DARK)
           expect(ratio(drawn.ring.colour, drawn.ground), scheme).toBeGreaterThanOrEqual(3)
 
           // Enter moves the focus to the main and changes nothing in the address.
@@ -860,7 +862,7 @@ test.describe('the rings on the banners\' gold and on the chrome', () => {
       await keyboardFocus(page, row)
       const onLight = await ringOf(row)
       const lightGround = await page.locator('#fixture-light-surface').evaluate((el) => getComputedStyle(el).backgroundColor)
-      expect(lightGround, scheme).toBe(scheme === 'light' ? WHITE : NAVY)
+      expect(lightGround, scheme).toBe(scheme === 'light' ? WHITE : RAISED_DARK)
       expect(onLight.colour, `${scheme}: on the light surface`).toBe(scheme === 'light' ? NAVY : GOLD)
       expect(ratio(onLight.colour, lightGround), scheme).toBeGreaterThanOrEqual(3)
       seen[scheme] = { onNavy, navyGround, onLight, lightGround }

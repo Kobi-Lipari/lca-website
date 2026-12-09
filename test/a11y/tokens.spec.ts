@@ -161,11 +161,11 @@ test.describe('newLook off: today\'s look is untouched', () => {
 /** The looks to check: fixture name, device setting, and the colours expected. */
 const LOOKS = [
   { name: 'base', scheme: 'light', ground: '#fff', ink: '#1a2744', muted: '#5b6478', focus: NAVY },
-  { name: 'base', scheme: 'dark', ground: '#0b1220', ink: '#e8ecf4', muted: '#9aa6bf', focus: GOLD },
+  { name: 'base', scheme: 'dark', ground: '#131c31', ink: '#e4e8f1', muted: '#a6b1c8', focus: GOLD },
   { name: 'live', scheme: 'light', ground: '#070b14', ink: '#f3f5f9', muted: '#8e9ab2', focus: GOLD },
   { name: 'scholastic', scheme: 'light', ground: '#fffaf1', ink: '#1a2744', muted: '#4f5b75', focus: NAVY },
   { name: 'heritage', scheme: 'light', ground: '#fff', ink: '#1a2744', muted: '#5b6478', focus: NAVY }, // the base look's since decision 119
-  { name: 'heritage', scheme: 'dark', ground: '#0b1220', ink: '#e8ecf4', muted: '#9aa6bf', focus: GOLD },
+  { name: 'heritage', scheme: 'dark', ground: '#131c31', ink: '#e4e8f1', muted: '#a6b1c8', focus: GOLD },
 ] as const
 
 test.describe('newLook on: the looks', () => {
@@ -289,7 +289,7 @@ test.describe('newLook on: Appearance', () => {
       body: getComputedStyle(document.body).backgroundColor,
       app: document.getElementById('root')?.childElementCount ?? 0,
     }))
-    expect(state).toEqual({ look: 'new', dark: true, body: 'rgb(11, 18, 32)', app: 0 })
+    expect(state).toEqual({ look: 'new', dark: true, body: 'rgb(19, 28, 49)', app: 0 })
   })
 
   test('a localStorage that throws leaves the page on the device setting, and a choice still applies for the visit', async ({ page }, testInfo) => {
@@ -345,7 +345,7 @@ test.describe('newLook on: Appearance', () => {
     // box; the marker is what turns its ring gold.
     await container.evaluate((el) => {
       el.setAttribute('data-ground', 'dark')
-      el.style.backgroundColor = 'rgb(11, 18, 32)'
+      el.style.backgroundColor = 'rgb(19, 28, 49)'
     })
     await keyboardFocus(page, button)
     const ring = await ringOf(button)

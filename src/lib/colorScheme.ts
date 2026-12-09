@@ -52,7 +52,7 @@ export const DARK_CLASS = 'dark'
  * (test/unit/theme-color.test.tsx holds the three places to one value each).
  */
 export const THEME_COLOR_LIGHT = '#1a2744'
-export const THEME_COLOR_DARK = '#0b1220'
+export const THEME_COLOR_DARK = '#131c31'
 
 /**
  * The attribute that marks the one theme-color meta the choice owns, holding
