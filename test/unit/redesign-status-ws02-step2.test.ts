@@ -371,6 +371,13 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
           expect(text, `${file} holds ${name} off`).not.toMatch(/not\.toContain\([^)]*newClubs/)
           continue
         }
+        // WS14 turns newAbout on in the a11y-on build: the builds spec names it only in that build's list, never to hold it off.
+        if (file === 'test/a11y/builds.spec.ts' && name === 'newAbout') {
+          for (const line of text.split('\n').filter((l) => l.includes(name))) {
+            expect(line.startsWith('const SWITCHES_ON = ['), `${file}: ${line.trim()}`).toBe(true)
+          }
+          continue
+        }
         expect(text.includes(name), `${file} names ${name}`).toBe(false)
       }
     }
@@ -380,12 +387,13 @@ describe('REDESIGN_STATUS.md, WS02 step 2: its claims against the files', () => 
     const build = bullet(block, '- **The browser build.**')
     const said = [...between(build, 'builds `a11y-on` with ', ', in that order').matchAll(/`([a-zA-Z]+)`/g)].map((m) => m[1])
     expect(said).toHaveLength(7)
-    expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-on')?.flags.split(',')).toEqual(said)
+    // WS14 turns newAbout on in this build too, after the seven the status file names.
+    expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-on')?.flags.split(',')).toEqual([...said, 'newAbout'])
     // Empty until decision 117 wrote newLook, themeHeritage and newNav on; since then it turns those three off again.
     expect(A11Y_VARIANTS.find((v) => v.name === 'a11y-off')?.flags).toBe('-newLook,-themeHeritage,-newNav')
     const spec = read('test/a11y/builds.spec.ts')
     const listed = [...(/^const SWITCHES_ON = \[([^\]]*)\]$/m.exec(spec)?.[1] ?? '').matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1])
-    expect(listed).toEqual(said)
+    expect(listed).toEqual([...said, 'newAbout'])
   })
 
   it('counts the twelve people of the persona list and the two signed-in specs\' tests in each project', () => {

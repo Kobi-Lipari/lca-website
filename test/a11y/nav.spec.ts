@@ -928,7 +928,7 @@ const SECTION_WORDS = ['Tournaments', 'Clubs', 'Scholastic', 'News', 'Membership
  * test/unit/site-header-menus.test.tsx holds the menu to it.
  */
 const ABOUT_ROWS = [
-  ['Governance', '/governance/board'],
+  ['Governance', '/about/board'],
   ['Scoresheet Scanner', '/scanner'],
   ['Contact', '/contact'],
   ['Website Help', '/support'],
@@ -1171,7 +1171,7 @@ test.describe('the new desktop header with the chrome on', () => {
     const seen: Record<string, unknown> = {}
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
-      await openHeader(page, '/governance/minutes')
+      await openHeader(page, '/about/minutes')
       const about = aboutButton(page)
       const panel = aboutPanel(page)
       await expect(about).toHaveAttribute('aria-current', 'page')
@@ -1244,7 +1244,7 @@ test.describe('the new desktop header with the chrome on', () => {
       await about.click()
       await expect(about).toHaveAttribute('aria-expanded', 'true')
       await page.goBack()
-      await expect(page).toHaveURL(/\/governance\/minutes$/)
+      await expect(page).toHaveURL(/\/about\/minutes$/)
       await expect(about, 'the header drawn for the minutes again').toHaveAttribute('aria-current', 'page')
       await expect(about).toHaveAttribute('aria-expanded', 'false')
       await expect(panel).toHaveCount(0)
@@ -1256,7 +1256,7 @@ test.describe('the new desktop header with the chrome on', () => {
   test('a11y-on at 1280 on /governance/minutes: the About menu by keyboard, Enter and Space toggle it, ArrowDown opens it on its first row and ArrowUp on its last, the arrow keys move through its rows and wrap, Home and End reach the first and the last, Esc closes it and gives the focus back to About, a second ArrowUp from the last row reaches Donate, and Tab past its last row closes it and reaches Log in', async ({ page, external }, testInfo) => {
     only(testInfo, ON, 'the new header comes with the chrome, on a11y-on')
     onlyNew(testInfo, 'header', [1280], 'the new header\'s About menu')
-    await openHeader(page, '/governance/minutes')
+    await openHeader(page, '/about/minutes')
     const about = aboutButton(page)
     const panel = aboutPanel(page)
     const row = (name: string) => panel.getByRole('link', { name, exact: true })
@@ -1721,7 +1721,7 @@ test.describe('the new desktop header at its edges', () => {
     const found: string[] = []
     for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme })
-      await openHeader(page, '/governance/minutes')
+      await openHeader(page, '/about/minutes')
       const about = siteHeader(page).getByRole('button', { name: NEW_NAMES.about })
       await about.click()
       await expect(about).toHaveAttribute('aria-expanded', 'true')
@@ -2997,7 +2997,7 @@ const EMAIL = 'LouisianaChess@gmail.com'
 const FOOTER_COLUMNS = [
   ['Play', [['Tournaments', '/tournaments'], ['Scholastic', '/scholastic'], ['State Champions', '/champions'], ['Scoresheet Scanner', '/scanner']]],
   ['Community', [['Clubs', '/clubs'], ['Club map', '/clubs#map'], ['List or update your club', '/contact?subject=club'], ['News', '/news'], FACEBOOK_ROW]],
-  ['Governance', [['About LCA', '/about'], ['Board & Regions', '/governance/board'], ['Bylaws & Rules', '/governance/bylaws'], ['Minutes', '/governance/minutes'], ['Annual Meeting', '/meeting']]],
+  ['Governance', [['About LCA', '/about'], ['Board & Regions', '/about/board'], ['Bylaws & Rules', '/about/bylaws'], ['Minutes', '/about/minutes'], ['Annual Meeting', '/meeting']]],
   ['Contact', [[EMAIL, `mailto:${EMAIL}`], ['Contact', '/contact'], ['Membership Help', '/contact?subject=membership'], ['Website Help', '/support']]],
 ] as const
 /** The brand block's two buttons for a visitor signed out: the join slot, Join LCA, and Donate. */
@@ -3023,7 +3023,7 @@ const ONE_LABEL = [
 ] as const
 /** The links the a11y-on build leaves out of the footer, since it turns none of their switches on, and the pages they wait for. */
 const FOOTER_WAITING = ['Calendar', 'Results', 'Suggest a club'] as const
-const NOT_BUILT = ['/tournaments?view=calendar', '/results', '/clubs/suggest', '/about/board', '/about/bylaws', '/about/minutes', '/about/champions', '/give'] as const
+const NOT_BUILT = ['/tournaments?view=calendar', '/results', '/clubs/suggest', '/about/champions', '/give'] as const
 /** The Clubs page's map as the page draws it (decision 120): its own labelled group, drawn from the page's code with no map service. */
 const MAP_NAME = 'Club map'
 
@@ -3662,10 +3662,10 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     const drawn = await footerAsDrawn(page)
     const links = [...drawn.brand, ...drawn.columns.flatMap((c) => c.links), ...drawn.trust.links]
     const to = (words: string) => links.filter((l) => l.words === words).map((l) => l.href)
-    expect(to('Board & Regions')).toEqual(['/governance/board'])
+    expect(to('Board & Regions')).toEqual(['/about/board'])
     // Once each, in the Governance column, which holds no link called Governance (decision 121): the trust line has held no link since the chrome design review that followed decision 118.
-    expect(to('Bylaws & Rules'), 'the column\'s').toEqual(['/governance/bylaws'])
-    expect(to('Minutes'), 'the column\'s').toEqual(['/governance/minutes'])
+    expect(to('Bylaws & Rules'), 'the column\'s').toEqual(['/about/bylaws'])
+    expect(to('Minutes'), 'the column\'s').toEqual(['/about/minutes'])
     expect(to('Governance'), 'no link under its own title').toEqual([])
     expect(drawn.trust.links, 'no link in the trust line').toEqual([])
     expect(to('State Champions')).toEqual(['/champions'])
@@ -3673,9 +3673,9 @@ test.describe('the new footer with the chrome on (WS02 step 8)', () => {
     expect(links.filter((l) => (NOT_BUILT as readonly (string | null)[]).includes(l.href)), 'no link to a page that is not built').toEqual([])
     // Each followed from the footer reaches its page, with its own heading.
     const pages = [
-      [SITE.footerColumn, 'Board & Regions', '/governance/board', 'Board & regional leadership'],
-      [SITE.footerColumn, 'Bylaws & Rules', '/governance/bylaws', 'Bylaws & Rules'],
-      [SITE.footerColumn, 'Minutes', '/governance/minutes', 'Meeting minutes'],
+      [SITE.footerColumn, 'Board & Regions', '/about/board', 'Board & regional leadership'],
+      [SITE.footerColumn, 'Bylaws & Rules', '/about/bylaws', 'Bylaws & Rules'],
+      [SITE.footerColumn, 'Minutes', '/about/minutes', 'Meeting minutes'],
       [SITE.footerColumn, 'State Champions', '/champions', 'State Champions'],
     ] as const
     for (const [part, words, path, heading] of pages) {

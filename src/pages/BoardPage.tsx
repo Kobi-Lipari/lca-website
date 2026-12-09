@@ -22,6 +22,7 @@ import {
   type ApiBoardSeat,
 } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { updatedLine, useLastStamp } from '@/areas/governance/useLastUpdated'
 import { seatCardId } from '@/areas/governance/boardEntries'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { LCA, GOLD_BUTTON as GOLD } from '@/lib/brand'
@@ -351,6 +352,7 @@ export function BoardPage() {
   usePageTitle('Board Members')
   const { role } = useAuth()
   const isAdmin = role === 'lca_admin'
+  const stamp = useLastStamp(FEATURES.newAbout ? 'board' : null)
   // In the heritage layout, under the new look, a thick-thin rule parts the
   // officers from the representatives, and the board from the closing note.
   const ornaments = useHeritageOrnaments()
@@ -475,6 +477,7 @@ export function BoardPage() {
     <GovLayout
       title="Board & regional leadership"
       subtitle="The volunteer officers and regional representatives who lead chess in Louisiana. Reach out any time; that's what they're here for."
+      updated={updatedLine(FEATURES.newAbout, stamp)}
     >
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
