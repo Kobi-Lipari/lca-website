@@ -23,6 +23,9 @@ import { formatDate } from '@/lib/format'
 const LCA_GOLD = LCA.gold
 const NAVY = LCA.navy
 
+/** The one contact line, in the strip and in Visit us: it goes through LCA (decision 122). */
+const CONTACT_WORDS = 'Ask LCA about this club'
+
 function formatOfficerRole(role: string): string {
   return role.replace(/\b\w/g, (c) => c.toUpperCase())
 }
@@ -196,7 +199,7 @@ export function ClubDetailPage() {
               <Mail className="size-4 flex-shrink-0 text-lca-gold" />
               {emailHidden ? (
                 <Link to="/contact" className="underline underline-offset-2 hover:text-white">
-                  Contact this club through LCA
+                  {CONTACT_WORDS}
                 </Link>
               ) : club.contact_email}
             </span>
@@ -336,27 +339,25 @@ export function ClubDetailPage() {
                       <dd className="text-muted-foreground">{club.location}</dd>
                     </div>
                   )}
-                  {(emailHidden || club.contact_email) && (
-                    <div>
-                      <dt className="font-medium text-ink">Contact</dt>
-                      <dd>
-                        {emailHidden ? (
-                          <Link to="/contact" className="font-medium text-ink underline underline-offset-2">
-                            Contact this club through LCA
-                          </Link>
-                        ) : (
-                          <a
-                            href={`mailto:${club.contact_email}`}
-                            className={cn('hover:underline', clubTextOnDark(club.color))}
-                            style={{ color: textColor }}
-                          >
-                            {club.contact_email}
-                          </a>
-                        )}
-                      </dd>
-                    </div>
-                  )}
                 </dl>
+                {/* One contact line with no label above it (decision 122). Today's answer says nothing of the club's own address, so the line goes through LCA, as the form it opens does. */}
+                {(emailHidden || club.contact_email) && (
+                  <p data-visit-contact className="mt-3 text-sm">
+                    {emailHidden ? (
+                      <Link to="/contact" className="font-medium text-ink underline underline-offset-2">
+                        {CONTACT_WORDS}
+                      </Link>
+                    ) : (
+                      <a
+                        href={`mailto:${club.contact_email}`}
+                        className={cn('hover:underline', clubTextOnDark(club.color))}
+                        style={{ color: textColor }}
+                      >
+                        {club.contact_email}
+                      </a>
+                    )}
+                  </p>
+                )}
                 <p className="mt-4 text-xs text-muted-foreground">
                   New players are always welcome. No membership required to attend your first meeting.
                 </p>

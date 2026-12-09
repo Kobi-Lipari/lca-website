@@ -396,7 +396,8 @@ describe('REDESIGN_STATUS.md, WS09 step 9: checkpoint T\'s section', () => {
     const rule = read('src/areas/clubs/switches.ts')
     expect(rule).toContain('if (features.clubKeepers && !features.clubEmailHidden) {')
     expect(rule).toContain('if (constants.CLUB_KEEPERS_ON && !constants.CLUB_EMAIL_HIDDEN) {')
-    expect(read('src/pages/ClubDetailPage.tsx')).toContain('Contact this club through LCA')
+    // Decision 122 changed the page's words to "Ask LCA about this club"; the record's quotation above is of the words as the step read them.
+    expect(read('src/pages/ClubDetailPage.tsx')).toContain('Ask LCA about this club')
     const gate = bullet(checkpoint, '- **The gate.**')
     for (const piece of ['WS09 step 9\'s Checks line', 'the one browser run of checkpoint T is made at its gate', '995 tests, 659 that run and 336 that skip']) expect(gate, piece).toContain(piece)
   })

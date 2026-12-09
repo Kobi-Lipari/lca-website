@@ -744,19 +744,21 @@ describe('the gold guard on the tree', () => {
     // design (decision 118) adds two, its band's "Association" and the account card's Join LCA or Renew, both on the
     // band's navy. Decision 119 takes the gold icon out of four heroes (Membership, Log in, Create account and My LCA),
     // one in each file: 52 in 19, 50 on navy.
-    expect(gold).toHaveLength(52)
-    expect(new Set(gold.map((u) => u.file)).size).toBe(19)
-    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(50)
+    // The event page's new band (WS05, behind newEventPage) adds five in a 20th file, on its navy: its back link's hover, and the date, place, time and entries icons.
+    expect(gold).toHaveLength(57)
+    expect(new Set(gold.map((u) => u.file)).size).toBe(20)
+    expect(gold.filter((u) => u.ground === 'navy')).toHaveLength(55)
     expect(gold.filter((u) => u.file === 'src/components/layout/SiteFooter.tsx').map((u) => u.ground)).toEqual(['navy'])
     expect(gold.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx').map((u) => u.ground)).toEqual(['navy', 'navy'])
-    // The event page's one moved a line down when the family view's import was added above it (decision 104).
-    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
+    // The event page's one moved a line down when the family view's import was added above it (decision 104), and four more with the event page's imports (WS05).
+    expect(gold.filter((u) => u.ground === 'unplaced').map((u) => `${u.file}:${u.line}`)).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:45'])
     expect(gold.filter((u) => u.ground === 'light')).toEqual([])
     // Every text-gold-ink is on a light ground: the 82 step 25 wrote, the word beside the News page's pin under the new look,
     // since decision 118 the Menu sheet's three section icons (a tile that opens a level, a tile that is a link and a
     // level's heading) and the tab bar's current tab's icon, less one since decision 119 changed the marks of the
     // homepage's Facebook column, the contact page and the News page.
-    expect(ink.length).toBe(86)
+    // The event page (WS05, behind newEventPage) adds one on its light venue card, its map pin (its directions link takes no gold hover): 87.
+    expect(ink.length).toBe(87)
     expect(ink.filter((u) => u.file === 'src/components/layout/MobileMenu.tsx' || u.file === 'src/components/layout/BottomTabs.tsx').map((u) => u.file)).toEqual([
       'src/components/layout/BottomTabs.tsx',
       'src/components/layout/MobileMenu.tsx',
@@ -778,10 +780,10 @@ describe('the gold guard on the tree', () => {
       // checkpoint T's review, whose move to the club's id's address sits above it.
       'src/pages/AdminClubPage.tsx:428 the style colour color: clubTextColor(color) -> light',
       // Lines 239, 293 and 335 until the Phase 0 trim, whose switch import, its
-      // reading and the contact link's branches above them move them to 248, 302 and 349, and decision 119's comments to 249, 303 and 351.
-      'src/pages/ClubDetailPage.tsx:249 the style colour color: textColor -> light',
-      'src/pages/ClubDetailPage.tsx:303 the style colour color: textColor -> light',
-      'src/pages/ClubDetailPage.tsx:351 the style colour color: textColor -> light',
+      // reading and the contact link's branches above them move them to 248, 302 and 349, decision 119's comments to 249, 303 and 351, and decision 122's one contact line (three lines more in the card above them) to 252, 306 and 354.
+      'src/pages/ClubDetailPage.tsx:252 the style colour color: textColor -> light',
+      'src/pages/ClubDetailPage.tsx:306 the style colour color: textColor -> light',
+      'src/pages/ClubDetailPage.tsx:354 the style colour color: textColor -> light',
       // Line 74 until WS02 step 8, whose one import line among the page's imports moves it to 75, and decision 119's fallback for a logo that fails to load to 78.
       'src/pages/ClubsPage.tsx:83 the style colour color: clubTextColor(club.color) -> light',
     ])
@@ -798,12 +800,13 @@ describe('the gold guard on the tree', () => {
     // newsletter letter's "In this issue" label on its cream strip (src/areas/admin/newsletter/InThisIssue.tsx), on light.
     // Decision 119 adds a pill, a Board photo's stand-in with the initials in the pill's light gold on the brand navy,
     // and takes the contact page's pill away: 5 pills.
-    expect(result.badgeUses).toHaveLength(34)
+    // WS03 step 2 adds the new homepage hero's eyebrow, a pill's light gold on the navy hero: 6 pills.
+    expect(result.badgeUses).toHaveLength(35)
     expect(of('ink', 'light')).toHaveLength(19)
     expect(of('ink', 'navy')).toEqual([])
     expect(of('pill', 'light')).toEqual([])
     // The contact page's pill sat at line 61 until WS02 step 8, whose 32 lines above it (the footer's subjects) move it to 93.
-    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:86', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:85'])
+    expect(of('pill', 'navy')).toEqual(['src/areas/governance/components/OfficerPhoto.tsx:25', 'src/components/FilterDropdown.tsx:86', 'src/components/MultiSelectDropdown.tsx:59', 'src/components/PageHero.tsx:85', 'src/components/home/HomeHero.tsx:62'])
     // What the reading cannot place is the badge allowlist's, use for use: the tags in objects of strings and the home hero's pill.
     const unplaced = result.badgeUses.filter((b) => b.ground === 'unplaced').map((b) => `${b.use.file} ${b.use.token}`)
     expect(unplaced.sort()).toEqual(GOLD_BADGE_ALLOWLIST.flatMap((e) => Array.from({ length: e.count }, () => `${e.file} ${e.class}`)).sort())
@@ -836,6 +839,8 @@ describe('the gold guard on the tree', () => {
     expect(clubEvents).toBeGreaterThan(0)
     expect([...result.onPlaces].sort()).toEqual([
       `src/areas/clubs/components/ClubEvents.tsx:${clubEvents} <StatusBadge> on=light -> light`,
+      // WS03 step 2: the new homepage's upcoming rows draw a status tag each, on the page's light ground.
+      ...[27, 28, 29, 30].map((n) => `src/components/home/UpcomingList.tsx:${n} <StatusBadge> on=light -> light`),
       'src/components/layout/Footer.tsx:116 <AppearanceControl> on=navy (its default) -> navy',
       `src/components/layout/MobileMenu.tsx:${sheet} <AppearanceControl> on=light -> light`,
       `src/components/layout/SiteFooter.tsx:${newFooter} <AppearanceControl> on=navy (its default) -> navy`,
@@ -1158,8 +1163,8 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
 
   it('without the allowlist, exactly its two uses fail, each at its own line, and nothing else', () => {
     const problems = goldGuard(ROOT, { allowlist: [] }).problems
-    // The event page's use moved a line down with the family view's import (decision 104).
-    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:41'])
+    // The event page's use moved a line down with the family view's import (decision 104), and four more with the event page's imports (WS05).
+    expect(problems.map((p) => p.split(' ')[0])).toEqual(['src/components/StatusBadge.tsx:28', 'src/pages/TournamentDetailPage.tsx:45'])
     for (const p of problems) expect(p).toContain('A person decides')
     // Each entry takes exactly its own use: without one of them, only that use fails.
     for (const [i, e] of GOLD_ALLOWLIST.entries()) {
@@ -1229,13 +1234,13 @@ describe('the gold guard on the tree without its allowlist, and on a copy of the
     [
       'a style colour of LCA.gold on the home page',
       { file: 'src/pages/HomePage.tsx', from: '<Trophy className="size-3.5 text-gold-ink" />', to: '<Trophy className="size-3.5" style={{ color: LCA.gold }} />' },
-      'src/pages/HomePage.tsx:266 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119
+      'src/pages/HomePage.tsx:272 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119, then by the newHome switch above today's page (WS03 step 2)
       'can be brand gold, as text on a light ground',
     ],
     [
       'the same trophy given brand gold through its color prop',
       { file: 'src/pages/HomePage.tsx', from: '<Trophy className="size-3.5 text-gold-ink" />', to: '<Trophy className="size-3.5" color={LCA.gold} />' },
-      'src/pages/HomePage.tsx:266 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119
+      'src/pages/HomePage.tsx:272 ', // moved by the Instagram section's import (instagram switch), then by the preview rows of decision 119, then by the newHome switch above today's page (WS03 step 2)
       'can be brand gold, as text on a light ground',
     ],
     [
