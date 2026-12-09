@@ -1,6 +1,7 @@
 import type { Env } from '../types'
 import { handleOptions, jsonResponse } from '../utils/response'
 import { getDb } from '../db/client'
+import { listedWhere } from '../utils/events/listing'
 import { sectionResponsesFor } from '../utils/events/sectionsRepo'
 
 export const onRequestOptions: PagesFunction<Env> = async () => handleOptions()
@@ -55,7 +56,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     SELECT ${lcaColumns}
     FROM tournaments t
     LEFT JOIN clubs c ON t.club_id = c.id
-    WHERE t.is_visible = 1
+    WHERE ${listedWhere('t')}
   `).all<Record<string, unknown>>()
 
   // 2. Fetch external clearinghouse tournaments
@@ -142,7 +143,7 @@ async function homeLcaRows(db: D1Database, columns: string): Promise<Rows> {
     SELECT ${columns}, t.rid
     FROM (
       SELECT rowid AS rid, * FROM tournaments
-      WHERE is_visible = 1 AND status != 'completed'${extra}
+      WHERE ${listedWhere('tournaments')} AND status != 'completed'${extra}
       ORDER BY date ASC, rowid ASC
       LIMIT ${limit}
     ) t

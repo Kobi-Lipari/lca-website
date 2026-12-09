@@ -258,6 +258,40 @@ test.describe('the date blocks', () => {
   })
 })
 
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`the date block of an event of more than one day, ${scheme}`, () => {
+    test.use({ colorScheme: scheme, reducedMotion: 'reduce' })
+
+    test('is one tile with both weekdays and both days, and a <time> for each date, read once', async ({ page }) => {
+      const container = await openFixture(page, 'base')
+      const tiles = container.locator('span[data-slot="date-block"][data-range]')
+      await expect(tiles).toHaveCount(2)
+      const read = await tiles.evaluateAll((els) => els.map((el) => ({
+        heard: el.querySelector('.sr-only')!.textContent,
+        dates: [...el.querySelectorAll('time')].map((t) => t.getAttribute('datetime')),
+        seen: [...el.children].filter((c) => c.getAttribute('aria-hidden') === 'true').map((c) => c.textContent),
+        width: el.getBoundingClientRect().width,
+      })))
+      expect(read).toEqual([
+        { heard: 'Sat, Oct 24 to Sun, Oct 25', dates: ['2026-10-24', '2026-10-25'], seen: ['Sat–Sun', '24–25', 'Oct'], width: 64 },
+        { heard: 'Sat, Oct 31 to Sun, Nov 1', dates: ['2026-10-31', '2026-11-01'], seen: ['Sat–Sun', '31–1', 'Oct–Nov'], width: 64 },
+      ])
+    })
+
+    test('keeps its words inside the tile, and reads in the ink of the page on its own ground', async ({ page }) => {
+      const container = await openFixture(page, 'base')
+      const tile = container.locator('span[data-slot="date-block"][data-range]').first()
+      const paint = await tile.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const parts = [...el.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].map((p) => p.getBoundingClientRect())
+        return { inside: parts.every((r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5), color: getComputedStyle(el).color, background: getComputedStyle(el).backgroundColor }
+      })
+      expect(paint.inside).toBe(true)
+      expect(paint.color).not.toBe(paint.background)
+    })
+  })
+}
+
 test.describe('the scroll panel', () => {
   test.use({ colorScheme: 'light', reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } })
 

@@ -281,7 +281,9 @@ describe('the records against the tree', () => {
       const id = row.split(' | ')[0].slice(2)
       const tests = [...row.matchAll(/`(test\/[^`\s*]+\.(?:ts|tsx|json))`/g)].map((m) => m[1])
       expect(tests.length, `${id} names a test file`).toBeGreaterThan(0)
-      for (const file of tests) expect(existsSync(join(ROOT, file)), `${id}: ${file}`).toBe(true)
+      // The slideshow's record of today's hero went with HeroSlideshow (WS03); the row still names it as it stood.
+      const DELETED_SINCE = ['test/unit/fixtures/home-hero-today.ts']
+      for (const file of tests) expect(existsSync(join(ROOT, file)) || DELETED_SINCE.includes(file), `${id}: ${file}`).toBe(true)
     }
   })
 

@@ -20,13 +20,12 @@
 //   hero's picture, and today's footer logo where today's footer is drawn:
 //   the new footer draws the rook mark, no image). axe with the WCAG 2.0, 2.1 and 2.2 A and
 //   AA rules finds nothing in the hero.
-// - a11y-off (newLook off): today's slideshow, five slides and their
-//   controls, moving on to the second slide after 5 seconds of the page
-//   clock, reduced motion or not, since the reduced-motion rule is the new
-//   look's alone. Its largest element and the bytes of its five photos, and
-//   the img elements on / (the header's and the footer's logo, which carry
-//   no width or height attributes today), are measured and reported, not
-//   held to the new look's limits.
+// - a11y-off (newLook off): the same still picture under today's words and
+//   buttons, since WS03 deleted the slideshow: no slide control, one
+//   picture, and after 60 seconds of the page clock the hero is the same,
+//   reduced motion or not. The img elements on / (the header's and the
+//   footer's logo, which carry no width or height attributes today) are
+//   measured and reported, not held to the new look's limits.
 // - Both builds: / does not scroll sideways at 390 pixels.
 //
 // Each test waits for the hero's heading and, on a11y-on, for its picture
@@ -143,28 +142,6 @@ test.describe('the hero on a phone: its largest element and the bytes it takes',
     expect(await img.getAttribute('loading')).toBe('eager')
   })
 
-  test('a11y-off at 390 pixels: today\'s largest element and the five photos the slideshow fetches, measured', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== OFF, 'today\'s slideshow is drawn with newLook off, on a11y-off')
-    await page.addInitScript(watchLargest)
-    const slides: Response[] = []
-    page.on('response', (response) => {
-      if (/\/assets\/LCA_Slide_\d-[\w-]+\.jpg$/.test(new URL(response.url()).pathname)) slides.push(response)
-    })
-    await openHome(page)
-    await expect.poll(() => slides.length).toBe(5)
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __largest: unknown[] }).__largest.length)).toBeGreaterThan(0)
-    await page.waitForLoadState('networkidle')
-    const largest = await page.evaluate(() => {
-      const all = (window as unknown as { __largest: Array<{ tag: string; url: string; inHero: boolean; startTime: number }> }).__largest
-      return all[all.length - 1]
-    })
-    const sizes = await Promise.all(slides.map(async (r) => (await r.body()).length))
-    const note = `LCP at 390 pixels, three times density (a11y-off): <${largest.tag}>${largest.inHero ? ' in the hero' : ''} at ${Math.round(largest.startTime)} ms, ${largest.url ? new URL(largest.url).pathname : 'words'}; the slideshow fetched its five photos, ${sizes.reduce((a, b) => a + b, 0).toLocaleString('en-US')} bytes (${sizes.map((s) => s.toLocaleString('en-US')).join(', ')}).`
-    console.log(note)
-    testInfo.annotations.push({ type: 'measured', description: note })
-    expect(sizes.reduce((a, b) => a + b, 0)).toBe(2_171_020)
-  })
-
   for (const project of [ON, OFF]) {
     test(`${project}: / does not scroll sideways at 390 pixels`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== project, `measured on ${project}`)
@@ -205,20 +182,18 @@ test.describe('the hero on the page clock', () => {
     test.describe(`reduced motion ${reducedMotion === 'reduce' ? 'asked for' : 'not asked for'}`, () => {
       test.use({ reducedMotion })
 
-      test(`a11y-off: today's slideshow moves on to the second slide after 5 seconds, reduced motion ${reducedMotion === 'reduce' ? 'asked for' : 'not asked for'}`, async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name !== OFF, 'today\'s slideshow is drawn with newLook off, on a11y-off')
+      test(`a11y-off: the hero is one still picture under today's words, the same after 60 seconds, reduced motion ${reducedMotion === 'reduce' ? 'asked for' : 'not asked for'}`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== OFF, 'today\'s words are drawn with newLook off, on a11y-off')
         await stopTheClock(page)
-        const hero = await openHome(page)
+        const { hero } = await openStillHome(page)
         expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion === 'reduce')
-        await expect(hero.getByRole('button', { name: /^Slide \d$/ })).toHaveCount(5)
-        await expect(hero.getByRole('button', { name: 'Previous slide' })).toBeVisible()
-        const track = hero.locator(':scope > div').first()
-        // The browser writes the first slide's offset back as translateX(0%).
-        await expect(track).toHaveAttribute('style', /^transform: translateX\(-?0%\);$/)
-        await expect(hero.getByRole('button', { name: 'Slide 1' })).toHaveClass(/\bw-5\b/)
-        await page.clock.runFor(5_000)
-        await expect(track).toHaveAttribute('style', 'transform: translateX(-100%);')
-        await expect(hero.getByRole('button', { name: 'Slide 2' })).toHaveClass(/\bw-5\b/)
+        await expect(hero.getByRole('button')).toHaveCount(0)
+        await expect(hero.getByText('Louisiana\'s chess community since 1915')).toBeVisible()
+        await expect(hero.getByRole('link', { name: 'Join LCA' })).toBeVisible()
+        const before = { picture: await pictureState(page), html: await hero.evaluate((el) => el.outerHTML) }
+        await page.clock.runFor(60_000)
+        expect({ picture: await pictureState(page), html: await hero.evaluate((el) => el.outerHTML) }).toEqual(before)
+        expect(await hero.locator('[style*="translateX"]').count()).toBe(0)
       })
     })
   }
