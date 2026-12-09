@@ -316,7 +316,7 @@ export function DashboardPage() {
     boardEntryOn: FEATURES.boardBios || FEATURES.boardPhotosSelf,
   }
   const railCurrent = railItemFromAddress(location.search, location.hash, railItemIds(railPerson))
-  const railDraws = FEATURES.dashboardRail && tablet && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
+  const railDraws = FEATURES.dashboardRail && new URLSearchParams(location.search).get('view') !== 'classic' && railDrawn(railCurrent)
   // The Account cards sit under the item's own h2 in the rail, so their own names are one level down there.
   const AccountHeading = railDraws ? 'h3' : 'h2'
   const sections = roleTabs(tabsHolder)
@@ -952,6 +952,7 @@ export function DashboardPage() {
         error={loadError}
         onRetry={reload}
         hash={location.hash}
+        phone={!tablet}
         account={{
           profile: <>{profileCard}{boardNote}</>,
           security: securityCard,
